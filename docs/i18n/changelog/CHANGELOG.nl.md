@@ -13,6 +13,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Op een aanraakscherm gaan twee vingers die over een pagina vegen terug of vooruit, ook als de eerste een beetje omhoog of omlaag rolt terwijl je hand neerkomt, in plaats van de pagina omhoog en omlaag te scrollen. Help › Meld een probleem laat nu ook zien hoe je laatste vijf aanraakgebaren op een pagina zijn gelezen, zonder adressen. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 - Als de Mac schuifbalken altijd toont, zoals met een aangesloten muis, heeft een donkere pagina de smalle donkere schuifbalk van de Mac zelf, zoals in Safari, in plaats van een brede lichtgrijze baan langs de rechterrand.
 - De ring die Aan de slag om het aan te klikken onderdeel zet, volgt de hoeken ervan, ook aan de rand van de navigatiekolom.
+- Een tabblad dat je met ⌘Z of ⇧⌘T terughaalt en daarna met ⌘W sluit, gaat net als een nieuw tabblad terug naar het tabblad waarop je was, niet naar een ander. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 
 ## [0.10.0] - 2026-11-25
 

@@ -13,6 +13,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Auf einem Touch-Display gehen zwei Finger, die über eine Seite wischen, auch dann zurück oder vor, wenn der erste beim Aufsetzen der Hand ein wenig nach oben oder unten rollt, statt die Seite nach oben und unten zu scrollen. „Hilfe“ › „Problem melden“ zeigt jetzt außerdem, wie deine letzten fünf Touch-Gesten auf einer Seite gelesen wurden, ohne Adressen. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 - Wenn der Mac Rollbalken immer anzeigt, wie mit angeschlossener Maus, hat eine dunkle Seite den schmalen dunklen Rollbalken des Mac, wie in Safari, statt eines breiten hellgrauen Streifens am rechten Rand.
 - Der Ring, den „Erste Schritte“ um das Anzuklickende legt, folgt dessen Ecken, auch am Rand der Seitenleiste.
+- Ein Tab, den du mit ⌘Z oder ⇧⌘T zurückholst und dann mit ⌘W schließt, führt wie ein neuer Tab zu dem Tab zurück, auf dem du warst, statt zu einem anderen. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 
 ## [0.10.0] - 2026-11-25
 
