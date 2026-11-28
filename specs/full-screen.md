@@ -22,6 +22,9 @@ page is the one hand-off to WebKit's own full screen.
 - While the page has it → the sidebar and bar are out of the way; the pointer at the top brings the bar down over the
   page, and the bar goes once the pointer is past it.
   Test: WholeScreenLayoutTests.theBarComesDownFromTheTop
+- The bar down over the page → it is solid, in the page's color or the card's, so nothing on the page shows through
+  it; the expand button moves down under it.
+  Test: FullScreenBarTests.theBarIsSolidAndNothingOverlapsIt
 - A panel from the bar is open, or the keyboard is in it → the bar stays down.
   Test: WholeScreenLayoutTests.theBarComesDownFromTheTop
 - While the page has it → the address is in the bar, whatever Settings › Appearance says.
