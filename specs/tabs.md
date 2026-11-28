@@ -10,6 +10,10 @@
 - The same when the tab you were on is a pinned page, a favorite, a pin in a folder or a page of a split.
   Test: TabCloseSelectionTests.aNewTabClosesBackToThePinOrFavoriteYouWereOn
   Test: EverydayFlowsTests.commandTThenCommandWGoesBackToThePinOrFavoriteYouWereOn
+- A tab back with ⌘Z or ⇧⌘T → as one you just opened: ⌘W before you switch goes back to the tab you were on.
+  Test: EverydayFlowsTests.aReopenedTabClosesBackToTheTabYouWereOn
+  Test: EverydayFlowsTests.aReopenedPinnedPageClosesBackToTheTabYouWereOn
+  Test: EverydayFlowsTests.commandTThenCommandWGoesBackToThePinOrFavoriteYouWereOn
 - ⌘W on any other tab you switched to → the tab below, else the one above; never the one you used last.
   Test: TabCloseSelectionTests.closingGoesToTheTabBelowNotTheOneYouWereOnBefore
   Test: EverydayFlowsTests.aLinkOpenedBehindThenClosedGoesToTheNext
@@ -34,6 +38,7 @@
 - ⇧⌘T for a tab → back in its own window, at its old place, split and group.
   Test: ReopenLastClosedTests.aClosedTabComesBackIntoItsWindow
   Test: EverydayFlowsTests.shiftCommandTBringsBackAClosedTabInItsPlace
+  Test: EverydayFlowsTests.aReopenedTabClosesBackToTheTabYouWereOn
 - ⇧⌘T for a tab of a closed window → it opens in the front window on its own.
   Test: ReopenLastClosedTests.aTabOfAClosedWindowComesBackOnItsOwn
 - ⇧⌘T after ⌘W on a pinned page or favorite → it loads again in its own row, at the page and history it had; opened from its row in between, it's back already and ⇧⌘T passes it over.

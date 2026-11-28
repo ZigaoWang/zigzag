@@ -40,6 +40,7 @@
   Test: SidebarRowMenuTests.onePageOfThreeCanLeaveTheRestSideBySide
 - ⌘Z after closing one page of a split → the split comes back on the same side at the same size.
   Test: SplitCloseTests.closingTheLeftPageLeavesTheOtherInItsPlace
+  Test: EverydayFlowsTests.aReopenedPageOfASplitClosesBackToTheSplit
 - Stack Vertically on a split of two → one above the other; the item then reads Side by Side.
   Test: SplitCloseTests.stackVerticallyThenReadsSideBySide
 
