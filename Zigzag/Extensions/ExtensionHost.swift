@@ -1214,6 +1214,12 @@ final class ExtensionHost: NSObject {
 
     /// Shows `popover` from `rect` on `view`, inside the window, and keeps it there on resize. Its size is known once
     /// shown, so it's moved before it draws.
+    /// A popup's page is light or dark with the Mac, as an extension's page in a tab is, never with the window's space,
+    /// so what it reads of the system's look is the Mac's (#593).
+    static func followsTheMac(_ webView: WKWebView?) {
+        webView?.appearance = NSAppearance(named: DarkPages.systemIsDark ? .darkAqua : .aqua)
+    }
+
     private func show(_ popover: NSPopover, from rect: NSRect, of view: NSView) {
         popover.show(relativeTo: rect, of: view, preferredEdge: .maxY)
         // A tap in the popup counts as using the extension, as a click does.
@@ -1881,6 +1887,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
         if request != nil { popupRequest = nil }
         ExtensionLog.write("popup \(context.webExtension.displayName ?? "?") has=\(action.popupPopover != nil)")
         guard let popover = action.popupPopover else { completionHandler(nil); return }
+        Self.followsTheMac(action.popupWebView)
         if let replaced = popupReplacedByWindow.removeValue(forKey: context.uniqueIdentifier), Date().timeIntervalSince(replaced) < 3 {
             action.closePopup()
             completionHandler(nil)

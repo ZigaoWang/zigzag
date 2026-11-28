@@ -84,6 +84,8 @@
   Test: ExtensionActionIconTests.setIconImageDataDrawsWholeAndCentered
 - 1Password on a dark space while the Mac is light (or a light space while it's dark) → its button shows the icon it ships for that bar, and switches when the front window's bar changes.
   Test: ExtensionActionIconTests.onePasswordsIconFollowsTheBarInWebKit
+- An extension's popup → its page is light or dark with the Mac, as its pages in a tab are, whatever the window's space.
+  Test: DarkPagesTests.anExtensionsPopupFollowsTheMacNotItsWindow
 - Pinning → up to three; a new pin goes to the left of the others.
   Test: AddressTests.atMostThreeExtensionsArePinned
 - A chrome-extension://<id>/… address, typed or given by an extension → opens that extension's page; an extension that isn't installed → "This extension isn't here".

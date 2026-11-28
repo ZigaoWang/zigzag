@@ -53,6 +53,8 @@
   Test: AppearanceSwitchesTests.onTheFloatingSidebarIsTwoThirdsHighInTheMiddle
 - Shorter floating sidebar → the choice is kept.
   Test: AppearanceSwitchesTests.theShorterFloatingSidebarIsKept
+- Dark pages Off or When the Mac Is Dark → a page's light or dark (`prefers-color-scheme`) follows the Mac as it changes, in every tab, whatever the window's space.
+  Test: DarkPagesTests.aPagesLightOrDarkFollowsTheMacLive
 
 ## Installed Apps
 - An installed app on a disk that isn't connected → it stays in Settings › General › Installed Apps and in what's saved, marked On a disk that isn't connected, with Open and Show in Finder off until the disk is back.

@@ -38,6 +38,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 修复
 - 在 Mac 上的 Markdown 文件中，点按指向 Mac 上另一个文件的链接会打开它，用“后退”和“前进”在两者之间切换也都能再次显示。以前点按没有任何反应。([#594](https://github.com/ZigaoWang/zigzag/issues/594))
+- Dark Reader 的“使用系统颜色方案”会跟随 Mac 了。扩展的弹出窗口之前跟随窗口所在空间的浅色或深色，而不是跟随 Mac，导致 Dark Reader 把深色的 Mac 当成浅色；现在它和扩展在标签页中的页面一样跟随 Mac。Dark Reader 发给网页框架的消息也能送达了。([#593](https://github.com/ZigaoWang/zigzag/issues/593))
 - 网页左下角的链接地址不再挡住对它下面链接的点按：点按会落到网页上，指针停在地址上时它会变淡。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#592](https://github.com/ZigaoWang/zigzag/issues/592), [#599](https://github.com/ZigaoWang/zigzag/pull/599))
 - Mac 设为始终显示滚动条时（比如接了鼠标），深色网页上显示的是和 Safari 一样的 Mac 自带细深色滚动条，右边不再有一条宽宽的浅灰色带子。
 - 加载线只在网页真正有进展时才会前进。不再回应的网站会让它停在原处，不会慢慢爬向终点；没有新内容到达时，加载线会轻轻地明暗起伏。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#548](https://github.com/ZigaoWang/zigzag/issues/548), [#575](https://github.com/ZigaoWang/zigzag/pull/575))

@@ -403,4 +403,84 @@ struct DarkPagesTests {
         let state = try await webView.callAsyncJavaScript("return window.__zigzagDark.state()", arguments: [:], in: nil, contentWorld: DarkPages.world)
         #expect((state as? [String: Any])?["wanted"] as? Bool == true)
     }
+
+    // MARK: The Mac's look
+
+    /// Whether the page at `webView` matches `prefers-color-scheme: dark`, as a site's script and an extension's see it.
+    private func prefersDark(_ webView: WKWebView) async throws -> [Bool?] {
+        let page = try await webView.callAsyncJavaScript("return matchMedia('(prefers-color-scheme: dark)').matches", arguments: [:], in: nil, contentWorld: .page)
+        let other = try await webView.callAsyncJavaScript("return matchMedia('(prefers-color-scheme: dark)').matches", arguments: [:], in: nil, contentWorld: .world(name: "an-extension"))
+        return [page as? Bool, other as? Bool]
+    }
+
+    /// A page's light or dark follows the Mac as it changes, in a tab in front or behind, and whatever the window's
+    /// own look (a light space on a dark Mac), with dark pages off and on When the Mac is dark (#593).
+    @Test func aPagesLightOrDarkFollowsTheMacLive() async throws {
+        let name = "DarkPagesTests-\(UUID().uuidString)"
+        let saved = DarkPages.defaults
+        let savedLook = NSApp.appearance
+        DarkPages.defaults = UserDefaults(suiteName: name)!
+        defer {
+            NSApp.appearance = savedLook
+            DarkPages.defaults.removeScratchSuite(name)
+            DarkPages.defaults = saved
+            DarkPages.refreshAll()
+        }
+        for mode in [DarkPages.Mode.off, .system] {
+            DarkPages.mode = mode
+            NSApp.appearance = NSAppearance(named: .darkAqua)
+            let shown = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: WKWebViewConfiguration())
+            let behind = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: WKWebViewConfiguration())
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            window.appearance = NSAppearance(named: .aqua)
+            window.contentView?.addSubview(shown)
+            for webView in [shown, behind] {
+                DarkPages.attach(to: webView)
+                let loading = OnItsWay()
+                webView.navigationDelegate = loading
+                await withCheckedContinuation { done in
+                    loading.done = done
+                    webView.loadHTMLString("<p>Follows</p>", baseURL: URL(string: "https://follows-the-mac.test/"))
+                }
+            }
+            for webView in [shown, behind] { #expect(try await prefersDark(webView) == [true, true], "\(mode)") }
+            NSApp.appearance = NSAppearance(named: .aqua)
+            for _ in 0..<40 where try await prefersDark(behind) != [false, false] { try await Task.sleep(for: .milliseconds(50)) }
+            for webView in [shown, behind] { #expect(try await prefersDark(webView) == [false, false], "\(mode)") }
+            NSApp.appearance = NSAppearance(named: .darkAqua)
+            for _ in 0..<40 where try await prefersDark(behind) != [true, true] { try await Task.sleep(for: .milliseconds(50)) }
+            for webView in [shown, behind] { #expect(try await prefersDark(webView) == [true, true], "\(mode)") }
+        }
+    }
+
+    /// An extension's popup reads the Mac's light or dark, not its window's: a light space on a dark Mac told Dark
+    /// Reader the system was light (#593).
+    @available(macOS 15.4, *)
+    @Test func anExtensionsPopupFollowsTheMacNotItsWindow() async throws {
+        let savedLook = NSApp.appearance
+        defer { NSApp.appearance = savedLook }
+        for (mac, space) in [(NSAppearance.Name.darkAqua, NSAppearance.Name.aqua), (.aqua, .darkAqua)] {
+            NSApp.appearance = NSAppearance(named: mac)
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 400), styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            window.appearance = NSAppearance(named: space)
+            let popup = WKWebView(frame: NSRect(x: 0, y: 0, width: 400, height: 400), configuration: WKWebViewConfiguration())
+            window.contentView?.addSubview(popup)
+            let loading = OnItsWay()
+            popup.navigationDelegate = loading
+            await withCheckedContinuation { done in
+                loading.done = done
+                popup.loadHTMLString("<p>Popup</p>", baseURL: URL(string: "https://popup.test/"))
+            }
+            let dark = mac == .darkAqua
+            // Before, the window's look.
+            #expect(try await prefersDark(popup) == [!dark, !dark], "\(mac.rawValue)")
+            ExtensionHost.followsTheMac(popup)
+            for _ in 0..<40 where try await prefersDark(popup) != [dark, dark] { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(try await prefersDark(popup) == [dark, dark], "\(mac.rawValue)")
+        }
+    }
 }
