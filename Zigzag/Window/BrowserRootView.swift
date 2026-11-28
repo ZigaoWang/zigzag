@@ -1310,8 +1310,20 @@ final class BrowserRootView: SpaceFrameView {
     /// Whether the group can show with the lights now: the sidebar hidden, no bar, no strip on top, a finger in use.
     private var grabberCanReveal: Bool {
         TouchSidebarGrabber.shows(sidebarShown: sidebarShown, barShown: chromeBarShown, touchedAt: touchedAt, pointerMovedAt: pointerMovedAt,
-                                  now: ProcessInfo.processInfo.systemUptime) && topStrip == nil && window?.styleMask.contains(.fullScreen) != true
+                                  now: ProcessInfo.processInfo.systemUptime) && topStrip == nil && !isImmersive
     }
+
+    /// The window is in macOS full screen.
+    var isInFullScreen: Bool {
+        #if DEBUG
+        if let debugFullScreen { return debugFullScreen }
+        #endif
+        return window?.styleMask.contains(.fullScreen) == true
+    }
+    #if DEBUG
+    /// Lays the window out as in full screen without entering it, for tests and screenshots.
+    var debugFullScreen: Bool? { didSet { needsLayout = true; refreshGrabber() } }
+    #endif
 
     /// A finger landed at `point` (own coordinates): in the zone it shows the group, swallowing the tap; elsewhere
     /// it hides it, and the tap is the page's.
@@ -1438,8 +1450,9 @@ final class BrowserRootView: SpaceFrameView {
     /// Shows or hides the grabber as `TouchSidebarGrabber.shows` says: in the top strip, or with the lights while
     /// revealed, fading.
     func refreshGrabber() {
-        let show = TouchSidebarGrabber.shows(sidebarShown: sidebarShown, barShown: chromeBarShown, touchedAt: touchedAt, pointerMovedAt: pointerMovedAt,
-                                             now: ProcessInfo.processInfo.systemUptime)
+        // While a page has The Whole Screen nothing of Zigzag's stays over it: the sidebar's edge still brings it out.
+        let show = !isImmersive && TouchSidebarGrabber.shows(sidebarShown: sidebarShown, barShown: chromeBarShown, touchedAt: touchedAt,
+                                                             pointerMovedAt: pointerMovedAt, now: ProcessInfo.processInfo.systemUptime)
         // Just hidden with a finger in use: shown a moment so it can be found.
         let hadShown = hadSidebarShown
         hadSidebarShown = sidebarShown
@@ -1459,8 +1472,8 @@ final class BrowserRootView: SpaceFrameView {
             grabberStrip = strip
         }
         grabberStrip?.sidebarOnRight = sidebarOnRight
-        // In full screen it stays as the lights do there, down with the menu bar.
-        let withLights = isGrabberRevealed || window?.styleMask.contains(.fullScreen) == true
+        // Shown by a tap, in full screen as in a window: never left over the page on its own.
+        let withLights = isGrabberRevealed
         let place: TouchSidebarGrabber.Place? = !show ? nil : strip != nil ? .strip : withLights ? .lights : nil
         isGrabberShown = place != nil
         guard place != grabberPlace else { return }
@@ -1545,7 +1558,7 @@ final class BrowserRootView: SpaceFrameView {
     /// the edge is what moves and zooms the window. With the sidebar showing, the page floats in its frame.
     var isEdgeToEdge: Bool {
         if isImmersive { return true }
-        return !sidebarVisible && (Self.isBorderless || window?.styleMask.contains(.fullScreen) == true)
+        return !sidebarVisible && (Self.isBorderless || isInFullScreen)
     }
 
     /// With the sidebar hidden, the page runs to the window's edges. On unless turned off in Settings.
@@ -2243,7 +2256,7 @@ final class BrowserRootView: SpaceFrameView {
 
     /// Full screen with the frame on: the page runs edge to edge while the sidebar is hidden, so the frame comes and
     /// goes with the sidebar, and the bar above the page moves down and up by its inset as it does.
-    private var frameComesWithSidebar: Bool { !Self.isBorderless && window?.styleMask.contains(.fullScreen) == true }
+    private var frameComesWithSidebar: Bool { !Self.isBorderless && isInFullScreen }
 
     /// Tabs with a waiting question that nothing shows (background tab, hidden window); the glow is for them.
     private var waitingTabs: [Tab] {
