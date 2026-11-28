@@ -1198,6 +1198,13 @@ extension EdgeSidebar: CommandBarHost {
         previousResponder = nil
     }
 
+    /// A chosen result opens in the window, which comes forward with it, as a row clicked in the panel does; ⌘↩
+    /// opens it behind and keeps the panel.
+    func commandBarOpen(_ kind: CommandResult.Kind, modifiers: NSEvent.ModifierFlags, editing: Bool) -> Bool {
+        if !modifiers.contains(.command) { target?.bringForwardForEdge() }
+        return false
+    }
+
     func commandBarDidHide() {
         // The bar is gone from the screen: the panel narrows to its card again, and keeps the keyboard (#560).
         barRoom = false
