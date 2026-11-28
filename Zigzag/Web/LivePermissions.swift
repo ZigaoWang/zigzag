@@ -158,23 +158,39 @@ final class PageGuard: NSObject, WKScriptMessageHandler {
           const secret = '\(key)';
           const run = \(body);
           for (const command of [\(commands)]) {
-            window.addEventListener(secret + command, (event) => { event.stopImmediatePropagation(); run(command); }, true);
+            // The Block first: a page that breaks stopping the event can't stop it.
+            window.addEventListener(secret + command, (event) => {
+              run(command);
+              try { apply(saved.stop, event, []); } catch (e) {}
+            }, true);
           }
         }
         """
     }
 
-    /// For a guard's script: `looksNative(wrapper, original)` makes `wrapper` read as `original` does, through a
-    /// `Function.prototype.toString` that reads as native itself.
+    /// For a guard's script, at document start: `saved`, the built-ins the guard uses, taken before the page can hook
+    /// them and called through `apply`; and `looksNative(wrapper, original)`, which makes `wrapper` read as
+    /// `original` does, through a `Function.prototype.toString` that reads as native itself.
     static let nativeLook = """
+    const saved = {
+      apply: Reflect.apply, construct: Reflect.construct, call: Function.prototype.call,
+      has: WeakMap.prototype.has, get: WeakMap.prototype.get, keep: WeakMap.prototype.set,
+      mapSet: Map.prototype.set, mapDelete: Map.prototype.delete, mapForEach: Map.prototype.forEach, mapClear: Map.prototype.clear,
+      push: Array.prototype.push, splice: Array.prototype.splice,
+      deref: typeof WeakRef === 'function' ? WeakRef.prototype.deref : undefined,
+      stop: typeof Event === 'function' ? Event.prototype.stopImmediatePropagation : undefined, setTimeout: window.setTimeout,
+      setPrototypeOf: Object.setPrototypeOf, WeakRef: window.WeakRef, DOMException: window.DOMException,
+      TypeError: TypeError, PositionError: window.GeolocationPositionError
+    };
+    const apply = saved.apply;
     const realToString = Function.prototype.toString;
     const nativeTexts = new WeakMap();
     const toString = { toString() {
-      return nativeTexts.has(this) ? nativeTexts.get(this) : Reflect.apply(realToString, this, arguments);
+      return apply(saved.has, nativeTexts, [this]) ? apply(saved.get, nativeTexts, [this]) : apply(realToString, this, arguments);
     } }.toString;
-    nativeTexts.set(toString, Reflect.apply(realToString, realToString, []));
+    apply(saved.keep, nativeTexts, [toString, apply(realToString, realToString, [])]);
     Object.defineProperty(Function.prototype, 'toString', { value: toString, writable: true, enumerable: false, configurable: true });
-    const looksNative = (wrapper, original) => { nativeTexts.set(wrapper, Reflect.apply(realToString, original, [])); };
+    const looksNative = (wrapper, original) => { apply(saved.keep, nativeTexts, [wrapper, apply(realToString, original, [])]); };
     """
 
     private static let world = WKContentWorld.world(name: "PageGuardFrames")

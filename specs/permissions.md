@@ -63,9 +63,11 @@
   Test: LocationBlockTests.aBlockEndsAWatchThatIsRunning
 - A kept Block for WebRTC → it wins over any tab's own answer, which goes.
   Test: LiveBlockTests.aKeptBlockBeatsATabsOwnWebRTCAnswer
-- On the open page, the refusal is the page's own guard and best effort against a page set on getting around it; the kept Block holds from the page's next load. The guard adds nothing to the page's `window`, and what it wraps reads exactly as native, with its own name and length.
+- On the open page, the refusal is the page's own guard and best effort against a page set on getting around it; the kept Block holds from the page's next load. Best effort; nothing on `window`: what it wraps reads as native, with its own name and length, though another frame's `toString` or an error's stack can still tell. A page hooking the built-ins it uses can't stop a Block or watch it.
   Test: LiveBlockTests.theGuardsAddNothingToWindow
   Test: LiveBlockTests.theGuardedFunctionsReadAsNative
+  Test: LiveBlockTests.aPageHookingBuiltInsCantStopABlock
+  Test: LiveBlockTests.aPageHookingWeakMapSeesNothing
   Test: LiveBlockTests.aBlockedLocationAnswersLaterAndCantBeUndoneByThePage
 - Changed to Allow → location works again on the open page; the camera and microphone are given on the page's next request, and WebRTC on its next load.
   Test: LocationBlockTests.theGuardComesOffAgainForAnAllowedSite

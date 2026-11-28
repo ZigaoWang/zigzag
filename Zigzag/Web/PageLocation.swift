@@ -38,23 +38,23 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
       const fail = (failure) => {
         if (typeof failure !== 'function') return;
         const error = { code: 1, message: 'User denied Geolocation', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 };
-        try { if (typeof GeolocationPositionError === 'function') Object.setPrototypeOf(error, GeolocationPositionError.prototype); } catch (e) {}
-        setTimeout(() => { try { failure(error); } catch (e) {} }, 0);
+        try { if (typeof saved.PositionError === 'function') apply(saved.setPrototypeOf, Object, [error, saved.PositionError.prototype]); } catch (e) {}
+        apply(saved.setTimeout, window, [() => { try { failure(error); } catch (e) {} }, 0]);
       };
       const wrapped = {
         getCurrentPosition(successCallback) {
           if (blocked) { fail(arguments[1]); return; }
-          return Reflect.apply(native.getCurrentPosition, this, arguments);
+          return apply(native.getCurrentPosition, this, arguments);
         },
         watchPosition(successCallback) {
           if (blocked) { fail(arguments[1]); return Math.floor(Math.random() * 2147483646) + 1; }
-          const id = Reflect.apply(native.watchPosition, this, arguments);
-          try { watches.set(id, [this, arguments[1]]); } catch (e) {}
+          const id = apply(native.watchPosition, this, arguments);
+          try { apply(saved.mapSet, watches, [id, [this, arguments[1]]]); } catch (e) {}
           return id;
         },
         clearWatch(watchId) {
-          watches.delete(watchId);
-          return Reflect.apply(native.clearWatch, this, arguments);
+          try { apply(saved.mapDelete, watches, [watchId]); } catch (e) {}
+          return apply(native.clearWatch, this, arguments);
         }
       };
       for (const name of Object.keys(wrapped)) {
@@ -71,11 +71,11 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
       if (command === 'allowLocation') { blocked = false; return; }
       if (command !== 'blockLocation') return;
       blocked = true;
-      for (const [id, [geolocation, failure]] of watches) {
-        try { clear.call(geolocation, id); } catch (e) {}
-        fail(failure);
-      }
-      watches.clear();
+      apply(saved.mapForEach, watches, [(watch, id) => {
+        try { apply(clear, watch[0], [id]); } catch (e) {}
+        fail(watch[1]);
+      }]);
+      apply(saved.mapClear, watches, []);
     }
     """
 

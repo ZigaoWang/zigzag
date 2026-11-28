@@ -164,14 +164,15 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
       if (typeof P !== 'function' || typeof WeakRef !== 'function') return;
       \(PageGuard.nativeLook)
       const peers = [];
+      const close = P.prototype.close;
       let blocked = false;
       const RTCPeerConnection = function RTCPeerConnection(...args) {
-        if (!new.target) throw new TypeError("calling RTCPeerConnection constructor without new is invalid");
-        if (blocked) throw new DOMException('The request is not allowed by the user agent or the platform in the current context.', 'NotAllowedError');
-        const peer = Reflect.construct(P, args, new.target === RTCPeerConnection ? P : new.target);
+        if (!new.target) throw new saved.TypeError("calling RTCPeerConnection constructor without new is invalid");
+        if (blocked) throw new saved.DOMException('The request is not allowed by the user agent or the platform in the current context.', 'NotAllowedError');
+        const peer = apply(saved.construct, Reflect, [P, args, new.target === RTCPeerConnection ? P : new.target]);
         try {
-          for (let i = peers.length - 1; i >= 0; i--) if (!peers[i].deref()) peers.splice(i, 1);
-          peers.push(new WeakRef(peer));
+          for (let i = peers.length - 1; i >= 0; i--) if (!apply(saved.deref, peers[i], [])) apply(saved.splice, peers, [i, 1]);
+          apply(saved.push, peers, [new saved.WeakRef(peer)]);
         } catch (e) {}
         return peer;
       };
@@ -195,7 +196,10 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
     (command) => {
       if (command !== 'blockWebRTC') return;
       blocked = true;
-      for (const ref of peers.splice(0)) { try { ref.deref()?.close(); } catch (e) {} }
+      const up = apply(saved.splice, peers, [0, peers.length]);
+      for (let i = 0; i < up.length; i++) {
+        try { const peer = apply(saved.deref, up[i], []); if (peer) apply(close, peer, []); } catch (e) {}
+      }
     }
     """
 

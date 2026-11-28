@@ -281,6 +281,58 @@ struct LiveBlockTests {
         #expect(shape == "1,1,1,true,true,true,true,0,true" || shape == "1,1,1,true,true,true,true")
     }
 
+    /// A page that hooks the built-ins the guards use can neither stop a Block nor watch the guards work.
+    @Test func aPageHookingBuiltInsCantStopABlock() async throws {
+        guard WebRTCProtection.isAvailable, !WebRTCProtection.isOn else { return }
+        let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+        let webView = try await load("", in: tab)
+        _ = try await webView.evaluateJavaScript("""
+        window.peer = new RTCPeerConnection();
+        const fail = function () { throw new Error('hooked'); };
+        Event.prototype.stopImmediatePropagation = fail;
+        RTCPeerConnection.prototype.close = function () {};
+        Reflect.apply = fail;
+        Reflect.construct = fail;
+        Function.prototype.call = fail;
+        WeakMap.prototype.has = fail;
+        WeakMap.prototype.get = fail;
+        Map.prototype.set = fail;
+        1
+        """)
+        LivePermissions.apply(.webRTC, origin: site, allowed: false, to: [LivePermissions.Page(tab: tab)].compactMap { $0 })
+        LivePermissions.apply(.location, origin: site, allowed: false, to: [LivePermissions.Page(tab: tab)].compactMap { $0 })
+        #expect(try await poll("window.peer.signalingState", in: webView, until: "closed") == "closed")
+        let another = try await webView.evaluateJavaScript("""
+        (() => { try { new RTCPeerConnection(); return 'made'; } catch (e) { return e.name; } })()
+        """) as? String
+        #expect(another == "NotAllowedError")
+        _ = try await webView.evaluateJavaScript("""
+        window.answer = 'none';
+        try {
+          navigator.geolocation.getCurrentPosition(() => { window.answer = 'position'; }, (e) => { window.answer = 'error:' + e.code; });
+        } catch (e) { window.answer = 'threw'; }
+        1
+        """)
+        #expect(try await poll("window.answer", in: webView, until: "error:1") == "error:1")
+    }
+
+    /// Hooks on WeakMap don't see the guard's toString at work, and don't change what it says.
+    @Test func aPageHookingWeakMapSeesNothing() async throws {
+        let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+        let webView = try await load("", in: tab)
+        let result = try await webView.evaluateJavaScript("""
+        (() => {
+          let seen = 0;
+          const has = WeakMap.prototype.has, get = WeakMap.prototype.get;
+          WeakMap.prototype.has = function (...a) { seen++; return Reflect.apply(has, this, a); };
+          WeakMap.prototype.get = function (...a) { seen++; return Reflect.apply(get, this, a); };
+          const text = Function.prototype.toString.call(Geolocation.prototype.getCurrentPosition);
+          return seen + ':' + (text === 'function getCurrentPosition() {\\n    [native code]\\n}');
+        })()
+        """) as? String
+        #expect(result == "0:true")
+    }
+
     @Test func aFrameThatGoesAwayIsForgotten() async throws {
         let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
         let webView = try await load("<iframe id='f' srcdoc='<p>in</p>'></iframe>", in: tab)
