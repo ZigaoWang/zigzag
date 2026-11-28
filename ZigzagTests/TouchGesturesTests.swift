@@ -1089,8 +1089,11 @@ struct TouchMovesTests {
         let elsewhere = NSPanGestureRecognizer()
         NSView().addGestureRecognizer(elsewhere)
         #expect(!delegate.gestureRecognizer(swipe, shouldBeRequiredToFailBy: elsewhere))
-        // The swipe never runs alongside the page's scrolling; the pinch does, so the page still zooms.
-        #expect(!delegate.gestureRecognizer(swipe, shouldRecognizeSimultaneouslyWith: pan))
+        // It runs alongside the page's scrolling and the window's own touch pan, so neither shuts it out before it has
+        // decided; the page's scrolling still waits for it (#581).
+        #expect(delegate.gestureRecognizer(swipe, shouldRecognizeSimultaneouslyWith: pan))
+        #expect(!delegate.gestureRecognizer(swipe, shouldRecognizeSimultaneouslyWith: elsewhere))
+        // The pinch does too, so the page still zooms.
         let pinch = try #require(holder.overviewPinch)
         let magnification = try #require(page.gestureRecognizers.first { $0 is NSMagnificationGestureRecognizer })
         #expect(try #require(pinch.delegate as? TouchOnly).gestureRecognizer(pinch, shouldRecognizeSimultaneouslyWith: magnification))
@@ -1261,6 +1264,96 @@ struct TouchMovesTests {
         // Up and down, once it has gone as far as two fingers take to decide.
         #expect(TouchSwipe.ruledOutOnPage(fingers: 1, spread: 0, moved: 10, sinceLanding: 0.01, canGoEitherWay: true, sideways: false))
         #expect(TouchSwipe.startsSideways(NSPoint(x: 3, y: 1)) && !TouchSwipe.startsSideways(NSPoint(x: 1, y: 3)))
+    }
+
+    /// The owner's two tries on a touch display (#581): the second finger 12 ms after the first, then 250 and 164 points
+    /// right with 15 and 11 up. Both go back.
+    @Test func theOwnersSwipesGoBack() {
+        for (dx, dy) in [(250.0, -15.0), (164.0, -11.0)] {
+            var hand = TouchFingers()
+            let ids = [NSNumber(value: 1), NSNumber(value: 2)]
+            let starts = [NSPoint(x: 400, y: 300), NSPoint(x: 405, y: 350)]
+            hand.land(ids[0], at: starts[0])
+            var t = 0.0, decided: Bool?
+            let steps = 48.0
+            for step in 1...Int(steps) {
+                t = 0.012 + Double(step) * (0.392 / steps)
+                if hand.count == 1 {
+                    hand.land(ids[1], at: starts[1])
+                    #expect(!TouchSwipe.ruledOutOnPage(fingers: 2, spread: hand.spread, moved: 0, sinceLanding: 0.012, canGoEitherWay: true))
+                }
+                let f = CGFloat(step) / CGFloat(steps)
+                for i in 0..<2 { hand.move(ids[i], to: NSPoint(x: starts[i].x + f * dx, y: starts[i].y + f * dy)) }
+                let moved = hypot(hand.translation.x, hand.translation.y)
+                if TouchSwipe.ruledOutOnPage(fingers: 2, spread: hand.spread, moved: moved, sinceLanding: t, canGoEitherWay: true,
+                                             sideways: TouchSwipe.startsSideways(hand.translation)) {
+                    decided = false
+                    break
+                }
+                if moved >= TouchSwipe.decision, hypot(hand.pairTranslation.x, hand.pairTranslation.y) >= TouchSwipe.decision {
+                    decided = TouchSwipe.goesBackOrForward(fingers: 2, translation: hand.pairTranslation, spread: hand.spread)
+                    break
+                }
+            }
+            #expect(decided == true, "\(dx), \(dy)")
+            #expect(t < 0.1, "decided within 100 ms")
+        }
+    }
+
+    /// Fingers decided on back or forward: the page's own scrolling, if it got under way, is called off.
+    @Test func decidingCallsOffThePagesScrolling() throws {
+        // A pan under way, as WebKit's is once it scrolls; turning it off and on is AppKit's way to call it off.
+        final class Pan: NSPanGestureRecognizer {
+            var turnedOff = 0
+            override var state: NSGestureRecognizer.State {
+                get { turnedOff > 0 ? .cancelled : .changed }
+                set {}
+            }
+            override var isEnabled: Bool { didSet { if !isEnabled { turnedOff += 1 } } }
+        }
+        let page = BrowserWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+        let holder = PageHolder(holding: page)
+        let pan = Pan()
+        page.addGestureRecognizer(pan)
+        holder.cancelPageScrolling()
+        #expect(pan.turnedOff == 1 && pan.isEnabled)
+        // Not under way: left alone.
+        holder.cancelPageScrolling()
+        #expect(pan.turnedOff == 1)
+        // A window's own touch pan is one the swipe runs alongside.
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: true)
+        let frame = try #require(window.contentView?.superview)
+        let own = NSPanGestureRecognizer()
+        frame.addGestureRecognizer(own)
+        #expect(PageHolder.isWindowsOwn(own))
+        #expect(!PageHolder.isWindowsOwn(pan))
+        frame.removeGestureRecognizer(own)
+    }
+
+    /// The report follows every touch recognizer's states: each change once, in order, with when it was seen, and what
+    /// the page's swipe itself got. That way a try that still misses says which recognizer took the fingers.
+    @Test func theReportSaysWhichRecognizerTookTheFingers() throws {
+        var noted: [String] = []
+        TouchReport.debugSink = { noted.append($0) }
+        defer { TouchReport.debugSink = nil }
+        TouchReport.finish()
+        noted = []
+        TouchReport.fingers(1, at: 50)
+        TouchReport.states([("BrowserWebView.WKPanGesture", 0), ("PageHolder.TouchSwipeRecognizer", 0)], at: 50)
+        TouchReport.swipeSaw("began")
+        TouchReport.fingers(2, at: 50.012)
+        TouchReport.states([("BrowserWebView.WKPanGesture", 1), ("PageHolder.TouchSwipeRecognizer", 0)], at: 50.03)
+        TouchReport.states([("BrowserWebView.WKPanGesture", 2), ("PageHolder.TouchSwipeRecognizer", 5)], at: 50.04)
+        TouchReport.states([("BrowserWebView.WKPanGesture", 2), ("PageHolder.TouchSwipeRecognizer", 5)], at: 50.05)
+        TouchReport.fingers(0, at: 50.4)
+        TouchReport.finish()
+        let line = try #require(noted.first)
+        #expect(line.hasSuffix("swipe saw 1 began; states BrowserWebView.WKPanGesture 0>1 at 30 ms, BrowserWebView.WKPanGesture 1>2 at 40 ms, "
+                               + "PageHolder.TouchSwipeRecognizer 0>5 at 40 ms"))
+        // The names are the view's class and the recognizer's, nothing of the page.
+        let pan = NSPanGestureRecognizer()
+        NSView().addGestureRecognizer(pan)
+        #expect(TouchReport.name(of: pan) == "NSView.NSPanGestureRecognizer")
     }
 
     /// A hand as it really lands (#581): the first finger rolls a few points up or down, or sideways, before the second
