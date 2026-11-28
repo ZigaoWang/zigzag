@@ -1,7 +1,7 @@
 import Foundation
 import Markdown
 
-/// Markdown as HTML for the file viewer (`MarkdownPage`), GitHub-flavored: tables, task lists, strikethrough and
+/// Markdown as HTML for the file viewer (`FilePage`), GitHub-flavored: tables, task lists, strikethrough and
 /// fenced code. Every piece of the file's text is escaped. Raw HTML shows as text, apart from comments (dropped)
 /// and a few plain inline tags with no attributes (`<br>`, `<kbd>`, `<sup>`…). Links go only to the web, mail,
 /// phone numbers and, from a file on this Mac, other local files; pictures only to the web, `data:image/` and

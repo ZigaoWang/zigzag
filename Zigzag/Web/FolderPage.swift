@@ -14,7 +14,7 @@ enum FolderPage {
     nonisolated static let host = "folder"
     nonisolated static let iconHost = "folder-icon"
 
-    nonisolated static let policy = "default-src 'none'; img-src \(MarkdownPage.scheme):; style-src 'unsafe-inline'; "
+    nonisolated static let policy = "default-src 'none'; img-src \(FilePage.scheme):; style-src 'unsafe-inline'; "
         + "script-src 'none'; object-src 'none'; frame-src 'none'; child-src 'none'; font-src 'none'; media-src 'none'; "
         + "connect-src 'none'; form-action 'none'; base-uri 'none'"
 
@@ -90,7 +90,7 @@ enum FolderPage {
         return file
     }
 
-    /// Whether a tab shows this kind of file itself (a page, a picture, a PDF, text WebKit reads, a film), so a
+    /// Whether a tab shows this kind of file itself (a page, a picture, a PDF, text, a film), so a
     /// click opens it there; anything else opens in Quick Look.
     nonisolated static func opensInTab(_ type: UTType) -> Bool {
         if QuickLookPage.documentType(type) || type.conforms(to: .directory) { return true }
@@ -125,7 +125,7 @@ enum FolderPage {
             return Entry(url: url, name: url.lastPathComponent, kind: values?.localizedTypeDescription ?? "",
                          type: type.identifier, isFolder: isFolder, isApp: type.conforms(to: .application),
                          size: isFolder ? nil : (values?.fileSize).map(Int64.init), date: values?.contentModificationDate,
-                         opensInTab: isFolder || opensInTab(type))
+                         opensInTab: isFolder || opensInTab(type) || FilePage.kind(ofName: url) != nil)
         }
     }
 
@@ -287,8 +287,8 @@ enum FolderPage {
         let dates = Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Words.locale)
         for entry in entries {
             let icon = entry.isApp
-                ? "\(MarkdownPage.scheme)://\(iconHost)?app=" + (entry.url.absoluteString.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&=+#"))) ?? "")
-                : "\(MarkdownPage.scheme)://\(iconHost)?type=" + (entry.type.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: ".-"))) ?? "")
+                ? "\(FilePage.scheme)://\(iconHost)?app=" + (entry.url.absoluteString.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&=+#"))) ?? "")
+                : "\(FilePage.scheme)://\(iconHost)?type=" + (entry.type.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: ".-"))) ?? "")
             // A folder opens its list, a file the tab shows opens there, any other in Quick Look, as Finder shows it.
             let target = entry.isFolder ? address(for: entry.url) : entry.opensInTab ? address(for: folder, opening: entry.url) : QuickLookPage.address(for: entry.url)
             page += "<a class=\"row\" role=\"row\" href=\"\(escape(target.absoluteString))\">"

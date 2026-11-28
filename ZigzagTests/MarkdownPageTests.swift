@@ -11,7 +11,7 @@ struct MarkdownPageTests {
     private let webBase = URL(string: "https://example.com/repo/README.md")!
 
     private func html(_ text: String, base: URL? = nil, pictures: Bool = true) -> String {
-        MarkdownHTML.render(text, base: base ?? fileBase) { pictures ? MarkdownPage.pictureAddress(for: $0) : nil }.body
+        MarkdownHTML.render(text, base: base ?? fileBase) { pictures ? FilePage.pictureAddress(for: $0) : nil }.body
     }
 
     // MARK: Rendering
@@ -141,12 +141,12 @@ struct MarkdownPageTests {
         try png().write(to: outside.appendingPathComponent("secret.png"))
         try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("link.png"), withDestinationURL: outside.appendingPathComponent("secret.png"))
         let access = folder
-        #expect(MarkdownPage.mayShowPicture(inner.appendingPathComponent("a.png"), access: access))
-        #expect(!MarkdownPage.mayShowPicture(folder.appendingPathComponent("../\(outside.lastPathComponent)/secret.png"), access: access))
-        #expect(!MarkdownPage.mayShowPicture(outside.appendingPathComponent("secret.png"), access: access))
-        #expect(!MarkdownPage.mayShowPicture(folder.appendingPathComponent("link.png"), access: access))
+        #expect(FilePage.mayShowPicture(inner.appendingPathComponent("a.png"), access: access))
+        #expect(!FilePage.mayShowPicture(folder.appendingPathComponent("../\(outside.lastPathComponent)/secret.png"), access: access))
+        #expect(!FilePage.mayShowPicture(outside.appendingPathComponent("secret.png"), access: access))
+        #expect(!FilePage.mayShowPicture(folder.appendingPathComponent("link.png"), access: access))
         // Read access that is only the file itself (one loose in Downloads) reads no pictures.
-        #expect(!MarkdownPage.mayShowPicture(inner.appendingPathComponent("a.png"), access: folder.appendingPathComponent("README.md")))
+        #expect(!FilePage.mayShowPicture(inner.appendingPathComponent("a.png"), access: folder.appendingPathComponent("README.md")))
     }
 
     // MARK: Which responses
@@ -156,48 +156,48 @@ struct MarkdownPageTests {
             HTTPURLResponse(url: URL(string: "https://example.com" + path)!, statusCode: status, httpVersion: "HTTP/1.1",
                             headerFields: ["Content-Type": mime].merging(headers) { $1 })!
         }
-        #expect(MarkdownPage.shows(http("/a", "text/markdown"), isGet: true))
-        #expect(MarkdownPage.shows(http("/a", "text/x-markdown; charset=utf-8"), isGet: true))
-        #expect(MarkdownPage.shows(http("/README.md", "text/plain"), isGet: true))
-        #expect(MarkdownPage.shows(http("/notes.MARKDOWN", "text/plain"), isGet: true))
-        #expect(!MarkdownPage.shows(http("/notes.txt", "text/plain"), isGet: true))
-        #expect(!MarkdownPage.shows(http("/README.md", "text/html"), isGet: true))
-        #expect(!MarkdownPage.shows(http("/README.md", "text/plain", status: 404), isGet: true))
-        #expect(!MarkdownPage.shows(http("/README.md", "text/markdown", headers: ["Content-Disposition": "attachment; filename=README.md"]), isGet: true))
-        #expect(!MarkdownPage.shows(http("/README.md", "text/markdown"), isGet: false))
+        #expect(shows(http("/a", "text/markdown"), isGet: true))
+        #expect(shows(http("/a", "text/x-markdown; charset=utf-8"), isGet: true))
+        #expect(shows(http("/README.md", "text/plain"), isGet: true))
+        #expect(shows(http("/notes.MARKDOWN", "text/plain"), isGet: true))
+        #expect(!shows(http("/notes.txt", "text/plain"), isGet: true))
+        #expect(!shows(http("/README.md", "text/html"), isGet: true))
+        #expect(!shows(http("/README.md", "text/plain", status: 404), isGet: true))
+        #expect(!shows(http("/README.md", "text/markdown", headers: ["Content-Disposition": "attachment; filename=README.md"]), isGet: true))
+        #expect(!shows(http("/README.md", "text/markdown"), isGet: false))
         let file = URLResponse(url: URL(fileURLWithPath: "/tmp/a.md"), mimeType: "text/markdown", expectedContentLength: 10, textEncodingName: nil)
-        #expect(MarkdownPage.shows(file, isGet: true))
-        let big = URLResponse(url: URL(fileURLWithPath: "/tmp/a.md"), mimeType: nil, expectedContentLength: Int(MarkdownPage.maxBytes) + 1, textEncodingName: nil)
-        #expect(!MarkdownPage.shows(big, isGet: true))
-        #expect(!MarkdownPage.shows(URLResponse(url: URL(fileURLWithPath: "/tmp/a.txt"), mimeType: "text/plain", expectedContentLength: 10, textEncodingName: nil), isGet: true))
+        #expect(shows(file, isGet: true))
+        let big = URLResponse(url: URL(fileURLWithPath: "/tmp/a.md"), mimeType: nil, expectedContentLength: Int(FilePage.maxBytes) + 1, textEncodingName: nil)
+        #expect(!shows(big, isGet: true))
+        #expect(!shows(URLResponse(url: URL(fileURLWithPath: "/tmp/a.txt"), mimeType: "text/plain", expectedContentLength: 10, textEncodingName: nil), isGet: true))
     }
 
     @Test func theViewerKeepsTheFilesAddressAndSendsATabNowhereElseOfZigzags() {
         let source = URL(string: "https://example.com/a%20b/README.md?x=1&y=2#usage")!
-        let page = MarkdownPage.address(for: source)
+        let page = FilePage.address(for: source)
         #expect(page.scheme == "zigzag" && page.host() == "markdown")
-        #expect(MarkdownPage.source(of: page) == source)
+        #expect(FilePage.source(of: page) == source)
         #expect(page.fragment == "usage")
         let toggled = URL(string: page.absoluteString.replacingOccurrences(of: "#usage", with: "#zigzag-source"))!
-        #expect(MarkdownPage.source(of: toggled) == source.withoutFragment)
+        #expect(FilePage.source(of: toggled) == source.withoutFragment)
         #expect(AddressView.name(of: page) == "example.com")
-        #expect(AddressView.name(of: MarkdownPage.address(for: fileBase)) == "README.md")
-        #expect(MarkdownPage.source(of: URL(string: "zigzag://markdown?url=javascript:alert(1)")!) == nil)
+        #expect(AddressView.name(of: FilePage.address(for: fileBase)) == "README.md")
+        #expect(FilePage.source(of: URL(string: "zigzag://markdown?url=javascript:alert(1)")!) == nil)
         // From a Markdown page: only within itself.
-        #expect(MarkdownPage.mayLink(fromHost: "markdown", current: page, to: toggled))
-        #expect(!MarkdownPage.mayLink(fromHost: "markdown", current: page, to: URL(string: "zigzag://settings")!))
-        #expect(!MarkdownPage.mayLink(fromHost: "markdown", current: page, to: MarkdownPage.address(for: fileBase)))
-        #expect(MarkdownPage.mayLink(fromHost: "history", current: URL(string: "zigzag://history")!, to: URL(string: "zigzag://settings")!))
+        #expect(FilePage.mayLink(fromHost: "markdown", current: page, to: toggled))
+        #expect(!FilePage.mayLink(fromHost: "markdown", current: page, to: URL(string: "zigzag://settings")!))
+        #expect(!FilePage.mayLink(fromHost: "markdown", current: page, to: FilePage.address(for: fileBase)))
+        #expect(FilePage.mayLink(fromHost: "history", current: URL(string: "zigzag://history")!, to: URL(string: "zigzag://settings")!))
     }
 
     @Test func thePageRunsNothing() {
-        let page = MarkdownPage.html(for: "# Hi\n\n<script>alert(1)</script>", source: fileBase, access: nil,
-                                     labels: ("Preview", "Source", "View"), style: "", language: "en")
+        let page = FilePage.html(for: "# Hi\n\n<script>alert(1)</script>", source: fileBase, access: nil,
+                                     labels: .current, style: "", language: "en")
         #expect(!page.contains("<script"))
         #expect(page.contains(#"<meta http-equiv="Content-Security-Policy" content="default-src 'none';"#))
-        #expect(MarkdownPage.policy.contains("script-src 'none'"))
-        #expect(MarkdownPage.policy.contains("frame-src 'none'"))
-        #expect(MarkdownPage.policy.contains("form-action 'none'"))
+        #expect(FilePage.policy.contains("script-src 'none'"))
+        #expect(FilePage.policy.contains("frame-src 'none'"))
+        #expect(FilePage.policy.contains("form-action 'none'"))
         #expect(page.contains(#"<pre class="source"># Hi"#))
         #expect(page.contains("&lt;script&gt;alert(1)&lt;/script&gt;</pre>"))
     }
@@ -222,7 +222,7 @@ struct MarkdownPageTests {
         defer { tab.close() }
         tab.load(file)
         let page = try await shown(in: tab, title: "Notes")
-        #expect(MarkdownPage.source(of: tab.url) == file)
+        #expect(FilePage.source(of: tab.url) == file)
         #expect(tab.shownURL == file)
         #expect(try await ask(page, "document.querySelector('article h1').textContent") as? String == "Notes")
         #expect(try await ask(page, "document.scripts.length") as? Int == 0)
@@ -254,7 +254,7 @@ struct MarkdownPageTests {
         let address = site.appendingPathComponent("docs/notes.md")
         tab.load(address)
         let page = try await shown(in: tab, title: "Served")
-        #expect(MarkdownPage.source(of: tab.url) == address)
+        #expect(FilePage.source(of: tab.url) == address)
         #expect(try await ask(page, "document.querySelector('article a[href]').href") as? String == site.appendingPathComponent("index.md").absoluteString)
         var width = 0
         for _ in 0..<60 {
@@ -264,12 +264,12 @@ struct MarkdownPageTests {
         }
         #expect(width == 4)
 
-        // Plain text that isn't at a .md address stays plain text.
+        // Plain text that isn't at a .md address isn't read as Markdown: it opens in the text viewer.
         let plain = site.appendingPathComponent("plain.txt")
         tab.load(plain)
-        for _ in 0..<100 where page.isLoading || page.url != plain { try await Task.sleep(for: .milliseconds(50)) }
-        #expect(page.url == plain)
-        #expect(!MarkdownPage.isMarkdown(tab.url))
+        for _ in 0..<100 where page.isLoading || FilePage.source(of: page.url) != plain { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(FilePage.kind(of: tab.url) == .text)
+        #expect(!FilePage.isMarkdown(tab.url))
     }
 
     @Test func sourceSwitchShowsTheTextAndIsKeptPerTab() async throws {
@@ -288,8 +288,8 @@ struct MarkdownPageTests {
         let visible = "[getComputedStyle(document.querySelector('article')).display, getComputedStyle(document.querySelector('pre.source')).display]"
         #expect(try await ask(page, visible) as? [String] == ["block", "none"])
         _ = try await ask(page, "document.querySelector('.view .code').click()")
-        for _ in 0..<40 where tab.url?.fragment != MarkdownPage.sourceAnchor { try await Task.sleep(for: .milliseconds(50)) }
-        #expect(tab.url?.fragment == MarkdownPage.sourceAnchor)
+        for _ in 0..<40 where tab.url?.fragment != FilePage.sourceAnchor { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(tab.url?.fragment == FilePage.sourceAnchor)
         #expect(try await ask(page, visible) as? [String] == ["none", "block"])
         #expect(try await ask(page, "document.querySelector('pre.source').textContent") as? String == "# Switch\n\nSome **bold** words.")
         // The other tab on the same file still shows it formatted.
@@ -300,7 +300,7 @@ struct MarkdownPageTests {
         for _ in 0..<100 where page.isLoading { try await Task.sleep(for: .milliseconds(50)) }
         #expect(try await ask(page, visible) as? [String] == ["none", "block"])
         tab.goBack()
-        for _ in 0..<40 where tab.url?.fragment == MarkdownPage.sourceAnchor { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<40 where tab.url?.fragment == FilePage.sourceAnchor { try await Task.sleep(for: .milliseconds(50)) }
         #expect(try await ask(page, visible) as? [String] == ["block", "none"])
     }
 
@@ -343,14 +343,17 @@ struct MarkdownPageTests {
 
     // MARK: Helpers
 
+    /// Whether the Markdown viewer shows the response.
+    private func shows(_ response: URLResponse, isGet: Bool) -> Bool { FilePage.kind(for: response, isGet: isGet) == .markdown }
+
     /// The tab's page once the viewer shows it with `title`.
     private func shown(in tab: Tab, title: String, seconds: Double = 10) async throws -> WKWebView {
         let page = tab.ensureWebView()
-        for _ in 0..<Int(seconds * 20) where page.isLoading || page.title != title || !MarkdownPage.isMarkdown(page.url) {
+        for _ in 0..<Int(seconds * 20) where page.isLoading || page.title != title || !FilePage.isMarkdown(page.url) {
             try await Task.sleep(for: .milliseconds(50))
         }
         #expect(page.title == title)
-        #expect(MarkdownPage.isMarkdown(page.url))
+        #expect(FilePage.isMarkdown(page.url))
         return page
     }
 

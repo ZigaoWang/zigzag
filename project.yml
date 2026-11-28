@@ -9,7 +9,7 @@ packages:
     url: https://github.com/sparkle-project/Sparkle
     # The version releases are tested with, never a newer one picked up by surprise.
     exactVersion: 2.10.0
-  # Reads Markdown for the file viewer (MarkdownPage.swift): Apple's parser over cmark-gfm.
+  # Reads Markdown for the file viewer (FilePage.swift): Apple's parser over cmark-gfm.
   swift-markdown:
     url: https://github.com/swiftlang/swift-markdown
     exactVersion: 0.9.0
@@ -166,7 +166,7 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [com.adobe.pdf]
-          # Shown formatted in a tab (MarkdownPage.swift), from Finder's Open With.
+          # Shown formatted in a tab (FilePage.swift), from Finder's Open With.
           - CFBundleTypeName: Markdown document
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
@@ -179,6 +179,11 @@ targets:
                                  org.openxmlformats.spreadsheetml.sheet, com.microsoft.powerpoint.ppt,
                                  org.openxmlformats.presentationml.presentation, com.apple.iwork.pages.sffpages,
                                  com.apple.iwork.numbers.sffnumbers, com.apple.iwork.keynote.sffkey, public.rtf]
+          # Text, code, JSON and CSV in a tab (FilePage.swift), from Finder's Open With.
+          - CFBundleTypeName: Text document
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.plain-text, public.source-code, public.log, public.json, public.comma-separated-values-text, public.tab-separated-values-text]
           # Opened from Finder: the Import window asks before restoring it.
           - CFBundleTypeName: Zigzag Backup
             CFBundleTypeRole: Viewer

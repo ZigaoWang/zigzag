@@ -3,15 +3,15 @@ import Foundation
 /// What Zigzag's file viewers have in common (#566): each shows a file at zigzag://<viewer>?url=<the file>, and the
 /// address bar, history and copied links use the file's own address.
 enum FilePages {
-    /// The file any viewer shows: a Markdown file, a Quick Look document or a folder.
+    /// The file any viewer shows: a Markdown, text, code, JSON or CSV file, a Quick Look document or a folder.
     nonisolated static func source(of page: URL?) -> URL? {
-        MarkdownPage.source(of: page) ?? QuickLookPage.source(of: page) ?? FolderPage.source(of: page)
+        FilePage.source(of: page) ?? QuickLookPage.source(of: page) ?? FolderPage.source(of: page)
     }
 
     /// A viewer's address for `source`, without its fragment, with `extra` after it.
     nonisolated static func address(host: String, for source: URL, extra: [(String, String)] = []) -> URL {
         var parts = URLComponents()
-        parts.scheme = MarkdownPage.scheme
+        parts.scheme = FilePage.scheme
         parts.host = host
         var bare = URLComponents(url: source, resolvingAgainstBaseURL: true)
         bare?.fragment = nil
@@ -23,7 +23,7 @@ enum FilePages {
 
     /// A viewer's query value, read back.
     nonisolated static func value(_ name: String, in page: URL?, host: String) -> String? {
-        guard let page, page.scheme?.lowercased() == MarkdownPage.scheme, page.host() == host,
+        guard let page, page.scheme?.lowercased() == FilePage.scheme, page.host() == host,
               let parts = URLComponents(url: page, resolvingAgainstBaseURL: false) else { return nil }
         return parts.queryItems?.first(where: { $0.name == name })?.value
     }
@@ -44,12 +44,12 @@ enum FilePages {
 }
 
 extension FilePages {
-    /// Whether a viewer's page may send its tab to `target`, one of Zigzag's own pages: a Markdown file only within
+    /// Whether a viewer's page may send its tab to `target`, one of Zigzag's own pages: a file page only within
     /// itself, a folder's list to itself sorted another way or to Quick Look for a file in it, Quick Look's blank
     /// nowhere. Zigzag's other pages as before.
     nonisolated static func mayLink(fromHost sourceHost: String, current: URL?, to target: URL) -> Bool {
-        switch sourceHost {
-        case MarkdownPage.host: MarkdownPage.mayLink(fromHost: sourceHost, current: current, to: target)
+        if FilePage.Kind(rawValue: sourceHost) != nil { return FilePage.mayLink(fromHost: sourceHost, current: current, to: target) }
+        return switch sourceHost {
         case FolderPage.host: FolderPage.mayLink(current: current, to: target)
         case QuickLookPage.host: false
         default: true

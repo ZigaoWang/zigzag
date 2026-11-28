@@ -52,9 +52,9 @@ enum HistoryPage {
                 task.didFailWithError(URLError(.noPermissionsToReadFile))
                 return
             }
-            // A Markdown file, and the pictures beside it: read and set off the main thread, answered when ready.
-            if url.host() == MarkdownPage.host { MarkdownPage.serve(task, in: webView); return }
-            if url.host() == MarkdownPage.pictureHost { MarkdownPage.servePicture(task); return }
+            // A file in a viewer, and the pictures beside a Markdown file: read and set off the main thread, answered when ready.
+            if FilePage.Kind(rawValue: url.host() ?? "") != nil { FilePage.serve(task, in: webView); return }
+            if url.host() == FilePage.pictureHost { FilePage.servePicture(task); return }
             // A folder's list, its files' icons, and the blank under Quick Look.
             if url.host() == FolderPage.host { FolderPage.serve(task, in: webView); return }
             if url.host() == FolderPage.iconHost { FolderPage.serveIcon(task); return }
@@ -99,7 +99,7 @@ enum HistoryPage {
         }
 
         func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {
-            MarkdownPage.stop(task)
+            FilePage.stop(task)
             FolderPage.stop(task)
         }
     }

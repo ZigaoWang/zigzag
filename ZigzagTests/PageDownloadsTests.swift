@@ -261,9 +261,10 @@ struct PageDownloadsTests {
         let tab = try await setup.tab()
         try await setup.click("crossOrigin", in: tab)
         let page = tab.ensureWebView()
-        for _ in 0..<100 where page.url?.path != "/plain" || page.isLoading { try await Task.sleep(for: .milliseconds(50)) }
-        #expect(page.url?.host() == "localhost")
-        #expect(page.url?.path == "/plain")
+        // Plain text opens in the text viewer, at the file's own address.
+        for _ in 0..<100 where tab.shownURL?.path != "/plain" || page.isLoading { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(tab.shownURL?.host() == "localhost")
+        #expect(tab.shownURL?.path == "/plain")
         #expect(setup.savedNames.isEmpty)
     }
 }

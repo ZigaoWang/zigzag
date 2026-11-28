@@ -119,7 +119,7 @@ struct HistoryPageTests {
             #expect(HistoryPage.followsWindow(url), "\(url)")
             #expect(!DarkPages.applies(to: url), "\(url)")
         }
-        let markdown = URL(string: "\(HistoryPage.scheme)://\(MarkdownPage.host)/notes.md")!
+        let markdown = URL(string: "\(HistoryPage.scheme)://\(FilePage.Kind.markdown.rawValue)/notes.md")!
         #expect(!HistoryPage.followsWindow(markdown))
         #expect(DarkPages.applies(to: markdown))
         #expect(!HistoryPage.followsWindow(URL(string: "https://history.example.com/")))

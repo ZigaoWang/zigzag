@@ -618,7 +618,7 @@ final class Tab: NSObject {
         return url?.host() ?? String(localized: "New Tab", comment: "The name of a tab with no page yet.")
     }
     var isBlank: Bool { url == nil }
-    /// The address you see and copy: a file's own, not its viewer's (Markdown, Quick Look, a folder's list).
+    /// The address you see and copy: a file's own, not its viewer's (Markdown, text, Quick Look, a folder's list).
     var shownURL: URL? { FilePages.source(of: url) ?? url }
 
     // MARK: Web view lifecycle
@@ -2407,11 +2407,11 @@ extension Tab: WKNavigationDelegate {
             }
             return .cancel
         }
-        // A Markdown file: shown formatted by Zigzag's viewer instead, at its own address (#566).
-        if navigationResponse.isForMainFrame, MarkdownPage.shows(response, isGet: pageIsGet), let source = response.url {
+        // Markdown, text, code, JSON or CSV: shown by Zigzag's viewer instead, at the file's own address (#566).
+        if navigationResponse.isForMainFrame, let kind = FilePage.kind(for: response, isGet: pageIsGet), let source = response.url {
             DispatchQueue.main.async { [weak self, weak webView] in
                 guard let self, let webView, self.webView === webView else { return }
-                self.load(MarkdownPage.address(for: source), by: .zigzag)
+                self.load(FilePage.address(for: source, kind: kind), by: .zigzag)
             }
             return .cancel
         }
