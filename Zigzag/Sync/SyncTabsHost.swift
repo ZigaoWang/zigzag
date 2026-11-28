@@ -81,20 +81,46 @@ final class SyncTabsHost {
         return result
     }
 
-    /// Tabs read before and out of every list now, their page still open in one of these windows: they left it, as a
-    /// close does. One whose window closed didn't.
+    /// Where this Mac keeps the tabs it archived (`setAside`); tests give their own.
+    var defaults: UserDefaults = .standard
+    static let setAsideKey = "SyncWithICloudOpenTabsSetAside"
+
+    /// Tabs archived here (closed in a window still open, not by you), and when: they stay open on the other Macs, and
+    /// aren't laid out here again unless changed elsewhere since. Kept as long as closes are.
+    private var setAside: [UUID: Date] {
+        get {
+            let saved = defaults.dictionary(forKey: Self.setAsideKey) as? [String: Date] ?? [:]
+            return Dictionary(saved.compactMap { key, date in UUID(uuidString: key).map { ($0, date) } }, uniquingKeysWith: { max($0, $1) })
+        }
+        set {
+            let now = Date()
+            let kept = newValue.filter { now.timeIntervalSince($0.value) < SyncOpenTabs.closesKept }
+            defaults.set(Dictionary(uniqueKeysWithValues: kept.map { ($0.key.uuidString, $0.value) }), forKey: Self.setAsideKey)
+        }
+    }
+
+    /// Tabs read before and out of every list now, in one of these windows: with their page still open, they left it,
+    /// as a close does; closed without a close you made (archived), they're set aside. One whose window closed is
+    /// neither.
     private func noteDepartures(_ stores: [TabManager], spaces: Set<UUID>, now: Date) {
         let read = Set(stores.map { ObjectIdentifier($0.store) })
         var inList: [UUID: Held] = [:]
         for manager in stores {
             for (space, list) in manager.tabsBySpace where spaces.contains(space) { for tab in list { inList[tab.id] = Held(tab: tab) } }
         }
+        let closedByYou = Set(stores.flatMap { $0.closedTabRecords.map(\.id) })
+        var archived: [UUID: Date] = [:]
         for (id, held) in listed where inList[id] == nil && departed[id] == nil {
-            guard let tab = held.tab, !tab.isClosed, let store = tab.store, read.contains(ObjectIdentifier(store)) else { continue }
-            departed[id] = (held, now)
+            guard let tab = held.tab, let store = tab.store, read.contains(ObjectIdentifier(store)) else { continue }
             known[id] = nil
             movedBySync[id] = nil
+            if !tab.isClosed {
+                departed[id] = (held, now)
+            } else if !closedByYou.contains(id) {
+                archived[id] = now
+            }
         }
+        if !archived.isEmpty { setAside = setAside.merging(archived) { max($0, $1) } }
         departed = departed.filter { $0.value.held.tab?.isClosed == false }
         listed = inList
     }
@@ -149,6 +175,7 @@ final class SyncTabsHost {
             }
         }
         for (id, left) in departed { here.closed[id] = max(here.closed[id] ?? left.at, left.at) }
+        here.setAside = setAside
         // A space's order changes when tabs that were there before swap places, not when one comes or goes.
         for (space, tabs) in here.spaces {
             let ids = tabs.map(\.id)
@@ -206,7 +233,8 @@ final class SyncTabsHost {
                     // Another window's tab moved to another space stays in its window.
                     if manager === first || tab.spaceID == space { placed.append(tab) } else if manager !== first { manager.arrangeSynced([tab], in: space) }
                 } else if closedHere[entry.id].map({ entry.modified > $0 }) ?? true, first.mayShowSpace(space),
-                          departed[entry.id] == nil, !stores.contains(where: { $0.tab(with: entry.id) != nil }) {
+                          departed[entry.id] == nil, !stores.contains(where: { $0.tab(with: entry.id) != nil }),
+                          target.setAside[entry.id].map({ entry.modified > $0 }) ?? true {
                     let tab = Tab(id: entry.id, url: entry.url, title: entry.title, spaceID: space, lastActivated: entry.modified, createdAt: entry.modified)
                     tab.isRestored = true
                     tab.customTitle = entry.name

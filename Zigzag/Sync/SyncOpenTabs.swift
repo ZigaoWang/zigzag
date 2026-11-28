@@ -128,10 +128,12 @@ struct SyncTabsHere: Equatable {
     var protected: Set<UUID> = []
     /// When each space's order last changed here.
     var ordered: [UUID: Date] = [:]
+    /// Archived here, with when: still open on the other Macs, and not laid out here again unless changed since.
+    var setAside: [UUID: Date] = [:]
 
     static func == (a: SyncTabsHere, b: SyncTabsHere) -> Bool {
         a.spaces == b.spaces && a.groups == b.groups && a.splits == b.splits && a.closed == b.closed && a.protected == b.protected
-            && a.ordered == b.ordered
+            && a.ordered == b.ordered && a.setAside == b.setAside
     }
 }
 
@@ -272,7 +274,7 @@ extension SyncOpenTabs {
         }
         // From other Macs: open there, and changed since it was last closed anywhere, here too.
         for (id, entry) in entries where !present.contains(id) && (here.closed[id].map { entry.tab.modified > $0 } ?? true)
-            && (closes[id].map { entry.tab.modified > $0 } ?? true) {
+            && (closes[id].map { entry.tab.modified > $0 } ?? true) && (here.setAside[id].map { entry.tab.modified > $0 } ?? true) {
             var tab = entry.tab
             tab.position = ""
             lists[entry.space, default: []].append(tab)

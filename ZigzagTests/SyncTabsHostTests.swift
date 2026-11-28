@@ -15,6 +15,7 @@ import Testing
         let host = SyncTabsHost()
         host.windows = { managers }
         host.waiting = { false }
+        host.defaults = UserDefaults(suiteName: "SyncTabsHostTests.\(UUID().uuidString)")!
         try body(host, managers)
     }
 
@@ -252,6 +253,39 @@ import Testing
         }
     }
 
+    @Test func aTabArchivedHereStaysOpenElsewhereAndIsntLaidOutHereAgain() {
+        windows { host, w in
+            let a = asleep("a", in: w[0])
+            let b = asleep("b", in: w[0])
+            let first = read(host)
+            // Archived: out of the list and closed, with no close of yours.
+            w[0].release(a)
+            a.close()
+            let after = read(host)
+            #expect(after.closed[a.id] == nil)
+            #expect(after.setAside[a.id] != nil)
+            // iCloud still has it, as it was: not laid out here again, this run or the next.
+            let record = SyncOpenTabs(tabs: first.spaces[space] ?? [], ordered: date)
+            let items = [SyncName.tabs(space): SyncItem(.openTabs(record), modified: date)]
+            host.write(SyncOpenTabs.lay(items, onto: after, aliases: SyncAliases()), over: after)
+            #expect(w[0].tabs(in: space).map(\.id) == [b.id])
+            let relaunched = SyncTabsHost()
+            relaunched.windows = host.windows
+            relaunched.waiting = { false }
+            relaunched.defaults = host.defaults
+            let again = read(relaunched)
+            relaunched.write(SyncOpenTabs.lay(items, onto: again, aliases: SyncAliases()), over: again)
+            #expect(w[0].tabs(in: space).map(\.id) == [b.id])
+            // Changed on another Mac since: back.
+            var changed = record
+            changed.tabs = changed.tabs.map { tab in var tab = tab; if tab.id == a.id { tab.modified = Date() + 60 }; return tab }
+            let newer = [SyncName.tabs(space): SyncItem(.openTabs(changed), modified: date)]
+            let now = read(relaunched)
+            relaunched.write(SyncOpenTabs.lay(newer, onto: now, aliases: SyncAliases()), over: now)
+            #expect(w[0].tabs(in: space).map(\.id).contains(a.id))
+        }
+    }
+
     @Test func aClosedWindowsTabsArentClosesForTheOtherMacs() {
         let space = space
         let kept = TabManager(spaceID: space)
@@ -261,6 +295,7 @@ import Testing
         let host = SyncTabsHost()
         host.windows = { open }
         host.waiting = { false }
+        host.defaults = UserDefaults(suiteName: "SyncTabsHostTests.\(UUID().uuidString)")!
         let b = asleep("b", in: closing)
         #expect(read(host).spaces[space]?.map(\.id) == [b.id])
         closing.invalidate()
