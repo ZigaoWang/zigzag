@@ -18,6 +18,8 @@
   Test: AddressCaptureTests.aMutedDeviceShowsASlashAndStaysInTheBar
 - A device the page isn't using → no button for it; the field keeps room for one button per device actually in use.
   Test: AddressCaptureTests.oneDeviceTakesOneButtonsRoom
+- Right-click a device's button, or hold a finger on it → Stop for that device, then Always Allow on This Site, or Ask Every Time once it's allowed; a private window offers Stop only.
+  Test: CaptureMenuTests.stopAndTheSitesAnswer
 
 ## Autohide
 - Scroll down → the bar moves up with the page from its first point and the page takes its room; once it's out, the page scrolls as usual.

@@ -238,7 +238,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             return nil
         }
         // One button per device, each a plain toggle: the page has it, or it's muted, and a click swaps the two.
-        // What the site is kept as, and stopping a device outright, are Site Controls' job.
+        // Right-click, or a finger held, stops it or keeps the answer for the site.
         sidebar.address.cameraButton.onClick = { [weak self] _ in
             guard let tab = self?.tabManager.selectedTab, tab.isUsingCamera else { return }
             tab.muteCamera(!tab.isCameraMuted)
@@ -246,6 +246,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         sidebar.address.microphoneButton.onClick = { [weak self] _ in
             guard let tab = self?.tabManager.selectedTab, tab.isUsingMicrophone else { return }
             tab.muteMicrophone(!tab.isMicrophoneMuted)
+        }
+        for (button, permission) in [(sidebar.address.cameraButton, SitePermission.camera), (sidebar.address.microphoneButton, .microphone)] {
+            button.drawsMenu = true
+            button.onRightClick = { [weak self] _ in
+                guard let tab = self?.tabManager.selectedTab else { return nil }
+                return Self.captureMenu(permission, of: tab)
+            }
         }
         sidebar.onNowPlayingShow = { [weak self] tab in self?.tabManager.select(tab) }
         sidebar.onNowPlayingToggle = { [weak self] tab in self?.toggleNowPlaying(tab) }
@@ -654,6 +661,28 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // A change elsewhere in the library leaves the window as it is: repainting it fades the whole window.
         if tabManager.currentSpace != renderedSpace { applySpaceColor(animated: true) }
         bothSidebars { $0.reloadSpaces(current: tabManager.currentSpaceID) }
+    }
+
+    /// A device button's menu: stop the device outright, and Always Allow or Ask Every Time for the site. Private
+    /// windows keep nothing, so they only stop.
+    static func captureMenu(_ permission: SitePermission, of tab: Tab) -> NSMenu? {
+        let camera = permission == .camera
+        guard camera ? tab.isUsingCamera : tab.isUsingMicrophone else { return nil }
+        let menu = NSMenu()
+        menu.addItem(camera
+            ? SidebarMenus.Item(String(localized: "Stop Camera", comment: "Right-click menu of the address bar's camera button: ends the page's use of the camera, rather than muting it."), symbol: "stop.circle") { [weak tab] in tab?.stopCamera() }
+            : SidebarMenus.Item(String(localized: "Stop Microphone", comment: "Right-click menu of the address bar's microphone button: ends the page's use of the microphone, rather than muting it."), symbol: "stop.circle") { [weak tab] in tab?.stopMicrophone() })
+        guard !tab.isPrivate, let origin = SiteOrigin.of(tab.url) else { return menu }
+        if SitePermissions.choice(permission, origin: origin) == .allow {
+            menu.addItem(SidebarMenus.Item(String(localized: "Ask Every Time", comment: "Menu item of the address bar's camera button: the site, allowed the camera and microphone for good, asks again on every visit."), symbol: "arrow.counterclockwise") {
+                SitePermissions.setChoice(.ask, for: permission, origin: origin)
+            })
+        } else {
+            menu.addItem(SidebarMenus.Item(String(localized: "Always Allow on This Site", comment: "Menu item of the address bar's camera button: the site may use the camera and microphone from now on without asking."), symbol: "checkmark.circle") {
+                SitePermissions.setChoice(.allow, for: permission, origin: origin)
+            })
+        }
+        return menu
     }
 
     /// Back or Forward lists the pages that way in Zigzag's menu: on a right-click, a press held down, or a finger held.

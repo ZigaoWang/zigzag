@@ -95,3 +95,29 @@ struct RowCaptureDotTests {
         #expect(tab.isUsingCamera && tab.isCameraMuted && tab.holdsCapture)
     }
 }
+
+/// A device button's right-click menu: Stop ends the device, and the site's answer can be kept or asked again.
+@MainActor
+@Suite(.serialized)
+struct CaptureMenuTests {
+    private let site = "https://meet.example.com"
+
+    @Test func stopAndTheSitesAnswer() throws {
+        let suite = "zigzag-capture-menu-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let was = SitePermissions.defaults
+        SitePermissions.defaults = defaults
+        defer {
+            SitePermissions.defaults = was
+            defaults.removePersistentDomain(forName: suite)
+        }
+        let tab = Tab(url: URL(string: site), title: "Call", spaceID: UUID())
+        #expect(BrowserWindowController.captureMenu(.camera, of: tab) == nil)
+        tab.debugShowCapture(camera: .active, microphone: .muted)
+        let camera = try #require(BrowserWindowController.captureMenu(.camera, of: tab))
+        #expect(camera.items.map(\.title) == ["Stop Camera", "Always Allow on This Site"])
+        SitePermissions.setChoice(.allow, for: .microphone, origin: site)
+        let microphone = try #require(BrowserWindowController.captureMenu(.microphone, of: tab))
+        #expect(microphone.items.map(\.title) == ["Stop Microphone", "Ask Every Time"])
+    }
+}
