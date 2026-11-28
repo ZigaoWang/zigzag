@@ -764,14 +764,16 @@ import WebKit
         let handle = try FileHandle(forWritingTo: file)
         try handle.truncate(atOffset: UInt64(SafePDF.maxInputBytes) + 1)
         try handle.close()
-        let start = Date()
-        #expect(await PDFViewerView.load(file, from: WKWebView(), userAgent: nil) == nil)
-        let refused = Date().timeIntervalSince(start)
-        let readStart = Date()
-        #expect(await PDFViewerView.load(file, from: WKWebView(), userAgent: nil, limit: Int.max) != nil)
-        let read = Date().timeIntervalSince(readStart)
-        // Compared with reading it on the same Mac at the same moment, so a busy machine doesn't fail it.
-        #expect(refused < read / 4)
+        let reads = OSAllocatedUnfairLock(initialState: 0)
+        let counted: @Sendable (URL) throws -> Data = { url in
+            reads.withLock { $0 += 1 }
+            return try Data(contentsOf: url)
+        }
+        #expect(await PDFViewerView.load(file, from: WKWebView(), userAgent: nil, read: counted) == nil)
+        #expect(reads.withLock { $0 } == 0)
+        // With no limit, the same file is read.
+        #expect(await PDFViewerView.load(file, from: WKWebView(), userAgent: nil, limit: Int.max, read: counted) != nil)
+        #expect(reads.withLock { $0 } == 1)
     }
 
     /// The viewer's own download: as the browser, never CFNetwork's default; and given up past the limit, whether the

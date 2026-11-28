@@ -491,13 +491,14 @@ final class PDFViewerView: NSView {
 
     /// Fetches the PDF the way the page did: its cookies and the browser's user agent, so a PDF behind a sign-in
     /// comes too; a file on your Mac is read as it is. Nil when it can't, or it's past `limit` bytes (WebKit's own
-    /// viewer shows then). Only the bytes: the helper is what reads them (`open`).
-    static func load(_ url: URL, from webView: WKWebView, userAgent: String?, limit: Int = SafePDF.maxInputBytes) async -> Data? {
+    /// viewer shows then). Only the bytes: the helper is what reads them (`open`). `read` reads a file on your Mac.
+    static func load(_ url: URL, from webView: WKWebView, userAgent: String?, limit: Int = SafePDF.maxInputBytes,
+                     read: @escaping @Sendable (URL) throws -> Data = { try Data(contentsOf: $0) }) async -> Data? {
         if url.isFileURL {
             return await Task.detached {
                 // Its size first: one past the limit is never read in.
                 guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= limit else { return nil }
-                return try? Data(contentsOf: url)
+                return try? read(url)
             }.value
         }
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return nil }
