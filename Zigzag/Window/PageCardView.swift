@@ -686,101 +686,194 @@ final class PageCardView: NSView {
 
     // MARK: Swiping back and forward
 
-    /// Behind the page during a swipe (`SwipeNavigator`): the plain backdrop, light or dark, with the page's shadow, so
-    /// the gap reads as the page lifted. Not the card background, which beside the page edge could look like a stray
-    /// strip.
-    private let swipeBackdrop = ColorView(color: Tokens.Color.pdfBackdrop)
-    /// The page's shadow on the backdrop; only its leading edge shows.
-    private let swipeShade = CALayer()
-    /// Counts settles, so one finishing after a new swipe began leaves the backdrop alone.
+    /// During a swipe (`SwipeNavigator`), the page it goes to with the dim and the moving edge's shadow: under the page
+    /// going back, over it going forward, clipped to the card (and pane in a split).
+    private let swipeStage = SwipeStageView()
+    /// Counts the swipe's moves, so a spring finishing after a new one began leaves it alone.
     private var swipeSettles = 0
-    /// Carried on after going back or forward: the page is dimmed until `endSwipe`.
-    private var swipeDimmed = false
+    private var swipeDirection = 0
+    /// Where everything is now, at the end of any spring under way.
+    private var swipeLayout = SwipeSlide.Layout()
+    /// Gone back or forward and snapping the rest of the way: the page that arrives meanwhile takes over once it's done.
+    private var swipeSnapping = false
+    private var swipeArrivedWhileSnapping = false
 
     /// Layers moved by the swipe: the page and anything covering it (PDF, Reader).
     private var swipeMoving: [CALayer] {
-        [holder, document, overlay, placeholder].compactMap { $0?.layer } + [swipeShade]
+        [holder, document, overlay, placeholder].compactMap { $0?.layer }
     }
     /// `swipeMoving` as the swipe started, so its steps make no list of their own.
     private var swipeStepLayers: [CALayer] = []
 
-    /// Offsets the page by `offset`, showing the backdrop in the gap, clipped to the card (and pane in a split).
-    func setSwipeOffset(_ offset: CGFloat) {
+    /// A swipe going `direction` (-1 back, 1 forward) starts, uncovering `target`.
+    func beginSwipe(direction: Int, target: SwipeTarget) {
+        dropSwipe()
         swipeSettles += 1
+        swipeDirection = direction
         holder?.wantsLayer = true
-        if swipeBackdrop.superview !== clip {
-            clip.addSubview(swipeBackdrop, positioned: .below, relativeTo: clip.subviews.first)
-            swipeBackdrop.layer?.addSublayer(swipeShade)
-        }
+        let page = holder?.frame ?? NSRect(x: 0, y: 0, width: clip.bounds.width, height: clip.bounds.height - contentTop)
         Tokens.Motion.withoutAnimation {
-            // Set up as the swipe starts; each step after only moves layers, so the shadow isn't drawn again.
-            let backdrop = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - contentTop)
-            if swipeBackdrop.isHidden || swipeBackdrop.frame != backdrop {
-                swipeBackdrop.frame = backdrop
-                swipeBackdrop.isHidden = false
-                // Clip to the page: WebKit can draw past it (a header color extended sideways) into the gap.
-                holder?.layer?.masksToBounds = true
-                swipeShade.frame = holder.map { swipeBackdrop.convert($0.frame, from: clip) } ?? swipeBackdrop.bounds
-                swipeShade.shadowPath = CGPath(rect: swipeShade.bounds, transform: nil)
-                swipeShade.shadowColor = cgColor(Tokens.Color.panelShadow)
-                swipeShade.shadowOpacity = 1
-                swipeShade.shadowRadius = Tokens.Shadow.sheetRadius
-                swipeShade.shadowOffset = .zero
-                swipeStepLayers = swipeMoving
+            swipeStage.frame = page
+            // Back it lies under the page; forward, or fading in for Reduce Motion, over it.
+            if direction > 0 || Tokens.Motion.reduceMotion {
+                clip.addSubview(swipeStage, positioned: .above, relativeTo: nil)
+            } else {
+                clip.addSubview(swipeStage, positioned: .below, relativeTo: clip.subviews.first { $0 !== swipeStage })
             }
-            if swipeStepLayers.isEmpty { swipeStepLayers = swipeMoving }
-            for layer in swipeStepLayers {
-                layer.removeAnimation(forKey: "swipe.settle")
-                layer.setAffineTransform(CGAffineTransform(translationX: offset, y: 0))
-            }
+            swipeStage.prepare(direction: direction, target: target)
+            // Clip to the page: WebKit can draw past it (a header color extended sideways) into the gap.
+            holder?.layer?.masksToBounds = true
+            swipeStepLayers = swipeMoving
         }
+        setSwipeOffset(0, progress: 0)
     }
 
-    /// Animates the page back into place from `velocity` points a second (positive to the right), then removes the
-    /// backdrop.
-    func settleSwipe(velocity: CGFloat = 0) {
+    /// The moving edge `offset` points along (positive to the right), the fingers `progress` of the way to going.
+    func setSwipeOffset(_ offset: CGFloat, progress: CGFloat = 0) {
+        guard swipeStage.superview === clip else { return }
+        swipeSettles += 1
+        if Tokens.Motion.reduceMotion { swipeStage.fadeIn(progress); return }
+        place(SwipeSlide.layout(offset: offset, width: swipeStage.bounds.width, direction: swipeDirection))
+    }
+
+    /// Everything at `layout` at once; each step only moves layers, so nothing is drawn again.
+    private func place(_ layout: SwipeSlide.Layout) {
+        if swipeStepLayers.isEmpty { swipeStepLayers = swipeMoving }
+        Tokens.Motion.withoutAnimation {
+            for layer in swipeStepLayers {
+                layer.removeAnimation(forKey: "swipe.settle")
+                layer.setAffineTransform(CGAffineTransform(translationX: layout.page, y: 0))
+            }
+        }
+        swipeStage.apply(layout)
+        swipeLayout = layout
+    }
+
+    /// Springs everything to `layout`, the moving edge starting at `velocity` points a second, then runs `done`
+    /// unless another swipe has begun.
+    private func spring(to layout: SwipeSlide.Layout, velocity: CGFloat, done: @escaping @MainActor () -> Void) {
         swipeSettles += 1
         let settle = swipeSettles
-        let finish = { [weak self] in
-            guard let self, self.swipeSettles == settle else { return }
-            self.swipeBackdrop.isHidden = true
-            self.holder?.layer?.masksToBounds = false
-            self.swipeStepLayers = []
-        }
+        let speed = SwipeSlide.velocity(speed: velocity, from: SwipeSlide.edge(swipeLayout, direction: swipeDirection),
+                                        to: SwipeSlide.edge(layout, direction: swipeDirection))
         CATransaction.begin()
-        CATransaction.setCompletionBlock { MainActor.assumeIsolated { finish() } }
-        for layer in swipeMoving {
-            let from = layer.presentation()?.affineTransform() ?? layer.affineTransform()
-            Tokens.Motion.withoutAnimation { layer.setAffineTransform(.identity) }
-            guard from != .identity, !Tokens.Motion.reduceMotion else { continue }
-            layer.add(SwipeExit.springHome(from: from, velocity: velocity), forKey: "swipe.settle")
+        CATransaction.setCompletionBlock { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.swipeSettles == settle else { return }
+                done()
+            }
         }
+        for layer in swipeMoving { SwipeSlide.move(layer, to: layout.page, velocity: speed) }
+        swipeStage.animate(to: layout, velocity: speed)
+        swipeLayout = layout
         CATransaction.commit()
     }
 
-    /// After a swipe that went back or forward: the page carries on to `offset` and dims until `endSwipe` (#508).
-    func carrySwipe(to offset: CGFloat, velocity: CGFloat? = nil) {
-        swipeSettles += 1
-        swipeDimmed = true
-        let shade = swipeShade
-        for layer in swipeMoving { SwipeExit.carry(layer, to: offset, dims: layer !== shade, velocity: velocity) }
+    /// Let go too soon: everything springs back from `velocity` points a second (positive to the right), and the
+    /// page gone to goes.
+    func settleSwipe(velocity: CGFloat = 0) {
+        guard swipeStage.superview === clip else { return }
+        if Tokens.Motion.reduceMotion {
+            swipeSettles += 1
+            let settle = swipeSettles
+            swipeStage.fade(to: 0) { [weak self] in if self?.swipeSettles == settle { self?.dropSwipe() } }
+            return
+        }
+        spring(to: SwipeSlide.layout(offset: 0, width: swipeStage.bounds.width, direction: swipeDirection),
+               velocity: velocity) { [weak self] in self?.dropSwipe() }
     }
 
-    /// The page gone to has arrived: everything back in place at once.
-    func endSwipe() { dropSwipe() }
+    /// Gone back or forward: the slide snaps the rest of the way from `velocity` points a second, and the page gone to
+    /// shows until the page itself arrives (`endSwipe`).
+    func completeSwipe(velocity: CGFloat? = nil) {
+        guard swipeStage.superview === clip else { return }
+        swipeArrivedWhileSnapping = false
+        if Tokens.Motion.reduceMotion {
+            swipeSettles += 1
+            swipeStage.fade(to: 1)
+            return
+        }
+        let width = swipeStage.bounds.width
+        let layout = SwipeSlide.layout(offset: swipeDirection < 0 ? width : -width, width: width, direction: swipeDirection)
+        swipeSnapping = true
+        swipeSettles += 1
+        let settle = swipeSettles
+        // Exactly `SwipeSlide.finish` long, starting at the fingers' speed: never a page left half across while the
+        // next one loads.
+        let timing = SwipeExit.carryTiming(distance: SwipeSlide.edge(layout, direction: swipeDirection) - SwipeSlide.edge(swipeLayout, direction: swipeDirection),
+                                           velocity: velocity)
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.swipeSettles == settle else { return }
+                self.swipeSnapping = false
+                #if DEBUG
+                self.debugSnappedAt = ProcessInfo.processInfo.systemUptime
+                #endif
+                // The page gone to fills the card and takes the pointer until the page itself arrives, so a click
+                // never lands on the page that left.
+                Tokens.Motion.withoutAnimation {
+                    if self.clip.subviews.last !== self.swipeStage { self.clip.addSubview(self.swipeStage, positioned: .above, relativeTo: nil) }
+                }
+                self.swipeStage.holdsPointer = true
+                if self.swipeArrivedWhileSnapping { self.endSwipe() }
+            }
+        }
+        for layer in swipeMoving { SwipeSlide.ease(layer, to: layout.page, timing: timing) }
+        swipeStage.ease(to: layout, timing: timing)
+        swipeLayout = layout
+        CATransaction.commit()
+    }
 
-    /// Cancels any swipe immediately: everything back, backdrop removed.
+    /// The page gone to has arrived: it takes over from its picture, which fades (`fades`) or goes at once.
+    func endSwipe(fades: Bool = true) {
+        guard swipeStage.superview === clip else { return }
+        // Still snapping: the page takes over once the slide is done.
+        if fades, swipeSnapping { swipeArrivedWhileSnapping = true; return }
+        guard fades else { dropSwipe(); return }
+        swipeSettles += 1
+        let settle = swipeSettles
+        Tokens.Motion.withoutAnimation {
+            for layer in swipeMoving { SwipeExit.rest(layer) }
+            holder?.layer?.masksToBounds = false
+            // Over the page, so the page shows through as the picture fades.
+            if clip.subviews.last !== swipeStage { clip.addSubview(swipeStage, positioned: .above, relativeTo: nil) }
+            swipeStage.showTargetAlone()
+        }
+        swipeStepLayers = []
+        swipeStage.fade(to: 0, delay: SwipeSlide.handover) { [weak self] in if self?.swipeSettles == settle { self?.dropSwipe() } }
+    }
+
+    /// Cancels any swipe immediately: everything back, nothing left over.
     private func dropSwipe() {
-        guard !swipeBackdrop.isHidden, swipeBackdrop.superview != nil else { return }
+        swipeSnapping = false
+        swipeArrivedWhileSnapping = false
+        guard swipeStage.superview != nil else { return }
         swipeSettles += 1
         swipeStepLayers = []
+        swipeLayout = SwipeSlide.Layout()
         Tokens.Motion.withoutAnimation {
-            for layer in swipeMoving { SwipeExit.rest(layer, undims: swipeDimmed) }
-            swipeDimmed = false
+            for layer in swipeMoving { SwipeExit.rest(layer) }
             holder?.layer?.masksToBounds = false
-            swipeBackdrop.isHidden = true
+            swipeStage.layer?.removeAllAnimations()
+            swipeStage.holdsPointer = false
+            swipeStage.removeFromSuperview()
         }
     }
+
+    #if DEBUG
+    /// When the last swipe that went had finished sliding.
+    private(set) var debugSnappedAt: TimeInterval?
+    /// The swipe's stage while one shows.
+    var debugSwipeStage: SwipeStageView? { swipeStage.superview === clip ? swipeStage : nil }
+    /// The page's own layer offset, as the swipe moved it.
+    var debugSwipePageX: CGFloat { holder?.layer?.affineTransform().tx ?? 0 }
+    /// Whether the stage lies under the page's holder.
+    var debugSwipeStageUnderPage: Bool {
+        guard let holder, let stage = clip.subviews.firstIndex(of: swipeStage), let page = clip.subviews.firstIndex(of: holder) else { return false }
+        return stage < page
+    }
+    #endif
 
     /// Puts a web view in the card, in its holder. The new one goes in before the old one leaves, so nothing flickers.
     func show(_ newWebView: WKWebView?, placeholderImage: NSImage? = nil) {

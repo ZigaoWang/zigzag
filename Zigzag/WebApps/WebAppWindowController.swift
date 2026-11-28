@@ -368,10 +368,6 @@ extension WebAppWindowController: SpaceTinted {
     var tintSpace: SpaceInfo? { space }
 }
 
-extension WebAppWindowController: SwipeArrowHost {
-    var swipeArrowLayer: NSView { root.barLayer }
-}
-
 // MARK: - Its page's requests
 
 extension WebAppWindowController: TabHost {

@@ -227,23 +227,20 @@ struct BookmarkFolderTests {
 
     // MARK: Swiping back and forward
 
-    /// The swipe bubble rides a margin inside the page's moving edge, so it never sits across that edge (#579), and
-    /// never past the visible page: not over the sidebar, the next pane or the window edge.
-    @Test func swipeArrowStaysInsideTheCard() {
-        let page = NSRect(x: 300, y: 0, width: 800, height: 600)
-        let size = SwipeArrowView.size, margin = Tokens.Space.x2
-        // Back: the page's edge has moved `offset` in; the bubble is wholly on the page, a margin past that edge.
-        for offset: CGFloat in [0, 10, 30, 66] {
-            let back = SwipeArrowView.frame(in: page, offset: offset, back: true)
-            #expect(back.minX == page.minX + offset + margin)
-            let forward = SwipeArrowView.frame(in: page, offset: -offset, back: false)
-            #expect(forward.maxX == page.maxX - offset - margin)
-            #expect(back.midY == page.midY && back.width == size)
-        }
-        // A pane narrower than the bubble's travel: it stays inside the pane.
-        let narrow = NSRect(x: 0, y: 0, width: 60, height: 300)
-        let squeezed = SwipeArrowView.frame(in: narrow, offset: 66, back: true)
-        #expect(squeezed.minX >= narrow.minX + margin && squeezed.maxX <= narrow.maxX)
+    /// Back, the page slides right off the page before, which comes from a quarter of the width behind and brightens as
+    /// it shows; forward, the next page slides in from the right over this one, which goes a quarter back and dims.
+    /// The moving edge's shadow goes with it, and nothing ever goes past the page.
+    @Test func theSlidesLayoutBackAndForward() {
+        let back = { (offset: CGFloat) in SwipeSlide.layout(offset: offset, width: 800, direction: -1) }
+        #expect(back(0) == SwipeSlide.Layout(page: 0, target: -200, shade: 0, dim: 1))
+        #expect(back(400) == SwipeSlide.Layout(page: 400, target: -100, shade: 400, dim: 0.5))
+        #expect(back(800) == SwipeSlide.Layout(page: 800, target: 0, shade: 800, dim: 0))
+        #expect(back(-30) == back(0) && back(1200) == back(800))
+        let forward = { (offset: CGFloat) in SwipeSlide.layout(offset: offset, width: 800, direction: 1) }
+        #expect(forward(0) == SwipeSlide.Layout(page: 0, target: 800, shade: 800, dim: 0))
+        #expect(forward(-400) == SwipeSlide.Layout(page: -100, target: 400, shade: 400, dim: 0.5))
+        #expect(forward(-800) == SwipeSlide.Layout(page: -200, target: 0, shade: 0, dim: 1))
+        #expect(SwipeSlide.edge(back(120), direction: -1) == 120 && SwipeSlide.edge(forward(-120), direction: 1) == 680)
     }
 
     private func decide(dx: CGFloat, dy: CGFloat = 0, back: Bool = true, forward: Bool = false,
@@ -346,11 +343,51 @@ struct BookmarkFolderTests {
         #expect(lean(dx: 12, leans: false) == .undecided)
     }
 
-    @Test func swipeArrowShowsWithTheFirstMovement() {
-        // Visible as soon as it comes, fully there a fifth of the way (#508).
-        #expect(SwipeArrowView.opacity(progress: 0.05, armed: false) >= 0.4)
-        #expect(SwipeArrowView.opacity(progress: 0.2, armed: false) == 1)
-        #expect(SwipeArrowView.opacity(progress: 0, armed: true) == 1)
+    /// The commit distance is the short one it was; the page moves with the fingers point for point up to it, then
+    /// holds back, so a short swipe reads as complete and the page never has to cross the window first.
+    @Test func theCommitDistanceIsUnchangedAndThePageHoldsBackPastIt() {
+        #expect(SwipeDecision.distance(forWidth: 300) == 120)
+        #expect(SwipeDecision.distance(forWidth: 800) == 180)
+        #expect(SwipeDecision.distance(forWidth: 1600) == 180)
+        #expect(SwipeDecision.touchDistance(forWidth: 1200) == 100)
+        #expect(SwipeDecision.commits(progress: 0.3, speed: 500) && !SwipeDecision.commits(progress: 0.3, speed: 300))
+        for pulled: CGFloat in [0, 4, 60, 180] { #expect(SwipeSlide.travel(pulled: pulled, distance: 180) == pulled) }
+        let past = SwipeSlide.travel(pulled: 300, distance: 180)
+        #expect(past > 180 && past < 180 + 180 * SwipeSlide.resistance)
+        #expect(SwipeSlide.travel(pulled: 2000, distance: 180) <= 180 * (1 + SwipeSlide.resistance))
+        #expect(SwipeSlide.travelRate(pulled: 100, distance: 180) == 1)
+        #expect(SwipeSlide.travelRate(pulled: 300, distance: 180) < 0.5)
+        #expect(SwipeSlide.travel(pulled: -5, distance: 180) == 0)
+    }
+
+    /// A page's picture is as sharp as the screen, its longest side capped, and shrinking it gives that size.
+    @Test func picturesAreAsSharpAsTheScreenWithinTheirSize() throws {
+        #expect(SwipeSnapshots.pixelSize(points: CGSize(width: 1000, height: 700), scale: 2) == (2000, 1400))
+        #expect(SwipeSnapshots.pixelSize(points: CGSize(width: 1000, height: 700), scale: 1) == (1000, 700))
+        let wide = SwipeSnapshots.pixelSize(points: CGSize(width: 2400, height: 1200), scale: 2)
+        #expect(wide.width == SwipeSnapshots.longestSide && wide.height == SwipeSnapshots.longestSide / 2)
+        let context = try #require(CGContext(data: nil, width: 400, height: 300, bitsPerComponent: 8, bytesPerRow: 0,
+                                             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue))
+        let image = try #require(context.makeImage())
+        let small = try #require(SwipeSnapshots.downscale(image, to: (200, 150)))
+        #expect(small.width == 200 && small.height == 150)
+        #expect(SwipeSnapshots.downscale(image, to: (400, 300)) === image)
+    }
+
+    /// Letting go snaps: a quick critically damped spring that starts at the fingers' speed, capped where it would
+    /// overshoot, and settles within a third of a second.
+    @Test func theSnapIsQuickAndStartsAtTheFingersSpeed() {
+        #expect(SwipeSlide.snap <= 0.2)
+        let spring = SwipeSlide.spring("transform", from: 0, to: 1, velocity: 0)
+        #expect(spring.damping >= 2 * sqrt(spring.stiffness * spring.mass) - 0.001)
+        #expect(spring.settlingDuration < 0.34)
+        // 1240 points a second with 620 to go: two distances a second.
+        #expect(abs(SwipeSlide.velocity(speed: 1240, from: 180, to: 800) - 2) < 0.001)
+        // Going the other way as it springs back, and never past what would overshoot.
+        #expect(SwipeSlide.velocity(speed: 300, from: 150, to: 0) < 0)
+        let natural = sqrt(spring.stiffness / spring.mass)
+        #expect(SwipeSlide.velocity(speed: 1_000_000, from: 180, to: 800) == natural)
+        #expect(SwipeSlide.velocity(speed: 500, from: 0, to: 0) == 0)
     }
 
     /// Milliseconds from a gesture's first scroll to its arrow showing: `step` points toward back every 8 ms, the probe
@@ -1635,8 +1672,8 @@ struct ZigzagCardTests {
 @MainActor
 @Suite(.serialized)
 struct SwipeExitTests {
-    private final class Host: NSWindowController, SwipeArrowHost {
-        let swipeArrowLayer = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+    private final class Host: NSWindowController {
+        let overlay = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
     }
 
     /// A page in a window that shows the arrow, swiped `dx` points toward back.
@@ -1647,7 +1684,7 @@ struct SwipeExitTests {
         let page = BrowserWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
         page.wantsLayer = true
         window.contentView?.addSubview(page)
-        window.contentView?.addSubview(host.swipeArrowLayer)
+        window.contentView?.addSubview(host.overlay)
         page.swipeNavigator.touchBegan(direction: -1)
         page.swipeNavigator.touchMoved(dx: dx, at: 1)
         return (page, host)
@@ -1702,6 +1739,75 @@ struct SwipeExitTests {
         _ = host
     }
 
+    /// A tab's page in a card, swiped `dx` points toward back by fingers on the screen.
+    private func swipingInACard(dx: CGFloat) throws -> (BrowserWebView, PageCardView, Tab, NSWindow) {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.borderless],
+                              backing: .buffered, defer: true)
+        let tab = Tab(url: URL(string: "about:blank"), spaceID: UUID())
+        let page = try #require(tab.ensureWebView() as? BrowserWebView)
+        let card = PageCardView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+        window.contentView?.addSubview(card)
+        card.show(page)
+        card.layoutSubtreeIfNeeded()
+        page.swipeNavigator.touchBegan(direction: -1)
+        page.swipeNavigator.touchMoved(dx: dx, at: 1)
+        return (page, card, tab, window)
+    }
+
+    /// tabs.md: let go once it would go and the page snaps the rest of the way off at the fingers' speed, the page
+    /// before settling in under it; the page itself takes over from its picture once it arrives, and nothing is left.
+    @Test func goingSnapsTheRestOfTheWayAndThePageTakesOver() async throws {
+        let (page, card, tab, window) = try swipingInACard(dx: 120)
+        #expect(card.debugSwipePageX > 100 && card.debugSwipePageX < 120, "past the 100 points it holds back")
+        page.swipeNavigator.touchMoved(dx: 130, at: 1.02)
+        page.swipeNavigator.touchEnded(at: 1.03, cancelled: false)
+        #expect(page.swipeNavigator.isCarryingOn)
+        let stage = try #require(card.debugSwipeStage)
+        // Finishing: the page's model is fully off, easing there from where the fingers left it, in a fixed 0.18 s.
+        #expect(card.debugSwipePageX == stage.bounds.width)
+        #expect(stage.debugTargetX == 0 && stage.debugDim == 0)
+        let holder = try #require(page.superview?.layer)
+        let snap = try #require(holder.animation(forKey: "swipe.settle") as? CABasicAnimation)
+        #expect(snap.duration == SwipeSlide.finish && SwipeSlide.finish < 0.25)
+        page.swipeNavigator.pageArrived()
+        #expect(!page.swipeNavigator.isCarryingOn)
+        #expect(await until(2) { card.debugSwipeStage == nil })
+        #expect(card.debugSwipePageX == 0 && holder.opacity == 1)
+        _ = (tab, window)
+    }
+
+    @Test func callingItOffInACardSpringsBackAndLeavesNothing() async throws {
+        let (page, card, tab, window) = try swipingInACard(dx: 40)
+        page.swipeNavigator.touchEnded(at: 1.3, cancelled: false)
+        #expect(!page.swipeNavigator.isCarryingOn)
+        #expect(card.debugSwipePageX == 0)
+        #expect(await until(2) { card.debugSwipeStage == nil })
+        _ = (tab, window)
+    }
+
+    /// Reduce Motion: nothing slides; the page gone to fades in over the page with the fingers, and away again.
+    @Test func reduceMotionFadesThePageGoneToInstead() async throws {
+        Tokens.Motion.debugReduceMotion = true
+        defer { Tokens.Motion.debugReduceMotion = false }
+        let (page, card, tab, window) = try swipingInACard(dx: 50)
+        let stage = try #require(card.debugSwipeStage)
+        #expect(card.debugSwipePageX == 0 && stage.debugTargetX == 0)
+        #expect(!card.debugSwipeStageUnderPage)
+        #expect(abs((stage.layer?.opacity ?? 0) - 0.5) < 0.01)
+        page.swipeNavigator.touchEnded(at: 1.3, cancelled: true)
+        #expect(await until(2) { card.debugSwipeStage == nil })
+        _ = (tab, window)
+    }
+
+    private func until(_ seconds: Double, _ check: () -> Bool) async -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if check() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return check()
+    }
+
     @Test func reduceMotionLeavesThePageWhereItIs() {
         Tokens.Motion.debugReduceMotion = true
         defer { Tokens.Motion.debugReduceMotion = false }
@@ -1719,8 +1825,8 @@ struct SwipeExitTests {
 @MainActor
 @Suite(.serialized)
 struct SwipeGestureTests {
-    private final class Host: NSWindowController, SwipeArrowHost {
-        let swipeArrowLayer = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+    private final class Host: NSWindowController {
+        let overlay = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
         var tab: Tab?
     }
 
@@ -1742,7 +1848,7 @@ struct SwipeGestureTests {
             page.wantsLayer = true
             window.contentView?.addSubview(page)
         }
-        window.contentView?.addSubview(host.swipeArrowLayer)
+        window.contentView?.addSubview(host.overlay)
         page.swipeNavigator.debugCanGo = (true, false)
         return (page, host)
     }
@@ -2230,43 +2336,67 @@ struct SwipeGestureTests {
         _ = host
     }
 
-    /// The bubble never takes the pointer: with the pointer over it, a gesture's steps still go to the page.
-    @Test mutating func theArrowNeverTakesThePointer() throws {
+    /// The page gone to never takes the pointer: with the pointer over it, a gesture's steps still go to the page.
+    @Test mutating func theSlideNeverTakesThePointer() throws {
         guard on else { return }
-        let (page, host) = try page()
+        let (page, host) = try page(card: true)
         try drag(page, steps: 10, dx: 10)
-        let arrow = try #require(host.swipeArrowLayer.subviews.first { $0 is SwipeArrowView })
-        let middle = NSPoint(x: arrow.frame.midX, y: arrow.frame.midY)
-        #expect(arrow.hitTest(middle) == nil)
-        #expect(host.swipeArrowLayer.hitTest(middle) !== arrow)
+        let card = try #require(cardOf(page))
+        let stage = try #require(card.debugSwipeStage)
+        #expect(stage.hitTest(NSPoint(x: stage.bounds.midX, y: stage.bounds.midY)) == nil)
         _ = page.swipeNavigator.handle(try scroll(phase: 8))
         _ = host
     }
 
-    /// The page moves with the fingers point for point as the swipe starts, then holds back toward its 72 points.
-    @Test func thePageFollowsTheFingersPointForPointAtFirst() {
-        #expect(abs(SwipeNavigator.shift(pulled: 4) - 4) < 0.15)
-        #expect(abs(SwipeNavigator.shift(pulled: 10) - 10) < 0.8)
-        #expect(SwipeNavigator.shift(pulled: 180) < 72 && SwipeNavigator.shift(pulled: 180) > 60)
-        #expect(SwipeNavigator.shift(pulled: -5) == 0)
+    private func cardOf(_ page: NSView) -> PageCardView? {
+        sequence(first: page.superview, next: { $0?.superview }).compactMap { $0 as? PageCardView }.first
     }
 
-    /// The bubble's wash grows with the distance and is whole once armed.
-    @Test mutating func theWashFollowsTheDistanceAndFillsWhenArmed() throws {
+    /// tabs.md: the page slides with the fingers over the page before, which lies under it with the dim, and the
+    /// moving edge casts the soft panel shadow; letting go short of the distance springs it all back and leaves nothing.
+    @Test mutating func aBackSwipeSlidesThePageOffTheOneBefore() throws {
         guard on else { return }
-        #expect(SwipeArrowView.washScale(progress: 0.5, armed: false) == 0.5)
-        #expect(SwipeArrowView.washScale(progress: 1.4, armed: false) == 1)
-        #expect(SwipeArrowView.washScale(progress: 0.2, armed: true) == 1)
-        let (page, host) = try page()
-        let swipe = page.swipeNavigator
-        _ = swipe.handle(try scroll(phase: 1, dx: 9))
-        swipe.debugHeard(left: false, right: false)
-        // Slowly, so no flick fills it: 9 points a step to 90 of 180.
-        for _ in 0..<9 { _ = swipe.handle(try scroll(phase: 2, dx: 9, after: 0.05)) }
-        let arrow = try #require(host.swipeArrowLayer.subviews.first { $0 is SwipeArrowView } as? SwipeArrowView)
-        #expect(!swipe.isArmed)
-        #expect(abs(arrow.debugWashScale - 0.5) < 0.02)
-        _ = swipe.handle(try scroll(phase: 8))
+        let (page, host) = try page(card: true)
+        let card = try #require(cardOf(page))
+        // 90 points of the 180: the page moves with the fingers, point for point.
+        _ = page.swipeNavigator.handle(try scroll(phase: 1, dx: 9))
+        page.swipeNavigator.debugHeard(left: false, right: false)
+        for _ in 0..<9 { _ = page.swipeNavigator.handle(try scroll(phase: 2, dx: 9, after: 0.05)) }
+        let stage = try #require(card.debugSwipeStage)
+        #expect(card.debugSwipeStageUnderPage)
+        #expect(stage.debugTargetUnder)
+        #expect(abs(card.debugSwipePageX - 90) < 0.5)
+        let width = stage.bounds.width
+        #expect(abs(stage.debugTargetX - (-(1 - 90 / width) * width * SwipeSlide.parallax)) < 0.5)
+        #expect(abs(stage.debugShadeX - 90) < 0.5)
+        #expect(abs(CGFloat(stage.debugDim) - (1 - 90 / width)) < 0.01)
+        let shadow = stage.debugShadow
+        #expect(shadow.radius == Tokens.Shadow.panelRadius && shadow.opacity == 1)
+        #expect(shadow.color == stage.cgColor(Tokens.Color.panelShadow))
+        #expect(shadow.path == CGRect(origin: .zero, size: stage.bounds.size))
+        // The page gone to has no picture here: never blank, its color with its title.
+        #expect(!stage.debugShowsPicture && stage.debugGround != nil)
+        _ = page.swipeNavigator.handle(try scroll(phase: 4, after: 0.2))
+        #expect(page.swipeNavigator.isClean)
+        _ = host
+    }
+
+    /// Forward, the next page comes in from the right over this one, which dims under it.
+    @Test mutating func aForwardSwipeBringsTheNextPageOverThisOne() throws {
+        guard on else { return }
+        let (page, host) = try page(card: true)
+        page.swipeNavigator.debugCanGo = (false, true)
+        let card = try #require(cardOf(page))
+        _ = page.swipeNavigator.handle(try scroll(phase: 1, dx: -9))
+        page.swipeNavigator.debugHeard(left: false, right: false)
+        for _ in 0..<9 { _ = page.swipeNavigator.handle(try scroll(phase: 2, dx: -9, after: 0.05)) }
+        let stage = try #require(card.debugSwipeStage)
+        let width = stage.bounds.width
+        #expect(!card.debugSwipeStageUnderPage && !stage.debugTargetUnder)
+        #expect(abs(stage.debugTargetX - (width - 90)) < 0.5)
+        #expect(abs(card.debugSwipePageX + 90 * SwipeSlide.parallax) < 0.5)
+        #expect(abs(CGFloat(stage.debugDim) - 90 / width) < 0.01)
+        _ = page.swipeNavigator.handle(try scroll(phase: 8))
         _ = host
     }
 
@@ -2281,7 +2411,7 @@ struct SwipeGestureTests {
         _ = host
     }
 
-    @Test mutating func aPageInACardSwipesTheSameWay() throws {
+    @Test mutating func aPageInACardSwipesTheSameWay() async throws {
         guard on else { return }
         let (page, host) = try page(card: true)
         let swipe = page.swipeNavigator
@@ -2297,6 +2427,8 @@ struct SwipeGestureTests {
         #expect(swipe.isCarryingOn)
         swipe.pageArrived()
         #expect(swipe.isClean)
+        // The page takes over once the snap is done.
+        for _ in 0..<100 where moved.affineTransform() != .identity { try await Task.sleep(for: .milliseconds(20)) }
         #expect(moved.affineTransform() == .identity)
         _ = host
     }
@@ -2328,8 +2460,8 @@ struct SwipeGestureTests {
 @MainActor
 @Suite(.serialized)
 struct SwipeSmoothnessTests {
-    private final class Host: NSWindowController, SwipeArrowHost {
-        let swipeArrowLayer = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+    private final class Host: NSWindowController {
+        let overlay = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
         var tab: Tab?
     }
 
@@ -2345,7 +2477,7 @@ struct SwipeSmoothnessTests {
         window.contentView?.addSubview(card)
         card.show(page)
         card.layoutSubtreeIfNeeded()
-        window.contentView?.addSubview(host.swipeArrowLayer)
+        window.contentView?.addSubview(host.overlay)
         page.swipeNavigator.debugCanGo = (true, false)
         page.loadHTMLString(html, baseURL: nil)
         for _ in 0..<60 where page.isLoading || page.url == nil { try await Task.sleep(for: .milliseconds(50)) }
@@ -2407,8 +2539,7 @@ struct SwipeSmoothnessTests {
             let tx = moved.affineTransform().tx
             offsets.append((now, tx))
             if run.firstMove == nil, tx != 0 { run.firstMove = (now - start) * 1000 }
-            let arrow = host.swipeArrowLayer.subviews.first as? SwipeArrowView
-            if !swipe.isArmed, animates(moved) || animates(arrow?.layer) { run.animated += 1 }
+            if !swipe.isArmed, animates(moved) || animates(moved.superlayer) { run.animated += 1 }
         }
         run.wakeups = Double(wakes.value) / (ProcessInfo.processInfo.systemUptime - start)
         #if DEBUG
