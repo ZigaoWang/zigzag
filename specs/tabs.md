@@ -366,8 +366,10 @@
   Test: TouchMovesTests.aTapWhereTheGroupSitsShowsItAWhile
   Test: TouchMovesTests.theTapThatShowsTheGroupClicksNothing
   Test: TouchMovesTests.theGroupGoesAfterItsTime
-- Over a page, that toggle shows with the traffic lights as one group on the title bar's material, light or dark as the page's top, where the docked sidebar has its lights and toggle, left or right. In full screen, where the lights come down with the menu bar, it shows there on its own. A finger takes it anywhere in 44 points around it, clear of the lights.
+- Over a page, that toggle shows with the traffic lights as one group on the title bar's material, light or dark as the page's top, where the docked sidebar has its lights and toggle, left or right. In full screen, where the lights come down with the menu bar, the same tap shows it on its own; nothing stays over the page there, and nothing shows while a page has The Whole Screen. In a window its backing's curve runs alongside the window's corner. A finger takes it anywhere in 44 points around it, clear of the lights.
   Test: TouchMovesTests.theGrabberSitsWhereTheSidebarsToggleDoes
+  Test: FullScreenBarTests.noToggleFloatsOverAFullScreenPage
+  Test: FullScreenBarTests.theTouchGroupIsConcentricWithTheWindowCorner
 - In split view with the panes' strips along the top of the page, it is a button in the top pane's strip on the sidebar's side instead, like the strip's own: before Back on the left, after the close button on the right.
   Test: TouchMovesTests.theGrabberJoinsTheTopPanesStrip
 - Tap it → the sidebar shows in the window, as a click on the sidebar toggle does; drag from it → the sidebar follows the finger and stays or slides back as from the edge.
