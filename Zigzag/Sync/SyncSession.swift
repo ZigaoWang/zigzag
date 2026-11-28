@@ -513,11 +513,13 @@ final class SyncSession {
         return nil
     }
 
-    /// Records known removed, here or on another Mac: what was filed into one meanwhile doesn't wait for it.
+    /// Records known removed, here or on another Mac: what was filed into one meanwhile doesn't wait for it. Also
+    /// those still here that another Mac removed after their last edit, whose removal is on its way: they wait for it.
     private var gone: Set<String> {
-        var names = Set(state.removed.keys)
-        if case .removals(let r)? = state.base[SyncName.removals]?.body { names.formUnion(r.names.keys) }
-        return names.subtracting(state.base.keys)
+        let notes: [String: Date] = if case .removals(let r)? = state.base[SyncName.removals]?.body { r.names } else { [:] }
+        var names = Set(state.removed.keys).union(notes.keys).subtracting(state.base.keys)
+        for (name, at) in notes { if let item = state.base[name], item.modified < at { names.insert(name) } }
+        return names
     }
 
     /// Into the library, noting when, so a Library.json that didn't get it (Zigzag ended before saving) is told apart.

@@ -153,7 +153,8 @@ enum SyncMapping {
     /// Records that wait for their space, folder or profile before they're shown, since one fetch can bring a page
     /// before its space. One changed here whose parent is gone is shown where it can be, and sent from there; one whose
     /// parent this version can't read always waits, so nothing here rewrites it. `kept`: kept profiles' record names.
-    /// `gone`: records known removed, which never arrive: what was filed into one meanwhile is shown where it can be.
+    /// `gone`: records known removed, which never arrive: what was filed into one meanwhile is shown where it can be,
+    /// unless it's gone too (removed with it, its own removal still on its way).
     static func waiting(_ items: [String: SyncItem], unsent: Set<String>, kept: Set<String> = [], gone: Set<String> = []) -> Set<String> {
         var memo: [String: Bool] = [:]
         func parents(_ body: SyncBody) -> [String] {
@@ -178,7 +179,7 @@ enum SyncMapping {
             }
             for parent in parents(item.body) where !kept.contains(parent) {
                 guard let record = items[parent] else {
-                    if !unsent.contains(name), !gone.contains(parent) { result = true }
+                    if !unsent.contains(name), !gone.contains(parent) || gone.contains(name) { result = true }
                     continue
                 }
                 if case .unknown = record.body { result = true; continue }

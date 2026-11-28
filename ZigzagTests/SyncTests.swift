@@ -209,6 +209,15 @@ import Testing
         if all { session.readAll(Set(changes.records.map(\.name)), startedAt: clock) }
     }
 
+    /// Only the first `count` changes go up, saves before removals, as the first of several batches; the rest wait.
+    func send(first count: Int) {
+        let laterSaves = Array(saves.dropFirst(count)), laterDeletes = Array(deletes.dropFirst(max(0, count - saves.count)))
+        saves.removeLast(laterSaves.count)
+        deletes.removeLast(laterDeletes.count)
+        send()
+        queue(saves: laterSaves, deletes: laterDeletes)
+    }
+
     func send() {
         let names = saves, gone = deletes
         let sentAt = realTime ? Date() : clock
@@ -848,6 +857,32 @@ extension SyncLibrary {
         for mac in [a, b] {
             #expect(mac.library.spaceNames == ["Personal"])
             #expect(mac.library.urls(in: "Personal").sorted() == ["a", "filed", "rescued"], "\(mac.library.urls(in: "Personal"))")
+        }
+    }
+
+    @Test func aSpaceOrFolderRemovedWithItsPinsInTwoBatchesBringsNoneBack() {
+        let filed = Sample.page("filed"), folder = BookmarkFolder(name: "Docs", bookmarkIDs: [filed.id])
+        let (_, a, b) = twoMacs(Sample.library([Sample.space("Personal", [Sample.page("a"), filed], folders: [folder]),
+                                                Sample.space("Old", [Sample.page("o1"), Sample.page("o2")])]))
+        // A removes a space with its pins and a folder with its page; B reads the first batch before the rest is sent.
+        a.edit { lib in
+            lib.contents.spaces.removeAll { $0.name == "Old" }
+            lib.editSpace("Personal") { space in
+                space.folders = []
+                space.bookmarks.removeAll { $0.id == filed.id }
+            }
+        }
+        a.send(first: 3)
+        // B reads it a little later: what's on its way out waits for its removal, never shown and sent from elsewhere.
+        b.clock = a.clock + 5
+        b.sync()
+        #expect(b.library.urls(in: "Personal") == ["a"], "\(b.library.urls(in: "Personal"))")
+        a.clock = b.clock + 5
+        a.sync()
+        b.sync(); a.sync(); b.sync(); a.sync()
+        for mac in [a, b] {
+            #expect(mac.library.spaceNames == ["Personal"])
+            #expect(mac.library.urls(in: "Personal") == ["a"], "\(mac.library.urls(in: "Personal"))")
         }
     }
 

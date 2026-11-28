@@ -109,6 +109,8 @@
   Test: SyncTests.aSpaceRemovedElsewhereKeepsAPageJustPinnedInIt
 - A page filed into that folder or pinned in that space and sent before the other Mac's removal was read → the same: it stays, at the top of its space or in the first space, on both Macs, never hidden waiting for a folder or space that won't come.
   Test: SyncTests.aPinSentBeforeItsRemovedFolderOrSpaceIsReadStaysInSight
+- A space or folder removed with its pages, and another Mac reading the space's or folder's removal before the pages' (sent in more than one batch) → the pages wait for their own removal, never shown in another space or sent from there.
+  Test: SyncTests.aSpaceOrFolderRemovedWithItsPinsInTwoBatchesBringsNoneBack
 - A page removed on one Mac while it's edited on another → the later of the two wins (the edit, when they're at the same time): an edited page comes back, but an edit made before the removal and sent only later (a Mac restored from a backup) doesn't bring it back. Each Mac notes in iCloud what it removed and when, for 30 days; a save that finds its record gone waits for those notes to be read before it decides. A note dated ahead of this Mac's clock is ignored.
   Test: SyncTests.aPageEditedHereComesBackWhenRemovedElsewhere
   Test: SyncTests.aMacRestoredFromABackupDoesntBringBackAPinRemovedSince
