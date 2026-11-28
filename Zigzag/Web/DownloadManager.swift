@@ -176,19 +176,23 @@ final class DownloadManager: NSObject {
         }
     }
 
-    /// Why a download can't be saved into this folder, in plain words naming it, or nil when it can: the folder may
-    /// be gone (an unmounted disk, say), may not be a folder, or may not be writable.
-    static func folderProblem(_ folder: URL = DownloadManager.folder) -> String? {
-        let name = folder.lastPathComponent
+    /// Why a download can't be saved into this folder, in plain words naming it as Finder does, or nil when it can:
+    /// on a disk that isn't connected (also through a link, like Downloads moved to an external disk), gone, not a
+    /// folder, or read-only. `mounted`: the disks mounted now; tests give their own.
+    static func folderProblem(_ folder: URL = DownloadManager.folder, mounted: Set<String>? = nil) -> String? {
+        let name = FileManager.default.displayName(atPath: folder.path)
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder) else {
-            return String(localized: "“\(name)” isn’t there. If it’s on another disk, that disk may not be mounted", comment: "Why a download can't be saved: its folder is missing, named in quotes, like “Downloads” isn’t there. If it’s on another disk, that disk may not be mounted.")
+            if let disk = WebApps.volumeRoot(of: folder.path), !(mounted ?? WebApps.mountedVolumes()).contains(disk) {
+                return String(localized: "“\(name)” is on a disk that isn’t connected", comment: "Why a download failed, under its name in the downloads panel: its folder, named in quotes, is on an external disk that isn't connected now, like “Downloads” is on a disk that isn’t connected.")
+            }
+            return String(localized: "“\(name)” isn’t there any more", comment: "Why a download failed, under its name in the downloads panel: its folder, named in quotes, was moved or deleted, like “Downloads” isn’t there any more.")
         }
         guard isFolder.boolValue else {
-            return String(localized: "“\(name)” isn’t a folder", comment: "Why a download can't be saved: something that isn't a folder is at its folder's place, named in quotes, like “Movies” isn’t a folder.")
+            return String(localized: "“\(name)” isn’t a folder", comment: "Why a download failed, under its name in the downloads panel: what's at its folder's place, named in quotes, is a file, like “Movies” isn’t a folder.")
         }
         guard FileManager.default.isWritableFile(atPath: folder.path) else {
-            return String(localized: "“\(name)” can’t be written to", comment: "Why a download can't be saved: its folder is read-only, named in quotes, like “Movies” can’t be written to.")
+            return String(localized: "“\(name)” is read-only", comment: "Why a download failed, under its name in the downloads panel: its folder, named in quotes, can't be saved into, like “Movies” is read-only.")
         }
         return nil
     }

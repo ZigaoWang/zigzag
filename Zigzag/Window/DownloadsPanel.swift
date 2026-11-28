@@ -76,7 +76,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     }
 
     /// What a failed download says under its name: that it didn't finish, then why in a few words, like "Not enough
-    /// space on your Mac" or "“Downloads” isn’t there. If it’s on another disk, that disk may not be mounted".
+    /// space on your Mac" or "“Downloads” is on a disk that isn’t connected".
     static func failedStatus(_ failure: String?) -> String {
         failure.map { String(localized: "Didn’t finish. \($0).", comment: "Under a download's name in the downloads panel: the download failed, then why, like Not enough space on your Mac.") }
             ?? String(localized: "Didn’t finish", comment: "Under a download's name in the downloads panel: the download failed.")

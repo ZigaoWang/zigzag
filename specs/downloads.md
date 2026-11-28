@@ -3,13 +3,14 @@
 ## Where files go
 - A download → saved straight to Downloads, or the folder picked in Settings › Downloads while it's still there; Ask Each Time shows the save sheet instead.
   Test: DownloadFolderTests.aChosenFolderThatIsGoneFallsBackToDownloads
-- A download that can't be saved → its row says which folder and why: missing, not a folder, or not writable, in plain words.
+- A download that can't be saved → its row says which folder and why: on a disk that isn't connected, gone, not a folder, or read-only.
   Test: DownloadFolderTests.aDownloadIntoAReadOnlyFolderFailsAndSaysSo
   Test: DownloadFolderTests.aMissingFolderIsNamedAndSaysWhy
+  Test: DownloadFolderTests.aMissingFolderOnAConnectedDiskIsNotBlamedOnTheDisk
   Test: DownloadFolderTests.aFileWhereTheFolderShouldBeSaysSo
-  Test: DownloadFolderTests.aReadOnlyFolderSaysItCantBeWrittenTo
+  Test: DownloadFolderTests.aReadOnlyFolderSaysSo
   Test: DownloadFolderTests.aDownloadsLinkToAnUnmountedDiskIsNamed
-- A failed download → the folder's own problem is said before WebKit's vaguer "Couldn't save it in that folder", and Try Again is still offered.
+- A failed download → its folder is looked at as it fails, and the folder's problem is said before WebKit's vaguer "Couldn't save it in that folder"; Try Again is still offered.
   Test: DownloadFolderTests.theFolderIsNamedBeforeWebKitsOwnReason
   Test: DownloadFolderTests.theRowSaysTheFolderAndWhy
 - Two files with one name, even started together → the second gets a name of its own, like "report 2.pdf"; nothing is overwritten.

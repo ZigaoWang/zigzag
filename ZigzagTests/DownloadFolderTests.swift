@@ -35,7 +35,15 @@ struct DownloadFolderTests {
     @Test func aMissingFolderIsNamedAndSaysWhy() {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Gone-\(UUID().uuidString)", isDirectory: true)
         let name = folder.lastPathComponent
-        #expect(DownloadManager.folderProblem(folder) == "“\(name)” isn’t there. If it’s on another disk, that disk may not be mounted")
+        #expect(DownloadManager.folderProblem(folder) == "“\(name)” isn’t there any more")
+    }
+
+    /// A folder under /Volumes whose disk is mounted but the folder itself is gone: moved or deleted, not a disk out.
+    @Test func aMissingFolderOnAConnectedDiskIsNotBlamedOnTheDisk() {
+        let disk = "/Volumes/Backup-\(UUID().uuidString)"
+        let folder = URL(fileURLWithPath: "\(disk)/Downloads", isDirectory: true)
+        #expect(DownloadManager.folderProblem(folder, mounted: [disk]) == "“Downloads” isn’t there any more")
+        #expect(DownloadManager.folderProblem(folder, mounted: []) == "“Downloads” is on a disk that isn’t connected")
     }
 
     @Test func aFileWhereTheFolderShouldBeSaysSo() throws {
@@ -46,14 +54,14 @@ struct DownloadFolderTests {
         #expect(DownloadManager.folderProblem(file) == "“Notes” isn’t a folder")
     }
 
-    @Test func aReadOnlyFolderSaysItCantBeWrittenTo() throws {
+    @Test func aReadOnlyFolderSaysSo() throws {
         let dir = try scratch()
         defer {
             try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dir.path)
             try? FileManager.default.removeItem(at: dir)
         }
         try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: dir.path)
-        #expect(DownloadManager.folderProblem(dir) == "“\(dir.lastPathComponent)” can’t be written to")
+        #expect(DownloadManager.folderProblem(dir) == "“\(dir.lastPathComponent)” is read-only")
     }
 
     /// The setup this was reported from: `~/Downloads` is a link to a folder on an external disk, and the disk is out.
@@ -65,7 +73,7 @@ struct DownloadFolderTests {
         let link = dir.appendingPathComponent("Downloads")
         let unmounted = URL(fileURLWithPath: "/Volumes/Unmounted-\(UUID().uuidString)/Downloads", isDirectory: true)
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: unmounted)
-        #expect(DownloadManager.folderProblem(link) == "“Downloads” isn’t there. If it’s on another disk, that disk may not be mounted")
+        #expect(DownloadManager.folderProblem(link) == "“Downloads” is on a disk that isn’t connected")
     }
 
     /// The spec's rule: the folder picked in Settings counts while it's there; once it's gone, Downloads.
@@ -95,14 +103,14 @@ struct DownloadFolderTests {
         #expect(DownloadManager.failure(offline, savingInto: dir) == "You’re offline")
         try FileManager.default.removeItem(at: dir)
         let webKit = NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotWriteToFile)
-        #expect(DownloadManager.failure(webKit, savingInto: dir) == "“\(name)” isn’t there. If it’s on another disk, that disk may not be mounted")
+        #expect(DownloadManager.failure(webKit, savingInto: dir) == "“\(name)” isn’t there any more")
         #expect(DownloadManager.failure(webKit, savingInto: nil) == "Couldn’t save it in that folder")
     }
 
     /// What the downloads panel shows under the file's name when it fails: "Didn't finish." then the reason.
     @Test func theRowSaysTheFolderAndWhy() {
-        let message = "“Movies” isn’t there. If it’s on another disk, that disk may not be mounted"
-        #expect(DownloadRowView.failedStatus(message) == "Didn’t finish. “Movies” isn’t there. If it’s on another disk, that disk may not be mounted.")
+        let message = "“Movies” is on a disk that isn’t connected"
+        #expect(DownloadRowView.failedStatus(message) == "Didn’t finish. “Movies” is on a disk that isn’t connected.")
         // No reason to give: just that it didn't finish, as before.
         #expect(DownloadRowView.failedStatus(nil) == "Didn’t finish")
     }
@@ -122,7 +130,7 @@ struct DownloadFolderTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
         DownloadManager.folder = folder
         DownloadManager.asksWhereToSave = false
-        let message = "“\(name)” can’t be written to"
+        let message = "“\(name)” is read-only"
         #expect(DownloadManager.folderProblem() == message)
 
         let server = try LocalPageServer { _, _ in

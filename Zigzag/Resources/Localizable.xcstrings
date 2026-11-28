@@ -217635,14 +217635,17 @@
         }
       }
     },
-    "“%@” isn’t there. If it’s on another disk, that disk may not be mounted" : {
-      "comment" : "Why a download can't be saved: its folder is missing, named in quotes, like “Downloads” isn’t there. If it’s on another disk, that disk may not be mounted."
-    },
     "“%@” isn’t a folder" : {
-      "comment" : "Why a download can't be saved: something that isn't a folder is at its folder's place, named in quotes, like “Movies” isn’t a folder."
+      "comment" : "Why a download failed, under its name in the downloads panel: what's at its folder's place, named in quotes, is a file, like “Movies” isn’t a folder."
     },
-    "“%@” can’t be written to" : {
-      "comment" : "Why a download can't be saved: its folder is read-only, named in quotes, like “Movies” can’t be written to."
+    "“%@” is on a disk that isn’t connected" : {
+      "comment" : "Why a download failed, under its name in the downloads panel: its folder, named in quotes, is on an external disk that isn't connected now, like “Downloads” is on a disk that isn’t connected."
+    },
+    "“%@” isn’t there any more" : {
+      "comment" : "Why a download failed, under its name in the downloads panel: its folder, named in quotes, was moved or deleted, like “Downloads” isn’t there any more."
+    },
+    "“%@” is read-only" : {
+      "comment" : "Why a download failed, under its name in the downloads panel: its folder, named in quotes, can't be saved into, like “Movies” is read-only."
     }
   },
   "version" : "1.0"
