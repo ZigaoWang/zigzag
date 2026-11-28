@@ -403,6 +403,8 @@ enum DarkPages {
         var recheck: DispatchWorkItem?
         /// `generation` when its last page committed (`pageCommitted`).
         var committed = 0
+        /// The site whose page the script has looked at here, so the page has drawn in its own colors.
+        var drawnSite: String?
         init(_ webView: WKWebView) { self.webView = webView }
     }
 
@@ -487,7 +489,10 @@ enum DarkPages {
         // No white of WebKit's own under the page (#134): a new web view's first frame, or one bringing back a tab that
         // slept, was drawn on it before the page came, and stayed on screen until the page had drawn itself, since
         // WebKit holds what's shown while a page is on its way. Clear instead, the dark of the card shows there.
-        let draws = !wanted && backdrop == nil
+        // Once the page has drawn, WebKit draws its background again: left clear, the Mac's classic scroll bar had no
+        // track of its own and showed whatever lay behind the page, a light band down a dark page.
+        let drawn = entries[ObjectIdentifier(webView)]?.drawnSite.map { $0 == site(of: url) ?? "" } ?? false
+        let draws = (!wanted && backdrop == nil) || drawn
         if webView.value(forKey: "drawsBackground") as? Bool != draws { webView.setValue(draws, forKey: "drawsBackground") }
     }
 
@@ -703,6 +708,7 @@ enum DarkPages {
             learnLook(state, look: look, in: nativeScope(of: webView.configuration.websiteDataStore))
         }
         if let tab = (webView as? BrowserWebView)?.owner { tab.darkPageChanged(state) }
+        if state.looked, state.site == site(of: webView.url) ?? "" { entries[ObjectIdentifier(webView)]?.drawnSite = state.site }
         applyLook(to: webView)
     }
 

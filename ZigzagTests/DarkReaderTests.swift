@@ -178,6 +178,24 @@ struct DarkReaderTests {
         }
     }
 
+    /// Once its page has drawn, a darkened web view draws its background again: left clear, the Mac's classic scroll
+    /// bar showed what lay behind the page instead of a track, a light band down a dark page. Going to another site
+    /// it's clear again until that page has drawn.
+    @Test func aDarkenedPageDrawsItsBackgroundOnceDrawn() async throws {
+        try await withDefaults { () async throws in
+            DarkPages.mode = .always
+            let webView = await page("<html><body style='background:#111;color:#eee;margin:0;min-height:3000px'><p>Dark.</p></body></html>")
+            let drawn = await until { webView.value(forKey: "drawsBackground") as? Bool == true }
+            #expect(drawn)
+            webView.loadHTMLString("<p>Next.</p>", baseURL: URL(string: "https://dark-reader-next.test/"))
+            for _ in 0..<600 where webView.url?.host() != "dark-reader-next.test" { try await Task.sleep(for: .milliseconds(5)) }
+            #expect(webView.url?.host() == "dark-reader-next.test")
+            #expect(webView.value(forKey: "drawsBackground") as? Bool == false)
+            let drawnAgain = await until { webView.value(forKey: "drawsBackground") as? Bool == true }
+            #expect(drawnAgain)
+        }
+    }
+
     // MARK: The bar
 
     private static let white = NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
