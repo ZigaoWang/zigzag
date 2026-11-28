@@ -164,8 +164,14 @@ struct DarkPagesSeenTests {
             #expect(learned)
             #expect(!DarkPages.nativeSites(in: "default").contains(name))
             let second = await page(html, at: "https://" + name)
+            // Before the page has drawn: no white of WebKit's own, the site's dark under it.
+            let committed = Loading.atCommit[ObjectIdentifier(second)]
+            #expect(committed?.draws == false)
+            #expect(committed?.under == "#0d1117")
+            // Once drawn, the page's background is drawn again, so a classic scroll bar keeps its track; still its dark under it.
             #expect(second.underPageBackgroundColor.map(DarkPages.hex) == "#0d1117")
-            #expect(second.value(forKey: "drawsBackground") as? Bool == false)
+            let drawn = await until { second.value(forKey: "drawsBackground") as? Bool == true }
+            #expect(drawn)
 
             let follows = """
             <html><head><style>body { background: #fff; color: #111 } @media (prefers-color-scheme: dark) { body { background: #0d1117; color: #eee } }</style>
@@ -231,6 +237,13 @@ struct DarkPagesSeenTests {
 
     private final class Loading: NSObject, WKNavigationDelegate {
         var done: CheckedContinuation<Void, Never>?
+        /// The web view's ground as its page committed, before that page has drawn: whether WebKit drew its own, and
+        /// the color under the page.
+        static var atCommit: [ObjectIdentifier: (draws: Bool?, under: String?)] = [:]
+        func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+            Self.atCommit[ObjectIdentifier(webView)] = (webView.value(forKey: "drawsBackground") as? Bool,
+                                                        webView.underPageBackgroundColor.map(DarkPages.hex))
+        }
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { done?.resume(); done = nil }
     }
 
