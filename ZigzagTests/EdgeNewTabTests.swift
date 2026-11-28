@@ -215,11 +215,13 @@ struct EdgeNewTabTests {
             EdgeSidebar.shared.showNewTabBar()
             let bar = try #require(EdgeSidebar.shared.newTabBar)
             #expect(panel.isKeyWindow)
-            let other = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 200, height: 120), styleMask: [.titled],
-                                 backing: .buffered, defer: false)
+            // One that can take the keyboard with the test host behind other apps, as the panel can.
+            let other = EdgeSidebarPanel(contentRect: NSRect(x: 200, y: 200, width: 200, height: 120),
+                                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             other.isReleasedWhenClosed = false
             defer { other.close() }
             other.makeKeyAndOrderFront(nil)
+            #expect(other.isKeyWindow)
             #expect(!bar.isVisible)
         }
     }

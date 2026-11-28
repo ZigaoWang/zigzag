@@ -156,6 +156,9 @@ final class EdgeSidebar {
     private weak var previousResponder: NSResponder?
     /// Whether the panel's bar is out; the panel keeps its room beside the card while it is, and until it has left.
     private var barRoom = false
+    private var resignObserver: NSObjectProtocol?
+    /// The bar went because another window took the keyboard, which it keeps.
+    private var barLostKeyboard = false
     private var shownOnRight = false
     /// The visible frame the panel is on, and the panel's frame without a menu's room.
     private var shownVisible: NSRect = .zero
@@ -769,6 +772,7 @@ final class EdgeSidebar {
         // The panel's window has no page behind the bar, so its glass shows the desktop.
         bar.showsDesktop = true
         barRoom = true
+        barLostKeyboard = false
         bar.show(mode: .newTab)
     }
 
@@ -874,6 +878,16 @@ final class EdgeSidebar {
         barOverlay.frame = host.bounds
         barOverlay.autoresizingMask = [.width, .height]
         host.addSubview(barOverlay)
+        // Another window or app taking the keyboard puts the bar away, as a click beside it does.
+        resignObserver = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel,
+                                                                queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let bar = self.newTabBar, bar.isVisible else { return }
+                // The keyboard stays where it went.
+                self.barLostKeyboard = true
+                bar.dismiss(restoringFocus: false)
+            }
+        }
         self.host = host
         self.panel = panel
         return panel
@@ -1187,6 +1201,7 @@ extension EdgeSidebar: CommandBarHost {
     func commandBarDidHide() {
         // The bar is gone from the screen: the panel narrows to its card again, and keeps the keyboard (#560).
         barRoom = false
-        if isShowing { panel?.makeKey() }
+        if isShowing, !barLostKeyboard { panel?.makeKey() }
+        barLostKeyboard = false
     }
 }
