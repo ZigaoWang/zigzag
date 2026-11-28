@@ -14,6 +14,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Wenn der Mac Rollbalken immer anzeigt, wie mit angeschlossener Maus, hat eine dunkle Seite den schmalen dunklen Rollbalken des Mac, wie in Safari, statt eines breiten hellgrauen Streifens am rechten Rand.
 - Der Ring, den „Erste Schritte“ um das Anzuklickende legt, folgt dessen Ecken, auch am Rand der Seitenleiste.
 - Ein Tab, den du mit ⌘Z oder ⇧⌘T zurückholst und dann mit ⌘W schließt, führt wie ein neuer Tab zu dem Tab zurück, auf dem du warst, statt zu einem anderen. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
+- Das Vor- und Zurückwischen sieht jetzt aus wie überall auf dem Mac: Die Seite gleitet mit deinen Fingern zur Seite und gibt ein Bild der vorherigen Seite frei, das beim Aufdecken heller wird, mit einem weichen Schatten an der Kante der Seite. Beim Vorwärtswischen gleitet die nächste Seite über die aktuelle. Es reicht weiterhin dieselbe kurze Strecke, und beim Loslassen schnappt die Seite sofort den Rest des Wegs; die vorherige Seite füllt das Fenster und ihr Name steht in der Leiste, während sie lädt, sodass eine langsame Seite das Wischen nie auf halbem Weg hängen lässt. Eine Seite, die du seit dem Öffnen von Zigzag nicht gesehen hast, zeigt stattdessen ihre Farbe, ihr Symbol und ihren Titel. Mit „Bewegung reduzieren“ wird die Seite an Ort und Stelle eingeblendet.
+
 
 ## [0.10.0] - 2026-11-25
 

@@ -14,6 +14,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy Mac zawsze pokazuje paski przewijania, na przykład z podłączoną myszą, ciemna strona ma własny wąski, ciemny pasek macOS, jak w Safari, zamiast szerokiego jasnoszarego pasa wzdłuż prawej krawędzi.
 - Pierścień, którym Pierwsze kroki otaczają to, co należy kliknąć, podąża za jego narożnikami, także przy krawędzi paska bocznego.
 - Karta przywrócona przez ⌘Z lub ⇧⌘T i zamknięta przez ⌘W wraca do karty, na której byłeś, jak nowa karta, a nie do innej. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
+- Przesuwanie, aby wrócić lub przejść dalej, wygląda teraz jak w reszcie Maca: strona odsuwa się z palcami na bok, odsłaniając obraz poprzedniej strony, który jaśnieje w miarę odsłaniania, z miękkim cieniem wzdłuż krawędzi strony, a przy przechodzeniu dalej następna strona wsuwa się na bieżącą. Nadal wystarcza ten sam krótki dystans, a po puszczeniu strona od razu dojeżdża do końca jednym ruchem; poprzednia strona wypełnia okno, a jej nazwa jest na pasku, gdy się wczytuje, więc wolna strona nigdy nie zostawia gestu w połowie. Strona, której nie widziano od otwarcia Zigzag, pokazuje zamiast tego swój kolor, ikonę i tytuł. Przy włączonej opcji Ogranicz ruch strona przenika się w miejscu.
+
 
 ## [0.10.0] - 2026-11-25
 

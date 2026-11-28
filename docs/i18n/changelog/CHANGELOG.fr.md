@@ -14,6 +14,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Quand le Mac affiche toujours les barres de défilement, comme avec une souris branchée, une page sombre a la fine barre sombre du Mac, comme dans Safari, au lieu d’une large bande gris clair le long de son bord droit.
 - L’anneau que Premiers pas place autour de l’élément à cliquer suit ses coins, même au bord de la barre latérale.
 - Un onglet rouvert avec ⌘Z ou ⇧⌘T puis fermé avec ⌘W ramène à l’onglet où vous étiez, comme un nouvel onglet, au lieu d’un autre onglet. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
+- Balayer pour revenir en arrière ou aller en avant ressemble désormais au reste du Mac : la page glisse sur le côté avec vos doigts et dévoile une image de la page précédente, qui s'éclaircit à mesure qu'elle apparaît, avec une ombre douce le long du bord de la page ; vers l'avant, la page suivante glisse par-dessus la page actuelle. La même courte distance suffit toujours, et en relâchant, la page termine sa course d'un coup ; la page précédente remplit la fenêtre et son nom s'affiche dans la barre pendant son chargement, si bien qu'une page lente ne laisse jamais le geste à mi-chemin. Une page que vous n'avez pas vue depuis l'ouverture de Zigzag affiche à la place sa couleur, son icône et son titre. Avec Réduire les animations, la page apparaît en fondu sur place.
+
 
 ## [0.10.0] - 2026-11-25
 

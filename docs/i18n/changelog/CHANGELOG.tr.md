@@ -14,6 +14,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Mac kaydırma çubuklarını her zaman gösterdiğinde, örneğin fare bağlıyken, koyu bir sayfada Safari’deki gibi Mac’in kendi ince koyu kaydırma çubuğu görünür; sağ kenarda geniş açık gri bir şerit çıkmaz.
 - Başlarken’in tıklanacak öğenin çevresine koyduğu halka, kenar çubuğunun kenarında bile onun köşelerini izliyor.
 - ⌘Z veya ⇧⌘T ile geri getirip ⌘W ile kapattığınız bir sekme, yeni bir sekme gibi bulunduğunuz sekmeye döner, başka bir sekmeye geçmez. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
+- Geri ve ileri gitmek için kaydırma artık Mac'in geri kalanı gibi görünüyor: sayfa parmaklarınızla birlikte yana kayarak önceki sayfanın bir görüntüsünü ortaya çıkarıyor, bu görüntü ortaya çıktıkça aydınlanıyor ve sayfanın kenarında yumuşak bir gölge oluyor; ileri giderken sonraki sayfa mevcut sayfanın üzerine kayıyor. Yine aynı kısa mesafe yetiyor ve bıraktığınızda sayfa yolun kalanını hemen tek hamlede tamamlıyor; önceki sayfa yüklenirken pencereyi dolduruyor ve adı çubukta görünüyor, böylece yavaş bir sayfa kaydırmayı asla yarıda bırakmıyor. Zigzag açıldığından beri görmediğiniz bir sayfa bunun yerine kendi rengini, simgesini ve başlığını gösteriyor. Hareketi Azalt açıkken sayfa yerinde beliriyor.
+
 
 ## [0.10.0] - 2026-11-25
 

@@ -14,6 +14,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als de Mac schuifbalken altijd toont, zoals met een aangesloten muis, heeft een donkere pagina de smalle donkere schuifbalk van de Mac zelf, zoals in Safari, in plaats van een brede lichtgrijze baan langs de rechterrand.
 - De ring die Aan de slag om het aan te klikken onderdeel zet, volgt de hoeken ervan, ook aan de rand van de navigatiekolom.
 - Een tabblad dat je met ⌘Z of ⇧⌘T terughaalt en daarna met ⌘W sluit, gaat net als een nieuw tabblad terug naar het tabblad waarop je was, niet naar een ander. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
+- Vegen om terug en vooruit te gaan ziet er nu uit zoals op de rest van de Mac: de pagina schuift met je vingers opzij over een afbeelding van de vorige pagina, die lichter wordt naarmate hij verschijnt, met een zachte schaduw langs de rand van de pagina; vooruit schuift de volgende pagina over de huidige heen. Dezelfde korte afstand is nog steeds genoeg, en als je loslaat, schiet de pagina meteen de rest van de weg; de vorige pagina vult het venster en haar naam staat in de balk terwijl ze laadt, zodat een trage pagina het vegen nooit halverwege laat hangen. Een pagina die je niet meer hebt gezien sinds Zigzag is geopend, toont in plaats daarvan haar kleur, symbool en titel. Met 'Verminder beweging' vervaagt de pagina op haar plek.
+
 
 ## [0.10.0] - 2026-11-25
 

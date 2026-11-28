@@ -14,6 +14,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Quando o Mac mostra as barras de rolagem sempre, como com um mouse conectado, uma página escura tem a barra fina e escura do próprio Mac, como no Safari, em vez de uma faixa larga cinza-clara na borda direita.
 - O anel que Primeiros Passos coloca em volta do que clicar segue os cantos dele, mesmo junto à borda da barra lateral.
 - Uma aba que você traz de volta com ⌘Z ou ⇧⌘T e fecha com ⌘W volta para a aba em que você estava, como uma aba nova, em vez de ir para outra. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
+- Deslizar para voltar e avançar agora tem a aparência do resto do Mac: a página desliza para o lado com seus dedos sobre uma imagem da página anterior, que clareia conforme aparece, com uma sombra suave na borda da página; ao avançar, a próxima página desliza por cima da atual. A mesma distância curta continua bastando, e ao soltar a página completa o caminho de uma vez; a página anterior preenche a janela e o nome dela aparece na barra enquanto carrega, então uma página lenta nunca deixa o gesto pela metade. Uma página que você não viu desde que abriu o Zigzag mostra a cor, o ícone e o título dela no lugar. Com Reduzir movimento, a página aparece com um esmaecimento no lugar.
+
 
 ## [0.10.0] - 2026-11-25
 
