@@ -339,8 +339,13 @@
   Test: TouchMovesTests.aHandThatRollsAsItLandsStillGoesBackOrForward
   Test: TouchMovesTests.twoFingersDecideOnTheirWaySinceBothWereDown
   Test: TouchMovesTests.webKitsTouchScrollingWaitsForTheSwipe
-- Each touch gesture on a page → Help › Report a Problem notes the kinds of events it was made of, how many fingers were down when, how far they and any scrolls went, and what was decided (back, forward, scroll, pinch) and why; never an address or a spot on the screen. Only the last five gestures are kept.
+  Test: TouchMovesTests.theOwnersSwipesGoBack
+- Two fingers on a page → the swipe follows them alongside WebKit's touch scrolling and the window's own touch pan, which can't shut it out before it decides; WebKit's scrolling still waits for it. Decided on back or forward, any scrolling the page began is called off; up and down, one finger, or a page that pans sideways itself, the page scrolls as before.
+  Test: TouchMovesTests.webKitsTouchScrollingWaitsForTheSwipe
+  Test: TouchMovesTests.decidingCallsOffThePagesScrolling
+- Each touch gesture on a page → Help › Report a Problem notes the kinds of events it was made of, how many fingers were down when, how far they and any scrolls went, and what was decided (back, forward, scroll, pinch) and why, what the swipe itself got of the touches, and each touch recognizer's state changes in order with when they came; never an address or a spot on the screen. Only the last five gestures are kept.
   Test: TouchMovesTests.eachTouchGestureIsNotedForAProblemReport
+  Test: TouchMovesTests.theReportSaysWhichRecognizerTookTheFingers
   Test: TouchMovesTests.onlyTheLastFewGesturesStay
 - Three fingers on a page are left to macOS, which takes them for switching desktops.
   Test: TouchMovesTests.threeFingersRouteNowhere
@@ -432,6 +437,11 @@
   Test: SwipeGestureTests.aBackSwipeSlidesThePageOffTheOneBefore
   Test: SwipeGestureTests.aForwardSwipeBringsTheNextPageOverThisOne
   Test: SwipeGestureTests.theSlideNeverTakesThePointer
+- The moment letting go would go back or forward, with the trackpad's tap → going back, the page before lifts its dim and settles 12 points nearer its place with a small detent; either way the moving edge's shadow firms up, and the page gone to's icon and name show on a small panel in the middle of the part uncovered (the icon alone where its name won't fit). Coming back under the line undoes it all, as it disarms. Reduce Motion: only opacity changes; the page gone to shows fully and the panel fades in.
+  Test: SwipeGestureTests.crossingThePointThatGoesShowsOnThePage
+  Test: SwipeGestureTests.crossingThePointUnderReduceMotionOnlyFades
+- Once a swipe that goes has finished sliding → the page gone to covers the whole card, from its left edge to its right, and nothing of the page that left shows beside it, back or forward, with the sidebar shown, hidden or floating and in a see-through space.
+  Test: SwipeExitTests.afterGoingThePageGoneToCoversTheWholeCard
 - No picture of the page gone to (the first visit after a relaunch) → its own color as it was left, else the card's, with its icon and title centered; never blank.
   Test: SwipeGestureTests.aBackSwipeSlidesThePageOffTheOneBefore
 - A tab keeps pictures of its last six pages, as sharp as the screen up to 3000 pixels a side, all tabs together under 96 MB, in memory only; taking one never holds up leaving the page, and they go with the tab.
