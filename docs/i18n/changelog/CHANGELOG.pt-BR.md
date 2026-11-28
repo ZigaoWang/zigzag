@@ -11,6 +11,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Deslizar para voltar e avançar agora tem a aparência do resto do Mac: a página desliza para o lado com seus dedos sobre uma imagem da página anterior, que clareia conforme aparece, com uma sombra suave na borda da página; ao avançar, a próxima página desliza por cima da atual. A mesma distância curta continua bastando, e ao soltar a página completa o caminho de uma vez; a página anterior preenche a janela e o nome dela aparece na barra enquanto carrega, então uma página lenta nunca deixa o gesto pela metade. Assim que soltar já voltaria, junto com o toque do trackpad, a página anterior clareia, se acomoda no lugar e mostra o nome dela. Uma página que você não viu desde que abriu o Zigzag mostra a cor, o ícone e o título dela no lugar. Com Reduzir movimento, a página aparece com um esmaecimento no lugar.
 
 - Em uma tela sensível ao toque, dois dedos deslizando por uma página voltam ou avançam mesmo quando o primeiro se mexe um pouco para cima ou para baixo ao apoiar a mão, em vez de rolar a página para cima e para baixo. Ajuda › Relatar um Problema agora também mostra como foram lidos seus últimos cinco gestos de toque em uma página, sem nenhum endereço. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
+- Quando o Mac mostra as barras de rolagem sempre, como com um mouse conectado, uma página escura tem a barra fina e escura do próprio Mac, como no Safari, em vez de uma faixa larga cinza-clara na borda direita.
 
 ## [0.10.0] - 2026-11-25
 

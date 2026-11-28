@@ -12,6 +12,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Swiping back and forward looks like the rest of the Mac: the page slides aside with your fingers over a picture of the page before, which brightens as it shows, with a soft shadow along the page's edge, and going forward the next page slides in over this one. It still goes at the same short distance, and letting go snaps the rest of the way at once, with the page before filling the window and its name in the bar while it loads, so a slow page never leaves the swipe hanging halfway. The moment letting go would go back, with the trackpad's tap, the page before brightens and settles into place and its name shows. A page you haven't seen since Zigzag opened shows its color, icon and title instead. With Reduce Motion, the page fades in place.
 
 - On a touch display, two fingers swiping across a page go back or forward even when the first rolls up or down a little as your hand lands, instead of scrolling the page up and down. Help › Report a Problem now also lists how your last five touch gestures on a page were read, with no addresses. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
+- When the Mac shows scroll bars all the time, as it does with a mouse plugged in, a dark page has the Mac's own slim dark scroll bar, as in Safari, instead of a wide light gray band down its right edge.
 
 ## [0.10.0] - 2026-11-25
 

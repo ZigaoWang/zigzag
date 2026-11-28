@@ -11,6 +11,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Przesuwanie, aby wrócić lub przejść dalej, wygląda teraz jak w reszcie Maca: strona odsuwa się z palcami na bok, odsłaniając obraz poprzedniej strony, który jaśnieje w miarę odsłaniania, z miękkim cieniem wzdłuż krawędzi strony, a przy przechodzeniu dalej następna strona wsuwa się na bieżącą. Nadal wystarcza ten sam krótki dystans, a po puszczeniu strona od razu dojeżdża do końca jednym ruchem; poprzednia strona wypełnia okno, a jej nazwa jest na pasku, gdy się wczytuje, więc wolna strona nigdy nie zostawia gestu w połowie. Gdy puszczenie już cofnęłoby stronę, razem z tyknięciem gładzika poprzednia strona jaśnieje, wskakuje na miejsce i pokazuje swoją nazwę. Strona, której nie widziano od otwarcia Zigzag, pokazuje zamiast tego swój kolor, ikonę i tytuł. Przy włączonej opcji Ogranicz ruch strona przenika się w miejscu.
 
 - Na ekranie dotykowym dwa palce przesuwane po stronie cofają lub przechodzą dalej, nawet gdy pierwszy przesunie się trochę w górę lub w dół, gdy kładziesz dłoń, zamiast przewijać stronę w górę i w dół. Pomoc › Zgłoś problem pokazuje teraz także, jak odczytano pięć ostatnich gestów dotykowych na stronie, bez żadnych adresów. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
+- Gdy Mac zawsze pokazuje paski przewijania, na przykład z podłączoną myszą, ciemna strona ma własny wąski, ciemny pasek macOS, jak w Safari, zamiast szerokiego jasnoszarego pasa wzdłuż prawej krawędzi.
 
 ## [0.10.0] - 2026-11-25
 
