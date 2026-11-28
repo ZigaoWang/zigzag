@@ -1493,12 +1493,33 @@ final class Tab: NSObject {
 
     /// The soft controls: silence a device without ending its stream, so a call carries on and can be picked up
     /// again. `.muted` keeps the capture the page holds.
+    /// Muting is yours: the page asking for the device again doesn't turn it back on (WebKit would), only you do.
     func muteCamera(_ muted: Bool) {
+        cameraMutedByYou = muted
         webView?.setCameraCaptureState(muted ? .muted : .active) { }
     }
 
     func muteMicrophone(_ muted: Bool) {
+        microphoneMutedByYou = muted
         webView?.setMicrophoneCaptureState(muted ? .muted : .active) { }
+    }
+
+    private var cameraMutedByYou = false
+    private var microphoneMutedByYou = false
+
+    /// The page's capture changed: a device you muted that came back on is muted again, and one that ended is no
+    /// longer yours to keep muted.
+    private func keepYourMute(_ webView: WKWebView) {
+        switch webView.cameraCaptureState {
+        case .active where cameraMutedByYou: webView.setCameraCaptureState(.muted) { }
+        case .none: cameraMutedByYou = false
+        default: break
+        }
+        switch webView.microphoneCaptureState {
+        case .active where microphoneMutedByYou: webView.setMicrophoneCaptureState(.muted) { }
+        case .none: microphoneMutedByYou = false
+        default: break
+        }
     }
 
     private var cameraCaptureState: WKMediaCaptureState {
@@ -1770,11 +1791,17 @@ final class Tab: NSObject {
             webView.observe(\.serverTrust, options: [.new]) { [weak self] _, _ in
                 MainActor.assumeIsolated { self?.changed.send(.navigation) }
             },
-            webView.observe(\.cameraCaptureState, options: [.new]) { [weak self] _, _ in
-                MainActor.assumeIsolated { self?.changed.send(.capture) }
+            webView.observe(\.cameraCaptureState, options: [.new]) { [weak self] webView, _ in
+                MainActor.assumeIsolated {
+                    self?.keepYourMute(webView)
+                    self?.changed.send(.capture)
+                }
             },
-            webView.observe(\.microphoneCaptureState, options: [.new]) { [weak self] _, _ in
-                MainActor.assumeIsolated { self?.changed.send(.capture) }
+            webView.observe(\.microphoneCaptureState, options: [.new]) { [weak self] webView, _ in
+                MainActor.assumeIsolated {
+                    self?.keepYourMute(webView)
+                    self?.changed.send(.capture)
+                }
             },
             webView.observe(\.themeColor, options: [.new]) { [weak self] wv, _ in
                 MainActor.assumeIsolated {
