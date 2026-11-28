@@ -26,6 +26,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Düzeltmeler
 - Sayfanın sol alt köşesindeki bağlantı adresi, altındaki bir bağlantıya yapılan tıklamayı artık almıyor: tıklama sayfaya ulaşıyor ve işaretçi üzerindeyken adres soluklaşıyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#592](https://github.com/ZigaoWang/zigzag/issues/592), [#599](https://github.com/ZigaoWang/zigzag/pull/599))
+- Mac kaydırma çubuklarını her zaman gösterdiğinde, örneğin fare bağlıyken, koyu bir sayfada Safari’deki gibi Mac’in kendi ince koyu kaydırma çubuğu görünür; sağ kenarda geniş açık gri bir şerit çıkmaz.
 - Yükleme çizgisi artık yalnızca sayfa ilerlediğinde ilerliyor. Yanıt vermeyi bırakan bir sitede sona doğru sürünmek yerine yerinde duruyor ve hiçbir şey gelmediği sürece hafifçe sönüp parlıyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#548](https://github.com/ZigaoWang/zigzag/issues/548), [#575](https://github.com/ZigaoWang/zigzag/pull/575))
 - Bir sekmeyi kapattığınızda veya bir sekme uykuya geçtiğinde, macOS’in Ekran Süresi sayfayı bırakırken bir sorunla karşılaşırsa Zigzag artık ara sıra kapanmaz.
 - Bağlı olmayan bir diskteki yüklü bir uygulama, Ayarlar › Genel › Yüklü Uygulamalar’da “Bağlı olmayan bir diskte” olarak işaretli kalır ve disk geri gelir gelmez yeniden çalışır. Önceden, uygulamayı açana kadar araç çubuğu seçimiyle birlikte listeden çıkıyordu. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#574](https://github.com/ZigaoWang/zigzag/issues/574))

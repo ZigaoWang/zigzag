@@ -26,6 +26,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ### 修正
 - ページ左下のリンクのアドレスが、その下にあるリンクへのクリックを奪わなくなりました。クリックはページに届き、ポインタが上にあるあいだアドレスは薄くなります。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。 ([#592](https://github.com/ZigaoWang/zigzag/issues/592), [#599](https://github.com/ZigaoWang/zigzag/pull/599))
+- マウスを接続しているときなど、Mac がスクロールバーを常に表示する設定のとき、暗いページには Safari と同じく Mac 標準の細い暗いスクロールバーが表示され、右端に幅の広い明るいグレーの帯が出なくなりました。
 - 読み込みラインはページが進んだときだけ動くようになりました。応答しなくなったサイトでは、最後に向かってじわじわ進むことなくその場で止まり、何も届かないあいだはラインがゆっくりと明滅します。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。 ([#548](https://github.com/ZigaoWang/zigzag/issues/548), [#575](https://github.com/ZigaoWang/zigzag/pull/575))
 - タブを閉じたときやタブがスリープしたときに、macOSのスクリーンタイムがページを手放す際に問題が起きると、Zigzagがときどき終了してしまうことはなくなりました。
 - 接続されていないディスク上にあるインストール済みのAppが、「設定」›「一般」›「インストール済みのApp」に「接続されていないディスク上にあります」と表示されたまま残り、ディスクが戻るとすぐにまた使えるようになりました。これまではAppを開くまで、ツールバーの設定ごとリストから消えていました。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#574](https://github.com/ZigaoWang/zigzag/issues/574))
