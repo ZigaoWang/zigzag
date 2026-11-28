@@ -118,9 +118,10 @@ final class PageHolder: NSView {
         // WebKit's touch scrolling takes one or two fingers from their first point of movement and gives its own
         // recognizers precedence: it waits until the swipe has decided.
         swipe.touchOnly.outranks = { [weak self] other in self?.isPageScrolling(other) ?? false }
-        // And it runs alongside it and the window's own touch pan rather than being shut out by them: AppKit stopped
-        // giving it the fingers once either was under way, so it never decided (#581).
-        swipe.touchOnly.simultaneousWith = { [weak self] other in (self?.isPageScrolling(other) ?? false) || Self.isWindowsOwn(other) }
+        // And it runs alongside every recognizer WebKit puts on the page and the window's own touch pan, rather than
+        // being shut out by them: WebKit's mouse and pointer tracking begin as the first finger lands, and AppKit then
+        // stopped giving the swipe the fingers, so a second finger landing a moment later was never seen (#581).
+        swipe.touchOnly.simultaneousWith = { [weak self] other in (self?.isOnPage(other) ?? false) || Self.isWindowsOwn(other) }
         swipe.saw = { TouchReport.swipeSaw($0) }
         addGestureRecognizer(swipe)
         pageSwipe = swipe
@@ -152,6 +153,12 @@ final class PageHolder: NSView {
         return name.contains("Pan") || name.contains("Scroll")
     }
 
+    /// A recognizer on the web view or anything in it: WebKit's.
+    func isOnPage(_ recognizer: NSGestureRecognizer) -> Bool {
+        guard let page, let view = recognizer.view else { return false }
+        return view === page || view.isDescendant(of: page)
+    }
+
     /// A recognizer of the window frame's own (AppKit's touch pan on the title bar and frame).
     static func isWindowsOwn(_ recognizer: NSGestureRecognizer) -> Bool {
         guard let view = recognizer.view, let frame = view.window?.contentView?.superview else { return false }
@@ -172,7 +179,8 @@ final class PageHolder: NSView {
         return found
     }
 
-    /// Fingers decided on back or forward: the page's own scrolling, if it got under way meanwhile, is called off.
+    /// Fingers decided on back or forward: whatever WebKit got under way with them meanwhile (its scrolling, the mouse
+    /// it makes of a finger, which would select text) is called off.
     func cancelPageScrolling() {
         guard let page else { return }
         var all: [NSGestureRecognizer] = []
@@ -181,7 +189,7 @@ final class PageHolder: NSView {
             view.subviews.forEach(inside)
         }
         inside(page)
-        for recognizer in all where isPageScrolling(recognizer) && (recognizer.state == .began || recognizer.state == .changed) {
+        for recognizer in all where recognizer.state == .began || recognizer.state == .changed {
             TouchReport.note("called off \(TouchReport.name(of: recognizer))")
             recognizer.isEnabled = false
             recognizer.isEnabled = true
@@ -272,7 +280,6 @@ final class PageHolder: NSView {
         guard let room else { return "scroll: the page hasn't said" }
         if room.frame { return "scroll: over a frame" }
         if room.pansItself { return "scroll: the page pans sideways itself" }
-        if room.still { return "scroll: the page asks for no overscroll" }
         return "scroll: the page scrolls that way there"
     }
 

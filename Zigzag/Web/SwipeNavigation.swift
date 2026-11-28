@@ -1019,12 +1019,12 @@ enum SwipeDecision: Equatable {
     }
 
     /// For fingers on the screen going `wanted`'s way (-1 back, 1 forward) `waited` after they landed: whether the
-    /// page leaves them the swipe, or nil while it hasn't answered and may still. A frame (which only its own page
-    /// can speak for), a page that pans sideways under a finger itself, scrolls that way there, or asked for no
-    /// overscroll keeps it.
+    /// page leaves them the swipe, or nil while it hasn't answered and may still. As in Safari, it's the page's only
+    /// where it can still scroll that way, where something in it pans sideways under a finger itself, or over a frame
+    /// (which only its own page can speak for); a page that eats wheel events or asks for no overscroll still swipes.
     static func touch(_ wanted: Int, room: TouchRoom?, waited: TimeInterval) -> Bool? {
         guard let room else { return waited < frameWait ? nil : true }
-        if room.frame || room.still || room.pansItself { return false }
+        if room.frame || room.pansItself { return false }
         return !(wanted < 0 ? room.left : room.right)
     }
 
@@ -1111,11 +1111,17 @@ final class SwipeAnswers: NSObject, WKScriptMessageHandler {
     """
 
     /// A function of the element under a finger: whether it or anything around it pans sideways itself instead of
-    /// letting the finger scroll (`touch-action` without `pan-x`, as maps and carousels set).
+    /// letting the finger scroll (`touch-action` without `pan-x`, as maps and carousels set). The page as a whole
+    /// setting it (its root, its body, an app's frame as big as the page) doesn't count: as in Safari, the page
+    /// still goes back and forward wherever it can't scroll that way.
     static let pansItself = """
     (el, style) => {
+      const doc = typeof document === 'undefined' ? null : document;
+      const area = typeof innerWidth === 'number' && typeof innerHeight === 'number' ? innerWidth * innerHeight : 0;
       for (; el; el = el.parentElement || (el.parentNode && el.parentNode.host) || null) {
         if (el.nodeType !== 1) continue;
+        if (doc && (el === doc.documentElement || el === doc.body)) continue;
+        if (area > 0 && el.getBoundingClientRect) { const r = el.getBoundingClientRect(); if (r.width * r.height >= 0.8 * area) continue; }
         const t = style(el).touchAction;
         if (t && !/(auto|manipulation|pan-x|pan-left|pan-right)/.test(t)) return true;
       }

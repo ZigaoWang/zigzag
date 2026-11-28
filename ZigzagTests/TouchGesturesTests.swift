@@ -1300,6 +1300,57 @@ struct TouchMovesTests {
         }
     }
 
+    /// The owner's touch display (#581): WebKit's mouse and pointer tracking begin as the first finger lands, and a
+    /// recognizer that doesn't run alongside them stops getting the fingers, so a second finger landing 12 to 63 ms
+    /// later was never seen ("swipe saw 1 began"). The swipe runs alongside every recognizer on the page, the ones
+    /// WebKit really puts there and those the report named; only WebKit's scrolling waits for it.
+    @Test func everyRecognizerOnThePageRunsAlongsideTheSwipe() throws {
+        let page = BrowserWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+        let holder = PageHolder(holding: page)
+        let swipe = try #require(holder.pageSwipe)
+        let delegate = try #require(swipe.delegate as? TouchOnly)
+        let named: [NSGestureRecognizer] = [WKPointerTrackingGesture(), WKMouseTrackingGestureSingle(), WKSingleClickGesture(),
+                                            WKPointerDownDeferringGesture(), WKDOMDoubleClickGesture()]
+        named.forEach(page.addGestureRecognizer)
+        #expect(page.gestureRecognizers.count > named.count)
+        for other in page.gestureRecognizers {
+            #expect(delegate.gestureRecognizer(swipe, shouldRecognizeSimultaneouslyWith: other), "\(type(of: other))")
+        }
+        for other in named { #expect(!delegate.gestureRecognizer(swipe, shouldBeRequiredToFailBy: other), "\(type(of: other))") }
+        // Something elsewhere in the window still can't run alongside it.
+        let elsewhere = NSClickGestureRecognizer()
+        NSView().addGestureRecognizer(elsewhere)
+        #expect(!delegate.gestureRecognizer(swipe, shouldRecognizeSimultaneouslyWith: elsewhere))
+    }
+
+    /// The five gestures the report recorded on the owner's display, one after another: the second finger 63, 12, 0, 50
+    /// and 0 ms after the first, then sideways a little off level, back and forward. Every one goes, not just the first.
+    @Test func theRecordedSwipesAllGoOneAfterAnother() {
+        let recorded: [(second: TimeInterval, dx: CGFloat, dy: CGFloat)] = [(0.063, 156, -4), (0.012, 168, -6), (0, 201, -8), (0.050, -223, -6), (0, 280, -2)]
+        for (index, gesture) in recorded.enumerated() {
+            var hand = TouchFingers()
+            let ids = [NSNumber(value: 2 * index), NSNumber(value: 2 * index + 1)]
+            let starts = [NSPoint(x: 500, y: 300), NSPoint(x: 504, y: 352)]
+            hand.land(ids[0], at: starts[0])
+            if gesture.second == 0 { hand.land(ids[1], at: starts[1]) }
+            var decided: Bool?, t = 0.0
+            for step in 1...40 where decided == nil {
+                t = Double(step) * 0.008
+                if hand.count == 1, t >= gesture.second { hand.land(ids[1], at: starts[1]) }
+                let f = CGFloat(step) / 40
+                for i in 0..<hand.count { hand.move(ids[i], to: NSPoint(x: starts[i].x + f * gesture.dx, y: starts[i].y + f * gesture.dy)) }
+                let moved = hypot(hand.translation.x, hand.translation.y)
+                if TouchSwipe.ruledOutOnPage(fingers: hand.count, spread: hand.spread, moved: moved, sinceLanding: t, canGoEitherWay: true,
+                                             sideways: TouchSwipe.startsSideways(hand.translation)) {
+                    decided = false
+                } else if hand.count == 2, moved >= TouchSwipe.decision, hypot(hand.pairTranslation.x, hand.pairTranslation.y) >= TouchSwipe.decision {
+                    decided = TouchSwipe.goesBackOrForward(fingers: 2, translation: hand.pairTranslation, spread: hand.spread)
+                }
+            }
+            #expect(decided == true, "gesture \(index + 1)")
+        }
+    }
+
     /// Fingers decided on back or forward: the page's own scrolling, if it got under way, is called off.
     @Test func decidingCallsOffThePagesScrolling() throws {
         // A pan under way, as WebKit's is once it scrolls; turning it off and on is AppKit's way to call it off.
@@ -1320,6 +1371,19 @@ struct TouchMovesTests {
         // Not under way: left alone.
         holder.cancelPageScrolling()
         #expect(pan.turnedOff == 1)
+        // So is the mouse WebKit made of the first finger, which would otherwise select text as the hand moves.
+        final class Tracking: NSGestureRecognizer {
+            var turnedOff = 0
+            override var state: NSGestureRecognizer.State {
+                get { turnedOff > 0 ? .cancelled : .began }
+                set {}
+            }
+            override var isEnabled: Bool { didSet { if !isEnabled { turnedOff += 1 } } }
+        }
+        let tracking = Tracking()
+        page.addGestureRecognizer(tracking)
+        holder.cancelPageScrolling()
+        #expect(tracking.turnedOff == 1)
         // A window's own touch pan is one the swipe runs alongside.
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: true)
         let frame = try #require(window.contentView?.superview)
@@ -1531,10 +1595,12 @@ struct TouchMovesTests {
         #expect(SwipeDecision.touch(-1, room: carousel, waited: 0.01) == false)
         #expect(SwipeDecision.touch(1, room: carousel, waited: 0.01) == true)
         for keeps in [Room(left: false, right: false, frame: true, still: false, pansItself: false),
-                      Room(left: false, right: false, frame: false, still: true, pansItself: false),
                       Room(left: false, right: false, frame: false, still: false, pansItself: true)] {
             #expect(SwipeDecision.touch(-1, room: keeps, waited: 0.01) == false)
         }
+        // As in Safari, a page that asks for no overscroll (YouTube, x.com) still goes back where it can't scroll.
+        #expect(SwipeDecision.touch(-1, room: Room(left: false, right: false, frame: false, still: true, pansItself: false), waited: 0.01) == true)
+        #expect(SwipeDecision.touch(-1, room: Room(left: true, right: false, frame: false, still: true, pansItself: false), waited: 0.01) == false)
         // Not answered yet: it waits a moment, then goes on without the answer, as a trackpad swipe does.
         #expect(SwipeDecision.touch(-1, room: nil, waited: 0.01) == nil)
         #expect(SwipeDecision.touch(-1, room: nil, waited: SwipeDecision.frameWait) == true)
@@ -1573,6 +1639,18 @@ struct TouchMovesTests {
         #expect(check("['none', 'auto']"))
         #expect(check("['auto', 'pan-y']"))
         #expect(check("['pinch-zoom', 'auto']"))
+        // Set on something as big as the page (an app's whole frame), it's the page's setting, not a carousel's.
+        context.evaluateScript("var innerWidth = 1000, innerHeight = 800;")
+        let sized: (Double, Double) -> Bool = { width, height in
+            context.evaluateScript("""
+            pansItself({ nodeType: 1, touchAction: 'pan-y', parentElement: null, getBoundingClientRect: () => ({ width: \(width), height: \(height) }) },
+                       (e) => ({ touchAction: e.touchAction }))
+            """)?.toBool() ?? false
+        }
+        #expect(!sized(1000, 800))
+        #expect(!sized(980, 700))
+        #expect(sized(1000, 300))
+        context.evaluateScript("innerWidth = undefined; innerHeight = undefined;")
         // An engine without the property leaves it to the room.
         #expect(!check("[undefined, '']"))
     }
@@ -2439,3 +2517,10 @@ extension BrowserRootView {
         fingerLanded(at: NSPoint(x: zone.midX, y: zone.midY))
     }
 }
+
+/// Stand-ins named as WebKit's recognizers in the owner's report.
+final class WKPointerTrackingGesture: NSGestureRecognizer {}
+final class WKMouseTrackingGestureSingle: NSGestureRecognizer {}
+final class WKSingleClickGesture: NSGestureRecognizer {}
+final class WKPointerDownDeferringGesture: NSGestureRecognizer {}
+final class WKDOMDoubleClickGesture: NSGestureRecognizer {}

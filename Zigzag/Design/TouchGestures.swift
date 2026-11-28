@@ -1872,7 +1872,7 @@ enum TouchReport {
         #if DEBUG
         if let debugSink { debugSink(gesture.detail); return }
         #endif
-        Diagnostics.note(kind, gesture.detail, limit: 600, keepingLast: kept)
+        Diagnostics.note(kind, gesture.detail, limit: 1600, keepingLast: kept)
     }
 }
 
