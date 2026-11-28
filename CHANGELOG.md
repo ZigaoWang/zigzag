@@ -17,6 +17,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A tab you bring back with ⌘Z or ⇧⌘T and then close with ⌘W goes back to the tab you were on, as a new tab does, instead of to another tab. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Swiping back and forward looks like the rest of the Mac: the page slides aside with your fingers over a picture of the page before, which brightens as it shows, with a soft shadow along the page's edge, and going forward the next page slides in over this one. It still goes at the same short distance, and letting go snaps the rest of the way at once, with the page before filling the window and its name in the bar while it loads, so a slow page never leaves the swipe hanging halfway. A page you haven't seen since Zigzag opened shows its color, icon and title instead. With Reduce Motion, the page fades in place.
 
+### Fixed
+- On a touch display, two fingers swiping across a page go back or forward even when the first rolls up or down a little as your hand lands, instead of scrolling the page up and down. Help › Report a Problem now also lists how your last five touch gestures on a page were read, with no addresses. It works every time, also when the second finger lands a moment after the first, in full screen and on pages like YouTube, which keep a sideways swipe only where they can scroll that way. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 
 ## [0.10.0] - 2026-11-25
 

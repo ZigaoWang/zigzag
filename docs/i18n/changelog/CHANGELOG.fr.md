@@ -16,6 +16,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Un onglet rouvert avec ⌘Z ou ⇧⌘T puis fermé avec ⌘W ramène à l’onglet où vous étiez, comme un nouvel onglet, au lieu d’un autre onglet. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Balayer pour revenir en arrière ou aller en avant ressemble désormais au reste du Mac : la page glisse sur le côté avec vos doigts et dévoile une image de la page précédente, qui s'éclaircit à mesure qu'elle apparaît, avec une ombre douce le long du bord de la page ; vers l'avant, la page suivante glisse par-dessus la page actuelle. La même courte distance suffit toujours, et en relâchant, la page termine sa course d'un coup ; la page précédente remplit la fenêtre et son nom s'affiche dans la barre pendant son chargement, si bien qu'une page lente ne laisse jamais le geste à mi-chemin. Une page que vous n'avez pas vue depuis l'ouverture de Zigzag affiche à la place sa couleur, son icône et son titre. Avec Réduire les animations, la page apparaît en fondu sur place.
 
+### Corrections
+- Sur un écran tactile, deux doigts qui balaient une page reviennent en arrière ou vont en avant même si le premier roule un peu vers le haut ou le bas quand la main se pose, au lieu de faire défiler la page de haut en bas. Aide › Signaler un problème indique aussi comment vos cinq derniers gestes tactiles sur une page ont été lus, sans aucune adresse. Cela fonctionne à chaque fois, y compris quand le second doigt se pose un instant après le premier, en plein écran et sur des pages comme YouTube, qui ne gardent un balayage latéral que là où elles peuvent défiler dans ce sens. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 
 ## [0.10.0] - 2026-11-25
 

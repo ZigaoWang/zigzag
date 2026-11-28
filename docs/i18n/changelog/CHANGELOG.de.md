@@ -16,6 +16,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ein Tab, den du mit ⌘Z oder ⇧⌘T zurückholst und dann mit ⌘W schließt, führt wie ein neuer Tab zu dem Tab zurück, auf dem du warst, statt zu einem anderen. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Das Vor- und Zurückwischen sieht jetzt aus wie überall auf dem Mac: Die Seite gleitet mit deinen Fingern zur Seite und gibt ein Bild der vorherigen Seite frei, das beim Aufdecken heller wird, mit einem weichen Schatten an der Kante der Seite. Beim Vorwärtswischen gleitet die nächste Seite über die aktuelle. Es reicht weiterhin dieselbe kurze Strecke, und beim Loslassen schnappt die Seite sofort den Rest des Wegs; die vorherige Seite füllt das Fenster und ihr Name steht in der Leiste, während sie lädt, sodass eine langsame Seite das Wischen nie auf halbem Weg hängen lässt. Eine Seite, die du seit dem Öffnen von Zigzag nicht gesehen hast, zeigt stattdessen ihre Farbe, ihr Symbol und ihren Titel. Mit „Bewegung reduzieren“ wird die Seite an Ort und Stelle eingeblendet.
 
+### Behoben
+- Auf einem Touch-Display gehen zwei Finger, die über eine Seite wischen, auch dann zurück oder vor, wenn der erste beim Aufsetzen der Hand ein wenig nach oben oder unten rollt, statt die Seite nach oben und unten zu scrollen. „Hilfe“ › „Problem melden“ zeigt jetzt außerdem, wie deine letzten fünf Touch-Gesten auf einer Seite gelesen wurden, ohne Adressen. Das klappt jedes Mal, auch wenn der zweite Finger einen Moment nach dem ersten aufsetzt, im Vollbild und auf Seiten wie YouTube, die ein seitliches Wischen nur dort behalten, wo sie in diese Richtung scrollen können. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 
 ## [0.10.0] - 2026-11-25
 

@@ -16,6 +16,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un pannello riaperto con ⌘Z o ⇧⌘T e poi chiuso con ⌘W torna al pannello in cui eri, come un nuovo pannello, invece che a un altro. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Scorrere per andare indietro e avanti ora ha lo stesso aspetto del resto del Mac: la pagina scivola di lato con le dita sopra un'immagine della pagina precedente, che si schiarisce man mano che appare, con un'ombra morbida lungo il bordo della pagina; andando avanti, la pagina successiva scivola sopra quella attuale. Basta ancora la stessa breve distanza e, quando lasci, la pagina completa subito il percorso; la pagina precedente riempie la finestra e il suo nome appare nella barra mentre si carica, così una pagina lenta non lascia mai il gesto a metà. Una pagina che non hai visto da quando hai aperto Zigzag mostra invece il suo colore, la sua icona e il suo titolo. Con Riduci movimento, la pagina appare in dissolvenza sul posto.
 
+### Correzioni
+- Su uno schermo touch, due dita che scorrono su una pagina vanno indietro o avanti anche quando il primo dito si sposta un po' in alto o in basso mentre appoggi la mano, invece di far scorrere la pagina in su e in giù. Aiuto › Segnala un problema ora mostra anche come sono stati letti i tuoi ultimi cinque gesti touch su una pagina, senza indirizzi. Funziona ogni volta, anche quando il secondo dito si appoggia un attimo dopo il primo, a schermo intero e su pagine come YouTube, che tengono uno scorrimento laterale solo dove possono scorrere in quella direzione. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 
 ## [0.10.0] - 2026-11-25
 

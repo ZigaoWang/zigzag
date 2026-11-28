@@ -16,6 +16,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - ⌘Z veya ⇧⌘T ile geri getirip ⌘W ile kapattığınız bir sekme, yeni bir sekme gibi bulunduğunuz sekmeye döner, başka bir sekmeye geçmez. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Geri ve ileri gitmek için kaydırma artık Mac'in geri kalanı gibi görünüyor: sayfa parmaklarınızla birlikte yana kayarak önceki sayfanın bir görüntüsünü ortaya çıkarıyor, bu görüntü ortaya çıktıkça aydınlanıyor ve sayfanın kenarında yumuşak bir gölge oluyor; ileri giderken sonraki sayfa mevcut sayfanın üzerine kayıyor. Yine aynı kısa mesafe yetiyor ve bıraktığınızda sayfa yolun kalanını hemen tek hamlede tamamlıyor; önceki sayfa yüklenirken pencereyi dolduruyor ve adı çubukta görünüyor, böylece yavaş bir sayfa kaydırmayı asla yarıda bırakmıyor. Zigzag açıldığından beri görmediğiniz bir sayfa bunun yerine kendi rengini, simgesini ve başlığını gösteriyor. Hareketi Azalt açıkken sayfa yerinde beliriyor.
 
+### Düzeltmeler
+- Dokunmatik ekranda, eliniz değerken ilk parmak biraz yukarı veya aşağı kaysa bile sayfa üzerinde kaydırılan iki parmak geri veya ileri gidiyor, sayfayı yukarı aşağı kaydırmıyor. Yardım › Sorun Bildir artık bir sayfadaki son beş dokunma hareketinizin nasıl okunduğunu da gösteriyor, hiçbir adres olmadan. İkinci parmak birinciden bir an sonra değse de, tam ekranda da ve YouTube gibi sayfalarda da her seferinde çalışıyor; bu sayfalar yana kaydırmayı yalnızca o yöne kaydırabildikleri yerde alıyor. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 
 ## [0.10.0] - 2026-11-25
 

@@ -16,6 +16,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Una pestaña que recuperas con ⌘Z o ⇧⌘T y luego cierras con ⌘W vuelve a la pestaña en la que estabas, como una pestaña nueva, en vez de a otra. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Deslizar para ir atrás y adelante ahora se ve como en el resto del Mac: la página se desliza a un lado con los dedos sobre una imagen de la página anterior, que se aclara a medida que aparece, con una sombra suave en el borde de la página, y al ir adelante la página siguiente se desliza sobre la actual. Sigue bastando la misma distancia corta, y al soltar la página termina el recorrido de golpe; la página anterior llena la ventana y su nombre aparece en la barra mientras carga, así que una página lenta nunca deja el gesto a medias. Una página que no has visto desde que abriste Zigzag muestra en su lugar su color, su icono y su título. Con Reducir movimiento, la página aparece con un fundido en su sitio.
 
+### Correcciones
+- En una pantalla táctil, dos dedos que se deslizan por una página van atrás o adelante aunque el primero se mueva un poco hacia arriba o abajo al apoyar la mano, en vez de desplazar la página arriba y abajo. Ayuda › Informar de un problema ahora también muestra cómo se interpretaron tus últimos cinco gestos táctiles en una página, sin direcciones. Funciona siempre, también cuando el segundo dedo se apoya un instante después del primero, en pantalla completa y en páginas como YouTube, que solo se quedan con el deslizamiento lateral donde pueden desplazarse en esa dirección. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 
 ## [0.10.0] - 2026-11-25
 
