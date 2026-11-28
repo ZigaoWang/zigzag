@@ -730,6 +730,7 @@ final class BrowserRootView: SpaceFrameView {
             if isImmersive { setBarOffset(0, animated: false) }
             topBarRevealed = false
             topBar.isHidden = !chromeBarShown
+            refreshBarPaint()
             needsLayout = true
             refreshGlassFrame()
             refreshGlassOcclusion()
@@ -1747,7 +1748,7 @@ final class BrowserRootView: SpaceFrameView {
     func paintTopBar(_ color: NSColor?) {
         let before = (color: pageColor, painted: paintsTopBar)
         pageColor = color
-        topBar.pageColor = paintsTopBar ? barColor : nil
+        refreshBarPaint()
         // The same color again (asked on every load, navigation and color report, mostly unchanged) leaves the
         // window's layout alone: laying the whole window out each time kept the main thread busy (#89).
         if before.color != color || before.painted != paintsTopBar { needsLayout = true }
@@ -1760,6 +1761,19 @@ final class BrowserRootView: SpaceFrameView {
     private var barColor: NSColor? {
         if let pageColor, pageColor.alphaComponent > 0.01 { return pageColor }
         return topBarInset > 0 ? Tokens.Color.cardBackground : nil
+    }
+
+    /// The bar's color for its ink and fills, and its own ground while it comes down over a page in The Whole Screen:
+    /// the page's own color where it has a solid one, as Zigzag Mini's bar (`PageBar`), else the card's.
+    private func refreshBarPaint() {
+        if isImmersive {
+            let ground = pageColor.flatMap { $0.alphaComponent > 0.99 ? $0 : nil } ?? Tokens.Color.cardBackground
+            topBar.pageColor = ground
+            topBar.ground = ground
+        } else {
+            topBar.pageColor = paintsTopBar ? barColor : nil
+            topBar.ground = nil
+        }
     }
 
     private var paintsTopBar: Bool { chromeBarShown && barColor != nil && tiles == nil && !isEmpty }
@@ -1831,7 +1845,7 @@ final class BrowserRootView: SpaceFrameView {
         let left = cardLayout(frames[0], at: 0)
         card.frame = left.frame
         card.band = left.band
-        topBar.pageColor = paintsTopBar ? barColor : nil
+        refreshBarPaint()
         let attached = chromeSidebarShown && Self.isBorderless
         squareCorners(of: card)
         card.isAttached = attached
