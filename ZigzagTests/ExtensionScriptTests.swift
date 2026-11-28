@@ -814,6 +814,19 @@ struct ExtensionScriptTests {
         #expect(background.evaluateScript("__three").toString() == "script answer")
     }
 
+    @Test func aTabMessageForAFrameAndItsDocumentReachesThePage() throws {
+        // Chrome takes both; WebKit refuses a frameId with a documentId, so Dark Reader's messages to pages never
+        // arrived (#593). The document names the frame on its own.
+        let background = JSContext()!
+        background.exceptionHandler = { _, exception in Issue.record("\(exception?.toString() ?? "")") }
+        background.evaluateScript("var __background = true, __page = null, __backgroundPort = null;")
+        background.evaluateScript(Self.fakeWorld)
+        background.evaluateScript(ExtensionBridgeScript.differences)
+        background.evaluateScript("chrome.tabs.sendMessage(7, { n: 1 }, { frameId: 0, documentId: 'doc' }); chrome.tabs.sendMessage(7, { n: 2 }, { frameId: 3 });")
+        background.evaluateScript("__flush()")
+        #expect(background.evaluateScript("JSON.stringify(__scriptCalls.map((c) => c[2]))").toString() == #"[{"documentId":"doc"},{"frameId":3}]"#)
+    }
+
     /// A fake service worker background or extension page for the worker-messaging stand-in in webkit-differences.js.
     private static func workerWorld(worker: Bool, setup: String = "") -> JSContext {
         let context = JSContext()!

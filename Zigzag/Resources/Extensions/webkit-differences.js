@@ -1084,6 +1084,11 @@
         });
         const sendToTab = api.tabs.sendMessage.bind(api.tabs);
         setMember(['tabs'], 'sendMessage', (tabId, message, ...rest) => {
+          // WebKit refuses a frameId with a documentId, which Chrome takes; the document names the frame on its own.
+          if (rest[0] && typeof rest[0] === 'object' && rest[0].frameId != null && rest[0].documentId != null) {
+            const { frameId, ...byDocument } = rest[0];
+            rest[0] = byDocument;
+          }
           const options = rest[0] && typeof rest[0] === 'object' ? rest[0] : null;
           const pages = [...tabPages.values()].filter((page) => page.listening && page.tabId === tabId
             && (!options || options.frameId == null || page.frameId === options.frameId)

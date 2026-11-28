@@ -124,6 +124,8 @@
   Test: ExtensionScriptTests.aTabMessageNothingHearsFails
 - A content script's or page's message that none of the extension's pages listens for → fails the same way.
   Test: ExtensionScriptTests.aRuntimeMessageNothingHearsFails
+- A message to a tab with both a frameId and a documentId → reaches that document, as in Chrome.
+  Test: ExtensionScriptTests.aTabMessageForAFrameAndItsDocumentReachesThePage
 - An `alarms` call, `downloads.open` or `identity.getAccounts` without a callback → returns a promise, as in Chrome MV3; with one → the callback gets the answer.
   Test: ExtensionScriptTests.alarmCallsReturnPromisesAsInChrome
   Test: ExtensionScriptTests.bridgedCallsChromeAnswersWithAPromiseReturnOne
