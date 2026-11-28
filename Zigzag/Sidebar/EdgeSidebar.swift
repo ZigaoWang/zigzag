@@ -754,8 +754,11 @@ final class EdgeSidebar {
                             receding: target.edgeSidebar.map { [$0.list] } ?? [])
     }
 
-    /// ⌘T in the panel: the same place the + menu's New Tab goes (#560).
-    func newTab() { target?.listNewTab() }
+    /// ⌘T in the panel: the same place the + menu's New Tab goes (#560); again, the bar goes, as in the window.
+    func newTab() {
+        if let newTabBar, newTabBar.isVisible { newTabBar.dismiss(); return }
+        target?.listNewTab()
+    }
 
     /// New Tab's bar over the screen, in the panel (#560): the window's own bar, hosted here, so the window behind
     /// stays behind. It opens in the space the panel shows and gives the panel the keyboard back when it closes.
