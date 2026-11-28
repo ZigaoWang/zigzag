@@ -862,7 +862,7 @@ import WebKit
             if path.hasPrefix("/first") {
                 count.first += 1
                 // Coming back, the server takes its time; no-store keeps it out of WebKit's back-forward cache.
-                if count.first > 1 { Thread.sleep(forTimeInterval: 2) }
+                if count.first == 2 { Thread.sleep(forTimeInterval: 2) }
                 var reply = LocalPageServer.Reply.html("<title>First</title><body style='background:#2f6d5a'><h1>first</h1>")
                 reply.headers["Cache-Control"] = "no-store"
                 return reply
@@ -910,7 +910,9 @@ import WebKit
             #expect(tab.title == "First")
             #expect(tab.isLoading)
             // The page arrives and takes over.
-            #expect(await settled(tab, at: first))
+            let arrived = await settled(tab, at: first)
+            print("after loading: arrived \(arrived) url \(page.url?.path ?? "nil") loading \(page.isLoading) asked \(count.first) progress \(page.estimatedProgress)")
+            #expect(arrived)
             #expect(await until(2) { card.debugSwipeStage == nil })
             #expect(tab.title == "First")
         }
