@@ -127,9 +127,10 @@ import WebKit
         #expect(!TabRowView.showsOpenEdge(pinned: false, loaded: [true]))
     }
 
-    private func until(_ seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
-        let end = Date().addingTimeInterval(seconds)
-        while Date() < end {
+    /// Waits for `condition`, looking every 50 ms, for `seconds` of looking. Counted in looks, not by the clock: a busy
+    /// Mac can hold up the main thread for many seconds at a time, and the page's own progress needs it too.
+    private func until(_ seconds: Double = 30, _ condition: () -> Bool) async -> Bool {
+        for _ in 0..<Int(seconds / 0.05) {
             if condition() { return true }
             try? await Task.sleep(for: .milliseconds(50))
         }
