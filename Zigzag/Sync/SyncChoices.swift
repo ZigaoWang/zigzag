@@ -121,7 +121,16 @@ struct SyncChoices: Equatable {
             library.searchEngine = old.searchEngine
         }
         // Off, they stay as they are here.
-        library.openTabs = choices.syncsOpenTabs ? old.openTabs.map { SyncOpenTabs.lay(items, onto: $0, aliases: aliases) } : old.openTabs
+        // A space that came with these records brings its tabs at once.
+        let tabs = old.openTabs.map { tabs in
+            var tabs = tabs
+            for space in contents.spaces where tabs.spaces[space.id] == nil
+                && !SyncMapping.isLocalOnly(profile: contents.directory.profileID(ofSpace: space.id), in: contents.directory) {
+                tabs.spaces[space.id] = []
+            }
+            return tabs
+        }
+        library.openTabs = choices.syncsOpenTabs ? tabs.map { SyncOpenTabs.lay(items, onto: $0, aliases: aliases) } : old.openTabs
         library.extensions = choices.extensions
             ? old.extensions.map { SyncExtensions.lay(items, onto: $0, aliases: aliases, kept: kept, directory: contents.directory) } : old.extensions
     }

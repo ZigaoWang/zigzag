@@ -168,6 +168,17 @@ import Testing
         #expect(cloud.records[SyncName.tabs(work)] == nil)
     }
 
+    @Test func aNewSpaceComesWithItsTabsInOneSync() {
+        let (_, a, b) = twoMacs(library(tabs: ["a"]))
+        a.edit { library in
+            library.contents.spaces.append(Sample.space("Work"))
+            guard let work = library.contents.spaces.last?.id else { return }
+            library.openTabs?.spaces[work] = [self.tab("w", at: a.clock)]
+        }
+        a.sync(); b.sync()
+        #expect(b.tabs("Work").map(\.title) == ["w"])
+    }
+
     @Test func aSplitStaysWhileTheOtherMacShowsOneOfItsTabs() {
         let (_, a, b) = twoMacs(library(tabs: ["a", "b", "c"]))
         let ids = a.tabs("Personal").map(\.id)
