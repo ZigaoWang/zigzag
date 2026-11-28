@@ -828,6 +828,8 @@ enum Tokens {
 
         /// Delay before a hover preview appears.
         static let previewDelay: TimeInterval = 0.6
+        /// One pass of an indeterminate progress bar's sliding fill.
+        static let indeterminateSweep: TimeInterval = 1.3
         /// How long the pointer can stray off the floating sidebar before it slides away.
         static let edgeHideDelay: TimeInterval = 0.05
         /// How long the page's loading line holds still before it breathes, and each half of a breath.

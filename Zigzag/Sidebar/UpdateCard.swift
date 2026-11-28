@@ -345,7 +345,7 @@ final class UpdateBar: NSView {
             let slide = CABasicAnimation(keyPath: "position.x")
             slide.fromValue = -piece
             slide.toValue = w
-            slide.duration = 1.3
+            slide.duration = Tokens.Motion.indeterminateSweep
             slide.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             slide.repeatCount = .infinity
             fill.add(slide, forKey: "slide")
@@ -359,7 +359,7 @@ final class UpdateBar: NSView {
         let grow = CABasicAnimation(keyPath: "bounds.size.width")
         grow.fromValue = shown
         grow.toValue = target
-        grow.duration = 0.3
+        grow.duration = Tokens.Motion.large
         grow.timingFunction = CAMediaTimingFunction(name: .linear)
         fill.add(grow, forKey: "grow")
     }
