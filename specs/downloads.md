@@ -2,11 +2,9 @@
 
 ## Where files go
 - A download → saved straight to Downloads, or the folder picked in Settings › Downloads while it's still there; Ask Each Time shows the save sheet instead.
-  No test yet.
-- The folder picked in Settings that's gone → the download fails and says so, naming the folder, rather than saving in Downloads where you didn't choose.
-  Test: DownloadFolderTests.theChosenFolderIsKeptEvenWhenItIsGone
+  Test: DownloadFolderTests.aChosenFolderThatIsGoneFallsBackToDownloads
 - A download that can't be saved → its row says which folder and why: missing, not a folder, or not writable, in plain words.
-  Test: DownloadFolderTests.aDownloadIntoAMissingFolderFailsAndSaysSo
+  Test: DownloadFolderTests.aDownloadIntoAReadOnlyFolderFailsAndSaysSo
   Test: DownloadFolderTests.aMissingFolderIsNamedAndSaysWhy
   Test: DownloadFolderTests.aFileWhereTheFolderShouldBeSaysSo
   Test: DownloadFolderTests.aReadOnlyFolderSaysItCantBeWrittenTo

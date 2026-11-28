@@ -165,11 +165,10 @@ final class DownloadManager: NSObject {
         return active.map(\.fractionCompleted).reduce(0, +) / Double(active.count)
     }
 
-    /// Where downloads go: Downloads unless you picked another folder in Settings. The pick is kept even when that
-    /// folder is gone, so the download says so rather than quietly landing in Downloads (#588).
+    /// Where downloads go: Downloads unless you picked another folder in Settings (and it's still there).
     static var folder: URL {
         get {
-            if let path = UserDefaults.standard.string(forKey: "DownloadFolder") {
+            if let path = UserDefaults.standard.string(forKey: "DownloadFolder"), FileManager.default.fileExists(atPath: path) {
                 return URL(fileURLWithPath: path, isDirectory: true)
             }
             return FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]

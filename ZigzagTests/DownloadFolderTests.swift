@@ -18,8 +18,7 @@ private final class FolderTestHost: TabHost {
     func tabWantsToBeShown(_ tab: Tab) {}
 }
 
-/// A download into a folder that isn't there, isn't a folder, or can't be written to says which folder and why, and
-/// the folder picked in Settings is kept rather than quietly swapped for Downloads (#588).
+/// A download into a folder that isn't there, isn't a folder, or can't be written to says which folder and why (#588).
 struct DownloadFolderTests {
     private func scratch() throws -> URL {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("zz-downloads-\(UUID().uuidString)")
@@ -69,19 +68,21 @@ struct DownloadFolderTests {
         #expect(DownloadManager.folderProblem(link) == "“Downloads” isn’t there. If it’s on another disk, that disk may not be mounted")
     }
 
-    @Test func theChosenFolderIsKeptEvenWhenItIsGone() throws {
+    /// The spec's rule: the folder picked in Settings counts while it's there; once it's gone, Downloads.
+    @Test func aChosenFolderThatIsGoneFallsBackToDownloads() throws {
         let key = "DownloadFolder"
         let before = UserDefaults.standard.string(forKey: key)
         defer {
             if let before { UserDefaults.standard.set(before, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
         }
+        let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
         let gone = FileManager.default.temporaryDirectory.appendingPathComponent("Gone-\(UUID().uuidString)", isDirectory: true)
         UserDefaults.standard.set(gone.path, forKey: key)
-        #expect(DownloadManager.folder.standardizedFileURL == gone.standardizedFileURL)
-        // Nothing picked: Downloads, as ever.
-        UserDefaults.standard.removeObject(forKey: key)
-        let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
         #expect(DownloadManager.folder.standardizedFileURL == downloads.standardizedFileURL)
+        let dir = try scratch()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        UserDefaults.standard.set(dir.path, forKey: key)
+        #expect(DownloadManager.folder.standardizedFileURL == dir.standardizedFileURL)
     }
 
     /// A failed download says the folder's problem, which names the folder and why, rather than WebKit's "Couldn't
@@ -102,19 +103,23 @@ struct DownloadFolderTests {
         #expect(DownloadRowView.failedStatus(nil) == "Didn’t finish")
     }
 
-    /// A real download into a folder that's gone → a failed row that names the folder and why, with Try Again still
-    /// offered (it will fail the same way until the disk is back, which is right), and nothing saved elsewhere.
-    @MainActor @Test func aDownloadIntoAMissingFolderFailsAndSaysSo() async throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Gone-\(UUID().uuidString)", isDirectory: true)
+    /// A real download into a folder it can't write in → a failed row that names the folder and why, with Try Again
+    /// still offered, and nothing saved there.
+    @MainActor @Test func aDownloadIntoAReadOnlyFolderFailsAndSaysSo() async throws {
+        let folder = try scratch()
         let name = folder.lastPathComponent
         let keys = ["DownloadFolder", "DownloadsAskWhere"]
         let before = keys.map { ($0, UserDefaults.standard.object(forKey: $0)) }
         defer {
             for (key, value) in before { if let value { UserDefaults.standard.set(value, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) } }
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+            try? FileManager.default.removeItem(at: folder)
         }
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
         DownloadManager.folder = folder
         DownloadManager.asksWhereToSave = false
-        #expect(DownloadManager.folderProblem() == "“\(name)” isn’t there. If it’s on another disk, that disk may not be mounted")
+        let message = "“\(name)” can’t be written to"
+        #expect(DownloadManager.folderProblem() == message)
 
         let server = try LocalPageServer { _, _ in
             LocalPageServer.Reply(headers: ["Content-Type": "application/octet-stream",
@@ -130,7 +135,6 @@ struct DownloadFolderTests {
         tab.load(site.appendingPathComponent("file.bin"))
         _ = tab.ensureWebView()
 
-        // WebKit makes the download and fails to make the file: the row says what's actually wrong, not just "Didn't finish".
         var item: DownloadItem?
         for _ in 0..<300 {
             item = DownloadManager.shared.items(isPrivate: false).first { $0.destination?.deletingLastPathComponent().standardizedFileURL == folder.standardizedFileURL }
@@ -139,12 +143,10 @@ struct DownloadFolderTests {
         }
         let failed = try #require(item)
         #expect(failed.state == .failed)
-        #expect(failed.failure == "“\(name)” isn’t there. If it’s on another disk, that disk may not be mounted")
-        #expect(DownloadRowView.failedStatus(failed.failure) == "Didn’t finish. “\(name)” isn’t there. If it’s on another disk, that disk may not be mounted.")
-        // Try Again is still offered, since the file came from the web.
+        #expect(failed.failure == message)
+        #expect(DownloadRowView.failedStatus(failed.failure) == "Didn’t finish. \(message).")
         #expect(DownloadManager.shared.canRetry(failed))
-        // The folder is still gone: nothing was quietly made there, and nothing saved in Downloads instead.
-        #expect(!FileManager.default.fileExists(atPath: folder.path))
+        #expect((try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.isEmpty == true)
         DownloadManager.shared.remove(failed)
     }
 }
