@@ -63,23 +63,43 @@
   Test: SyncEverythingTests.openTabsArriveOnTheOtherMacInTheirOrder
   Test: SyncEverythingTests.nestingGroupsAndSplitsTravel
   Test: SyncEverythingTests.onlyWebPagesAreOpenTabsThatTravel
+  Test: SyncTabsHostTests.nestingGroupsAndSplitsAreLaidOut
+  Test: SyncTabsHostTests.aNewTabNestedUnderOneHereStaysUnderIt
 - Another Mac's tabs → come in asleep in the first everyday window, in their places, and load when clicked.
   Test: SyncEverythingTests.openTabsArriveOnTheOtherMacInTheirOrder
+  Test: SyncTabsHostTests.tabsFromAnotherMacComeInAsleepInTheFirstWindowInTheirPlaces
+  Test: SyncTabsHostTests.manyTabsAtOnceComeInOnceEachInTheirOrder
+- Tabs laid out from another Mac → not sent back as changes made here: what a window can't show as it is there (a loaded page's own title, a tab kept in another window, where a page goes on its own after it was moved) counts from the other Mac's change.
+  Test: SyncTabsHostTests.aNameFromAnotherMacIsTakenAndNotSentBackAsAChangeHere
+  Test: SyncTabsHostTests.twoWindowsReadBackLaidOutAsOfTheOtherMacsOrder
+  Test: SyncTabsHostTests.aPageThatGoesOnAfterAnotherMacMovedItIsntSentBack
 - Two Macs with different tabs in a space (both turned on, or both used offline) → both keep theirs and get the other's.
   Test: SyncEverythingTests.twoMacsWithDifferentTabsBothKeepTheirs
   Test: SyncEverythingTests.twoOpenTabsRecordsMeetAsAUnion
 - A tab closed on one Mac → closes on the others, into Recently Closed, so ⇧⌘T brings it back.
   Test: SyncEverythingTests.aTabClosedOnOneMacClosesOnTheOther
+  Test: SyncTabsHostTests.aTabClosedElsewhereGoesToRecentlyClosed
+- A tab pinned, made a favorite or moved into Zigzag Mini → it's no longer an open tab: closed on the other Macs as a close is, and never opened a second time here; back among the tabs, it's open again everywhere.
+  Test: SyncTabsHostTests.aTabThatLeavesTheListIsClosedElsewhereAndNeverMadeAgainHere
+- A tab archived on one Mac (Archive tabs after) → stays open on the others, where it may be in use; on the Mac that archived it, it isn't laid out again unless it changes elsewhere later.
+  Test: SyncTabsHostTests.aTabArchivedHereStaysOpenElsewhereAndIsntLaidOutHereAgain
 - A tab missing on a Mac without being closed (a session that didn't come back, Start fresh, a closed window, a Mac that never had it) → never taken as closed; it comes back from iCloud once a window is up.
   Test: SyncEverythingTests.aTabMissingWithoutACloseComesBackFromICloud
+  Test: SyncTabsHostTests.aClosedWindowsTabsArentClosesForTheOtherMacs
 - A tab on screen, or playing sound, closed or moved on another Mac → stays as it is here, and isn't sent back; what you do with it next wins.
   Test: SyncEverythingTests.aTabOnScreenIsntClosedFromAnotherMac
-- The same tab changed on two Macs → the later change wins, tab by tab; one closed on one Mac and used later on another comes back on both. A tab that came back with the session counts from when the session was last saved.
+  Test: SyncTabsHostTests.aTabOnScreenOrPlayingIsNeverClosedOrMovedFromAnotherMac
+  Test: SyncTabsHostTests.whatsOnScreenIsReadAsProtected
+- The same tab changed on two Macs → the later change wins, tab by tab; one closed on one Mac and used later on another comes back on both. A tab that came back with the session counts from when the session was last saved. A Mac whose clock runs ahead counts from when iCloud saved its change.
   Test: SyncEverythingTests.theLaterChangeToATabWinsAndOneUsedAfterItsCloseComesBack
+  Test: SyncEverythingTests.tabsAndExtensionsDatedAheadOfICloudCountFromWhenItSavedThem
 - Tabs moved on one Mac → the same order on the others; a tab only on one Mac keeps its place after the tab it follows.
   Test: SyncEverythingTests.aMoveOnOneMacReordersTheOther
+  Test: SyncTabsHostTests.aMoveElsewhereReordersTheWindow
+  Test: SyncTabsHostTests.aSecondLayoutFromAnOlderReadNeitherDuplicatesNorClosesNewTabs
 - A space removed → its open tabs' record goes with it.
   Test: SyncEverythingTests.aSpaceRemovedTakesItsTabsWithIt
+  Test: SyncTabsHostTests.tabsOfASpaceThatIsntHereArentMade
 - How often → tab changes are read after 5 seconds of quiet, at most every 30, and go up with sync's usual sends; a space's tabs are one record.
 
 ## Extensions
@@ -89,8 +109,9 @@
 - One another Mac has and this Mac doesn't → offered once in a toast, with Get, which opens its store page to add it as usual; never installed without you. Not having it never takes it off the list.
   Test: SyncEverythingTests.anExtensionMissingOnAMacIsOfferedNotInstalledAndNeverTakenOff
   Test: SyncEverythingTests.anOfferIsMadeOnceAndAStorePageIsWhereItInstalls
-- Turned on or off on one Mac → the same on every Mac that has it.
+- Turned on or off on one Mac → the same on every Mac that has it. Its name as each Mac reads it (in its own language) isn't a change.
   Test: SyncEverythingTests.turningAnExtensionOffOnOneMacTurnsItOffOnTheOther
+  Test: SyncEverythingTests.anExtensionNamedDifferentlyOnEachMacIsntSentBackAndForth
 - Removing one → asks: Remove from This Mac (other Macs keep it, and it isn't offered here again) or Remove from All Macs (every Mac that has it removes it, with its data).
   Test: SyncEverythingTests.removedFromAllMacsRemovesItEverywhereAndFromThisMacOnlyKeepsItElsewhere
 

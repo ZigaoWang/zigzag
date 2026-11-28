@@ -100,6 +100,8 @@ sync, the same account check, conflict handling, retries and the 900 KB record l
 | Clear closes 40 tabs on one Mac | They close on the others too, and each Mac's Recently Closed holds them (⇧⌘T, ⌘Z). |
 | A close and an edit of one tab at once | The later wins; a tab used after the close comes back. |
 | A tab you're looking at is closed elsewhere | It stays open here; closing it later is yours. |
+| A tab pinned, made a favorite or put in Zigzag Mini | It leaves the open tabs: closed on the other Macs, never opened twice here. |
+| A tab archived on one Mac | Stays open on the others; the Mac that archived it doesn't lay it out again unless it changes elsewhere. |
 | A space removed | Its tabs record goes with it. |
 | A space's tabs over the record limit | Not sent, never trimmed; Settings says some of what syncs is too big. |
 | No window open (all closed, Zigzag Mini only) | Tabs aren't read or laid out until a window is up. |
@@ -114,7 +116,7 @@ sync, the same account check, conflict handling, retries and the 900 KB record l
 
 New files, so the work beside it rebases easily: `Zigzag/Sync/SyncChoices.swift` (the switches, and what a kind turned
 off keeps), `SyncOpenTabs.swift` (records, merge, export and lay out), `SyncExtensions.swift` (the same for
-extensions), `SyncOpenTabsHost.swift` and `SyncExtensionsHost.swift` (reading and changing the live tabs and
+extensions), `SyncTabsHost.swift` and `SyncExtensionsHost.swift` (reading and changing the live tabs and
 extensions), and `ZigzagTests/SyncEverythingTests.swift` (two simulated Macs on the stand-in for iCloud). Hooks in
 existing code are one or two lines each: the new record kinds in `SyncRecords`, the export, apply and resolve calls,
 the host's read and write, the Settings rows, and the remove-extension sheet.
