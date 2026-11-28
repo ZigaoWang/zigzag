@@ -62,8 +62,9 @@ bundled in an app stay on this Mac (their files are on this Mac). Each entry is 
 
 - Installed here → listed. Turned on or off here → on or off on every Mac that has it.
 - On another Mac, one it doesn't have → offered once, in a toast: "uBlock Origin from your other Macs isn't on this
-  Mac." Get opens its store page, where the usual review sheet installs it. Never installed silently. Not asked again
-  on that Mac after the toast.
+  Mac." Get opens its store page, in a space of its profile, where the usual review sheet installs it. With more than
+  one, the toast's Show lists them in one sheet, each with Get. Never installed silently. Not asked again on that Mac
+  after the toast.
 - Removing one, while it syncs, asks: Remove from This Mac (Return), or Remove from All Macs. This Mac only: it stays
   listed for the other Macs and isn't offered here again. All Macs: the entry is marked removed and every Mac that
   has it removes it, its data with it, as removing by hand does.

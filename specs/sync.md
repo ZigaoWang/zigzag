@@ -65,10 +65,14 @@
   Test: SyncEverythingTests.onlyWebPagesAreOpenTabsThatTravel
   Test: SyncTabsHostTests.nestingGroupsAndSplitsAreLaidOut
   Test: SyncTabsHostTests.aNewTabNestedUnderOneHereStaysUnderIt
-- Another Mac's tabs → come in asleep in the first everyday window, in their places, and load when clicked.
+- Another Mac's tabs → come in asleep in the first everyday window, in their places, and load when clicked. A window kept to another profile leaves them to the next window that can show their space. Archive tabs after counts from when they arrive.
   Test: SyncEverythingTests.openTabsArriveOnTheOtherMacInTheirOrder
   Test: SyncTabsHostTests.tabsFromAnotherMacComeInAsleepInTheFirstWindowInTheirPlaces
   Test: SyncTabsHostTests.manyTabsAtOnceComeInOnceEachInTheirOrder
+  Test: SyncTabsHostTests.tabsFromAnotherMacGoToAWindowThatCanShowTheirSpace
+  Test: SyncTabsHostTests.tabsFromAnotherMacCountAsSeenWhenTheyArrive
+- A page changing its own title (an unread count, a countdown) → not a change to send; its title goes with its next change, so it never outlasts a close made on another Mac.
+  Test: SyncTabsHostTests.aPageChangingItsOwnTitleIsntAChangeToSend
 - Tabs laid out from another Mac → not sent back as changes made here: what a window can't show as it is there (a loaded page's own title, a tab kept in another window, where a page goes on its own after it was moved) counts from the other Mac's change.
   Test: SyncTabsHostTests.aNameFromAnotherMacIsTakenAndNotSentBackAsAChangeHere
   Test: SyncTabsHostTests.twoWindowsReadBackLaidOutAsOfTheOtherMacsOrder
@@ -76,6 +80,8 @@
 - Two Macs with different tabs in a space (both turned on, or both used offline) → both keep theirs and get the other's.
   Test: SyncEverythingTests.twoMacsWithDifferentTabsBothKeepTheirs
   Test: SyncEverythingTests.twoOpenTabsRecordsMeetAsAUnion
+- The same page open in a space on both Macs before they first sync open tabs → one tab, not two; a second one opened after is a tab of its own.
+  Test: SyncEverythingTests.theSamePageOpenOnBothMacsBeforeTheyMeetIsOneTab
 - A tab closed on one Mac → closes on the others, into Recently Closed, so ⇧⌘T brings it back.
   Test: SyncEverythingTests.aTabClosedOnOneMacClosesOnTheOther
   Test: SyncTabsHostTests.aTabClosedElsewhereGoesToRecentlyClosed
@@ -90,13 +96,21 @@
   Test: SyncEverythingTests.aTabOnScreenIsntClosedFromAnotherMac
   Test: SyncTabsHostTests.aTabOnScreenOrPlayingIsNeverClosedOrMovedFromAnotherMac
   Test: SyncTabsHostTests.whatsOnScreenIsReadAsProtected
-- The same tab changed on two Macs → the later change wins, tab by tab; one closed on one Mac and used later on another comes back on both. A tab that came back with the session counts from when the session was last saved. A Mac whose clock runs ahead counts from when iCloud saved its change.
+- The same tab changed on two Macs → the later change wins, tab by tab; one closed on one Mac and used later on another comes back on both. A tab that came back with the session counts from when the session was last saved; one reopened later (Reopen Last Session, a backup) counts from then. A Mac whose clock runs ahead counts from when iCloud saved its change, and dates its own by iCloud's clock; one whose clock runs behind dates what it does after the newest change it has seen.
   Test: SyncEverythingTests.theLaterChangeToATabWinsAndOneUsedAfterItsCloseComesBack
   Test: SyncEverythingTests.tabsAndExtensionsDatedAheadOfICloudCountFromWhenItSavedThem
+  Test: SyncTabsHostTests.aTabCountsFromItsSessionOnlyWhenItCameBackWithIt
+  Test: SyncTabsHostTests.tabsAreDatedByICloudsClock
+  Test: SyncEverythingTests.tabsChangedOnAMacWhoseClockIsBehindComeAfterWhatItLastSaw
 - Tabs moved on one Mac → the same order on the others; a tab only on one Mac keeps its place after the tab it follows.
   Test: SyncEverythingTests.aMoveOnOneMacReordersTheOther
   Test: SyncTabsHostTests.aMoveElsewhereReordersTheWindow
   Test: SyncTabsHostTests.aSecondLayoutFromAnOlderReadNeitherDuplicatesNorClosesNewTabs
+- Splits are part of a space's layout → they follow the Mac that changed the layout last; a split kept on a Mac for a tab on screen there isn't sent back, and doesn't undo one made or ended on another Mac.
+  Test: SyncEverythingTests.aSplitStaysWhileTheOtherMacShowsOneOfItsTabs
+  Test: SyncTabsHostTests.aSplitMadeHereChangesTheSpacesLayout
+- A space made on another Mac → arrives with its open tabs in the same sync.
+  Test: SyncEverythingTests.aNewSpaceComesWithItsTabsInOneSync
 - A space removed → its open tabs' record goes with it.
   Test: SyncEverythingTests.aSpaceRemovedTakesItsTabsWithIt
   Test: SyncTabsHostTests.tabsOfASpaceThatIsntHereArentMade
@@ -106,9 +120,11 @@
 - Extensions on → each profile's extensions from the Chrome Web Store or Firefox Add-ons are listed in iCloud with their name, whether they're on and their profile; never their settings or data. One loaded from a folder or bundled in an app stays on its Mac.
   Test: SyncEverythingTests.anExtensionMissingOnAMacIsOfferedNotInstalledAndNeverTakenOff
   Test: SyncEverythingTests.anOfferIsMadeOnceAndAStorePageIsWhereItInstalls
-- One another Mac has and this Mac doesn't → offered once in a toast, with Get, which opens its store page to add it as usual; never installed without you. Not having it never takes it off the list.
+- One another Mac has and this Mac doesn't → offered once in a toast, with Get, which opens its store page in a space of its profile to add it as usual; never installed without you. Not having it never takes it off the list.
   Test: SyncEverythingTests.anExtensionMissingOnAMacIsOfferedNotInstalledAndNeverTakenOff
   Test: SyncEverythingTests.anOfferIsMadeOnceAndAStorePageIsWhereItInstalls
+- More than one → one toast, whose Show lists them, each with Get, which opens that one's store page behind the list; never a tab for each at once.
+  Test: SyncEverythingTests.manyOffersAreOneListEachWithGet
 - Turned on or off on one Mac → the same on every Mac that has it. Its name as each Mac reads it (in its own language) isn't a change.
   Test: SyncEverythingTests.turningAnExtensionOffOnOneMacTurnsItOffOnTheOther
   Test: SyncEverythingTests.anExtensionNamedDifferentlyOnEachMacIsntSentBackAndForth
