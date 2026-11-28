@@ -7,6 +7,11 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Düzeltmeler
 - Mac’inizdeki README.md, .txt veya günlük gibi bir metin dosyası Çince, Japonca, oklar ve diğer karakterleri ç®€ä½“ gibi bozuk değil, olduğu gibi gösteriyor. Zigzag, Chrome gibi, UTF-8 olan dosyayı UTF-8 olarak okuyor.
 
+### Değişiklikler
+- Geri ve ileri gitmek için kaydırma artık Mac'in geri kalanı gibi görünüyor: sayfa parmaklarınızla birlikte yana kayarak önceki sayfanın bir görüntüsünü ortaya çıkarıyor, bu görüntü ortaya çıktıkça aydınlanıyor ve sayfanın kenarında yumuşak bir gölge oluyor; ileri giderken sonraki sayfa mevcut sayfanın üzerine kayıyor. Yine aynı kısa mesafe yetiyor ve bıraktığınızda sayfa yolun kalanını hemen tek hamlede tamamlıyor; önceki sayfa yüklenirken pencereyi dolduruyor ve adı çubukta görünüyor, böylece yavaş bir sayfa kaydırmayı asla yarıda bırakmıyor. Zigzag açıldığından beri görmediğiniz bir sayfa bunun yerine kendi rengini, simgesini ve başlığını gösteriyor. Hareketi Azalt açıkken sayfa yerinde beliriyor.
+
+- Dokunmatik ekranda, eliniz değerken ilk parmak biraz yukarı veya aşağı kaysa bile sayfa üzerinde kaydırılan iki parmak geri veya ileri gidiyor, sayfayı yukarı aşağı kaydırmıyor. Yardım › Sorun Bildir artık bir sayfadaki son beş dokunma hareketinizin nasıl okunduğunu da gösteriyor, hiçbir adres olmadan. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
+
 ## [0.10.0] - 2026-11-25
 
 “iCloud ile eşzamanla” ayarı Space’lerinizi, sabitlenmiş sekmelerinizi, favorilerinizi ve ayarlarınızı her Mac’te aynı tutar; ekranın kenarından açılan kenar çubuğu da sayfaları yanında önizler. Zigzag ayrıca on bir yeni dilde; uyumluluk modu bir siteyi bozabilecek şeyleri tek bir anahtarla kapatır ve indirme kuralları kaydedilen dosyayı devredebilir.

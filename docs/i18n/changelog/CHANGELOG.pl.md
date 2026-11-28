@@ -7,6 +7,11 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Naprawiono
 - Plik tekstowy na Macu, taki jak README.md, plik .txt czy log, pokazuje chiński, japoński, strzałki i inne znaki tak, jak są, a nie jako krzaczki w rodzaju ç®€ä½“ zamiast 简体. Zigzag czyta go jako UTF-8, gdy nim jest, tak jak Chrome.
 
+### Zmieniono
+- Przesuwanie, aby wrócić lub przejść dalej, wygląda teraz jak w reszcie Maca: strona odsuwa się z palcami na bok, odsłaniając obraz poprzedniej strony, który jaśnieje w miarę odsłaniania, z miękkim cieniem wzdłuż krawędzi strony, a przy przechodzeniu dalej następna strona wsuwa się na bieżącą. Nadal wystarcza ten sam krótki dystans, a po puszczeniu strona od razu dojeżdża do końca jednym ruchem; poprzednia strona wypełnia okno, a jej nazwa jest na pasku, gdy się wczytuje, więc wolna strona nigdy nie zostawia gestu w połowie. Strona, której nie widziano od otwarcia Zigzag, pokazuje zamiast tego swój kolor, ikonę i tytuł. Przy włączonej opcji Ogranicz ruch strona przenika się w miejscu.
+
+- Na ekranie dotykowym dwa palce przesuwane po stronie cofają lub przechodzą dalej, nawet gdy pierwszy przesunie się trochę w górę lub w dół, gdy kładziesz dłoń, zamiast przewijać stronę w górę i w dół. Pomoc › Zgłoś problem pokazuje teraz także, jak odczytano pięć ostatnich gestów dotykowych na stronie, bez żadnych adresów. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
+
 ## [0.10.0] - 2026-11-25
 
 „Synchronizuj z iCloud” utrzymuje twoje przestrzenie, przypięte karty, ulubione i ustawienia takie same na każdym Macu, a pasek boczny wysuwany od krawędzi ekranu pokazuje podgląd stron obok siebie. Zigzag jest też w jedenastu kolejnych językach, tryb zgodności jednym przełącznikiem wyłącza to, co może psuć witrynę, a reguły pobierania mogą przekazać zachowany plik.

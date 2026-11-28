@@ -7,6 +7,11 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Correcciones
 - Un archivo de texto de tu Mac, como un README.md, un .txt o un registro, muestra el chino, el japonés, las flechas y otros caracteres tal como son, en lugar de caracteres ilegibles como ç®€ä½“ en vez de 简体. Zigzag lo lee como UTF-8 cuando lo es, igual que Chrome.
 
+### Cambios
+- Deslizar para ir atrás y adelante ahora se ve como en el resto del Mac: la página se desliza a un lado con los dedos sobre una imagen de la página anterior, que se aclara a medida que aparece, con una sombra suave en el borde de la página, y al ir adelante la página siguiente se desliza sobre la actual. Sigue bastando la misma distancia corta, y al soltar la página termina el recorrido de golpe; la página anterior llena la ventana y su nombre aparece en la barra mientras carga, así que una página lenta nunca deja el gesto a medias. Una página que no has visto desde que abriste Zigzag muestra en su lugar su color, su icono y su título. Con Reducir movimiento, la página aparece con un fundido en su sitio.
+
+- En una pantalla táctil, dos dedos que se deslizan por una página van atrás o adelante aunque el primero se mueva un poco hacia arriba o abajo al apoyar la mano, en vez de desplazar la página arriba y abajo. Ayuda › Informar de un problema ahora también muestra cómo se interpretaron tus últimos cinco gestos táctiles en una página, sin direcciones. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
+
 ## [0.10.0] - 2026-11-25
 
 Sincronizar con iCloud mantiene iguales tus espacios, pestañas fijadas, favoritos y ajustes en todos tus Mac, y la barra lateral desde el borde de la pantalla muestra vistas previas de las páginas a su lado. Zigzag también está en once idiomas más, el modo de compatibilidad desactiva con un solo interruptor lo que puede romper un sitio y las reglas de descarga pueden enviar el archivo guardado.

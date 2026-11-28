@@ -7,6 +7,11 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Behoben
 - Eine Textdatei auf deinem Mac, etwa eine README.md, eine .txt oder ein Protokoll, zeigt Chinesisch, Japanisch, Pfeile und andere Zeichen so, wie sie sind, statt verstümmelt wie ç®€ä½“ für 简体. Zigzag liest sie als UTF-8, wenn sie UTF-8 ist, wie Chrome.
 
+### Geändert
+- Das Vor- und Zurückwischen sieht jetzt aus wie überall auf dem Mac: Die Seite gleitet mit deinen Fingern zur Seite und gibt ein Bild der vorherigen Seite frei, das beim Aufdecken heller wird, mit einem weichen Schatten an der Kante der Seite. Beim Vorwärtswischen gleitet die nächste Seite über die aktuelle. Es reicht weiterhin dieselbe kurze Strecke, und beim Loslassen schnappt die Seite sofort den Rest des Wegs; die vorherige Seite füllt das Fenster und ihr Name steht in der Leiste, während sie lädt, sodass eine langsame Seite das Wischen nie auf halbem Weg hängen lässt. Eine Seite, die du seit dem Öffnen von Zigzag nicht gesehen hast, zeigt stattdessen ihre Farbe, ihr Symbol und ihren Titel. Mit „Bewegung reduzieren“ wird die Seite an Ort und Stelle eingeblendet.
+
+- Auf einem Touch-Display gehen zwei Finger, die über eine Seite wischen, auch dann zurück oder vor, wenn der erste beim Aufsetzen der Hand ein wenig nach oben oder unten rollt, statt die Seite nach oben und unten zu scrollen. „Hilfe“ › „Problem melden“ zeigt jetzt außerdem, wie deine letzten fünf Touch-Gesten auf einer Seite gelesen wurden, ohne Adressen. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
+
 ## [0.10.0] - 2026-11-25
 
 „Mit iCloud synchronisieren“ hält deine Spaces, fixierten Tabs, Favoriten und Einstellungen auf jedem Mac gleich, und die Seitenleiste vom Bildschirmrand zeigt Seiten als Vorschau daneben. Außerdem gibt es Zigzag in elf weiteren Sprachen, der Kompatibilitätsmodus schaltet mit einem Schalter ab, was eine Website stören könnte, und Downloadregeln können die gesicherte Datei übergeben.

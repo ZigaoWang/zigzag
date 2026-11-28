@@ -8,6 +8,11 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Fixed
 - A text file on your Mac, like a README.md, a .txt or a log, shows Chinese, Japanese, arrows and other characters as they are instead of garbled, like ç®€ä½“ for 简体. Zigzag reads it as UTF-8 when it is, as Chrome does.
 
+### Changed
+- Swiping back and forward looks like the rest of the Mac: the page slides aside with your fingers over a picture of the page before, which brightens as it shows, with a soft shadow along the page's edge, and going forward the next page slides in over this one. It still goes at the same short distance, and letting go snaps the rest of the way at once, with the page before filling the window and its name in the bar while it loads, so a slow page never leaves the swipe hanging halfway. A page you haven't seen since Zigzag opened shows its color, icon and title instead. With Reduce Motion, the page fades in place.
+
+- On a touch display, two fingers swiping across a page go back or forward even when the first rolls up or down a little as your hand lands, instead of scrolling the page up and down. Help › Report a Problem now also lists how your last five touch gestures on a page were read, with no addresses. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
+
 ## [0.10.0] - 2026-11-25
 
 Sync with iCloud keeps your spaces, pinned tabs, favorites and settings the same on every Mac, and the sidebar from the screen edge previews pages beside it. Zigzag is also in eleven more languages, Compatibility mode turns off what might break a site with one switch, and download rules can hand off the saved file.

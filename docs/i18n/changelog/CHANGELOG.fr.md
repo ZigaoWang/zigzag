@@ -7,6 +7,11 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Corrections
 - Un fichier texte de ton Mac, comme un README.md, un .txt ou un journal, affiche le chinois, le japonais, les flèches et les autres caractères tels quels, et non plus brouillés comme ç®€ä½“ pour 简体. Zigzag le lit en UTF-8 quand il l’est, comme Chrome.
 
+### Modifications
+- Balayer pour revenir en arrière ou aller en avant ressemble désormais au reste du Mac : la page glisse sur le côté avec vos doigts et dévoile une image de la page précédente, qui s'éclaircit à mesure qu'elle apparaît, avec une ombre douce le long du bord de la page ; vers l'avant, la page suivante glisse par-dessus la page actuelle. La même courte distance suffit toujours, et en relâchant, la page termine sa course d'un coup ; la page précédente remplit la fenêtre et son nom s'affiche dans la barre pendant son chargement, si bien qu'une page lente ne laisse jamais le geste à mi-chemin. Une page que vous n'avez pas vue depuis l'ouverture de Zigzag affiche à la place sa couleur, son icône et son titre. Avec Réduire les animations, la page apparaît en fondu sur place.
+
+- Sur un écran tactile, deux doigts qui balaient une page reviennent en arrière ou vont en avant même si le premier roule un peu vers le haut ou le bas quand la main se pose, au lieu de faire défiler la page de haut en bas. Aide › Signaler un problème indique aussi comment vos cinq derniers gestes tactiles sur une page ont été lus, sans aucune adresse. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
+
 ## [0.10.0] - 2026-11-25
 
 Synchroniser avec iCloud garde vos espaces, onglets épinglés, favoris et réglages identiques sur chaque Mac, et la barre latérale depuis le bord de l’écran affiche un aperçu des pages à côté d’elle. Zigzag est aussi disponible dans onze langues de plus, le mode de compatibilité désactive d’un seul interrupteur ce qui pourrait gêner un site, et les règles de téléchargement peuvent transférer le fichier enregistré.

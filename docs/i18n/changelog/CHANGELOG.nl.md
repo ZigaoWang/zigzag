@@ -7,6 +7,11 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Opgelost
 - Een tekstbestand op je Mac, zoals een README.md, een .txt of een logbestand, toont Chinees, Japans, pijlen en andere tekens zoals ze zijn in plaats van verminkt, zoals ç®€ä½“ voor 简体. Zigzag leest het als UTF-8 als het dat is, zoals Chrome.
 
+### Gewijzigd
+- Vegen om terug en vooruit te gaan ziet er nu uit zoals op de rest van de Mac: de pagina schuift met je vingers opzij over een afbeelding van de vorige pagina, die lichter wordt naarmate hij verschijnt, met een zachte schaduw langs de rand van de pagina; vooruit schuift de volgende pagina over de huidige heen. Dezelfde korte afstand is nog steeds genoeg, en als je loslaat, schiet de pagina meteen de rest van de weg; de vorige pagina vult het venster en haar naam staat in de balk terwijl ze laadt, zodat een trage pagina het vegen nooit halverwege laat hangen. Een pagina die je niet meer hebt gezien sinds Zigzag is geopend, toont in plaats daarvan haar kleur, symbool en titel. Met 'Verminder beweging' vervaagt de pagina op haar plek.
+
+- Op een aanraakscherm gaan twee vingers die over een pagina vegen terug of vooruit, ook als de eerste een beetje omhoog of omlaag rolt terwijl je hand neerkomt, in plaats van de pagina omhoog en omlaag te scrollen. Help › Meld een probleem laat nu ook zien hoe je laatste vijf aanraakgebaren op een pagina zijn gelezen, zonder adressen. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
+
 ## [0.10.0] - 2026-11-25
 
 Synchroniseer met iCloud houdt je spaces, vastgezette tabbladen, favorieten en instellingen gelijk op elke Mac, en de navigatiekolom vanaf de schermrand toont voorbeelden van pagina’s ernaast. Zigzag is ook in elf extra talen, de compatibiliteitsmodus zet met één schakelaar uit wat een website kan breken, en downloadregels kunnen het bewaarde bestand doorgeven.
