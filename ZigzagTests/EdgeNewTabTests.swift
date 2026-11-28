@@ -128,7 +128,7 @@ struct EdgeNewTabTests {
             #expect(manager.currentTabs.contains { $0.url?.absoluteString == "https://example.test/behind" })
             #expect(manager.selectedTab === tab)
             #expect(EdgeSidebar.shared.isShowing)
-            #expect(panel.isKeyWindow)
+            #expect(StayBehind.madeKey === panel)
             #expect(controller.window?.isKeyWindow != true)
         }
     }
@@ -190,7 +190,7 @@ struct EdgeNewTabTests {
             #expect(panel.performKeyEquivalent(with: try keys("t", code: 17, in: panel)))
             #expect(!bar.isVisible)
             #expect(EdgeSidebar.shared.isShowing)
-            #expect(panel.isKeyWindow)
+            #expect(StayBehind.madeKey === panel)
         }
     }
 
@@ -214,14 +214,9 @@ struct EdgeNewTabTests {
         try panelWithTab { _, _, _, panel, _ in
             EdgeSidebar.shared.showNewTabBar()
             let bar = try #require(EdgeSidebar.shared.newTabBar)
-            #expect(panel.isKeyWindow)
-            // One that can take the keyboard with the test host behind other apps, as the panel can.
-            let other = EdgeSidebarPanel(contentRect: NSRect(x: 200, y: 200, width: 200, height: 120),
-                                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-            other.isReleasedWhenClosed = false
-            defer { other.close() }
-            other.makeKeyAndOrderFront(nil)
-            #expect(other.isKeyWindow)
+            #expect(StayBehind.madeKey === panel)
+            // The test host stays behind, so no window of it takes the keyboard: the panel is told it lost it.
+            NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: panel)
             #expect(!bar.isVisible)
         }
     }
@@ -234,7 +229,7 @@ struct EdgeNewTabTests {
             bar.debugEscape()
             #expect(!bar.isVisible)
             #expect(EdgeSidebar.shared.isShowing)
-            #expect(panel.isKeyWindow)
+            #expect(StayBehind.madeKey === panel)
             #expect(controller.window?.isKeyWindow != true)
             #expect(panel.isVisible == true)
         }
