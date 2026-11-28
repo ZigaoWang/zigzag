@@ -3,10 +3,11 @@
 ## Questions
 - A site asks for notifications, the camera, the microphone, your location, your screen or to open an app → a card at the top of its page, Don't Allow first and the main yes last.
   Test: PermissionPromptTests.denyComesFirstAndTheProminentYesLast
-- A site asks to use WebRTC with Protect IP address from WebRTC on → the same card as the rest, Don't Allow and Allow with Remember, and the page reloads into its answer. Allow takes effect on that reload; a page that already has `RTCPeerConnection` can't be handed it back. Allow without Remember holds for that tab until it closes, since the reload that gives it is a new page.
+- A site asks to use WebRTC with Protect IP address from WebRTC on → the same card as the rest, Don't Allow and Allow with Remember, and the page reloads into its answer. Allow takes effect on that reload; a page that already has `RTCPeerConnection` can't be handed it back. Allow without Remember holds for that tab until it closes, since the reload that gives it is a new page; a kept Block wins over it, as over every tab's own answer.
   Test: WebRTCChoiceTests.aFreshSiteReadsAsk
   Test: WebRTCChoiceTests.aKeptChoiceReadsBack
   Test: WebRTCChoiceTests.allowWithoutRememberHoldsForTheTab
+  Test: WebRTCProtectionTests.theDecision
 - A page calls `Notification.requestPermission()` → it gets a promise of the answer, never an error, even as it loads.
   Test: WebNotificationsTests.askingReturnsAPromise
 - Camera and microphone → two questions, one answer each; a call that wants both gets them only if both are allowed.
@@ -64,15 +65,18 @@
 - Allowed for this page only → the line says so, and where it can be changed.
   Test: PermissionToastTests.aPageOnlyAnswerSaysItCanBeChanged
 - A private window → says nothing, since it keeps nothing.
-- WebRTC in Site Controls → Ask, Allow or Block, like every other permission, and its choice reaches the open page the same way.
+- WebRTC in Site Controls → Ask, Allow or Block, like every other permission, and its choice reaches the open page the same way. With Protect IP address from WebRTC off, only Allow or Block, since every site has it then.
   Test: WebRTCChoiceTests.itsRowOffersAskLikeEveryOtherPermission
   Test: WebRTCChoiceTests.backToAskForgetsTheKeptChoice
+  Test: WebRTCChoiceTests.withProtectionOffItsRowHasNoAsk
 
 ## Private windows
 - Answer in a private window → nothing is kept for the site, Remember or not.
   Test: SitePermissionsPolicyTests.aPrivateWindowKeepsNothing
 - Site Controls in a private window → no note of which sites asked.
   Test: SiteControlsPermissionTests.aPrivateWindowNotesNothing
+- Ask for WebRTC in a private window → only that tab's own answer goes; nothing kept for the site changes.
+  Test: WebRTCChoiceTests.askInAPrivateWindowKeepsTheSitesAnswer
 
 ## Site Controls
 - A permission row → shows once the site has asked this session or has an answer kept.

@@ -28,29 +28,41 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
         set { SitePermissions.defaults.set(newValue, forKey: settingKey) }
     }
 
-    /// A private tab's choice first, then the site's kept choice, then the setting.
+    /// A kept Block first, as for every other permission; then the tab's own choice, the site's kept one and the
+    /// setting.
     nonisolated static func allows(protectionOn: Bool, kept: Bool?, here: Bool?) -> Bool {
-        here ?? kept ?? !protectionOn
+        if kept == false { return false }
+        return here ?? kept ?? !protectionOn
     }
 
-    /// Pages with no site (about:blank, file:, data:) follow the setting.
-    static func allows(_ url: URL?, in tab: Tab?) -> Bool { allows(url, here: tab?.webRTCHere) }
+    /// Pages with no site (about:blank, file:, data:) follow the setting. AI apps don't read what you kept.
+    static func allows(_ url: URL?, in tab: Tab?) -> Bool {
+        allows(url, here: tab?.webRTCHere, readsKept: tab?.profile.getsYourData != false)
+    }
 
-    /// With a private tab's choices (`Tab.webRTCHere`), as a pop-up keeps its opener's.
-    static func allows(_ url: URL?, here choices: [String: Bool]?) -> Bool {
+    /// With a tab's own choices (`Tab.webRTCHere`), as a pop-up keeps its opener's.
+    static func allows(_ url: URL?, here choices: [String: Bool]?, readsKept: Bool = true) -> Bool {
         guard isAvailable else { return true }
         let origin = SiteOrigin.of(url)
-        return allows(protectionOn: isOn, kept: origin.flatMap(SitePermissions.webRTC(origin:)),
+        return allows(protectionOn: isOn, kept: readsKept ? origin.flatMap(SitePermissions.webRTC(origin:)) : nil,
                       here: origin.flatMap { choices?[$0] })
     }
 
     /// Allow, Don't Allow, or Ask, like every other permission (#545): Ask is what a site with nothing kept reads, so
     /// its row can offer the same three as the rest.
     static func choice(origin: String, in tab: Tab?) -> PermissionChoice {
+        let kept = tab?.profile.getsYourData == false ? nil : SitePermissions.webRTC(origin: origin)
+        if kept == false { return .block }
         if let here = tab?.webRTCHere[origin] { return here ? .allow : .block }
-        if let kept = SitePermissions.webRTC(origin: origin) { return kept ? .allow : .block }
+        if let kept { return kept ? .allow : .block }
         // Protection off: nothing to ask about, since every page gets it.
         return isOn ? .ask : .allow
+    }
+
+    /// Ask in Site Controls for `tab`: its own answer goes, and outside a private window the site's kept one too.
+    static func ask(origin: String, in tab: Tab) {
+        tab.webRTCHere[origin] = nil
+        if !tab.isPrivate { forget(origin: origin) }
     }
 
     /// Ask: forgets the kept answer so the next attempt asks again, as the other permissions' Ask does.

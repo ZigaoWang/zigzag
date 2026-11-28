@@ -44,6 +44,7 @@ Zigzag is on too. AI apps then work in an unseen window of their own, on the AI 
   Test: NothingOfYoursTests.noPasskeys
 - What you allowed a site → not given there; the site is asked, and so refused.
   Test: NothingOfYoursTests.noPermissionsYouGave
+  Test: WebRTCChoiceTests.aiAppsDontReadKeptAnswers
 - Your download and link rules → none apply there.
   Test: NothingOfYoursTests.noRulesOfYours
 - Your site routes → none send their pages out.

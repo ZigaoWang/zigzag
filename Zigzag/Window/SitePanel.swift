@@ -1118,9 +1118,7 @@ final class SitePanel: FloatingPanelView {
         // (`WebRTCProtection.choose`), and private windows keep it per tab.
         return .choice(permission.title, options: choices.map(\.title), selected: choices.firstIndex(of: now) ?? 0) { [weak self] index in
             if permission == .webRTC, choices[index] == .ask {
-                // Forgotten here and for the site: the next attempt asks.
-                tab.webRTCHere[origin] = nil
-                WebRTCProtection.forget(origin: origin)
+                WebRTCProtection.ask(origin: origin, in: tab)
             } else if permission == .webRTC {
                 WebRTCProtection.choose(choices[index] == .allow, origin: origin, in: tab)
             } else {

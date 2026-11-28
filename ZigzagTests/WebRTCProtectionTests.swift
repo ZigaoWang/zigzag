@@ -31,8 +31,9 @@ struct WebRTCProtectionTests {
         #expect(WebRTCProtection.allows(protectionOn: true, kept: true, here: nil))
         // A blocked site stays off with the setting off.
         #expect(!WebRTCProtection.allows(protectionOn: false, kept: false, here: nil))
-        // A private tab's choice comes first.
-        #expect(WebRTCProtection.allows(protectionOn: true, kept: false, here: true))
+        // A tab's own choice comes first, except over a kept Block.
+        #expect(!WebRTCProtection.allows(protectionOn: true, kept: false, here: true))
+        #expect(WebRTCProtection.allows(protectionOn: true, kept: nil, here: true))
         #expect(!WebRTCProtection.allows(protectionOn: false, kept: true, here: false))
     }
 
@@ -62,11 +63,10 @@ struct WebRTCProtectionTests {
     @Test func itsRowInSiteControls() async throws {
         guard WebRTCProtection.isAvailable else { return }
         try await withDefaults {
-            // Like every other permission now: Ask is one of its choices, and a site with nothing kept reads Ask.
-            #expect(SitePermission.webRTC.choices == PermissionChoice.allCases)
             #expect(SitePermission.camera.choices == PermissionChoice.allCases)
-            // On: every site shows the row, Ask until chosen.
+            // On: every site shows the row, Ask until chosen, with Ask among its choices like every other permission.
             WebRTCProtection.isOn = true
+            #expect(SitePermission.webRTC.choices == PermissionChoice.allCases)
             #expect(SitePermissions.shown(origin: site, isPrivate: false) == [.webRTC])
             #expect(SitePermissions.shown(origin: site, isPrivate: true) == [.webRTC])
             #expect(SitePermissions.choice(.webRTC, origin: site) == .ask)

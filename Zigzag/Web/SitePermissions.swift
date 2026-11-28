@@ -819,7 +819,10 @@ enum SitePermission: String, CaseIterable {
     }
 
     /// WebRTC can't be asked about (a page has it at load or not), so only Allow or Block.
-    var choices: [PermissionChoice] { PermissionChoice.allCases }
+    /// WebRTC with the protection off has no Ask: every site has it then, so Ask would read back as Allow.
+    @MainActor var choices: [PermissionChoice] {
+        self == .webRTC && !WebRTCProtection.isOn ? [.allow, .block] : PermissionChoice.allCases
+    }
 
     /// The one kind a choice made in Site Controls is kept as.
     var primaryKind: String { rawValue }

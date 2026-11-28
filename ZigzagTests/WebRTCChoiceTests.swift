@@ -22,9 +22,9 @@ struct WebRTCChoiceTests {
         try await body()
     }
 
-    @Test func itsRowOffersAskLikeEveryOtherPermission() {
-        #expect(SitePermission.webRTC.choices == PermissionChoice.allCases)
-        #expect(SitePermission.webRTC.choices.contains(.ask))
+    @Test func itsRowOffersAskLikeEveryOtherPermission() async throws {
+        guard WebRTCProtection.isAvailable else { return }
+        try await withDefaults { WebRTCProtection.isOn = true; #expect(SitePermission.webRTC.choices == PermissionChoice.allCases) }
         // The other kinds are unchanged.
         #expect(SitePermission.camera.choices == PermissionChoice.allCases)
     }
@@ -86,4 +86,51 @@ struct WebRTCChoiceTests {
             #expect(SitePermissions.webRTC(origin: site) == false)
         }
     }
+
+    @Test func askInAPrivateWindowKeepsTheSitesAnswer() async throws {
+        guard WebRTCProtection.isAvailable else { return }
+        try await withDefaults {
+            WebRTCProtection.isOn = true
+            SitePermissions.setChoice(.allow, for: .webRTC, origin: site)
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space, isPrivate: true)
+            defer { manager.invalidate() }
+            let tab = manager.newTab(url: URL(string: site), spaceID: space)
+            tab.webRTCHere[site] = false
+            WebRTCProtection.ask(origin: site, in: tab)
+            #expect(tab.webRTCHere[site] == nil)
+            #expect(SitePermissions.webRTC(origin: site) == true)
+        }
+    }
+
+    @Test func withProtectionOffItsRowHasNoAsk() async throws {
+        guard WebRTCProtection.isAvailable else { return }
+        try await withDefaults {
+            // Every site has it then, so Ask would read back as Allow.
+            WebRTCProtection.isOn = false
+            #expect(SitePermission.webRTC.choices == [.allow, .block])
+            WebRTCProtection.isOn = true
+            #expect(SitePermission.webRTC.choices == PermissionChoice.allCases)
+        }
+    }
+
+    @Test func aiAppsDontReadKeptAnswers() async throws {
+        guard WebRTCProtection.isAvailable else { return }
+        try await withDefaults {
+            let library = Library.shared
+            let space = library.headlessSpace()
+            let profile = try #require(library.directory.headless)
+            defer {
+                _ = library.removeProfile(profile.id)
+                library.finishedRemovingProfile(profile.id)
+            }
+            WebRTCProtection.isOn = true
+            SitePermissions.setChoice(.allow, for: .webRTC, origin: site)
+            let theirs = Tab(url: URL(string: site), spaceID: space.id), yours = Tab(url: URL(string: site), spaceID: library.spaces[0].id)
+            #expect(theirs.profile.isHeadless)
+            #expect(WebRTCProtection.allows(URL(string: site), in: yours))
+            #expect(!WebRTCProtection.allows(URL(string: site), in: theirs))
+        }
+    }
 }
+
