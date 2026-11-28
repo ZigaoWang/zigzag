@@ -1942,7 +1942,7 @@ final class MiniPlayerPanel: NSPanel {
         content.addSubview(card)
     }
 
-    override var canBecomeKey: Bool { true }
+    override var canBecomeKey: Bool { ZigzagApplication.panelMayTakeKeyboard }
     override var canBecomeMain: Bool { false }
 
     #if DEBUG

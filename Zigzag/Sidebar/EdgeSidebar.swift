@@ -807,7 +807,7 @@ final class EdgeSidebar {
 
 /// The edge sidebar's panel: over another app without taking the front or the keyboard; a click in it takes the keyboard.
 final class EdgeSidebarPanel: NSPanel {
-    override var canBecomeKey: Bool { true }
+    override var canBecomeKey: Bool { ZigzagApplication.panelMayTakeKeyboard }
     override var canBecomeMain: Bool { false }
     var eventInterceptor: ((NSEvent) -> Bool)?
 

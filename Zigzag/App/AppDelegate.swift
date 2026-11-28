@@ -55,6 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // With --headless: runs for AI apps alone, with no Dock icon or window. Set before anything shows.
         if !Self.isHostingTests { Headless.willLaunch() }
+        // Tests and test copies run in the background, never the app in front.
+        if ZigzagApplication.staysBehind { NSApp.setActivationPolicy(.accessory) }
         if !Self.isHostingTests {
             // A new version backs up the data the last one left, and a restore asked for before restarting puts
             // a backup back, both before anything reads it.
@@ -700,6 +702,7 @@ enum SingleCopy {
 
     /// Brings the copy already running to the front.
     static func showRunningCopy() {
+        guard !ZigzagApplication.staysBehind else { return }
         let me = ProcessInfo.processInfo.processIdentifier
         let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
         others.first { $0.processIdentifier != me }?.activate()

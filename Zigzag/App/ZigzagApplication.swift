@@ -1,7 +1,7 @@
 import AppKit
 
-/// Zigzag's application object. In Debug builds, a test copy started with `ZIGZAG_STAY_BEHIND=1` never brings itself
-/// forward, so checking a change in it doesn't take the screen or the keyboard from whatever you're doing.
+/// Zigzag's application object. In Debug builds, the test host and a test copy started with `ZIGZAG_STAY_BEHIND=1`
+/// never bring themselves forward, so a test run doesn't take the screen or the keyboard from whatever you're doing.
 final class ZigzagApplication: NSApplication {
     /// One that left a Swift job leaves the runtime pointing at the job's freed frame, which a later deinit crashes on.
     /// Nonisolated: the main actor check itself reads that freed frame.
@@ -57,9 +57,16 @@ final class ZigzagApplication: NSApplication {
 
     #if DEBUG
     static let staysBehind = ProcessInfo.processInfo.environment["ZIGZAG_STAY_BEHIND"] == "1"
+        || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     #else
     static let staysBehind = false
     #endif
+
+    /// A panel that doesn't bring Zigzag forward still takes the keyboard when made key: staying behind, it only does
+    /// once Zigzag is the app in front.
+    static var panelMayTakeKeyboard: Bool { panelMayTakeKeyboard(staysBehind: staysBehind, isActive: NSApp.isActive) }
+
+    nonisolated static func panelMayTakeKeyboard(staysBehind: Bool, isActive: Bool) -> Bool { !staysBehind || isActive }
 
     /// Running for AI apps alone, Zigzag never comes forward until you open it.
     override func activate() {

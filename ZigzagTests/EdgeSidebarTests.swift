@@ -86,8 +86,12 @@ struct EdgeSidebarTests {
 
     @Test func thePanelTakesTheKeyboardOnlyAsAPanel() {
         let panel = EdgeSidebarPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        #expect(panel.canBecomeKey)
+        #expect(panel.canBecomeKey == ZigzagApplication.panelMayTakeKeyboard)
         #expect(!panel.canBecomeMain)
+        // Tests and test copies stay behind: the panel takes the keyboard only once Zigzag is the app in front.
+        #expect(ZigzagApplication.panelMayTakeKeyboard(staysBehind: false, isActive: false))
+        #expect(!ZigzagApplication.panelMayTakeKeyboard(staysBehind: true, isActive: false))
+        #expect(ZigzagApplication.panelMayTakeKeyboard(staysBehind: true, isActive: true))
     }
 
     @Test func theEdgesSidebarIsAListWithoutTheAddressRow() {
@@ -763,7 +767,8 @@ struct EdgeSidebarTests {
         #expect(EdgeSidebar.shared.dismissPreview())
         #expect(await until(3) { mini.window?.isVisible != true && tabs[1].host === controller })
         #expect(EdgeSidebar.shared.isShowing)
-        #expect(panel.isKeyWindow)
+        // The test host stays behind, so the panel is only made key: it would take your typing otherwise.
+        #expect(StayBehind.madeKey === panel)
         #expect(controller.window?.isKeyWindow == false)
     }
 
@@ -773,10 +778,10 @@ struct EdgeSidebarTests {
         defer { done() }
         let (panel, _) = try panelParts()
         EdgeSidebar.shared.previewNow(tabs[1], in: controller)
-        #expect(EdgeSidebar.shared.pagePreview?.window?.isKeyWindow == false)
+        #expect(EdgeSidebar.shared.pagePreview?.window?.isKeyWindow == false && StayBehind.madeKey !== EdgeSidebar.shared.pagePreview?.window)
         #expect(EdgeSidebar.shared.dismissPreview())
         #expect(await until(3) { tabs[1].host === controller })
-        #expect(!panel.isKeyWindow)
+        #expect(StayBehind.madeKey !== panel && !panel.isKeyWindow)
     }
 
     /// The page is a window above the panel and would cover a menu opened in it: while a menu from the panel is open

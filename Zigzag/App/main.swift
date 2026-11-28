@@ -6,6 +6,8 @@ HelperProbe.runIfAsked()
 DevDefaults.isolate()
 // -ZigzagPseudoLocalize YES: every string accented, bracketed and longer (docs/i18n/README.md).
 PseudoLocale.startIfAsked()
+// The test host and ZIGZAG_STAY_BEHIND=1 copies never come over the app you're in (StayBehind.swift).
+StayBehind.start()
 // Debug builds only: a gesture recognizer stuck or missing an override crashes with a stack trace instead of being
 // cancelled (TN3212). Off with ZIGZAG_GESTURE_CRASH=0, and while hosting tests. In memory, never saved.
 if ProcessInfo.processInfo.environment["ZIGZAG_GESTURE_CRASH"] != "0", ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {

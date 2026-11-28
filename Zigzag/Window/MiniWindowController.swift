@@ -352,7 +352,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             // where they were, and closing it goes back to the app the link came from.
             controller.fromAnotherApp = true
             controller.returnTo = AppSwitching.lastOtherApp
-            if !NSApp.isActive { NSRunningApplication.current.activate(options: []) }
+            if !NSApp.isActive, !ZigzagApplication.staysBehind { NSRunningApplication.current.activate(options: []) }
             MiniLinkWake.linkOpenedInMini()
             controller.explainLinks()
         }
@@ -1777,7 +1777,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
         guard !isLeaving else { return false }
         // Opened from another app and closed straight from here: back to that app, before this one fades, so no
         // browser window comes forward in its place.
-        if let app = returnTo, !app.isTerminated, NSApp.keyWindow === window, Self.all.count == 1 {
+        if let app = returnTo, !app.isTerminated, NSApp.keyWindow === window, Self.all.count == 1, !ZigzagApplication.staysBehind {
             app.activate()
         }
         commandBar.dismiss(restoringFocus: false)
