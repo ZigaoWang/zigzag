@@ -52,6 +52,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Başlarken’in tıklanacak öğenin çevresine koyduğu halka, kenar çubuğunun kenarında bile onun köşelerini izliyor.
 - Dokunmatik ekranda, eliniz değerken ilk parmak biraz yukarı veya aşağı kaysa bile sayfa üzerinde kaydırılan iki parmak geri veya ileri gidiyor, sayfayı yukarı aşağı kaydırmıyor. Yardım › Sorun Bildir artık bir sayfadaki son beş dokunma hareketinizin nasıl okunduğunu da gösteriyor, hiçbir adres olmadan. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 - Dokunmatik ekranda, eliniz değerken ilk parmak biraz yukarı veya aşağı kaysa bile sayfa üzerinde kaydırılan iki parmak geri veya ileri gidiyor, sayfayı yukarı aşağı kaydırmıyor. Yardım › Sorun Bildir artık bir sayfadaki son beş dokunma hareketinizin nasıl okunduğunu da gösteriyor, hiçbir adres olmadan. İkinci parmak birinciden bir an sonra değse de, tam ekranda da ve YouTube gibi sayfalarda da her seferinde çalışıyor; bu sayfalar yana kaydırmayı yalnızca o yöne kaydırabildikleri yerde alıyor. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
+- Tam ekranda, ekranı dolduran bir videonun üzerine inen çubuk artık opak: sayfanın kendi başlığı artık içinden görünmüyor ya da düğmelerine karışmıyor, videonun Tam Ekran düğmesi de çubuğun altına iniyor. Tam ekrandaki bir sayfanın üzerinde artık kenar çubuğu düğmesi kalmıyor: dokunmatik ekranda üst köşeye dokunmak onu kısa bir süre gösteriyor; pencerede de böyle ve arka planı artık pencerenin yuvarlak köşesini izliyor.
 
 ## [0.10.0] - 2026-11-25
 
