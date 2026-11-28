@@ -42,16 +42,18 @@ import WebKit
         }
     }
 
-    /// Waits for `condition`, looking every 20 ms, at most `seconds`.
+    /// Waits for `condition`, looking every 20 ms, for `seconds` of looking. Counted in looks, not by the clock: a busy
+    /// Mac can hold up the main thread for seconds, and what's waited for needs it too.
     private func until(_ seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
-        let end = Date().addingTimeInterval(seconds)
-        while !condition(), Date() < end { try? await Task.sleep(for: .milliseconds(20)) }
+        for _ in 0..<Int(seconds / 0.02) {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
         return condition()
     }
 
     private func untilAsync(_ seconds: Double = 10, _ condition: () async -> Bool) async -> Bool {
-        let end = Date().addingTimeInterval(seconds)
-        while Date() < end {
+        for _ in 0..<Int(seconds / 0.02) {
             if await condition() { return true }
             try? await Task.sleep(for: .milliseconds(20))
         }
@@ -122,12 +124,16 @@ import WebKit
     }
 
     /// The pages on the pane cards that show, left to right, top to bottom.
-    private func panes(_ controller: BrowserWindowController) async -> [String] {
+    private func paneTabs(_ controller: BrowserWindowController) async -> [Tab] {
         await settle()
         controller.root.layoutSubtreeIfNeeded()
         return controller.root.paneCards.filter { !$0.isHidden && $0.webView != nil }
             .sorted { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) }
-            .compactMap { ($0.webView as? BrowserWebView)?.owner?.displayTitle }
+            .compactMap { ($0.webView as? BrowserWebView)?.owner }
+    }
+
+    private func panes(_ controller: BrowserWindowController) async -> [String] {
+        await paneTabs(controller).map(\.displayTitle)
     }
 
     /// The sidebar's rows read as `expected`.
@@ -142,6 +148,14 @@ import WebKit
         _ = await untilAsync { await self.panes(controller) == expected }
         let shown = await panes(controller)
         #expect(shown == expected, sourceLocation: sourceLocation)
+    }
+
+    /// The pane cards show the tabs `expected` gives, these very tabs: a page that loads may rename them meanwhile.
+    private func expectPanes(_ controller: BrowserWindowController, tabs expected: () -> [Tab], sourceLocation: SourceLocation = #_sourceLocation) async {
+        func same(_ shown: [Tab]) -> Bool { shown.count == expected().count && zip(shown, expected()).allSatisfy { $0 === $1 } }
+        _ = await untilAsync { same(await self.paneTabs(controller)) }
+        let shown = await paneTabs(controller)
+        #expect(same(shown), "\(shown.map(\.displayTitle)) for \(expected().map(\.displayTitle))", sourceLocation: sourceLocation)
     }
 
     /// The tab on screen: lit in the sidebar, on the card, and the one selected.
@@ -203,6 +217,7 @@ import WebKit
     func commandTThenCommandWGoesBackToThePinOrFavoriteYouWereOn(place: ReturnPlace) async throws {
         try await inWindow(["A", "B", "C"]) { controller, tabs in
             let mark: Bookmark
+            var halves: [UUID] = []
             switch place {
             case .pin: mark = try pin("Pinned")
             case .favorite: mark = favorite("Favorite")
@@ -213,21 +228,26 @@ import WebKit
             case .pinnedSplit:
                 let left = try pin("Left")
                 mark = try pin("Right")
+                halves = [left.id, mark.id]
                 controller.listJoinPinned(mark.id, onto: left.id, onRight: true)
             }
             controller.sidebar.list.reload(animated: false)
             controller.listSelect(tabs[2])
             controller.listOpenBookmark(mark)
             let page = try #require(controller.tabManager.bookmarkTab(for: mark.id))
+            // Lit by its pin's or favorite's name: the page's own title changes as it loads (here to the error page's).
+            let name = place == .pinnedSplit ? "Left|Right" : mark.title
             // A split shows its pages side by side, the half you were on lit with them.
             let shownAs = { (comment: String) async in
+                #expect(controller.tabManager.selectedTab === page, "\(comment)")
                 if place == .pinnedSplit {
-                    #expect(controller.tabManager.selectedTab === page, "\(comment)")
-                    await self.expectPanes(controller, controller.tabManager.panes(of: page).map(\.displayTitle))
-                    #expect(await self.screen(controller).lit == [controller.tabManager.panes(of: page).map(\.displayTitle).joined(separator: "|")], "\(comment)")
+                    await self.expectPanes(controller, tabs: { halves.compactMap { controller.tabManager.bookmarkTab(for: $0) } })
+                    #expect(controller.tabManager.panes(of: page).count == 2, "\(comment)")
                 } else {
-                    await self.expectShown(page, in: controller, comment)
+                    #expect(await self.screen(controller).page === page, "\(comment)")
                 }
+                let shown = await self.screen(controller)
+                #expect(shown.lit == [name], "\(comment) \(shown)")
             }
             await shownAs("\(place) opened")
             controller.newTab(nil)
