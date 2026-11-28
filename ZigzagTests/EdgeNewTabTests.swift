@@ -284,4 +284,48 @@ struct EdgeNewTabTests {
         #expect(wide.maxX == visible.maxX)
         #expect(wide.width == narrow.width)
     }
+
+    /// The bar is light or dark with the card, which wears the window's, as the window's bar does.
+    @Test func theBarWearsTheCardsLightOrDark() throws {
+        try panelWithTab { _, _, _, panel, host in
+            panel.appearance = NSAppearance(named: .aqua)
+            host.container?.appearance = NSAppearance(named: .darkAqua)
+            EdgeSidebar.shared.showNewTabBar()
+            let bar = try #require(EdgeSidebar.shared.newTabBar)
+            #expect(bar.panelView.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+        }
+    }
+
+    private static var shots: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs/shots")
+    }
+
+    /// The panel with its bar out, light and dark, over a plain desktop, for review.
+    @Test func shotsOfTheBarOverTheScreen() throws {
+        for dark in [false, true] {
+            try panelWithTab { _, _, _, panel, host in
+                panel.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                host.container?.appearance = panel.appearance
+                EdgeSidebar.shared.showNewTabBar()
+                let bar = try #require(EdgeSidebar.shared.newTabBar)
+                bar.debugType("example.test")
+                host.layoutSubtreeIfNeeded()
+                let size = host.bounds.size
+                let rep = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+                host.cacheDisplay(in: host.bounds, to: rep)
+                let image = NSImage(size: size)
+                image.lockFocus()
+                // The panel is see-through: a plain desktop stands behind it.
+                NSColor(white: dark ? 0.16 : 0.86, alpha: 1).setFill()
+                NSRect(origin: .zero, size: size).fill()
+                rep.draw(in: NSRect(origin: .zero, size: size), from: .zero, operation: .sourceOver, fraction: 1,
+                         respectFlipped: true, hints: nil)
+                image.unlockFocus()
+                let png = try #require(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?
+                    .representation(using: .png, properties: [:]))
+                try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
+                try png.write(to: Self.shots.appendingPathComponent("pr598-\(dark ? "dark" : "light").png"))
+            }
+        }
+    }
 }
