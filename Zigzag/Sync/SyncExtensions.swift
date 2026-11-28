@@ -32,8 +32,9 @@ struct SyncExtension: Codable, Equatable {
         return URL(string: "https://chromewebstore.google.com/detail/\(id)")
     }
 
+    /// The same extension, on or off alike. Its name isn't compared: each Mac reads it in its own language.
     func sameFields(as other: SyncExtension) -> Bool {
-        id == other.id && kind == other.kind && firefoxID == other.firefoxID && name == other.name && enabled == other.enabled
+        id == other.id && kind == other.kind && firefoxID == other.firefoxID && enabled == other.enabled
             && profile == other.profile && isRemoved == other.isRemoved
     }
 }
