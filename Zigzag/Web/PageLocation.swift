@@ -11,10 +11,46 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
 
     /// Gives this configuration's process pool the location source; once per pool, since every tab in it shares it.
     static func attach(to configuration: WKWebViewConfiguration) {
+        let controller = configuration.userContentController
+        if !controller.userScripts.contains(where: { $0.source.hasPrefix(watchMarker) }) {
+            controller.addUserScript(WKUserScript(source: watchMarker + "\n" + watchTracker, injectionTime: .atDocumentStart,
+                                                  forMainFrameOnly: false, in: .page))
+        }
         // Read by key: the property is deprecated, though every configuration still has one pool.
         guard let pool = configuration.value(forKey: "processPool") as AnyObject? else { return }
         shared.attach(to: pool)
     }
+
+    private static let watchMarker = "/* zigzag location watches */"
+    /// Notes each watch a page starts, so a Block can end the ones running (#545). WebKit's watch ids are random, so
+    /// they can't be cleared without knowing them. Calls pass through unchanged.
+    static let watchTracker = """
+    (() => {
+      const G = window.Geolocation && Geolocation.prototype;
+      if (!G || typeof G.watchPosition !== 'function') return;
+      const watch = G.watchPosition, clear = G.clearWatch;
+      const watches = new Map();
+      G.watchPosition = function (success, failure, options) {
+        const id = watch.call(this, success, failure, options);
+        try { watches.set(id, [this, failure]); } catch (e) {}
+        return id;
+      };
+      G.clearWatch = function (id) {
+        watches.delete(id);
+        return clear.call(this, id);
+      };
+      Object.defineProperty(window, '__zigzagEndWatches', {
+        value: (error) => {
+          for (const [id, [geolocation, failure]] of watches) {
+            try { clear.call(geolocation, id); } catch (e) {}
+            if (typeof failure === 'function') { try { failure(error); } catch (e) {} }
+          }
+          watches.clear();
+        },
+        configurable: true
+      });
+    })();
+    """
 
     /// Whether this WebKit has the C API the source goes through.
     static var isAvailable: Bool { API.shared != nil }
@@ -102,13 +138,15 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
     }
 
     /// Blocks your location for one page that has it now (#545). The provider is the whole process pool's, so it
-    /// can't say which page asked; the page's own `navigator.geolocation` can. Every call fails until the page loads
-    /// again, where WebKit's per-page decision refuses a kept Block without asking.
+    /// can't say which page asked; the page's own `navigator.geolocation` can. Watches running end with the
+    /// permission error, and every call fails until the page loads again, where WebKit's per-page decision refuses a
+    /// kept Block without asking.
     private static let blockScript = """
     (() => {
+      const error = { code: 1, message: 'Location is blocked for this site.', PERMISSION_DENIED: 1,
+                      POSITION_UNAVAILABLE: 2, TIMEOUT: 3 };
+      try { window.__zigzagEndWatches?.(error); } catch (e) {}
       const deny = function (success, failure) {
-        const error = { code: 1, message: 'Location is blocked for this site.', PERMISSION_DENIED: 1,
-                        POSITION_UNAVAILABLE: 2, TIMEOUT: 3 };
         if (typeof failure === 'function') { try { failure(error); } catch (e) {} }
         return 0;
       };
@@ -142,7 +180,7 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
         Diagnostics.note("Location", site: SiteOrigin.label(origin), "allowed on the open page", isPrivate: tab.isPrivate)
     }
 
-    /// Applies the guard to a page that is open now, and stops the device if that page was the one watching.
+    /// Applies the guard to a page that is open now and ends its watches. Core Location stops once no page watches.
     func block(origin: String, in tab: Tab) {
         guard let webView = tab.webView else { return }
         webView.evaluateJavaScript(Self.blockScript) { _, _ in }

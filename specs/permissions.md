@@ -47,15 +47,21 @@
   Test: SiteControlsPermissionTests.anAnsweredDenyStaysWithItsApp
 
 ## Changes while a page is open
-- A permission changed in Site Controls → the page that is open gets the change at once, without a reload: a Block ends the camera and microphone, fails a location watch, closes WebRTC's calls and refuses its constructor, and takes notifications away; an Allow hands the right back the same way.
+- A permission changed to Block → the site's pages that are open lose it at once, without a reload: the camera and microphone end, location watches end with the permission error and new requests fail, WebRTC's calls close and new ones are refused, and notifications go.
   Test: LivePermissionsTests.whatCanBeCutLive
   Test: LivePermissionsTests.aBlockReachesThePagesOfThatSiteOnly
-  Test: LivePermissionsTests.allowingAgainReachesThePageWithoutAReload
+  Test: LivePermissionsTests.aBlockClosesTheCallsThatAreUp
+  Test: LocationBlockTests.theGuardStopsAPagesWatch
+  Test: LocationBlockTests.aBlockEndsAWatchThatIsRunning
+- Changed to Allow → location works again on the open page; the camera and microphone are given on the page's next request, and WebRTC on its next load.
+  Test: LocationBlockTests.theGuardComesOffAgainForAnAllowedSite
+- Changed to Ask, or Reset Permissions → nothing the page holds ends; it's asked on its next request.
+  Test: LivePermissionsTests.onlyABlockTakesSomethingAway
 - A kept answer changing → leaves the answer kept for the site alone, so the next load is already what you chose, with no question.
   Test: LivePermissionsTests.changingAKeptAnswerSaysWhatChanged
-- A permission allowed → one line over the page saying where it can be changed: "Camera allowed. You can change this in Site Controls."
+- A permission allowed → one line over the page with the permission's symbol, saying where it can be changed: "Allowed. You can change this in Site Controls."
   Test: PermissionToastTests.aRememberedAnswerSaysItCanBeChanged
-- Allowed for this page only → the line says so, where it can be changed, and that the page asks again next time.
+- Allowed for this page only → the line says so, and where it can be changed.
   Test: PermissionToastTests.aPageOnlyAnswerSaysItCanBeChanged
 - A private window → says nothing, since it keeps nothing.
 - WebRTC in Site Controls → Ask, Allow or Block, like every other permission, and its choice reaches the open page the same way.

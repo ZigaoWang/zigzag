@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import JavaScriptCore
 import WebKit
 @testable import Zigzag
 
@@ -83,5 +84,35 @@ struct LocationBlockTests {
             if answer != "none" { break }
         }
         #expect(answer != "error:1", "a watch after an Allow must not be refused as blocked")
+    }
+
+    /// A watch already running when the Block comes ends with the permission error, rather than going on getting
+    /// positions. Run against a stand-in for WebKit's Geolocation, whose watch ids are random and can't be guessed.
+    @Test func aBlockEndsAWatchThatIsRunning() throws {
+        let context = try #require(JSContext())
+        context.evaluateScript("""
+        var window = this, cleared = [], errors = [];
+        function Geolocation() {}
+        Geolocation.prototype.watchPosition = function () { return 7041; };
+        Geolocation.prototype.clearWatch = function (id) { cleared.push(id); };
+        """)
+        context.evaluateScript(PageLocation.watchTracker)
+        context.evaluateScript("""
+        var geolocation = new Geolocation();
+        var id = geolocation.watchPosition(function () {}, function (e) { errors.push(e.code); });
+        window.__zigzagEndWatches({ code: 1 });
+        """)
+        #expect(context.evaluateScript("id")?.toInt32() == 7041)
+        #expect(context.evaluateScript("cleared.join()")?.toString() == "7041")
+        #expect(context.evaluateScript("errors.join()")?.toString() == "1")
+        // A watch the page cleared itself is not ended again.
+        context.evaluateScript("""
+        cleared = []; errors = [];
+        geolocation.clearWatch(geolocation.watchPosition(function () {}, function (e) { errors.push(e.code); }));
+        cleared = [];
+        window.__zigzagEndWatches({ code: 1 });
+        """)
+        #expect(context.evaluateScript("cleared.length")?.toInt32() == 0)
+        #expect(context.evaluateScript("errors.length")?.toInt32() == 0)
     }
 }
