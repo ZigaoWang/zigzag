@@ -40,7 +40,7 @@
 - The link address never takes a click meant for the link under it → the pill is not part of hit testing, so the press reaches the page and the link opens, and hovering that link still reports it, in every window that shows the pill.
   Test: LinkStatusHitTests.aPressOnThePillReachesThePageUnderIt
   Test: LinkStatusHitTests.whereThePillStepsAsideThePressStillReachesThePage
-- The pointer over the link address → the pill steps aside, faded back to a quarter, so the link under it reads and shows through; off it, or with the link under it changed, it comes back whole. The fade and the pass-through are one behaviour: it never fades while still taking the click.
+- The pointer over the link address → the pill fades to a quarter so the page under it shows through, and stays faded while the pointer stays on it, even as the link under it changes; off it, it comes back whole. It never fades while still taking the click.
   Test: LinkStatusHitTests.thePillStepsAsideWhileThePointerIsOverIt
   Test: LinkStatusHitTests.aStepAsideHoldsWhileThePointerStaysOnIt
   Test: LinkStatusHitTests.aPillPutAwayComesBackWhole
