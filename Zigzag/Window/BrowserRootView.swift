@@ -2210,6 +2210,11 @@ final class BrowserRootView: SpaceFrameView {
         placeStrips(animated: false)
         layoutCards()
         layoutTopBar()
+        // The bar down over a filled page in The Whole Screen: the page's corner button goes under it.
+        let bar = topBarFrame
+        for card in paneCards {
+            card.coveredTop = isImmersive && topBarRevealed ? max(0, bar.maxY - (card.frame.minY + card.pageTop)) : 0
+        }
         sidebarContainer.frame = sidebarFrame
         sidebarContainer.isFloating = !chromeSidebarShown && !leavesDocked
         // Docked beside the bar above the page, the sidebar's top row stays on the bar's middle line.

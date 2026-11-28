@@ -15,7 +15,9 @@ final class PageCardView: NSView {
     private let edge = CALayer()
     private(set) weak var webView: WKWebView?
     /// The shown page's holder (`Tab.pageHolder`), borrowed while the card shows it.
-    private weak var holder: PageHolder?
+    private weak var holder: PageHolder? { didSet { if holder !== oldValue { oldValue?.coveredTop = 0; holder?.coveredTop = coveredTop } } }
+    /// How far down from the page's top the window's chrome covers it, for what sits in its top corner.
+    var coveredTop: CGFloat = 0 { didSet { if coveredTop != oldValue { holder?.coveredTop = coveredTop } } }
     /// In split view, the pane you're working in: its toolbar is at full strength, the other's dims. An outline
     /// would run along the window's own edges where a pane meets them.
     var isFocusedPane = false { didSet { refreshColors() } }

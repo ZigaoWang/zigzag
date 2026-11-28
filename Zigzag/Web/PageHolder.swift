@@ -359,6 +359,15 @@ final class PageHolder: NSView {
     private var expandIdle: DispatchWorkItem?
     private var expandTracking: NSTrackingArea?
     private static let expandSide: CGFloat = 32
+    /// How far down from the top the window's chrome covers the page (the bar down over it in The Whole Screen): the
+    /// button goes that much lower, so it stays in reach under the bar rather than under its buttons.
+    var coveredTop: CGFloat = 0 {
+        didSet {
+            guard coveredTop != oldValue, let button = expandButton else { return }
+            let curve = Tokens.Motion.Role.present
+            Tokens.Motion.glide(button, to: expandFrame, duration: curve.duration(entering: coveredTop > oldValue), timing: Tokens.Motion.easeOut)
+        }
+    }
     private static let expandIdleHide: TimeInterval = 2.5
 
     private func revealExpand() {
@@ -407,11 +416,16 @@ final class PageHolder: NSView {
 
     private func placeExpand() {
         guard let button = expandButton else { return }
-        let inset = Tokens.Space.x3
-        button.frame = NSRect(x: bounds.maxX - inset - Self.expandSide, y: isFlipped ? inset : bounds.maxY - inset - Self.expandSide,
-                              width: Self.expandSide, height: Self.expandSide)
+        button.frame = expandFrame
         // Keep it on top.
         if subviews.last !== button { addSubview(button, positioned: .above, relativeTo: nil) }
+    }
+
+    /// The button's place: in the page's top corner, under whatever covers the page's top.
+    var expandFrame: NSRect {
+        let inset = Tokens.Space.x3, top = coveredTop + inset
+        return NSRect(x: bounds.maxX - inset - Self.expandSide, y: isFlipped ? top : bounds.maxY - top - Self.expandSide,
+                      width: Self.expandSide, height: Self.expandSide)
     }
 
     override func mouseMoved(with event: NSEvent) {
