@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Eine Textdatei auf deinem Mac, etwa eine README.md, eine .txt oder ein Protokoll, zeigt Chinesisch, Japanisch, Pfeile und andere Zeichen so, wie sie sind, statt verstümmelt wie ç®€ä½“ für 简体. Zigzag liest sie als UTF-8, wenn sie UTF-8 ist, wie Chrome.
+
 ## [0.10.0] - 2026-11-25
 
 „Mit iCloud synchronisieren“ hält deine Spaces, fixierten Tabs, Favoriten und Einstellungen auf jedem Mac gleich, und die Seitenleiste vom Bildschirmrand zeigt Seiten als Vorschau daneben. Außerdem gibt es Zigzag in elf weiteren Sprachen, der Kompatibilitätsmodus schaltet mit einem Schalter ab, was eine Website stören könnte, und Downloadregeln können die gesicherte Datei übergeben.

@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- A text file on your Mac, like a README.md, a .txt or a log, shows Chinese, Japanese, arrows and other characters as they are instead of garbled, like ç®€ä½“ for 简体. Zigzag reads it as UTF-8 when it is, as Chrome does.
+
 ## [0.10.0] - 2026-11-25
 
 Sync with iCloud keeps your spaces, pinned tabs, favorites and settings the same on every Mac, and the sidebar from the screen edge previews pages beside it. Zigzag is also in eleven more languages, Compatibility mode turns off what might break a site with one switch, and download rules can hand off the saved file.

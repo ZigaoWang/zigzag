@@ -158,6 +158,8 @@ final class Tab: NSObject {
     private var pdfResponseName: String?
     /// The PDF is over Zigzag's viewer limit: WebKit's viewer shows it and its bytes are never copied or refetched.
     private var pdfResponseTooLarge = false
+    /// Local text files shown with the charset `PlainTextEncoding` chose: Reload reads them from disk again.
+    private var textFilesShown: Set<URL> = []
     /// Settings, over the page while the tab is at zigzag://settings; nil for any other page.
     private(set) var settingsView: SettingsView?
     /// Reader's web view while it covers the page; snapshots use it.
@@ -1887,6 +1889,11 @@ extension Tab: WKNavigationDelegate {
         let ownSender = decidesMainFrame ? Self.ownSender(of: ownLoadPending, for: navigationAction.request.url) : nil
         let ownLoad = ownSender != nil
         let ownHistory = decidesMainFrame && ownHistoryTarget != nil && navigationAction.request.url == ownHistoryTarget
+        // WebKit reloads a text file shown with its charset from the copy shown; the file may have changed since.
+        if decidesMainFrame, navigationAction.navigationType == .reload, let file = navigationAction.request.url, textFilesShown.contains(file) {
+            DispatchQueue.main.async { [weak webView] in if let webView { Self.load(file, in: webView) } }
+            return (.cancel, preferences)
+        }
         if decidesMainFrame {
             // WebKit brings a restored page back from its cache, however old.
             if restoredPage == .waiting {
@@ -2256,6 +2263,12 @@ extension Tab: WKNavigationDelegate {
             pdfResponseURL = mime == "application/pdf" ? response.url : nil
             pdfResponseName = mime == "application/pdf" ? HistoryStore.suggestedName(of: response) : nil
             pdfResponseTooLarge = mime == "application/pdf" && PDFViewerView.isTooLarge(said: response.expectedContentLength)
+        }
+        // A local text file with no charset: shown as UTF-8 when it is, as Chrome does; WebKit would show Latin 1.
+        if navigationResponse.isForMainFrame, navigationResponse.canShowMIMEType, PlainTextEncoding.reads(response),
+           await PlainTextEncoding.show(response, in: webView) {
+            if let file = response.url { textFilesShown.insert(file) }
+            return .cancel
         }
         let disposition = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Disposition") ?? ""
         let policy = downloads.decide(mimeType: mime, contentDisposition: disposition.lowercased(), canShowMIMEType: navigationResponse.canShowMIMEType,

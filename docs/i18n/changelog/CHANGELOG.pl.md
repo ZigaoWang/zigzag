@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Plik tekstowy na Macu, taki jak README.md, plik .txt czy log, pokazuje chiński, japoński, strzałki i inne znaki tak, jak są, a nie jako krzaczki w rodzaju ç®€ä½“ zamiast 简体. Zigzag czyta go jako UTF-8, gdy nim jest, tak jak Chrome.
+
 ## [0.10.0] - 2026-11-25
 
 „Synchronizuj z iCloud” utrzymuje twoje przestrzenie, przypięte karty, ulubione i ustawienia takie same na każdym Macu, a pasek boczny wysuwany od krawędzi ekranu pokazuje podgląd stron obok siebie. Zigzag jest też w jedenastu kolejnych językach, tryb zgodności jednym przełącznikiem wyłącza to, co może psuć witrynę, a reguły pobierania mogą przekazać zachowany plik.

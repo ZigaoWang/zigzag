@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Een tekstbestand op je Mac, zoals een README.md, een .txt of een logbestand, toont Chinees, Japans, pijlen en andere tekens zoals ze zijn in plaats van verminkt, zoals ç®€ä½“ voor 简体. Zigzag leest het als UTF-8 als het dat is, zoals Chrome.
+
 ## [0.10.0] - 2026-11-25
 
 Synchroniseer met iCloud houdt je spaces, vastgezette tabbladen, favorieten en instellingen gelijk op elke Mac, en de navigatiekolom vanaf de schermrand toont voorbeelden van pagina’s ernaast. Zigzag is ook in elf extra talen, de compatibiliteitsmodus zet met één schakelaar uit wat een website kan breken, en downloadregels kunnen het bewaarde bestand doorgeven.
