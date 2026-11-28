@@ -69,4 +69,21 @@ struct WebRTCChoiceTests {
             #expect(WebRTCProtection.choice(origin: site, in: nil) == .allow)
         }
     }
+
+    @Test func allowWithoutRememberHoldsForTheTab() async throws {
+        guard WebRTCProtection.isAvailable else { return }
+        try await withDefaults {
+            WebRTCProtection.isOn = true
+            let tab = Tab(url: URL(string: site), spaceID: UUID())
+            WebRTCProtection.choose(true, origin: site, in: tab, remember: false)
+            #expect(SitePermissions.webRTC(origin: site) == nil)
+            #expect(tab.webRTCHere[site] == true)
+            #expect(WebRTCProtection.allows(URL(string: site), in: tab))
+            #expect(!WebRTCProtection.allows(URL(string: site), in: Tab(url: URL(string: site), spaceID: UUID())))
+            // Kept for the site later: the tab's own answer gives way to it.
+            WebRTCProtection.choose(false, origin: site, in: tab)
+            #expect(tab.webRTCHere[site] == nil)
+            #expect(SitePermissions.webRTC(origin: site) == false)
+        }
+    }
 }

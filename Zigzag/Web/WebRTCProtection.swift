@@ -44,7 +44,6 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
                       here: origin.flatMap { choices?[$0] })
     }
 
-    /// Allow or Block, never Ask, since nothing asks first.
     /// Allow, Don't Allow, or Ask, like every other permission (#545): Ask is what a site with nothing kept reads, so
     /// its row can offer the same three as the rest.
     static func choice(origin: String, in tab: Tab?) -> PermissionChoice {
@@ -61,18 +60,21 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
 
     /// Kept for the site, or in a private window for `tab` only. The site's pages in `tab` reload now; other tabs
     /// pick it up on their next load.
-    static func choose(_ allowed: Bool, origin: String, in tab: Tab?) {
+    /// `remember: false` holds the answer for `tab` only, as in a private window.
+    static func choose(_ allowed: Bool, origin: String, in tab: Tab?, remember: Bool = true) {
         let before = tab.map { allows(page(of: $0), in: $0) }
-        keep(allowed, origin: origin, in: tab)
+        keep(allowed, origin: origin, in: tab, remember: remember)
         guard let tab, SiteOrigin.of(page(of: tab)) == origin, let before, before != allows(page(of: tab), in: tab) else { return }
         Diagnostics.note("WebRTC", site: SiteOrigin.label(origin), allowed ? "allowed, reloaded" : "blocked, reloaded", isPrivate: tab.isPrivate)
         tab.reload()
     }
 
-    private static func keep(_ allowed: Bool, origin: String, in tab: Tab?) {
-        if let tab, tab.isPrivate {
+    private static func keep(_ allowed: Bool, origin: String, in tab: Tab?, remember: Bool = true) {
+        if let tab, tab.isPrivate || !remember {
             tab.webRTCHere[origin] = allowed
         } else {
+            // Kept for the site now, so this tab's own answer gives way.
+            tab?.webRTCHere[origin] = nil
             SitePermissions.setChoice(allowed ? .allow : .block, for: .webRTC, origin: origin)
         }
     }
@@ -199,17 +201,17 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
     /// and reloads. Returns whether it was allowed.
     @discardableResult
     static func offer(in tab: Tab) async -> Bool {
-        guard let origin = await ask(for: page(of: tab), in: tab) else { return false }
+        guard let (origin, remember) = await ask(for: page(of: tab), in: tab) else { return false }
         guard SiteOrigin.of(page(of: tab)) == origin else { return false }
-        choose(true, origin: origin, in: tab)
+        choose(true, origin: origin, in: tab, remember: remember)
         return true
     }
 
     /// For a pop-up, asked in its opener tab's window; Allow reloads the pop-up.
     @discardableResult
     static func offer(in popup: PopupWindowController) async -> Bool {
-        guard let tab = popup.opener, let origin = await ask(for: popup.webView.url, in: tab, bringingForward: true) else { return false }
-        keep(true, origin: origin, in: tab)
+        guard let tab = popup.opener, let (origin, remember) = await ask(for: popup.webView.url, in: tab, bringingForward: true) else { return false }
+        keep(true, origin: origin, in: tab, remember: remember)
         let webView = popup.webView
         guard SiteOrigin.of(webView.url) == origin else { return true }
         Diagnostics.note("WebRTC", site: SiteOrigin.label(origin), "allowed in a pop-up, reloaded", isPrivate: tab.isPrivate)
@@ -218,8 +220,8 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
         return true
     }
 
-    /// Returns the allowed origin, or nil.
-    private static func ask(for here: URL?, in tab: Tab, bringingForward: Bool = false) async -> String? {
+    /// Returns the allowed origin and whether Remember was checked, or nil.
+    private static func ask(for here: URL?, in tab: Tab, bringingForward: Bool = false) async -> (String, Bool)? {
         guard isAvailable, !allows(here, in: tab), let origin = SiteOrigin.of(here),
               tab.permissionAnswers.answer(key: origin, kind: kind) == nil,
               // Never asks again once you chose (Block or Don't Allow) or put the question away this session; Site
@@ -239,10 +241,8 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
                                                 rememberTitle: String(localized: "Remember for this site", comment: "Checkbox on the question to use WebRTC for calls on a site: keeps the answer for the site, so it isn't asked again."))
         switch answer?.action {
         case "allow":
-            // Remembered for the site, or for the tab in a private window; otherwise the answer holds for this page
-            // only and a reload asks again, as every other permission does.
-            if answer?.remember != true { tab.permissionAnswers.note(true, key: origin, kind: kind) }
-            return origin
+            // Remembered for the site; otherwise for this tab, since the page needs a reload to get it.
+            return (origin, answer?.remember == true)
         case "deny":
             if answer?.remember == true { keep(false, origin: origin, in: tab) }
             else { tab.permissionAnswers.note(false, key: origin, kind: kind) }

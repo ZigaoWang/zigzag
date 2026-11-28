@@ -3,9 +3,10 @@
 ## Questions
 - A site asks for notifications, the camera, the microphone, your location, your screen or to open an app → a card at the top of its page, Don't Allow first and the main yes last.
   Test: PermissionPromptTests.denyComesFirstAndTheProminentYesLast
-- A site asks to use WebRTC with Protect IP address from WebRTC on → the same card as the rest, Don't Allow and Allow with Remember, and the page reloads into its answer. Allow takes effect on that reload; a page that already has `RTCPeerConnection` can't be handed it back.
+- A site asks to use WebRTC with Protect IP address from WebRTC on → the same card as the rest, Don't Allow and Allow with Remember, and the page reloads into its answer. Allow takes effect on that reload; a page that already has `RTCPeerConnection` can't be handed it back. Allow without Remember holds for that tab until it closes, since the reload that gives it is a new page.
   Test: WebRTCChoiceTests.aFreshSiteReadsAsk
   Test: WebRTCChoiceTests.aKeptChoiceReadsBack
+  Test: WebRTCChoiceTests.allowWithoutRememberHoldsForTheTab
 - A page calls `Notification.requestPermission()` → it gets a promise of the answer, never an error, even as it loads.
   Test: WebNotificationsTests.askingReturnsAPromise
 - Camera and microphone → two questions, one answer each; a call that wants both gets them only if both are allowed.
