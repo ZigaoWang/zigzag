@@ -1114,9 +1114,14 @@ final class SitePanel: FloatingPanelView {
         let tab = tab
         let choices = permission.choices
         let now = choice(permission, origin: origin)
-        // WebRTC applies at load: choosing reloads (`WebRTCProtection.choose`); private windows keep it per tab.
+        // A change reaches the page that is open now (`LivePermissions`); WebRTC's Allow waits for a load
+        // (`WebRTCProtection.choose`), and private windows keep it per tab.
         return .choice(permission.title, options: choices.map(\.title), selected: choices.firstIndex(of: now) ?? 0) { [weak self] index in
-            if permission == .webRTC {
+            if permission == .webRTC, choices[index] == .ask {
+                // Forgotten here and for the site: the next attempt asks.
+                tab.webRTCHere[origin] = nil
+                WebRTCProtection.forget(origin: origin)
+            } else if permission == .webRTC {
                 WebRTCProtection.choose(choices[index] == .allow, origin: origin, in: tab)
             } else {
                 SitePermissions.setChoice(choices[index], for: permission, origin: origin)
