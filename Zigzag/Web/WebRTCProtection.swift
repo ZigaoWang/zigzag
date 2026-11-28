@@ -133,24 +133,31 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
     }
 
     private static let trackerMarker = "/* zigzag webrtc peers */"
-    /// Records each `RTCPeerConnection` the page makes on `window.__zigzagPeers`, without changing what it returns.
+    /// Records each `RTCPeerConnection` the page makes, weakly, so a Block can close it. A Proxy, so the constructor
+    /// keeps its statics (`generateCertificate`), `instanceof` and subclasses, and closed calls can still be freed.
     private static let tracker = """
     (() => {
-      const P = window.RTCPeerConnection || window.webkitRTCPeerConnection;
-      if (!P) return;
-      if (window.__zigzagPeers && window.__zigzagPeers.__zigzagTracking) return;
+      // Read through the descriptor: with WebRTC off, a plain read is the lookup the script above reports.
+      const own = Object.getOwnPropertyDescriptor(window, 'RTCPeerConnection');
+      const P = own && own.value;
+      if (typeof P !== 'function' || typeof Proxy !== 'function' || typeof WeakRef !== 'function') return;
       const peers = [];
-      peers.__zigzagTracking = true;
-      window.__zigzagPeers = peers;
-      const Wrapped = function (...args) {
-        const peer = new P(...args);
-        try { peers.push(peer); } catch (e) {}
-        return peer;
-      };
-      Wrapped.prototype = P.prototype;
-      try { Object.defineProperty(Wrapped, 'name', { value: 'RTCPeerConnection' }); } catch (e) {}
-      window.RTCPeerConnection = Wrapped;
-      if (window.webkitRTCPeerConnection) window.webkitRTCPeerConnection = Wrapped;
+      const Tracked = new Proxy(P, {
+        construct(target, args, newTarget) {
+          const peer = Reflect.construct(target, args, newTarget);
+          try {
+            for (let i = peers.length - 1; i >= 0; i--) if (!peers[i].deref()) peers.splice(i, 1);
+            peers.push(new WeakRef(peer));
+          } catch (e) {}
+          return peer;
+        }
+      });
+      Object.defineProperty(window, '__zigzagClosePeers', {
+        value: () => { for (const ref of peers.splice(0)) { try { ref.deref()?.close(); } catch (e) {} } },
+        configurable: true
+      });
+      window.RTCPeerConnection = Tracked;
+      if (window.webkitRTCPeerConnection === P) window.webkitRTCPeerConnection = Tracked;
     })();
     """
 
@@ -159,8 +166,7 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
     /// and this does (`closed: true`, `canMakeAnother: false`).
     private static let blockScript = """
     (() => {
-      for (const peer of (window.__zigzagPeers || [])) { try { peer.close(); } catch (e) {} }
-      window.__zigzagPeers = [];
+      try { window.__zigzagClosePeers?.(); } catch (e) {}
       const refuse = function () {
         throw new DOMException('WebRTC is blocked for this site.', 'NotAllowedError');
       };
