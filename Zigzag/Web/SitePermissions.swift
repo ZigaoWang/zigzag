@@ -187,9 +187,10 @@ enum SitePermissions {
         let keepsNothing = isPrivate || (tab?.isPrivate ?? false)
         if answer.remember, !keepsNothing {
             remember(answer.action, subject: subject, origin: origin)
-            // The site's other open pages hear it, as from Site Controls; an embedded frame's reach the pages it's on.
-            if let permission = SitePermission(rawValue: subject) ?? (subject.hasPrefix("app:") ? .apps : nil) {
-                choiceChanged.send((permission, pageOrigin(ofKey: origin)))
+            // The site's other open pages hear it, as from Site Controls. An embedded frame's own answer ends nothing
+            // live: the cut is the whole page's, and would end the page's own call.
+            if !origin.contains("|embed:"), let permission = SitePermission(rawValue: subject) ?? (subject.hasPrefix("app:") ? .apps : nil) {
+                choiceChanged.send((permission, origin))
             }
         } else if let tab {
             tab.permissionAnswers.note(answer.action, key: origin, kind: pageSubject ?? subject)

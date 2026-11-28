@@ -224,7 +224,8 @@ struct LiveBlockTests {
             heard = []
             SitePermissions.rememberAnswer(PermissionAnswer(action: "deny", remember: true), subject: "microphone",
                                            origin: site + "|embed:https://zoom.example.com", tab: nil, isPrivate: false)
-            #expect(heard.contains { $0.0 == .microphone && $0.1 == site })
+            // An embedded frame's own answer ends nothing live: cutting the page would end the page's own call.
+            #expect(heard.isEmpty)
         }
     }
 

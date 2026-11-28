@@ -680,8 +680,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             : SitePermissions.action(subject, origin: key) == "allow"
         func keep(_ choice: PermissionChoice) {
             if key == origin { return SitePermissions.setChoice(choice, for: permission, origin: origin) }
+            // An embedded call's own answer: nothing on the page is cut for it.
             SitePermissions.remember(choice == .allow ? "allow" : nil, subject: subject, origin: key)
-            SitePermissions.choiceChanged.send((permission, origin))
         }
         if allowed {
             menu.addItem(SidebarMenus.Item(String(localized: "Ask Every Time", comment: "Menu item of the address bar's camera button: the site, allowed the camera and microphone for good, asks again on every visit."), symbol: "arrow.counterclockwise") {
