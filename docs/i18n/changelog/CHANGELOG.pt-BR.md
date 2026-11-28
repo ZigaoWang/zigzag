@@ -45,6 +45,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Uma aba que você traz de volta com ⌘Z ou ⇧⌘T e fecha com ⌘W volta para a aba em que você estava, como uma aba nova, em vez de ir para outra. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Uma aba fixada colocada numa pasta, ou fixada num espaço, bem quando outro Mac remove essa pasta ou esse espaço não some mais nos dois Macs. Ela fica, no topo do espaço ou no primeiro espaço.
 - Com uma página aberta ao lado da barra lateral a partir da borda da tela e depois de clicar nela, os comandos de abas e espaços da barra de menus, como Próxima aba, agem sobre as abas da janela dela, como os atalhos já faziam. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#558](https://github.com/ZigaoWang/zigzag/issues/558), [#573](https://github.com/ZigaoWang/zigzag/pull/573))
+- O anel que Primeiros Passos coloca em volta do que clicar segue os cantos dele, mesmo junto à borda da barra lateral.
 
 ## [0.10.0] - 2026-11-25
 

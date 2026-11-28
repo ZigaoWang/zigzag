@@ -45,6 +45,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ein Tab, den du mit ⌘Z oder ⇧⌘T zurückholst und dann mit ⌘W schließt, führt wie ein neuer Tab zu dem Tab zurück, auf dem du warst, statt zu einem anderen. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Ein Tab, der in einen Ordner gelegt oder in einem Space fixiert wird, während ein anderer Mac diesen Ordner oder Space entfernt, verschwindet nicht mehr auf beiden Macs. Er bleibt, oben in seinem Space oder im ersten Space.
 - Ist eine Seite neben der Seitenleiste vom Bildschirmrand angeklickt, wirken die Tab- und Space-Befehle der Menüleiste, etwa „Nächster Tab“, auf die Tabs ihres Fensters, wie es ihre Tastenkürzel schon taten. Danke an [Lakeland97](https://github.com/Lakeland97). ([#558](https://github.com/ZigaoWang/zigzag/issues/558), [#573](https://github.com/ZigaoWang/zigzag/pull/573))
+- Der Ring, den „Erste Schritte“ um das Anzuklickende legt, folgt dessen Ecken, auch am Rand der Seitenleiste.
 
 ## [0.10.0] - 2026-11-25
 

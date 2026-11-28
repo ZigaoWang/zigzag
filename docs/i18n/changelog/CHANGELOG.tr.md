@@ -45,6 +45,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - ⌘Z veya ⇧⌘T ile geri getirip ⌘W ile kapattığınız bir sekme, yeni bir sekme gibi bulunduğunuz sekmeye döner, başka bir sekmeye geçmez. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Başka bir Mac bir klasörü veya alanı kaldırırken o klasöre konan ya da o alana sabitlenen sekme artık iki Mac’te de kaybolmuyor. Alanının en üstünde ya da ilk alanda kalır.
 - Ekranın kenarından açılan kenar çubuğunun yanındaki sayfaya tıklandığında, menü çubuğunun Sonraki Sekme gibi sekme ve Space komutları, kısayollarında zaten olduğu gibi o sayfanın penceresindeki sekmelerde çalışır. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#558](https://github.com/ZigaoWang/zigzag/issues/558), [#573](https://github.com/ZigaoWang/zigzag/pull/573))
+- Başlarken’in tıklanacak öğenin çevresine koyduğu halka, kenar çubuğunun kenarında bile onun köşelerini izliyor.
 
 ## [0.10.0] - 2026-11-25
 

@@ -45,6 +45,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een tabblad dat je met ⌘Z of ⇧⌘T terughaalt en daarna met ⌘W sluit, gaat net als een nieuw tabblad terug naar het tabblad waarop je was, niet naar een ander. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Een vastgezet tabblad dat in een map wordt gezet, of in een ruimte wordt vastgezet, net terwijl een andere Mac die map of ruimte verwijdert, verdwijnt niet meer op beide Macs. Het blijft, bovenaan zijn ruimte of in de eerste ruimte.
 - Met een pagina naast de navigatiekolom vanaf de schermrand waarin je hebt geklikt, werken de tabblad- en space-onderdelen in de menubalk, zoals Volgend tabblad, op de tabbladen van het bijbehorende venster, zoals hun toetscombinaties al deden. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#558](https://github.com/ZigaoWang/zigzag/issues/558), [#573](https://github.com/ZigaoWang/zigzag/pull/573))
+- De ring die Aan de slag om het aan te klikken onderdeel zet, volgt de hoeken ervan, ook aan de rand van de navigatiekolom.
 
 ## [0.10.0] - 2026-11-25
 

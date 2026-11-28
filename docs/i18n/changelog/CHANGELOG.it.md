@@ -45,6 +45,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un pannello riaperto con ⌘Z o ⇧⌘T e poi chiuso con ⌘W torna al pannello in cui eri, come un nuovo pannello, invece che a un altro. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Un pannello fissato messo in una cartella, o fissato in uno spazio, proprio mentre un altro Mac rimuove quella cartella o quello spazio non sparisce più su entrambi i Mac. Resta, in cima al suo spazio o nel primo spazio.
 - Con una pagina aperta accanto alla barra laterale dal bordo dello schermo e dopo un clic al suo interno, i comandi dei pannelli e degli spazi nella barra dei menu, come Pannello successivo, agiscono sui pannelli della sua finestra, come già facevano le loro abbreviazioni. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#558](https://github.com/ZigaoWang/zigzag/issues/558), [#573](https://github.com/ZigaoWang/zigzag/pull/573))
+- L’anello che Primi passi mette intorno a ciò su cui fare clic ne segue gli angoli, anche accanto al bordo della barra laterale.
 
 ## [0.10.0] - 2026-11-25
 
