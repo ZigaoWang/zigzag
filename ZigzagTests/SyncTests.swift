@@ -1369,6 +1369,17 @@ extension SyncLibrary {
                 if !rows.statusRow.isHidden { rect = rect.union(rows.statusRow.convert(rows.statusRow.bounds, to: settings)) }
                 save(settings, rect.insetBy(dx: -24, dy: -20).intersection(settings.bounds), "row-\(look)-\(name.replacingOccurrences(of: " ", with: "-"))")
             }
+            let rows = settings.syncRows
+            rows.openDetails()
+            for (name, details) in [("details", SyncDetails(lastSynced: Date(), inICloud: [.space: 4, .page: 120, .folder: 6, .favorite: 9, .profile: 2])),
+                                    ("details-waiting", SyncDetails(lastSynced: Date().addingTimeInterval(-90), inICloud: [.space: 1, .page: 3, .profile: 1],
+                                                                    waiting: 3, refused: 1, tooBig: SyncTooBig(kinds: [.page: 1])))] {
+                rows.show(.synced(details.lastSynced), isOn: true, hasCopy: true, tooBig: details.tooBig, details: details)
+                settings.needsLayout = true
+                settings.layoutSubtreeIfNeeded()
+                let rect = rows.row.convert(rows.row.bounds, to: settings).union(rows.detailsRow.convert(rows.detailsRow.bounds, to: settings))
+                save(settings, rect.insetBy(dx: -24, dy: -20).intersection(settings.bounds), "row-\(look)-\(name)")
+            }
             settings.syncRows.show(.off, isOn: false, hasCopy: false)
             settings.needsLayout = true
             settings.layoutSubtreeIfNeeded()
@@ -2906,6 +2917,56 @@ extension SyncTests {
     }
 
     /// Remove from iCloud on one Mac: iCloud's copy goes for every Mac, and the other Mac turns sync off too.
+    @Test func syncDetailsSayWhatsInICloudWhatWaitsAndSyncNowFetches() async throws {
+        let cloud = FakeCloud()
+        let fake = FakeICloud(cloud, library: Sample.library([Sample.space("Personal", [Sample.page("a"), Sample.page("b")])], favorites: [Sample.page("fav")]))
+        let (sync, done) = makeSync(fake)
+        defer { done() }
+        #expect(sync.details == SyncDetails())
+        sync.turnOn()
+        #expect(await settled { isSynced(sync) && sync.details.waiting == 0 })
+        let details = sync.details
+        #expect(details.inICloud == [.space: 1, .page: 2, .favorite: 1, .profile: 1])
+        #expect(details.lastSynced != nil && details.refused == 0)
+        let shown = SyncSettingsRows.describe(details)
+        #expect(shown.title.contains(SyncKind.list(details.inICloud)))
+        #expect(shown.detail.split(separator: "\n").count == 2)
+        // Another Mac pins a page; Sync Now brings it here without a push.
+        let other = FakeMac(cloud, Sample.library([Sample.space("Personal")]))
+        other.sync()
+        other.edit { $0.editSpace("Personal") { $0.bookmarks.append(Sample.page("from the other Mac")) } }
+        other.sync()
+        sync.syncNow()
+        #expect(await settled { fake.host.library.urls(in: "Personal").contains("from the other Mac") })
+        #expect(await settled { sync.details.inICloud[.page] == 3 })
+        #expect(SyncSettingsRows.describe(SyncDetails(waiting: 2, refused: 1)).detail.split(separator: "\n").count == 2)
+    }
+
+    @Test func theSyncLogKeepsTwoHundredStepsByKindNeverAddresses() async throws {
+        let cloud = FakeCloud()
+        let fake = FakeICloud(cloud, library: Sample.library([Sample.space("Personal", [Sample.page("secret-path", "Secret Title")])]))
+        let (sync, done) = makeSync(fake)
+        defer { done() }
+        sync.turnOn()
+        #expect(await settled { isSynced(sync) })
+        let report = sync.report
+        #expect(report.contains("Sync log, latest last"))
+        #expect(report.contains("turned on") && report.contains("saved: ") && report.contains("1 page"))
+        #expect(!report.contains("secret-path") && !report.contains("Secret Title") && !report.contains("example.com"))
+        // Record IDs aren't kept either, only kinds.
+        #expect(!sync.log.all.contains { entry in entry.event.contains("page.") || (entry.kinds ?? [:]).keys.contains { $0.contains(".") } })
+        // The last 200, and they outlast a relaunch.
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("SyncLog-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let log = SyncLog(url: file)
+        for i in 0..<250 { log.note("step \(i)", ["page.\(UUID().uuidString)", "settings"]) }
+        log.saveNow()
+        let again = SyncLog(url: file)
+        #expect(again.all.count == SyncLog.keep)
+        #expect(again.all.first?.event == "step 50" && again.all.last?.kinds == ["page": 1, "settings": 1])
+        #expect(again.lines.last?.hasSuffix("step 249: 1 page, 1 settings") == true)
+    }
+
     @Test func removeFromICloudRemovesItForEveryMacAndBothKeepTheirOwn() async throws {
         let cloud = FakeCloud()
         let fakeA = FakeICloud(cloud, library: Sample.library([Sample.space("Personal", [Sample.page("a")])]))

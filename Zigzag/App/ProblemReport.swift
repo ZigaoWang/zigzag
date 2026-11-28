@@ -2,7 +2,8 @@ import AppKit
 
 /// Help › Report a Problem: a plain text report to go with an email, so a bug arrives with what's needed to find it.
 /// It holds which Zigzag, macOS and Mac, how much is open, a few settings, the extensions, what went wrong lately and
-/// on which sites (`Diagnostics`), and crash and freeze reports (`CrashReports`). Never a page's address, a tab, history
+/// on which sites (`Diagnostics`), crash and freeze reports (`CrashReports`), and what sync with iCloud did lately
+/// (`SyncLog`). Never a page's address, a tab, history
 /// or anything you typed. It's written to a file you can read first, and goes nowhere until you send it.
 @MainActor
 enum ProblemReport {
@@ -61,10 +62,11 @@ enum ProblemReport {
     /// (the crash reports on disk, the file itself) away from the main thread.
     static func write() async -> URL? {
         let summary = openNow
+        let sync = ICloudSync.shared.report
         let destination = file
         return await Task.detached(priority: .userInitiated) { () -> URL? in
             try? FileManager.default.createDirectory(at: CrashReports.folder, withIntermediateDirectories: true)
-            let text = summary + recent + crashes + freezes + extensionLog + passwordsLog
+            let text = summary + recent + crashes + freezes + extensionLog + passwordsLog + sync
             return (try? Data(text.utf8).write(to: destination, options: .atomic)) == nil ? nil : destination
         }.value
     }

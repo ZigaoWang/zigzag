@@ -15297,6 +15297,72 @@
         "state": "translated",
         "value": "Sie wird aus dieser Liste entfernt, die App bleibt auf ihrem Volume. Du bleibst in Zigzag bei der Website angemeldet."
       }
+    },
+    "Sync details": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Synchronisierungsdetails"
+      }
+    },
+    "Sync Now": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Jetzt synchronisieren"
+      }
+    },
+    "In iCloud: %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "In iCloud gespeichert: %@"
+      }
+    },
+    "Nothing in iCloud yet": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Noch nichts in iCloud"
+      }
+    },
+    "Nothing waiting to send": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Nichts wartet auf das Senden"
+      }
+    },
+    "%lld changes waiting to send": {
+      "variations": {
+        "plural": {
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld Änderung wartet auf das Senden"
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld Änderungen warten auf das Senden"
+            }
+          }
+        }
+      }
+    },
+    "iCloud refused %lld changes. Zigzag sends them again later.": {
+      "variations": {
+        "plural": {
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "iCloud hat %lld Änderung abgelehnt. Zigzag sendet sie später erneut."
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "iCloud hat %lld Änderungen abgelehnt. Zigzag sendet sie später erneut."
+            }
+          }
+        }
+      }
     }
   },
   "language": "de"

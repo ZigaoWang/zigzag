@@ -14918,6 +14918,60 @@
         "state": "translated",
         "value": "이 목록에서 사라지고, 앱은 해당 디스크에 그대로 남습니다. Zigzag에서는 해당 사이트에 로그인 상태가 유지됩니다."
       }
+    },
+    "Sync details": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "동기화 세부사항"
+      }
+    },
+    "Sync Now": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "지금 동기화"
+      }
+    },
+    "In iCloud: %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "iCloud에 있음: %@"
+      }
+    },
+    "Nothing in iCloud yet": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "아직 iCloud에 아무것도 없음"
+      }
+    },
+    "Nothing waiting to send": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "보내기 대기 중인 변경 사항 없음"
+      }
+    },
+    "%lld changes waiting to send": {
+      "variations": {
+        "plural": {
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "보내기 대기 중인 변경 사항 %lld개"
+            }
+          }
+        }
+      }
+    },
+    "iCloud refused %lld changes. Zigzag sends them again later.": {
+      "variations": {
+        "plural": {
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "iCloud가 변경 사항 %lld개를 거부했습니다. Zigzag가 나중에 다시 보냅니다."
+            }
+          }
+        }
+      }
     }
   },
   "InfoPlist": {

@@ -15908,6 +15908,96 @@
         "state": "translated",
         "value": "Zniknie z tej listy, a aplikacja zostanie na swoim dysku. Logowanie do witryny w Zigzag pozostaje."
       }
+    },
+    "Sync details": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Szczegóły synchronizacji"
+      }
+    },
+    "Sync Now": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Synchronizuj teraz"
+      }
+    },
+    "In iCloud: %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "W iCloud: %@"
+      }
+    },
+    "Nothing in iCloud yet": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "W iCloud jeszcze nic nie ma"
+      }
+    },
+    "Nothing waiting to send": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Nic nie czeka na wysłanie"
+      }
+    },
+    "%lld changes waiting to send": {
+      "variations": {
+        "plural": {
+          "few": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld zmiany czekają na wysłanie"
+            }
+          },
+          "many": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld zmian czeka na wysłanie"
+            }
+          },
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld zmiana czeka na wysłanie"
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld zmiany czeka na wysłanie"
+            }
+          }
+        }
+      }
+    },
+    "iCloud refused %lld changes. Zigzag sends them again later.": {
+      "variations": {
+        "plural": {
+          "few": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "iCloud odrzucił %lld zmiany. Zigzag wyśle je ponownie później."
+            }
+          },
+          "many": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "iCloud odrzucił %lld zmian. Zigzag wyśle je ponownie później."
+            }
+          },
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "iCloud odrzucił %lld zmianę. Zigzag wyśle ją ponownie później."
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "iCloud odrzucił %lld zmiany. Zigzag wyśle je ponownie później."
+            }
+          }
+        }
+      }
     }
   },
   "InfoPlist": {

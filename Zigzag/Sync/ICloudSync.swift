@@ -40,7 +40,13 @@ final class ICloudSync {
         return .removalsHeld(SyncKind.count(held), current)
     }
     /// What sync is doing; the line shows it through `line`, which keeps quick catch-ups quiet.
-    private var shown: Status = .off { didSet { if oldValue != shown { line.update(shown, lastSynced: quietSince) } } }
+    private var shown: Status = .off {
+        didSet {
+            guard oldValue != shown else { return }
+            if Self.logName(oldValue) != Self.logName(shown) { log.note("status: \(Self.logName(shown))") }
+            line.update(shown, lastSynced: quietSince)
+        }
+    }
     private let line = SyncStatusLine()
     /// The last sync, once the first has completed here: work after it is background work.
     private var quietSince: Date? {
@@ -61,6 +67,84 @@ final class ICloudSync {
 
     /// What stays on this Mac because it's too big for iCloud.
     var tooBig: SyncTooBig { session?.tooBig ?? SyncTooBig() }
+
+    /// What sync did lately, for Help › Report a Problem.
+    let log: SyncLog
+    /// Records iCloud refused for a reason other than a conflict, by name, with its error code. They stay unsent and
+    /// go up again with the next sync.
+    private(set) var refused: [String: Int] = [:]
+
+    /// For Sync details in Settings.
+    var details: SyncDetails {
+        guard let session else { return SyncDetails() }
+        let state = session.state
+        return SyncDetails(lastSynced: state.lastSynced, inICloud: SyncKind.count(Set(state.serverPayloads.keys)),
+                           waiting: state.unsent.subtracting([SyncName.claim]).subtracting(session.tooBigNames).count,
+                           refused: refused.count, tooBig: session.tooBig)
+    }
+
+    /// Sync Now in Sync details: a fetch and a send at once, or connecting again when it isn't connected.
+    func syncNow() {
+        guard isOn, session != nil else { return }
+        log.note("sync now")
+        tryAgain()
+    }
+
+    /// For Help › Report a Problem: whether sync is on and what it's doing, what iCloud has by kind, and the sync log.
+    /// Counts and kinds only, never an address or a title.
+    var report: String {
+        var lines = ["", "Sync with iCloud"]
+        lines.append(isOn ? "On, \(Self.logName(status))" : hasCopy ? "Off, iCloud has a copy" : "Off")
+        if isOn {
+            let details = details
+            let kinds = details.inICloud.sorted { $0.key.rawValue < $1.key.rawValue }.map { "\($0.value) \($0.key.rawValue)" }
+            lines.append("Last synced \(details.lastSynced.map { $0.formatted(date: .abbreviated, time: .standard) } ?? "never")")
+            lines.append("In iCloud: \(kinds.isEmpty ? "nothing" : kinds.joined(separator: ", "))")
+            lines.append("Waiting to send: \(details.waiting), refused by iCloud: \(details.refused)")
+            let tooBig = details.tooBig
+            if !tooBig.isEmpty {
+                lines.append("Too big for iCloud: \(tooBig.kinds.map { "\($0.value) \($0.key.rawValue)" }.sorted().joined(separator: ", "))"
+                             + (tooBig.settings ? " settings" : "") + (tooBig.other ? " other" : ""))
+            }
+        }
+        let log = log.lines
+        lines += ["", "Sync log, latest last"] + (log.isEmpty ? ["Nothing yet"] : log)
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// A status as the sync log names it, without iCloud's own words.
+    static func logName(_ status: Status) -> String {
+        switch status {
+        case .off: "off"
+        case .syncing: "syncing"
+        case .synced: "synced"
+        case .notSignedIn: "not signed in"
+        case .otherAccount: "another iCloud account"
+        case .restricted: "iCloud restricted"
+        case .full: "iCloud full"
+        case .offline: "can't reach iCloud"
+        case .removedElsewhere: "removed from iCloud elsewhere"
+        case .notEntitled: "not entitled"
+        case .backupFailed: "backup failed"
+        case .removalsHeld(_, let other): "removals held, " + logName(other)
+        case .failed: "failed"
+        }
+    }
+
+    /// An error as the sync log names it: its domain and code, never its message.
+    static func logName(_ error: Error) -> String {
+        let error = error as NSError
+        return error.domain == CKError.errorDomain ? "CKError \(error.code)" : "\(error.domain) \(error.code)"
+    }
+
+    /// A send went through: what it saved is no longer refused, and what iCloud refused is noted.
+    fileprivate func noteSend(saved: [String], refused new: [String: Int]) {
+        let before = refused
+        for name in saved { refused[name] = nil }
+        refused.merge(new) { $1 }
+        for code in Set(new.values).sorted() { log.note("refused (CKError \(code))", new.filter { $0.value == code }.keys) }
+        if refused != before { changed.send() }
+    }
 
     /// iCloud has a copy from this Mac, so Remove from iCloud… still means something while sync is off.
     static let copyKey = "SyncWithICloudCopy"
@@ -101,6 +185,8 @@ final class ICloudSync {
         self.host = host
         self.defaults = defaults
         self.stateFile = SyncStateFile(url: stateFile)
+        // Beside the state, named after it: Sync/State Log.json.
+        log = SyncLog(url: stateFile.deletingLastPathComponent().appendingPathComponent(stateFile.deletingPathExtension().lastPathComponent + " Log.json"))
         retry.onRetry = { [weak self] in self?.tryAgain() }
         line.onChange = { [weak self] in self?.changed.send() }
     }
@@ -257,6 +343,7 @@ final class ICloudSync {
     func turnOn(backingUp: (() -> URL?)? = nil) {
         guard !isOn else { return }
         guard (backingUp ?? backUpFirst ?? { self.backUp() })() != nil else { shown = .backupFailed; return }
+        log.note("turned on")
         defaults.set(true, forKey: Self.enabledKey)
         stop()
         start(state: Self.stateTurningOn(saved: stateFile.load()))
@@ -302,6 +389,7 @@ final class ICloudSync {
 
     /// Turned off: everything stays on this Mac, and iCloud keeps its copy.
     func turnOff(keepingLibrary: Bool = true) {
+        log.note(keepingLibrary ? "turned off" : "turned off, iCloud's copy gone")
         defaults.set(false, forKey: Self.enabledKey)
         let state = session?.state ?? stateFile.load()
         stop()
@@ -321,10 +409,12 @@ final class ICloudSync {
         } catch let error as CKError where error.code == .zoneNotFound {
         } catch {
             Self.log.error("removing the zone failed: \(error.localizedDescription, privacy: .public)")
+            log.note("remove from iCloud failed (\(Self.logName(error)))")
             startIfOn()
             shown = Self.status(for: error) ?? .failed(error.localizedDescription)
             return false
         }
+        log.note("removed from iCloud")
         turnOff(keepingLibrary: false)
         defaults.set(false, forKey: Self.copyKey)
         return true
@@ -339,6 +429,7 @@ final class ICloudSync {
         session.onTookICloud = { [weak self] in self?.tellTookICloud() }
         session.onTakingICloud = { [weak self] in self?.backupBeforeICloud = self?.backUp() }
         session.onTooBig = { [weak self] in self?.changed.send() }
+        session.onEvent = { [weak self] event, names in self?.log.note(event, names) }
         session.onHeld = { [weak self] in
             self?.changed.send()
             if self?.session?.state.heldRemovals != nil { self?.tellHeld() }
@@ -377,6 +468,8 @@ final class ICloudSync {
         network?.cancel()
         network = nil
         retry.reset()
+        refused = [:]
+        log.saveNow()
     }
 
     /// Checks the account before anything goes up: a different one than before pauses until sync is turned on again.
@@ -401,6 +494,7 @@ final class ICloudSync {
                 if earlier != user { session.startOver() } else { session.updateState { $0.resumeAccount = nil } }
             }
             guard Self.mayUse(account: user, saved: session.state.account) else { shown = .otherAccount; return }
+            log.note(session.state.merged ? "connected" : "connected, first sync")
             session.updateState { $0.account = user }
             defaults.set(user, forKey: Self.accountKey)
             let engine = cloud.engine(for: session, owner: self)
@@ -411,6 +505,7 @@ final class ICloudSync {
             await catchUp()
         } catch {
             Self.log.error("connecting failed: \(error.localizedDescription, privacy: .public)")
+            log.note("connecting failed (\(Self.logName(error)))")
             failed(error)
         }
     }
@@ -447,6 +542,7 @@ final class ICloudSync {
             if case .synced = shown { shown = .synced(session.state.lastSynced) }
         } catch {
             Self.log.error("syncing failed: \(error.localizedDescription, privacy: .public)")
+            log.note("sync failed (\(Self.logName(error)))")
             guard self.session === session else { return }
             if Self.isZoneGone(error) {
                 zoneMissing(error)
@@ -485,7 +581,7 @@ final class ICloudSync {
     /// The status for a failure, and the next try unless waiting won't help.
     private func failed(_ error: Error) {
         shown = Self.status(for: error) ?? (SyncRetry.isPermanent(error) ? .failed(error.localizedDescription) : .offline)
-        retry.failed(error)
+        if let wait = retry.failed(error) { log.note("trying again in \(Int(wait)) s") } else { log.note("waiting for the account or the network") }
     }
 
     /// What failed is tried again: connecting, the first sync, or a fetch and what's waiting to go up.
@@ -580,6 +676,7 @@ final class ICloudSync {
     /// A push from iCloud: another Mac changed something, so the zone is fetched.
     func remoteNotification(_ userInfo: [AnyHashable: Any]) {
         guard isOn, session != nil, Self.isOurPush(userInfo) else { return }
+        log.note("push from iCloud")
         pushDebouncer.call { [weak self] in self?.fetchSoon(after: 0) }
     }
 
@@ -594,6 +691,7 @@ final class ICloudSync {
     /// Before quitting, and when sync stops: Library.json first, then what changed in it read now, not at the next
     /// launch, then sync's own state, on disk before this returns.
     func saveNow() {
+        log.saveNow()
         Library.shared.saveNow()
         localDebouncer.cancel()
         session?.localChanged()
@@ -632,6 +730,7 @@ final class ICloudSync {
     }
 
     func accountChanged() {
+        log.note("iCloud account changed")
         // Signed out or another account: nothing more goes up or comes down; the library here stays.
         retry.reset()
         engine?.stop()
@@ -707,6 +806,7 @@ final class ICloudSync {
 
     fileprivate func zoneDeleted(reset: Bool) {
         zoneDecisions += 1
+        log.note(reset ? "iCloud's copy was reset" : "iCloud's copy was removed")
         if reset {
             // iCloud's copy was reset (its encryption keys): this Mac's library goes up again, merged as on a first sync.
             session?.startOver()
@@ -854,6 +954,79 @@ nonisolated final class SyncStateFile: @unchecked Sendable {
         lastWritten = data
         return true
     }
+}
+
+// MARK: - The sync log
+
+/// The last 200 things sync did, for Help › Report a Problem: each with its time and how many records of which kind,
+/// never an address, a title or an error's own words. Kept in memory and in Sync/Log.json, so it outlasts a quit.
+nonisolated final class SyncLog: @unchecked Sendable {
+    struct Entry: Codable, Equatable {
+        var date: Date
+        var event: String
+        /// Records by kind ("page", "space", "settings"), how many of each.
+        var kinds: [String: Int]?
+    }
+
+    static let keep = 200
+    private let url: URL?
+    private let lock = NSLock()
+    private var entries: [Entry]
+    private var saveScheduled = false
+    private let queue = DispatchQueue(label: "app.zigzag.sync-log", qos: .utility)
+
+    init(url: URL?) {
+        self.url = url
+        entries = url.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode([Entry].self, from: $0) } ?? []
+    }
+
+    /// A record's kind from its name: "page.<UUID>" is a page, "settings" is itself.
+    static func kind(_ name: String) -> String { String(name.prefix { $0 != "." }) }
+
+    func note(_ event: String, _ names: some Sequence<String> = [String](), at date: Date = Date()) {
+        var kinds: [String: Int] = [:]
+        for name in names { kinds[Self.kind(name), default: 0] += 1 }
+        let schedule = lock.withLock {
+            entries.append(Entry(date: date, event: event, kinds: kinds.isEmpty ? nil : kinds))
+            if entries.count > Self.keep { entries.removeFirst(entries.count - Self.keep) }
+            defer { saveScheduled = true }
+            return !saveScheduled
+        }
+        if schedule, url != nil { queue.asyncAfter(deadline: .now() + 2) { self.save() } }
+    }
+
+    var all: [Entry] { lock.withLock { entries } }
+
+    /// One line each, oldest first: "2026-11-28 21:04:05 fetched: 3 page, 1 space".
+    var lines: [String] {
+        let format = Date.ISO8601FormatStyle(timeZone: .current).year().month().day().dateSeparator(.dash).dateTimeSeparator(.space).time(includingFractionalSeconds: false).timeSeparator(.colon)
+        return all.map { entry in
+            let kinds = (entry.kinds ?? [:]).sorted { $0.key < $1.key }.map { "\($0.value) \($0.key)" }.joined(separator: ", ")
+            return "\(entry.date.formatted(format)) \(entry.event)" + (kinds.isEmpty ? "" : ": \(kinds)")
+        }
+    }
+
+    /// On disk now, before quitting.
+    func saveNow() { queue.sync { save() } }
+
+    private func save() {
+        let entries = lock.withLock { saveScheduled = false; return self.entries }
+        guard let url, let data = try? JSONEncoder().encode(entries) else { return }
+        try? data.write(to: url, options: .atomic)
+    }
+}
+
+/// What Settings › General › Sync details shows: when sync last went through, what iCloud has by kind, what waits to
+/// be sent, and what iCloud couldn't take. Kinds are counted from record names, so a new kind shows once `SyncKind`
+/// has it.
+struct SyncDetails: Equatable {
+    var lastSynced: Date?
+    var inICloud: [SyncKind: Int] = [:]
+    /// Records changed here that iCloud hasn't confirmed yet.
+    var waiting = 0
+    /// Records iCloud refused for a reason other than a conflict, which go up again with the next sync.
+    var refused = 0
+    var tooBig = SyncTooBig()
 }
 
 // MARK: - The status line
@@ -1297,7 +1470,11 @@ final class CloudEngine: SyncEngine, CKSyncEngineDelegate {
             session.saved(sent.savedRecords.map(Self.remote), sentAt: sendStarted)
             session.deleted(sent.deletedRecordIDs.map(\.recordName))
             var full = false
-            defer { if full { owner?.iCloudFull() } }
+            var refused: [String: Int] = [:]
+            defer {
+                owner?.noteSend(saved: sent.savedRecords.map(\.recordID.recordName), refused: refused)
+                if full { owner?.iCloudFull() }
+            }
             for failure in sent.failedRecordSaves {
                 let name = failure.record.recordID.recordName
                 switch failure.error.code {
@@ -1314,10 +1491,12 @@ final class CloudEngine: SyncEngine, CKSyncEngineDelegate {
                 case .quotaExceeded:
                     // Stays unsent and goes up again after a wait.
                     full = true
+                    refused[name] = failure.error.code.rawValue
                 case .networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable, .notAuthenticated, .operationCancelled, .requestRateLimited:
                     break
                 default:
                     Self.log.error("a save failed: \(failure.error.localizedDescription, privacy: .public)")
+                    refused[name] = failure.error.code.rawValue
                     owner?.engineEvent(.failed(failure.error.localizedDescription))
                 }
             }

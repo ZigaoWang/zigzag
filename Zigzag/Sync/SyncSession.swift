@@ -238,9 +238,18 @@ final class SyncSession {
         SyncTooBig(settings: tooBigNames.contains(SyncName.settings), kinds: SyncKind.count(tooBigNames),
                    other: tooBigNames.contains { $0 != SyncName.settings && SyncKind(rawValue: String($0.prefix { $0 != "." })) == nil })
     }
-    private var tooBigNames: Set<String> = [] { didSet { if tooBigNames != oldValue { onTooBig?() } } }
+    private(set) var tooBigNames: Set<String> = [] {
+        didSet {
+            guard tooBigNames != oldValue else { return }
+            let new = tooBigNames.subtracting(oldValue)
+            if !new.isEmpty { onEvent?("too big for iCloud, kept here", Array(new)) }
+            onTooBig?()
+        }
+    }
     /// Called when what's too big for iCloud changed.
     var onTooBig: (() -> Void)?
+    /// Called with each step sync takes and the records it touched, for the sync log: names only, never contents.
+    var onEvent: ((String, [String]) -> Void)?
     /// True while it writes into the library, so the change that causes isn't read as one made here.
     private(set) var isApplying = false
     /// Sync turned off or started again: a fetch still on its way changes nothing.
@@ -337,7 +346,10 @@ final class SyncSession {
                                         kept: state.keptProfiles, unsent: state.unsent, gone: gone, now: (stamp.map(edited) ?? editedNow()),
                                         settingsChanged: host.settingTimes.mapValues(edited), settingsNow: editedNow())
         state.emptyFolders = export.emptyFolders
-        queue(diff(export.items, deletes: true, stamp: stamp))
+        let changes = diff(export.items, deletes: true, stamp: stamp)
+        if !changes.saves.isEmpty { onEvent?("changed here", changes.saves) }
+        if !changes.deletes.isEmpty { onEvent?("removed here", changes.deletes) }
+        queue(changes)
         // The file's own date as it is now; one ahead of the clock (a clock set wrong) is no guide.
         if let stamp = host.libraryStamp, stamp <= now().addingTimeInterval(60) { state.libraryStamp = stamp }
         onChange?()
@@ -366,6 +378,7 @@ final class SyncSession {
                                         settingsChanged: host.settingTimes.mapValues(edited), settingsNow: editedNow())
         if let gone = Self.manyRemovals(from: state.base, to: export.items, unsent: state.unsent) {
             state.heldNames.formUnion(gone)
+            onEvent?("many removed at once, held", Array(gone))
             // Turned on after tidying up while off, the rest is this Mac's own: sent. At a launch, it may be an old
             // copy's: iCloud's version, but what's new here stays.
             if state.resumed { localChanged(stamp: changedAt) } else { takeICloudKeepingNew(stamp: changedAt) }
@@ -393,7 +406,7 @@ final class SyncSession {
         let shown = state.base.filter { !state.heldNames.contains($0.key) && SyncName.id($0.key) != nil }
         let differs = export.items.contains { name, item in new[name] == nil && SyncName.id(name) != nil && shown[name].map { !$0.sameContent(as: item) } ?? true }
             || shown.keys.contains { export.items[$0] == nil }
-        if differs { onTakingICloud?() }
+        if differs { onTakingICloud?(); onEvent?("an older library here took iCloud's version", []) }
         queue(diff(new, deletes: false, stamp: stamp))
         layOut()
         return differs
@@ -417,6 +430,7 @@ final class SyncSession {
     /// Held removals brought back, as iCloud has them.
     func bringBackHeld() {
         guard !isClosed, !state.heldNames.isEmpty else { return }
+        onEvent?("held removals restored", Array(state.heldNames))
         state.heldNames = []
         layOut()
         onHeld?()
@@ -426,6 +440,7 @@ final class SyncSession {
     func sendHeld() {
         guard !isClosed, !state.heldNames.isEmpty else { return }
         let names = state.heldNames.filter { state.base[$0] != nil }
+        onEvent?("held removals sent", Array(names))
         state.heldNames = []
         for name in names {
             state.base[name] = nil
@@ -535,6 +550,8 @@ final class SyncSession {
         }
         // A removal from a fetch that started before one that brought a newer save is stale.
         for name in deleted where !(state.savedSeen[name].map { $0 > started } ?? false) { arrive(name, nil) }
+        if !records.isEmpty { onEvent?("fetched", records.map(\.name)) }
+        if !deleted.isEmpty { onEvent?("fetched removals", deleted) }
         if !records.isEmpty || !deleted.isEmpty { onChange?() }
     }
 
@@ -544,6 +561,7 @@ final class SyncSession {
         guard !isClosed, state.merged else { return }
         for name in state.serverPayloads.keys where !names.contains(name) && state.incoming[name] == nil {
             if let saved = ownSaves[name], saved >= startedAt { continue }
+            onEvent?("gone from iCloud's full read", [name])
             arrive(name, nil)
         }
     }
@@ -624,6 +642,7 @@ final class SyncSession {
                 changed = true
             }
         }
+        if !resend.isEmpty { onEvent?("kept this Mac's newer version", resend) }
         queue((resend, []))
         guard changed else { return }
         let before = host.read().settings
@@ -866,6 +885,7 @@ final class SyncSession {
         }
         state.claimSeen = nil
         state.merged = true
+        onEvent?("first sync merged, added from here", Array(Set(merge.items.keys).subtracting(server.keys)))
         write(SyncMapping.apply(merge.items, onto: host.read(), aliases: state.aliases).library)
         let export = SyncMapping.export(host.read(), previous: state.base, aliases: state.aliases, now: editedNow())
         state.emptyFolders = export.emptyFolders
@@ -892,6 +912,7 @@ final class SyncSession {
 
     func saved(_ records: [SyncRemote], sentAt: Date? = nil) {
         guard !isClosed else { return }
+        if !records.isEmpty { onEvent?("saved", records.map(\.name)) }
         // How far this Mac's clock runs ahead of iCloud's, at least: the send started (`sentAt`, by this clock) before
         // iCloud saved it, so a slow answer or a Mac asleep before it heard back can only make it look less ahead.
         if let sentAt, let first = records.compactMap(\.serverModified).min() {
@@ -923,6 +944,7 @@ final class SyncSession {
     }
 
     func deleteFailed(_ name: String, _ failure: SyncDeleteFailure) {
+        onEvent?(failure == .gone ? "removal found it already gone" : "removal found the zone gone", [name])
         switch failure {
         case .gone:
             deleted([name])
@@ -951,6 +973,7 @@ final class SyncSession {
 
     func deleted(_ names: [String]) {
         guard !isClosed else { return }
+        if !names.isEmpty { onEvent?("removed from iCloud", names) }
         for name in names where state.base[name] == nil {
             state.systemFields[name] = nil
             state.serverPayloads[name] = nil
@@ -961,6 +984,13 @@ final class SyncSession {
 
     func saveFailed(_ name: String, _ failure: SyncSaveFailure) {
         guard !isClosed else { return }
+        let why = switch failure {
+        case .conflict: "save met a newer version"
+        case .conflictUnread: "save met a newer version, fetching it"
+        case .gone: "save found it removed"
+        case .zoneMissing: "save found the zone gone"
+        }
+        onEvent?(why, [name])
         switch failure {
         case .conflict(let record):
             if name == SyncName.claim, state.merged, state.claimed {
@@ -1000,6 +1030,7 @@ final class SyncSession {
 
     /// Everything here goes up again from scratch (iCloud's copy was reset): merged again on the next fetch.
     func startOver() {
+        onEvent?("started over as a first sync", [])
         let account = state.account, aliases = state.aliases, device = state.device, seen = state.claimSeen
         state = SyncState()
         state.account = account

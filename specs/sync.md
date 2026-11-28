@@ -144,6 +144,10 @@
 ## iCloud's state
 - Under the switch, once synced → Last synced and when: just now, how long ago (5 minutes ago), or for more than a day the date and time, kept current while Settings is open, with Remove from iCloud…. Never before the first sync has completed.
   Test: SyncTests.theStatusLineSaysWhatSyncIsDoing
+- Sync details, a disclosure beside the line while sync is on → what's in iCloud by kind (or Nothing in iCloud yet), Last synced with the date and time, how many changes wait to be sent (or Nothing waiting to send), how many iCloud refused, which go up again with the next sync (what's too big for iCloud is said on the line above it); with Sync Now, which fetches and sends at once.
+  Test: SyncTests.syncDetailsSayWhatsInICloudWhatWaitsAndSyncNowFetches
+- Help › Report a Problem → ends with sync's state and its log: the last 200 steps sync took (turned on, connected, fetched, saved, refused, held, tried again), each with its time and how many records of which kind, kept across relaunches in Sync. Never an address, a title, a record's ID or iCloud's own words, only error codes.
+  Test: SyncTests.theSyncLogKeepsTwoHundredStepsByKindNeverAddresses
 - Last synced → the last time a fetch or send went through, even when nothing changed; kept across relaunches.
   Test: SyncTests.lastSyncedMovesAfterAnEmptyFetch
 - Syncing… → only for the first sync, after turning sync on, or a fetch or send still going after 1.5 seconds. A quick catch-up (coming back to Zigzag, a wake, the timer, a retry, a push) leaves the line as it was.

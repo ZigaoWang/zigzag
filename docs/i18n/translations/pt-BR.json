@@ -15627,6 +15627,84 @@
         "state": "translated",
         "value": "Ele sai desta lista e o app continua no disco. Você continua conectado ao site no Zigzag."
       }
+    },
+    "Sync details": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Detalhes da sincronização"
+      }
+    },
+    "Sync Now": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Sincronizar agora"
+      }
+    },
+    "In iCloud: %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "No iCloud: %@"
+      }
+    },
+    "Nothing in iCloud yet": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ainda não há nada no iCloud"
+      }
+    },
+    "Nothing waiting to send": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Nada aguardando envio"
+      }
+    },
+    "%lld changes waiting to send": {
+      "variations": {
+        "plural": {
+          "many": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld alterações aguardando envio"
+            }
+          },
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld alteração aguardando envio"
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld alterações aguardando envio"
+            }
+          }
+        }
+      }
+    },
+    "iCloud refused %lld changes. Zigzag sends them again later.": {
+      "variations": {
+        "plural": {
+          "many": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "O iCloud recusou %lld alterações. O Zigzag vai enviá-las de novo mais tarde."
+            }
+          },
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "O iCloud recusou %lld alteração. O Zigzag vai enviá-la de novo mais tarde."
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "O iCloud recusou %lld alterações. O Zigzag vai enviá-las de novo mais tarde."
+            }
+          }
+        }
+      }
     }
   },
   "language": "pt-BR"

@@ -15248,6 +15248,72 @@
         "state": "translated",
         "value": "Bu listeden çıkar, uygulama ise diskinde kalır. Zigzag’deki sitede oturumunuz açık kalır."
       }
+    },
+    "Sync details": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Eşzamanlama ayrıntıları"
+      }
+    },
+    "Sync Now": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Şimdi Eşzamanla"
+      }
+    },
+    "In iCloud: %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "iCloud’da: %@"
+      }
+    },
+    "Nothing in iCloud yet": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "iCloud’da henüz bir şey yok"
+      }
+    },
+    "Nothing waiting to send": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Gönderilmeyi bekleyen bir şey yok"
+      }
+    },
+    "%lld changes waiting to send": {
+      "variations": {
+        "plural": {
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Gönderilmeyi bekleyen %lld değişiklik"
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Gönderilmeyi bekleyen %lld değişiklik"
+            }
+          }
+        }
+      }
+    },
+    "iCloud refused %lld changes. Zigzag sends them again later.": {
+      "variations": {
+        "plural": {
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "iCloud %lld değişikliği reddetti. Zigzag bunu daha sonra yeniden gönderir."
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "iCloud %lld değişikliği reddetti. Zigzag bunları daha sonra yeniden gönderir."
+            }
+          }
+        }
+      }
     }
   },
   "InfoPlist": {

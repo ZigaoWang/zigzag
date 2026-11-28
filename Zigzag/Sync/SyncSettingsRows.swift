@@ -7,6 +7,11 @@ final class SyncSettingsRows {
     let statusRow: FormRow
     private let action = PillButton(title: "")
     private let secondAction = PillButton(title: "")
+    /// Sync details, folded under the status line: what's in iCloud, what waits, what couldn't go up, and Sync Now.
+    let detailsRow: FormRow
+    private let disclosure = DisclosureRow(title: String(localized: "Sync details", comment: "A disclosure under the status of Sync with iCloud in Settings › General: shows when it last synced, what's in iCloud and what couldn't sync."))
+    private let syncNow = PillButton(title: String(localized: "Sync Now", comment: "Button in Sync details under Sync with iCloud in Settings › General: fetches and sends at once."))
+    private var detailsOpen = false
     /// The page lays itself out again when the status line changes size.
     var onLayout: (() -> Void)?
     private var token: SignalToken?
@@ -21,9 +26,26 @@ final class SyncSettingsRows {
                       control: toggle)
         row.keywords = String(localized: "icloud sync cloud macs devices mac computers", comment: "Words that find the Sync with iCloud setting with Find a setting in Settings. Not shown.")
         // In a stack, so the line has the whole row when there's no button.
-        statusRow = FormRow(title: "", control: NSStackView(views: [secondAction, action]))
+        statusRow = FormRow(title: "", control: NSStackView(views: [disclosure, secondAction, action]))
         statusRow.isIndented = true
         statusRow.titleColor = Tokens.Color.textSecondary
+        detailsRow = FormRow(title: "", control: syncNow)
+        detailsRow.isIndented = true
+        detailsRow.titleColor = Tokens.Color.textSecondary
+        detailsRow.isAvailable = false
+        disclosure.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([disclosure.widthAnchor.constraint(equalToConstant: disclosure.fittingWidth),
+                                     disclosure.heightAnchor.constraint(equalToConstant: Tokens.Space.x6)])
+        disclosure.onClick = { [weak self] _ in
+            guard let self else { return }
+            self.detailsOpen.toggle()
+            self.disclosure.isOpen = self.detailsOpen
+            self.refresh()
+        }
+        syncNow.onClick = { [weak self] _ in
+            self?.sync.syncNow()
+            self?.refresh()
+        }
         toggle.isOn = sync.isOn
         toggle.onChange = { [weak self] on in self?.switched(on) }
         action.onClick = { [weak self] _ in self?.act() }
@@ -209,13 +231,43 @@ final class SyncSettingsRows {
         }
     }
 
-    func refresh() { show(sync.status, isOn: sync.isOn, hasCopy: sync.hasCopy, tooBig: sync.tooBig) }
+    func refresh() { show(sync.status, isOn: sync.isOn, hasCopy: sync.hasCopy, tooBig: sync.tooBig, details: sync.details) }
+
+    /// Sync details: what's in iCloud by kind as the title, then when it last synced, what waits to be sent and what
+    /// couldn't go up, a line each.
+    static func describe(_ details: SyncDetails) -> (title: String, detail: String) {
+        let title = details.inICloud.isEmpty
+            ? String(localized: "Nothing in iCloud yet", comment: "Title of Sync details under Sync with iCloud in Settings › General, before anything has gone up.")
+            : String(localized: "In iCloud: \(SyncKind.list(details.inICloud))", comment: "Title of Sync details under Sync with iCloud in Settings › General. The placeholder lists what's in iCloud, like “120 pinned tabs, 4 spaces and 1 profile”.")
+        var lines: [String] = []
+        if let date = details.lastSynced {
+            let when = date.formatted(Date.FormatStyle(locale: Words.locale).month(.abbreviated).day().hour().minute().second())
+            lines.append(String(localized: "Last synced \(when)", comment: "Status under Sync with iCloud in Settings › General. The placeholder says when: how long ago, like “2 minutes ago”, or for more than a day, a date and time, like “Nov 24 at 6:53 AM”."))
+        }
+        lines.append(details.waiting > 0
+            ? String(localized: "\(details.waiting) changes waiting to send", comment: "In Sync details under Sync with iCloud in Settings › General: changes made on this Mac that iCloud hasn't confirmed yet.")
+            : String(localized: "Nothing waiting to send", comment: "In Sync details under Sync with iCloud in Settings › General: every change made on this Mac is in iCloud."))
+        if details.refused > 0 {
+            lines.append(String(localized: "iCloud refused \(details.refused) changes. Zigzag sends them again later.",
+                                comment: "In Sync details under Sync with iCloud in Settings › General: iCloud wouldn't take some changes (an error on its side); they stay on this Mac and go up again with the next sync."))
+        }
+        // What's too big for iCloud is said once, on the line above.
+        return (title, lines.joined(separator: "\n"))
+    }
 
     /// The rows for a status: the switch, the line under it and its button.
-    func show(_ status: ICloudSync.Status, isOn: Bool, hasCopy: Bool, tooBig: SyncTooBig = SyncTooBig()) {
+    func show(_ status: ICloudSync.Status, isOn: Bool, hasCopy: Bool, tooBig: SyncTooBig = SyncTooBig(), details: SyncDetails = SyncDetails()) {
         let shown = Self.describe(status, hasCopy: hasCopy, tooBig: tooBig)
         toggle.isOn = isOn
         let was = (statusRow.isAvailable, statusRow.titleText, statusRow.detailText, action.isHidden, secondAction.isHidden)
+        let detailsWere = (detailsRow.isAvailable, detailsRow.titleText, detailsRow.detailText)
+        disclosure.isHidden = !isOn
+        detailsRow.isAvailable = isOn && detailsOpen
+        if detailsRow.isAvailable {
+            let described = Self.describe(details)
+            detailsRow.titleText = described.title
+            detailsRow.detailText = described.detail
+        }
         statusRow.isAvailable = !shown.text.isEmpty
         statusRow.titleText = shown.text
         statusRow.detailText = shown.detail
@@ -225,10 +277,17 @@ final class SyncSettingsRows {
         if let title = shown.second { secondAction.title = title }
         let held = if case .removalsHeld = status { true } else { false }
         current = shown.action == nil ? .none : status == .notSignedIn ? .openSettings : held ? .bringBack : .remove
-        if was != (statusRow.isAvailable, statusRow.titleText, statusRow.detailText, action.isHidden, secondAction.isHidden) { onLayout?() }
+        if was != (statusRow.isAvailable, statusRow.titleText, statusRow.detailText, action.isHidden, secondAction.isHidden)
+            || detailsWere != (detailsRow.isAvailable, detailsRow.titleText, detailsRow.detailText) { onLayout?() }
     }
 
     #if DEBUG
+    /// Sync details opened, for the pictures.
+    func openDetails() {
+        detailsOpen = true
+        disclosure.isOpen = true
+    }
+
     /// Every status the line can show, for the layout tests and pictures.
     static let everyStatus: [(name: String, status: ICloudSync.Status, isOn: Bool, hasCopy: Bool)] = [
         ("off", .off, false, false), ("off with a copy", .off, false, true), ("syncing", .syncing, true, true),
