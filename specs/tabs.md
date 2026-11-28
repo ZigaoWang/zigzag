@@ -340,8 +340,13 @@
   Test: TouchMovesTests.twoFingersDecideOnTheirWaySinceBothWereDown
   Test: TouchMovesTests.webKitsTouchScrollingWaitsForTheSwipe
   Test: TouchMovesTests.theOwnersSwipesGoBack
-- Two fingers on a page → the swipe follows them alongside WebKit's touch scrolling and the window's own touch pan, which can't shut it out before it decides; WebKit's scrolling still waits for it. Decided on back or forward, any scrolling the page began is called off; up and down, one finger, or a page that pans sideways itself, the page scrolls as before.
+- Two fingers on a page, landing together or one a moment after the other → the swipe follows them alongside everything WebKit does with a finger on the page (its scrolling, and the mouse and pointer it makes of the first finger) and the window's own touch pan, none of which can shut it out before it decides; WebKit's scrolling still waits for it. Decided on back or forward, whatever WebKit began is called off; up and down, one finger, or a page that pans sideways itself, the page scrolls as before. Every swipe, not just the first, in a browser window, Zigzag Mini, a web app and the edge preview.
+- As in Safari, two fingers sideways on a page are the page's only where it can still scroll that way under them (a carousel, a wide table), where something in it smaller than the page pans sideways under a finger itself (`touch-action`, a map), or over a frame; a page that eats wheel events or asks for no overscroll (YouTube, x.com), or sets `touch-action` on the whole page, still goes back and forward.
+  Test: TouchMovesTests.twoFingersRouteBySpotAndShape
+  Test: TouchMovesTests.touchActionTellsWhoPansSideways
   Test: TouchMovesTests.webKitsTouchScrollingWaitsForTheSwipe
+  Test: TouchMovesTests.everyRecognizerOnThePageRunsAlongsideTheSwipe
+  Test: TouchMovesTests.theRecordedSwipesAllGoOneAfterAnother
   Test: TouchMovesTests.decidingCallsOffThePagesScrolling
 - Each touch gesture on a page → Help › Report a Problem notes the kinds of events it was made of, how many fingers were down when, how far they and any scrolls went, and what was decided (back, forward, scroll, pinch) and why, what the swipe itself got of the touches, and each touch recognizer's state changes in order with when they came; never an address or a spot on the screen. Only the last five gestures are kept.
   Test: TouchMovesTests.eachTouchGestureIsNotedForAProblemReport
