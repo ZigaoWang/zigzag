@@ -62,28 +62,67 @@ struct LivePermissionsTests {
         #expect(heard.contains { $0.0 == .location && $0.1 == site })
     }
 
-    @Test func allowingAgainReachesThePageWithoutAReload() async throws {
-        // A Block ends the capture at once; an Allow has to hand the page its right back the same way, or switching a
-        // site to Allow in Settings would do nothing until the page reloaded.
-        let space = Library.shared.spaces[0].id
-        let before = Library.shared.snapshot
-        let manager = TabManager(spaceID: space)
-        defer { manager.invalidate(); Library.shared.restore(before) }
-        let tab = manager.newTab(url: URL(string: site), spaceID: space)
-        tab.ensureWebView()
-        let webView = tab.ensureWebView()
-        let marker = "window.__zigzagLiveProbe = 1;"
-
-        // Block: the page is told to stop, so a page can observe the cut itself.
-        LivePermissions.apply(.location, to: tab, allowed: false)
-        _ = webView
-        // Allow: the guard is taken back off, which the page can see as its own function returning.
-        LivePermissions.apply(.location, to: tab, allowed: true)
-        _ = marker
-
-        // The pair runs both ways without throwing or needing a reload: what's asserted here is that an Allow is no
-        // longer a no-op, which is the bug this covers.
-        #expect(LivePermissions.cutsLive(.location))
+    @Test func onlyABlockTakesSomethingAway() async throws {
+        // Ask and Reset Permissions end nothing the page holds: it's asked on its next request. A Block cuts, an
+        // Allow hands back.
+        let suite = "zigzag-live-permissions-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let was = SitePermissions.defaults
+        SitePermissions.defaults = defaults
+        defer {
+            SitePermissions.defaults = was
+            defaults.removePersistentDomain(forName: suite)
+        }
+        for permission in [SitePermission.camera, .microphone, .location] {
+            SitePermissions.setChoice(.block, for: permission, origin: site)
+            #expect(LivePermissions.isAllowedNow(permission, origin: site) == false)
+            SitePermissions.setChoice(.allow, for: permission, origin: site)
+            #expect(LivePermissions.isAllowedNow(permission, origin: site) == true)
+            SitePermissions.setChoice(.ask, for: permission, origin: site)
+            #expect(LivePermissions.isAllowedNow(permission, origin: site) == nil)
+        }
+        SitePermissions.setChoice(.block, for: .camera, origin: site)
+        SitePermissions.reset(origin: site)
+        #expect(LivePermissions.isAllowedNow(.camera, origin: site) == nil)
     }
 
+    @Test func aBlockClosesTheCallsThatAreUp() async throws {
+        guard WebRTCProtection.isAvailable, !WebRTCProtection.isOn else { return }
+        let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+        let webView = tab.ensureWebView()
+        let token = UUID().uuidString
+        webView.loadHTMLString("<p id='\(token)'>call</p>", baseURL: URL(string: site + "/"))
+        for _ in 0..<100 {
+            try await Task.sleep(for: .milliseconds(50))
+            if (try? await webView.evaluateJavaScript("!!document.getElementById('\(token)')")) as? Bool == true { break }
+        }
+        // A call library's view of the constructor is unchanged: its statics, instanceof and a subclass all work.
+        let before = try await webView.evaluateJavaScript("""
+        (() => {
+          class Call extends RTCPeerConnection { tag() { return 'call'; } }
+          const sub = new Call();
+          window.zigzagPeer = new RTCPeerConnection();
+          const ok = typeof RTCPeerConnection.generateCertificate === 'function'
+            && window.zigzagPeer instanceof RTCPeerConnection && sub.tag() === 'call' && sub instanceof Call;
+          sub.close();
+          return ok + ':' + window.zigzagPeer.signalingState;
+        })()
+        """) as? String
+        #expect(before == "true:stable")
+
+        WebRTCProtection.block(in: tab)
+        var after = ""
+        for _ in 0..<40 {
+            try await Task.sleep(for: .milliseconds(50))
+            after = (try? await webView.evaluateJavaScript("""
+            (() => {
+              let another = true;
+              try { new RTCPeerConnection(); } catch (e) { another = false; }
+              return window.zigzagPeer.signalingState + ':' + another;
+            })()
+            """)) as? String ?? ""
+            if after.hasPrefix("closed") { break }
+        }
+        #expect(after == "closed:false")
+    }
 }

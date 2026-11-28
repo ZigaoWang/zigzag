@@ -27,7 +27,8 @@ enum LivePermissions {
     /// and are never cut: there is no answer of theirs to change.
     static func pages(of origin: String, in tabs: [Tab]) -> [Tab] {
         tabs.filter { tab in
-            guard !tab.isClosed, let url = tab.url ?? tab.webView?.url else { return false }
+            // AI apps never read kept answers (`SitePermissions.kept`), so a change to one isn't theirs.
+            guard !tab.isClosed, tab.profile.getsYourData, let url = tab.webView?.url ?? tab.url else { return false }
             return SiteOrigin.of(url) == origin
         }
     }
@@ -61,7 +62,8 @@ enum LivePermissions {
                                 : PageLocation.shared.block(origin: origin, in: tab)
         // The constructor is fixed for the life of the page: a Block closes the calls that are up, and allowing it
         // again is what waits for the next load.
-        case .webRTC: allowed ? () : WebRTCProtection.block(in: tab)
+        // A tab's own answer (a private window, or Allow without Remember) comes before the site's.
+        case .webRTC: allowed || tab.webRTCHere[origin] != nil ? () : WebRTCProtection.block(in: tab)
         case .notifications: allowed ? () : WebNotifications.shared.removeAll(origin: origin)
         case .popups, .downloads, .apps, .screen: break
         }
@@ -86,21 +88,21 @@ enum LivePermissions {
 
     private static var token: SignalToken?
 
-    /// The stored answer changing: cut the open pages of that site, if the answer now takes something away.
+    /// The stored answer changing: cut the open pages of that site on a Block, hand the right back on an Allow.
     static func keptAnswerChanged(_ permission: SitePermission, origin: String) {
-        guard cutsLive(permission) else { return }
-        let allowed = isAllowedNow(permission, origin: origin)
+        guard cutsLive(permission), let allowed = isAllowedNow(permission, origin: origin) else { return }
         apply(permission, origin: origin, allowed: allowed, to: openTabs)
     }
 
-    /// What the site is allowed now, as the page would see it on its next use.
-    static func isAllowedNow(_ permission: SitePermission, origin: String) -> Bool {
-        if permission == .webRTC { return WebRTCProtection.choice(origin: origin, in: nil) == .allow }
-        switch SitePermissions.choice(permission, origin: origin) {
+    /// What the site is allowed now, as the page would see it on its next use. Nil for Ask, which ends nothing: the
+    /// page keeps what it holds and is asked on its next request, as after Reset Permissions.
+    static func isAllowedNow(_ permission: SitePermission, origin: String) -> Bool? {
+        let choice = permission == .webRTC ? WebRTCProtection.choice(origin: origin, in: nil)
+            : SitePermissions.choice(permission, origin: origin)
+        switch choice {
         case .allow: return true
         case .block: return false
-        // Ask is not a grant: the page has to ask again, so nothing is held open for it.
-        case .ask: return false
+        case .ask: return nil
         }
     }
 }
