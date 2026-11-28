@@ -62,11 +62,10 @@ enum EdgeSidebarLayout {
         sidebar + inset + (page ? pageWidth(in: visible) + inset * 2 : 0)
     }
 
-    /// The panel while its new-tab bar is out (#560): the card, and beside it the page's gutters and room for the whole
-    /// bar, against the same edge and never wider than the screen. The card stays where it was.
+    /// The panel while its new-tab bar is out (#560): the whole visible screen, so the bar centers on it as the
+    /// window's bar centers on the window. The card stays where it was.
     static func newTabBarFrame(in visible: NSRect, sidebar: CGFloat, inset: CGFloat, onRight: Bool) -> NSRect {
-        let room = Tokens.Metric.commandBarWidth + Tokens.Space.x8 * 2
-        return frame(in: visible, width: min(visible.width, sidebar + inset * 3 + room), onRight: onRight)
+        frame(in: visible, width: visible.width, onRight: onRight)
     }
 
     /// The page beside the sidebar card, as tall as the card.
