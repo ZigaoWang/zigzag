@@ -1112,7 +1112,7 @@ final class SitePanel: FloatingPanelView {
     /// A permission's row, Ask, Allow or Block, wherever it shows: a choice in one is shown in the other at once.
     private func permissionRow(_ permission: SitePermission, origin: String) -> PanelRow {
         let tab = tab
-        let choices = permission.choices
+        let choices = permission == .webRTC ? WebRTCProtection.choices(origin: origin, in: tab) : permission.choices
         let now = choice(permission, origin: origin)
         // A change reaches the page that is open now (`LivePermissions`); WebRTC's Allow waits for a load
         // (`WebRTCProtection.choose`), and private windows keep it per tab.

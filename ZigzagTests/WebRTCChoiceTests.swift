@@ -87,6 +87,22 @@ struct WebRTCChoiceTests {
         }
     }
 
+    @Test func aPrivateRowOffersOnlyBlockUnderAKeptBlock() async throws {
+        guard WebRTCProtection.isAvailable else { return }
+        try await withDefaults {
+            WebRTCProtection.isOn = true
+            SitePermissions.setChoice(.block, for: .webRTC, origin: site)
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space, isPrivate: true)
+            defer { manager.invalidate() }
+            let tab = manager.newTab(url: URL(string: site), spaceID: space)
+            // Its own Allow couldn't beat the kept Block, so it isn't offered.
+            #expect(WebRTCProtection.choices(origin: site, in: tab) == [.block])
+            let normal = Tab(url: URL(string: site), spaceID: space)
+            #expect(WebRTCProtection.choices(origin: site, in: normal) == PermissionChoice.allCases)
+        }
+    }
+
     @Test func askInAPrivateWindowKeepsTheSitesAnswer() async throws {
         guard WebRTCProtection.isAvailable else { return }
         try await withDefaults {

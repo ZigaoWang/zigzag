@@ -87,6 +87,9 @@
   Test: SiteControlsPermissionTests.aPrivateWindowNotesNothing
 - Ask for WebRTC in a private window → only that tab's own answer goes; nothing kept for the site changes.
   Test: WebRTCChoiceTests.askInAPrivateWindowKeepsTheSitesAnswer
+- WebRTC's row in a private window under a Block kept for the site → Block is the only choice, since the tab's own Allow couldn't beat it.
+  Test: WebRTCChoiceTests.aPrivateRowOffersOnlyBlockUnderAKeptBlock
+  Test: WebRTCChoiceTests.askInAPrivateWindowKeepsTheSitesAnswer
 
 ## Site Controls
 - A permission row → shows once the site has asked this session or has an answer kept.

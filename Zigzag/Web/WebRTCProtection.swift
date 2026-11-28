@@ -59,6 +59,13 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
         return isOn ? .ask : .allow
     }
 
+    /// The row's choices for `tab`. In a private window a kept Block can't be beaten by the tab's own Allow, so
+    /// Block is all there is.
+    static func choices(origin: String, in tab: Tab) -> [PermissionChoice] {
+        if tab.isPrivate, tab.profile.getsYourData, SitePermissions.webRTC(origin: origin) == false { return [.block] }
+        return SitePermission.webRTC.choices
+    }
+
     /// Ask in Site Controls for `tab`: its own answer goes, and outside a private window the site's kept one too.
     static func ask(origin: String, in tab: Tab) {
         tab.webRTCHere[origin] = nil
