@@ -301,7 +301,7 @@
   Test: TouchMovesTests.aFingerAcrossTheSidebarSwitchesSpaces
 - Pinch in on a page at its usual size → Show All Tabs; zoomed in, or pinching out, the page zooms. Pinch out on a card → it opens.
   Test: TouchMovesTests.pinchingInAtTheUsualSizeOpensTheOverview
-- Two fingers sideways on a page → Back or Forward with the trackpad swipe's arrow, when the Mac's touch setting and Zigzag's allow swiping.
+- Two fingers sideways on a page → Back or Forward with the trackpad swipe's slide, when the Mac's touch setting and Zigzag's allow swiping.
   Test: TouchMovesTests.twoFingersOnAPageGoBackAndForward
 - One finger on a page is the page's, two go back or forward; each decides only after the fingers have moved ten points.
   Test: TouchMovesTests.fingersOnAPageRouteByCount
@@ -309,6 +309,13 @@
   Test: TouchMovesTests.fingersOnAPageKeepToTheAxisTheyStartOn
   Test: TouchMovesTests.aTouchScrollThatStartsSidewaysNeverScrollsThePageUpOrDown
   Test: TouchMovesTests.aSwipeWhoseFirstFingerLandsMovingGoesBackOrForward
+- A hand landing two fingers on a page → the first finger may roll up to 10 points any way before the second lands, up to 120 ms later; the two then decide by their way since both were down, so a mostly sideways swipe goes back or forward and never scrolls the page up or down.
+  Test: TouchMovesTests.aHandThatRollsAsItLandsStillGoesBackOrForward
+  Test: TouchMovesTests.twoFingersDecideOnTheirWaySinceBothWereDown
+  Test: TouchMovesTests.webKitsTouchScrollingWaitsForTheSwipe
+- Each touch gesture on a page → Help › Report a Problem notes the kinds of events it was made of, how many fingers were down when, how far they and any scrolls went, and what was decided (back, forward, scroll, pinch) and why; never an address or a spot on the screen. Only the last five gestures are kept.
+  Test: TouchMovesTests.eachTouchGestureIsNotedForAProblemReport
+  Test: TouchMovesTests.onlyTheLastFewGesturesStay
 - Three fingers on a page are left to macOS, which takes them for switching desktops.
   Test: TouchMovesTests.threeFingersRouteNowhere
 - Two fingers sideways across the sidebar → the previous or next space, as one does.
@@ -387,53 +394,65 @@
   Test: SideButtonTests.aQuickSideButtonPressGoesOneStepWithNoList
   Test: SideButtonTests.holdSlideAndReleaseOnAPageGoesThere
   Test: SideButtonTests.everyPageWindowListsItsPagesForASideButton
-- Two fingers sideways on the trackpad over a page with nothing that scrolls sideways under the pointer → the arrow shows with the first steps, before the page has answered; a page that pans itself takes it back, and up and down never shows it.
+- Two fingers sideways on the trackpad over a page with nothing that scrolls sideways under the pointer → the page starts sliding with the first steps, before the page has answered; a page that pans itself takes it back, and up and down never moves it.
   Test: BookmarkFolderTests.swipeArrowLeansInWhileThePageAnswers
-  Test: BookmarkFolderTests.swipeArrowShowsWithTheFirstMovement
+  Test: SwipeGestureTests.aBackSwipeSlidesThePageOffTheOneBefore
   Test: BookmarkFolderTests.swipeArrowDoesntWaitOnABusyPage
   Test: SwipeSmoothnessTests.aBusyPageLeansWithinAFrame
 - The page is asked about the spot under the pointer as two fingers touch the trackpad, before they move.
   Test: BookmarkFolderTests.aTouchDownsProbeIsForTheGestureAtItsSpot
-- Let go of a swipe that goes back or forward → the page slides on a little the swipe's way and dims, no spring back; the next page shows in place as it arrives, and within 0.4 seconds the page is back in place whatever happened. Trackpad or fingers on the screen, in a split pane and in Zigzag Mini.
+- During a swipe back → the page slides right with the fingers off a picture of the page before, taken as it was left, which starts a quarter of the width behind, dimmed with the scrim, and comes the rest of the way and brightens as it shows; the page's moving edge casts the soft panel shadow onto it. Forward is the mirror: the next page slides in from the right over this one, which goes a quarter back and dims. Clipped to the card, in a tab, a split pane, Zigzag Mini and the edge preview; it never takes the pointer.
+  Test: BookmarkFolderTests.theSlidesLayoutBackAndForward
+  Test: SwipeGestureTests.aBackSwipeSlidesThePageOffTheOneBefore
+  Test: SwipeGestureTests.aForwardSwipeBringsTheNextPageOverThisOne
+  Test: SwipeGestureTests.theSlideNeverTakesThePointer
+- No picture of the page gone to (the first visit after a relaunch) → its own color as it was left, else the card's, with its icon and title centered; never blank.
+  Test: SwipeGestureTests.aBackSwipeSlidesThePageOffTheOneBefore
+- A tab keeps pictures of its last six pages, as sharp as the screen up to 3000 pixels a side, all tabs together under 96 MB, in memory only; taking one never holds up leaving the page, and they go with the tab.
+  Test: BookmarkFolderTests.picturesAreAsSharpAsTheScreenWithinTheirSize
+  Test: EverydayFlowsTests.swipingBackSlidesOffThePictureOfThePageBeforeAndGoesBack
+- Let go of a swipe that goes back or forward → the page slides the rest of the way off in 0.18 seconds, starting at the fingers' speed, and the page gone to fills the card, however long it takes to load: never a page left half across or a gap beside it. Its address, name and loading line show at once; its picture holds, and takes clicks and scrolls so none reaches the page that left, until the page itself commits, then fades into it. A load that fails puts the page that was there back under its own name. Trackpad or fingers on the screen, in a split pane and in Zigzag Mini.
+  Test: SwipeExitTests.goingSnapsTheRestOfTheWayAndThePageTakesOver
+  Test: EverydayFlowsTests.lettingGoNeverWaitsForThePageToLoad
   Test: SwipeExitTests.goingCarriesThePageOnUntilTheNextArrives
   Test: SwipeExitTests.aPageThatNeverArrivesStillGoesBackInPlace
   Test: SwipeExitTests.aNewSwipePutsACarriedPageBackFirst
-- Let go of a swipe too soon → the page springs back into place.
+- Let go of a swipe too soon → the page springs back into place with a quick spring from the fingers' speed, and the page gone to with it.
+  Test: BookmarkFolderTests.theSnapIsQuickAndStartsAtTheFingersSpeed
   Test: SwipeExitTests.callingItOffStillSpringsBack
+  Test: SwipeExitTests.callingItOffInACardSpringsBackAndLeavesNothing
   Test: SwipeSmoothnessTests.lettingGoCarriesOnAtThePagesSpeed
-- Reduce Motion → the page stays put through a swipe; the arrow alone shows it.
+- Reduce Motion → nothing slides: the page gone to fades in over the page with the fingers, and away again if let go too soon.
   Test: SwipeExitTests.reduceMotionLeavesThePageWhereItIs
+  Test: SwipeExitTests.reduceMotionFadesThePageGoneToInstead
 - Let go of a trackpad swipe a third of the page's width along, at most 180 scrolled points, or with a flick a third of that way → back or forward. Fingers on the screen: 100 points, or a third of a narrower pane.
   Test: SwipeGestureTests.swipeGoesAtAThirdCappedOrAFlick
   Test: SwipeGestureTests.aPlainPageGoesBackAndEndsClean
   Test: SwipeGestureTests.aFlickGoesShortOfTheDistance
   Test: SwipeGestureTests.aShortSwipeSpringsBackAndEndsClean
-- During a swipe the arrow is a round bubble on the page, a little inside its moving edge and centered up and down, so it never sits across the page's edge, over the sidebar, the next pane or the window's edge: sidebar shown, hidden, or in a split. It never takes the pointer.
-  Test: BookmarkFolderTests.swipeArrowStaysInsideTheCard
-  Test: SwipeGestureTests.theArrowNeverTakesThePointer
-- While the fingers are down, the page moves with them point for point at first, then holds back more the further they go.
-  Test: SwipeGestureTests.thePageFollowsTheFingersPointForPointAtFirst
-- While the fingers are down, the bubble's accent wash grows from its middle with how far they've gone, and the bubble fills the moment letting go would go back or forward: at the full distance, or while a flick is going fast enough a third of the way. Filled at the full distance, it stays filled while the fingers rest, and empties only when they come back a little from the furthest they got. Filled by a flick, it stays filled while the flick keeps going and empties as soon as the fingers slow right down or stop, so a swipe short of the distance, a pause, then letting go springs back, as in Safari. Letting go goes exactly when it's filled.
-  Test: SwipeGestureTests.theWashFollowsTheDistanceAndFillsWhenArmed
+  Test: BookmarkFolderTests.theCommitDistanceIsUnchangedAndThePageHoldsBackPastIt
+- While the fingers are down, the page moves with them point for point up to that distance, then holds back more the further they go, so a short swipe reads as complete.
+  Test: BookmarkFolderTests.theCommitDistanceIsUnchangedAndThePageHoldsBackPastIt
+- While the fingers are down, the swipe arms the moment letting go would go back or forward: at the full distance, or while a flick is going fast enough a third of the way. Armed at the full distance, it stays armed while the fingers rest, and disarms only when they come back a little from the furthest they got. Armed by a flick, it stays armed while the flick keeps going and disarms as soon as the fingers slow right down or stop, so a swipe short of the distance, a pause, then letting go springs back. Letting go goes exactly when it's armed.
   Test: BookmarkFolderTests.aFlickFillsOnlyWhileTheFingersKeepGoing
   Test: BookmarkFolderTests.aFlickDisarmsOnlyPastTheMarginBack
   Test: SwipeGestureTests.aFlickArmsWithOneTapBeforeLettingGo
   Test: SwipeGestureTests.aPauseShortOfTheDistanceSpringsBack
   Test: SwipeGestureTests.movingBackPastTheMarginDisarmsWithNoTap
-- The trackpad taps once as the arrow fills, by distance or by a flick, and again only if it empties and fills again; fingers on the screen never tap. While the page may still keep the swipe for itself, the arrow neither fills nor taps.
+- The trackpad taps once as the swipe arms, by distance or by a flick, and again only if it disarms and arms again; fingers on the screen never tap. While the page may still keep the swipe for itself, it neither arms nor taps.
   Test: SwipeGestureTests.noTapWhileThePageMayStillKeepTheSwipe
   Test: BookmarkFolderTests.swipeTapsOnceAsItArms
   Test: BookmarkFolderTests.aFlickHoveringAtTheCutoffTapsOnce
   Test: SwipeGestureTests.aSlowSwipeTapsOnceAtTheFullDistance
   Test: SwipeGestureTests.touchSwipesNeverTap
-  Test: EverydayFlowsTests.swipingBackShowsTheArrowTapsOnceAndGoesBack
+  Test: EverydayFlowsTests.swipingBackSlidesOffThePictureOfThePageBeforeAndGoesBack
 - A sideways gesture that starts where the page can scroll that way, or on a page that cancels its wheel events (a canvas, a map) → the page's for the whole gesture, even once it reaches its edge; only a new gesture there goes back. Mostly up and down, or turning sideways after starting up and down, is a scroll.
   Test: SwipeGestureTests.aSidewaysScrollerKeepsTheGestureUntilANewOneAtItsEdge
   Test: SwipeGestureTests.aPageThatCancelsWheelsNeverSwipes
   Test: SwipeGestureTests.upAndDownAndTurningSidewaysLaterScroll
-- While the arrow leans in, the page gets only the sideways part of the scroll: it doesn't move up or down under the swipe.
+- While the page slides before it has answered, the page gets only the sideways part of the scroll: it doesn't move up or down under the swipe.
   Test: SwipeGestureTests.whileTheArrowLeansInThePageOnlyGetsTheSidewaysPart
-- A swipe whose end never arrives → it is let go as the fingers touch down again or its glide comes (filled, it goes back or forward; otherwise it springs back), and it ends when the pointer moves, a click, a key, the window or app going to the back, or after 3 seconds still; no arrow, shifted page or page listener is left. The same in a tab, a split pane, Zigzag Mini and a web app.
+- A swipe whose end never arrives → it is let go as the fingers touch down again or its glide comes (armed, it goes back or forward; otherwise it springs back), and it ends when the pointer moves, a click, a key, the window or app going to the back, or after 3 seconds still; no picture, shifted page or page listener is left. The same in a tab, a split pane, Zigzag Mini and a web app.
   Test: SwipeGestureTests.aLostEndIsClearedByTheNextGesture
   Test: SwipeGestureTests.aLostEndWithTheArrowFilledGoesWhenTheFingersTouchAgain
   Test: SwipeGestureTests.aGlideWhileDecidingEndsClean
@@ -445,7 +464,7 @@
 - A new swipe straight after one called off or one that went → it tracks from its first step. A scroll straight after one that went leaves the page carried on until the next one arrives.
   Test: SwipeGestureTests.aNewSwipeTracksAtOnceAfterOneCalledOff
   Test: SwipeGestureTests.scrollingAfterGoingLeavesThePageCarriedOn
-- Each step of a swipe only moves layers: the backdrop and the page's shadow are set up once as it starts.
+- Each step of a swipe only moves layers: the page gone to and the edge's shadow are set up once as it starts.
   Test: SwipeGestureTests.eachStepOfASwipeIsCheap
   Test: SwipeSmoothnessTests.aSwipeAtTheTrackpadsRate
 
