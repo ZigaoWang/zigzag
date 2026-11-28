@@ -19,6 +19,8 @@ final class SwipeNavigator {
     private weak var webView: BrowserWebView?
     /// The slide is up: the page moved aside over the one it goes to.
     private var showing = false
+    /// The card shows the armed cue.
+    private var cueShown = false
     /// The page a swipe that went is going to, to see it arrive.
     private weak var goingTo: WKBackForwardListItem?
     /// Looks for the page gone to while it's on its way (a page of the same document never commits).
@@ -623,6 +625,7 @@ final class SwipeNavigator {
         pageArrived()
         guard webView?.window != nil else { return }
         showing = true
+        cueShown = false
         card?.beginSwipe(direction: direction, target: slideTarget())
     }
 
@@ -686,6 +689,11 @@ final class SwipeNavigator {
             if arming.step(progress: progress, speed: fingers, going: going, touch: byTouch), !byTouch { tap() }
             watchFlick()
         }
+        // The look says so at the same moment as the tap: armed, and back under the line.
+        if (state == .tracking && arming.armed) != cueShown {
+            cueShown.toggle()
+            card?.setSwipeArmed(cueShown)
+        }
     }
 
     /// Armed by a flick: no events come once the fingers stop, so it looks again a moment later, and disarms then.
@@ -724,6 +732,7 @@ final class SwipeNavigator {
         // In a split, the page swiped is the one that goes, and the one you're in from now on (#170).
         if let owner = webView.owner { owner.host?.tabWantsFocus(owner) }
         showing = false
+        cueShown = false
         // The page left is pictured as it is, for a swipe the other way.
         if let owner = webView.owner { owner.keepPictureForSwipes() } else if let item = webView.backForwardList.currentItem {
             webView.snapshots.capture(webView, of: item, color: nil)
@@ -779,6 +788,7 @@ final class SwipeNavigator {
         pageArrived()
         settlePage()
         showing = false
+        cueShown = false
     }
 }
 
@@ -1194,6 +1204,19 @@ enum SwipeSlide {
     static let resistance: CGFloat = 0.5
     /// The spring that finishes a swipe or takes it back: quick and decisive, from the fingers' speed.
     static let snap: TimeInterval = Tokens.Motion.drawerOut
+    /// How far the page gone to settles toward its place as letting go would go back: a small detent.
+    static let detent: CGFloat = 12
+    static let detentBounce: CGFloat = 0.25
+    /// How long the armed cue takes to come or go.
+    static let cue: TimeInterval = Tokens.Motion.state
+    /// The badge with the page gone to's icon and name: its height, icon, and the room its name may take.
+    static let badgeHeight: CGFloat = 30
+    static let badgeIcon: CGFloat = 16
+    static let badgeTextMin: CGFloat = 40
+    static let badgeTextMax: CGFloat = 220
+    /// The badge grows from this as it comes.
+    static let badgeGrowth: CGFloat = 0.94
+
     /// How long the page that arrived is given to draw before its picture fades into it.
     static let handover: TimeInterval = 0.06
 
@@ -1430,8 +1453,18 @@ final class SwipeStageView: NSView {
     private let title = CATextLayer()
     private let dim = CALayer()
     private let shade = CALayer()
+    /// At the point letting go would go: the page gone to's icon and name on a small panel, in the part uncovered.
+    private let badge = CALayer()
+    private let badgeIcon = CALayer()
+    private let badgeTitle = CATextLayer()
     private var info = SwipeTarget()
     private(set) var direction = 0
+    /// Letting go now goes back or forward (`setArmed`).
+    private(set) var armed = false
+    /// The layout the fingers put everything at, before the armed cue is added.
+    private var placed = SwipeSlide.Layout()
+    /// The badge's whole width with the name in full.
+    private var badgeWidth: CGFloat = 0
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -1449,6 +1482,16 @@ final class SwipeStageView: NSView {
         shade.shadowOpacity = 1
         shade.shadowOffset = .zero
         shade.shadowRadius = Tokens.Shadow.panelRadius
+        badge.cornerRadius = SwipeSlide.badgeHeight / 2
+        badge.borderWidth = Tokens.Metric.hairline
+        badge.shadowOpacity = 1
+        badge.shadowRadius = Tokens.Shadow.liftRadius
+        badge.opacity = 0
+        badgeIcon.contentsGravity = .resizeAspect
+        badgeTitle.truncationMode = .end
+        badgeTitle.isWrapped = false
+        badgeTitle.alignmentMode = .left
+        [badgeIcon, badgeTitle].forEach(badge.addSublayer)
     }
 
     convenience init() { self.init(frame: .zero) }
@@ -1471,12 +1514,16 @@ final class SwipeStageView: NSView {
         Tokens.Motion.withoutAnimation {
             layer?.removeAllAnimations()
             layer?.opacity = 1
-            for part in [target, dim, shade] {
+            for part in [target, dim, shade, badge] {
                 part.removeAllAnimations()
                 part.removeFromSuperlayer()
             }
-            // Back, the page gone to is under the page with the dim over it; forward it comes in over the page.
-            let order = direction < 0 ? [target, dim, shade] : [dim, shade, target]
+            armed = false
+            badge.opacity = 0
+            shade.shadowRadius = Tokens.Shadow.panelRadius
+            // Back, the page gone to is under the page with the dim over it; forward it comes in over the page. The
+            // badge is over both.
+            let order = direction < 0 ? [target, dim, shade, badge] : [dim, shade, target, badge]
             order.forEach { layer?.addSublayer($0) }
             picture.contents = info.image
             picture.isHidden = info.image == nil
@@ -1497,17 +1544,118 @@ final class SwipeStageView: NSView {
         Tokens.Motion.withoutAnimation(refreshContent)
     }
 
-    /// Where everything goes at `layout`, at once.
+    /// Where everything goes at `layout`, at once, with the armed cue on it while armed.
     func apply(_ layout: SwipeSlide.Layout) {
+        placed = layout
+        let shown = cued(layout, armed: armed)
         Tokens.Motion.withoutAnimation {
             for part in [target, shade, dim] {
                 part.removeAnimation(forKey: "swipe.settle")
                 part.removeAnimation(forKey: "swipe.dim")
             }
-            target.setAffineTransform(CGAffineTransform(translationX: layout.target, y: 0))
-            shade.setAffineTransform(CGAffineTransform(translationX: layout.shade, y: 0))
-            dim.opacity = Float(layout.dim)
+            target.setAffineTransform(CGAffineTransform(translationX: shown.target, y: 0))
+            shade.setAffineTransform(CGAffineTransform(translationX: shown.shade, y: 0))
+            dim.opacity = Float(shown.dim)
+            placeBadge(for: layout)
         }
+    }
+
+    /// `layout` with the armed cue on it: going back, the page gone to lifts its dim and settles a few points nearer
+    /// its place. Going forward it's already under the fingers, so only the shadow and the badge say so.
+    private func cued(_ layout: SwipeSlide.Layout, armed: Bool) -> SwipeSlide.Layout {
+        guard armed, direction < 0, !Tokens.Motion.reduceMotion else { return layout }
+        var cued = layout
+        cued.target = layout.target + min(SwipeSlide.detent, max(0, -layout.target))
+        cued.dim = 0
+        return cued
+    }
+
+    /// The fingers crossed the point where letting go goes (`on`), or came back under it: the cue comes or goes at
+    /// that moment, with the haptic. The page gone to brightens and settles with a small detent, the moving edge's
+    /// shadow firms up, and its icon and name show in the part uncovered. Reduce Motion: it all only fades.
+    func setArmed(_ on: Bool, animated: Bool = true) {
+        guard on != armed else { return }
+        let before = cued(placed, armed: armed), after = cued(placed, armed: on)
+        armed = on
+        let reduced = Tokens.Motion.reduceMotion
+        // Reduce Motion: the page gone to shows fully while armed, faded back with the fingers otherwise.
+        let faded = layer?.presentation()?.opacity ?? layer?.opacity ?? 1
+        Tokens.Motion.withoutAnimation {
+            if reduced { layer?.opacity = on ? 1 : Float(fadedShown) }
+            target.setAffineTransform(CGAffineTransform(translationX: after.target, y: 0))
+            dim.opacity = Float(after.dim)
+            shade.shadowRadius = on ? Tokens.Shadow.panelRadius / 2 : Tokens.Shadow.panelRadius
+            badge.opacity = on ? 1 : 0
+            badge.setAffineTransform(.identity)
+            placeBadge(for: placed)
+        }
+        guard animated else { return }
+        add(badge, "opacity", from: on ? 0 : 1)
+        if reduced {
+            if let layer { add(layer, "opacity", from: faded) }
+            return
+        }
+        // Added on top of where the fingers keep moving everything, so the cue never holds them back.
+        if before.target != after.target {
+            let detent = CASpringAnimation(perceptualDuration: SwipeSlide.cue * Tokens.Motion.debugSlowdown, bounce: SwipeSlide.detentBounce)
+            detent.keyPath = "transform.translation.x"
+            detent.isAdditive = true
+            detent.fromValue = before.target - after.target
+            detent.toValue = 0
+            detent.duration = detent.settlingDuration
+            target.add(detent, forKey: "swipe.arm")
+        }
+        if before.dim != after.dim { add(dim, "opacity", from: Float(before.dim - after.dim), additive: true) }
+        add(shade, "shadowRadius", from: on ? Tokens.Shadow.panelRadius : Tokens.Shadow.panelRadius / 2)
+        if on { add(badge, "transform.scale", from: SwipeSlide.badgeGrowth) }
+    }
+
+    /// Gone back or forward, or let go: the cue goes with the slide, the badge fading.
+    func endCue() {
+        guard armed else { return }
+        armed = false
+        let from = badge.presentation()?.opacity ?? badge.opacity
+        Tokens.Motion.withoutAnimation {
+            badge.opacity = 0
+            shade.shadowRadius = Tokens.Shadow.panelRadius
+        }
+        add(badge, "opacity", from: from)
+    }
+
+    private func add(_ layer: CALayer, _ keyPath: String, from: Any, additive: Bool = false) {
+        let change = CABasicAnimation(keyPath: keyPath)
+        change.fromValue = from
+        if additive { change.toValue = Float(0); change.isAdditive = true }
+        change.duration = SwipeSlide.cue * Tokens.Motion.debugSlowdown
+        change.timingFunction = Tokens.Motion.easeOut
+        layer.add(change, forKey: "swipe.arm.\(keyPath)")
+    }
+
+    /// The badge in the middle of the part uncovered at `layout`: left of the page going back, on the next page going
+    /// forward, the whole stage under Reduce Motion. Too narrow for its name, it shows the icon alone; for that, none.
+    private func placeBadge(for layout: SwipeSlide.Layout) {
+        let width = bounds.width
+        let region: ClosedRange<CGFloat>
+        if Tokens.Motion.reduceMotion {
+            region = 0...width
+        } else if direction < 0 {
+            region = 0...max(0, layout.page)
+        } else {
+            region = min(width, max(0, layout.target))...width
+        }
+        let room = region.upperBound - region.lowerBound - 2 * Tokens.Space.x3
+        let h = SwipeSlide.badgeHeight, iconOnly = h
+        let w = min(badgeWidth, room)
+        badge.isHidden = room < iconOnly
+        let shownWidth = w < iconOnly + SwipeSlide.badgeTextMin ? iconOnly : w
+        badge.bounds = CGRect(x: 0, y: 0, width: shownWidth, height: h)
+        badge.position = CGPoint(x: round((region.lowerBound + region.upperBound) / 2), y: round(bounds.height / 2))
+        let inset = (h - SwipeSlide.badgeIcon) / 2
+        badgeIcon.frame = CGRect(x: shownWidth == iconOnly ? inset : Tokens.Space.x3, y: inset, width: SwipeSlide.badgeIcon, height: SwipeSlide.badgeIcon)
+        let textX = badgeIcon.frame.maxX + Tokens.Space.x2
+        badgeTitle.isHidden = shownWidth == iconOnly
+        let lineHeight = ceil(Tokens.Font.body(.medium).boundingRectForFont.height)
+        badgeTitle.frame = CGRect(x: textX, y: round((h - lineHeight) / 2), width: max(0, shownWidth - textX - Tokens.Space.x3), height: lineHeight)
     }
 
     /// Springs everything to `layout` at `velocity` (`SwipeSlide.velocity`).
@@ -1541,16 +1689,19 @@ final class SwipeStageView: NSView {
         dim.add(fade, forKey: "swipe.dim")
     }
 
-    /// Reduce Motion: the page gone to only fades in over the page, `shown` of the way.
+    /// Reduce Motion: the page gone to only fades in over the page, `shown` of the way, and fully while armed.
     func fadeIn(_ shown: CGFloat) {
+        fadedShown = min(max(shown, 0), 1)
         Tokens.Motion.withoutAnimation {
             dim.opacity = 0
             shade.isHidden = true
             target.setAffineTransform(.identity)
             layer?.removeAnimation(forKey: "swipe.fade")
-            layer?.opacity = Float(min(max(shown, 0), 1))
+            layer?.opacity = armed ? 1 : Float(fadedShown)
+            placeBadge(for: placed)
         }
     }
+    private var fadedShown: CGFloat = 0
 
     /// Fades the whole stage to `opacity`, after `delay`, then runs `done`.
     func fade(to opacity: Float, delay: TimeInterval = 0, done: (@MainActor () -> Void)? = nil) {
@@ -1576,10 +1727,12 @@ final class SwipeStageView: NSView {
     /// The page gone to fully shown, nothing dimmed or shadowed: what shows as it fades into the page itself.
     func showTargetAlone() {
         Tokens.Motion.withoutAnimation {
-            [target, shade, dim].forEach { $0.removeAllAnimations() }
+            [target, shade, dim, badge].forEach { $0.removeAllAnimations() }
             target.setAffineTransform(.identity)
             shade.isHidden = true
             dim.opacity = 0
+            badge.opacity = 0
+            armed = false
         }
     }
 
@@ -1603,6 +1756,7 @@ final class SwipeStageView: NSView {
         icon.frame = CGRect(x: round(size.width / 2 - side / 2), y: round(top - side), width: side, height: side)
         let width = max(0, min(size.width - 2 * Tokens.Space.x6, 520))
         title.frame = CGRect(x: round((size.width - width) / 2), y: round(top - block), width: width, height: titleHeight)
+        placeBadge(for: placed)
     }
 
     static let titleSize: CGFloat = 20
@@ -1616,6 +1770,7 @@ final class SwipeStageView: NSView {
         let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
         title.contentsScale = scale
         icon.contentsScale = scale
+        refreshBadge(scale: scale)
         guard info.image == nil else { return }
         // Its words in the page's own light or dark, whatever the window's.
         var resolved = ground
@@ -1632,8 +1787,34 @@ final class SwipeStageView: NSView {
         icon.contents = info.icon ?? globe
     }
 
+    /// The badge on the panel's own surface with its hairline and soft lift, in the window's light or dark.
+    private func refreshBadge(scale: CGFloat) {
+        badge.backgroundColor = cgColor(Brand.Theme.for(self).panel)
+        badge.borderColor = cgColor(Tokens.Color.panelEdge)
+        badge.shadowColor = cgColor(Tokens.Color.liftShadow)
+        badge.shadowOffset = CGSize(width: 0, height: -Tokens.Shadow.liftDrop)
+        badgeTitle.contentsScale = scale
+        badgeIcon.contentsScale = scale
+        let words = info.title.isEmpty ? (info.url?.host() ?? "") : info.title
+        var ink = NSColor.labelColor, quiet = NSColor.secondaryLabelColor
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            ink = NSColor(cgColor: Tokens.Color.textPrimary.cgColor) ?? ink
+            quiet = NSColor(cgColor: Tokens.Color.textSecondary.cgColor) ?? quiet
+        }
+        let text = NSAttributedString(string: words, attributes: [.font: Tokens.Font.body(.medium), .foregroundColor: ink])
+        badgeTitle.string = text
+        let textWidth = min(ceil(text.size().width), SwipeSlide.badgeTextMax)
+        badgeWidth = words.isEmpty ? SwipeSlide.badgeHeight
+            : Tokens.Space.x3 + SwipeSlide.badgeIcon + Tokens.Space.x2 + textWidth + Tokens.Space.x3
+        badgeIcon.contents = info.icon ?? Tokens.Symbol.image("globe", size: SwipeSlide.badgeIcon).withSymbolConfiguration(.init(paletteColors: [quiet]))
+    }
+
     #if DEBUG
     var debugTargetX: CGFloat { target.affineTransform().tx }
+    var debugBadge: (opacity: Float, hidden: Bool, frame: CGRect, title: String) {
+        (badge.opacity, badge.isHidden, badge.frame, (badgeTitle.string as? NSAttributedString)?.string ?? "")
+    }
+    var debugShadowRadius: CGFloat { shade.shadowRadius }
     var debugShadeX: CGFloat { shade.affineTransform().tx }
     var debugDim: Float { dim.opacity }
     var debugShowsPicture: Bool { !picture.isHidden && picture.contents != nil }
