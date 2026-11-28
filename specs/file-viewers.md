@@ -19,6 +19,8 @@
 - Links → go to the web, mail and phone links as usual; a local file's links to other local files open them; `javascript:`, `data:` and Zigzag's own pages lose their link and keep their words.
   Test: MarkdownPageTests.linksAndPicturesGoOnlyWhereAPageCould
   Test: MarkdownPageTests.theViewerKeepsTheFilesAddressAndSendsATabNowhereElseOfZigzags
+- Click a local file's link to another local file → it opens in the tab; Back and Forward between the two show each again.
+  Test: MarkdownPageTests.backAndForwardBetweenTheViewerAndAnotherLocalFileShowEachAgain
 - Relative links and pictures → found next to the file, on your Mac or on the web.
   Test: MarkdownPageTests.relativeLinksAndPicturesResolveAgainstTheFile
 - A picture beside a local file → shown only from the file's own folder, as a local page could read it; a link out of the folder isn't followed.

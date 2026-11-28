@@ -105,6 +105,7 @@ enum WebKitSetup {
             configuration.userContentController.add(ScrollMessages.shared, contentWorld: .defaultClient, name: ScrollMessages.messageName)
             configuration.userContentController.add(PageMessages.shared, contentWorld: .defaultClient, name: "zigzagLinkClick")
             configuration.userContentController.add(PageMessages.shared, contentWorld: .defaultClient, name: "zigzagIcons")
+            configuration.userContentController.add(PageMessages.shared, contentWorld: .defaultClient, name: FilePage.fileLinkMessage)
             configuration.userContentController.addUserScript(PasswordCapture.script)
             configuration.userContentController.add(PasswordCapture.shared, contentWorld: .defaultClient, name: PasswordCapture.messageName)
             configuration.userContentController.addUserScript(Autofill.script)
@@ -189,7 +190,7 @@ enum PageScripts {
         // Picture in Picture lives in the site panel and View › Picture in Picture (⌥⌘P), not as a pill drawn over
         // videos: pages lay out their own players, and a pill placed from outside drifts off them.
         [WKUserScript(source: linkHover, injectionTime: .atDocumentEnd, forMainFrameOnly: false, in: .defaultClient), applePayMark,
-         modifiedLinkClicks, ScrollMessages.script, iconWatch]
+         modifiedLinkClicks, ScrollMessages.script, iconWatch, FilePage.fileLinkClicks]
     }
 
     /// Tells the browser when the page changes its icon links, as GitHub does for dark mode, so the tab's icon follows (#386).
@@ -454,6 +455,11 @@ final class PageMessages: NSObject, WKScriptMessageHandler {
         case "zigzagIcons":
             guard message.frameInfo.isMainFrame, webView.owner === tab else { return }
             tab.pageIconsChanged()
+        case FilePage.fileLinkMessage:
+            let origin = message.frameInfo.securityOrigin
+            guard message.frameInfo.isMainFrame, origin.protocol == FilePage.scheme, origin.host == FilePage.Kind.markdown.rawValue,
+                  let body = message.body as? [String: Any], let url = (body["url"] as? String).flatMap(URL.init(string:)) else { return }
+            tab.fileLinkClicked(url, newTab: body["newTab"] as? Bool == true, inFront: body["front"] as? Bool == true)
         default:
             break
         }

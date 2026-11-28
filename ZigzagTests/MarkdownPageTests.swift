@@ -304,6 +304,34 @@ struct MarkdownPageTests {
         #expect(try await ask(page, visible) as? [String] == ["block", "none"])
     }
 
+    @Test func backAndForwardBetweenTheViewerAndAnotherLocalFileShowEachAgain() async throws {
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("笔记 a.md")
+        let other = folder.appendingPathComponent("other b.txt")
+        try "# Viewer\n\n[other](<other b.txt>)".write(to: file, atomically: true, encoding: .utf8)
+        try "plain words".write(to: other, atomically: true, encoding: .utf8)
+        let tab = Tab(url: nil, spaceID: UUID())
+        defer { tab.close() }
+        tab.load(other)
+        let page = tab.ensureWebView()
+        try await showsText(in: page, of: other)
+        tab.load(file)
+        _ = try await shown(in: tab, title: "Viewer")
+        tab.goBack()
+        try await showsText(in: page, of: other)
+        tab.goForward()
+        _ = try await shown(in: tab, title: "Viewer")
+        #expect(try await ask(page, "document.querySelector('article h1')?.textContent") as? String == "Viewer")
+        // The viewer's link to the other file opens it, and Back and Forward show each again.
+        try await clickLink(in: page)
+        try await showsText(in: page, of: other)
+        tab.goBack()
+        _ = try await shown(in: tab, title: "Viewer")
+        tab.goForward()
+        try await showsText(in: page, of: other)
+    }
+
     // MARK: Big files
 
     @Test func aBigFileRendersQuicklyAndOffTheMainThread() async throws {
@@ -347,14 +375,49 @@ struct MarkdownPageTests {
     private func shows(_ response: URLResponse, isGet: Bool) -> Bool { FilePage.kind(for: response, isGet: isGet) == .markdown }
 
     /// The tab's page once the viewer shows it with `title`.
-    private func shown(in tab: Tab, title: String, seconds: Double = 10) async throws -> WKWebView {
+    private func shown(in tab: Tab, title: String, seconds: Double = 10, sourceLocation: SourceLocation = #_sourceLocation) async throws -> WKWebView {
         let page = tab.ensureWebView()
         for _ in 0..<Int(seconds * 20) where page.isLoading || page.title != title || !FilePage.isMarkdown(page.url) {
             try await Task.sleep(for: .milliseconds(50))
         }
-        #expect(page.title == title)
-        #expect(FilePage.isMarkdown(page.url))
+        #expect(page.title == title, "\(page.url?.absoluteString ?? "none")", sourceLocation: sourceLocation)
+        #expect(FilePage.isMarkdown(page.url), sourceLocation: sourceLocation)
         return page
+    }
+
+    /// The page once the text viewer shows `file`.
+    private func showsText(in page: WKWebView, of file: URL, seconds: Double = 10, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        var text: String?
+        for _ in 0..<Int(seconds * 20) {
+            if !page.isLoading, FilePage.kind(of: page.url) == .text, FilePage.source(of: page.url) == file {
+                text = try? await ask(page, "document.body ? document.body.innerText : ''") as? String
+                if text?.contains("plain words") == true { break }
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(FilePage.source(of: page.url) == file, "\(page.url?.absoluteString ?? "none")", sourceLocation: sourceLocation)
+        #expect(text?.contains("plain words") == true, sourceLocation: sourceLocation)
+    }
+
+    /// A real mouse click on the page's first link, with the page in a window.
+    private func clickLink(in page: WKWebView) async throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let holder = page.superview
+        page.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
+        window.contentView?.addSubview(page)
+        defer { holder?.addSubview(page) }
+        try await Task.sleep(for: .milliseconds(300))
+        let box = try #require(try await ask(page, "(() => { const r = document.querySelector('article a[href]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()") as? [Double])
+        window.makeFirstResponder(page)
+        let point = page.convert(NSPoint(x: box[0], y: page.isFlipped ? box[1] : page.bounds.height - box[1]), to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            if type == .leftMouseDown { page.mouseDown(with: event) } else { page.mouseUp(with: event) }
+        }
+        try await Task.sleep(for: .milliseconds(300))
     }
 
     private func ask(_ page: WKWebView, _ script: String) async throws -> Any? {

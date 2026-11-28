@@ -142,6 +142,26 @@ enum FilePage {
             && source(of: target).map(\.withoutFragment) == source(of: current).map(\.withoutFragment)
     }
 
+    // MARK: Links to files
+
+    nonisolated static let fileLinkMessage = "zigzagFileLink"
+
+    /// A click on a local Markdown file's link to another file, which WebKit won't follow from Zigzag's own page, goes
+    /// to the tab instead (#594).
+    static let fileLinkClicks = WKUserScript(source: """
+    (() => {
+      if (location.protocol !== '\(scheme):' || location.host !== '\(Kind.markdown.rawValue)') return;
+      const open = (e, newTab) => {
+        const link = e.composedPath().find((n) => n instanceof Element && n.localName === 'a' && n.hasAttribute('href'));
+        if (!link || !/^file:/i.test(link.href)) return;
+        e.preventDefault();
+        try { window.webkit.messageHandlers.\(fileLinkMessage).postMessage({ url: link.href, newTab, front: e.shiftKey }); } catch (error) {}
+      };
+      addEventListener('click', (e) => { if (e.button === 0 && !e.ctrlKey) open(e, e.metaKey); }, true);
+      addEventListener('auxclick', (e) => { if (e.button === 1) open(e, true); }, true);
+    })();
+    """, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .defaultClient)
+
     // MARK: Serving
 
     private static var running: [ObjectIdentifier: Task<Void, Never>] = [:]

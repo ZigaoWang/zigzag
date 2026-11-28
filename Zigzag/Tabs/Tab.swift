@@ -2365,6 +2365,17 @@ extension Tab: WKNavigationDelegate {
         followedClick = activation == .page ? nil : (url, activation, Date())
     }
 
+    /// A local Markdown file's link to another local file, clicked: opened as a file page's link would be (#594).
+    func fileLinkClicked(_ url: URL, newTab: Bool, inFront: Bool) {
+        guard url.isFileURL, (url.host() ?? "").isEmpty, FilePage.isMarkdown(webView?.url),
+              FilePage.source(of: webView?.url)?.isFileURL == true else { return }
+        if newTab {
+            host?.tab(self, openURL: url, disposition: inFront ? .foregroundTab : .backgroundTab)
+        } else {
+            load(url, by: .page)
+        }
+    }
+
     /// The kept click `url` follows, taken once: same link, within the window.
     func followedActivation(for url: URL?) -> LinkActivation? {
         guard let clicked = followedClick, let url, Date().timeIntervalSince(clicked.at) < Self.followedClickWindow,
