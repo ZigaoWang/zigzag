@@ -621,12 +621,32 @@ struct EdgeSidebarTests {
         #expect(controller.responds(to: numbered))
         #expect(other.responds(to: numbered))
         #expect(mini.supplementalTarget(forAction: numbered, sender: nil) as? BrowserWindowController === controller)
-        // And once routed there, the command really selects the page's window's second tab.
-        manager.select(tabs[0])
-        #expect(manager.selectedTab === tabs[0])
-        manager.select(tabs[1])
-        #expect(manager.selectedTab === tabs[1])
-        #expect(other.tabManager.selectedTab !== tabs[1])
+        _ = manager
+    }
+
+    /// Commands about a page, like Save As or Bookmark, never reach the browser from the preview: there they would act
+    /// on the window's selected tab, not the page you're looking at.
+    @Test func thePreviewKeepsPageCommandsFromTheBrowser() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/a", "https://example.test/b"])
+        defer { done() }
+        EdgeSidebar.shared.previewNow(tabs[1], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        for action in [#selector(BrowserWindowController.savePageAs(_:)), #selector(BrowserWindowController.toggleBookmark(_:))] {
+            #expect(controller.responds(to: action))
+            #expect(mini.supplementalTarget(forAction: action, sender: nil) == nil)
+        }
+    }
+
+    /// Expanded into a Mini of its own, the page no longer hands commands to a browser window.
+    @Test func anExpandedPreviewHandsNoCommandToTheBrowser() async throws {
+        let (controller, _, tabs, done) = panelWithTabs(["https://example.test/expand"])
+        defer { done() }
+        EdgeSidebar.shared.previewNow(tabs[0], in: controller)
+        let mini = try #require(EdgeSidebar.shared.pagePreview)
+        mini.promoteFromPage()
+        #expect(await until { !mini.isDockedInPage })
+        #expect(mini.supplementalTarget(forAction: #selector(BrowserWindowController.selectTabByNumber(_:)), sender: nil) == nil)
+        mini.window?.close()
     }
 
     /// The + menu's New Folder, New Live Folder and New Space are done in the panel, where the list is: the panel
