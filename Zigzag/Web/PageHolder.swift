@@ -110,7 +110,11 @@ final class PageHolder: NSView {
         swipe.ruledOut = { [weak self] swipe in self?.swipeRuledOut(swipe) ?? true }
         swipe.waits = { [weak self] swipe in self?.swipeWaits(swipe) ?? false }
         swipe.decides = { [weak self] swipe in self?.swipeDecides(swipe) ?? false }
-        swipe.notes = { [weak self] _, line in TouchLog.note("page swipe \(line) seen by \(TouchLog.recognizers(from: self?.page))") }
+        swipe.notes = { [weak self] _, line in
+            let seen = TouchLog.recognizers(from: self?.page)
+            TouchLog.note("page swipe \(line) seen by \(seen)")
+            if line.hasPrefix("ended by another") { TouchReport.note("the swipe was ended by another recognizer: \(seen)") }
+        }
         // WebKit's touch scrolling takes one or two fingers from their first point of movement and gives its own
         // recognizers precedence: it waits until the swipe has decided.
         swipe.touchOnly.outranks = { [weak self] other in self?.isPageScrolling(other) ?? false }
@@ -120,7 +124,13 @@ final class PageHolder: NSView {
         let pinch = TouchPinchRecognizer { [weak self] pinch in self?.pinchChanged(pinch) }
         addGestureRecognizer(pinch)
         overviewPinch = pinch
+        // Report a Problem: what each gesture on the page was made of.
+        let watch = TouchReportWatch()
+        addGestureRecognizer(watch)
+        reportWatch = watch
     }
+
+    private(set) var reportWatch: TouchReportWatch?
 
     /// Whether fingers going `dx` this way may go back or forward: the Mac's touch setting, Zigzag's and the page's
     /// history allow it.
@@ -129,9 +139,19 @@ final class PageHolder: NSView {
     }
 
     /// WebKit's pan on the page, which turns fingers into scrolling and sends it straight to the page, never
-    /// through `scrollWheel`.
+    /// through `scrollWheel`: on the web view or anything in it, whatever WebKit calls its class.
     func isPageScrolling(_ recognizer: NSGestureRecognizer) -> Bool {
-        recognizer is NSPanGestureRecognizer && recognizer.view === page
+        guard let page, let view = recognizer.view, view === page || view.isDescendant(of: page) else { return false }
+        if recognizer is NSPanGestureRecognizer { return true }
+        let name = String(describing: type(of: recognizer))
+        return name.contains("Pan") || name.contains("Scroll")
+    }
+
+    /// Why fingers can't go back or forward here at all, for the report; nil when they can one way or the other.
+    private func refusal() -> String? {
+        guard let page = page as? BrowserWebView else { return "no page" }
+        if takesBackForward(dx: 1) || takesBackForward(dx: -1) { return nil }
+        return page.swipeNavigator.touchSwipeRefusal() ?? "nowhere to go back or forward"
     }
 
     private func fingersLanded(_ swipe: TouchSwipeRecognizer) {
@@ -150,6 +170,18 @@ final class PageHolder: NSView {
             let lone = TouchSwipe.isLoneFinger(fingers: swipe.fingers, moved: moved, sinceLanding: since, sideways: sideways)
             TouchLog.note("ruled out\(lone ? " (one finger)" : "") fingers=\(swipe.fingers) spread=\(Int(swipe.spread)) "
                           + "moved=\(Self.describe(swipe.translation)) after=\(Int(since * 1000))ms")
+            let why: String
+            if let refused = refusal() {
+                why = refused
+            } else if swipe.fingers > 2 {
+                why = "more than two fingers"
+            } else if lone {
+                why = moved >= TouchSwipe.loneFingerMove && !sideways ? "one finger moved \(Int(moved)) pt up or down"
+                    : "one finger, no second within \(Int(TouchSwipe.loneFingerWait * 1000)) ms"
+            } else {
+                why = "a pinch (spread \(Int(swipe.spread)) pt)"
+            }
+            TouchReport.decided("scroll: \(why)")
         }
         return out
     }
@@ -158,22 +190,49 @@ final class PageHolder: NSView {
     func swipeWaits(_ swipe: TouchSwipeRecognizer) -> Bool {
         // One finger on its way sideways: its partner may still land (`TouchSwipe.isLoneFinger`).
         if swipe.fingers == 1, TouchSwipe.startsSideways(swipe.translation) { return true }
-        guard TouchSwipe.goesBackOrForward(fingers: swipe.fingers, translation: swipe.translation, spread: swipe.spread),
+        // Two down: their way is told from where both were, once they've gone far enough together.
+        if swipe.fingers == 2, hypot(swipe.pairTranslation.x, swipe.pairTranslation.y) < TouchSwipe.decision { return true }
+        guard TouchSwipe.goesBackOrForward(fingers: swipe.fingers, translation: Self.way(swipe), spread: swipe.spread),
               let navigator = (page as? BrowserWebView)?.swipeNavigator else { return false }
-        let waits = navigator.touchPageLeaves(swipe.translation.x > 0 ? -1 : 1) == nil
+        let waits = navigator.touchPageLeaves(Self.way(swipe).x > 0 ? -1 : 1) == nil
         if waits { TouchLog.note("waiting for the page") }
         return waits
     }
 
     func swipeDecides(_ swipe: TouchSwipeRecognizer) -> Bool {
-        let wanted = swipe.translation.x > 0 ? -1 : 1
-        let shape = TouchSwipe.goesBackOrForward(fingers: swipe.fingers, translation: swipe.translation, spread: swipe.spread)
-        let open = shape && takesBackForward(dx: swipe.translation.x)
+        let way = Self.way(swipe)
+        let wanted = way.x > 0 ? -1 : 1
+        let shape = TouchSwipe.goesBackOrForward(fingers: swipe.fingers, translation: way, spread: swipe.spread)
+        let open = shape && takesBackForward(dx: way.x)
+        let room = (page as? BrowserWebView)?.swipeNavigator.touchRoom
         let leaves = open ? (page as? BrowserWebView)?.swipeNavigator.touchPageLeaves(wanted) ?? false : false
-        TouchLog.note("decided \(leaves ? (wanted < 0 ? "back" : "forward") : "page") fingers=\(swipe.fingers) moved=\(Self.describe(swipe.translation)) "
-                      + "angle=\(TouchSwipe.degreesOffLevel(swipe.translation)) spread=\(Int(swipe.spread)) shape=\(shape) open=\(open) room=\(String(describing: (page as? BrowserWebView)?.swipeNavigator.touchRoom)) "
+        TouchLog.note("decided \(leaves ? (wanted < 0 ? "back" : "forward") : "page") fingers=\(swipe.fingers) moved=\(Self.describe(way)) "
+                      + "angle=\(TouchSwipe.degreesOffLevel(way)) spread=\(Int(swipe.spread)) shape=\(shape) open=\(open) room=\(String(describing: room)) "
                       + "seen by \(TouchLog.recognizers(from: page))")
+        TouchReport.decided(Self.reason(leaves: leaves, wanted: wanted, fingers: swipe.fingers, way: way, spread: swipe.spread,
+                                        shape: shape, open: open, room: room))
         return leaves
+    }
+
+    /// Which way the fingers go: two from where both were once the second landed, one from where it landed.
+    static func way(_ swipe: TouchSwipeRecognizer) -> NSPoint { swipe.fingers == 2 ? swipe.pairTranslation : swipe.translation }
+
+    /// The report's words for a decision on fingers going `way`.
+    static func reason(leaves: Bool, wanted: Int, fingers: Int, way: NSPoint, spread: CGFloat, shape: Bool, open: Bool,
+                                   room: SwipeDecision.TouchRoom?) -> String {
+        let angle = TouchSwipe.degreesOffLevel(way)
+        if leaves { return "\(wanted < 0 ? "back" : "forward"): \(fingers) fingers \(angle)° off level" }
+        if fingers != 2 { return "scroll: \(fingers) finger\(fingers == 1 ? "" : "s")" }
+        if !shape {
+            if abs(spread) >= abs(way.x) / 2 { return "scroll: a pinch (spread \(Int(spread)) pt)" }
+            return "scroll: \(angle)° off level, steeper than 50°"
+        }
+        if !open { return "scroll: nothing \(wanted < 0 ? "back" : "forward")" }
+        guard let room else { return "scroll: the page hasn't said" }
+        if room.frame { return "scroll: over a frame" }
+        if room.pansItself { return "scroll: the page pans sideways itself" }
+        if room.still { return "scroll: the page asks for no overscroll" }
+        return "scroll: the page scrolls that way there"
     }
 
     private static func describe(_ point: NSPoint) -> String { "\(Int(point.x)),\(Int(point.y))" }
@@ -221,6 +280,7 @@ final class PageHolder: NSView {
         case .began:
             pinchStartZoom = page?.magnification ?? 1
             pinchFired = false
+            TouchReport.decided("pinch")
         case .changed:
             guard !pinchFired, TouchPinch.opensOverview(magnification: pinch.magnification, startZoom: pinchStartZoom) else { return }
             pinchFired = true
