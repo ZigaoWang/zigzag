@@ -1417,9 +1417,12 @@ final class Tab: NSObject {
     /// A swipe went to `item`: its name shows at once, while the page itself may take a while to come.
     func headsTo(_ item: WKBackForwardListItem) {
         guard let name = item.title, !name.isEmpty, name != title else { return }
+        leftTitle = title
         title = name
         changed.send(.title)
     }
+    /// The name of the page a swipe left, until the page gone to commits: WebKit can say it again meanwhile.
+    private var leftTitle: String?
 
     /// A page from the Back or Forward button's menu.
     func go(to item: WKBackForwardListItem) {
@@ -1775,9 +1778,10 @@ final class Tab: NSObject {
         observations = [
             webView.observe(\.title, options: [.new]) { [weak self] wv, _ in
                 MainActor.assumeIsolated {
-                    guard let self, let title = wv.title, !title.isEmpty else { return }
+                    guard let self, let title = wv.title, !title.isEmpty, title != self.leftTitle else { return }
                     // A PDF that names itself keeps that name over WebKit's (its file name, or nothing).
                     if let viewer = self.pdfViewer, viewer.documentTitle != nil, viewer.url == wv.url { return }
+                    self.leftTitle = nil
                     self.title = title
                     self.changed.send(.title)
                     // Written once the title settles: a page that counts in its title ("(3) Inbox") isn't a database
@@ -2694,6 +2698,7 @@ extension Tab: WKNavigationDelegate {
         Freezes.mark("page start")
         loadTimings.committed(navigation)
         isLeavingPage = false
+        leftTitle = nil
         // A page swiped away from is replaced: the new one shows in place.
         (webView as? BrowserWebView)?.swipeNavigator.pageArrived()
         DarkPages.pageCommitted(in: webView)
@@ -2864,6 +2869,7 @@ extension Tab: WKNavigationDelegate {
         isLeavingPage = false
         // A swipe's page that never came: the one still showing goes back in place, under its own name.
         (webView as? BrowserWebView)?.swipeNavigator.pageArrived()
+        leftTitle = nil
         if let name = webView.title, !name.isEmpty, name != title {
             title = name
             changed.send(.title)
