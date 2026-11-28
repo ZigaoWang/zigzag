@@ -13,6 +13,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 新功能
+- 在“网站设置”里阻止某项权限后，现在会立即作用于这个网站已打开的网页，无需重新载入：摄像头和麦克风会停止，位置会停止更新，WebRTC 通话会关闭，通知也会移除。重新允许位置后，已打开的网页也能直接使用；刚允许的权限会用一行提示告诉你在哪里更改。感谢 [Lakeland97](https://github.com/Lakeland97)。([#545](https://github.com/ZigaoWang/zigzag/issues/545))
+- WebRTC 现在和其他权限一样询问，提供“不允许”“允许”和“记住”，它在“网站设置”里的一行也有“询问”“允许”和“阻止”。不勾选“记住”而允许时，只对那个标签页有效。感谢 [Lakeland97](https://github.com/Lakeland97)。([#545](https://github.com/ZigaoWang/zigzag/issues/545))
+- 地址栏会为网页正在使用的每个设备（摄像头和麦克风）各显示一个按钮：点按可以在不结束通话的情况下将它静音或重新打开，右键点按可以停止它或为网站记住选择。网页正在使用其中任意一个的标签页，会在标题后面显示一个橙色圆点。感谢 [Lakeland97](https://github.com/Lakeland97)。([#557](https://github.com/ZigaoWang/zigzag/issues/557))
 - 网站提供上一个和下一个时，小播放器会显示“上一个视频”和“下一个视频”，就像 YouTube 播放列表那样，不用回到网页就能接着看。([#565](https://github.com/ZigaoWang/zigzag/issues/565))
 - Markdown 文件会像网页一样在标签页中以排版好的样式打开：可以是你 Mac 上的 .md 文件，也可以是网站以 Markdown 发送、或在 .md 地址以纯文本发送的文件。表格、任务列表和代码的显示和 GitHub 上一样，文件旁边的链接和图片都能用，点按顶部的“源文本”会显示纯文本。分屏浏览、查找、缩放、打印和阅读器都可以使用，文件里的任何内容都无法运行。([#566](https://github.com/ZigaoWang/zigzag/issues/566))
 - Word、Excel、PowerPoint、Pages、Numbers、Keynote 和 RTF 文稿会以只读方式在标签页中打开，使用 macOS 自带的快速查看，顶部显示文件名、“在 App 中打开”，以及“在‘访达’中显示”或“下载”。来自网站的文稿会带着你的登录状态获取并直接显示，不用先存到“下载”；以附件发送的文稿仍和以前一样下载。Mac 上的文件夹会显示为一个清爽的文件列表，点按列标题即可按名称、种类、大小或日期排序，隐藏文件可通过“显示隐藏文件”查看；点按文件就会在标签页中打开。([#566](https://github.com/ZigaoWang/zigzag/issues/566))

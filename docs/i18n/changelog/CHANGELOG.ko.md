@@ -5,6 +5,9 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ## [Unreleased]
 
 ### 새로운 기능
+- 사이트 제어에서 권한을 차단하면 이제 새로 고침 없이 열려 있는 해당 사이트의 페이지에 바로 적용됩니다. 카메라와 마이크가 종료되고, 위치가 중단되며, WebRTC 통화가 닫히고, 알림이 사라집니다. 위치를 다시 허용하면 열려 있는 페이지에서도 작동하며, 방금 허용한 권한은 어디서 변경할 수 있는지 한 줄로 알려 줍니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#545](https://github.com/ZigaoWang/zigzag/issues/545))
+- WebRTC도 다른 권한처럼 허용 안 함, 허용, 기억하기로 묻고, 사이트 제어의 해당 행에는 묻기, 허용, 차단이 있습니다. 기억하기 없이 허용하면 그 탭에서만 유지됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#545](https://github.com/ZigaoWang/zigzag/issues/545))
+- 주소 막대에 페이지가 사용하는 기기마다, 즉 카메라와 마이크마다 버튼이 표시됩니다. 클릭하면 통화를 끝내지 않고 해당 기기를 끄거나 다시 켜고, 오른쪽 클릭하면 중지하거나 사이트에 대한 답을 기억합니다. 둘 중 하나를 사용하는 페이지의 탭에는 제목 뒤에 주황색 점이 표시됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#557](https://github.com/ZigaoWang/zigzag/issues/557))
 - 사이트가 이전 및 다음을 제공하면 YouTube의 재생목록처럼 미니 플레이어에 ‘이전 비디오’와 ‘다음 비디오’가 표시되므로, 페이지로 돌아가지 않고도 넘어갈 수 있습니다. ([#565](https://github.com/ZigaoWang/zigzag/issues/565))
 - Markdown 파일이 페이지처럼 탭에서 서식이 적용된 채로 열립니다. Mac에 있는 .md 파일이나, 사이트가 Markdown 또는 .md 주소의 일반 텍스트로 보내는 파일이 해당됩니다. 표, 작업 목록, 코드는 GitHub에서처럼 보이고, 파일 옆의 링크와 사진도 작동하며, 상단의 ‘소스’를 누르면 일반 텍스트가 표시됩니다. Split View, 찾기, 확대/축소, 프린트, 읽기 도우미에서도 작동하며, 파일 안의 어떤 것도 실행될 수 없습니다. ([#566](https://github.com/ZigaoWang/zigzag/issues/566))
 - Word, Excel, PowerPoint, Pages, Numbers, Keynote, RTF 문서가 macOS의 훑어보기로 탭에서 읽기 전용으로 열리며, 상단에 이름, 앱에서 열기, Finder에서 보기 또는 다운로드가 표시됩니다. 사이트의 문서는 로그인된 상태로 가져와 다운로드 폴더를 거치지 않고 표시되며, 첨부 파일로 보내진 문서는 이전처럼 다운로드됩니다. Mac의 폴더는 파일을 깔끔하게 보여 주는 목록으로 표시되고, 열을 클릭하면 이름, 종류, 크기, 날짜순으로 정렬되며, 숨겨진 파일은 ‘숨겨진 파일 보기’로 볼 수 있습니다. 파일을 클릭하면 탭에서 열립니다. ([#566](https://github.com/ZigaoWang/zigzag/issues/566))

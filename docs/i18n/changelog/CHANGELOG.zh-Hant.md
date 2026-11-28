@@ -10,6 +10,9 @@
 ## [Unreleased]
 
 ### 新功能
+- 在「網站設定」中阻擋某項權限後，現在會立即作用於這個網站已開啟的網頁，無需重新載入：相機和麥克風會停止，位置會停止更新，WebRTC 通話會關閉，通知也會移除。重新允許位置後，已開啟的網頁也能直接使用；剛允許的權限會用一行提示告訴你在哪裡更改。感謝 [Lakeland97](https://github.com/Lakeland97)。([#545](https://github.com/ZigaoWang/zigzag/issues/545))
+- WebRTC 現在和其他權限一樣詢問，提供「不允許」「允許」和「記住」，它在「網站設定」中的一行也有「詢問」「允許」和「阻擋」。不勾選「記住」而允許時，只對那個分頁有效。感謝 [Lakeland97](https://github.com/Lakeland97)。([#545](https://github.com/ZigaoWang/zigzag/issues/545))
+- 網址列會為網頁正在使用的每個裝置（相機和麥克風）各顯示一個按鈕：按一下可以在不結束通話的情況下將它靜音或重新開啟，按右鍵可以停止它或為網站記住選擇。網頁正在使用其中任一個的分頁，會在標題後面顯示一個橘色圓點。感謝 [Lakeland97](https://github.com/Lakeland97)。([#557](https://github.com/ZigaoWang/zigzag/issues/557))
 - 網站提供上一個和下一個時，小播放器會顯示「上一部影片」和「下一部影片」，就像 YouTube 播放清單那樣，不用回到網頁就能接著看。([#565](https://github.com/ZigaoWang/zigzag/issues/565))
 - Markdown 檔案會像網頁一樣在分頁中以排版好的樣式開啟：可以是你 Mac 上的 .md 檔案，也可以是網站以 Markdown 傳送、或在 .md 網址以純文字傳送的檔案。表格、待辦清單和程式碼的顯示和 GitHub 上一樣，檔案旁邊的連結和圖片都能用，點按頂部的「原始文字」會顯示純文字。分割顯示、尋找、縮放、列印和閱讀器都可以使用，檔案裡的任何內容都無法執行。([#566](https://github.com/ZigaoWang/zigzag/issues/566))
 - Word、Excel、PowerPoint、Pages、Numbers、Keynote 和 RTF 文件會以唯讀方式在分頁中開啟，使用 macOS 內建的快速查看，頂部顯示檔名、「在 App 中開啟」，以及「在 Finder 中顯示」或「下載」。來自網站的文件會帶著你的登入狀態取得並直接顯示，不必先存到「下載項目」；以附件傳送的文件仍和以前一樣下載。Mac 上的資料夾會顯示為清爽的檔案列表，點按欄位標題即可依名稱、種類、大小或日期排序，隱藏檔案可透過「顯示隱藏檔案」查看；點按檔案就會在分頁中開啟。([#566](https://github.com/ZigaoWang/zigzag/issues/566))
