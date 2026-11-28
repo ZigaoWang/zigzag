@@ -11,7 +11,7 @@ struct EdgeNewTabTests {
     private let offScreen = NSPoint(x: -100_000, y: -100_000)
 
     /// A window with one tab, and the panel out for it.
-    private func panelWithTab(_ path: String = "https://example.test/a",
+    private func panelWithTab(_ path: String = "https://example.test/a", on screen: NSRect? = nil,
                               _ body: (BrowserWindowController, TabManager, Tab, NSWindow, EdgeSidebarHost) throws -> Void) throws {
         let space = Library.shared.spaces[0].id
         let before = Library.shared.snapshot
@@ -29,7 +29,7 @@ struct EdgeNewTabTests {
             manager.invalidate()
             Library.shared.restore(before)
         }
-        EdgeSidebar.shared.show(on: visible, for: controller)
+        EdgeSidebar.shared.show(on: screen ?? visible, for: controller)
         let panel = try #require(NSApp.windows.first { $0.contentView is EdgeSidebarHost })
         let host = try #require(panel.contentView as? EdgeSidebarHost)
         try body(controller, manager, tab, panel, host)
@@ -100,25 +100,127 @@ struct EdgeNewTabTests {
     }
 
     /// The bar takes the page where the panel's list shows it: the window's tabs, in the space the panel is showing,
-    /// and the panel stays out with the keyboard.
+    /// and the window comes forward with it, as a click on a row does.
     @Test func theBarMakesThePageInTheSpaceThePanelShows() throws {
-        try panelWithTab { controller, manager, _, panel, _ in
+        try panelWithTab { controller, manager, _, _, _ in
             EdgeSidebar.shared.showNewTabBar()
             let bar = try #require(EdgeSidebar.shared.newTabBar)
             let shown = manager.currentSpaceID
             bar.debugType("https://example.test/new")
             bar.debugEnter()
             #expect(!bar.isVisible)
-            // The window has it, in the space the panel was showing.
             let made = try #require(manager.selectedTab)
             #expect(made.url?.absoluteString == "https://example.test/new")
             #expect(made.spaceID == shown)
             #expect(made.host === controller)
-            // Typed in the panel, done in the panel: the list shows the new row and the keyboard stays there.
+            #expect(!EdgeSidebar.shared.isShowing)
+            #expect(controller.window?.isVisible == true)
+        }
+    }
+
+    /// ⌘↩ opens it behind, as in the window: the panel stays out with the keyboard and the window stays behind.
+    @Test func commandReturnOpensItBehindAndKeepsThePanel() throws {
+        try panelWithTab { controller, manager, tab, panel, _ in
+            EdgeSidebar.shared.showNewTabBar()
+            let bar = try #require(EdgeSidebar.shared.newTabBar)
+            bar.debugType("https://example.test/behind")
+            bar.debugEnter(.command)
+            #expect(manager.currentTabs.contains { $0.url?.absoluteString == "https://example.test/behind" })
+            #expect(manager.selectedTab === tab)
             #expect(EdgeSidebar.shared.isShowing)
-            #expect(panel.isVisible == true)
             #expect(panel.isKeyWindow)
             #expect(controller.window?.isKeyWindow != true)
+        }
+    }
+
+    /// Where the bar sits on screen, and the panel's card.
+    private func onScreen(_ bar: CommandBarController, _ panel: NSWindow, _ host: EdgeSidebarHost) -> (bar: NSRect, card: NSRect) {
+        let view = bar.panelView
+        return (panel.convertToScreen(view.convert(view.bounds, to: nil)),
+                panel.convertToScreen(host.convert(host.cardFrame, to: nil)))
+    }
+
+    /// As the window's bar sits on the window (#280): centered on the screen's visible area, its top near the top of
+    /// it, the bar's full width, clear of the panel's card.
+    @Test func theBarCentersOnTheScreenBesideThePanel() throws {
+        try panelWithTab { _, _, _, panel, host in
+            EdgeSidebar.shared.showNewTabBar()
+            let bar = try #require(EdgeSidebar.shared.newTabBar)
+            let (frame, card) = onScreen(bar, panel, host)
+            #expect(panel.frame == visible)
+            #expect(abs(frame.midX - visible.midX) <= 1, "bar \(frame)")
+            #expect(frame.width == Tokens.Metric.commandBarWidth)
+            let page = visible.height - host.inset * 2
+            #expect(visible.maxY - frame.maxY == host.inset + max(Tokens.Space.x12, floor(page * 0.18)))
+            #expect(!frame.intersects(card))
+        }
+    }
+
+    /// With more than one display, the bar opens on the one the panel came out on, centered there.
+    @Test func theBarOpensOnThePanelsDisplay() throws {
+        let second = NSRect(x: 1440, y: -180, width: 1920, height: 1055)
+        try panelWithTab(on: second) { _, _, _, panel, host in
+            EdgeSidebar.shared.showNewTabBar()
+            let bar = try #require(EdgeSidebar.shared.newTabBar)
+            let (frame, _) = onScreen(bar, panel, host)
+            #expect(panel.frame == second)
+            #expect(second.contains(frame), "bar \(frame)")
+            #expect(abs(frame.midX - second.midX) <= 1)
+        }
+    }
+
+    /// The bar is in the panel's window: over full-screen apps and on the Space you're on, as the panel is.
+    @Test func theBarIsOverFullScreenAppsWithThePanel() throws {
+        try panelWithTab { _, _, _, panel, _ in
+            EdgeSidebar.shared.showNewTabBar()
+            let bar = try #require(EdgeSidebar.shared.newTabBar)
+            #expect(bar.panelView.window === panel)
+            #expect(panel.level.rawValue >= NSWindow.Level.statusBar.rawValue)
+            #expect(panel.collectionBehavior.contains(.fullScreenAuxiliary))
+            #expect(panel.collectionBehavior.contains(.canJoinAllSpaces))
+        }
+    }
+
+    /// ⌘T again closes it, as in the window, and the panel keeps the keyboard.
+    @Test func commandTAgainClosesTheBar() throws {
+        try panelWithTab { _, _, _, panel, _ in
+            #expect(panel.performKeyEquivalent(with: try keys("t", code: 17, in: panel)))
+            let bar = try #require(EdgeSidebar.shared.newTabBar)
+            #expect(bar.isVisible)
+            #expect(panel.performKeyEquivalent(with: try keys("t", code: 17, in: panel)))
+            #expect(!bar.isVisible)
+            #expect(EdgeSidebar.shared.isShowing)
+            #expect(panel.isKeyWindow)
+        }
+    }
+
+    /// A click beside the bar closes it, as on a page.
+    @Test func clickingAwayClosesTheBar() throws {
+        try panelWithTab { _, _, _, panel, host in
+            EdgeSidebar.shared.showNewTabBar()
+            let bar = try #require(EdgeSidebar.shared.newTabBar)
+            let below = NSPoint(x: visible.midX, y: visible.minY + 40)
+            #expect(!onScreen(bar, panel, host).bar.contains(below))
+            let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: panel.convertPoint(fromScreen: below),
+                                                       modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
+                                                       context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            panel.sendEvent(down)
+            #expect(!bar.isVisible)
+        }
+    }
+
+    /// Another window or app taking the keyboard closes it too: it's never left open over what you went to.
+    @Test func goingElsewhereClosesTheBar() throws {
+        try panelWithTab { _, _, _, panel, _ in
+            EdgeSidebar.shared.showNewTabBar()
+            let bar = try #require(EdgeSidebar.shared.newTabBar)
+            #expect(panel.isKeyWindow)
+            let other = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 200, height: 120), styleMask: [.titled],
+                                 backing: .buffered, defer: false)
+            other.isReleasedWhenClosed = false
+            defer { other.close() }
+            other.makeKeyAndOrderFront(nil)
+            #expect(!bar.isVisible)
         }
     }
 
