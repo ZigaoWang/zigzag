@@ -135,6 +135,28 @@ struct SyncTabsHere: Equatable {
         a.spaces == b.spaces && a.groups == b.groups && a.splits == b.splits && a.closed == b.closed && a.protected == b.protected
             && a.ordered == b.ordered && a.setAside == b.setAside
     }
+
+    /// The same tabs by other IDs (this Mac's to iCloud's, or back), the spaces as they are.
+    func mapped(_ id: (UUID) -> UUID) -> SyncTabsHere {
+        var result = self
+        result.spaces = spaces.mapValues { tabs in tabs.map { tab in
+            var tab = tab
+            tab.id = id(tab.id)
+            tab.parent = tab.parent.map(id)
+            return tab
+        } }
+        result.splits = splits.map { split in
+            var split = split
+            split.left = id(split.left)
+            split.right = id(split.right)
+            split.more = split.more.map(id)
+            return split
+        }
+        result.closed = Dictionary(closed.map { (id($0.key), $0.value) }, uniquingKeysWith: { max($0, $1) })
+        result.protected = Set(protected.map(id))
+        result.setAside = Dictionary(setAside.map { (id($0.key), $0.value) }, uniquingKeysWith: { max($0, $1) })
+        return result
+    }
 }
 
 extension SyncName {
@@ -164,7 +186,8 @@ extension SyncOpenTabs {
     static func export(_ here: SyncTabsHere?, previous: [String: SyncItem], aliases: SyncAliases, now: Date, into items: inout [String: SyncItem]) {
         var records: [String: SyncOpenTabs] = [:]
         for (name, item) in previous { if case .openTabs(let record) = item.body { records[name] = record } }
-        guard let here else {
+        // A tab the first sync found open in iCloud too goes by iCloud's ID.
+        guard let here = aliases.isEmpty ? here : here?.mapped(aliases.server) else {
             for name in records.keys { items[name] = previous[name] }
             return
         }
@@ -247,6 +270,12 @@ extension SyncOpenTabs {
     /// elsewhere after their last change here gone, tabs changed elsewhere later changed here, and the records' order.
     /// A tab on screen or playing sound stays as it is. A tab only here stays where it is.
     static func lay(_ items: [String: SyncItem], onto here: SyncTabsHere, aliases: SyncAliases) -> SyncTabsHere {
+        // A tab the first sync found open in iCloud too goes by iCloud's ID, and comes back as this Mac's.
+        guard aliases.isEmpty else { return lay(items, onto: here.mapped(aliases.server), spaces: aliases).mapped(aliases.local) }
+        return lay(items, onto: here, spaces: aliases)
+    }
+
+    private static func lay(_ items: [String: SyncItem], onto here: SyncTabsHere, spaces aliases: SyncAliases) -> SyncTabsHere {
         var entries: [UUID: (tab: SyncTab, space: UUID)] = [:]
         var closes: [UUID: Date] = [:]
         var records: [UUID: SyncOpenTabs] = [:]

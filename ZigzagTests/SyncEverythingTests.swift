@@ -203,6 +203,15 @@ import Testing
         #expect(a.library.openTabs?.splits.isEmpty == true)
     }
 
+    @Test func theSamePageOpenOnBothMacsBeforeTheyMeetIsOneTab() {
+        let (_, a, b) = twoMacs(library(tabs: ["a", "b"]), library(tabs: ["b", "c"]))
+        for mac in [a, b] { #expect(mac.tabs("Personal").map(\.title).sorted() == ["a", "b", "c"]) }
+        // Opened again later, a second one is a tab of its own.
+        a.openTab("b")
+        a.sync(); b.sync()
+        #expect(b.tabs("Personal").filter { $0.title == "b" }.count == 2)
+    }
+
     @Test func turningOpenTabsOnOnASecondMacAddsItsTabsAndClosesNothing() {
         var off = library(tabs: ["mine"])
         off.choices.openTabs = false

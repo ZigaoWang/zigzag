@@ -106,6 +106,33 @@ enum SyncMerge {
             if let other = serverFavorites[key]?.first(where: { !serverTaken.contains($0) }) { link(node, to: other) }
         }
 
+        // Open tabs: by ID, then the same page open in the same space, so a page both Macs had open is one tab.
+        if let here = library.openTabs, library.choices.syncsOpenTabs {
+            var inICloud: Set<UUID> = [], open: Set<UUID> = []
+            var byPage: [String: [UUID]] = [:]
+            for (name, item) in server.sorted(by: { $0.key < $1.key }) {
+                guard case .openTabs(let record) = item.body, name.hasPrefix("tabs."), let space = SyncName.id(name) else { continue }
+                inICloud.formUnion(record.closed.keys)
+                for tab in SyncOrder.sorted(record.tabs, key: \.position, id: \.id) {
+                    inICloud.insert(tab.id)
+                    open.insert(tab.id)
+                    byPage["\(space) \(TabManager.pinnedKey(tab.url))", default: []].append(tab.id)
+                }
+            }
+            let mine = Set(here.spaces.values.flatMap { $0.map(\.id) })
+            var taken: Set<UUID> = []
+            for (space, tabs) in here.spaces.sorted(by: { $0.key.uuidString < $1.key.uuidString }) {
+                for tab in tabs where !inICloud.contains(tab.id) {
+                    let earlier = previous.server(tab.id)
+                    let other = earlier != tab.id && open.contains(earlier) && !taken.contains(earlier) ? earlier
+                        : byPage["\(aliases.server(space)) \(TabManager.pinnedKey(tab.url))"]?.first { !taken.contains($0) && !mine.contains($0) }
+                    guard let other else { continue }
+                    taken.insert(other)
+                    aliases.link(local: tab.id, server: other)
+                }
+            }
+        }
+
         // What's only here joins iCloud's lists next to the item it follows here.
         func group(_ body: SyncBody, server isServer: Bool) -> String? {
             let map: (UUID) -> UUID = { isServer ? $0 : aliases.server($0) }
