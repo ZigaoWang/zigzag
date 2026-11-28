@@ -251,12 +251,9 @@ struct PasskeyRequestsTests {
     @Test func aFrameWithoutPasskeysStillAnswers() async throws {
         let webView = await page(at: "http://example.com/")
         let body = """
-        const key = Symbol.for('zigzag.passkeys');
-        let kept = 'kept';
-        try { Object.defineProperty(window, key, { value: { end: () => new Promise(() => {}) } }); kept = 'replaced'; } catch (error) {}
-        return [typeof window.CredentialsContainer, window[key].end(), kept].join(' ');
+        return [typeof window.CredentialsContainer, \(PageCalls.find("passkeys")).end(), Object.getOwnPropertySymbols(window).filter((s) => String(s).includes('zigzag')).length].join(' ');
         """
-        #expect(try await webView.callAsyncJavaScript(body, contentWorld: .page).map { String(describing: $0) } == "undefined false kept")
+        #expect(try await webView.callAsyncJavaScript(body, contentWorld: .page).map { String(describing: $0) } == "undefined false 0")
     }
 
     @Test func getAndCreateStillLookNative() async throws {
@@ -301,7 +298,7 @@ struct PasskeyRequestsTests {
 
     // MARK: A passkey picked in the fill menu
 
-    private static let key = "const key = window[Symbol.for('zigzag.passkeys')];\n"
+    private static let key = "const key = \(PageCalls.find("passkeys"));\n"
 
     @Test func theWaitingRequestSaysWhatItAsksFor() async throws {
         let webView = await page()

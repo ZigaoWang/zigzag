@@ -152,3 +152,59 @@ nonisolated private final class PageTestServer: @unchecked Sendable {
         }
     }
 }
+
+/// Nothing a page's own script finds on `window` names Zigzag: Zigzag's page scripts keep what they share out of the
+/// page's reach, so a site can't tell Zigzag apart by it (#591).
+@MainActor
+struct PageZigzagNamesTests {
+    /// Every name and symbol the page's window has of its own.
+    private static let names = "return [...Object.getOwnPropertyNames(window), ...Object.getOwnPropertySymbols(window).map(String)].sort()"
+
+    @Test func aTabsPageFindsNoZigzagNamesOnWindow() async throws {
+        let server = try LocalPageServer { _, _ in
+            .init(headers: ["Content-Type": "text/html"], body: Data("<!doctype html><title>page</title><p>Some words</p><input type=password><video></video>".utf8))
+        }
+        let site = try await server.start()
+        defer { server.stop() }
+        let bare = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: WKWebViewConfiguration())
+        bare.load(URLRequest(url: site))
+        for _ in 0..<100 where bare.isLoading || bare.title != "page" { try await Task.sleep(for: .milliseconds(50)) }
+        let tab = Tab(url: nil, spaceID: UUID())
+        defer { tab.close() }
+        tab.load(site)
+        let page = tab.ensureWebView()
+        for _ in 0..<100 where page.isLoading || page.title != "page" { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(page.title == "page")
+        // What Zigzag does in a page later: mute it, find in it.
+        tab.setMuted(true)
+        _ = await FindMarks.mark("words", in: page)
+        try await Task.sleep(for: .milliseconds(500))
+        let own = Set(try await page.callAsyncJavaScript(Self.names, contentWorld: .page) as? [String] ?? [])
+        let plain = Set(try await bare.callAsyncJavaScript(Self.names, contentWorld: .page) as? [String] ?? [])
+        #expect(!own.isEmpty && !plain.isEmpty)
+        let added = own.subtracting(plain)
+        #expect(added.filter { $0.localizedCaseInsensitiveContains("zigzag") }.isEmpty, "\(added.sorted())")
+    }
+
+    private final class Ignored: NSObject, WKScriptMessageHandler {
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {}
+    }
+
+    /// The scripts only some pages get, loopback calls and passkeys, leave no name either, and Zigzag still reaches them.
+    @Test func theLoopbackAndPasskeyScriptsLeaveNoNamesAndStillAnswer() async throws {
+        let site = "https://names.test"
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let controller = configuration.userContentController
+        controller.add(Ignored(), contentWorld: .page, name: "localReceivers")
+        controller.addUserScript(WKUserScript(source: LocalReceiverShim.source(for: site), injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
+        controller.addUserScript(Passkeys.requests)
+        let page = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
+        page.loadHTMLString("<title>page</title>", baseURL: URL(string: site + "/"))
+        for _ in 0..<100 where page.isLoading || page.title != "page" { try await Task.sleep(for: .milliseconds(50)) }
+        let names = try await page.callAsyncJavaScript(Self.names, contentWorld: .page) as? [String] ?? []
+        #expect(names.filter { $0.localizedCaseInsensitiveContains("zigzag") }.isEmpty, "\(names)")
+        let found = "return [typeof \(PageCalls.find("localReceivers")), typeof \(PageCalls.find("passkeys"))].join(' ')"
+        #expect(try await page.callAsyncJavaScript(found, contentWorld: .page) as? String == "function object")
+    }
+}

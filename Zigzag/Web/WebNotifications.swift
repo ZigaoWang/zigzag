@@ -48,6 +48,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
     /// Replaces `window.Notification`.
     static func pageSource(alwaysDenies: Bool) -> String {
         marker + "\n" + shim.replacingOccurrences(of: "__DENIED__", with: alwaysDenies ? "true" : "false")
+            .replacingOccurrences(of: "__PAGE_CALLS__", with: PageCalls.runtime)
     }
 
     /// Sends the page script its own origin's answer (granted, denied or default) as an event when it asks.
@@ -291,7 +292,7 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
             }
         }
         guard let entry, let webView = entry.webView else { return }
-        let source = "window.__zigzagNotification && window.__zigzagNotification(id, type)"
+        let source = "const tell = \(PageCalls.find("notification")); if (tell) tell(id, type);"
         let arguments: [String: Any] = ["id": entry.id, "type": dismissed ? "close" : "click"]
         // A click counts as user activation, as in other browsers (the page may focus its window); a close or
         // dismissal doesn't.
@@ -318,7 +319,8 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
       if (!handler || !window.isSecureContext) return;
       // A frame written with document.open() (Cloudflare's Turnstile does) gets a new document in the same window,
       // and WebKit runs this again there: what's set up already stays, since setting it up again throws.
-      if (window.__zigzagNotification) return;
+      const calls = __PAGE_CALLS__;
+      if (calls.find('notification')) return;
       const denied = __DENIED__;
       const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
       let sameSite = window === window.top;
@@ -409,13 +411,11 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
       }
       Object.defineProperty(window, 'Notification', { value: Notification, writable: true, configurable: true, enumerable: false });
       // Clicked or swiped away in Notification Center: Zigzag tells the page here.
-      Object.defineProperty(window, '__zigzagNotification', {
-        value: (id, type) => {
-          const n = live.get(id);
-          if (!n) return;
-          if (type === 'close') live.delete(id);
-          n.dispatchEvent(new Event(type, { cancelable: type === 'click' }));
-        }
+      calls.offer('notification', (id, type) => {
+        const n = live.get(id);
+        if (!n) return;
+        if (type === 'close') live.delete(id);
+        n.dispatchEvent(new Event(type, { cancelable: type === 'click' }));
       });
       // Sites that show theirs through a service worker registration get the same notifications.
       if (window.ServiceWorkerRegistration && !ServiceWorkerRegistration.prototype.showNotification) {

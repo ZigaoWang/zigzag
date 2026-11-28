@@ -209,8 +209,9 @@ final class OldTwitterSolver: NSObject {
       // It is added to every site's page world; it acts only on x.com and twitter.com.
       const host = location.hostname;
       if (host !== "x.com" && host !== "twitter.com") return;
-      if (window.__zigzagOldTwitterCommandClick) return;
-      window.__zigzagOldTwitterCommandClick = true;
+      const calls = \(PageCalls.runtime);
+      if (calls.find("oldTwitterClick")) return;
+      calls.offer("oldTwitterClick", true);
       // ⌘ on a tweet's own body is that tweet's link: it opens in a new tab, not in the extension's viewer.
       document.addEventListener("click", (event) => {
         if (!event.isTrusted || !event.metaKey) return;

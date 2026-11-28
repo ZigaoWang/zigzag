@@ -145,7 +145,7 @@ enum Passkeys {
 
     static let patience: TimeInterval = 0.25
 
-    private static let endCall = "window[Symbol.for('zigzag.passkeys')]?.end() ?? false"
+    private static let endCall = "\(PageCalls.find("passkeys"))?.end() ?? false"
 
     /// A page with frames asks before a passkey request. The page's own world can post this, so nothing in the
     /// message is read: it can only end the waiting requests of the page it came from.
@@ -177,8 +177,8 @@ enum Passkeys {
     static let requests = WKUserScript(source: """
     \(requestsMarker)
     (() => {
-      const KEY = Symbol.for('zigzag.passkeys');
-      if (window[KEY]) return;
+      const calls = \(PageCalls.runtime);
+      if (calls.find('passkeys')) return;
       // This frame's waiting request, and its passkey sheets (a sheet asked for twice is still one on screen).
       let waiting = null;
       const sheets = new Set();
@@ -229,7 +229,7 @@ enum Passkeys {
         return true;
       };
       // In every frame, before anything can return: a frame without passkeys still answers, and can't bring its own.
-      try { Object.defineProperty(window, KEY, { value: Object.freeze({ end, offered, choose }) }); } catch (_) { return; }
+      calls.offer('passkeys', Object.freeze({ end, offered, choose }));
       const Container = window.CredentialsContainer;
       if (!Container || !Container.prototype) return;
       const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.\(messageName);
@@ -477,7 +477,7 @@ final class PasskeySuggestions {
 
     /// The page's waiting request, asked without a user gesture, in the page's world where the request is.
     func offer(in webView: WKWebView, origin: Origin) async -> Offer? {
-        let value = try? await webView.runOwnScript("window[Symbol.for('zigzag.passkeys')]?.offered?.() ?? null", world: .page)
+        let value = try? await webView.runOwnScript("\(PageCalls.find("passkeys"))?.offered?.() ?? null", world: .page)
         return Self.offer(from: value, host: origin.host)
     }
 
@@ -491,7 +491,7 @@ final class PasskeySuggestions {
     /// for Touch ID. Run with the click's user gesture, which WebKit wants for a passkey sheet. False when the page
     /// no longer waits for it.
     func use(_ passkey: SavedPasskey, in webView: WKWebView) async -> Bool {
-        let chosen = try? await webView.callAsyncJavaScript("return window[Symbol.for('zigzag.passkeys')]?.choose?.(id) ?? false",
+        let chosen = try? await webView.callAsyncJavaScript("return \(PageCalls.find("passkeys"))?.choose?.(id) ?? false",
                                                             arguments: ["id": passkey.id], in: nil, contentWorld: .page)
         return chosen as? Bool == true
     }

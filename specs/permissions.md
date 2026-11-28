@@ -69,6 +69,8 @@
   Test: LiveBlockTests.aPageHookingBuiltInsCantStopABlock
   Test: LiveBlockTests.aPageHookingWeakMapSeesNothing
   Test: LiveBlockTests.aBlockedLocationAnswersLaterAndCantBeUndoneByThePage
+- A page's own script listing every name and symbol on `window` → none names Zigzag, whatever Zigzag's scripts do in the page.
+  Test: PageZigzagNamesTests.aTabsPageFindsNoZigzagNamesOnWindow
 - Changed to Allow → location works again on the open page; the camera and microphone are given on the page's next request, and WebRTC on its next load.
   Test: LocationBlockTests.theGuardComesOffAgainForAnAllowedSite
 - Changed to Ask, or Reset Permissions → nothing the page holds ends; it's asked on its next request. Reset Permissions also forgets every open tab's own WebRTC answer for the site.

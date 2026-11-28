@@ -44,7 +44,8 @@ struct WebNotificationsTests {
         """)
         let errors = try await webView.evaluateJavaScript("frames[0].__errors") as? [String]
         #expect(errors == [])
-        let kind = try await webView.evaluateJavaScript("typeof frames[0].Notification + ' ' + typeof frames[0].__zigzagNotification") as? String
+        let found = "(() => { const asked = { name: 'notification' }; frames[0].dispatchEvent(new frames[0].CustomEvent('\(PageCalls.event)', { detail: asked })); return typeof asked.found; })()"
+        let kind = try await webView.evaluateJavaScript("typeof frames[0].Notification + ' ' + \(found)") as? String
         #expect(kind == "function function")
     }
 

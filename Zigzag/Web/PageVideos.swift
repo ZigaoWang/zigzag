@@ -323,8 +323,8 @@ final class MediaSessionActions: NSObject, WKScriptMessageHandler {
 
     static let script = WKUserScript(source: """
     (() => {
-      const key = Symbol.for('zigzag.mediaSession');
-      if (window[key] || typeof MediaSession === 'undefined' || !MediaSession.prototype.setActionHandler) return;
+      const calls = \(PageCalls.runtime);
+      if (calls.find('mediaSession') || typeof MediaSession === 'undefined' || !MediaSession.prototype.setActionHandler) return;
       const watched = ['previoustrack', 'nexttrack'];
       const handlers = new Map();
       const apply = Reflect.apply;
@@ -341,7 +341,7 @@ final class MediaSessionActions: NSObject, WKScriptMessageHandler {
           return result;
         }
       });
-      Object.defineProperty(window, key, { value: Object.freeze({
+      calls.offer('mediaSession', Object.freeze({
         actions: () => watched.filter((a) => handlers.has(a)),
         run: (action) => {
           const handler = handlers.get(action);
@@ -349,7 +349,7 @@ final class MediaSessionActions: NSObject, WKScriptMessageHandler {
           try { apply(handler, undefined, [{ action }]); } catch (e) {}
           return true;
         },
-      }) });
+      }));
     })();
     """, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page)
 
@@ -365,7 +365,7 @@ final class MediaSessionActions: NSObject, WKScriptMessageHandler {
 
     /// Which of the two the frame (nil: the page itself) has now. Asked without a user gesture: it reaches page code.
     func actions(in frame: WKFrameInfo?, of webView: WKWebView) async -> Set<Action> {
-        let source = "const s = window[Symbol.for('zigzag.mediaSession')]; return s ? s.actions() : [];"
+        let source = "const s = \(PageCalls.find("mediaSession")); return s ? s.actions() : [];"
         let list = (try? await webView.runOwnScript(source, asFunction: true, in: frame, world: .page)) as? [Any] ?? []
         return Set(list.compactMap { ($0 as? String).flatMap(Action.init(rawValue:)) })
     }
@@ -373,7 +373,7 @@ final class MediaSessionActions: NSObject, WKScriptMessageHandler {
     /// Runs the page's own handler, as a press of yours: it may start the next video. Returns whether it had one.
     @discardableResult
     func run(_ action: Action, in frame: WKFrameInfo?, of webView: WKWebView) async -> Bool {
-        let source = "const s = window[Symbol.for('zigzag.mediaSession')]; return s ? s.run(action) : false;"
+        let source = "const s = \(PageCalls.find("mediaSession")); return s ? s.run(action) : false;"
         let result = try? await webView.callAsyncJavaScript(source, arguments: ["action": action.rawValue], in: frame, contentWorld: .page)
         return result as? Bool ?? false
     }

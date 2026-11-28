@@ -102,7 +102,7 @@ enum PageFullScreen {
 
     /// The page script.
     static func source() -> String {
-        scriptMark + template
+        scriptMark + template.replacingOccurrences(of: "__PAGE_CALLS__", with: PageCalls.runtime)
     }
 
     /// In the page's own world, where a site's player asks for full screen, and in every frame, for embedded players.
@@ -112,8 +112,8 @@ enum PageFullScreen {
 
     static func isOurs(_ script: WKUserScript) -> Bool { (script.source as NSString).hasPrefix(scriptMark) }
 
-    static let exitCall = "window[Symbol.for('zigzag.fullscreen')]?.exit() ?? false"
-    static let expandCall = "window[Symbol.for('zigzag.fullscreen')]?.expand() ?? false"
+    static let exitCall = "\(PageCalls.find("fullscreen"))?.exit() ?? false"
+    static let expandCall = "\(PageCalls.find("fullscreen"))?.expand() ?? false"
 
     /// A tab's new web view: the page script, and the page telling it when it fills itself.
     static func attach(to webView: WKWebView) {

@@ -31,6 +31,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 ### 修正
 - Mac 上の Markdown ファイルで、Mac 上の別のファイルへのリンクをクリックするとそのファイルが開き、「戻る」と「進む」でどちらもまた表示されるようになりました。以前はクリックしても何も起きませんでした。([#594](https://github.com/ZigaoWang/zigzag/issues/594))
 - Dark Reader の「システムのカラースキームを使用」が Mac に合わせて切り替わるようになりました。拡張機能のポップアップは Mac ではなくウインドウのスペースに合わせてライトかダークになっていたため、Dark Reader はダークの Mac をライトだと判断していました。今はタブ内の拡張機能のページと同じく Mac に合わせます。Dark Reader からページのフレームへのメッセージも届くようになりました。([#593](https://github.com/ZigaoWang/zigzag/issues/593))
+- サイトがページの window にある名前から Zigzag を見分けることはできなくなりました。通知、フルスクリーン、ミニプレーヤーの「前へ」と「次へ」、パスキー、ループバック呼び出しのための Zigzag のスクリプトは、`__zigzagNotification` などの名前やシンボルをそこに残していましたが、今は何も残しません。([#591](https://github.com/ZigaoWang/zigzag/issues/591))
 - ページ左下のリンクのアドレスが、その下にあるリンクへのクリックを奪わなくなりました。クリックはページに届き、ポインタが上にあるあいだアドレスは薄くなります。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。 ([#592](https://github.com/ZigaoWang/zigzag/issues/592), [#599](https://github.com/ZigaoWang/zigzag/pull/599))
 - マウスを接続しているときなど、Mac がスクロールバーを常に表示する設定のとき、暗いページには Safari と同じく Mac 標準の細い暗いスクロールバーが表示され、右端に幅の広い明るいグレーの帯が出なくなりました。
 - 読み込みラインはページが進んだときだけ動くようになりました。応答しなくなったサイトでは、最後に向かってじわじわ進むことなくその場で止まり、何も届かないあいだはラインがゆっくりと明滅します。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。 ([#548](https://github.com/ZigaoWang/zigzag/issues/548), [#575](https://github.com/ZigaoWang/zigzag/pull/575))

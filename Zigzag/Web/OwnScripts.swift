@@ -79,3 +79,33 @@ extension WKWebView {
         return (value(forKey: "_userAgent") as? String).flatMap { $0.isEmpty ? nil : $0 }
     }
 }
+
+/// How Zigzag reaches what its scripts in a page's own world keep there: through an event whose name is new each
+/// launch, not a name or symbol on `window` a site could list to tell Zigzag apart (#591).
+enum PageCalls {
+    nonisolated static let event = "_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased().prefix(16)
+
+    /// For a page script: `find(name)` and `offer(name, value)`, made from the page's functions before its own scripts
+    /// run, so a redefined one is never called.
+    nonisolated static var runtime: String {
+        """
+        (() => {
+          const call = Function.prototype.call.bind(Function.prototype.call);
+          const listen = EventTarget.prototype.addEventListener, tell = EventTarget.prototype.dispatchEvent;
+          const detail = Object.getOwnPropertyDescriptor(CustomEvent.prototype, 'detail').get, Made = CustomEvent;
+          return {
+            find: (name) => { const asked = { name }; call(tell, window, new Made('\(event)', { detail: asked })); return asked.found; },
+            offer: (name, value) => call(listen, window, '\(event)', (e) => {
+              const asked = call(detail, e);
+              if (asked && asked.name === name && asked.found === undefined) asked.found = value;
+            }),
+          };
+        })()
+        """
+    }
+
+    /// An expression for what a page script offered as `name` in this frame, or undefined.
+    nonisolated static func find(_ name: String) -> String {
+        "(() => { const asked = { name: '\(name)' }; window.dispatchEvent(new CustomEvent('\(event)', { detail: asked })); return asked.found; })()"
+    }
+}

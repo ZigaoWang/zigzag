@@ -31,6 +31,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ### 수정 사항
 - Mac에 있는 Markdown 파일에서 Mac의 다른 파일로 가는 링크를 클릭하면 그 파일이 열리고, 뒤로와 앞으로로 두 페이지를 다시 볼 수 있습니다. 이전에는 클릭해도 아무 일도 일어나지 않았습니다. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))
 - Dark Reader의 ‘시스템 색상 구성 사용’이 Mac을 따릅니다. 확장 프로그램의 팝업이 Mac 대신 윈도우의 스페이스에 따라 라이트나 다크로 표시되어, Dark Reader가 다크 모드인 Mac을 라이트로 판단했습니다. 이제 탭 안의 확장 프로그램 페이지처럼 Mac을 따릅니다. Dark Reader가 페이지의 프레임에 보내는 메시지도 이제 도착합니다. ([#593](https://github.com/ZigaoWang/zigzag/issues/593))
+- 이제 사이트가 페이지의 window에 있는 이름으로 Zigzag를 구별할 수 없습니다. 알림, 전체 화면, 미니 플레이어의 이전과 다음, 패스키, 루프백 호출을 위한 Zigzag 스크립트가 `__zigzagNotification` 같은 이름과 심볼을 그곳에 남겼지만, 이제는 아무것도 남기지 않습니다. ([#591](https://github.com/ZigaoWang/zigzag/issues/591))
 - 페이지 왼쪽 아래의 링크 주소가 그 아래 링크를 누르는 클릭을 더 이상 가로채지 않습니다. 클릭은 페이지에 전달되고, 포인터가 위에 있는 동안 주소는 흐려집니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#592](https://github.com/ZigaoWang/zigzag/issues/592), [#599](https://github.com/ZigaoWang/zigzag/pull/599))
 - 마우스를 연결했을 때처럼 Mac이 스크롤 막대를 항상 보여 줄 때, 어두운 페이지에는 Safari처럼 Mac 기본의 얇고 어두운 스크롤 막대가 표시되며, 오른쪽 가장자리에 넓은 밝은 회색 띠가 더 이상 나타나지 않습니다.
 - 로딩 줄은 이제 페이지가 실제로 진행될 때만 움직입니다. 응답을 멈춘 사이트에서는 끝을 향해 슬금슬금 나아가지 않고 그 자리에 멈추며, 아무것도 도착하지 않는 동안에는 줄이 은은하게 흐려졌다 밝아집니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#548](https://github.com/ZigaoWang/zigzag/issues/548), [#575](https://github.com/ZigaoWang/zigzag/pull/575))

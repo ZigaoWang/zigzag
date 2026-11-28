@@ -84,6 +84,7 @@ enum LocalReceiverShim {
     /// The page script for one origin: it installs only in that origin's page.
     static func source(for origin: String) -> String {
         sourceTemplate.replacingOccurrences(of: "__ZIGZAG_SERVED_ORIGIN__", with: quoted(origin))
+            .replacingOccurrences(of: "__PAGE_CALLS__", with: PageCalls.runtime)
     }
 
     /// `text` as a JavaScript string literal, so an origin can't end the string it is written into.
@@ -104,13 +105,12 @@ enum LocalReceiverShim {
       // Only the page this script was put in for: one left in a tab that has moved on, or handed to a page WebKit
       // opened for another, installs nothing anywhere else.
       if (location.origin !== __ZIGZAG_SERVED_ORIGIN__) return;
-      if (window.__zigzagLocalReceivers) return;
+      const calls = __PAGE_CALLS__;
+      if (calls.find('localReceivers')) return;
       const messages = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.localReceivers;
       if (!messages) return;
       // Looked up per call: a page back from the back-forward cache gets a new handler.
       const door = () => window.webkit.messageHandlers.localReceivers || messages;
-      // Not a page-visible name to enumerate or copy: the script only marks that it has already run.
-      Object.defineProperty(window, '__zigzagLocalReceivers', { value: true, configurable: true });
       const nativeFetch = window.fetch.bind(window);
 
       // This Mac by the names loopback is reached by; http only, because that is what WebKit blocks from https.
@@ -421,10 +421,11 @@ enum LocalReceiverShim {
         }
         return { text: String(data) };
       };
-      window.__zigzagLocalSocketEvent = (id, event) => {
+      // Zigzag hands each socket's events here (PageCalls), which also marks that the script has run.
+      calls.offer('localReceivers', (id, event) => {
         const socket = sockets[id];
         if (socket) socket.dispatch(event);
-      };
+      });
       class LocalWebSocket {
         constructor(url, protocols) {
           const target = wsURL(url);
@@ -812,7 +813,7 @@ final class LocalReceiverSocket: NSObject, URLSessionWebSocketDelegate {
               let text = String(data: payload, encoding: .utf8) else { return }
         let idJSON = "\"" + id.replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"") + "\""
-        webView.evaluateJavaScript("window.__zigzagLocalSocketEvent && window.__zigzagLocalSocketEvent(\(idJSON), \(text))",
+        webView.evaluateJavaScript("(() => { const tell = \(PageCalls.find("localReceivers")); if (tell) tell(\(idJSON), \(text)); })()",
                                    completionHandler: nil)
     }
 }

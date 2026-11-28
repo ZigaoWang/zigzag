@@ -36,6 +36,7 @@
 ### 修正
 - 在 Mac 上的 Markdown 檔案中，點按指向 Mac 上另一個檔案的連結會打開它，用「上一頁」和「下一頁」在兩者之間切換也都能再次顯示。以前點按沒有任何反應。([#594](https://github.com/ZigaoWang/zigzag/issues/594))
 - Dark Reader 的「使用系統顏色方案」會跟隨 Mac 了。延伸功能的彈出式視窗之前跟隨視窗所在空間的淺色或深色，而不是跟隨 Mac，導致 Dark Reader 把深色的 Mac 當成淺色；現在它和延伸功能在標籤頁中的頁面一樣跟隨 Mac。Dark Reader 傳給網頁框架的訊息也能送達了。([#593](https://github.com/ZigaoWang/zigzag/issues/593))
+- 網站再也無法透過網頁 window 上的名稱認出 Zigzag：Zigzag 用於通知、全螢幕、迷你播放器的「上一個」和「下一個」、密鑰和本機回送呼叫的指令碼，以前會在那裡留下 `__zigzagNotification` 之類的名稱和符號，現在一個也不留。([#591](https://github.com/ZigaoWang/zigzag/issues/591))
 - 網頁左下角的連結網址不再擋住對它下方連結的點按：點按會落到網頁上，指標停在網址上時它會變淡。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#592](https://github.com/ZigaoWang/zigzag/issues/592), [#599](https://github.com/ZigaoWang/zigzag/pull/599))
 - Mac 設為永遠顯示捲軸時（例如接了滑鼠），深色網頁上顯示的是和 Safari 一樣的 Mac 內建細深色捲軸，右邊不再有一條寬寬的淺灰色帶子。
 - 載入線只在網頁真的有進展時才會前進。不再回應的網站會讓它停在原處，不會慢慢爬向終點；沒有新內容送達時，載入線會輕輕地明暗起伏。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#548](https://github.com/ZigaoWang/zigzag/issues/548), [#575](https://github.com/ZigaoWang/zigzag/pull/575))

@@ -8,8 +8,9 @@
 //
 // Like WebKit, it fills only on a user gesture, and frames only with full screen allowed.
 (() => {
-  const KEY = Symbol.for('zigzag.fullscreen');
-  if (window[KEY]) return;
+  // Zigzag reaches it through `calls` (PageCalls), never a name on window.
+  const calls = __PAGE_CALLS__;
+  if (calls.find('fullscreen')) return;
   const MARK = 'data-zigzag-fullscreen';
   const ANCESTOR = 'data-zigzag-fullscreen-ancestor';
   const PAGE = 'data-zigzag-fullscreen-page';
@@ -334,21 +335,18 @@
 
   // A page that starts is never in full screen, whatever the one before it was.
   report();
-  Object.defineProperty(window, KEY, {
-    value: Object.freeze({
-      exit: () => { if (current) { leave(); return true; } return false; },
-      // Zigzag's button: move the page-filling element into real full screen.
-      expand: () => {
-        const el = current;
-        if (!el) return false;
-        leave();
-        toScreen = true;
-        const request = native.request || native.webkitRequest || native.webkitRequestS;
-        try { Promise.resolve(request.call(el)).catch(() => { toScreen = false; }); } catch (e) { toScreen = false; return false; }
-        return true;
-      },
-      get active() { return !!current; },
-    }),
-    enumerable: false, configurable: false, writable: false,
-  });
+  calls.offer('fullscreen', Object.freeze({
+    exit: () => { if (current) { leave(); return true; } return false; },
+    // Zigzag's button: move the page-filling element into real full screen.
+    expand: () => {
+      const el = current;
+      if (!el) return false;
+      leave();
+      toScreen = true;
+      const request = native.request || native.webkitRequest || native.webkitRequestS;
+      try { Promise.resolve(request.call(el)).catch(() => { toScreen = false; }); } catch (e) { toScreen = false; return false; }
+      return true;
+    },
+    get active() { return !!current; },
+  }));
 })();

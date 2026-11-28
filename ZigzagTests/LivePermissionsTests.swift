@@ -259,8 +259,7 @@ struct LiveBlockTests {
         bare.loadHTMLString("<p id='ready'></p>", baseURL: URL(string: site + "/"))
         #expect(try await poll("!!document.getElementById('ready')", in: bare, until: "1") == "1")
         let theirs = try await windowNames(bare)
-        // Notifications' own shim is older and not this guard's.
-        #expect(ours.subtracting(theirs).subtracting(["__zigzagNotification"]).sorted() == [])
+        #expect(ours.subtracting(theirs).sorted() == [])
     }
 
     @Test func theGuardedFunctionsReadAsNative() async throws {

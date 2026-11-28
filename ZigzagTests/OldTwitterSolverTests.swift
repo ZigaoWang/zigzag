@@ -135,6 +135,13 @@ function recoverSolver(reason) {
         function MutationObserver(run) { __mutationObservers++; __watch = run; this.observe = () => {}; }
         function ResizeObserver(run) { __resizeObservers++; this.observe = () => {}; }
         function getComputedStyle() { return { position: "relative" }; }
+        // The page's events, as Zigzag's own page scripts find each other through them (PageCalls).
+        var __events = new Map();
+        function EventTarget() {}
+        EventTarget.prototype.addEventListener = function (name, run) { __events.set(name, (__events.get(name) || []).concat([run])); };
+        EventTarget.prototype.dispatchEvent = function (event) { (__events.get(event.type) || []).forEach((run) => run(event)); return true; };
+        function CustomEvent(type, init) { this.type = type; this.given = init && init.detail; }
+        Object.defineProperty(CustomEvent.prototype, "detail", { get() { return this.given; } });
 
         var __quoteAttributes = { href: "#/example/status/1" };
         var __quote = {
@@ -280,7 +287,7 @@ function recoverSolver(reason) {
         other.evaluateScript(OldTwitterSolver.commandClick)
         #expect(other.exception == nil)
         #expect(other.evaluateScript("__document.length")?.toInt32() == 0)
-        #expect(other.evaluateScript("window.__zigzagOldTwitterCommandClick")?.isUndefined == true)
+        #expect(other.evaluateScript("__events.size")?.toInt32() == 0)
 
         let x = bridgePage()
         x.evaluateScript(OldTwitterSolver.commandClick)
