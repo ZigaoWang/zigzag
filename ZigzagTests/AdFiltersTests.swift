@@ -106,6 +106,17 @@ struct AdFiltersTests {
         #expect(engine.status.generation >= generation)
     }
 
+    /// Waits for the build with both the lists and the scriptlets: one with only one of them can come first, and
+    /// the next build replaces it (a new generation clears what pages had).
+    private func waitUntilEverythingIsIn(_ engine: AdEngine, for url: URL) async throws {
+        try await waitUntilReady(engine)
+        for _ in 0..<400 {
+            let injection = await engine.injection(for: url)
+            if !injection.page.isEmpty && !injection.isolated.isEmpty && !injection.styles.isEmpty { return }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
     // MARK: Checking what comes down
 
     @Test func aListIsTextThatStartsWithItsTitle() {
@@ -468,14 +479,14 @@ struct AdFiltersTests {
         let (engine, directory) = makeEngine()
         defer { try? FileManager.default.removeItem(at: directory) }
         engine.start()
-        try await waitUntilReady(engine)
+        let youTube = URL(string: "https://www.youtube.com/watch?v=x")!
+        try await waitUntilEverythingIsIn(engine, for: youTube)
 
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         let controller = configuration.userContentController
         let other = WKUserScript(source: "window.other = 1", injectionTime: .atDocumentStart, forMainFrameOnly: false)
         controller.addUserScript(other)
-        let youTube = URL(string: "https://www.youtube.com/watch?v=x")!
         await PageFilters.prepare(controller, for: youTube, mainFrame: true, wanted: true, engine: engine)
         await PageFilters.prepare(controller, for: youTube, mainFrame: true, wanted: true, engine: engine)
         #expect(controller.userScripts.filter(PageFilters.isOurs).count == 3)
