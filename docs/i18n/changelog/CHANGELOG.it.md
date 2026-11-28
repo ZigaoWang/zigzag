@@ -13,6 +13,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Quando il Mac mostra sempre le barre di scorrimento, come con un mouse collegato, una pagina scura ha la barra sottile e scura del Mac, come in Safari, invece di un’ampia fascia grigio chiaro lungo il bordo destro.
 - L’anello che Primi passi mette intorno a ciò su cui fare clic ne segue gli angoli, anche accanto al bordo della barra laterale.
 - Un pannello riaperto con ⌘Z o ⇧⌘T e poi chiuso con ⌘W torna al pannello in cui eri, come un nuovo pannello, invece che a un altro. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
+- A tutto schermo, la barra che scende sopra un video che riempie lo schermo ora è opaca: il titolo della pagina non si vede più attraverso e non finisce sui suoi pulsanti, e il pulsante A tutto schermo del video scende sotto la barra. Sopra una pagina a tutto schermo non resta più un pulsante della barra laterale: su uno schermo touch, un tocco nell’angolo in alto lo mostra per un momento, come in una finestra, dove il suo sfondo ora segue l’angolo arrotondato della finestra.
 
 ## [0.10.0] - 2026-11-25
 

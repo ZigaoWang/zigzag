@@ -13,6 +13,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Quand le Mac affiche toujours les barres de défilement, comme avec une souris branchée, une page sombre a la fine barre sombre du Mac, comme dans Safari, au lieu d’une large bande gris clair le long de son bord droit.
 - L’anneau que Premiers pas place autour de l’élément à cliquer suit ses coins, même au bord de la barre latérale.
 - Un onglet rouvert avec ⌘Z ou ⇧⌘T puis fermé avec ⌘W ramène à l’onglet où vous étiez, comme un nouvel onglet, au lieu d’un autre onglet. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
+- En plein écran, la barre qui descend sur une vidéo occupant l’écran est désormais opaque : le titre de la page ne transparaît plus et ne chevauche plus ses boutons, et le bouton Plein écran de la vidéo descend pour ne plus être sous la barre. Plus aucun bouton de barre latérale ne reste sur une page en plein écran : sur un écran tactile, un toucher dans le coin supérieur l’affiche un instant, comme dans une fenêtre, où son fond suit maintenant le coin arrondi de la fenêtre.
 
 ## [0.10.0] - 2026-11-25
 

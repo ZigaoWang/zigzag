@@ -13,6 +13,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Mac kaydırma çubuklarını her zaman gösterdiğinde, örneğin fare bağlıyken, koyu bir sayfada Safari’deki gibi Mac’in kendi ince koyu kaydırma çubuğu görünür; sağ kenarda geniş açık gri bir şerit çıkmaz.
 - Başlarken’in tıklanacak öğenin çevresine koyduğu halka, kenar çubuğunun kenarında bile onun köşelerini izliyor.
 - ⌘Z veya ⇧⌘T ile geri getirip ⌘W ile kapattığınız bir sekme, yeni bir sekme gibi bulunduğunuz sekmeye döner, başka bir sekmeye geçmez. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
+- Tam ekranda, ekranı dolduran bir videonun üzerine inen çubuk artık opak: sayfanın kendi başlığı artık içinden görünmüyor ya da düğmelerine karışmıyor, videonun Tam Ekran düğmesi de çubuğun altına iniyor. Tam ekrandaki bir sayfanın üzerinde artık kenar çubuğu düğmesi kalmıyor: dokunmatik ekranda üst köşeye dokunmak onu kısa bir süre gösteriyor; pencerede de böyle ve arka planı artık pencerenin yuvarlak köşesini izliyor.
 
 ## [0.10.0] - 2026-11-25
 

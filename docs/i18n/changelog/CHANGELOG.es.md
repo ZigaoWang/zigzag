@@ -13,6 +13,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Cuando el Mac muestra siempre las barras de desplazamiento, como con un ratón conectado, una página oscura tiene la barra fina y oscura del propio Mac, como en Safari, en lugar de una franja gris claro ancha en su borde derecho.
 - El anillo que Primeros pasos pone alrededor de lo que hay que hacer clic sigue sus esquinas, también junto al borde de la barra lateral.
 - Una pestaña que recuperas con ⌘Z o ⇧⌘T y luego cierras con ⌘W vuelve a la pestaña en la que estabas, como una pestaña nueva, en vez de a otra. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
+- En pantalla completa, la barra que baja sobre un vídeo que ocupa la pantalla ahora es opaca: el título propio de la página ya no se ve a través de ella ni choca con sus botones, y el botón Pantalla completa del vídeo baja para no quedar bajo la barra. Ya no queda un botón de la barra lateral sobre una página en pantalla completa: en una pantalla táctil, un toque en la esquina superior lo muestra un momento, como en una ventana, donde su fondo ahora sigue la esquina redondeada de la ventana.
 
 ## [0.10.0] - 2026-11-25
 

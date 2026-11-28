@@ -13,6 +13,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy Mac zawsze pokazuje paski przewijania, na przykład z podłączoną myszą, ciemna strona ma własny wąski, ciemny pasek macOS, jak w Safari, zamiast szerokiego jasnoszarego pasa wzdłuż prawej krawędzi.
 - Pierścień, którym Pierwsze kroki otaczają to, co należy kliknąć, podąża za jego narożnikami, także przy krawędzi paska bocznego.
 - Karta przywrócona przez ⌘Z lub ⇧⌘T i zamknięta przez ⌘W wraca do karty, na której byłeś, jak nowa karta, a nie do innej. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
+- Na pełnym ekranie pasek, który zjeżdża nad film wypełniający ekran, jest teraz nieprzezroczysty: własny tytuł strony nie prześwituje już przez niego ani nie nachodzi na jego przyciski, a przycisk Pełny ekran filmu przesuwa się pod pasek. Nad stroną na pełnym ekranie nie zostaje już przycisk paska bocznego: na ekranie dotykowym stuknięcie w górny róg pokazuje go na chwilę, tak jak w oknie, gdzie jego tło biegnie teraz wzdłuż zaokrąglonego rogu okna.
 
 ## [0.10.0] - 2026-11-25
 

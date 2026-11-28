@@ -14,6 +14,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - When the Mac shows scroll bars all the time, as it does with a mouse plugged in, a dark page has the Mac's own slim dark scroll bar, as in Safari, instead of a wide light gray band down its right edge.
 - The ring Getting Started puts around what to click follows its corners, even beside the sidebar's edge.
 - A tab you bring back with ⌘Z or ⇧⌘T and then close with ⌘W goes back to the tab you were on, as a new tab does, instead of to another tab. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
+- In full screen, the bar that comes down over a video filling the screen is now solid, so the page's own title no longer shows through it or runs into its buttons, and the video's Enter Full Screen button moves down out of the bar's way. A sidebar button no longer stays over a full-screen page: on a touch display, a tap at the top corner shows it for a moment, as in a window, where its backing now follows the window's rounded corner.
 
 ## [0.10.0] - 2026-11-25
 

@@ -13,6 +13,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Quando o Mac mostra as barras de rolagem sempre, como com um mouse conectado, uma página escura tem a barra fina e escura do próprio Mac, como no Safari, em vez de uma faixa larga cinza-clara na borda direita.
 - O anel que Primeiros Passos coloca em volta do que clicar segue os cantos dele, mesmo junto à borda da barra lateral.
 - Uma aba que você traz de volta com ⌘Z ou ⇧⌘T e fecha com ⌘W volta para a aba em que você estava, como uma aba nova, em vez de ir para outra. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
+- Em tela cheia, a barra que desce sobre um vídeo que ocupa a tela agora é opaca: o título da própria página não aparece mais através dela nem esbarra nos seus botões, e o botão Tela Cheia do vídeo desce para fora do caminho da barra. Nenhum botão da barra lateral fica mais sobre uma página em tela cheia: em uma tela sensível ao toque, um toque no canto superior o mostra por um momento, como em uma janela, onde seu fundo agora acompanha o canto arredondado da janela.
 
 ## [0.10.0] - 2026-11-25
 

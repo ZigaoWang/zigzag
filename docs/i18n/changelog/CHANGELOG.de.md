@@ -13,6 +13,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Wenn der Mac Rollbalken immer anzeigt, wie mit angeschlossener Maus, hat eine dunkle Seite den schmalen dunklen Rollbalken des Mac, wie in Safari, statt eines breiten hellgrauen Streifens am rechten Rand.
 - Der Ring, den „Erste Schritte“ um das Anzuklickende legt, folgt dessen Ecken, auch am Rand der Seitenleiste.
 - Ein Tab, den du mit ⌘Z oder ⇧⌘T zurückholst und dann mit ⌘W schließt, führt wie ein neuer Tab zu dem Tab zurück, auf dem du warst, statt zu einem anderen. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
+- Im Vollbildmodus ist die Leiste, die über einem bildschirmfüllenden Video herunterkommt, jetzt deckend: Der eigene Titel der Seite scheint nicht mehr durch und läuft nicht mehr in ihre Tasten, und die Taste „Vollbild“ des Videos rückt unter die Leiste. Über einer Seite im Vollbild bleibt keine Seitenleistentaste mehr stehen: Auf einem Touch-Display zeigt ein Tippen in die obere Ecke sie kurz an, wie im Fenster, wo ihr Hintergrund jetzt der abgerundeten Ecke des Fensters folgt.
 
 ## [0.10.0] - 2026-11-25
 

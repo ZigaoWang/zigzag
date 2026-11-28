@@ -13,6 +13,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als de Mac schuifbalken altijd toont, zoals met een aangesloten muis, heeft een donkere pagina de smalle donkere schuifbalk van de Mac zelf, zoals in Safari, in plaats van een brede lichtgrijze baan langs de rechterrand.
 - De ring die Aan de slag om het aan te klikken onderdeel zet, volgt de hoeken ervan, ook aan de rand van de navigatiekolom.
 - Een tabblad dat je met ⌘Z of ⇧⌘T terughaalt en daarna met ⌘W sluit, gaat net als een nieuw tabblad terug naar het tabblad waarop je was, niet naar een ander. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
+- In het volledige scherm is de balk die over een schermvullende video naar beneden komt nu dekkend: de eigen titel van de pagina schijnt er niet meer doorheen en loopt niet meer door de knoppen, en de knop Volledig scherm van de video schuift onder de balk. Er blijft geen knop voor de navigatiekolom meer boven een pagina in het volledige scherm staan: op een aanraakscherm laat een tik in de bovenhoek hem even zien, net als in een venster, waar zijn achtergrond nu de afgeronde hoek van het venster volgt.
 
 ## [0.10.0] - 2026-11-25
 
