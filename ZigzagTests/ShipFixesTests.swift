@@ -1740,7 +1740,7 @@ struct SwipeExitTests {
     }
 
     /// A tab's page in a card, swiped `dx` points toward back by fingers on the screen.
-    private func swipingInACard(dx: CGFloat) throws -> (BrowserWebView, PageCardView, Tab, NSWindow) {
+    private func swipingInACard(dx: CGFloat, direction: Int = -1) throws -> (BrowserWebView, PageCardView, Tab, NSWindow) {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600), styleMask: [.borderless],
                               backing: .buffered, defer: true)
         let tab = Tab(url: URL(string: "about:blank"), spaceID: UUID())
@@ -1749,9 +1749,32 @@ struct SwipeExitTests {
         window.contentView?.addSubview(card)
         card.show(page)
         card.layoutSubtreeIfNeeded()
-        page.swipeNavigator.touchBegan(direction: -1)
+        page.swipeNavigator.touchBegan(direction: direction)
         page.swipeNavigator.touchMoved(dx: dx, at: 1)
         return (page, card, tab, window)
+    }
+
+    /// tabs.md: once a swipe that goes has finished sliding, the page gone to covers the whole card, x 0 and its full
+    /// width, and nothing of the page that left shows beside it, going forward as much as back (a see-through space
+    /// shows anything not covered).
+    @Test func afterGoingThePageGoneToCoversTheWholeCard() async throws {
+        for direction in [1, -1] {
+            let (page, card, tab, window) = try swipingInACard(dx: CGFloat(-direction) * 120, direction: direction)
+            page.swipeNavigator.touchMoved(dx: CGFloat(-direction) * 130, at: 1.02)
+            page.swipeNavigator.touchEnded(at: 1.03, cancelled: false)
+            #expect(await until(1) { card.debugSnappedAt != nil }, "direction \(direction)")
+            let stage = try #require(card.debugSwipeStage)
+            let frames = card.debugSwipeStageFrame
+            #expect(frames.stage.minX == 0 && frames.stage.width == frames.clip.width, "direction \(direction)")
+            #expect(frames.stage.minY == frames.clip.minY)
+            #expect(stage.debugTargetX == 0, "direction \(direction)")
+            #expect(!card.debugSwipeLeavingPageShows, "nothing of the page that left shows, direction \(direction)")
+            // The page itself arrives: it shows again, in place.
+            page.swipeNavigator.pageArrived()
+            #expect(await until(2) { card.debugSwipeStage == nil })
+            #expect(card.debugSwipeLeavingPageShows && card.debugSwipePageX == 0)
+            _ = (tab, window)
+        }
     }
 
     /// tabs.md: let go once it would go and the page snaps the rest of the way off at the fingers' speed, the page
@@ -2382,6 +2405,65 @@ struct SwipeGestureTests {
     }
 
     /// Forward, the next page comes in from the right over this one, which dims under it.
+    /// tabs.md: at the point letting go would go back, with the haptic, the page gone to brightens fully and settles a
+    /// few points nearer with a small detent, the moving edge's shadow firms up, and the page's icon and name show on a
+    /// small panel in the part uncovered; coming back under the line undoes it all.
+    @Test mutating func crossingThePointThatGoesShowsOnThePage() throws {
+        guard on else { return }
+        let (page, host) = try page(card: true)
+        let card = try #require(cardOf(page))
+        var taps = 0
+        page.swipeNavigator.tap = { taps += 1 }
+        _ = page.swipeNavigator.handle(try scroll(phase: 1, dx: 9))
+        page.swipeNavigator.debugHeard(left: false, right: false)
+        // Slowly to 162 of the 180: not yet.
+        for _ in 0..<17 { _ = page.swipeNavigator.handle(try scroll(phase: 2, dx: 9, after: 0.05)) }
+        let stage = try #require(card.debugSwipeStage)
+        let width = stage.bounds.width
+        #expect(!stage.armed && taps == 0)
+        #expect(stage.debugBadge.opacity == 0 && stage.debugShadowRadius == Tokens.Shadow.panelRadius)
+        #expect(stage.debugDim > 0)
+        // Across the line: the tap and the look together.
+        _ = page.swipeNavigator.handle(try scroll(phase: 2, dx: 27, after: 0.05))
+        #expect(taps == 1 && stage.armed)
+        #expect(stage.debugDim == 0)
+        let parallax = SwipeSlide.layout(offset: card.debugSwipePageX, width: width, direction: -1).target
+        #expect(abs(stage.debugTargetX - (parallax + SwipeSlide.detent)) < 0.5)
+        #expect(stage.debugShadowRadius == Tokens.Shadow.panelRadius / 2)
+        let badge = stage.debugBadge
+        #expect(badge.opacity == 1 && !badge.hidden)
+        // In the part uncovered, left of the page's edge, never across it.
+        #expect(badge.frame.minX >= 0 && badge.frame.maxX <= card.debugSwipePageX)
+        #expect(abs(badge.frame.midY - stage.bounds.midY) < 1)
+        // Back under the line, past the margin: undone.
+        _ = page.swipeNavigator.handle(try scroll(phase: 2, dx: -60, after: 0.05))
+        #expect(!stage.armed)
+        #expect(stage.debugBadge.opacity == 0 && stage.debugDim > 0 && stage.debugShadowRadius == Tokens.Shadow.panelRadius)
+        _ = page.swipeNavigator.handle(try scroll(phase: 8))
+        _ = host
+    }
+
+    /// Reduce Motion: the cue is an opacity change only. The page gone to shows fully and the badge comes, nothing moves.
+    @Test mutating func crossingThePointUnderReduceMotionOnlyFades() throws {
+        guard on else { return }
+        Tokens.Motion.debugReduceMotion = true
+        defer { Tokens.Motion.debugReduceMotion = false }
+        let (page, host) = try page(card: true)
+        let card = try #require(cardOf(page))
+        _ = page.swipeNavigator.handle(try scroll(phase: 1, dx: 9))
+        page.swipeNavigator.debugHeard(left: false, right: false)
+        for _ in 0..<9 { _ = page.swipeNavigator.handle(try scroll(phase: 2, dx: 9, after: 0.05)) }
+        let stage = try #require(card.debugSwipeStage)
+        #expect(!stage.armed && (stage.layer?.opacity ?? 1) < 0.6)
+        for _ in 0..<12 { _ = page.swipeNavigator.handle(try scroll(phase: 2, dx: 9, after: 0.05)) }
+        #expect(stage.armed)
+        #expect(stage.layer?.opacity == 1 && stage.debugBadge.opacity == 1)
+        #expect(stage.debugTargetX == 0 && card.debugSwipePageX == 0)
+        #expect(stage.debugBadge.frame.midX == stage.bounds.midX)
+        _ = page.swipeNavigator.handle(try scroll(phase: 8))
+        _ = host
+    }
+
     @Test mutating func aForwardSwipeBringsTheNextPageOverThisOne() throws {
         guard on else { return }
         let (page, host) = try page(card: true)

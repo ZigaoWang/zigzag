@@ -711,7 +711,9 @@ final class PageCardView: NSView {
         swipeSettles += 1
         swipeDirection = direction
         holder?.wantsLayer = true
-        let page = holder?.frame ?? NSRect(x: 0, y: 0, width: clip.bounds.width, height: clip.bounds.height - contentTop)
+        // The whole of the card under the bar, whatever the page's own frame: the page gone to covers all of it, so
+        // nothing of the page that leaves shows past its edge.
+        let page = NSRect(x: 0, y: 0, width: clip.bounds.width, height: clip.bounds.height - contentTop)
         Tokens.Motion.withoutAnimation {
             swipeStage.frame = page
             // Back it lies under the page; forward, or fading in for Reduce Motion, over it.
@@ -769,10 +771,17 @@ final class PageCardView: NSView {
         CATransaction.commit()
     }
 
+    /// The fingers crossed the point where letting go goes, or came back under it: the cue shows it (`SwipeStageView`).
+    func setSwipeArmed(_ armed: Bool) {
+        guard swipeStage.superview === clip else { return }
+        swipeStage.setArmed(armed)
+    }
+
     /// Let go too soon: everything springs back from `velocity` points a second (positive to the right), and the
     /// page gone to goes.
     func settleSwipe(velocity: CGFloat = 0) {
         guard swipeStage.superview === clip else { return }
+        swipeStage.setArmed(false)
         if Tokens.Motion.reduceMotion {
             swipeSettles += 1
             let settle = swipeSettles
@@ -811,15 +820,17 @@ final class PageCardView: NSView {
                 self.debugSnappedAt = ProcessInfo.processInfo.systemUptime
                 #endif
                 // The page gone to fills the card and takes the pointer until the page itself arrives, so a click
-                // never lands on the page that left.
+                // never lands on the page that left, and nothing of that page shows beside it.
                 Tokens.Motion.withoutAnimation {
                     if self.clip.subviews.last !== self.swipeStage { self.clip.addSubview(self.swipeStage, positioned: .above, relativeTo: nil) }
+                    for layer in self.swipeMoving { layer.opacity = 0 }
                 }
                 self.swipeStage.holdsPointer = true
                 if self.swipeArrivedWhileSnapping { self.endSwipe() }
             }
         }
         for layer in swipeMoving { SwipeSlide.ease(layer, to: layout.page, timing: timing) }
+        swipeStage.endCue()
         swipeStage.ease(to: layout, timing: timing)
         swipeLayout = layout
         CATransaction.commit()
@@ -868,6 +879,10 @@ final class PageCardView: NSView {
     var debugSwipeStage: SwipeStageView? { swipeStage.superview === clip ? swipeStage : nil }
     /// The page's own layer offset, as the swipe moved it.
     var debugSwipePageX: CGFloat { holder?.layer?.affineTransform().tx ?? 0 }
+    /// Whether the page that leaves still shows: any of its layers visible.
+    var debugSwipeLeavingPageShows: Bool { swipeMoving.contains { $0.opacity > 0 && !$0.isHidden } }
+    /// The stage's frame in the card's clip, and the clip's bounds.
+    var debugSwipeStageFrame: (stage: NSRect, clip: NSRect) { (swipeStage.frame, clip.bounds) }
     /// Whether the stage lies under the page's holder.
     var debugSwipeStageUnderPage: Bool {
         guard let holder, let stage = clip.subviews.firstIndex(of: swipeStage), let page = clip.subviews.firstIndex(of: holder) else { return false }
