@@ -1815,7 +1815,14 @@ final class TabManager {
         // Half of a split: back beside its partner, on the same side and at the same size, if that's still free.
         if let pair = closed.split { rejoin(tab, was: closed.id, in: pair, space: space) }
         structureChanged()
-        if select { self.select(tab) } else { recentTabIDs.insert(tab.id, at: min(1, recentTabIDs.count)) }
+        if select {
+            let before = selectedTab
+            self.select(tab)
+            // Back as one you just opened: closing it before you switch goes back to the tab you were on.
+            if let before, before !== tab, before.spaceID == tab.spaceID { newTabReturns[tab.id] = before.id }
+        } else {
+            recentTabIDs.insert(tab.id, at: min(1, recentTabIDs.count))
+        }
         return tab
     }
 
