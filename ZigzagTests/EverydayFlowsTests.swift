@@ -259,6 +259,85 @@ import WebKit
             controller.closeTab(nil)
             #expect(opened.isClosed)
             await shownAs("\(place) after ⌘W")
+            // ⌘Z brings the new tab back; ⌘W on it goes back there again.
+            controller.sidebarUndo.undo()
+            let back = try #require(controller.tabManager.selectedTab)
+            #expect(back !== page && back.url == opened.url)
+            controller.closeTab(nil)
+            #expect(back.isClosed)
+            await shownAs("\(place) after ⌘Z and ⌘W")
+        }
+    }
+
+    /// tabs.md: "A tab back with ⌘Z or ⇧⌘T → as one you just opened: ⌘W before you switch goes back to the tab you
+    /// were on." It comes back at its old place.
+    @Test(arguments: [true, false])
+    func aReopenedTabClosesBackToTheTabYouWereOn(byUndo: Bool) async throws {
+        try await inWindow(["A", "B", "C", "D"]) { controller, tabs in
+            let reopen = { if byUndo { controller.sidebarUndo.undo() } else { controller.reopenClosedTab(nil) } }
+            controller.listSelect(tabs[2])
+            controller.listSelect(tabs[1])
+            controller.newTab(nil)
+            controller.commandBar.debugType("http://127.0.0.1:9/everyday/new")
+            controller.commandBar.debugEnter()
+            let opened = try #require(controller.tabManager.selectedTab)
+            let place = try #require(controller.tabManager.tabs(in: space).firstIndex { $0 === opened })
+            controller.closeTab(nil)
+            await expectShown(tabs[1], in: controller, "after ⌘W")
+            reopen()
+            let back = try #require(controller.tabManager.selectedTab)
+            #expect(back !== tabs[1] && back.url == opened.url)
+            #expect(controller.tabManager.tabs(in: space).firstIndex { $0 === back } == place, "back at its old place")
+            await expectShown(back, in: controller, "reopened")
+            controller.closeTab(nil)
+            await expectShown(tabs[1], in: controller, "after reopening and ⌘W")
+            await expectRows(controller, ["A", "*B", "C", "D"])
+            // Switched away and back since: the tab below, as for any tab you switched to.
+            reopen()
+            let again = try #require(controller.tabManager.selectedTab)
+            #expect(again.url == opened.url)
+            controller.listSelect(tabs[3])
+            controller.listSelect(again)
+            controller.closeTab(nil)
+            await expectShown(tabs[2], in: controller, "after switching")
+        }
+    }
+
+    /// tabs.md: "A tab back with ⌘Z or ⇧⌘T → as one you just opened", for a pinned page or favorite: ⌘W goes back
+    /// to the tab you were on when it came back.
+    @Test(arguments: [true, false])
+    func aReopenedPinnedPageClosesBackToTheTabYouWereOn(favorite isFavorite: Bool) async throws {
+        try await inWindow(["A", "B", "C"]) { controller, tabs in
+            let mark = try isFavorite ? favorite("Favorite") : pin("Pinned")
+            controller.sidebar.list.reload(animated: false)
+            controller.listOpenBookmark(mark)
+            controller.closeTab(nil)
+            #expect(controller.tabManager.bookmarkTab(for: mark.id) == nil)
+            controller.listSelect(tabs[2])
+            controller.reopenClosedTab(nil)
+            let back = try #require(controller.tabManager.bookmarkTab(for: mark.id))
+            await expectShown(back, in: controller, "reopened")
+            controller.closeTab(nil)
+            await expectShown(tabs[2], in: controller, "after ⌘W")
+        }
+    }
+
+    /// splits.md: "⌘Z after closing one page of a split → the split comes back on the same side"; ⌘W on it again
+    /// shows the rest of the split, as before.
+    @Test func aReopenedPageOfASplitClosesBackToTheSplit() async throws {
+        try await inWindow(["A", "B", "C"]) { controller, tabs in
+            let manager = controller.tabManager
+            manager.makeSplit(tabs[1], with: tabs[2])
+            controller.listSelect(tabs[2])
+            controller.closeTab(nil)
+            #expect(manager.selectedTab === tabs[1])
+            controller.sidebarUndo.undo()
+            let back = try #require(manager.selectedTab)
+            #expect(back.displayTitle == "C")
+            #expect(manager.split(for: tabs[1])?.ids == [tabs[1].id, back.id])
+            controller.closeTab(nil)
+            await expectShown(tabs[1], in: controller, "after ⌘W")
+            await expectRows(controller, ["A", "*B"])
         }
     }
 
