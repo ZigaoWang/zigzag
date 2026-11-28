@@ -44,6 +44,7 @@
 - 在講解影片頁這類有好幾個同樣大小播放器的網頁上，小播放器會顯示正確的影片，而不是一張黑色卡片；它無法顯示的影片會顯示網站名稱，控制項目照常可用。控制項目的淡入更柔和，底下的暗色也更淺。 ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - 用 ⌘Z 或 ⇧⌘T 找回的標籤頁再按 ⌘W 關閉，會像新標籤頁那樣回到你原本所在的標籤頁，而不是跳到別的標籤頁。([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - 在另一台 Mac 移除某個資料夾或空間的同時，放進該資料夾或固定到該空間的分頁不會再在兩台 Mac 上都消失，而是留在空間頂部或第一個空間裡。
+- 按一下從螢幕邊緣叫出的側邊欄旁的網頁後，選單列裡的分頁和空間指令（例如「下一個分頁」）會作用於它所在視窗的分頁，和這些指令的快速鍵一樣。感謝 [Lakeland97](https://github.com/Lakeland97)。([#558](https://github.com/ZigaoWang/zigzag/issues/558), [#573](https://github.com/ZigaoWang/zigzag/pull/573))
 
 ## [0.10.0] - 2026-11-25
 

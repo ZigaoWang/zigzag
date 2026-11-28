@@ -39,6 +39,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Il mini player mostra il video giusto in una pagina con più player della stessa dimensione, come una pagina di video con le soluzioni, invece di una scheda nera, e un video che non può mostrare riceve il nome del sito con controlli che continuano a funzionare. I suoi controlli compaiono in modo più morbido, su un oscuramento più leggero. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - Un pannello riaperto con ⌘Z o ⇧⌘T e poi chiuso con ⌘W torna al pannello in cui eri, come un nuovo pannello, invece che a un altro. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Un pannello fissato messo in una cartella, o fissato in uno spazio, proprio mentre un altro Mac rimuove quella cartella o quello spazio non sparisce più su entrambi i Mac. Resta, in cima al suo spazio o nel primo spazio.
+- Con una pagina aperta accanto alla barra laterale dal bordo dello schermo e dopo un clic al suo interno, i comandi dei pannelli e degli spazi nella barra dei menu, come Pannello successivo, agiscono sui pannelli della sua finestra, come già facevano le loro abbreviazioni. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#558](https://github.com/ZigaoWang/zigzag/issues/558), [#573](https://github.com/ZigaoWang/zigzag/pull/573))
 
 ## [0.10.0] - 2026-11-25
 

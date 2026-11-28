@@ -39,6 +39,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Miniodtwarzacz pokazuje właściwe wideo na stronie z kilkoma odtwarzaczami tej samej wielkości, na przykład na stronie z filmami z rozwiązaniami, zamiast czarnej karty, a wideo, którego nie może pokazać, dostaje nazwę witryny i elementy sterujące, które dalej działają. Jego elementy sterujące pojawiają się łagodniej, na jaśniejszym przyciemnieniu. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - Karta przywrócona przez ⌘Z lub ⇧⌘T i zamknięta przez ⌘W wraca do karty, na której byłeś, jak nowa karta, a nie do innej. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Przypięta karta odłożona do folderu albo przypięta w przestrzeni akurat wtedy, gdy inny Mac usuwa ten folder lub tę przestrzeń, nie znika już na obu Macach. Zostaje na górze swojej przestrzeni albo w pierwszej przestrzeni.
+- Gdy strona obok paska bocznego wysuwanego od krawędzi ekranu jest kliknięta, polecenia kart i przestrzeni z paska menu, takie jak Następna karta, działają na karty jej okna, tak jak już działały ich skróty. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#558](https://github.com/ZigaoWang/zigzag/issues/558), [#573](https://github.com/ZigaoWang/zigzag/pull/573))
 
 ## [0.10.0] - 2026-11-25
 

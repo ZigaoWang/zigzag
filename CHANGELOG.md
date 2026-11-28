@@ -40,6 +40,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - The mini player shows the right video on a page with several players of the same size, such as a page of video solutions, instead of a black card, and a video it can't show gets the site's name with controls that still work. Its controls fade in more gently, over a lighter dim. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - A tab you bring back with ⌘Z or ⇧⌘T and then close with ⌘W goes back to the tab you were on, as a new tab does, instead of to another tab. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - A pinned tab filed into a folder, or pinned in a space, just as another Mac removed that folder or space no longer goes missing on both Macs. It stays, at the top of its space or in the first space.
+- With a page out beside the screen edge's sidebar and clicked into, the menu bar's tab and space items, like Next Tab, work on its window's tabs, as their shortcuts already did. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#558](https://github.com/ZigaoWang/zigzag/issues/558), [#573](https://github.com/ZigaoWang/zigzag/pull/573))
 
 ## [0.10.0] - 2026-11-25
 

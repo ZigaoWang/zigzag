@@ -39,6 +39,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Mini oynatıcı, çözüm videoları sayfası gibi aynı boyutta birkaç oynatıcı olan bir sayfada siyah bir kart yerine doğru videoyu gösterir; gösteremediği bir videoda sitenin adı ve çalışmaya devam eden denetimler görünür. Denetimleri daha hafif bir karartmanın üzerinde daha yumuşak belirir. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - ⌘Z veya ⇧⌘T ile geri getirip ⌘W ile kapattığınız bir sekme, yeni bir sekme gibi bulunduğunuz sekmeye döner, başka bir sekmeye geçmez. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Başka bir Mac bir klasörü veya alanı kaldırırken o klasöre konan ya da o alana sabitlenen sekme artık iki Mac’te de kaybolmuyor. Alanının en üstünde ya da ilk alanda kalır.
+- Ekranın kenarından açılan kenar çubuğunun yanındaki sayfaya tıklandığında, menü çubuğunun Sonraki Sekme gibi sekme ve Space komutları, kısayollarında zaten olduğu gibi o sayfanın penceresindeki sekmelerde çalışır. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#558](https://github.com/ZigaoWang/zigzag/issues/558), [#573](https://github.com/ZigaoWang/zigzag/pull/573))
 
 ## [0.10.0] - 2026-11-25
 

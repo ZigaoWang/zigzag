@@ -39,6 +39,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - El minirreproductor muestra el vídeo correcto en una página con varios reproductores del mismo tamaño, como una página de vídeos de soluciones, en lugar de una tarjeta negra, y un vídeo que no puede mostrar recibe el nombre del sitio con controles que siguen funcionando. Sus controles aparecen con más suavidad, sobre un oscurecido más ligero. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - Una pestaña que recuperas con ⌘Z o ⇧⌘T y luego cierras con ⌘W vuelve a la pestaña en la que estabas, como una pestaña nueva, en vez de a otra. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Una pestaña fijada que se guarda en una carpeta, o se fija en un espacio, justo cuando otro Mac elimina esa carpeta o ese espacio ya no desaparece en los dos Mac. Se queda, arriba en su espacio o en el primer espacio.
+- Con una página abierta junto a la barra lateral desde el borde de la pantalla y tras hacer clic en ella, los comandos de pestañas y espacios de la barra de menús, como Pestaña siguiente, actúan sobre las pestañas de su ventana, como ya lo hacían sus atajos. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#558](https://github.com/ZigaoWang/zigzag/issues/558), [#573](https://github.com/ZigaoWang/zigzag/pull/573))
 
 ## [0.10.0] - 2026-11-25
 

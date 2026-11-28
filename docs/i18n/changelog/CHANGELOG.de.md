@@ -39,6 +39,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Der Mini-Player zeigt auf einer Seite mit mehreren gleich großen Playern, etwa einer Seite mit Lösungsvideos, das richtige Video statt einer schwarzen Karte, und ein Video, das er nicht zeigen kann, bekommt den Namen der Website und Steuerelemente, die weiter funktionieren. Seine Steuerelemente blenden sanfter ein, über einer helleren Abdunklung. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - Ein Tab, den du mit ⌘Z oder ⇧⌘T zurückholst und dann mit ⌘W schließt, führt wie ein neuer Tab zu dem Tab zurück, auf dem du warst, statt zu einem anderen. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Ein Tab, der in einen Ordner gelegt oder in einem Space fixiert wird, während ein anderer Mac diesen Ordner oder Space entfernt, verschwindet nicht mehr auf beiden Macs. Er bleibt, oben in seinem Space oder im ersten Space.
+- Ist eine Seite neben der Seitenleiste vom Bildschirmrand angeklickt, wirken die Tab- und Space-Befehle der Menüleiste, etwa „Nächster Tab“, auf die Tabs ihres Fensters, wie es ihre Tastenkürzel schon taten. Danke an [Lakeland97](https://github.com/Lakeland97). ([#558](https://github.com/ZigaoWang/zigzag/issues/558), [#573](https://github.com/ZigaoWang/zigzag/pull/573))
 
 ## [0.10.0] - 2026-11-25
 

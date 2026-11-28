@@ -39,6 +39,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Le mini-lecteur affiche la bonne vidéo sur une page qui contient plusieurs lecteurs de la même taille, comme une page de vidéos de corrigés, au lieu d'une carte noire, et une vidéo qu'il ne peut pas afficher montre le nom du site avec des commandes qui fonctionnent toujours. Ses commandes apparaissent plus en douceur, sur un assombrissement plus léger. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - Un onglet rouvert avec ⌘Z ou ⇧⌘T puis fermé avec ⌘W ramène à l’onglet où vous étiez, comme un nouvel onglet, au lieu d’un autre onglet. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Un onglet épinglé rangé dans un dossier, ou épinglé dans un espace, au moment où un autre Mac supprime ce dossier ou cet espace ne disparaît plus sur les deux Mac. Il reste, en haut de son espace ou dans le premier espace.
+- Avec une page ouverte à côté de la barre latérale depuis le bord de l’écran et après un clic dedans, les commandes d’onglets et d’espaces de la barre des menus, comme Onglet suivant, agissent sur les onglets de sa fenêtre, comme leurs raccourcis le faisaient déjà. Merci à [Lakeland97](https://github.com/Lakeland97). ([#558](https://github.com/ZigaoWang/zigzag/issues/558), [#573](https://github.com/ZigaoWang/zigzag/pull/573))
 
 ## [0.10.0] - 2026-11-25
 
