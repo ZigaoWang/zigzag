@@ -56,12 +56,16 @@
   Test: LiveBlockTests.aBlockReachesEveryFrame
   Test: LiveBlockTests.aBlockReachesAPopUpsPage
   Test: LiveBlockTests.aRememberedDontAllowReachesOtherTabs
+  Test: LiveBlockTests.aFrameThatGoesAwayIsForgotten
+- Don't Allow with Remember from a call embedded in the page → kept for it, and nothing open is cut, so the page's own call goes on.
+  Test: LiveBlockTests.aRememberedDontAllowReachesOtherTabs
   Test: LocationBlockTests.theGuardStopsAPagesWatch
   Test: LocationBlockTests.aBlockEndsAWatchThatIsRunning
 - A kept Block for WebRTC → it wins over any tab's own answer, which goes.
   Test: LiveBlockTests.aKeptBlockBeatsATabsOwnWebRTCAnswer
-- On the open page, the refusal is the page's own guard and best effort against a page set on getting around it; the kept Block holds from the page's next load. The guard leaves nothing on the page that names Zigzag, and the methods it wraps read as native, with their own lengths.
-  Test: LiveBlockTests.theGuardsLeaveNoTraceOnThePage
+- On the open page, the refusal is the page's own guard and best effort against a page set on getting around it; the kept Block holds from the page's next load. The guard adds nothing to the page's `window`, and what it wraps reads exactly as native, with its own name and length.
+  Test: LiveBlockTests.theGuardsAddNothingToWindow
+  Test: LiveBlockTests.theGuardedFunctionsReadAsNative
   Test: LiveBlockTests.aBlockedLocationAnswersLaterAndCantBeUndoneByThePage
 - Changed to Allow → location works again on the open page; the camera and microphone are given on the page's next request, and WebRTC on its next load.
   Test: LocationBlockTests.theGuardComesOffAgainForAnAllowedSite

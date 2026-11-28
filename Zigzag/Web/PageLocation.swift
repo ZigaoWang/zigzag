@@ -24,14 +24,15 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
 
     private static let watchMarker = "/* location watches */"
     /// Guards `navigator.geolocation` from document start, on its prototype, so a Block can refuse the page and end
-    /// the watches running (#545); WebKit's watch ids are random, so they can't be cleared without knowing them.
-    /// Proxies, so the methods keep their names and lengths and read as native code. A refusal comes later, as the
-    /// platform's does. Its handle is `PageGuard`'s.
+    /// the watches running (#545); WebKit's watch ids are random, so they can't be cleared without knowing them. The
+    /// methods keep their names and lengths and read as native. A refusal comes later, as the platform's does. Its
+    /// channel is `PageGuard`'s.
     static let watchTracker = """
     (() => {
       const G = window.Geolocation && Geolocation.prototype;
-      if (!G || typeof Proxy !== 'function' || ![G.getCurrentPosition, G.watchPosition, G.clearWatch].every((f) => typeof f === 'function')) return;
-      const clear = G.clearWatch;
+      if (!G || ![G.getCurrentPosition, G.watchPosition, G.clearWatch].every((f) => typeof f === 'function')) return;
+      \(PageGuard.nativeLook)
+      const native = { getCurrentPosition: G.getCurrentPosition, watchPosition: G.watchPosition, clearWatch: G.clearWatch };
       const watches = new Map();
       let blocked = false;
       const fail = (failure) => {
@@ -40,27 +41,28 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
         try { if (typeof GeolocationPositionError === 'function') Object.setPrototypeOf(error, GeolocationPositionError.prototype); } catch (e) {}
         setTimeout(() => { try { failure(error); } catch (e) {} }, 0);
       };
-      G.getCurrentPosition = new Proxy(G.getCurrentPosition, {
-        apply(target, self, args) {
-          if (blocked) { fail(args[1]); return; }
-          return Reflect.apply(target, self, args);
-        }
-      });
-      G.watchPosition = new Proxy(G.watchPosition, {
-        apply(target, self, args) {
-          if (blocked) { fail(args[1]); return Math.floor(Math.random() * 2147483646) + 1; }
-          const id = Reflect.apply(target, self, args);
-          try { watches.set(id, [self, args[1]]); } catch (e) {}
+      const wrapped = {
+        getCurrentPosition(successCallback) {
+          if (blocked) { fail(arguments[1]); return; }
+          return Reflect.apply(native.getCurrentPosition, this, arguments);
+        },
+        watchPosition(successCallback) {
+          if (blocked) { fail(arguments[1]); return Math.floor(Math.random() * 2147483646) + 1; }
+          const id = Reflect.apply(native.watchPosition, this, arguments);
+          try { watches.set(id, [this, arguments[1]]); } catch (e) {}
           return id;
+        },
+        clearWatch(watchId) {
+          watches.delete(watchId);
+          return Reflect.apply(native.clearWatch, this, arguments);
         }
-      });
-      G.clearWatch = new Proxy(clear, {
-        apply(target, self, args) {
-          watches.delete(args[0]);
-          return Reflect.apply(target, self, args);
-        }
-      });
-      \(PageGuard.handle(PageGuard.locationHandle, body: watchCommand))
+      };
+      for (const name of Object.keys(wrapped)) {
+        looksNative(wrapped[name], native[name]);
+        G[name] = wrapped[name];
+      }
+      const clear = native.clearWatch;
+      \(PageGuard.listen(to: [.blockLocation, .allowLocation], body: watchCommand))
     })();
     """
 

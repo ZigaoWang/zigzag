@@ -190,14 +190,21 @@ struct LiveBlockTests {
         let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
         let webView = try await load("<iframe id='f' srcdoc='<p>call</p>'></iframe>", in: tab)
         _ = try await poll("document.getElementById('f').contentDocument.readyState", in: webView, until: "complete")
-        try await Task.sleep(for: .milliseconds(200))
+        for _ in 0..<40 where PageGuard.shared.frames(of: webView).count < 2 { try await Task.sleep(for: .milliseconds(50)) }
+        // A call made in the frame, by the frame's own script.
         let made = try await poll("""
-        (() => { if (!window.inner) window.inner = new (document.getElementById('f').contentWindow.RTCPeerConnection)();
-                 return window.inner.signalingState; })()
+        (() => { const w = document.getElementById('f').contentWindow;
+                 if (!w.peer) w.eval('window.peer = new RTCPeerConnection()');
+                 return w.peer.signalingState; })()
         """, in: webView, until: "stable")
         #expect(made == "stable")
         LivePermissions.apply(.webRTC, origin: site, allowed: false, to: [LivePermissions.Page(tab: tab)].compactMap { $0 })
-        #expect(try await poll("window.inner.signalingState", in: webView, until: "closed") == "closed")
+        #expect(try await poll("document.getElementById('f').contentWindow.peer.signalingState", in: webView, until: "closed") == "closed")
+        let another = try await webView.evaluateJavaScript("""
+        (() => { try { document.getElementById('f').contentWindow.eval('new RTCPeerConnection()'); return 'made'; }
+                 catch (e) { return e.name; } })()
+        """) as? String
+        #expect(another == "NotAllowedError")
     }
 
     @Test func aBlockReachesAPopUpsPage() async throws {
@@ -239,25 +246,59 @@ struct LiveBlockTests {
         }
     }
 
-    @Test func theGuardsLeaveNoTraceOnThePage() async throws {
+    /// The page's own names on `window`, for a page loaded as Zigzag loads it or in a bare web view.
+    private func windowNames(_ webView: WKWebView) async throws -> Set<String> {
+        let names = try await webView.evaluateJavaScript("Object.getOwnPropertyNames(window).join(' ')") as? String ?? ""
+        return Set(names.split(separator: " ").map(String.init))
+    }
+
+    @Test func theGuardsAddNothingToWindow() async throws {
+        let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+        let ours = try await windowNames(try await load("", in: tab))
+        let bare = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        bare.loadHTMLString("<p id='ready'></p>", baseURL: URL(string: site + "/"))
+        #expect(try await poll("!!document.getElementById('ready')", in: bare, until: "1") == "1")
+        let theirs = try await windowNames(bare)
+        // Notifications' own shim is older and not this guard's.
+        #expect(ours.subtracting(theirs).subtracting(["__zigzagNotification"]).sorted() == [])
+    }
+
+    @Test func theGuardedFunctionsReadAsNative() async throws {
         let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
         let webView = try await load("", in: tab)
-        // Notifications' own shim is older and not this guard's.
-        let names = try await webView.evaluateJavaScript("""
-        Object.getOwnPropertyNames(window).filter(n => /zigzag/i.test(n) && n !== '__zigzagNotification').join()
-        """) as? String
-        #expect(names == "")
-        // As WebIDL has them: one required argument each, and native code.
         let shape = try await webView.evaluateJavaScript("""
         (() => {
-          const G = Geolocation.prototype, native = (f) => /\\[native code\\]/.test(Function.prototype.toString.call(f));
+          const G = Geolocation.prototype, text = (f) => Function.prototype.toString.call(f);
+          const native = (f, name) => f.name === name && text(f) === `function ${name}() {\\n    [native code]\\n}` &&
+            String(f) === text(f);
           const parts = [G.getCurrentPosition.length, G.watchPosition.length, G.clearWatch.length,
-                         native(G.getCurrentPosition), native(G.watchPosition), native(G.clearWatch)];
-          if (window.RTCPeerConnection) parts.push(RTCPeerConnection.length, native(RTCPeerConnection));
+                         native(G.getCurrentPosition, 'getCurrentPosition'), native(G.watchPosition, 'watchPosition'),
+                         native(G.clearWatch, 'clearWatch'), native(Function.prototype.toString, 'toString')];
+          if (window.RTCPeerConnection) parts.push(RTCPeerConnection.length, native(RTCPeerConnection, 'RTCPeerConnection'));
           return parts.join();
         })()
         """) as? String
-        #expect(shape == "1,1,1,true,true,true,0,true" || shape == "1,1,1,true,true,true")
+        #expect(shape == "1,1,1,true,true,true,true,0,true" || shape == "1,1,1,true,true,true,true")
+    }
+
+    @Test func aFrameThatGoesAwayIsForgotten() async throws {
+        let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+        let webView = try await load("<iframe id='f' srcdoc='<p>in</p>'></iframe>", in: tab)
+        for _ in 0..<40 where PageGuard.shared.frames(of: webView).count < 2 { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(PageGuard.shared.frames(of: webView).count == 2)
+        _ = try await webView.evaluateJavaScript("document.getElementById('f').remove(); 1")
+        for _ in 0..<40 where PageGuard.shared.frames(of: webView).count > 1 { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(PageGuard.shared.frames(of: webView).count == 1)
+    }
+
+    @Test func aNewWebViewForgetsYourMute() async throws {
+        let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+        tab.ensureWebView()
+        tab.muteCamera(true)
+        tab.muteMicrophone(true)
+        #expect(tab.mutedByYou == (camera: true, microphone: true))
+        tab.replaceWebViewForTesting()
+        #expect(tab.mutedByYou == (camera: false, microphone: false))
     }
 
     @Test func aBlockedLocationAnswersLaterAndCantBeUndoneByThePage() async throws {

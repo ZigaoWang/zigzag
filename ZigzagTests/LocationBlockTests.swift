@@ -89,18 +89,20 @@ struct LocationBlockTests {
         context.evaluateScript("""
         var window = this, cleared = [], errors = [];
         function setTimeout(f) { f(); }
+        var listeners = {};
+        function addEventListener(type, f) { listeners[type] = f; }
+        function send(command) { listeners[key + command]({ stopImmediatePropagation() {} }); }
         function Geolocation() {}
         Geolocation.prototype.getCurrentPosition = function () {};
         Geolocation.prototype.watchPosition = function () { return 7041; };
         Geolocation.prototype.clearWatch = function (id) { cleared.push(id); };
         """)
-        context.evaluateScript(PageLocation.watchTracker)
-        context.setObject(PageGuard.locationHandle, forKeyedSubscript: "handle" as NSString)
         context.setObject(PageGuard.key, forKeyedSubscript: "key" as NSString)
+        context.evaluateScript(PageLocation.watchTracker)
         context.evaluateScript("""
         var geolocation = new Geolocation();
         var id = geolocation.watchPosition(function () {}, function (e) { errors.push(e.code); });
-        window[handle](key, 'blockLocation');
+        send('blockLocation');
         """)
         #expect(context.evaluateScript("id")?.toInt32() == 7041)
         #expect(context.evaluateScript("cleared.join()")?.toString() == "7041")
@@ -108,10 +110,10 @@ struct LocationBlockTests {
         // A watch the page cleared itself is not ended again.
         context.evaluateScript("""
         cleared = []; errors = [];
-        window[handle](key, 'allowLocation');
+        send('allowLocation');
         geolocation.clearWatch(geolocation.watchPosition(function () {}, function (e) { errors.push(e.code); }));
         cleared = [];
-        window[handle](key, 'blockLocation');
+        send('blockLocation');
         """)
         #expect(context.evaluateScript("cleared.length")?.toInt32() == 0)
         #expect(context.evaluateScript("errors.length")?.toInt32() == 0)

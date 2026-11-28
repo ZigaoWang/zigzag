@@ -137,75 +137,95 @@ enum LivePermissions {
 }
 
 /// What reaches into an open page for a Block: the frames a page has, and a way to tell the guards installed at
-/// document start (`WebRTCProtection`, `PageLocation`) to refuse. The guards' handle on `window` has a name and a key
-/// made at launch, is hidden from enumeration and can't be replaced, so a page can neither find it by name nor call it.
+/// document start (`WebRTCProtection`, `PageLocation`) to refuse. The guards listen on `window` for events named
+/// from a secret made at launch; nothing is put on `window`, a page can't list another script's listeners, and the
+/// events are sent from a world of Zigzag's own, so a page can neither see the channel nor use it.
 @MainActor
 final class PageGuard: NSObject, WKScriptMessageHandler {
     static let shared = PageGuard()
 
-    enum Command: String { case blockWebRTC, blockLocation, allowLocation }
+    enum Command: String, CaseIterable { case blockWebRTC, blockLocation, allowLocation }
 
-    /// The handles' names and the key, the same for every page this run.
-    static let webRTCHandle = randomName()
-    static let locationHandle = randomName()
-    static let key = UUID().uuidString
+    /// The launch's secret. It's only ever in the guards' own script source and the events Zigzag sends.
+    static let key = (UUID().uuidString + UUID().uuidString).replacingOccurrences(of: "-", with: "").lowercased()
 
-    private static func randomName() -> String {
-        "_" + String((0..<12).map { _ in "abcdefghijklmnopqrstuvwxyz".randomElement()! })
-    }
-
-    /// Defines `name` on `window` as a hidden handle that runs `body(command)` when given the key.
-    static func handle(_ name: String, body: String) -> String {
-        """
-        try {
-          Object.defineProperty(window, '\(name)', {
-            value: (key, command) => { if (key === '\(Self.key)') { (\(body))(command); } },
-            enumerable: false, configurable: false, writable: false
-          });
-        } catch (e) {}
+    /// For a guard's script: runs `body(command)` in that guard's scope when Zigzag sends a command to this frame.
+    /// On `window`, which a frame's first blank document hands on to the page that replaces it.
+    static func listen(to commands: [Command], body: String) -> String {
+        let commands = commands.map { "'\($0.rawValue)'" }.joined(separator: ", ")
+        return """
+        {
+          const secret = '\(key)';
+          const run = \(body);
+          for (const command of [\(commands)]) {
+            window.addEventListener(secret + command, (event) => { event.stopImmediatePropagation(); run(command); }, true);
+          }
+        }
         """
     }
+
+    /// For a guard's script: `looksNative(wrapper, original)` makes `wrapper` read as `original` does, through a
+    /// `Function.prototype.toString` that reads as native itself.
+    static let nativeLook = """
+    const realToString = Function.prototype.toString;
+    const nativeTexts = new WeakMap();
+    const toString = { toString() {
+      return nativeTexts.has(this) ? nativeTexts.get(this) : Reflect.apply(realToString, this, arguments);
+    } }.toString;
+    nativeTexts.set(toString, Reflect.apply(realToString, realToString, []));
+    Object.defineProperty(Function.prototype, 'toString', { value: toString, writable: true, enumerable: false, configurable: true });
+    const looksNative = (wrapper, original) => { nativeTexts.set(wrapper, Reflect.apply(realToString, original, [])); };
+    """
 
     private static let world = WKContentWorld.world(name: "PageGuardFrames")
     private static let messageName = "frame"
     private static let marker = "/* page guard frames */"
 
-    /// Each frame says it's there, in a world of its own the page can't reach, so a Block can reach every frame.
+    /// Each frame says it's there and when it goes, in Zigzag's own world, so a Block can reach every frame.
     static func attach(to configuration: WKWebViewConfiguration) {
         let controller = configuration.userContentController
         guard !controller.userScripts.contains(where: { $0.source.hasPrefix(marker) }) else { return }
-        let source = marker + "\ntry { window.webkit.messageHandlers.\(messageName).postMessage(0); } catch (e) {}"
+        let source = marker + """
+
+        (() => {
+          const id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+          const post = (gone) => { try { window.webkit.messageHandlers.\(messageName).postMessage({ id, gone }); } catch (e) {} };
+          post(false);
+          addEventListener('pagehide', () => post(true));
+          addEventListener('pageshow', (event) => { if (event.persisted) post(false); });
+        })();
+        """
         controller.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: world))
         controller.add(shared, contentWorld: world, name: messageName)
     }
 
-    /// The frames seen for each web view since its main frame last loaded.
-    private let frames = NSMapTable<WKWebView, NSMutableArray>.weakToStrongObjects()
+    /// The frames in each web view's page now, by the id each gave itself.
+    private let frames = NSMapTable<WKWebView, NSMutableDictionary>.weakToStrongObjects()
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let webView = message.webView else { return }
+        guard let webView = message.webView, let body = message.body as? [String: Any], let id = body["id"] as? String else { return }
+        let gone = body["gone"] as? Bool ?? false
         let frame = message.frameInfo
+        // A new main document: the frames of the last one are gone with it.
         if frame.isMainFrame {
-            frames.setObject(NSMutableArray(), forKey: webView)
+            if !gone { frames.setObject(NSMutableDictionary(), forKey: webView) }
             return
         }
-        let list = frames.object(forKey: webView) ?? NSMutableArray()
-        list.add(frame)
-        if list.count > 64 { list.removeObject(at: 0) }
+        let list = frames.object(forKey: webView) ?? NSMutableDictionary()
+        if gone { list.removeObject(forKey: id) } else { list[id] = frame }
         frames.setObject(list, forKey: webView)
     }
 
-    /// The page's main frame and every other frame seen in it.
+    /// The page's main frame and every other frame in it now.
     func frames(of webView: WKWebView) -> [WKFrameInfo?] {
-        [nil] + ((frames.object(forKey: webView) as? [WKFrameInfo]) ?? [])
+        [nil] + ((frames.object(forKey: webView)?.allValues as? [WKFrameInfo]) ?? [])
     }
 
     /// Tells the guards in every frame of `webView`.
     static func run(_ command: Command, in webView: WKWebView) {
-        let handle = command == .blockWebRTC ? webRTCHandle : locationHandle
-        let body = "const h = window[n]; if (typeof h === 'function') h(k, c); return true;"
+        let body = "window.dispatchEvent(new Event(t)); return true;"
         for frame in shared.frames(of: webView) {
-            webView.callAsyncJavaScript(body, arguments: ["n": handle, "k": key, "c": command.rawValue], in: frame, in: .page) { _ in }
+            webView.callAsyncJavaScript(body, arguments: ["t": key + command.rawValue], in: frame, in: world) { _ in }
         }
     }
 }

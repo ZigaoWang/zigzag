@@ -153,32 +153,41 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
     }
 
     private static let trackerMarker = "/* webrtc peers */"
-    /// Notes each `RTCPeerConnection` the page makes, weakly, so a Block can close it and refuse new ones. A Proxy, so
-    /// the constructor keeps its name, length, statics (`generateCertificate`), `instanceof` and subclasses, and
-    /// reads as native code. Its handle is `PageGuard`'s.
+    /// Notes each `RTCPeerConnection` the page makes, weakly, so a Block can close it and refuse new ones. The
+    /// constructor keeps its name, length, prototype, statics (`generateCertificate`), `instanceof` and subclasses, and
+    /// reads as the native one. Its channel is `PageGuard`'s.
     private static let tracker = """
     (() => {
       // Read through the descriptor: with WebRTC off, a plain read is the lookup the script above reports.
       const own = Object.getOwnPropertyDescriptor(window, 'RTCPeerConnection');
       const P = own && own.value;
-      if (typeof P !== 'function' || typeof Proxy !== 'function' || typeof WeakRef !== 'function') return;
+      if (typeof P !== 'function' || typeof WeakRef !== 'function') return;
+      \(PageGuard.nativeLook)
       const peers = [];
       let blocked = false;
-      const Tracked = new Proxy(P, {
-        construct(target, args, newTarget) {
-          if (blocked) throw new DOMException('The request is not allowed by the user agent or the platform in the current context.', 'NotAllowedError');
-          const peer = Reflect.construct(target, args, newTarget);
-          try {
-            for (let i = peers.length - 1; i >= 0; i--) if (!peers[i].deref()) peers.splice(i, 1);
-            peers.push(new WeakRef(peer));
-          } catch (e) {}
-          return peer;
+      const RTCPeerConnection = function RTCPeerConnection(...args) {
+        if (!new.target) throw new TypeError("calling RTCPeerConnection constructor without new is invalid");
+        if (blocked) throw new DOMException('The request is not allowed by the user agent or the platform in the current context.', 'NotAllowedError');
+        const peer = Reflect.construct(P, args, new.target === RTCPeerConnection ? P : new.target);
+        try {
+          for (let i = peers.length - 1; i >= 0; i--) if (!peers[i].deref()) peers.splice(i, 1);
+          peers.push(new WeakRef(peer));
+        } catch (e) {}
+        return peer;
+      };
+      try {
+        Object.defineProperty(RTCPeerConnection, 'prototype', { value: P.prototype, writable: false });
+        Object.setPrototypeOf(RTCPeerConnection, Object.getPrototypeOf(P));
+        for (const name of Object.getOwnPropertyNames(P)) {
+          if (['length', 'name', 'prototype', 'arguments', 'caller'].includes(name)) continue;
+          Object.defineProperty(RTCPeerConnection, name, Object.getOwnPropertyDescriptor(P, name));
         }
-      });
-      \(PageGuard.handle(PageGuard.webRTCHandle, body: trackerCommand))
-      window.RTCPeerConnection = Tracked;
-      try { P.prototype.constructor = Tracked; } catch (e) {}
-      if (window.webkitRTCPeerConnection === P) window.webkitRTCPeerConnection = Tracked;
+        P.prototype.constructor = RTCPeerConnection;
+      } catch (e) {}
+      looksNative(RTCPeerConnection, P);
+      \(PageGuard.listen(to: [.blockWebRTC], body: trackerCommand))
+      window.RTCPeerConnection = RTCPeerConnection;
+      if (window.webkitRTCPeerConnection === P) window.webkitRTCPeerConnection = RTCPeerConnection;
     })();
     """
 
