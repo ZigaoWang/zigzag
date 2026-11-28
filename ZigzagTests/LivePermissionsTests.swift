@@ -1,5 +1,7 @@
+import AppKit
 import Foundation
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// A kept permission changing must reach the page that is open now: a Block cuts the right at once, and the stored
@@ -33,7 +35,7 @@ struct LivePermissionsTests {
         here.ensureWebView()
         elsewhere.ensureWebView()
 
-        let cut = LivePermissions.cutPages(for: .camera, origin: site, in: [here, elsewhere])
+        let cut = LivePermissions.pages(of: site, in: [here, elsewhere].compactMap(LivePermissions.Page.init(tab:))).compactMap(\.tab)
         #expect(cut.map(\.id) == [here.id])
         #expect(!cut.contains { $0 === elsewhere })
     }
@@ -110,7 +112,7 @@ struct LivePermissionsTests {
         """) as? String
         #expect(before == "true:stable")
 
-        WebRTCProtection.block(in: tab)
+        WebRTCProtection.block(webView, in: tab)
         var after = ""
         for _ in 0..<40 {
             try await Task.sleep(for: .milliseconds(50))
@@ -126,3 +128,226 @@ struct LivePermissionsTests {
         #expect(after == "closed:false")
     }
 }
+
+/// What a Block reaches, and what it leaves on the page (#545).
+@MainActor
+@Suite(.serialized)
+struct LiveBlockTests {
+    private let site = "https://meet.example.com"
+
+    private func scratch(_ body: () async throws -> Void) async throws {
+        let suite = "zigzag-live-block-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let was = SitePermissions.defaults
+        SitePermissions.defaults = defaults
+        defer {
+            SitePermissions.defaults = was
+            defaults.removePersistentDomain(forName: suite)
+        }
+        try await body()
+    }
+
+    /// Loads `html` in `tab`'s own web view, as the app sets it up, and waits for it.
+    private func load(_ html: String, in tab: Tab, before: ((WKWebView) -> Void)? = nil) async throws -> WKWebView {
+        let webView = tab.ensureWebView()
+        before?(webView)
+        webView.loadHTMLString("<p id='ready'></p>" + html, baseURL: URL(string: site + "/"))
+        for _ in 0..<100 {
+            try await Task.sleep(for: .milliseconds(50))
+            if (try? await webView.evaluateJavaScript("!!document.getElementById('ready')")) as? Bool == true { break }
+        }
+        return webView
+    }
+
+    /// Evaluates `script` until it gives `wanted`, or two seconds pass; returns the last answer.
+    private func poll(_ script: String, in webView: WKWebView, until wanted: String) async throws -> String {
+        var answer = ""
+        for _ in 0..<40 {
+            answer = (try? await webView.evaluateJavaScript(script)).map { "\($0)" } ?? "error"
+            if answer == wanted { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return answer
+    }
+
+    @Test func aKeptBlockBeatsATabsOwnWebRTCAnswer() async throws {
+        guard WebRTCProtection.isAvailable else { return }
+        try await scratch {
+            WebRTCProtection.isOn = true
+            let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+            tab.ensureWebView()
+            tab.webRTCHere[site] = true
+            SitePermissions.setChoice(.block, for: .webRTC, origin: site)
+            #expect(!WebRTCProtection.allows(URL(string: site), in: tab))
+            #expect(WebRTCProtection.choice(origin: site, in: tab) == .block)
+            LivePermissions.apply(.webRTC, origin: site, allowed: false, to: [LivePermissions.Page(tab: tab)].compactMap { $0 })
+            #expect(tab.webRTCHere[site] == nil)
+        }
+    }
+
+    @Test func aBlockReachesEveryFrame() async throws {
+        guard WebRTCProtection.isAvailable, !WebRTCProtection.isOn else { return }
+        let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+        let webView = try await load("<iframe id='f' srcdoc='<p>call</p>'></iframe>", in: tab)
+        _ = try await poll("document.getElementById('f').contentDocument.readyState", in: webView, until: "complete")
+        try await Task.sleep(for: .milliseconds(200))
+        let made = try await poll("""
+        (() => { if (!window.inner) window.inner = new (document.getElementById('f').contentWindow.RTCPeerConnection)();
+                 return window.inner.signalingState; })()
+        """, in: webView, until: "stable")
+        #expect(made == "stable")
+        LivePermissions.apply(.webRTC, origin: site, allowed: false, to: [LivePermissions.Page(tab: tab)].compactMap { $0 })
+        #expect(try await poll("window.inner.signalingState", in: webView, until: "closed") == "closed")
+    }
+
+    @Test func aBlockReachesAPopUpsPage() async throws {
+        guard WebRTCProtection.isAvailable, !WebRTCProtection.isOn else { return }
+        let configuration = WKWebViewConfiguration()
+        WebRTCProtection.attach(to: configuration)
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.loadHTMLString("<p id='ready'></p>", baseURL: URL(string: site + "/"))
+        #expect(try await poll("!!document.getElementById('ready')", in: webView, until: "1") == "1")
+        _ = try await webView.evaluateJavaScript("window.peer = new RTCPeerConnection(); 1")
+        LivePermissions.apply(.webRTC, origin: site, allowed: false, to: [LivePermissions.Page(webView: webView, opener: nil)])
+        #expect(try await poll("window.peer.signalingState", in: webView, until: "closed") == "closed")
+    }
+
+    @Test func aRememberedDontAllowReachesOtherTabs() async throws {
+        try await scratch {
+            var heard: [(SitePermission, String)] = []
+            let token = SitePermissions.choiceChanged.observe { heard.append(($0, $1)) }
+            defer { token.cancel() }
+            SitePermissions.rememberAnswer(PermissionAnswer(action: "deny", remember: true), subject: "camera", origin: site,
+                                           tab: nil, isPrivate: false)
+            #expect(heard.contains { $0.0 == .camera && $0.1 == site })
+            // An embedded frame's answer reaches the pages it's on.
+            heard = []
+            SitePermissions.rememberAnswer(PermissionAnswer(action: "deny", remember: true), subject: "microphone",
+                                           origin: site + "|embed:https://zoom.example.com", tab: nil, isPrivate: false)
+            #expect(heard.contains { $0.0 == .microphone && $0.1 == site })
+        }
+    }
+
+    @Test func resetForgetsEveryTabsOwnWebRTCAnswer() async throws {
+        try await scratch {
+            let one = Tab(url: URL(string: site), spaceID: UUID()), two = Tab(url: URL(string: site), spaceID: UUID())
+            one.webRTCHere[site] = true
+            two.webRTCHere[site] = false
+            SitePermissions.reset(origin: site, tabs: [one, two])
+            #expect(one.webRTCHere[site] == nil && two.webRTCHere[site] == nil)
+        }
+    }
+
+    @Test func theGuardsLeaveNoTraceOnThePage() async throws {
+        let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+        let webView = try await load("", in: tab)
+        // Notifications' own shim is older and not this guard's.
+        let names = try await webView.evaluateJavaScript("""
+        Object.getOwnPropertyNames(window).filter(n => /zigzag/i.test(n) && n !== '__zigzagNotification').join()
+        """) as? String
+        #expect(names == "")
+        // As WebIDL has them: one required argument each, and native code.
+        let shape = try await webView.evaluateJavaScript("""
+        (() => {
+          const G = Geolocation.prototype, native = (f) => /\\[native code\\]/.test(Function.prototype.toString.call(f));
+          const parts = [G.getCurrentPosition.length, G.watchPosition.length, G.clearWatch.length,
+                         native(G.getCurrentPosition), native(G.watchPosition), native(G.clearWatch)];
+          if (window.RTCPeerConnection) parts.push(RTCPeerConnection.length, native(RTCPeerConnection));
+          return parts.join();
+        })()
+        """) as? String
+        #expect(shape == "1,1,1,true,true,true,0,true" || shape == "1,1,1,true,true,true")
+    }
+
+    @Test func aBlockedLocationAnswersLaterAndCantBeUndoneByThePage() async throws {
+        let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+        let webView = try await load("", in: tab)
+        LivePermissions.apply(.location, origin: site, allowed: false, to: [LivePermissions.Page(tab: tab)].compactMap { $0 })
+        try await Task.sleep(for: .milliseconds(300))
+        _ = try await webView.evaluateJavaScript("""
+        window.answer = 'none';
+        delete navigator.geolocation.getCurrentPosition;
+        let now = true;
+        navigator.geolocation.getCurrentPosition(() => { window.answer = 'position'; },
+                                                 (e) => { window.answer = (now ? 'at once:' : 'later:') + e.code; });
+        now = false;
+        1
+        """)
+        #expect(try await poll("window.answer", in: webView, until: "later:1") == "later:1")
+    }
+
+    /// A page on screen, as capture needs: a small window of its own while the test runs.
+    private func onScreen(_ webView: WKWebView) -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 150), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = webView
+        window.orderFrontRegardless()
+        return window
+    }
+
+    /// WebKit's stand-in camera, so nothing real is opened.
+    private func mockCapture(_ webView: WKWebView) {
+        let preferences = webView.configuration.preferences
+        WebKitSetup.setIfAvailable(true, key: "mockCaptureDevicesEnabled", in: preferences)
+        WebKitSetup.setIfAvailable(false, key: "mediaCaptureRequiresSecureConnection", in: preferences)
+        WebKitSetup.setIfAvailable(false, key: "getUserMediaRequiresFocus", in: preferences)
+    }
+
+    private func startCamera(in webView: WKWebView) async throws -> Bool {
+        _ = try await webView.evaluateJavaScript("""
+        window.got = 'none';
+        navigator.mediaDevices.getUserMedia({ video: true }).then((s) => { window.stream = s; window.got = 'stream'; },
+                                                                  (e) => { window.got = 'error:' + e.name; });
+        1
+        """)
+        for _ in 0..<60 where webView.cameraCaptureState != .active { try await Task.sleep(for: .milliseconds(50)) }
+        return webView.cameraCaptureState == .active
+    }
+
+    /// Muting is the user's: the page asking for the camera again doesn't turn it back on.
+    @Test func aMutedCameraStaysMutedWhenThePageAsksAgain() async throws {
+        try await scratch {
+            SitePermissions.setChoice(.allow, for: .camera, origin: site)
+            let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+            let webView = try await load("", in: tab, before: mockCapture)
+            let window = onScreen(webView)
+            defer { window.close() }
+            let started = try await startCamera(in: webView)
+            let got = (try? await webView.evaluateJavaScript("window.got")) as? String ?? "?"
+            #expect(started, "WebKit's stand-in camera didn't start here: \(got)")
+            guard started else { return }
+            tab.muteCamera(true)
+            for _ in 0..<40 where webView.cameraCaptureState != .muted { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(webView.cameraCaptureState == .muted)
+            _ = try await startCamera(in: webView)
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(webView.cameraCaptureState == .muted, "the page turned the camera back on by asking again")
+        }
+    }
+
+    /// A Block ends the capture for real: the page holds no camera afterwards.
+    @Test func aBlockEndsTheCamera() async throws {
+        try await scratch {
+            SitePermissions.setChoice(.allow, for: .camera, origin: site)
+            let tab = Tab(url: URL(string: site + "/"), spaceID: UUID())
+            let webView = try await load("", in: tab, before: mockCapture)
+            let window = onScreen(webView)
+            defer { window.close() }
+            let started = try await startCamera(in: webView)
+            let got = (try? await webView.evaluateJavaScript("window.got")) as? String ?? "?"
+            #expect(started, "WebKit's stand-in camera didn't start here: \(got)")
+            guard started else { return }
+            SitePermissions.setChoice(.block, for: .camera, origin: site)
+            LivePermissions.apply(.camera, origin: site, allowed: false, to: [LivePermissions.Page(tab: tab)].compactMap { $0 })
+            let track = try await poll("window.stream.getVideoTracks()[0].readyState", in: webView, until: "ended")
+            // WebKit says so a few seconds after the stream ends.
+            for _ in 0..<40 where webView.cameraCaptureState != .none { try await Task.sleep(for: .milliseconds(250)) }
+            #expect(webView.cameraCaptureState == .none)
+            #expect(track == "ended")
+            // Asking again is refused by the kept Block, without a question.
+            _ = try await startCamera(in: webView)
+            #expect(try await poll("window.got", in: webView, until: "error:NotAllowedError") == "error:NotAllowedError")
+        }
+    }
+}
+

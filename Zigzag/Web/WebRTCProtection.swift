@@ -136,6 +136,7 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
         guard !controller.userScripts.contains(where: { $0.source.hasPrefix(marker) }) else { return }
         controller.addUserScript(WKUserScript(source: marker + "\n" + script, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page))
         controller.add(shared, contentWorld: .page, name: messageName)
+        PageGuard.attach(to: configuration)
         // Every connection the page makes, so a Block can close the ones that are up (#545). It passes the real
         // constructor through unchanged, so an allowed site sees no difference.
         if !controller.userScripts.contains(where: { $0.source.hasPrefix(trackerMarker) }) {
@@ -144,9 +145,10 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
         }
     }
 
-    private static let trackerMarker = "/* zigzag webrtc peers */"
-    /// Records each `RTCPeerConnection` the page makes, weakly, so a Block can close it. A Proxy, so the constructor
-    /// keeps its statics (`generateCertificate`), `instanceof` and subclasses, and closed calls can still be freed.
+    private static let trackerMarker = "/* webrtc peers */"
+    /// Notes each `RTCPeerConnection` the page makes, weakly, so a Block can close it and refuse new ones. A Proxy, so
+    /// the constructor keeps its name, length, statics (`generateCertificate`), `instanceof` and subclasses, and
+    /// reads as native code. Its handle is `PageGuard`'s.
     private static let tracker = """
     (() => {
       // Read through the descriptor: with WebRTC off, a plain read is the lookup the script above reports.
@@ -154,8 +156,10 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
       const P = own && own.value;
       if (typeof P !== 'function' || typeof Proxy !== 'function' || typeof WeakRef !== 'function') return;
       const peers = [];
+      let blocked = false;
       const Tracked = new Proxy(P, {
         construct(target, args, newTarget) {
+          if (blocked) throw new DOMException('The request is not allowed by the user agent or the platform in the current context.', 'NotAllowedError');
           const peer = Reflect.construct(target, args, newTarget);
           try {
             for (let i = peers.length - 1; i >= 0; i--) if (!peers[i].deref()) peers.splice(i, 1);
@@ -164,37 +168,27 @@ final class WebRTCProtection: NSObject, WKScriptMessageHandler {
           return peer;
         }
       });
-      Object.defineProperty(window, '__zigzagClosePeers', {
-        value: () => { for (const ref of peers.splice(0)) { try { ref.deref()?.close(); } catch (e) {} } },
-        configurable: true
-      });
+      \(PageGuard.handle(PageGuard.webRTCHandle, body: trackerCommand))
       window.RTCPeerConnection = Tracked;
+      try { P.prototype.constructor = Tracked; } catch (e) {}
       if (window.webkitRTCPeerConnection === P) window.webkitRTCPeerConnection = Tracked;
     })();
     """
 
-    /// For a page that is open now: close the connections that are up and refuse new ones until the page loads again,
-    /// where the kept Block keeps it out. Measured against WebKit: the preference alone does nothing to a loaded page,
-    /// and this does (`closed: true`, `canMakeAnother: false`).
-    private static let blockScript = """
-    (() => {
-      try { window.__zigzagClosePeers?.(); } catch (e) {}
-      const refuse = function () {
-        throw new DOMException('WebRTC is blocked for this site.', 'NotAllowedError');
-      };
-      try {
-        window.RTCPeerConnection = refuse;
-        if (window.webkitRTCPeerConnection) window.webkitRTCPeerConnection = refuse;
-      } catch (e) {}
-      return true;
-    })();
+    private static let trackerCommand = """
+    (command) => {
+      if (command !== 'blockWebRTC') return;
+      blocked = true;
+      for (const ref of peers.splice(0)) { try { ref.deref()?.close(); } catch (e) {} }
+    }
     """
 
-    /// Takes WebRTC away from a page that has it now. A page that never had it is left alone.
-    static func block(in tab: Tab) {
-        guard isAvailable, let webView = tab.webView else { return }
-        webView.evaluateJavaScript(blockScript) { _, _ in }
-        Diagnostics.note("WebRTC", site: SiteOrigin.of(webView.url).map(SiteOrigin.label), "blocked on the open page", isPrivate: tab.isPrivate)
+    /// Takes WebRTC away from a page open now, in every frame: the calls up close and new ones are refused, and the
+    /// page's documents still to load get none (`apply`). A page that never had it is left alone.
+    static func block(_ webView: WKWebView, in tab: Tab?) {
+        guard isAvailable else { return }
+        PageGuard.run(.blockWebRTC, in: webView)
+        apply(to: webView, for: webView.url, in: tab)
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {

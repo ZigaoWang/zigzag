@@ -48,16 +48,26 @@
   Test: SiteControlsPermissionTests.anAnsweredDenyStaysWithItsApp
 
 ## Changes while a page is open
-- A permission changed to Block → the site's pages that are open lose it at once, without a reload: the camera and microphone end, location watches end with the permission error and new requests fail, WebRTC's calls close and new ones are refused, and notifications go.
+- A permission changed to Block, in Site Controls or by answering Don't Allow with Remember → the site's pages that are open lose it at once, without a reload, in every frame, Mini and pop-up: the camera and microphone end, location watches end with the permission error and new requests fail a moment later, WebRTC's calls close and new ones are refused, and notifications go.
   Test: LivePermissionsTests.whatCanBeCutLive
   Test: LivePermissionsTests.aBlockReachesThePagesOfThatSiteOnly
   Test: LivePermissionsTests.aBlockClosesTheCallsThatAreUp
+  Test: LiveBlockTests.aBlockEndsTheCamera
+  Test: LiveBlockTests.aBlockReachesEveryFrame
+  Test: LiveBlockTests.aBlockReachesAPopUpsPage
+  Test: LiveBlockTests.aRememberedDontAllowReachesOtherTabs
   Test: LocationBlockTests.theGuardStopsAPagesWatch
   Test: LocationBlockTests.aBlockEndsAWatchThatIsRunning
+- A kept Block for WebRTC → it wins over any tab's own answer, which goes.
+  Test: LiveBlockTests.aKeptBlockBeatsATabsOwnWebRTCAnswer
+- On the open page, the refusal is the page's own guard and best effort against a page set on getting around it; the kept Block holds from the page's next load. The guard leaves nothing on the page that names Zigzag, and the methods it wraps read as native, with their own lengths.
+  Test: LiveBlockTests.theGuardsLeaveNoTraceOnThePage
+  Test: LiveBlockTests.aBlockedLocationAnswersLaterAndCantBeUndoneByThePage
 - Changed to Allow → location works again on the open page; the camera and microphone are given on the page's next request, and WebRTC on its next load.
   Test: LocationBlockTests.theGuardComesOffAgainForAnAllowedSite
-- Changed to Ask, or Reset Permissions → nothing the page holds ends; it's asked on its next request.
+- Changed to Ask, or Reset Permissions → nothing the page holds ends; it's asked on its next request. Reset Permissions also forgets every open tab's own WebRTC answer for the site.
   Test: LivePermissionsTests.onlyABlockTakesSomethingAway
+  Test: LiveBlockTests.resetForgetsEveryTabsOwnWebRTCAnswer
 - A kept answer changing → leaves the answer kept for the site alone, so the next load is already what you chose, with no question.
   Test: LivePermissionsTests.changingAKeptAnswerSaysWhatChanged
 - A permission allowed → one line over the page with the permission's symbol, saying where it can be changed: "Allowed. You can change this in Site Controls."

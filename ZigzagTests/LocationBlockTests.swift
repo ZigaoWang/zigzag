@@ -25,7 +25,7 @@ struct LocationBlockTests {
         }
 
         // A Block, as LivePermissions delivers it to an open page.
-        PageLocation.shared.block(origin: site, in: tab)
+        PageLocation.shared.block(in: webView)
 
         // A request from that page now fails at once, with the permission error the web platform uses, rather than
         // waiting on a prompt or a watch that will never answer.
@@ -57,17 +57,13 @@ struct LocationBlockTests {
             if (try? await webView.evaluateJavaScript("!!document.getElementById('\(token)')")) as? Bool == true { break }
         }
 
-        PageLocation.shared.block(origin: site, in: tab)
-        // The guard is on: the method the guard installed is an own property of `navigator.geolocation`.
-        let guarded = (try? await webView.evaluateJavaScript(
+        PageLocation.shared.block(in: webView)
+        // The guard is on the prototype, not a copy on the page's object it could delete.
+        let own = (try? await webView.evaluateJavaScript(
             "Object.prototype.hasOwnProperty.call(navigator.geolocation, 'getCurrentPosition')")) as? Bool
-        #expect(guarded == true)
+        #expect(own == false)
 
-        PageLocation.shared.allow(origin: site, in: tab)
-        // The guard is off: the native method is reached through the prototype again, not a copy the guard left.
-        let restored = (try? await webView.evaluateJavaScript(
-            "Object.prototype.hasOwnProperty.call(navigator.geolocation, 'getCurrentPosition')")) as? Bool
-        #expect(restored == false, "an allowed site must get the browser's own geolocation back")
+        PageLocation.shared.allow(in: webView)
 
         // And it works: a watch started after the Allow is a real watch, not the guard's immediate refusal. The
         // position itself may never arrive without Core Location, so this asserts only that no permission error did.
@@ -92,15 +88,19 @@ struct LocationBlockTests {
         let context = try #require(JSContext())
         context.evaluateScript("""
         var window = this, cleared = [], errors = [];
+        function setTimeout(f) { f(); }
         function Geolocation() {}
+        Geolocation.prototype.getCurrentPosition = function () {};
         Geolocation.prototype.watchPosition = function () { return 7041; };
         Geolocation.prototype.clearWatch = function (id) { cleared.push(id); };
         """)
         context.evaluateScript(PageLocation.watchTracker)
+        context.setObject(PageGuard.locationHandle, forKeyedSubscript: "handle" as NSString)
+        context.setObject(PageGuard.key, forKeyedSubscript: "key" as NSString)
         context.evaluateScript("""
         var geolocation = new Geolocation();
         var id = geolocation.watchPosition(function () {}, function (e) { errors.push(e.code); });
-        window.__zigzagEndWatches({ code: 1 });
+        window[handle](key, 'blockLocation');
         """)
         #expect(context.evaluateScript("id")?.toInt32() == 7041)
         #expect(context.evaluateScript("cleared.join()")?.toString() == "7041")
@@ -108,9 +108,10 @@ struct LocationBlockTests {
         // A watch the page cleared itself is not ended again.
         context.evaluateScript("""
         cleared = []; errors = [];
+        window[handle](key, 'allowLocation');
         geolocation.clearWatch(geolocation.watchPosition(function () {}, function (e) { errors.push(e.code); }));
         cleared = [];
-        window.__zigzagEndWatches({ code: 1 });
+        window[handle](key, 'blockLocation');
         """)
         #expect(context.evaluateScript("cleared.length")?.toInt32() == 0)
         #expect(context.evaluateScript("errors.length")?.toInt32() == 0)

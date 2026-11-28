@@ -16,40 +16,65 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
             controller.addUserScript(WKUserScript(source: watchMarker + "\n" + watchTracker, injectionTime: .atDocumentStart,
                                                   forMainFrameOnly: false, in: .page))
         }
+        PageGuard.attach(to: configuration)
         // Read by key: the property is deprecated, though every configuration still has one pool.
         guard let pool = configuration.value(forKey: "processPool") as AnyObject? else { return }
         shared.attach(to: pool)
     }
 
-    private static let watchMarker = "/* zigzag location watches */"
-    /// Notes each watch a page starts, so a Block can end the ones running (#545). WebKit's watch ids are random, so
-    /// they can't be cleared without knowing them. Calls pass through unchanged.
+    private static let watchMarker = "/* location watches */"
+    /// Guards `navigator.geolocation` from document start, on its prototype, so a Block can refuse the page and end
+    /// the watches running (#545); WebKit's watch ids are random, so they can't be cleared without knowing them.
+    /// Proxies, so the methods keep their names and lengths and read as native code. A refusal comes later, as the
+    /// platform's does. Its handle is `PageGuard`'s.
     static let watchTracker = """
     (() => {
       const G = window.Geolocation && Geolocation.prototype;
-      if (!G || typeof G.watchPosition !== 'function') return;
-      const watch = G.watchPosition, clear = G.clearWatch;
+      if (!G || typeof Proxy !== 'function' || ![G.getCurrentPosition, G.watchPosition, G.clearWatch].every((f) => typeof f === 'function')) return;
+      const clear = G.clearWatch;
       const watches = new Map();
-      G.watchPosition = function (success, failure, options) {
-        const id = watch.call(this, success, failure, options);
-        try { watches.set(id, [this, failure]); } catch (e) {}
-        return id;
+      let blocked = false;
+      const fail = (failure) => {
+        if (typeof failure !== 'function') return;
+        const error = { code: 1, message: 'User denied Geolocation', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 };
+        try { if (typeof GeolocationPositionError === 'function') Object.setPrototypeOf(error, GeolocationPositionError.prototype); } catch (e) {}
+        setTimeout(() => { try { failure(error); } catch (e) {} }, 0);
       };
-      G.clearWatch = function (id) {
-        watches.delete(id);
-        return clear.call(this, id);
-      };
-      Object.defineProperty(window, '__zigzagEndWatches', {
-        value: (error) => {
-          for (const [id, [geolocation, failure]] of watches) {
-            try { clear.call(geolocation, id); } catch (e) {}
-            if (typeof failure === 'function') { try { failure(error); } catch (e) {} }
-          }
-          watches.clear();
-        },
-        configurable: true
+      G.getCurrentPosition = new Proxy(G.getCurrentPosition, {
+        apply(target, self, args) {
+          if (blocked) { fail(args[1]); return; }
+          return Reflect.apply(target, self, args);
+        }
       });
+      G.watchPosition = new Proxy(G.watchPosition, {
+        apply(target, self, args) {
+          if (blocked) { fail(args[1]); return Math.floor(Math.random() * 2147483646) + 1; }
+          const id = Reflect.apply(target, self, args);
+          try { watches.set(id, [self, args[1]]); } catch (e) {}
+          return id;
+        }
+      });
+      G.clearWatch = new Proxy(clear, {
+        apply(target, self, args) {
+          watches.delete(args[0]);
+          return Reflect.apply(target, self, args);
+        }
+      });
+      \(PageGuard.handle(PageGuard.locationHandle, body: watchCommand))
     })();
+    """
+
+    private static let watchCommand = """
+    (command) => {
+      if (command === 'allowLocation') { blocked = false; return; }
+      if (command !== 'blockLocation') return;
+      blocked = true;
+      for (const [id, [geolocation, failure]] of watches) {
+        try { clear.call(geolocation, id); } catch (e) {}
+        fail(failure);
+      }
+      watches.clear();
+    }
     """
 
     /// Whether this WebKit has the C API the source goes through.
@@ -137,54 +162,15 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
         api.setProvider(manager, Self.provider)
     }
 
-    /// Blocks your location for one page that has it now (#545). The provider is the whole process pool's, so it
-    /// can't say which page asked; the page's own `navigator.geolocation` can. Watches running end with the
-    /// permission error, and every call fails until the page loads again, where WebKit's per-page decision refuses a
-    /// kept Block without asking.
-    private static let blockScript = """
-    (() => {
-      const error = { code: 1, message: 'Location is blocked for this site.', PERMISSION_DENIED: 1,
-                      POSITION_UNAVAILABLE: 2, TIMEOUT: 3 };
-      try { window.__zigzagEndWatches?.(error); } catch (e) {}
-      const deny = function (success, failure) {
-        if (typeof failure === 'function') { try { failure(error); } catch (e) {} }
-        return 0;
-      };
-      try {
-        navigator.geolocation.getCurrentPosition = function (success, failure) { deny(success, failure); };
-        navigator.geolocation.watchPosition = function (success, failure) { return deny(success, failure); };
-        navigator.geolocation.clearWatch = function () {};
-      } catch (e) {}
-      return true;
-    })();
-    """
-
-    /// Takes the guard back off a page that is open now: the page's own `navigator.geolocation` works again without
-    /// waiting for a reload. WebKit's per-page decision is untouched; the kept answer gets here through
-    /// `LivePermissions`.
-    private static let allowScript = """
-    (() => {
-      try {
-        delete navigator.geolocation.getCurrentPosition;
-        delete navigator.geolocation.watchPosition;
-        delete navigator.geolocation.clearWatch;
-      } catch (e) {}
-      return true;
-    })();
-    """
-
-    /// Gives a page that is open now its location back, for a site just switched to Allow.
-    func allow(origin: String, in tab: Tab) {
-        guard let webView = tab.webView else { return }
-        webView.evaluateJavaScript(Self.allowScript) { _, _ in }
-        Diagnostics.note("Location", site: SiteOrigin.label(origin), "allowed on the open page", isPrivate: tab.isPrivate)
+    /// Gives a page open now its location back, in every frame, for a site just switched to Allow.
+    func allow(in webView: WKWebView) {
+        PageGuard.run(.allowLocation, in: webView)
     }
 
-    /// Applies the guard to a page that is open now and ends its watches. Core Location stops once no page watches.
-    func block(origin: String, in tab: Tab) {
-        guard let webView = tab.webView else { return }
-        webView.evaluateJavaScript(Self.blockScript) { _, _ in }
-        Diagnostics.note("Location", site: SiteOrigin.label(origin), "blocked on the open page", isPrivate: tab.isPrivate)
+    /// Refuses a page open now its location, in every frame, and ends its watches; Core Location stops once no page
+    /// watches. Best effort for a page set on getting around it: the kept Block holds from its next load.
+    func block(in webView: WKWebView) {
+        PageGuard.run(.blockLocation, in: webView)
     }
 
     /// What a page's ask gets, as Core Location stands: macOS asks you, the page gets an error, or it gets positions.

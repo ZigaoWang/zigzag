@@ -187,6 +187,10 @@ enum SitePermissions {
         let keepsNothing = isPrivate || (tab?.isPrivate ?? false)
         if answer.remember, !keepsNothing {
             remember(answer.action, subject: subject, origin: origin)
+            // The site's other open pages hear it, as from Site Controls; an embedded frame's reach the pages it's on.
+            if let permission = SitePermission(rawValue: subject) ?? (subject.hasPrefix("app:") ? .apps : nil) {
+                choiceChanged.send((permission, pageOrigin(ofKey: origin)))
+            }
         } else if let tab {
             tab.permissionAnswers.note(answer.action, key: origin, kind: pageSubject ?? subject)
         }
@@ -564,7 +568,14 @@ enum SitePermissions {
 
     /// Reset Permissions: the site back to how it started, as if it never asked. Every answer kept for it goes (its
     /// frames' and apps to open included), and its rows with them.
-    static func reset(origin: String) {
+    /// The page an answer key is for: the key itself, or the page an embedded frame's key names.
+    static func pageOrigin(ofKey key: String) -> String {
+        key.components(separatedBy: "|embed:").first ?? key
+    }
+
+    /// `tabs`: the open tabs whose own answers for the site go too.
+    static func reset(origin: String, tabs: @autoclosure () -> [Tab] = LivePermissions.openTabs) {
+        LivePermissions.forgetTabAnswers(origin: origin, in: tabs())
         forgetEverything(origin: origin)
         asked = asked.filter { !$0.hasPrefix(origin + "|") }
         WebNotifications.shared.removeAll(origin: origin)
