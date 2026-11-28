@@ -128,16 +128,28 @@ final class SyncExtensionsHost {
     @discardableResult
     static func showList(_ offers: [SyncExtension], in host: NSView, get: @escaping (SyncExtension) -> Void) -> FormSheet {
         let rows = offers.map { offer in
-            let row = OfferRow(name: listLabel(offer, among: offers), action: getTitle)
+            let row = OfferRow(name: listLabel(offer, among: offers), icon: icon(for: offer.id), action: getTitle)
+            // Said plainly once it's opened, and it can open the page again.
             row.button.onClick = { [weak row] _ in
                 get(offer)
-                row?.button.isEnabled = false
+                row?.opened(title: openedTitle)
             }
             return FormSheet.Row(label: nil, view: row)
         }
         return FormSheet.show(in: host, title: listTitle, symbol: "puzzlepiece.extension", message: listMessage, rows: rows,
                               confirmTitle: String(localized: "Done", comment: "Button that closes the sheet listing extensions from your other Macs."),
                               showsCancel: false) { _ in }
+    }
+
+    static var openedTitle: String {
+        String(localized: "Opened", comment: "A row's button in the list of extensions from your other Macs, once its store page is open. It opens the page again.")
+    }
+
+    /// Its own icon, when its files are on this Mac (another profile has it); nil for the puzzle piece.
+    static func icon(for id: String) -> NSImage? {
+        guard #available(macOS 15.4, *) else { return nil }
+        let size = NSSize(width: OfferRow.iconSide, height: OfferRow.iconSide)
+        return Profiles.shared.all.lazy.compactMap { $0.startedExtensions?.context(for: id)?.webExtension.icon(for: size) }.first
     }
 
     static var listTitle: String {
@@ -168,17 +180,33 @@ extension ICloudSync {
     }
 }
 
-/// A row of the list of extensions from your other Macs: its name, and Get at the end.
+/// A row of the list of extensions from your other Macs: its icon (the puzzle piece without one), its name, and Get
+/// at the end.
 final class OfferRow: NSView {
+    static let iconSide: CGFloat = 16
+    let icon = NSImageView()
     let name: Label
     let button: PillButton
 
-    init(name text: String, action: String) {
+    init(name text: String, icon image: NSImage?, action: String) {
         name = Label(text)
         button = PillButton(title: action)
         super.init(frame: .zero)
-        addSubview(name)
-        addSubview(button)
+        icon.imageScaling = .scaleProportionallyUpOrDown
+        if let image {
+            icon.image = image
+        } else {
+            icon.image = Tokens.Symbol.image("puzzlepiece.extension", size: Tokens.TypeSize.body)
+            icon.contentTintColor = Tokens.Color.icon
+        }
+        [icon, name, button].forEach(addSubview)
+    }
+
+    /// Its page is open: the button says so, at full contrast, and opens it again.
+    func opened(title: String) {
+        button.symbol = "checkmark"
+        button.title = title
+        needsLayout = true
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -188,7 +216,10 @@ final class OfferRow: NSView {
         super.layout()
         let width = max(button.fittingWidth, Tokens.Dialog.minButtonWidth)
         button.frame = NSRect(x: bounds.width - width, y: 0, width: width, height: bounds.height)
+        let side = Self.iconSide
+        icon.frame = NSRect(x: 0, y: ((bounds.height - side) / 2).rounded(), width: side, height: side)
+        let x = icon.frame.maxX + Tokens.Space.x2 - 2
         let lineHeight = ceil(name.intrinsicContentSize.height)
-        name.frame = NSRect(x: -2, y: name.centeredY(in: bounds.height), width: max(0, button.frame.minX - Tokens.Space.x3 + 2), height: lineHeight)
+        name.frame = NSRect(x: x, y: name.centeredY(in: bounds.height), width: max(0, button.frame.minX - Tokens.Space.x3 - x), height: lineHeight)
     }
 }

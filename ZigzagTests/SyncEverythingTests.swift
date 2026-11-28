@@ -362,9 +362,18 @@ import Testing
         let sheet = SyncExtensionsHost.showList(offers, in: host) { got.append($0.name) }
         let buttons = sheet.selfAndDescendants(of: PillButton.self).filter { $0.title == SyncExtensionsHost.getTitle }
         #expect(buttons.count == 2)
-        buttons.last?.onClick?(try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
-                                                               context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
+        let click = try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+                                                    context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        buttons.last?.onClick?(click)
         #expect(got == ["Dark Reader"])
+        // Opened says so, never faded, and opens it again.
+        #expect(buttons.last?.title == SyncExtensionsHost.openedTitle)
+        #expect(buttons.last?.isEnabled == true)
+        buttons.last?.onClick?(click)
+        #expect(got == ["Dark Reader", "Dark Reader"])
+        // Without an icon of its own: the puzzle piece, the same size for every row.
+        let icons = sheet.selfAndDescendants(of: OfferRow.self).map(\.icon)
+        #expect(icons.allSatisfy { $0.image != nil && $0.frame.size == NSSize(width: OfferRow.iconSide, height: OfferRow.iconSide) })
         // With ZIGZAG_SYNC_SHOTS set to a folder: a picture of it.
         if let folder = ProcessInfo.processInfo.environment["ZIGZAG_SYNC_SHOTS"] {
             sheet.alphaValue = 1
@@ -373,6 +382,38 @@ import Testing
                 host.cacheDisplay(in: host.bounds, to: rep)
                 try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder).appendingPathComponent("extension-list.png"))
             }
+        }
+    }
+
+    @Test func anOfferRowsNameIsCenteredOnItsButtonByCaps() throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 80), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: .aqua)
+        defer { window.close() }
+        for (name, action) in [("DARK READER", "GET"), ("HTTPS EVERYWHERE", "HEN")] {
+            let row = OfferRow(name: name, icon: nil, action: action)
+            row.frame = NSRect(x: 0, y: 0, width: 400, height: Tokens.Metric.controlHeight)
+            window.contentView?.addSubview(row)
+            defer { row.removeFromSuperview() }
+            row.layoutSubtreeIfNeeded()
+            let rep = try #require(row.bitmapImageRepForCachingDisplay(in: row.bounds))
+            row.cacheDisplay(in: row.bounds, to: rep)
+            let scale = CGFloat(rep.pixelsHigh) / row.bounds.height
+            /// The rows of dark ink between two x's, top and bottom, in points.
+            func ink(_ from: CGFloat, _ to: CGFloat) -> (top: CGFloat, bottom: CGFloat)? {
+                var rows: [Int] = []
+                for y in 0..<rep.pixelsHigh {
+                    for x in Int(from * scale)..<Int(to * scale) {
+                        if let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceGray), color.whiteComponent < 0.4 { rows.append(y); break }
+                    }
+                }
+                guard let first = rows.first, let last = rows.last else { return nil }
+                return (CGFloat(first) / scale, CGFloat(last + 1) / scale)
+            }
+            let text = try #require(ink(row.name.frame.minX, row.name.frame.minX + 60))
+            let button = try #require(ink(row.button.frame.minX + 12, row.button.frame.maxX - 12))
+            // Caps only on both sides, so the ink is the caps: their middles line up to the pixel.
+            #expect(abs((text.top + text.bottom) / 2 - (button.top + button.bottom) / 2) <= 1 / scale, "\(name): \(text) against \(button)")
         }
     }
 
