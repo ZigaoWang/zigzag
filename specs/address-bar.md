@@ -16,8 +16,9 @@
 - A page using the camera or microphone → a button for each device in the address, orange and pressed; a click silences that device without ending the call and the button shows a slash, and another click turns it back on.
   Test: AddressCaptureTests.eachDeviceHasItsOwnButton
   Test: AddressCaptureTests.aMutedDeviceShowsASlashAndStaysInTheBar
-- A device you muted, and the page asks for it again → it stays muted; only you turn it back on.
+- A device you muted, and the page asks for it again → it stays muted; only you turn it back on. A page started again after its tab slept starts unmuted.
   Test: LiveBlockTests.aMutedCameraStaysMutedWhenThePageAsksAgain
+  Test: LiveBlockTests.aNewWebViewForgetsYourMute
 - A device the page isn't using → no button for it; the field keeps room for one button per device actually in use.
   Test: AddressCaptureTests.oneDeviceTakesOneButtonsRoom
 - Right-click a device's button, or hold a finger on it → Stop for that device, then Always Allow on This Site, or Ask Every Time once it's allowed; a private window offers Stop only.

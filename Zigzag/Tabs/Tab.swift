@@ -1506,6 +1506,16 @@ final class Tab: NSObject {
 
     private var cameraMutedByYou = false
     private var microphoneMutedByYou = false
+    /// What you muted on this page, for tests.
+    var mutedByYou: (camera: Bool, microphone: Bool) { (cameraMutedByYou, microphoneMutedByYou) }
+
+    #if DEBUG
+    /// The web view goes, as when the tab sleeps, and a new one comes.
+    func replaceWebViewForTesting() {
+        webView = nil
+        ensureWebView()
+    }
+    #endif
 
     /// The page's capture changed: a device you muted that came back on is muted again, and one that ended is no
     /// longer yours to keep muted.
@@ -1724,6 +1734,9 @@ final class Tab: NSObject {
     // MARK: Observation
 
     private func observe(_ webView: BrowserWebView) {
+        // A new page process starts unmuted, so nothing of yours to keep.
+        cameraMutedByYou = false
+        microphoneMutedByYou = false
         observations = [
             webView.observe(\.title, options: [.new]) { [weak self] wv, _ in
                 MainActor.assumeIsolated {
