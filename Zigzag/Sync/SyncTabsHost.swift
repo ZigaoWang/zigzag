@@ -47,6 +47,14 @@ final class SyncTabsHost {
         [tab.url.absoluteString, tab.title, tab.name ?? "", tab.parent?.uuidString ?? "", tab.group?.uuidString ?? "", space.uuidString].joined(separator: "\u{1F}")
     }
 
+    /// A tab read, held loosely.
+    private struct Held { weak var tab: Tab? }
+    /// The tabs in the synced spaces' lists at the last read.
+    private var listed: [UUID: Held] = [:]
+    /// Tabs that left the list with their page still open (pinned, made a favorite, in Zigzag Mini), and when: closed
+    /// for the other Macs, and never made again here from iCloud.
+    private var departed: [UUID: (held: Held, at: Date)] = [:]
+
     /// A tab as sync carries it, dated now; nil for one that stays on this Mac.
     private static func entry(_ tab: Tab, now: Date) -> SyncTab? {
         guard tab.bookmarkID == nil, !tab.isFavorite, syncs(tab.url), let url = tab.url else { return nil }
@@ -65,6 +73,23 @@ final class SyncTabsHost {
         return result
     }
 
+    /// Tabs read before and out of every list now, their page still open in one of these windows: they left it, as a
+    /// close does. One whose window closed didn't.
+    private func noteDepartures(_ stores: [TabManager], spaces: Set<UUID>, now: Date) {
+        let read = Set(stores.map { ObjectIdentifier($0.store) })
+        var inList: [UUID: Held] = [:]
+        for manager in stores {
+            for (space, list) in manager.tabsBySpace where spaces.contains(space) { for tab in list { inList[tab.id] = Held(tab: tab) } }
+        }
+        for (id, held) in listed where inList[id] == nil && departed[id] == nil {
+            guard let tab = held.tab, !tab.isClosed, let store = tab.store, read.contains(ObjectIdentifier(store)) else { continue }
+            departed[id] = (held, now)
+            known[id] = nil
+        }
+        departed = departed.filter { $0.value.held.tab?.isClosed == false }
+        listed = inList
+    }
+
     /// This Mac's open tabs, or nil while there are none to read (no window yet, or only Zigzag Mini).
     func read(_ contents: Library.Contents) -> SyncTabsHere? {
         let stores = stores
@@ -80,6 +105,7 @@ final class SyncTabsHost {
             for tab in manager.allTabsShownNow { here.protected.insert(tab.id) }
         }
         let spaces = Set(here.spaces.keys)
+        noteDepartures(stores, spaces: spaces, now: now)
         for (space, list) in liveTabs(spaces, in: stores, now: now) {
             for (tab, read) in list {
                 var entry = read
@@ -88,7 +114,10 @@ final class SyncTabsHost {
                 if let seen = known[tab.id], seen.print == print {
                     entry.modified = seen.at
                 } else {
-                    if known[tab.id] == nil, tab.createdAt < launched, let saved = sessionSaved {
+                    if let left = departed.removeValue(forKey: tab.id) {
+                        // Back in the list: open again.
+                        entry.modified = max(now, left.at.addingTimeInterval(0.001))
+                    } else if known[tab.id] == nil, tab.createdAt < launched, let saved = sessionSaved {
                         // One that came back with the session counts from when that was saved.
                         entry.modified = saved
                     }
@@ -105,6 +134,7 @@ final class SyncTabsHost {
                 here.closed[closed.id] = max(here.closed[closed.id] ?? closed.closedAt, closed.closedAt)
             }
         }
+        for (id, left) in departed { here.closed[id] = max(here.closed[id] ?? left.at, left.at) }
         // A space's order changes when tabs that were there before swap places, not when one comes or goes.
         for (space, tabs) in here.spaces {
             let ids = tabs.map(\.id)
@@ -141,7 +171,7 @@ final class SyncTabsHost {
             let closing = manager.tabsBySpace.values.flatMap { $0 }.filter { had.contains($0.id) && !wanted.contains($0.id) && !before.protected.contains($0.id) }
             if !closing.isEmpty { manager.close(closing) }
         }
-        var closedHere: [UUID: Date] = [:]
+        var closedHere = departed.mapValues(\.at)
         for manager in stores { for closed in manager.closedTabRecords { closedHere[closed.id] = max(closedHere[closed.id] ?? closed.closedAt, closed.closedAt) } }
         for (space, tabs) in target.spaces {
             guard Library.shared.space(space) != nil else { continue }
@@ -160,7 +190,8 @@ final class SyncTabsHost {
                     }
                     // Another window's tab moved to another space stays in its window.
                     if manager === first || tab.spaceID == space { placed.append(tab) } else if manager !== first { manager.arrangeSynced([tab], in: space) }
-                } else if closedHere[entry.id].map({ entry.modified > $0 }) ?? true, first.mayShowSpace(space) {
+                } else if closedHere[entry.id].map({ entry.modified > $0 }) ?? true, first.mayShowSpace(space),
+                          departed[entry.id] == nil, !stores.contains(where: { $0.tab(with: entry.id) != nil }) {
                     let tab = Tab(id: entry.id, url: entry.url, title: entry.title, spaceID: space, lastActivated: entry.modified, createdAt: entry.modified)
                     tab.isRestored = true
                     tab.customTitle = entry.name
