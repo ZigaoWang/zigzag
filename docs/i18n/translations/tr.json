@@ -15314,6 +15314,48 @@
           }
         }
       }
+    },
+    "Allowed. You can change this in Site Controls.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "İzin verildi. Bunu Site Ayarları’nda değiştirebilirsiniz."
+      }
+    },
+    "Allowed for this page. You can change this in Site Controls.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bu sayfa için izin verildi. Bunu Site Ayarları’nda değiştirebilirsiniz."
+      }
+    },
+    "Camera Muted": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Kamera Kapalı"
+      }
+    },
+    "Microphone Muted": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Mikrofon Sessize Alındı"
+      }
+    },
+    "Stop Camera": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Kamerayı Durdur"
+      }
+    },
+    "Stop Microphone": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Mikrofonu Durdur"
+      }
+    },
+    "using the camera or microphone": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "kamera veya mikrofon kullanıyor"
+      }
     }
   },
   "InfoPlist": {

@@ -15363,6 +15363,48 @@
           }
         }
       }
+    },
+    "Allowed. You can change this in Site Controls.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Erlaubt. Du kannst das in den Website-Einstellungen ändern."
+      }
+    },
+    "Allowed for this page. You can change this in Site Controls.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Für diese Seite erlaubt. Du kannst das in den Website-Einstellungen ändern."
+      }
+    },
+    "Camera Muted": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Kamera stummgeschaltet"
+      }
+    },
+    "Microphone Muted": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Mikrofon stummgeschaltet"
+      }
+    },
+    "Stop Camera": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Kamera stoppen"
+      }
+    },
+    "Stop Microphone": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Mikrofon stoppen"
+      }
+    },
+    "using the camera or microphone": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "verwendet Kamera oder Mikrofon"
+      }
     }
   },
   "language": "de"

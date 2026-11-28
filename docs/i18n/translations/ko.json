@@ -14972,6 +14972,48 @@
           }
         }
       }
+    },
+    "Allowed. You can change this in Site Controls.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "허용되었습니다. 사이트 제어에서 변경할 수 있습니다."
+      }
+    },
+    "Allowed for this page. You can change this in Site Controls.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "이 페이지에서 허용되었습니다. 사이트 제어에서 변경할 수 있습니다."
+      }
+    },
+    "Camera Muted": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "카메라 꺼짐"
+      }
+    },
+    "Microphone Muted": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "마이크 음소거됨"
+      }
+    },
+    "Stop Camera": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "카메라 중지"
+      }
+    },
+    "Stop Microphone": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "마이크 중지"
+      }
+    },
+    "using the camera or microphone": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "카메라 또는 마이크 사용 중"
+      }
     }
   },
   "InfoPlist": {
