@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 @testable import Zigzag
 
@@ -411,6 +411,15 @@ import Testing
             Issue.record("not extensions"); return
         }
         #expect(readList.entries[entry.key]?.modified == saved)
+    }
+
+    @Test func tabsChangedOnAMacWhoseClockIsBehindComeAfterWhatItLastSaw() {
+        let (_, a, _) = twoMacs(library(tabs: ["a"]))
+        let seen = a.clock + 600
+        a.session.updateState { $0.lastServerSave = seen }
+        #expect(a.session.tabsNow() == seen)
+        a.session.updateState { $0.lastServerSave = a.clock - 10 }
+        #expect(a.session.tabsNow() == a.clock)
     }
 
     // MARK: Settings

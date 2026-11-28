@@ -18,16 +18,22 @@ final class SyncTabsHost {
         splits.filter { $0.allSatisfy(ids.contains) }
     }
 
-    /// When the session this run started from was saved: a tab that came back with it counts from then.
+    /// Tabs that came back with a session, and when that session was saved: each counts from then, so an old session
+    /// can't beat a newer edit. Noted as the session is read, not from the file's date at launch, which a save soon
+    /// after can move; a tab made again later (Reopen Last Session, a backup) is a change made now.
+    private var restored: [UUID: Date] = [:]
+    /// When the newest session restored was saved: the order its spaces came back in counts from then.
     private var sessionSaved: Date?
-    private let launched = NSRunningApplication.current.launchDate ?? Date()
 
-    /// At launch, before the session is read back and saved again.
-    func noteLaunch() {
-        guard sessionSaved == nil else { return }
-        let saved = (try? FileManager.default.attributesOfItem(atPath: Paths.session.path))?[.modificationDate] as? Date
-        sessionSaved = min(saved ?? launched, launched)
+    func noteRestored(_ ids: Set<UUID>, saved: Date) {
+        let saved = min(saved, Date())
+        for id in ids where known[id] == nil { restored[id] = saved }
+        sessionSaved = max(sessionSaved ?? saved, saved)
     }
+
+    /// Now by iCloud's clock (`SyncSession.tabsNow`): what changes here is dated by it, so a Mac whose clock is off
+    /// still takes closes made elsewhere and sends its own as coming after what it saw. Tests give their own.
+    var clock: () -> Date = { Date() }
 
     /// Only web pages travel: a new tab, a file on this Mac or Zigzag's own pages stay here.
     static func syncs(_ url: URL?) -> Bool {
@@ -137,8 +143,9 @@ final class SyncTabsHost {
     func read(_ contents: Library.Contents) -> SyncTabsHere? {
         let stores = stores
         guard !stores.isEmpty, !waiting() else { return nil }
-        noteLaunch()
-        let now = Date()
+        let now = clock()
+        // This Mac's own dates (closes, its session) moved onto iCloud's clock.
+        let shift = now.timeIntervalSince(Date())
         let directory = contents.directory
         var here = SyncTabsHere()
         for space in contents.spaces where !SyncMapping.isLocalOnly(profile: directory.profileID(ofSpace: space.id), in: directory) {
@@ -164,10 +171,11 @@ final class SyncTabsHost {
                     } else if let left = departed.removeValue(forKey: tab.id) {
                         // Back in the list: open again.
                         entry.modified = max(now, left.at.addingTimeInterval(0.001))
-                    } else if known[tab.id] == nil, tab.createdAt < launched, let saved = sessionSaved {
+                    } else if known[tab.id] == nil, let saved = restored[tab.id] {
                         // One that came back with the session counts from when that was saved.
-                        entry.modified = saved
+                        entry.modified = saved.addingTimeInterval(shift)
                     }
+                    restored[tab.id] = nil
                     if entry.modified != movedBySync[tab.id]?.at { movedBySync[tab.id] = nil }
                     known[tab.id] = (print, entry.modified)
                 }
@@ -179,7 +187,8 @@ final class SyncTabsHost {
             for (id, group) in manager.groups { here.groups[id] = group }
             here.splits += manager.splits.filter { $0.ids.allSatisfy(synced.contains) }
             for closed in manager.closedTabRecords where closed.bookmarkID == nil {
-                here.closed[closed.id] = max(here.closed[closed.id] ?? closed.closedAt, closed.closedAt)
+                let at = closed.closedAt.addingTimeInterval(shift)
+                here.closed[closed.id] = max(here.closed[closed.id] ?? at, at)
             }
         }
         for (id, left) in departed { here.closed[id] = max(here.closed[id] ?? left.at, left.at) }
@@ -198,7 +207,7 @@ final class SyncTabsHost {
                     orders[space] = (ids, splits, seen.at)
                 }
             } else {
-                orders[space] = (ids, splits, sessionSaved ?? now)
+                orders[space] = (ids, splits, sessionSaved.map { $0.addingTimeInterval(shift) } ?? now)
             }
             here.ordered[space] = orders[space]?.at
         }
@@ -224,7 +233,13 @@ final class SyncTabsHost {
             if !closing.isEmpty { manager.close(closing) }
         }
         var closedHere = departed.mapValues(\.at)
-        for manager in stores { for closed in manager.closedTabRecords { closedHere[closed.id] = max(closedHere[closed.id] ?? closed.closedAt, closed.closedAt) } }
+        let shift = clock().timeIntervalSince(Date())
+        for manager in stores {
+            for closed in manager.closedTabRecords {
+                let at = closed.closedAt.addingTimeInterval(shift)
+                closedHere[closed.id] = max(closedHere[closed.id] ?? at, at)
+            }
+        }
         for (space, tabs) in target.spaces {
             guard Library.shared.space(space) != nil else { continue }
             var placed: [Tab] = []

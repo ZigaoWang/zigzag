@@ -315,6 +315,15 @@ final class SyncSession {
         return min(now, max(corrected, floor))
     }
 
+    /// Now for the open tabs, which weigh a close against a change tab by tab: by iCloud's clock, and never before
+    /// iCloud's newest save known here, so what's done here after seeing another Mac's change, on a clock running
+    /// behind, still comes after it.
+    func tabsNow() -> Date {
+        let now = editedNow()
+        guard let floor = state.lastServerSave, floor > now, floor.timeIntervalSince(now) <= Self.clockAheadMost else { return now }
+        return floor
+    }
+
     /// A record as another Mac dated it, its date (and its preferences', removal notes', open tabs' and extensions')
     /// never after iCloud saved it: an edit can't be made after it went up, so a later one is a clock running ahead.
     static func clamped(_ item: SyncItem, savedAt server: Date?) -> SyncItem {

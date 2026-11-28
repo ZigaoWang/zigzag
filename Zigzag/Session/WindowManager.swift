@@ -535,6 +535,7 @@ final class WindowManager {
         // The session on disk is the one a fresh start passed over: it comes back only from History.
         if freshStartUnused { return false }
         finishSaving()
+        let savedAt = (try? FileManager.default.attributesOfItem(atPath: Paths.session.path))?[.modificationDate] as? Date
         guard let saved = JSONStore.load(SessionState.self, from: Paths.session), !saved.windows.isEmpty else { return false }
         // With shared tabs (#162), every window's tabs restore into one list, each once, however saved; otherwise per
         // window.
@@ -546,6 +547,8 @@ final class WindowManager {
             allIDs.formUnion(restoreWindow(windowState, store: store))
         }
         SnapshotStore.prune(keeping: allIDs)
+        // Open tabs sync (#595): these count from when the session was saved.
+        SyncTabsHost.shared.noteRestored(allIDs, saved: savedAt ?? Date())
         return !controllers.isEmpty
     }
 

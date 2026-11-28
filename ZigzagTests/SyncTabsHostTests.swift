@@ -252,6 +252,34 @@ import Testing
         }
     }
 
+    @Test func aTabCountsFromItsSessionOnlyWhenItCameBackWithIt() {
+        windows { host, w in
+            let saved = Date(timeIntervalSince1970: 1_700_000_000)
+            let session = asleep("session", in: w[0])
+            // Reopen Last Session or a backup: an old tab, made again now, by you.
+            let reopened = Tab(url: address("reopened"), title: "reopened", spaceID: space, createdAt: saved)
+            reopened.isRestored = true
+            w[0].adopt([reopened], in: space)
+            host.noteRestored([session.id], saved: saved)
+            let tabs = read(host).spaces[space] ?? []
+            #expect(tabs.first { $0.id == session.id }?.modified == saved)
+            #expect(tabs.first { $0.id == reopened.id }.map { abs($0.modified.timeIntervalSinceNow) < 60 } == true)
+        }
+    }
+
+    @Test func tabsAreDatedByICloudsClock() {
+        windows { host, w in
+            let icloud = Date() + 3600
+            host.clock = { icloud }
+            let a = asleep("a", in: w[0])
+            asleep("b", in: w[0])
+            w[0].close([a])
+            let here = read(host)
+            #expect(here.spaces[space]?.first?.modified == icloud)
+            #expect(here.closed[a.id].map { abs($0.timeIntervalSince(icloud)) < 60 } == true)
+        }
+    }
+
     @Test func aPageChangingItsOwnTitleIsntAChangeToSend() {
         windows { host, w in
             let a = asleep("a", in: w[0])

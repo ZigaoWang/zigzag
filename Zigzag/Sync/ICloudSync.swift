@@ -205,7 +205,6 @@ final class ICloudSync {
 
     /// At launch: picks up where it was, when it's on.
     func startIfOn() {
-        SyncTabsHost.shared.noteLaunch()
         watchPreferencesWhileOff()
         guard isOn, session == nil else { return }
         let library = Library.shared
@@ -1194,6 +1193,7 @@ extension ICloudSync {
     /// Tabs and extensions changed here: read after a pause, so a page that keeps changing its address isn't sent each
     /// time. The first time the windows' tabs can be read, what iCloud has is laid out.
     fileprivate func watchTabsAndExtensions() -> [SignalToken] {
+        SyncTabsHost.shared.clock = { [weak self] in self?.session?.tabsNow() ?? Date() }
         var tokens = [SyncTabsHost.shared.changed.observe { [weak self] in
             guard let self, SyncChoices.read(from: self.defaults).syncsOpenTabs else { return }
             self.tabsDebouncer.call { [weak self] in
