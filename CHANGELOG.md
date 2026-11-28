@@ -52,6 +52,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With a page out beside the screen edge's sidebar and clicked into, the menu bar's tab and space items, like Next Tab, work on its window's tabs, as their shortcuts already did. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#558](https://github.com/ZigaoWang/zigzag/issues/558), [#573](https://github.com/ZigaoWang/zigzag/pull/573))
 - The ring Getting Started puts around what to click follows its corners, even beside the sidebar's edge.
 - On a touch display, two fingers swiping across a page go back or forward even when the first rolls up or down a little as your hand lands, instead of scrolling the page up and down. Help › Report a Problem now also lists how your last five touch gestures on a page were read, with no addresses. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
+- On a touch display, two fingers swiping across a page go back or forward even when the first rolls up or down a little as your hand lands, instead of scrolling the page up and down. Help › Report a Problem now also lists how your last five touch gestures on a page were read, with no addresses. It works every time, also when the second finger lands a moment after the first, in full screen and on pages like YouTube, which keep a sideways swipe only where they can scroll that way. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 
 ## [0.10.0] - 2026-11-25
 
