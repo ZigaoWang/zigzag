@@ -150,6 +150,9 @@ final class Tab: NSObject {
     /// PDFs ours couldn't open on this page (a failed fetch, a password): WebKit's viewer stays for them, rather
     /// than ours trying again and flashing its blank over it.
     private var pdfFailed: Set<URL> = []
+    /// Highlights on PDFs this tab showed that aren't saved anywhere (a PDF from the web): back on the same PDF
+    /// (Back, Reload), they're there again. Only in memory, and gone with the tab.
+    private var unsavedPDFHighlights: [URL: [PDFHighlight]] = [:]
     /// The main frame's last navigation: anything but Back or Forward builds the viewer again, even for the same
     /// address (Reload); and a form's reply, sent by POST, is never fetched a second time, so WebKit's viewer shows it.
     private var pdfFreshLoad = false
@@ -3296,7 +3299,7 @@ extension Tab {
                 self.setPDFViewer(nil)
                 return
             }
-            viewer.show(document, info: info)
+            viewer.show(document, info: info, kept: self.unsavedPDFHighlights[url])
             // The PDF's own title, when it has one, rather than its file name.
             if let name = info.title {
                 viewer.documentTitle = name
@@ -3306,13 +3309,16 @@ extension Tab {
         }
     }
 
-    fileprivate func setPDFViewer(_ viewer: PDFViewerView?) {
+    func setPDFViewer(_ viewer: PDFViewerView?) {
         guard viewer !== pdfViewer else { return }
         // The old viewer's fetch has nowhere to go.
         pdfTask?.cancel()
         pdfTask = nil
-        // Its PDF's connection to the helper ends with it.
-        pdfViewer?.document?.close()
+        if let old = pdfViewer, old.document != nil {
+            unsavedPDFHighlights[old.url] = old.hasUnsavedHighlights ? old.highlights : nil
+        }
+        // Its PDF's connection to the helper ends with it, once its highlights are saved.
+        pdfViewer?.leave()
         pdfViewer = viewer
         changed.send(.pdf)
     }

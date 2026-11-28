@@ -171,6 +171,34 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     /// A picture of a page came in for the sidebar's thumbnails.
     var onThumbnail: ((Int) -> Void)?
 
+    /// The PDF's highlights, drawn over its pages (`PDFViewerView` keeps them).
+    var highlights: [PDFHighlight] = [] {
+        didSet {
+            guard highlights != oldValue else { return }
+            if let selectedHighlight, !highlights.contains(where: { $0.id == selectedHighlight }) { self.selectedHighlight = nil }
+            refreshLayers()
+            onHighlightsChanged?()
+        }
+    }
+    /// The highlight clicked: ringed, and what Delete, Return and a color in the bar act on.
+    var selectedHighlight: UUID? {
+        didSet { if selectedHighlight != oldValue { refreshLayers(); onHighlightSelected?() } }
+    }
+    /// The PDF lets highlights and notes be added.
+    var allowsCommenting = true
+    /// Highlighting, from the bar: text selected with the pointer becomes a highlight as the button is let go.
+    var highlightsSelections = false
+    /// Highlight the selected text, in a color or the one picked last.
+    var onHighlight: ((PDFHighlightColor.Choice?) -> Void)?
+    var onRemoveHighlight: ((UUID) -> Void)?
+    var onRecolorHighlight: ((UUID, PDFHighlightColor.Choice) -> Void)?
+    /// Open a highlight's note to read or write.
+    var onOpenNote: ((UUID) -> Void)?
+    var onHighlightSelected: (() -> Void)?
+    var onHighlightsChanged: (() -> Void)?
+    /// Esc with nothing else to let go of: the viewer stops highlighting.
+    var onEscape: (() -> Void)?
+
     let scrollView = NSScrollView()
     private let canvas = PDFCanvas()
 
@@ -240,6 +268,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         self.document = document
         pageSizes = info.pageSizes
         allowsCopying = info.allowsCopying
+        allowsCommenting = info.allowsCommenting
         autoScales = true
         layoutSubtreeIfNeeded()
         relayout(keeping: nil)
@@ -417,6 +446,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     // MARK: Keys
 
     override func keyDown(with event: NSEvent) {
+        if handleHighlightKey(event) { return }
         let line: CGFloat = 40, page = max(visible.height - 60, line)
         let shift = event.modifierFlags.contains(.shift), command = event.modifierFlags.contains(.command)
         var origin = visible.origin
@@ -760,13 +790,20 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         let found = CAShapeLayer()
         let current = CAShapeLayer()
         let selection = CAShapeLayer()
+        /// The page's highlights and their notes' markers, drawn again only when they or the scale change.
+        let highlights = CALayer()
+        var highlightsKey: HighlightsKey?
         var pieces: [ChunkKey: CALayer] = [:]
 
         init() {
-            [paper, thumbnail, found, current, selection].forEach { $0.actions = PageLayers.noActions }
+            [paper, thumbnail, found, current, selection, highlights].forEach { $0.actions = PageLayers.noActions }
             thumbnail.contentsGravity = .resize
             thumbnail.magnificationFilter = .linear
             paper.addSublayer(thumbnail)
+            // Above the page's pictures (put in just above the thumbnail) in order as well as by depth: a snapshot
+            // draws layers in order.
+            highlights.zPosition = 5
+            paper.addSublayer(highlights)
             for mark in [found, current, selection] {
                 mark.zPosition = 10
                 paper.addSublayer(mark)
@@ -821,6 +858,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
             layers.thumbnail.contents = thumbnails[ThumbKey(page: page, dark: isDark)]?.image
             placePieces(page: page, layers: layers, level: level, near: near)
             placeMarks(page: page, layers: layers, selectionColor: selectionColor)
+            placeHighlights(page: page, layers: layers)
         }
     }
 
@@ -894,6 +932,215 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         layers.selection.fillColor = selectionColor
     }
 
+    /// What a page's highlight layers were drawn from.
+    fileprivate struct HighlightsKey: Equatable {
+        let highlights: [PDFHighlight]
+        let scale: CGFloat
+        let dark: Bool
+        let selected: UUID?
+        let size: CGSize
+    }
+
+    /// The page's highlights over its text, see-through so the words read through them, each note a small marker
+    /// in the margin by its first line, and the highlight clicked ringed.
+    private func placeHighlights(page: Int, layers: PageLayers) {
+        let here = highlights.filter { $0.page == page }
+        let key = HighlightsKey(highlights: here, scale: scale, dark: isDark, selected: selectedHighlight, size: pageLayout.frames[page].size)
+        guard layers.highlightsKey != key else { return }
+        layers.highlightsKey = key
+        layers.highlights.frame = CGRect(origin: .zero, size: key.size)
+        layers.highlights.sublayers?.forEach { $0.removeFromSuperlayer() }
+        for highlight in here {
+            let shape = CAShapeLayer()
+            shape.actions = PageLayers.noActions
+            shape.frame = layers.highlights.bounds
+            shape.path = Self.highlightPath(highlight, scale: scale)
+            shape.fillColor = highlight.color.fill(dark: isDark)
+            if highlight.id == selectedHighlight {
+                shape.strokeColor = (highlight.color.nsColor.blended(withFraction: 0.4, of: .black) ?? .black).cgColor
+                shape.lineWidth = 1.5
+            }
+            layers.highlights.addSublayer(shape)
+            if highlight.hasNote, let frame = noteMarkerFrame(highlight) {
+                layers.highlights.addSublayer(Self.noteMarker(frame, color: highlight.color, dark: isDark))
+            }
+        }
+    }
+
+    private static func highlightPath(_ highlight: PDFHighlight, scale: CGFloat) -> CGPath {
+        let path = CGMutablePath()
+        for line in highlight.lines {
+            let shown = CGRect(x: line.minX * scale, y: line.minY * scale, width: line.width * scale, height: line.height * scale).insetBy(dx: -1, dy: -1)
+            path.addRoundedRect(in: shown, cornerWidth: min(2, shown.width / 2), cornerHeight: min(2, shown.height / 2))
+        }
+        return path
+    }
+
+    static let noteMarkerSide: CGFloat = 16
+
+    /// Where a highlight's note marker sits on its page, in the page's points on screen: in the margin before its
+    /// first line, or after the line when there's no room before it.
+    private func noteMarkerFrame(_ highlight: PDFHighlight) -> CGRect? {
+        guard let first = highlight.lines.first else { return nil }
+        let side = Self.noteMarkerSide, gap = Tokens.Space.x1
+        var x = first.minX * scale - gap - side
+        if x < 1 { x = first.maxX * scale + gap }
+        return CGRect(x: round(x), y: round(first.midY * scale - side / 2), width: side, height: side)
+    }
+
+    /// A small note in the highlight's color: a rounded square with two lines of writing on it.
+    private static func noteMarker(_ frame: CGRect, color: PDFHighlightColor, dark: Bool) -> CALayer {
+        let marker = CAShapeLayer()
+        marker.actions = PageLayers.noActions
+        marker.frame = frame
+        let box = CGRect(origin: .zero, size: frame.size).insetBy(dx: 0.5, dy: 0.5)
+        marker.path = CGPath(roundedRect: box, cornerWidth: 4, cornerHeight: 4, transform: nil)
+        marker.fillColor = color.nsColor.cgColor
+        marker.strokeColor = CGColor(gray: 0, alpha: dark ? 0.4 : 0.18)
+        marker.lineWidth = 1
+        let lines = CAShapeLayer()
+        lines.actions = PageLayers.noActions
+        lines.frame = marker.bounds
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: 4.5, y: 6))
+        path.addLine(to: CGPoint(x: frame.width - 4.5, y: 6))
+        path.move(to: CGPoint(x: 4.5, y: 10))
+        path.addLine(to: CGPoint(x: frame.width - 7, y: 10))
+        lines.path = path
+        lines.strokeColor = CGColor(gray: 0, alpha: 0.55)
+        lines.lineWidth = 1.25
+        lines.lineCap = .round
+        marker.addSublayer(lines)
+        return marker
+    }
+
+    // MARK: Highlights
+
+    /// The highlight under a point in the pages' view, the newest on top.
+    func highlight(at point: CGPoint) -> PDFHighlight? {
+        guard let page = pageLayout.page(at: point), pageLayout.frames[page].contains(point) else { return nil }
+        let frame = pageLayout.frames[page]
+        let inPage = CGPoint(x: (point.x - frame.minX) / scale, y: (point.y - frame.minY) / scale)
+        return highlights.last { $0.page == page && $0.contains(inPage, slop: 1) }
+    }
+
+    /// The note marker under a point in the pages' view: a little past its edges, a finger's width for a finger.
+    private func noteMarker(at point: CGPoint, finger: Bool) -> UUID? {
+        guard let page = pageLayout.page(at: point) else { return nil }
+        let frame = pageLayout.frames[page]
+        let reach = finger ? (TouchTargets.size - Self.noteMarkerSide) / 2 : 4
+        return highlights.last { highlight in
+            guard highlight.page == page, highlight.hasNote, let marker = noteMarkerFrame(highlight) else { return false }
+            return marker.offsetBy(dx: frame.minX, dy: frame.minY).insetBy(dx: -reach, dy: -reach).contains(point)
+        }?.id
+    }
+
+    /// Where a highlight's note marker is in this view, for its note's panel to open beside; its first line's when
+    /// it has no note yet. Nil when its page isn't laid out.
+    func noteAnchor(of id: UUID) -> NSRect? {
+        guard let highlight = highlights.first(where: { $0.id == id }), pageLayout.frames.indices.contains(highlight.page) else { return nil }
+        let frame = pageLayout.frames[highlight.page]
+        let first = highlight.lines.first ?? .zero
+        let onPage = (highlight.hasNote ? noteMarkerFrame(highlight) : nil)
+            ?? CGRect(x: first.minX * scale, y: first.minY * scale, width: first.width * scale, height: first.height * scale)
+        return convert(onPage.offsetBy(dx: frame.minX, dy: frame.minY), from: canvas)
+    }
+
+    /// Shows a highlight: scrolled to, if it's out of sight.
+    func reveal(highlight id: UUID) {
+        guard let highlight = highlights.first(where: { $0.id == id }) else { return }
+        reveal(highlight.bounds, onPage: highlight.page)
+    }
+
+    /// The selected text's lines on each page it's on, for a highlight: asked of the helper for pages whose text
+    /// isn't here.
+    func selectedLines() async -> [(page: Int, lines: [CGRect])] {
+        guard let selection else { return [] }
+        let start = min(selection.anchor, selection.head), end = max(selection.anchor, selection.head)
+        var found: [(page: Int, lines: [CGRect])] = []
+        for page in start.page...end.page {
+            var text = texts[page]
+            if text == nil { text = await document?.text(page: page) }
+            guard let text else { continue }
+            guard let run = Self.run(from: page == start.page ? start.index : 0, to: page == end.page ? end.index + 1 : text.string.length,
+                                     length: text.string.length) else { continue }
+            let lines = PDFText.lines(run, in: text.boxes).filter { $0.width > 0 && $0.height > 0 }
+            if !lines.isEmpty { found.append((page, lines)) }
+        }
+        return found
+    }
+
+    /// Delete takes the picked highlight away, Return opens its note, Esc lets go of it, then of highlighting.
+    private func handleHighlightKey(_ event: NSEvent) -> Bool {
+        let plain = event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
+        switch Int(event.keyCode) {
+        case 51, 117:
+            guard plain, let selectedHighlight else { return false }
+            onRemoveHighlight?(selectedHighlight)
+            return true
+        case 36, 76:
+            guard plain, let selectedHighlight else { return false }
+            onOpenNote?(selectedHighlight)
+            return true
+        case 53:
+            if selectedHighlight != nil { selectedHighlight = nil; return true }
+            if selection != nil { clearSelection(); return true }
+            guard highlightsSelections else { return false }
+            onEscape?()
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// A highlight's own items: its note, its color, taking it away.
+    func addHighlightItems(for highlight: PDFHighlight, to menu: NSMenu) {
+        let note = menu.addItem(withTitle: highlight.hasNote ? String(localized: "Edit Note…", comment: "Context menu item on a highlight in the PDF viewer: opens its note.")
+                                    : String(localized: "Add Note…", comment: "Context menu item on a highlight in the PDF viewer: opens a note to write on it."),
+                                action: #selector(noteItem(_:)), keyEquivalent: "")
+        note.target = self
+        note.representedObject = highlight.id
+        menu.addItem(.separator())
+        for choice in PDFHighlightColor.Choice.allCases {
+            let item = menu.addItem(withTitle: choice.name, action: #selector(colorItem(_:)), keyEquivalent: "")
+            item.target = self
+            item.image = PDFHighlightColor.swatch(choice.color)
+            item.state = highlight.color.choice == choice ? .on : .off
+            item.representedObject = [highlight.id.uuidString, choice.rawValue] as [Any]
+        }
+        menu.addItem(.separator())
+        let remove = menu.addItem(withTitle: Self.removeTitle, action: #selector(removeItem(_:)), keyEquivalent: "")
+        remove.target = self
+        remove.representedObject = highlight.id
+    }
+
+    static var highlightTitle: String { String(localized: "Highlight", comment: "Button and menu item in the PDF viewer: highlights the selected text.") }
+    static var removeTitle: String { String(localized: "Remove Highlight", comment: "Menu item in the PDF viewer: takes a highlight away.") }
+
+    @objc private func noteItem(_ item: NSMenuItem) { if let id = item.representedObject as? UUID { onOpenNote?(id) } }
+    @objc private func removeItem(_ item: NSMenuItem) { if let id = item.representedObject as? UUID { onRemoveHighlight?(id) } }
+    @objc private func colorItem(_ item: NSMenuItem) {
+        guard let parts = item.representedObject as? [Any], let id = (parts.first as? String).flatMap(UUID.init(uuidString:)),
+              let raw = parts.last as? Int, let choice = PDFHighlightColor.Choice(rawValue: raw) else { return }
+        onRecolorHighlight?(id, choice)
+    }
+
+    /// VoiceOver's own way to highlight, and to reach a highlight's note or take it away.
+    override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
+        guard allowsCommenting else { return nil }
+        var actions: [NSAccessibilityCustomAction] = []
+        if selection != nil {
+            actions.append(NSAccessibilityCustomAction(name: Self.highlightTitle) { [weak self] in self?.onHighlight?(nil); return true })
+        }
+        if let id = selectedHighlight, let highlight = highlights.first(where: { $0.id == id }) {
+            let note = highlight.hasNote ? String(localized: "Edit Note…", comment: "Context menu item on a highlight in the PDF viewer: opens its note.")
+                : String(localized: "Add Note…", comment: "Context menu item on a highlight in the PDF viewer: opens a note to write on it.")
+            actions.append(NSAccessibilityCustomAction(name: note) { [weak self] in self?.onOpenNote?(id); return true })
+            actions.append(NSAccessibilityCustomAction(name: Self.removeTitle) { [weak self] in self?.onRemoveHighlight?(id); return true })
+        }
+        return actions
+    }
+
     /// What's on screen, for the tab's picture in the switcher and all-tabs view, and the crossfade to dark pages.
     func snapshot() -> NSImage? {
         guard let layer, bounds.width >= 1, bounds.height >= 1 else { return nil }
@@ -930,6 +1177,12 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
 
     var hasSelection: Bool { selection != nil }
 
+    /// Selects `range` of a page's text.
+    func select(page: Int, range: NSRange) {
+        guard range.length > 0 else { return }
+        select(PDFTextPoint(page: page, index: range.location), PDFTextPoint(page: page, index: NSMaxRange(range) - 1))
+    }
+
     func clearSelection() {
         guard selection != nil else { return }
         selection = nil
@@ -963,6 +1216,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     }
 
     private var pressedLink: SafePDF.Link?
+    private var pressedNote: UUID?
     private var pressPoint: CGPoint?
     private var dragged = false
     /// Where a drag's selection starts: the character pressed, or the start of the word or line a double or triple
@@ -974,6 +1228,9 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         pressPoint = point
         dragged = false
         dragAnchor = nil
+        // A note's marker opens the note as it's let go; it starts no selection.
+        pressedNote = event.clickCount == 1 ? noteMarker(at: point, finger: TouchTargets.isFingerClick(event)) : nil
+        if pressedNote != nil { return }
         pressedLink = event.clickCount == 1 ? link(at: point) : nil
         guard pressedLink == nil, let hit = textPoint(at: point), let text = texts[hit.page] else {
             if event.clickCount == 1 { clearSelection() }
@@ -1010,8 +1267,25 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     }
 
     fileprivate func mouseUp(_ event: NSEvent, at point: CGPoint) {
-        defer { pressPoint = nil; pressedLink = nil }
-        guard !dragged, let link = pressedLink, self.link(at: point)?.rect == link.rect else { return }
+        defer { pressPoint = nil; pressedLink = nil; pressedNote = nil }
+        if let note = pressedNote {
+            if noteMarker(at: point, finger: TouchTargets.isFingerClick(event)) == note {
+                selectedHighlight = note
+                onOpenNote?(note)
+            }
+            return
+        }
+        if dragged {
+            selectedHighlight = nil
+            // Highlighting from the bar: what was just selected becomes a highlight.
+            if highlightsSelections, allowsCommenting, selection != nil { onHighlight?(nil) }
+            return
+        }
+        // A click on a highlight picks it; anywhere else lets it go. Highlighting, a word or line picked with two or
+        // three clicks becomes a highlight, as one dragged over does.
+        if pressedLink == nil, event.clickCount == 1 { selectedHighlight = highlight(at: point)?.id }
+        if event.clickCount > 1, highlightsSelections, allowsCommenting, selection != nil { onHighlight?(nil); return }
+        guard let link = pressedLink, self.link(at: point)?.rect == link.rect else { return }
         if let url = link.url {
             onOpenURL?(url)
         } else if let page = link.page {
@@ -1020,7 +1294,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     }
 
     fileprivate func mouseMoved(at point: CGPoint) {
-        if link(at: point) != nil { NSCursor.pointingHand.set() } else if isOnText(point) { NSCursor.iBeam.set() } else { NSCursor.arrow.set() }
+        if link(at: point) != nil || noteMarker(at: point, finger: false) != nil { NSCursor.pointingHand.set() } else if isOnText(point) { NSCursor.iBeam.set() } else { NSCursor.arrow.set() }
     }
 
     /// A page's text came in: a match waiting on it is shown.
@@ -1075,15 +1349,25 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
 
     func menu(at point: CGPoint) -> NSMenu? {
         let menu = NSMenu()
-        if selection != nil, allowsCopying {
-            menu.addItem(withTitle: String(localized: "Copy", comment: "Context menu item in the PDF viewer: copies the selected text."), action: #selector(copy(_:)), keyEquivalent: "").target = self
+        if allowsCommenting, selection == nil, let highlight = highlight(at: point) {
+            selectedHighlight = highlight.id
+            addHighlightItems(for: highlight, to: menu)
             menu.addItem(.separator())
         }
+        if selection != nil, allowsCopying {
+            menu.addItem(withTitle: String(localized: "Copy", comment: "Context menu item in the PDF viewer: copies the selected text."), action: #selector(copy(_:)), keyEquivalent: "").target = self
+        }
+        if selection != nil, allowsCommenting {
+            menu.addItem(withTitle: Self.highlightTitle, action: #selector(highlightItem), keyEquivalent: "").target = self
+        }
+        if selection != nil, allowsCopying || allowsCommenting { menu.addItem(.separator()) }
         menu.addItem(withTitle: String(localized: "Zoom In", comment: "Context menu item in the PDF viewer."), action: #selector(zoomInItem), keyEquivalent: "").target = self
         menu.addItem(withTitle: String(localized: "Zoom Out", comment: "Context menu item in the PDF viewer."), action: #selector(zoomOutItem), keyEquivalent: "").target = self
         menu.addItem(withTitle: String(localized: "Fit Width", comment: "Context menu item in the PDF viewer: scales the pages to fit the window's width."), action: #selector(fitItem), keyEquivalent: "").target = self
         return menu
     }
+
+    @objc private func highlightItem() { onHighlight?(nil) }
 
     @objc private func zoomInItem() { zoomIn() }
     @objc private func zoomOutItem() { zoomOut() }
@@ -1341,6 +1625,15 @@ private final class ThumbnailList: NSView {
             NSGraphicsContext.restoreGraphicsState()
             if let image = pages.thumbnail(of: page) {
                 NSImage(cgImage: image, size: frame.size).draw(in: frame, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high.rawValue])
+            }
+            // The page's highlights, small, as they are on it.
+            let ratio = frame.width / max(pages.pageSizes[page].width, 1)
+            for highlight in pages.highlights where highlight.page == page {
+                NSColor(cgColor: highlight.color.fill(dark: pages.isDark))?.setFill()
+                for line in highlight.lines {
+                    CGRect(x: frame.minX + line.minX * ratio, y: frame.minY + line.minY * ratio, width: line.width * ratio, height: line.height * ratio)
+                        .intersection(frame).fill(using: .sourceOver)
+                }
             }
             let number = NSAttributedString(string: "\(page + 1)", attributes: [
                 .font: label, .foregroundColor: page == current ? Tokens.Color.textPrimary : Tokens.Color.textSecondary,

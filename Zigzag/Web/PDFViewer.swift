@@ -3,8 +3,14 @@ import WebKit
 import os
 
 /// PDFs in Zigzag's own viewer, from the web or your Mac: the pages, with our controls in a pill at the bottom: the
-/// pages or contents down the side, where you are (click it to jump), zoom, two pages side by side, dark pages, and
-/// saving. It reopens a PDF where you left off.
+/// pages or contents down the side, where you are (click it to jump), zoom, two pages side by side, dark pages,
+/// highlighting, and saving. It reopens a PDF where you left off.
+///
+/// Highlights and their notes go into the PDF itself, as standard annotations Preview reads too. A PDF on your Mac
+/// takes each change as it's made, and ⌘Z takes it back (the window's undo). One from the web, or a file that can't
+/// be written, keeps them until it's closed: Save a Copy… keeps them, and closing its tab asks first. The helper
+/// writes the PDF's bytes; Zigzag checks they're a PDF's and writes them only to the file you opened, so nothing in
+/// Zigzag reads the PDF for this either.
 ///
 /// The PDF is never read here: Zigzag runs outside WebKit's sandbox, so the sandboxed PDF helper opens it
 /// (`SafePDF`), and the pages are drawn from what it sends back (`ZigzagPDFView`). Zigzag only holds the bytes, to
@@ -42,8 +48,36 @@ final class PDFViewerView: NSView {
     private let twoPagesButton = IconButton(symbol: "book", toolTip: String(localized: "Two Pages", comment: "Toolbar button tooltip in the PDF viewer. Shows two pages side by side."))
     private let darkButton = IconButton(symbol: "moon", toolTip: String(localized: "Dark Pages", comment: "Toolbar button tooltip in the PDF viewer. Shows the pages dark."))
     private let saveButton = IconButton(symbol: "arrow.down.circle", toolTip: String(localized: "Download PDF", comment: "Toolbar button tooltip in the PDF viewer."))
+    private let highlightButton = IconButton(symbol: "highlighter", toolTip: ZigzagPDFView.highlightTitle)
+    private let colorButton = IconButton(symbol: "circle.fill", toolTip: String(localized: "Highlight Color", comment: "Toolbar button tooltip in the PDF viewer: picks the color highlights are made in."))
     private var showsSidebar = false
     private var saveWork: DispatchWorkItem?
+
+    // MARK: Highlights' state
+
+    /// Highlighting from the bar: text you select becomes a highlight.
+    private(set) var isHighlighting = false
+    /// The file's own highlights as it opened: a copy saved with just these is the file as it came.
+    private var originalHighlights: [PDFHighlight] = []
+    /// The highlights where they're kept: as last written into the file, or as saved in a copy.
+    private var keptHighlights: [PDFHighlight] = []
+    /// A PDF on your Mac that Zigzag can write: each change goes into the file. Off for one from the web, and for a
+    /// file that changed under it or couldn't be written.
+    private(set) var savesIntoFile = false
+    /// The file's date and size as last read or written, to notice another app changing it.
+    private var fileStamp: FileStamp?
+    private var saving: Task<Void, Never>?
+    private var savesAgain = false
+    private var closesWhenSaved = false
+    private var hasLeft = false
+    /// The undo manager the changes went to, to take them out of it when the viewer goes.
+    private weak var changesUndo: UndoManager?
+    private var toldWhereHighlightsStay = false
+
+    /// The PDF's highlights now.
+    var highlights: [PDFHighlight] { pdfView.highlights }
+    /// Highlights or notes that would be lost on closing: a PDF from the web, or one not saved into its file.
+    var hasUnsavedHighlights: Bool { !savesIntoFile && highlights != keptHighlights }
 
     /// Links in the PDF open like links on a page: web links here, other apps' links through `onExternalLink`.
     var onOpenLink: ((URL) -> Void)?
@@ -115,7 +149,7 @@ final class PDFViewerView: NSView {
         // A capsule, as the Reader's bar is, rising those few points from the page's bottom as the PDF opens.
         bar.radius = Self.barHeight / 2
         bar.attachedEdge = .maxY
-        [sidebarButton, pageButton, zoomOutButton, zoomInButton, twoPagesButton, darkButton, saveButton].forEach { bar.addSubview($0) }
+        [sidebarButton, pageButton, zoomOutButton, zoomInButton, twoPagesButton, darkButton, highlightButton, colorButton, saveButton].forEach { bar.addSubview($0) }
         bar.isHidden = true
         addSubview(bar)
         bar.onLayout = { [weak self] in self?.layoutBar() }
@@ -125,6 +159,17 @@ final class PDFViewerView: NSView {
         twoPagesButton.onClick = { [weak self] _ in self?.toggleTwoPages() }
         darkButton.onClick = { [weak self] _ in self?.toggleDarkPages() }
         saveButton.onClick = { [weak self] _ in self?.save() }
+        highlightButton.onClick = { [weak self] _ in self?.highlightClicked() }
+        colorButton.onClick = { [weak self] _ in self?.showColors() }
+        colorButton.imageSide = Self.swatchSide
+        colorButton.image = PDFHighlightColor.swatch(PDFHighlightColor.current.color, side: Self.swatchSide)
+        colorButton.setAccessibilityValue(PDFHighlightColor.current.name)
+        pdfView.onHighlight = { [weak self] choice in _ = self?.highlightSelection(choice) }
+        pdfView.onRemoveHighlight = { [weak self] id in self?.removeHighlight(id) }
+        pdfView.onRecolorHighlight = { [weak self] id, choice in self?.recolor(id, choice) }
+        pdfView.onOpenNote = { [weak self] id in self?.openNote(id) }
+        pdfView.onEscape = { [weak self] in self?.setHighlighting(false) }
+        pdfView.onHighlightsChanged = { [weak self] in self?.thumbnails.reload() }
         // A PDF already on your Mac has nothing to download; the button saves a copy elsewhere.
         if url.isFileURL {
             saveButton.toolTip = String(localized: "Save a Copy…", comment: "Toolbar button tooltip in the PDF viewer. For a PDF already on the Mac.")
@@ -137,10 +182,18 @@ final class PDFViewerView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    /// The pages are here: on the page you left off at, faded in over the blank once they're drawn.
-    func show(_ document: SafePDF, info: SafePDF.Info) {
+    /// The pages are here: on the page you left off at, faded in over the blank once they're drawn. `kept`: the
+    /// highlights this tab had on it before, not saved anywhere, in place of the file's.
+    func show(_ document: SafePDF, info: SafePDF.Info, kept: [PDFHighlight]? = nil) {
         self.document = document
         data = document.data
+        originalHighlights = info.highlights
+        keptHighlights = info.highlights
+        savesIntoFile = url.isFileURL && info.allowsCommenting && FileManager.default.isWritableFile(atPath: url.path)
+        pdfView.highlights = (savesIntoFile ? nil : kept) ?? info.highlights
+        if savesIntoFile { fileStamp = FileStamp(url) }
+        highlightButton.isHidden = !info.allowsCommenting
+        colorButton.isHidden = !info.allowsCommenting
         document.onFail = { [weak self] in self?.onFail?() }
         spinner.stopAnimation(nil)
         // Sized first, so the pages are scaled for the window they're in and open at their top.
@@ -203,8 +256,13 @@ final class PDFViewerView: NSView {
         bar.frame = NSRect(x: round(side + (bounds.width - side - width) / 2), y: bounds.height - h - Tokens.Space.x4, width: width, height: h)
     }
 
+    private static let swatchSide: CGFloat = 12
+    /// The color button: narrower than the others, its dot right after the highlighter.
+    private static let colorWidth = Tokens.Space.x5
+
     private var barWidth: CGFloat {
-        Tokens.Space.x2 * 2 + Tokens.Metric.iconButton * 6 + pageButton.fittingWidth(pages: pdfView.pageCount) + Tokens.Space.x1 * 2
+        let highlighting = highlightButton.isHidden ? 0 : Tokens.Metric.iconButton + Self.colorWidth
+        return Tokens.Space.x2 * 2 + Tokens.Metric.iconButton * 6 + highlighting + pageButton.fittingWidth(pages: pdfView.pageCount) + Tokens.Space.x1 * 2
     }
 
     private func layoutBar() {
@@ -215,7 +273,12 @@ final class PDFViewerView: NSView {
         x += Tokens.Space.x1
         place(pageButton, pageButton.fittingWidth(pages: pdfView.pageCount))
         x += Tokens.Space.x1
-        [zoomOutButton, zoomInButton, twoPagesButton, darkButton, saveButton].forEach { place($0, b) }
+        [zoomOutButton, zoomInButton, twoPagesButton, darkButton].forEach { place($0, b) }
+        if !highlightButton.isHidden {
+            place(highlightButton, b)
+            place(colorButton, Self.colorWidth)
+        }
+        place(saveButton, b)
     }
 
     private var shownPage = -1
@@ -396,37 +459,65 @@ final class PDFViewerView: NSView {
     /// Downloaded like any file: into Downloads (or where you choose, with that setting), with the usual flight into
     /// the Downloads button, which opens to show it. The tab stays on the web copy you were reading; opening the file
     /// from Downloads opens it on the same page. A PDF that's already a file on your Mac has nothing to download: Save
-    /// As asks where a copy goes. Either way, the bytes as they came, untouched.
+    /// As asks where a copy goes. Either way, the bytes as they came, with any highlights you made in them.
     func save() {
-        guard let data, let window else { return }
-        let name = url.lastPathComponent.lowercased().hasSuffix(".pdf") ? url.lastPathComponent : "Document.pdf"
+        if url.isFileURL { saveCopy(); return }
+        guard let window else { return }
         let controller = WindowManager.shared.controller(for: window)
-        if url.isFileURL {
-            let panel = NSSavePanel()
-            panel.allowedContentTypes = [.pdf]
-            panel.nameFieldStringValue = name
-            panel.beginSheetModal(for: window) { response in
-                guard response == .OK, let target = panel.url else { return }
-                MainActor.assumeIsolated {
-                    do { try data.write(to: target) } catch {
-                        if let controller { Toast.show(SaveFailure.message(String(localized: "Couldn’t save the PDF", comment: "Toast when saving a copy of a PDF fails; a reason may follow as its own sentence."), error), symbol: "exclamationmark.triangle", duration: 4, in: controller) }
-                    }
-                }
-            }
-            return
-        }
         let page = pdfView.currentPage
         Task { @MainActor [weak self] in
             guard let self else { return }
+            let wanted = self.highlights
+            guard let data = await self.bytes(with: wanted) else { self.couldntSave(nil); return }
             do {
-                guard let item = try await DownloadManager.shared.save(data, named: name, from: self.url, isPrivate: self.isPrivate, profile: self.profile, window: window),
+                guard let item = try await DownloadManager.shared.save(data, named: self.fileName, from: self.url, isPrivate: self.isPrivate, profile: self.profile, window: window),
                       let file = item.destination else { return }
+                self.keptHighlights = wanted
                 // The saved copy, opened later, opens on the same page.
                 if !self.isPrivate { Self.setPlace(page, for: file) }
             } catch {
                 if let controller { Toast.show(SaveFailure.message(String(localized: "Couldn’t download the PDF", comment: "Toast when downloading a PDF fails; a reason may follow as its own sentence."), error), symbol: "exclamationmark.triangle", duration: 4, in: controller) }
             }
         }
+    }
+
+    private var fileName: String { url.lastPathComponent.lowercased().hasSuffix(".pdf") ? url.lastPathComponent : "Document.pdf" }
+
+    /// Save As for a copy, with the highlights as they are now. `done` says whether it was saved.
+    func saveCopy(done: ((Bool) -> Void)? = nil) {
+        guard let window else { done?(false); return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.pdf]
+        panel.nameFieldStringValue = fileName
+        panel.beginSheetModal(for: window) { [weak self] response in
+            MainActor.assumeIsolated {
+                guard let self, response == .OK, let target = panel.url else { done?(false); return }
+                Task { @MainActor in
+                    let wanted = self.highlights
+                    guard let data = await self.bytes(with: wanted) else { self.couldntSave(nil); done?(false); return }
+                    do {
+                        try data.write(to: target, options: .atomic)
+                        if !self.savesIntoFile { self.keptHighlights = wanted }
+                        done?(true)
+                    } catch {
+                        self.couldntSave(error)
+                        done?(false)
+                    }
+                }
+            }
+        }
+    }
+
+    /// The PDF's bytes with these highlights: as they came, when they're the file's own.
+    private func bytes(with highlights: [PDFHighlight]) async -> Data? {
+        if highlights == originalHighlights { return data }
+        return await document?.save(highlights)
+    }
+
+    private func couldntSave(_ error: Error?) {
+        guard let window, let controller = WindowManager.shared.controller(for: window) else { return }
+        let message = String(localized: "Couldn’t save the PDF", comment: "Toast when saving a copy of a PDF fails; a reason may follow as its own sentence.")
+        Toast.show(error.map { SaveFailure.message(message, $0) } ?? message, symbol: "exclamationmark.triangle", duration: 4, in: controller)
     }
 
     private static func setPlace(_ index: Int, for url: URL) {
@@ -481,11 +572,202 @@ final class PDFViewerView: NSView {
         case "twoup": toggleTwoPages()
         case "sidebar": toggleSidebar()
         case "page": jump(toPage: Int(parts.last ?? "") ?? 1)
+        case "highlight": highlightClicked()
         case "find": Task { _ = await find(parts.count > 1 ? parts[1] : "", backwards: false, fromStart: true) }
         default: break
         }
     }
     #endif
+
+    // MARK: Highlighting
+
+    /// The bar's highlighter: the selected text becomes a highlight; with nothing selected, it turns highlighting on
+    /// or off, so the next text you select becomes one.
+    func highlightClicked() {
+        if pdfView.hasSelection { highlightSelection(nil); return }
+        setHighlighting(!isHighlighting)
+    }
+
+    func setHighlighting(_ on: Bool) {
+        isHighlighting = on
+        pdfView.highlightsSelections = on
+        highlightButton.showsFillAtRest = on
+        highlightButton.setAccessibilityValue(on ? 1 : 0)
+    }
+
+    /// The highlight colors, from the bar's dot: the one picked is what comes next, and goes to the picked
+    /// highlight or the selected text at once.
+    private func showColors() {
+        let entries: [MenuPanel.Entry] = PDFHighlightColor.Choice.allCases.map { choice in
+            .item(MenuPanel.Item(title: choice.name, image: PDFHighlightColor.swatch(choice.color), isChecked: choice == PDFHighlightColor.current) { [weak self] in
+                self?.pick(choice)
+            })
+        }
+        MenuPanel.show(entries, from: colorButton, placement: .aboveTrailing)
+    }
+
+    func pick(_ choice: PDFHighlightColor.Choice) {
+        PDFHighlightColor.current = choice
+        colorButton.image = PDFHighlightColor.swatch(choice.color, side: Self.swatchSide)
+        colorButton.setAccessibilityValue(choice.name)
+        if let id = pdfView.selectedHighlight { recolor(id, choice) } else if pdfView.hasSelection { highlightSelection(choice) }
+    }
+
+    /// The selected text, highlighted in `choice` (the color picked last when nil): one highlight a page.
+    @discardableResult
+    func highlightSelection(_ choice: PDFHighlightColor.Choice?) -> Task<Void, Never>? {
+        guard pdfView.allowsCommenting else { return nil }
+        let color = PDFHighlightColor(choice ?? PDFHighlightColor.current)
+        return Task { @MainActor [weak self] in
+            guard let self else { return }
+            let lines = await self.pdfView.selectedLines()
+            guard !lines.isEmpty else { return }
+            self.pdfView.clearSelection()
+            let added = lines.map { PDFHighlight(page: $0.page, lines: $0.lines, color: color) }
+            self.change(ZigzagPDFView.highlightTitle, to: self.highlights + added)
+        }
+    }
+
+    func removeHighlight(_ id: UUID) {
+        change(ZigzagPDFView.removeTitle, to: highlights.filter { $0.id != id })
+    }
+
+    func recolor(_ id: UUID, _ choice: PDFHighlightColor.Choice) {
+        PDFHighlightColor.current = choice
+        colorButton.image = PDFHighlightColor.swatch(choice.color, side: Self.swatchSide)
+        colorButton.setAccessibilityValue(choice.name)
+        change(String(localized: "Change Highlight Color", comment: "Undo action name, shown in the Edit menu as Undo Change Highlight Color."),
+               to: highlights.map { $0.id == id ? Self.with($0) { $0.color = PDFHighlightColor(choice) } : $0 })
+    }
+
+    /// A highlight's note, as you'd write it; emptied, it goes.
+    func setNote(_ note: String, for id: UUID) {
+        change(String(localized: "Edit Note", comment: "Undo action name, shown in the Edit menu as Undo Edit Note. For a note on a highlight in a PDF."),
+               to: highlights.map { $0.id == id ? Self.with($0) { $0.note = note } : $0 })
+    }
+
+    private static func with(_ highlight: PDFHighlight, _ change: (inout PDFHighlight) -> Void) -> PDFHighlight {
+        var changed = highlight
+        change(&changed)
+        return changed
+    }
+
+    /// The note's panel, by its marker (or its first line, for a note not yet written).
+    func openNote(_ id: UUID) {
+        guard let highlight = highlights.first(where: { $0.id == id }) else { return }
+        pdfView.selectedHighlight = id
+        pdfView.reveal(highlight: id)
+        layoutSubtreeIfNeeded()
+        guard let anchor = pdfView.noteAnchor(of: id) else { return }
+        PDFNotePanel.show(note: highlight.note, near: convert(anchor, from: pdfView), in: self) { [weak self] note in
+            guard let self, let now = self.highlights.first(where: { $0.id == id }), now.note != note else { return }
+            self.setNote(note, for: id)
+            self.window?.makeFirstResponder(self.pdfView)
+        }
+    }
+
+    /// One change to the highlights, which ⌘Z takes back (and ⇧⌘Z does again), saved into the file when it can be.
+    private func change(_ name: String, to new: [PDFHighlight]) {
+        let old = highlights
+        guard new != old, !hasLeft else { return }
+        pdfView.highlights = new
+        if let undo = window?.undoManager {
+            changesUndo = undo
+            undo.registerUndo(withTarget: self) { viewer in viewer.change(name, to: old) }
+            undo.setActionName(name)
+        }
+        if savesIntoFile { saveIntoFile() } else { tellWhereHighlightsStay() }
+    }
+
+    /// A PDF from the web keeps its highlights only while it's open: said once, with the way to keep them.
+    private func tellWhereHighlightsStay() {
+        guard !toldWhereHighlightsStay, hasUnsavedHighlights, let window, let controller = WindowManager.shared.controller(for: window) else { return }
+        toldWhereHighlightsStay = true
+        Toast.show(String(localized: "Highlights stay until you close this PDF", comment: "Toast after the first highlight on a PDF from the web, which can't be saved into the file. A Save a Copy… button follows."),
+                   symbol: "highlighter",
+                   action: (String(localized: "Save a Copy…", comment: "Toolbar button tooltip in the PDF viewer. For a PDF already on the Mac."), { [weak self] in self?.saveCopy() }),
+                   duration: 5, in: controller)
+    }
+
+    /// The highlights as they are now, written into the file, one save at a time; a change during one is saved
+    /// right after.
+    private func saveIntoFile() {
+        guard saving == nil else { savesAgain = true; return }
+        saving = Task { @MainActor [weak self] in
+            guard let self else { return }
+            repeat {
+                self.savesAgain = false
+                let wanted = self.highlights
+                guard self.savesIntoFile, let document = self.document, let data = await document.save(wanted) else { self.stopSavingIntoFile(nil); break }
+                do {
+                    try self.write(data)
+                    self.keptHighlights = wanted
+                } catch {
+                    self.stopSavingIntoFile(error)
+                    break
+                }
+            } while self.savesAgain
+            self.saving = nil
+            if self.closesWhenSaved { self.document?.close() }
+        }
+    }
+
+    /// Waits for a save into the file under way. For tests.
+    func saved() async { await saving?.value }
+
+    /// The file's date and size, as Zigzag last saw them.
+    struct FileStamp: Equatable {
+        let date: Date?
+        let size: Int?
+
+        init?(_ url: URL) {
+            // As the disk has them now, not as this address last read them.
+            var fresh = url
+            fresh.removeAllCachedResourceValues()
+            guard let values = try? fresh.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]) else { return nil }
+            date = values.contentModificationDate
+            size = values.fileSize
+        }
+    }
+
+    /// Into the file you opened and no other, keeping its place, name, Finder tags and other details, unless another
+    /// app changed it since Zigzag read it.
+    private func write(_ data: Data) throws {
+        guard url.isFileURL else { throw CocoaError(.fileWriteUnknown) }
+        guard FileStamp(url) == fileStamp else { throw CocoaError(.fileWriteFileExists) }
+        let room = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)
+        defer { try? FileManager.default.removeItem(at: room) }
+        let staged = room.appendingPathComponent(url.lastPathComponent)
+        try data.write(to: staged)
+        _ = try FileManager.default.replaceItemAt(url, withItemAt: staged)
+        fileStamp = FileStamp(url)
+    }
+
+    /// The file can't take the highlights (changed by another app, locked, its disk read only): they're kept here
+    /// until the PDF closes, as a web PDF's are, and Save a Copy… keeps them.
+    private func stopSavingIntoFile(_ error: Error?) {
+        guard savesIntoFile else { return }
+        savesIntoFile = false
+        Diagnostics.note("PDF highlights not saved into the file", error.map { ($0 as NSError).domain + " \(($0 as NSError).code)" } ?? "the helper wrote nothing")
+        guard let window, let controller = WindowManager.shared.controller(for: window) else { return }
+        Toast.show(String(localized: "Couldn’t save the highlights in this PDF", comment: "Toast when highlights can't be written into a PDF on the Mac (changed by another app, or locked). A Save a Copy… button follows."),
+                   symbol: "exclamationmark.triangle",
+                   action: (String(localized: "Save a Copy…", comment: "Toolbar button tooltip in the PDF viewer. For a PDF already on the Mac."), { [weak self] in self?.saveCopy() }),
+                   duration: 6, in: controller)
+    }
+
+    /// Closing without them: nothing more asks to keep them.
+    func discardUnsavedHighlights() { keptHighlights = highlights }
+
+    /// The viewer goes (its tab closed, or the tab went elsewhere): its note is kept, its changes leave the undo
+    /// menu, and its PDF's connection to the helper ends, once a save into the file under way is done.
+    func leave() {
+        guard !hasLeft else { return }
+        if let panel = PDFNotePanel.shown, panel.isDescendant(of: self) { panel.close() }
+        hasLeft = true
+        changesUndo?.removeAllActions(withTarget: self)
+        if saving != nil { closesWhenSaved = true } else { document?.close() }
+    }
 
     // MARK: Loading
 

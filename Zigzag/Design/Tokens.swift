@@ -1502,6 +1502,13 @@ enum Tokens {
         static let pdfBackdrop = dynamic(light: hex(0xEDEDF0), dark: hex(0x161618))
         /// Between a PDF's pages while they're drawn dark: a shade lighter than the dark paper, so each still reads as one.
         static let pdfBackdropDarkPages = hex(0x2A2A2D)
+        /// A PDF's highlights, as they're written into the file: a highlighter pen's few calm inks, laid over the page
+        /// see-through (`PDFHighlightColor.fill`). The same by day and at night, as on paper.
+        static let pdfHighlightYellow = hex(0xFFD43B)
+        static let pdfHighlightGreen = hex(0x69DB7C)
+        static let pdfHighlightBlue = hex(0x74C0FC)
+        static let pdfHighlightPink = hex(0xF783AC)
+        static let pdfHighlightPurple = hex(0xB197FC)
         /// Something chosen in a list (a section, a row reached with the keyboard), drawn in the accent at this opacity.
         static let selectionAlpha: CGFloat = 0.14
         /// The same, held down.

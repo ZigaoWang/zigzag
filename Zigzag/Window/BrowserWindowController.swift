@@ -3675,6 +3675,22 @@ extension BrowserWindowController: SidebarDelegate {
 
     func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? { sidebarUndo }
 
+    /// Save a Copy… first, or close without them, or Cancel. `close` runs once they're saved or let go.
+    func askToKeepHighlights(_ viewer: PDFViewerView, close: @escaping () -> Void) {
+        ConfirmSheet.choose(in: root.overlay, title: String(localized: "Keep your highlights?", comment: "Title of the sheet when closing a tab with a PDF whose highlights aren't saved anywhere, like one from the web."),
+                            message: String(localized: "The highlights and notes on this PDF aren’t saved anywhere yet. Save a copy to keep them.", comment: "Message of the sheet when closing a tab with a PDF whose highlights aren't saved anywhere."),
+                            confirmTitle: String(localized: "Save a Copy…", comment: "Toolbar button tooltip in the PDF viewer. For a PDF already on the Mac."),
+                            alternateTitle: String(localized: "Close Without Saving", comment: "Button of the sheet when closing a tab with a PDF whose highlights aren't saved: closes it and lets them go.")) { choice in
+            switch choice {
+            case .confirm: viewer.saveCopy { saved in if saved { close() } }
+            case .alternate:
+                viewer.discardUnsavedHighlights()
+                close()
+            case .cancel: break
+            }
+        }
+    }
+
     /// Settings › Tabs: after closing a pinned tab that went to another page, offer to pin that page instead.
     static var offersToPinWanderedPage: Bool {
         get { UserDefaults.standard.object(forKey: "OffersToPinWanderedPage") as? Bool ?? true }
@@ -3683,7 +3699,12 @@ extension BrowserWindowController: SidebarDelegate {
 
     /// Closes a tab; ⌘Z brings it back with its history, ⇧⌘Z closes it again. With the tabs under it folded away they
     /// close with it, as one step, and a toast says how many (#155); `alone` closes just this one.
-    func closeWithUndo(_ tab: Tab, alone: Bool = false) {
+    func closeWithUndo(_ tab: Tab, alone: Bool = false, asked: Bool = false) {
+        // A PDF's highlights that aren't saved anywhere would go with it: it asks first.
+        if !asked, let viewer = (alone ? [tab] : tabManager.closing(tab)).lazy.compactMap(\.pdfViewer).first(where: \.hasUnsavedHighlights) {
+            askToKeepHighlights(viewer) { [weak self] in self?.closeWithUndo(tab, alone: alone, asked: true) }
+            return
+        }
         if !alone {
             let closing = tabManager.closing(tab)
             if closing.count > 1 { closeManyWithUndoToast(closing); return }

@@ -968,6 +968,10 @@ nonisolated private final class FakePDFHelper: NSObject, PDFRendering, @unchecke
             reply(RemotePDFStrings([""]), true)
         }
     }
+
+    func save(_ highlights: RemoteHighlights, reply: @escaping @Sendable (RemotePDFData?, Bool) -> Void) {
+        run("save") { reply(RemotePDFData(Data("%PDF-fake".utf8)), true) }
+    }
 }
 
 nonisolated private final class FakePDFLink: PDFLink, @unchecked Sendable {
