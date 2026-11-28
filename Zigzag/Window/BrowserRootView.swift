@@ -376,6 +376,8 @@ final class SidebarGrabber: NSView {
     let button = SidebarView.chromeButton(SidebarView.toggleSymbol(onRight: false),
                                           toolTip: String(localized: "Show Sidebar", comment: "Tooltip of the sidebar button while the sidebar is hidden."))
     private let backing = NSVisualEffectView()
+    /// How far in from the window's rounded corner it sits; nil where the corner is square (full screen).
+    var cornerInset: CGFloat? { didSet { if cornerInset != oldValue { needsLayout = true } } }
     var onRight = false { didSet { if onRight != oldValue { button.symbol = SidebarView.toggleSymbol(onRight: onRight) } } }
     /// The toggle's frame in the group, at its trailing end.
     var toggleFrame: NSRect {
@@ -400,8 +402,7 @@ final class SidebarGrabber: NSView {
     override func layout() {
         super.layout()
         backing.frame = bounds
-        // Concentric with the toggle's hover box.
-        backing.layer?.cornerRadius = button.radius + TouchSidebarGrabber.inset
+        backing.layer?.cornerRadius = TouchSidebarGrabber.radius(height: bounds.height, toggleRadius: button.radius, cornerInset: cornerInset)
         button.frame = toggleFrame
     }
 }
@@ -1441,6 +1442,10 @@ final class BrowserRootView: SpaceFrameView {
         var frame = TouchSidebarGrabber.groupFrame(toggle: TouchSidebarGrabber.frame(toggle: toggle, sidebarMinX: sidebarMinX), lightsMinX: lightsMinX)
         if !isFlipped { frame.origin.y = bounds.height - frame.maxY }
         grabber.frame = frame
+        // Rounded windows: its curve runs alongside the window's corner.
+        let top = isFlipped ? frame.minY : bounds.height - frame.maxY
+        let edge = sidebarOnRight ? bounds.width - frame.maxX : frame.minX
+        grabber.cornerInset = isInFullScreen ? nil : min(top, edge)
         grabberLightsMaxX = lightsMinX.map { $0 + sidebar.trafficLightsWidth }
         grabber.onRight = sidebarOnRight
         // Light or dark as the page's top is, so it reads as that page's title bar.
