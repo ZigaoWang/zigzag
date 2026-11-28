@@ -30,6 +30,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 로딩 줄은 이제 페이지가 실제로 진행될 때만 움직입니다. 응답을 멈춘 사이트에서는 끝을 향해 슬금슬금 나아가지 않고 그 자리에 멈추며, 아무것도 도착하지 않는 동안에는 줄이 은은하게 흐려졌다 밝아집니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#548](https://github.com/ZigaoWang/zigzag/issues/548), [#575](https://github.com/ZigaoWang/zigzag/pull/575))
 - 탭을 닫거나 탭이 잠자기 상태가 될 때 macOS의 스크린 타임이 페이지를 놓아주는 데 문제가 생기면 Zigzag가 가끔 종료되던 문제가 더 이상 발생하지 않습니다.
 - 연결되지 않은 디스크에 있는 설치된 앱이 설정 › 일반 › 설치된 앱에 ‘연결되지 않은 디스크에 있음’으로 표시된 채 남아 있고, 디스크가 다시 연결되면 바로 다시 사용할 수 있습니다. 이전에는 앱을 열 때까지 도구 막대 선택과 함께 목록에서 사라졌습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#574](https://github.com/ZigaoWang/zigzag/issues/574))
+- 저장할 수 없는 다운로드에 ‘완료되지 않음’만이 아니라 어떤 폴더 때문인지와 그 이유가 표시됩니다. ‘다운로드’ 폴더가 연결되지 않은 디스크에 있거나, 더 이상 없거나, 폴더가 아니거나, 읽기 전용인 경우입니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#588](https://github.com/ZigaoWang/zigzag/issues/588), [#597](https://github.com/ZigaoWang/zigzag/pull/597))
 - 웹 페이지에서 입력한 후 ⌘Z를 눌러도 Zigzag가 가끔 종료되지 않습니다.
 - 스페이스의 고정된 탭이 접혀 있으면 로드된 페이지만 표시됩니다. ⌘W나 ×로 닫은 고정된 탭은 포인터가 사이드바를 벗어날 때까지 행이 남아 있어 포인터 아래에서 아무것도 움직이지 않고, 잠자기 상태이거나 Zigzag를 다시 연 뒤 로드되지 않은 탭은 더 이상 표시되지 않습니다. 닫힌 폴더 아래의 페이지도 같은 방식으로 동작합니다. ([#576](https://github.com/ZigaoWang/zigzag/issues/576))
 - 페이지가 로드되지 않은 고정된 탭, 고정된 타일, 즐겨찾기는 흐리게 표시되는 대신 로드되지 않은 탭과 같은 점선 링이 아이콘 주위에 표시됩니다. 사이드바, 플로팅 사이드바, 화면 가장자리에서 여는 사이드바 모두 같습니다. ([#577](https://github.com/ZigaoWang/zigzag/issues/577))

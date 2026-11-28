@@ -35,6 +35,7 @@
 - 載入線只在網頁真的有進展時才會前進。不再回應的網站會讓它停在原處，不會慢慢爬向終點；沒有新內容送達時，載入線會輕輕地明暗起伏。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#548](https://github.com/ZigaoWang/zigzag/issues/548), [#575](https://github.com/ZigaoWang/zigzag/pull/575))
 - 關閉分頁或分頁進入休眠時，如果 macOS 的「螢幕使用時間」在釋放網頁時出了問題，Zigzag 不會再偶爾結束。
 - 所在磁碟未連接的已安裝 App 會留在「設定 › 一般 › 已安裝的 App」中，標為「所在磁碟未連接」，磁碟一接回就能再用。以前它會連同工具列設定一起從列表中消失，直到你打開這個 App。感謝 [Lakeland97](https://github.com/Lakeland97)。([#574](https://github.com/ZigaoWang/zigzag/issues/574))
+- 無法儲存的下載會說明是哪個資料夾、為什麼，而不只是「未完成」：「下載」所在磁碟未連接、已經不在了、不是資料夾，或是唯讀的。感謝 [Lakeland97](https://github.com/Lakeland97)。([#588](https://github.com/ZigaoWang/zigzag/issues/588), [#597](https://github.com/ZigaoWang/zigzag/pull/597))
 - 在網頁中輸入後按 ⌘Z，不會再偶爾讓 Zigzag 結束。
 - 空間的已固定分頁收合時，只顯示已載入的網頁。用 ⌘W 或它的 × 關閉的已固定分頁會保留它的列，直到指標離開側邊欄，這樣指標下方不會有東西移動；休眠的或自 Zigzag 重新開啟後沒有載入過的已固定分頁不再顯示。闔上的資料夾下的網頁也一樣。([#576](https://github.com/ZigaoWang/zigzag/issues/576))
 - 網頁未載入的已固定分頁、已固定方塊和收藏不再變暗，圖示外面會有和未載入分頁一樣的虛線圈；側邊欄、浮動側邊欄和從螢幕邊緣叫出的側邊欄裡都是這樣。([#577](https://github.com/ZigaoWang/zigzag/issues/577))

@@ -38,6 +38,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 加载线只在网页真正有进展时才会前进。不再回应的网站会让它停在原处，不会慢慢爬向终点；没有新内容到达时，加载线会轻轻地明暗起伏。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#548](https://github.com/ZigaoWang/zigzag/issues/548), [#575](https://github.com/ZigaoWang/zigzag/pull/575))
 - 关闭标签页或标签页进入休眠时，如果 macOS 的“屏幕使用时间”在释放网页时出了问题，Zigzag 不会再偶尔退出。
 - 所在磁盘未连接的已安装 App 会留在“设置 › 通用 › 已安装的 App”中，标为“所在磁盘未连接”，磁盘一接回就能再用。以前它会连同工具栏设置一起从列表中消失，直到你打开这个 App。感谢 [Lakeland97](https://github.com/Lakeland97)。([#574](https://github.com/ZigaoWang/zigzag/issues/574))
+- 无法存储的下载会说明是哪个文件夹、为什么，而不只是“未完成”：“下载”所在磁盘未连接、已经不在了、不是文件夹，或是只读的。感谢 [Lakeland97](https://github.com/Lakeland97)。([#588](https://github.com/ZigaoWang/zigzag/issues/588), [#597](https://github.com/ZigaoWang/zigzag/pull/597))
 - 在网页中输入后按 ⌘Z，不会再偶尔让 Zigzag 退出。
 - 空间的固定标签页折叠时，只显示已载入的网页。用 ⌘W 或它的 × 关闭的固定标签页会保留它的行，直到指针离开边栏，这样指针下面不会有东西移动；休眠的或自 Zigzag 重新打开后没有载入过的固定标签页不再显示。合上的文件夹下的网页也一样。([#576](https://github.com/ZigaoWang/zigzag/issues/576))
 - 网页未载入的固定标签页、固定方块和收藏不再变暗，图标外面会有和未载入标签页一样的虚线圈；边栏、浮动边栏和从屏幕边缘调出的边栏里都是这样。([#577](https://github.com/ZigaoWang/zigzag/issues/577))
