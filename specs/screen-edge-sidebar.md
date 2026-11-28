@@ -25,14 +25,17 @@ Settings › Appearance › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.theEdgesSidebarIsAListWithoutTheAddressRow
 - Its rows and buttons light up under the pointer with the other app still in front.
   Test: EdgeSidebarTests.itsControlsAnswerHoverWithAnotherAppInFront
-- Click a tab, a favorite, New Tab or a menu item other than the +'s below → the panel goes and the browser window comes forward and does it there.
+- Click a tab, a favorite or a menu item other than the +'s below → the panel goes and the browser window comes forward and does it there.
   No test yet.
+- New Tab, or ⌘T with the panel clicked into → the command bar opens over the screen the panel is on, and the browser window stays where it was. A result chosen in it opens in the browser window as usual.
+  Test: EdgeNewTabTests.thePlusMenusNewTabOpensTheSameBarInThePanel
+  Test: EdgeNewTabTests.theBarMakesThePageInTheSpaceThePanelShows
 - The +'s New Folder, New Live Folder or New Space → done in the panel: the folder's name ready to type in its list, the live folder's sheet or the space's editor over it, and the browser window stays where it was.
   Test: EdgeSidebarTests.thePlusMenuIsDoneInThePanel
   Test: EdgeSidebarTests.sheetsAndEditorsFitThePanelsCard
 - Its Downloads button → the list opens in the panel, over the sidebar's lane, and the panel stays out.
   Test: EdgeSidebarTests.downloadsOpenOverThePanel
-- Clicked into, the menu bar's keys work in it: ⌘W closes the tab whose row is lit and ⌘R reloads it, with the panel still out; a key the window does, like ⌘T or ⌘L, brings the browser window forward to do it there.
+- Clicked into, the menu bar's keys work in it: ⌘W closes the tab whose row is lit and ⌘R reloads it, with the panel still out; a key the window does, like ⌘L, brings the browser window forward to do it there.
   Test: EdgeSidebarTests.theMenuBarsKeysActOnThePanelsBrowser
 - The pointer moves off it, Esc, another app or another Space → it goes back, and the app in front keeps the keyboard unless the panel was clicked.
   Test: EdgeSidebarTests.thePanelRunsDownTheScreensEdgeAndStaysWhileThePointerIsOnIt
