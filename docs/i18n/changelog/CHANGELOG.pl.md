@@ -12,6 +12,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 - Na ekranie dotykowym dwa palce przesuwane po stronie cofają lub przechodzą dalej, nawet gdy pierwszy przesunie się trochę w górę lub w dół, gdy kładziesz dłoń, zamiast przewijać stronę w górę i w dół. Pomoc › Zgłoś problem pokazuje teraz także, jak odczytano pięć ostatnich gestów dotykowych na stronie, bez żadnych adresów. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 - Gdy Mac zawsze pokazuje paski przewijania, na przykład z podłączoną myszą, ciemna strona ma własny wąski, ciemny pasek macOS, jak w Safari, zamiast szerokiego jasnoszarego pasa wzdłuż prawej krawędzi.
+- Pierścień, którym Pierwsze kroki otaczają to, co należy kliknąć, podąża za jego narożnikami, także przy krawędzi paska bocznego.
 
 ## [0.10.0] - 2026-11-25
 

@@ -12,6 +12,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 - Su uno schermo touch, due dita che scorrono su una pagina vanno indietro o avanti anche quando il primo dito si sposta un po' in alto o in basso mentre appoggi la mano, invece di far scorrere la pagina in su e in giù. Aiuto › Segnala un problema ora mostra anche come sono stati letti i tuoi ultimi cinque gesti touch su una pagina, senza indirizzi. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 - Quando il Mac mostra sempre le barre di scorrimento, come con un mouse collegato, una pagina scura ha la barra sottile e scura del Mac, come in Safari, invece di un’ampia fascia grigio chiaro lungo il bordo destro.
+- L’anello che Primi passi mette intorno a ciò su cui fare clic ne segue gli angoli, anche accanto al bordo della barra laterale.
 
 ## [0.10.0] - 2026-11-25
 

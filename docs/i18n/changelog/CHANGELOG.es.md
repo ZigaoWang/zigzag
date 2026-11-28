@@ -12,6 +12,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 - En una pantalla táctil, dos dedos que se deslizan por una página van atrás o adelante aunque el primero se mueva un poco hacia arriba o abajo al apoyar la mano, en vez de desplazar la página arriba y abajo. Ayuda › Informar de un problema ahora también muestra cómo se interpretaron tus últimos cinco gestos táctiles en una página, sin direcciones. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 - Cuando el Mac muestra siempre las barras de desplazamiento, como con un ratón conectado, una página oscura tiene la barra fina y oscura del propio Mac, como en Safari, en lugar de una franja gris claro ancha en su borde derecho.
+- El anillo que Primeros pasos pone alrededor de lo que hay que hacer clic sigue sus esquinas, también junto al borde de la barra lateral.
 
 ## [0.10.0] - 2026-11-25
 

@@ -12,6 +12,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 - Em uma tela sensível ao toque, dois dedos deslizando por uma página voltam ou avançam mesmo quando o primeiro se mexe um pouco para cima ou para baixo ao apoiar a mão, em vez de rolar a página para cima e para baixo. Ajuda › Relatar um Problema agora também mostra como foram lidos seus últimos cinco gestos de toque em uma página, sem nenhum endereço. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 - Quando o Mac mostra as barras de rolagem sempre, como com um mouse conectado, uma página escura tem a barra fina e escura do próprio Mac, como no Safari, em vez de uma faixa larga cinza-clara na borda direita.
+- O anel que Primeiros Passos coloca em volta do que clicar segue os cantos dele, mesmo junto à borda da barra lateral.
 
 ## [0.10.0] - 2026-11-25
 

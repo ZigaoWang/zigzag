@@ -12,6 +12,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 - Sur un écran tactile, deux doigts qui balaient une page reviennent en arrière ou vont en avant même si le premier roule un peu vers le haut ou le bas quand la main se pose, au lieu de faire défiler la page de haut en bas. Aide › Signaler un problème indique aussi comment vos cinq derniers gestes tactiles sur une page ont été lus, sans aucune adresse. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 - Quand le Mac affiche toujours les barres de défilement, comme avec une souris branchée, une page sombre a la fine barre sombre du Mac, comme dans Safari, au lieu d’une large bande gris clair le long de son bord droit.
+- L’anneau que Premiers pas place autour de l’élément à cliquer suit ses coins, même au bord de la barre latérale.
 
 ## [0.10.0] - 2026-11-25
 

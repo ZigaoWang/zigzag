@@ -13,6 +13,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 - On a touch display, two fingers swiping across a page go back or forward even when the first rolls up or down a little as your hand lands, instead of scrolling the page up and down. Help › Report a Problem now also lists how your last five touch gestures on a page were read, with no addresses. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 - When the Mac shows scroll bars all the time, as it does with a mouse plugged in, a dark page has the Mac's own slim dark scroll bar, as in Safari, instead of a wide light gray band down its right edge.
+- The ring Getting Started puts around what to click follows its corners, even beside the sidebar's edge.
 
 ## [0.10.0] - 2026-11-25
 

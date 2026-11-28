@@ -12,6 +12,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 - Dokunmatik ekranda, eliniz değerken ilk parmak biraz yukarı veya aşağı kaysa bile sayfa üzerinde kaydırılan iki parmak geri veya ileri gidiyor, sayfayı yukarı aşağı kaydırmıyor. Yardım › Sorun Bildir artık bir sayfadaki son beş dokunma hareketinizin nasıl okunduğunu da gösteriyor, hiçbir adres olmadan. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 - Mac kaydırma çubuklarını her zaman gösterdiğinde, örneğin fare bağlıyken, koyu bir sayfada Safari’deki gibi Mac’in kendi ince koyu kaydırma çubuğu görünür; sağ kenarda geniş açık gri bir şerit çıkmaz.
+- Başlarken’in tıklanacak öğenin çevresine koyduğu halka, kenar çubuğunun kenarında bile onun köşelerini izliyor.
 
 ## [0.10.0] - 2026-11-25
 
