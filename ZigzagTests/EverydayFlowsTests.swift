@@ -805,9 +805,9 @@ import WebKit
         return try #require(NSEvent(cgEvent: cg))
     }
 
-    /// tabs.md: two fingers sideways on a page → the arrow shows with the first steps and fills; "the trackpad taps
-    /// once as the arrow fills"; letting go goes back.
-    @Test func swipingBackShowsTheArrowTapsOnceAndGoesBack() async throws {
+    /// tabs.md: two fingers sideways on a page → the page slides off a picture of the page before, taken as it was
+    /// left; "the trackpad taps once as it arms"; letting go goes back, and the picture gives way to the page.
+    @Test func swipingBackSlidesOffThePictureOfThePageBeforeAndGoesBack() async throws {
         try #require(NSEvent.isSwipeTrackingFromScrollEventsEnabled && SwipeNavigator.isOn, "swiping between pages is off on this Mac")
         try await pages(["first": "<title>First</title><p>first", "second": "<title>Second</title><p>second"]) { urls in
             let first = try #require(urls["first"]), second = try #require(urls["second"])
@@ -817,6 +817,10 @@ import WebKit
                 #expect(await settled(tab, at: second))
                 #expect(tab.webView?.canGoBack == true)
                 let page = try #require(tab.webView as? BrowserWebView)
+                // The first page was pictured as it was left.
+                let before = try #require(page.backForwardList.backItem)
+                #expect(await until { page.snapshots.entry(for: before)?.image != nil }, "the page left is pictured")
+                #expect(page.snapshots.bytes > 0 && page.snapshots.bytes <= SwipeSnapshots.budget)
                 let swipe = page.swipeNavigator
                 var taps = 0
                 swipe.tap = { taps += 1 }
@@ -825,14 +829,14 @@ import WebKit
                 let start = ProcessInfo.processInfo.systemUptime
                 _ = swipe.handle(try scroll(phase: 1, dx: 2, at: start), room: room)
                 var step = 0
-                var arrowShown = false
+                var pictureShown = false
                 while !swipe.isArmed, step < 60 {
                     step += 1
                     _ = swipe.handle(try scroll(phase: 2, dx: 6, at: start + Double(step) * 0.05), room: room)
-                    if controller.swipeArrowLayer.subviews.contains(where: { $0 is SwipeArrowView }) { arrowShown = true }
+                    if controller.root.card.debugSwipeStage?.debugShowsPicture == true { pictureShown = true }
                 }
-                #expect(arrowShown, "the arrow shows")
-                #expect(swipe.isArmed, "the arrow fills")
+                #expect(pictureShown, "the page before shows under it")
+                #expect(swipe.isArmed, "it arms")
                 // On a little further and resting: still one tap.
                 for more in 1...3 { _ = swipe.handle(try scroll(phase: 2, dx: 2, at: start + Double(step + more) * 0.05), room: room) }
                 #expect(taps == 1)
@@ -840,8 +844,75 @@ import WebKit
                 #expect(await settled(tab, at: first), "back on the first page")
                 #expect(taps == 1)
                 #expect(await screen(controller).page === tab)
-                #expect(await until { !controller.swipeArrowLayer.subviews.contains { $0 is SwipeArrowView } }, "the arrow goes")
+                #expect(await until { controller.root.card.debugSwipeStage == nil }, "the picture gives way to the page")
+                // Closed, the tab's pictures go with it.
+                tab.close()
+                #expect(page.snapshots.entries.isEmpty)
             }
+        }
+    }
+
+    /// tabs.md: a swipe back to a page that takes 2 seconds to load finishes sliding within 250 ms of letting go; the
+    /// picture of the page fills the card meanwhile, with its address in the bar, and the page takes over once it
+    /// arrives. Never a page left half across while the next one loads.
+    @Test func lettingGoNeverWaitsForThePageToLoad() async throws {
+        nonisolated final class Count: @unchecked Sendable { var first = 0 }
+        let count = Count()
+        let server = try LocalPageServer { _, path in
+            if path.hasPrefix("/first") {
+                count.first += 1
+                // Coming back, the server takes its time; no-store keeps it out of WebKit's back-forward cache.
+                if count.first > 1 { Thread.sleep(forTimeInterval: 2) }
+                var reply = LocalPageServer.Reply.html("<title>First</title><body style='background:#2f6d5a'><h1>first</h1>")
+                reply.headers["Cache-Control"] = "no-store"
+                return reply
+            }
+            if path.hasPrefix("/second") { return .html("<title>Second</title><p>second") }
+            return LocalPageServer.Reply(status: "404 Not Found")
+        }
+        let base = try await server.start()
+        defer { server.stop() }
+        let first = base.appendingPathComponent("first"), second = base.appendingPathComponent("second")
+        try await pageWindow(first) { controller, tab in
+            #expect(await settled(tab, at: first))
+            let page = try #require(tab.webView as? BrowserWebView)
+            // Over plain http WebKit would bring the first page back from its back-forward cache at once: off, so going
+            // back asks the slow server again.
+            let prefs = page.configuration.preferences, noCache = NSSelectorFromString("_setUsesPageCache:")
+            if prefs.responds(to: noCache) {
+                typealias Set = @convention(c) (AnyObject, Selector, Bool) -> Void
+                unsafeBitCast(prefs.method(for: noCache), to: Set.self)(prefs, noCache, false)
+            }
+            tab.load(second, by: .you)
+            #expect(await settled(tab, at: second))
+            let before = try #require(page.backForwardList.backItem)
+            #expect(await until { page.snapshots.entry(for: before)?.image != nil })
+            let card = controller.root.card
+            let swipe = page.swipeNavigator
+            let now = ProcessInfo.processInfo.systemUptime
+            swipe.touchBegan(direction: -1)
+            swipe.touchMoved(dx: 60, at: now)
+            swipe.touchMoved(dx: 130, at: now + 0.03)
+            let letGo = ProcessInfo.processInfo.systemUptime
+            swipe.touchEnded(at: now + 0.04, cancelled: false)
+            #expect(await until(1) { card.debugSnappedAt != nil })
+            let settledIn = (card.debugSnappedAt ?? .infinity) - letGo
+            print("swipe settled \(Int(settledIn * 1000)) ms after letting go")
+            #expect(settledIn < 0.25)
+            // Still loading: the picture fills the card and holds the pointer, the bar says where you're going.
+            try await Task.sleep(for: .milliseconds(400))
+            print("first page asked \(count.first) times, loading \(page.isLoading)")
+            #expect(page.isLoading)
+            let stage = try #require(card.debugSwipeStage)
+            #expect(stage.debugShowsPicture && stage.holdsPointer && !card.debugSwipeStageUnderPage)
+            print("while loading: tab url \(tab.url?.path ?? "nil"), title \(tab.title), loading \(tab.isLoading)")
+            #expect(tab.url == first)
+            #expect(tab.title == "First")
+            #expect(tab.isLoading)
+            // The page arrives and takes over.
+            #expect(await settled(tab, at: first))
+            #expect(await until(2) { card.debugSwipeStage == nil })
+            #expect(tab.title == "First")
         }
     }
 

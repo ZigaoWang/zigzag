@@ -1,9 +1,8 @@
 import AppKit
 import WebKit
 
-/// Two fingers sideways on a page goes back or forward, the way Arc and Chrome do it: a round arrow slides in from
-/// the page's edge as you swipe, fills once you've gone far enough, and letting go moves at once, with no slow
-/// slide of the whole page. A page that can scroll sideways where you are (a carousel, a map, a wide table) keeps
+/// Two fingers sideways on a page goes back or forward: the page slides aside with the fingers over a picture of the
+/// page it goes to, as in Safari, and as in Chrome a short swipe is enough and letting go snaps the rest of the way. A page that can scroll sideways where you are (a carousel, a map, a wide table) keeps
 /// the swipe for itself, and so does one that handles the scroll itself (Canva, Figma, Google Maps pan with their own
 /// code) or asks for no overscroll (`overscroll-behavior-x`), in whichever frame the swipe lands (Excel's sheet is in
 /// one): as in Safari and Chrome, the page sees the swipe's first steps and answers before anything moves. The
@@ -18,9 +17,14 @@ final class SwipeNavigator {
     }
 
     private weak var webView: BrowserWebView?
-    private var arrow: SwipeArrowView?
+    /// The slide is up: the page moved aside over the one it goes to.
+    private var showing = false
+    /// The page a swipe that went is going to, to see it arrive.
+    private weak var goingTo: WKBackForwardListItem?
+    /// Looks for the page gone to while it's on its way (a page of the same document never commits).
+    private var arrivalCheck: Timer?
 
-    /// `leaning`: the arrow shows while the page, with nothing sideways under the pointer, still gets the scroll until it answers.
+    /// `leaning`: the slide shows while the page, with nothing sideways under the pointer, still gets the scroll until it answers.
     private enum State { case idle, deciding, leaning, tracking, ignoring, finishing }
     private var state = State.idle
     private var dx: CGFloat = 0
@@ -53,17 +57,17 @@ final class SwipeNavigator {
     /// The page was asked to listen to this gesture's scrolls (`SwipeAnswers.listen`) and hasn't been told to stop.
     private(set) var pageListens = false
     private var arming = SwipeArming()
-    /// The trackpad's tap as the arrow arms; tests count it instead.
+    /// The trackpad's tap as the swipe arms; tests count it instead.
     var tap: () -> Void = { Haptics.snap() }
     /// Recent finger movement, to tell a quick flick from a slow drag.
     private var samples: [(time: TimeInterval, dx: CGFloat)] = []
-    /// Clears the arrow if the gesture's end never arrives (macOS sometimes drops it between quick swipes).
+    /// Clears the slide if the gesture's end never arrives (macOS sometimes drops it between quick swipes).
     private var watchdog: DispatchWorkItem?
     /// When the last step came, so the watchdog's one timer can tell a rest from a pause between steps.
     private var lastStep: TimeInterval = 0
     /// Counts the watchdog's timers, so one run early (`debugRest`) doesn't run again when its time comes.
     private var restChecks = 0
-    /// While a flick has the arrow filled, the look again that empties it once the fingers stop.
+    /// While a flick has the swipe armed, the look again that disarms it once the fingers stop.
     private var flickCheck: DispatchWorkItem?
     /// How fast the page was moving as the fingers lifted, points a second, for the spring back or the carry on.
     private var letGoSpeed: CGFloat = 0
@@ -130,7 +134,7 @@ final class SwipeNavigator {
         switch event.phase {
         case .began:
             // A new gesture with the last one's end lost: that one is let go now. A page carried on after going stays
-            // carried until the next one arrives, unless this gesture turns out to be a swipe too (`showArrow`).
+            // carried until the next one arrives, unless this gesture turns out to be a swipe too (`showSlide`).
             if state == .tracking || state == .leaning { release(at: event.timestamp, ended: true) }
             stopPageListening()
             stopWatchdog()
@@ -186,11 +190,11 @@ final class SwipeNavigator {
                     stopPageListening()
                     return false
                 case .lean(let wanted), .track(let wanted):
-                    // Already leaning the same way: the arrow carries on from where it is.
+                    // Already leaning the same way: the slide carries on from where it is.
                     if state != .leaning || direction != wanted {
                         if state == .leaning { cancel() }
                         direction = wanted
-                        showArrow()
+                        showSlide()
                     }
                     let tracks = decision == .track(wanted)
                     if tracks || state != .leaning {
@@ -228,10 +232,10 @@ final class SwipeNavigator {
         stopWatchdog()
         stopWatchingRest()
         stopPageListening()
-        // Let go before the page answered: it never navigates, as before the arrow showed this early.
+        // Let go before the page answered: it never navigates, as before the slide showed this early.
         if state == .leaning { cancel() }
         if wasTracking {
-            // Letting go goes when the arrow is filled, or with a flick still moving as the fingers lift.
+            // Letting go goes when the swipe is armed, or with a flick still moving as the fingers lift.
             let fingers = speed(at: time)
             letGoSpeed = pageSpeed(fingers)
             if ended, arming.release(progress: progress, speed: fingers) { go() } else { cancel() }
@@ -241,7 +245,7 @@ final class SwipeNavigator {
         }
     }
 
-    /// What the page gets of `event`: while the arrow leans in, its sideways part only, so the page doesn't move up
+    /// What the page gets of `event`: while the slide leans in, its sideways part only, so the page doesn't move up
     /// or down under a swipe that's under way.
     func forPage(_ event: NSEvent) -> NSEvent {
         guard state == .leaning, event.scrollingDeltaY != 0, let copy = event.cgEvent?.copy() else { return event }
@@ -267,7 +271,7 @@ final class SwipeNavigator {
         log(at: ProcessInfo.processInfo.systemUptime, "page answered kept=\(kept)")
         // Kept with no room to scroll there: it pans with its own code, so its next swipes wait for it again.
         if page == .took, at.isFinite, state == .leaning || pageScrolls.map({ !$0.left && !$0.right }) == true { keptOn = webView?.url }
-        // It took it after all, answering after the swipe had started: the arrow goes and the page has the rest.
+        // It took it after all, answering after the swipe had started: the slide goes back and the page has the rest.
         if page == .took, state == .tracking || state == .leaning { cancel(); state = .ignoring }
         // Kept, it's the page's for the rest of the gesture: nothing more to hear.
         if page == .took { stopPageListening() }
@@ -283,10 +287,20 @@ final class SwipeNavigator {
         return wanted < 0 ? webView.owner?.canGoBackOrReturn ?? webView.canGoBack : webView.canGoForward
     }
 
-    /// Fingers on the screen are swiping `wanted`'s way: the arrow comes, as for two fingers on the trackpad.
+    /// Why fingers on the screen can't swipe here, whichever way, for the report: nil when nothing stops them.
+    func touchSwipeRefusal() -> String? {
+        guard let webView else { return "no page" }
+        if !Self.isOn { return "swiping is off in Zigzag's settings" }
+        guard #available(macOS 27, *) else { return "macOS before 27" }
+        if !NSEvent.isTouchSwipeNavigationEnabled { return "the Mac's touch setting for swiping between pages is off" }
+        if webView.fullscreenState != .notInFullscreen { return "a video in full screen" }
+        if webView.window == nil { return "the page isn't in a window" }
+        return nil
+    }
+
+    /// Fingers on the screen are swiping `wanted`'s way: the page slides, as for two fingers on the trackpad.
     func touchBegan(direction wanted: Int) {
         if state == .tracking || state == .leaning { cancel() }
-        if let arrow { arrow.removeFromSuperview(); self.arrow = nil }
         pageArrived()
         stopWatchdog()
         stopWatchingRest()
@@ -294,7 +308,7 @@ final class SwipeNavigator {
         dx = 0; dy = 0; arming = SwipeArming(); samples = []
         byTouch = true
         state = .tracking
-        showArrow()
+        showSlide()
         update()
     }
 
@@ -307,24 +321,25 @@ final class SwipeNavigator {
         update(at: time)
     }
 
-    /// Lifted at `time`: goes when the arrow is filled or with a flick, as letting go of the trackpad does.
+    /// Lifted at `time`: goes when the swipe is armed or with a flick, as letting go of the trackpad does.
     func touchEnded(at time: TimeInterval, cancelled: Bool) {
         guard state == .tracking else { return }
         let fingers = speed(at: time)
         letGoSpeed = pageSpeed(fingers)
-        if !cancelled, arming.release(progress: progress, touchSpeed: fingers) { go() } else { cancel() }
+        let goes = !cancelled && arming.release(progress: progress, touchSpeed: fingers)
+        if goes { go() } else { cancel() }
         state = .idle
     }
 
     #if DEBUG
     var isTracking: Bool { state == .tracking }
-    /// The arrow is filled: letting go now goes back or forward.
+    /// Armed: letting go now goes back or forward.
     var isArmed: Bool { arming.armed }
-    /// Showing the arrow, tracking or leaning.
-    var isShowing: Bool { arrow != nil || state == .tracking || state == .leaning }
-    /// Nothing of a gesture left: no arrow, no page shifted, no listener, no timer.
+    /// Showing the slide, tracking or leaning.
+    var isShowing: Bool { showing || state == .tracking || state == .leaning }
+    /// Nothing of a gesture left: no slide, no page shifted, no listener, no timer.
     var isClean: Bool {
-        arrow == nil && state != .tracking && state != .leaning && state != .deciding && !pageListens && watchdog == nil
+        !showing && arrivalCheck == nil && state != .tracking && state != .leaning && state != .deciding && !pageListens && watchdog == nil
             && restMonitor == nil && (webView?.layer?.affineTransform() ?? .identity) == .identity
     }
     /// Where the page could go, in place of its history.
@@ -339,8 +354,11 @@ final class SwipeNavigator {
     var isCarryingOn: Bool { arrival != nil }
     #endif
 
-    /// The page gone to has arrived (or failed to): the web view is back in place, at once.
+    /// The page gone to has arrived (or failed to): the web view is back in place, and the picture of it fades.
     func pageArrived() {
+        arrivalCheck?.invalidate()
+        arrivalCheck = nil
+        goingTo = nil
         guard let arrival else { return }
         arrival.cancel()
         self.arrival = nil
@@ -590,23 +608,38 @@ final class SwipeNavigator {
             direction = wanted
             arming = SwipeArming()
             state = .tracking
-            showArrow()
+            showSlide()
         }
         dx = CGFloat(-wanted) * value * threshold
         update()
     }
     #endif
 
-    // MARK: The arrow
+    // MARK: The slide
 
-    private func showArrow() {
+    private func showSlide() {
         // A page still carried on from the last swipe is back in place before this one moves it.
         pageArrived()
-        guard let webView, let overlay = (webView.window?.windowController as? SwipeArrowHost)?.swipeArrowLayer else { return }
-        arrow?.removeFromSuperview()
-        let arrow = SwipeArrowView(back: direction < 0)
-        overlay.addSubview(arrow)
-        self.arrow = arrow
+        guard webView?.window != nil else { return }
+        showing = true
+        card?.beginSwipe(direction: direction, target: slideTarget())
+    }
+
+    /// What the swipe uncovers: the page it goes to as it was left, or its color, icon and title.
+    private func slideTarget() -> SwipeTarget {
+        guard let webView else { return SwipeTarget() }
+        let list = webView.backForwardList
+        if let item = direction < 0 ? list.backItem : list.forwardItem {
+            let kept = webView.snapshots.entry(for: item)
+            return SwipeTarget(image: kept?.image, color: kept?.color, title: item.title ?? "", url: item.url,
+                               icon: FaviconStore.shared.cachedIcon(for: item.url))
+        }
+        // Back to the page that opened this tab: that tab as it is now.
+        if direction < 0, let opener = webView.owner?.opener {
+            return SwipeTarget(image: opener.snapshot?.cgImage(forProposedRect: nil, context: nil, hints: nil), color: opener.pageColor,
+                               title: opener.title, url: opener.url, icon: opener.favicon)
+        }
+        return SwipeTarget()
     }
 
     /// The card that slides this page aside over its own backdrop; nil when the page moves by itself.
@@ -617,51 +650,34 @@ final class SwipeNavigator {
         return card
     }
 
-    /// How far the page has moved with the fingers, at most `maxShift`.
+    /// How far the page's moving edge has gone with the fingers.
     private var shift: CGFloat {
-        // Reduce Motion: the page stays put and the arrow alone shows the swipe.
+        // Reduce Motion: nothing moves; the page gone to fades in instead.
         guard !Tokens.Motion.reduceMotion else { return 0 }
-        return Self.shift(pulled: max(0, CGFloat(-direction) * dx))
+        return SwipeSlide.travel(pulled: max(0, CGFloat(-direction) * dx), distance: threshold)
     }
-    nonisolated private static let maxShift: CGFloat = 72
 
-    /// How far the page moves for fingers `pulled` points along: with them point for point at first, then holding
-    /// back more the further they go, toward `maxShift`.
-    nonisolated static func shift(pulled: CGFloat) -> CGFloat { maxShift * (1 - exp(-max(0, pulled) / maxShift)) }
-
-    /// Points a second the page moves (positive to the right) with the fingers going `fingers` the swipe's way:
-    /// slower than they do, as it holds back more the further it goes.
+    /// Points a second the moving edge goes (positive to the right) with the fingers going `fingers` the swipe's way:
+    /// as fast as they do up to the distance, slower past it.
     private func pageSpeed(_ fingers: CGFloat) -> CGFloat {
         guard !Tokens.Motion.reduceMotion else { return 0 }
         let pulled = max(0, CGFloat(-direction) * dx)
-        return CGFloat(-direction) * exp(-pulled / Self.maxShift) * fingers
-    }
-
-    /// The part of the page that shows, in `overlay`'s terms: within its card (and pane in a split), not the parts of
-    /// the web view under the bar or past the card's edge.
-    private func visiblePage(in overlay: NSView) -> NSRect {
-        guard let webView else { return .zero }
-        var page = overlay.convert(webView.visibleRect, from: webView)
-        if let card { page = page.intersection(overlay.convert(card.bounds, from: card)) }
-        return page.isEmpty ? overlay.convert(webView.bounds, from: webView) : page
+        return CGFloat(-direction) * SwipeSlide.travelRate(pulled: pulled, distance: threshold) * fingers
     }
 
     /// `time`: the moment of the step that moved the fingers, whose speed can arm it as a flick.
     private func update(at time: TimeInterval? = nil) {
-        guard let webView, let arrow, let overlay = arrow.superview else { return }
-        // The page follows the fingers a little, and the arrow waits in the gap that opens at its edge.
+        guard let webView, showing else { return }
         let offset = shift * CGFloat(-direction)
         if let card {
-            card.setSwipeOffset(offset)
+            card.setSwipeOffset(offset, progress: progress)
         } else {
             // A spring back from the last swipe still running would hide this one's movement.
             webView.layer?.removeAnimation(forKey: "swipe.settle")
             Tokens.Motion.withoutAnimation { webView.layer?.setAffineTransform(CGAffineTransform(translationX: offset, y: 0)) }
         }
-        let frame = SwipeArrowView.frame(in: visiblePage(in: overlay), offset: offset, back: direction < 0)
-        if arrow.frame != frame { arrow.frame = frame }
-        // The wash follows the distance. The fill shows letting go would go, by distance or a flick (#377), and only
-        // once the swipe is Zigzag's: while the page may still keep it, nothing fills or taps.
+        // Armed is when letting go would go back or forward, by distance or a flick (#377), and only once the swipe is
+        // Zigzag's: while the page may still keep it, nothing arms or taps.
         if state == .tracking {
             let fingers = time.map(speed(at:)) ?? 0
             let going = time != nil && SwipeDecision.going(samples, direction: direction)
@@ -669,11 +685,9 @@ final class SwipeNavigator {
             if arming.step(progress: progress, speed: fingers, going: going, touch: byTouch), !byTouch { tap() }
             watchFlick()
         }
-        arrow.progress = min(progress, 1)
-        if arrow.isArmed != arming.armed { arrow.isArmed = arming.armed }
     }
 
-    /// Filled by a flick: no events come once the fingers stop, so it looks again a moment later, and empties then.
+    /// Armed by a flick: no events come once the fingers stop, so it looks again a moment later, and disarms then.
     private func watchFlick() {
         guard flickCheck == nil, arming.armed, !arming.byDistance else { return }
         let work = DispatchWorkItem { [weak self] in
@@ -708,38 +722,54 @@ final class SwipeNavigator {
         state = .finishing
         // In a split, the page swiped is the one that goes, and the one you're in from now on (#170).
         if let owner = webView.owner { owner.host?.tabWantsFocus(owner) }
-        let arrow = arrow
-        self.arrow = nil
+        showing = false
+        // The page left is pictured as it is, for a swipe the other way.
+        if let owner = webView.owner { owner.keepPictureForSwipes() } else if let item = webView.backForwardList.currentItem {
+            webView.snapshots.capture(webView, of: item, color: nil)
+        }
+        let list = webView.backForwardList
+        let target = direction < 0 ? list.backItem : list.forwardItem
         // Back to the opener closes the tab, so no page arrives here: it goes back in place now.
         let closes = direction < 0 && webView.owner.map { !$0.canGoBack && $0.returnsToOpener } == true
-        if closes || Tokens.Motion.reduceMotion { restPage() } else { carryOn() }
+        if closes || (card == nil && Tokens.Motion.reduceMotion) { restPage() } else { carryOn(to: target) }
+        if let target, !closes { webView.owner?.headsTo(target) }
         if direction < 0 { if let owner = webView.owner { owner.goBack() } else { webView.goBack() } } else if let owner = webView.owner { owner.goForward() } else { webView.goForward() }
-        arrow?.leave(toward: direction, navigated: true)
     }
 
-    /// The page slides on a little and dims, rather than springing back, until the next one arrives (#508).
-    private func carryOn() {
+    /// The slide snaps the rest of the way, and the picture of the page gone to holds until it arrives.
+    private func carryOn(to target: WKBackForwardListItem?) {
         guard let webView else { return }
-        let to = SwipeExit.offset(from: shift * CGFloat(-direction), direction: direction)
         let velocity = letGoSpeed
         letGoSpeed = 0
         if let card {
-            card.carrySwipe(to: to, velocity: velocity)
+            card.completeSwipe(velocity: velocity)
             carried = card
         } else if let layer = webView.layer {
-            SwipeExit.carry(layer, to: to, velocity: velocity)
+            SwipeExit.carry(layer, to: SwipeExit.offset(from: shift * CGFloat(-direction), direction: direction), velocity: velocity)
         }
         arrival?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.pageArrived() }
         arrival = work
         DispatchQueue.main.asyncAfter(deadline: .now() + SwipeExit.wait, execute: work)
+        // A page of the same document never commits: it has arrived once it's the current one and nothing loads.
+        goingTo = target
+        arrivalCheck?.invalidate()
+        arrivalCheck = nil
+        guard target != nil else { return }
+        arrivalCheck = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let goingTo = self.goingTo else { return }
+                guard let page = self.webView, page.backForwardList.currentItem === goingTo, !page.isLoading else { return }
+                self.pageArrived()
+            }
+        }
     }
 
     /// The page straight back in place, with no animation.
     private func restPage() {
         arrival?.cancel()
         arrival = nil
-        if let card { card.endSwipe() } else if let layer = webView?.layer { SwipeExit.rest(layer, undims: false) }
+        if let card { card.endSwipe(fades: false) } else if let layer = webView?.layer { SwipeExit.rest(layer, undims: false) }
     }
 
     private func cancel() {
@@ -747,8 +777,7 @@ final class SwipeNavigator {
         stopWatchingRest()
         pageArrived()
         settlePage()
-        arrow?.leave(toward: -direction, navigated: false)
-        arrow = nil
+        showing = false
     }
 }
 
@@ -759,8 +788,9 @@ enum SwipeExit {
     /// How dim it gets meanwhile.
     static let dim: Float = 0.85
     static let duration: TimeInterval = 0.18
-    /// The longest the page waits shifted for the next one to arrive.
-    static let wait: TimeInterval = 0.4
+    /// The longest the picture of the page gone to holds for it to arrive: it shows while the page loads, however
+    /// slowly, and goes once it commits or fails; this is only for a navigation that never says either.
+    static let wait: TimeInterval = 10
 
     /// Where a page shifted `offset` goes after a swipe going `direction` (-1 back, 1 forward).
     static func offset(from offset: CGFloat, direction: Int) -> CGFloat {
@@ -832,7 +862,7 @@ enum SwipeExit {
     }
 }
 
-/// Whether the arrow is filled, step by step while the fingers are down: it fills at the full distance or while a
+/// Whether the swipe is armed, step by step while the fingers are down: it arms at the full distance or while a
 /// flick is going fast enough that letting go would take it. Filled at the distance, it stays filled until `holds` no
 /// longer does, so resting fingers keep it (#377). Filled by a flick, it stays while the flick keeps going, a speed
 /// hovering at the cutoff included, and empties once the fingers slow right down or stop: a pause short of the
@@ -878,9 +908,9 @@ struct SwipeArming {
 enum SwipeDecision: Equatable {
     /// Not sure yet: the page keeps getting the swipe meanwhile, as if nothing were deciding.
     case undecided
-    /// Back (-1) or forward (1): the arrow comes and the page gets no more of the gesture.
+    /// Back (-1) or forward (1): the page slides and gets no more of the gesture.
     case track(Int)
-    /// Back (-1) or forward (1) unless the page says otherwise: the arrow comes with the fingers while the page, which
+    /// Back (-1) or forward (1) unless the page says otherwise: the page slides with the fingers while it, which
     /// has nothing sideways under the pointer, still gets the scroll until it answers or the wait is up.
     case lean(Int)
     /// The page's, or a scroll: it gets the whole gesture.
@@ -899,7 +929,7 @@ enum SwipeDecision: Equatable {
         progress >= 1 || (progress >= 0.3 && speed > 450)
     }
 
-    /// A flick that filled the arrow keeps it filled while it goes on at more than this share of the speed that filled
+    /// A flick that armed the swipe keeps it armed while it goes on at more than this share of the speed that filled
     /// it, so a speed hovering at the cutoff doesn't flicker it (#377), and no longer once the fingers slow right down.
     static let flickKeeps: CGFloat = 0.55
 
@@ -990,7 +1020,7 @@ enum SwipeDecision: Equatable {
     /// `pageScrolls` is the room the page (or what covers it) can still scroll sideways under the pointer, once known;
     /// `waited`, the time since the gesture began; `overFrame`, that the pointer is over a frame in the page. `dx` is
     /// the scroll, not the fingers: positive is toward the page's left edge, whichever way the Mac scrolls. `leans`:
-    /// the arrow may show while waiting, unless the page has cancelled sideways scrolls with its own code before.
+    /// the slide may show while waiting, unless the page has cancelled sideways scrolls with its own code before.
     static func decide(dx: CGFloat, dy: CGFloat, canGoBack: Bool, canGoForward: Bool,
                        pageScrolls: (left: Bool, right: Bool)?, page: Page, waited: TimeInterval,
                        overFrame: Bool = false, leans: Bool = false) -> SwipeDecision {
@@ -1006,7 +1036,7 @@ enum SwipeDecision: Equatable {
         let pageTakes = pageScrolls.map { wanted < 0 ? $0.left : $0.right } ?? false
         guard sideways, canGo, !pageTakes else { return .ignore }
         if page == .unknown, waited < (overFrame || pageScrolls == nil ? frameWait : answerWait) {
-            // Known to have nothing sideways here and not a frame: the arrow needn't wait for the page to say so.
+            // Known to have nothing sideways here and not a frame: the slide needn't wait for the page to say so.
             // A page too busy to say what's under the pointer within a frame leans too, rather than hold the
             // fingers back; it still has the scroll, and takes it back if it answers that it scrolls there.
             return leans && !overFrame && (pageScrolls != nil || waited >= probeWait) ? .lean(wanted) : .undecided
@@ -1142,133 +1172,477 @@ final class SwipeAnswers: NSObject, WKScriptMessageHandler {
     }
 }
 
-/// A window whose page can be swiped back or forward: where the arrow floats while it does, over the page and the
-/// frame around it, so a browser window and Zigzag Mini show the same one.
-@MainActor
-protocol SwipeArrowHost: AnyObject {
-    var swipeArrowLayer: NSView { get }
+
+/// The page a swipe uncovers: its picture as it was left, or with none (the first visit after a relaunch) its color,
+/// icon and title.
+struct SwipeTarget {
+    var image: CGImage?
+    var color: NSColor?
+    var title = ""
+    var url: URL?
+    var icon: NSImage?
 }
 
-/// The round arrow during a swipe, as Chrome shows it: a small bubble on the panel's surface, over the page just inside
-/// its leading edge so nothing ever clips it, whose accent wash grows from the middle as the swipe goes and turns solid
-/// once letting go will navigate. It never takes the pointer, so a gesture's steps keep going to the page under it.
-final class SwipeArrowView: NSView {
-    static let size = Tokens.Metric.floatingButton
-    /// The panel's surface, with its hairline edge.
-    private let disc = CALayer()
-    /// The accent, growing from the middle with the distance; solid once armed.
-    private let wash = CALayer()
-    private let symbol = NSImageView()
-    var progress: CGFloat = 0 { didSet { if progress != oldValue { refreshProgress() } } }
-    var isArmed = false { didSet { if isArmed != oldValue { refresh(animated: true) } } }
+/// How a swipe looks step by step: Safari's (the page slides aside over a picture of the page it goes to, which comes
+/// from a little behind and brightens as it shows) with Chrome's feel: a short swipe is enough, and letting go snaps the
+/// rest of the way.
+enum SwipeSlide {
+    /// How far behind the page the one under it starts, as a share of the page's width.
+    static let parallax: CGFloat = 0.25
+    /// Past the distance that goes back or forward, the page gives at most this share of it again, ever more slowly.
+    static let resistance: CGFloat = 0.5
+    /// The spring that finishes a swipe or takes it back: quick and decisive, from the fingers' speed.
+    static let snap: TimeInterval = Tokens.Motion.drawerOut
+    /// How long the page that arrived is given to draw before its picture fades into it.
+    static let handover: TimeInterval = 0.06
 
-    /// The bubble for a page whose visible part is `page` (the window's terms), shifted `offset` points by the swipe:
-    /// a margin inside the page's leading edge as it moves, vertically centered, and never past either side of `page`,
-    /// so it can't sit across the page's edge, over the sidebar, the next pane or the window's edge.
-    static func frame(in page: NSRect, offset: CGFloat, back: Bool) -> NSRect {
-        let margin = Tokens.Space.x2
-        let x = back ? page.minX + max(0, offset) + margin : page.maxX + min(0, offset) - margin - size
-        let lowest = page.minX + margin, highest = max(lowest, page.maxX - margin - size)
-        return NSRect(x: round(min(max(x, lowest), highest)), y: round(page.midY - size / 2), width: size, height: size)
+    /// Where the moving edge is for fingers `pulled` points along a swipe that goes at `distance`: with them point for
+    /// point up to there, then each point further moves it less, so a short swipe reads as complete.
+    static func travel(pulled: CGFloat, distance: CGFloat) -> CGFloat {
+        let pulled = max(0, pulled)
+        guard pulled > distance, distance > 0 else { return pulled }
+        let give = distance * resistance
+        return distance + give * (1 - exp(-(pulled - distance) / give))
     }
 
-    /// How much of the bubble the wash covers, `progress` along the distance: none at the start, all of it at the end.
-    static func washScale(progress: CGFloat, armed: Bool) -> CGFloat { armed ? 1 : min(max(progress, 0), 1) }
+    /// How far the edge moves for each point the fingers go, `pulled` points along.
+    static func travelRate(pulled: CGFloat, distance: CGFloat) -> CGFloat {
+        guard pulled > distance, distance > 0 else { return 1 }
+        return exp(-(pulled - distance) / (distance * resistance))
+    }
 
-    init(back: Bool) {
-        super.init(frame: NSRect(x: 0, y: 0, width: Self.size, height: Self.size))
+    /// Where everything is: the page's own layers and the page gone to (x offsets), the moving edge's shadow, and the
+    /// dim over whichever page is underneath (0 to 1 of `Tokens.Color.scrim`).
+    struct Layout: Equatable {
+        var page: CGFloat = 0
+        var target: CGFloat = 0
+        var shade: CGFloat = 0
+        var dim: CGFloat = 0
+    }
+
+    /// The layout with the moving edge `offset` points along (positive to the right) on a page `width` wide. Back
+    /// (`direction` -1): the page slides right off the one before, which comes from a quarter behind and brightens.
+    /// Forward: the next page slides in from the right over this one, which goes a quarter back and dims.
+    static func layout(offset: CGFloat, width: CGFloat, direction: Int) -> Layout {
+        guard width > 0 else { return Layout() }
+        if direction < 0 {
+            let x = min(max(offset, 0), width), shown = x / width
+            return Layout(page: x, target: -(1 - shown) * width * parallax, shade: x, dim: 1 - shown)
+        }
+        let x = min(max(-offset, 0), width), shown = x / width
+        return Layout(page: -shown * width * parallax, target: width - x, shade: width - x, dim: shown)
+    }
+
+    /// Where the moving edge is in `layout`: the page's going back, the next page's going forward.
+    static func edge(_ layout: Layout, direction: Int) -> CGFloat { direction < 0 ? layout.page : layout.target }
+
+    /// The spring's starting speed, in whole distances a second, for an edge moving `speed` points a second from
+    /// `from` to `to`; capped where it would go past the end, as the spring home is.
+    @MainActor static func velocity(speed: CGFloat, from: CGFloat, to: CGFloat) -> CGFloat {
+        guard to != from else { return 0 }
+        let spring = Tokens.Motion.springAnimation(keyPath: "transform", duration: snap)
+        let natural = sqrt(spring.stiffness / spring.mass)
+        return max(-natural, min(natural, speed / (to - from)))
+    }
+
+    /// The snap for `keyPath` from `from` to `to`, starting at `velocity` (`velocity(speed:from:to:)`).
+    @MainActor static func spring(_ keyPath: String, from: Any, to: Any, velocity: CGFloat) -> CASpringAnimation {
+        let spring = Tokens.Motion.springAnimation(keyPath: keyPath, duration: snap)
+        spring.initialVelocity = velocity
+        spring.duration = spring.settlingDuration
+        spring.fromValue = from
+        spring.toValue = to
+        return spring
+    }
+
+    /// How long letting go of a swipe that goes takes to finish sliding: the page is never left half across while the
+    /// next one loads.
+    static let finish: TimeInterval = SwipeExit.duration
+
+    /// Eases `layer` from where it shows now to `x` points across in exactly `finish`, along `timing`.
+    @MainActor static func ease(_ layer: CALayer, to x: CGFloat, timing: CAMediaTimingFunction, key: String = "swipe.settle") {
+        let from = layer.presentation()?.affineTransform() ?? layer.affineTransform()
+        let to = CGAffineTransform(translationX: x, y: 0)
+        Tokens.Motion.withoutAnimation {
+            layer.removeAnimation(forKey: key)
+            layer.setAffineTransform(to)
+        }
+        guard from != to else { return }
+        let move = CABasicAnimation(keyPath: "transform")
+        move.fromValue = NSValue(caTransform3D: CATransform3DMakeAffineTransform(from))
+        move.toValue = NSValue(caTransform3D: CATransform3DMakeAffineTransform(to))
+        move.duration = finish * Tokens.Motion.debugSlowdown
+        move.timingFunction = timing
+        layer.add(move, forKey: key)
+    }
+
+    /// Springs `layer` from where it shows now to `x` points across.
+    @MainActor static func move(_ layer: CALayer, to x: CGFloat, velocity: CGFloat, key: String = "swipe.settle") {
+        let from = layer.presentation()?.affineTransform() ?? layer.affineTransform()
+        let to = CGAffineTransform(translationX: x, y: 0)
+        Tokens.Motion.withoutAnimation {
+            layer.removeAnimation(forKey: key)
+            layer.setAffineTransform(to)
+        }
+        guard from != to else { return }
+        layer.add(spring("transform", from: NSValue(caTransform3D: CATransform3DMakeAffineTransform(from)),
+                         to: NSValue(caTransform3D: CATransform3DMakeAffineTransform(to)), velocity: velocity), forKey: key)
+    }
+}
+
+/// Pictures of the pages a tab has left, for the page a swipe uncovers: taken as each page is left, as sharp as the
+/// screen and shrunk to that off the main thread, the last few of the tab's pages only, all tabs' together held under `budget`, and
+/// gone with the tab. In memory only, never on disk.
+@MainActor
+final class SwipeSnapshots {
+    struct Entry {
+        weak var item: WKBackForwardListItem?
+        var image: CGImage?
+        /// The page's own color as it was left, for its card while there's no picture.
+        var color: NSColor?
+        var taken: TimeInterval
+        var used: TimeInterval
+        var bytes: Int { image.map { $0.bytesPerRow * $0.height } ?? 0 }
+    }
+
+    /// Pages kept a tab.
+    static let perTab = 6
+    /// All tabs' pictures together, in bytes.
+    static let budget = 96 << 20
+    /// The longest side of a picture, in pixels.
+    nonisolated static let longestSide = 3000
+
+    private static let all = NSHashTable<SwipeSnapshots>.weakObjects()
+    private(set) var entries: [ObjectIdentifier: Entry] = [:]
+
+    init() { Self.all.add(self) }
+
+    var bytes: Int { entries.values.reduce(0) { $0 + $1.bytes } }
+    static var totalBytes: Int { all.allObjects.reduce(0) { $0 + $1.bytes } }
+
+    /// What's kept of `item`, if anything.
+    func entry(for item: WKBackForwardListItem, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Entry? {
+        let key = ObjectIdentifier(item)
+        guard var entry = entries[key] else { return nil }
+        guard entry.item === item else { entries[key] = nil; return nil }
+        entry.used = now
+        entries[key] = entry
+        return entry
+    }
+
+    /// Pictures `shown` (the page, or Reader over it) as the page `item` it is now, with its `color`. `cover`: what
+    /// covers the page with its own picture (a PDF, Settings). Twice within a moment for one page takes one picture.
+    func capture(_ shown: NSView, of item: WKBackForwardListItem, color: NSColor?, cover: NSImage? = nil,
+                 now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        let key = ObjectIdentifier(item)
+        let kept = entries[key].flatMap { $0.item === item ? $0 : nil }
+        if let kept, now - kept.taken < 0.25 { return }
+        entries[key] = Entry(item: item, image: kept?.image, color: color, taken: now, used: now)
+        trim()
+        let points = shown.bounds.size, scale = shown.window?.backingScaleFactor ?? 2
+        guard shown.window != nil, points.width > 0, points.height > 0 else { return }
+        if let cover {
+            if let image = cover.cgImage(forProposedRect: nil, context: nil, hints: nil) { shrink(image, points: points, scale: scale, for: item) }
+            return
+        }
+        guard let page = shown as? WKWebView else { return }
+        let config = WKSnapshotConfiguration()
+        config.afterScreenUpdates = false
+        config.snapshotWidth = NSNumber(value: Double(points.width))
+        page.takeSnapshot(with: config) { [weak self, weak item] image, _ in
+            guard let self, let item, let image = image?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+            self.shrink(image, points: points, scale: scale, for: item)
+        }
+    }
+
+    /// Shrinks `image` to `scale` pixels a point off the main thread, then keeps it for `item`.
+    private func shrink(_ image: CGImage, points: CGSize, scale: CGFloat, for item: WKBackForwardListItem) {
+        let size = Self.pixelSize(points: points, scale: scale)
+        let box = Unchecked(image)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let small = Unchecked(Self.downscale(box.value, to: size))
+            DispatchQueue.main.async { [weak self, weak item] in
+                MainActor.assumeIsolated {
+                    guard let self, let item, let image = small.value else { return }
+                    self.keep(image, for: item)
+                }
+            }
+        }
+    }
+
+    /// Keeps `image` as `item`'s picture, if the page is still one of the tab's.
+    func keep(_ image: CGImage, for item: WKBackForwardListItem) {
+        let key = ObjectIdentifier(item)
+        guard var entry = entries[key], entry.item === item else { return }
+        entry.image = image
+        entries[key] = entry
+        trim()
+    }
+
+    /// The tab closed or its page went: nothing kept.
+    func removeAll() { entries = [:] }
+
+    /// Pages gone from the tab are dropped, then the least lately used past `perTab`, then across all tabs past `budget`.
+    private func trim() {
+        entries = entries.filter { $0.value.item != nil }
+        while entries.count > Self.perTab, let oldest = entries.min(by: { $0.value.used < $1.value.used }) { entries[oldest.key] = nil }
+        while Self.totalBytes > Self.budget {
+            let pictured = Self.all.allObjects.flatMap { store in
+                store.entries.filter { $0.value.image != nil }.map { (store: store, key: $0.key, used: $0.value.used) }
+            }
+            guard let oldest = pictured.min(by: { $0.used < $1.used }) else { break }
+            oldest.store.entries[oldest.key]?.image = nil
+        }
+    }
+
+    /// `scale` pixels a point (the screen's), the longest side at most `longestSide`.
+    nonisolated static func pixelSize(points: CGSize, scale: CGFloat = 1) -> (width: Int, height: Int) {
+        let scale = min(scale, CGFloat(longestSide) / max(points.width, points.height, 1))
+        return (max(1, Int((points.width * scale).rounded())), max(1, Int((points.height * scale).rounded())))
+    }
+
+    nonisolated static func downscale(_ image: CGImage, to size: (width: Int, height: Int)) -> CGImage? {
+        if image.width == size.width, image.height == size.height { return image }
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: size.width, height: size.height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        else { return nil }
+        context.interpolationQuality = .medium
+        context.draw(image, in: CGRect(x: 0, y: 0, width: size.width, height: size.height))
+        return context.makeImage()
+    }
+
+    nonisolated private struct Unchecked<Value>: @unchecked Sendable {
+        let value: Value
+        init(_ value: Value) { self.value = value }
+    }
+}
+
+/// What a swipe shows in the page's card besides the page: the page it goes to (`SwipeTarget`), the dim over whichever
+/// page is underneath, and the soft shadow along the moving page's edge. Back, it lies under the page; forward, over
+/// it. It never takes the pointer.
+final class SwipeStageView: NSView {
+    /// The page gone to: its picture, or its color with its icon and title.
+    private let target = CALayer()
+    private let picture = CALayer()
+    private let icon = CALayer()
+    private let title = CATextLayer()
+    private let dim = CALayer()
+    private let shade = CALayer()
+    private var info = SwipeTarget()
+    private(set) var direction = 0
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        let root = CALayer()
+        root.masksToBounds = true
+        layer = root
         wantsLayer = true
-        layer?.masksToBounds = false
-        disc.borderWidth = Tokens.Metric.hairline
-        disc.cornerRadius = Self.size / 2
-        wash.cornerRadius = Self.size / 2
-        layer?.addSublayer(disc)
-        layer?.addSublayer(wash)
-        symbol.image = Tokens.Symbol.image(back ? "arrow.left" : "arrow.right", size: Tokens.Symbol.glyph)
-        symbol.imageScaling = .scaleNone
-        addSubview(symbol)
-        refresh()
+        target.masksToBounds = true
+        picture.contentsGravity = .resize
+        icon.contentsGravity = .resizeAspect
+        title.alignmentMode = .center
+        title.truncationMode = .end
+        title.isWrapped = false
+        [picture, icon, title].forEach(target.addSublayer)
+        shade.shadowOpacity = 1
+        shade.shadowOffset = .zero
+        shade.shadowRadius = Tokens.Shadow.panelRadius
     }
+
+    convenience init() { self.init(frame: .zero) }
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    /// Gone back or forward and waiting for the page itself: the picture takes clicks and scrolls, so none reaches
+    /// the page that left. Otherwise it never takes the pointer.
+    var holdsPointer = false
+
+    override func hitTest(_ point: NSPoint) -> NSView? { holdsPointer && bounds.contains(convert(point, from: superview)) ? self : nil }
+    override func mouseDown(with event: NSEvent) {}
+    override func rightMouseDown(with event: NSEvent) {}
+    override func scrollWheel(with event: NSEvent) {}
+
+    /// Set up as a swipe going `direction` starts, showing `info`.
+    func prepare(direction: Int, target info: SwipeTarget) {
+        self.direction = direction
+        self.info = info
+        Tokens.Motion.withoutAnimation {
+            layer?.removeAllAnimations()
+            layer?.opacity = 1
+            for part in [target, dim, shade] {
+                part.removeAllAnimations()
+                part.removeFromSuperlayer()
+            }
+            // Back, the page gone to is under the page with the dim over it; forward it comes in over the page.
+            let order = direction < 0 ? [target, dim, shade] : [dim, shade, target]
+            order.forEach { layer?.addSublayer($0) }
+            picture.contents = info.image
+            picture.isHidden = info.image == nil
+            icon.isHidden = info.image != nil
+            title.isHidden = info.image != nil
+            refreshContent()
+            layoutParts()
+        }
+    }
 
     override func layout() {
         super.layout()
-        symbol.frame = bounds
-        Tokens.Motion.withoutAnimation {
-            disc.frame = bounds
-            wash.bounds = bounds
-            wash.position = CGPoint(x: bounds.midX, y: bounds.midY)
-        }
-        layer?.shadowPath = CGPath(ellipseIn: bounds, transform: nil)
+        Tokens.Motion.withoutAnimation(layoutParts)
     }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        refresh()
+        Tokens.Motion.withoutAnimation(refreshContent)
     }
 
-    private func refresh(animated: Bool = false) {
-        let theme = Brand.Theme.for(self)
-        let apply = {
-            self.disc.backgroundColor = self.cgColor(theme.panel)
-            self.disc.borderColor = self.cgColor(Tokens.Color.panelEdge)
-            self.wash.backgroundColor = self.cgColor(theme.accent.withAlphaComponent(self.isArmed ? 1 : Tokens.Color.selectionPressedAlpha))
-            self.wash.setAffineTransform(Self.scale(Self.washScale(progress: self.progress, armed: self.isArmed)))
-            // The one panel shadow, as every floating thing has.
-            self.layer?.shadowColor = self.cgColor(Tokens.Color.panelShadow)
-            self.layer?.shadowOpacity = 1
-            self.layer?.shadowRadius = Tokens.Shadow.panelRadius / 2
-            self.layer?.shadowOffset = Tokens.Shadow.panelOffset(flipped: self.isFlipped)
+    /// Where everything goes at `layout`, at once.
+    func apply(_ layout: SwipeSlide.Layout) {
+        Tokens.Motion.withoutAnimation {
+            for part in [target, shade, dim] {
+                part.removeAnimation(forKey: "swipe.settle")
+                part.removeAnimation(forKey: "swipe.dim")
+            }
+            target.setAffineTransform(CGAffineTransform(translationX: layout.target, y: 0))
+            shade.setAffineTransform(CGAffineTransform(translationX: layout.shade, y: 0))
+            dim.opacity = Float(layout.dim)
         }
-        if animated, !Tokens.Motion.reduceMotion {
-            CATransaction.begin()
-            CATransaction.setAnimationDuration(Tokens.Motion.snap.duration)
-            CATransaction.setAnimationTimingFunction(Tokens.Motion.snap.timing)
-            apply()
-            CATransaction.commit()
-        } else {
-            Tokens.Motion.withoutAnimation(apply)
+    }
+
+    /// Springs everything to `layout` at `velocity` (`SwipeSlide.velocity`).
+    func animate(to layout: SwipeSlide.Layout, velocity: CGFloat) {
+        SwipeSlide.move(target, to: layout.target, velocity: velocity)
+        SwipeSlide.move(shade, to: layout.shade, velocity: velocity)
+        let from = dim.presentation()?.opacity ?? dim.opacity
+        Tokens.Motion.withoutAnimation {
+            dim.removeAnimation(forKey: "swipe.dim")
+            dim.opacity = Float(layout.dim)
         }
-        symbol.contentTintColor = isArmed ? theme.onAccent : Tokens.Color.icon
-        refreshProgress()
+        guard from != Float(layout.dim) else { return }
+        dim.add(SwipeSlide.spring("opacity", from: from, to: Float(layout.dim), velocity: velocity), forKey: "swipe.dim")
     }
 
-    /// A scale of zero can't be undone by the next step's transform.
-    private static func scale(_ value: CGFloat) -> CGAffineTransform {
-        let s = max(value, 0.001)
-        return CGAffineTransform(scaleX: s, y: s)
+    /// Finishing a swipe that goes: everything eased to `layout` in exactly `SwipeSlide.finish`.
+    func ease(to layout: SwipeSlide.Layout, timing: CAMediaTimingFunction) {
+        SwipeSlide.ease(target, to: layout.target, timing: timing)
+        SwipeSlide.ease(shade, to: layout.shade, timing: timing)
+        let from = dim.presentation()?.opacity ?? dim.opacity
+        Tokens.Motion.withoutAnimation {
+            dim.removeAnimation(forKey: "swipe.dim")
+            dim.opacity = Float(layout.dim)
+        }
+        guard from != Float(layout.dim) else { return }
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = from
+        fade.toValue = Float(layout.dim)
+        fade.duration = SwipeSlide.finish * Tokens.Motion.debugSlowdown
+        fade.timingFunction = timing
+        dim.add(fade, forKey: "swipe.dim")
     }
 
-    /// Each step of the swipe: the wash and opacity only, with no animation.
-    private func refreshProgress() {
-        if !isArmed { Tokens.Motion.withoutAnimation { wash.setAffineTransform(Self.scale(Self.washScale(progress: progress, armed: false))) } }
-        let opacity = Self.opacity(progress: progress, armed: isArmed)
-        if alphaValue != opacity { alphaValue = opacity }
+    /// Reduce Motion: the page gone to only fades in over the page, `shown` of the way.
+    func fadeIn(_ shown: CGFloat) {
+        Tokens.Motion.withoutAnimation {
+            dim.opacity = 0
+            shade.isHidden = true
+            target.setAffineTransform(.identity)
+            layer?.removeAnimation(forKey: "swipe.fade")
+            layer?.opacity = Float(min(max(shown, 0), 1))
+        }
+    }
+
+    /// Fades the whole stage to `opacity`, after `delay`, then runs `done`.
+    func fade(to opacity: Float, delay: TimeInterval = 0, done: (@MainActor () -> Void)? = nil) {
+        guard let layer else { done?(); return }
+        let from = layer.presentation()?.opacity ?? layer.opacity
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { MainActor.assumeIsolated { done?() } }
+        Tokens.Motion.withoutAnimation {
+            layer.removeAnimation(forKey: "swipe.fade")
+            layer.opacity = opacity
+        }
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = from
+        fade.toValue = opacity
+        fade.duration = Tokens.Motion.crossfade * Tokens.Motion.debugSlowdown
+        fade.beginTime = CACurrentMediaTime() + delay
+        fade.fillMode = .backwards
+        fade.timingFunction = Tokens.Motion.easeOut
+        layer.add(fade, forKey: "swipe.fade")
+        CATransaction.commit()
+    }
+
+    /// The page gone to fully shown, nothing dimmed or shadowed: what shows as it fades into the page itself.
+    func showTargetAlone() {
+        Tokens.Motion.withoutAnimation {
+            [target, shade, dim].forEach { $0.removeAllAnimations() }
+            target.setAffineTransform(.identity)
+            shade.isHidden = true
+            dim.opacity = 0
+        }
+    }
+
+    private func layoutParts() {
+        let size = bounds.size
+        for part in [target, dim, shade] {
+            part.bounds = CGRect(origin: .zero, size: size)
+            part.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        }
+        shade.shadowPath = CGPath(rect: CGRect(origin: .zero, size: size), transform: nil)
+        shade.isHidden = Tokens.Motion.reduceMotion
+        // The picture fills the width from the top, as the page did; a window made taller since shows its color below.
+        if let image = info.image, image.width > 0 {
+            let height = size.width * CGFloat(image.height) / CGFloat(image.width)
+            picture.frame = CGRect(x: 0, y: size.height - height, width: size.width, height: height)
+        }
+        let side = Self.iconSide, gap = Tokens.Space.x3
+        let titleHeight = ceil(Tokens.Font.voice(Self.titleSize).boundingRectForFont.height)
+        let block = side + gap + titleHeight
+        let top = (size.height + block) / 2
+        icon.frame = CGRect(x: round(size.width / 2 - side / 2), y: round(top - side), width: side, height: side)
+        let width = max(0, min(size.width - 2 * Tokens.Space.x6, 520))
+        title.frame = CGRect(x: round((size.width - width) / 2), y: round(top - block), width: width, height: titleHeight)
+    }
+
+    static let titleSize: CGFloat = 20
+    static let iconSide: CGFloat = 32
+
+    private func refreshContent() {
+        let ground = info.color ?? Tokens.Color.cardBackground
+        target.backgroundColor = cgColor(ground)
+        dim.backgroundColor = cgColor(Tokens.Color.scrim)
+        shade.shadowColor = cgColor(Tokens.Color.panelShadow)
+        let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+        title.contentsScale = scale
+        icon.contentsScale = scale
+        guard info.image == nil else { return }
+        // Its words in the page's own light or dark, whatever the window's.
+        var resolved = ground
+        effectiveAppearance.performAsCurrentDrawingAppearance { resolved = NSColor(cgColor: ground.cgColor) ?? ground }
+        let appearance = NSAppearance(named: DarkPages.isDark(resolved) ? .darkAqua : .aqua) ?? effectiveAppearance
+        var ink = NSColor.labelColor, quiet = NSColor.secondaryLabelColor
+        appearance.performAsCurrentDrawingAppearance {
+            ink = NSColor(cgColor: Tokens.Color.textPrimary.cgColor) ?? ink
+            quiet = NSColor(cgColor: Tokens.Color.textSecondary.cgColor) ?? quiet
+        }
+        let words = info.title.isEmpty ? (info.url?.host() ?? "") : info.title
+        title.string = Tokens.Font.voiceText(words, size: Self.titleSize, color: ink)
+        let globe = Tokens.Symbol.image("globe", size: 24).withSymbolConfiguration(.init(paletteColors: [quiet]))
+        icon.contents = info.icon ?? globe
     }
 
     #if DEBUG
-    /// The wash's share of the bubble now.
-    var debugWashScale: CGFloat { wash.affineTransform().a }
+    var debugTargetX: CGFloat { target.affineTransform().tx }
+    var debugShadeX: CGFloat { shade.affineTransform().tx }
+    var debugDim: Float { dim.opacity }
+    var debugShowsPicture: Bool { !picture.isHidden && picture.contents != nil }
+    var debugTitle: String { (title.string as? NSAttributedString)?.string ?? "" }
+    var debugHasIcon: Bool { !icon.isHidden && icon.contents != nil }
+    var debugGround: CGColor? { target.backgroundColor }
+    var debugShadow: (radius: CGFloat, color: CGColor?, opacity: Float, path: CGRect?) {
+        (shade.shadowRadius, shade.shadowColor, shade.shadowOpacity, shade.shadowPath?.boundingBox)
+    }
+    /// The page gone to lies under the dim and the shadow (back), not over them (forward).
+    var debugTargetUnder: Bool { layer?.sublayers?.first === target }
     #endif
-
-    /// Shows at once as the swipe starts and is fully there a fifth of the way; once letting go will move, it fills.
-    static func opacity(progress: CGFloat, armed: Bool) -> CGFloat {
-        armed ? 1 : min(1, 0.4 + max(0, progress) * 3)
-    }
-
-    /// Fades as the page settles back or goes on. Navigated, it shows filled first, however fast the swipe was.
-    func leave(toward direction: Int, navigated: Bool) {
-        if navigated {
-            progress = 1
-            isArmed = true
-        }
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = navigated ? Tokens.Motion.Role.large.duration() : Tokens.Motion.Role.present.duration(entering: false)
-            context.timingFunction = Tokens.Motion.easeOut
-            self.animator().alphaValue = 0
-        }, completionHandler: { [weak self] in MainActor.assumeIsolated { self?.removeFromSuperview() } })
-    }
 }

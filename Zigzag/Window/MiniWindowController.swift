@@ -1941,10 +1941,6 @@ extension MiniWindowController: SpaceTinted {
 }
 
 /// Over the whole window, as in a browser window.
-extension MiniWindowController: SwipeArrowHost {
-    var swipeArrowLayer: NSView { root.barLayer }
-}
-
 // MARK: - The command bar over it
 
 extension MiniWindowController: CommandBarHost {

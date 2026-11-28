@@ -971,6 +971,7 @@ final class Tab: NSObject {
     /// again costs the whole first-open time (#357).
     private func tearDown(_ webView: BrowserWebView, keepingSettings: Bool = false) {
         loadTimings.forget()
+        webView.snapshots.removeAll()
         dropSessionScript(from: webView)
         Autofill.shared.forget(webView)
         // Tabs that shared the rule keep their images.
@@ -1413,6 +1414,13 @@ final class Tab: NSObject {
         ownHistoryTarget = webView?.backForwardList.forwardItem?.url
         webView?.goForward()
     }
+    /// A swipe went to `item`: its name shows at once, while the page itself may take a while to come.
+    func headsTo(_ item: WKBackForwardListItem) {
+        guard let name = item.title, !name.isEmpty, name != title else { return }
+        title = name
+        changed.send(.title)
+    }
+
     /// A page from the Back or Forward button's menu.
     func go(to item: WKBackForwardListItem) {
         ownHistoryTarget = item.url
@@ -1586,6 +1594,15 @@ final class Tab: NSObject {
     }
 
     // MARK: Snapshots
+
+    /// Pictures the page showing now for a swipe back or forward to it later (`SwipeSnapshots`): Reader, a PDF or
+    /// Settings as they cover it.
+    func keepPictureForSwipes() {
+        guard let webView, let item = webView.backForwardList.currentItem, hasLoadedOnce else { return }
+        let cover = pdfViewer.flatMap { $0.window != nil ? $0.snapshot() : nil } ?? settingsView.flatMap { $0.window != nil ? $0.snapshot() : nil }
+        let shown = readerWebView.flatMap { $0.window != nil && $0.bounds.width > 0 ? $0 : nil } ?? webView
+        webView.snapshots.capture(shown, of: item, color: pageColor, cover: cover)
+    }
 
     /// Retakes the page's picture. `keep: false` only refreshes it in memory (a preview being watched, every second)
     /// and leaves the disk alone until `keepSnapshot()`.
@@ -2016,6 +2033,8 @@ extension Tab: WKNavigationDelegate {
     nonisolated static func skipsDownloadQuestion(kept: Bool?) -> Bool { kept != false }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, preferences: WKWebpagePreferences) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
+        // The page about to be left is pictured as it is now, before anything of the next one shows.
+        if navigationAction.targetFrame?.isMainFrame == true { keepPictureForSwipes() }
         // The last session's session cookies go back in before its first request, and those an ended network process took.
         let dataStore = webView.configuration.websiteDataStore
         NetworkProcessCookies.check(dataStore)
@@ -2843,8 +2862,12 @@ extension Tab: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         loadTimings.failed(navigation, error: error as NSError)
         isLeavingPage = false
-        // A swipe's page that never came: the one still showing goes back in place.
+        // A swipe's page that never came: the one still showing goes back in place, under its own name.
         (webView as? BrowserWebView)?.swipeNavigator.pageArrived()
+        if let name = webView.title, !name.isEmpty, name != title {
+            title = name
+            changed.send(.title)
+        }
         restoredPage = nil
         addressWaitsForCommit = false
         // Failed load: clear rule-opened and declined state.

@@ -5,6 +5,8 @@ import WebKit
 final class BrowserWebView: WKWebView {
     weak var owner: Tab?
     private lazy var swipe = SwipeNavigator(webView: self)
+    /// Pictures of the pages this one has left, for the page a swipe uncovers.
+    private(set) lazy var snapshots = SwipeSnapshots()
 
     /// A swipe over something covering the page (the PDF viewer) goes back or forward like one over the page,
     /// unless it can still scroll that way (`room`).
