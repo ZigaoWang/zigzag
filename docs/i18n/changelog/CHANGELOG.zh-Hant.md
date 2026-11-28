@@ -27,6 +27,7 @@
 - 瀏覽記錄、封存和設定看起來是同一個 App 了：瀏覽記錄和封存會和設定一樣隨視窗變淺或變深，而不只是跟隨 Mac，標題列也和設定的對齊。在設定中，可收合的框（鍵盤快速鍵裡的每個選單、網站的權限）的游標停留效果不會超出圓角，選單裡快速鍵的按鍵與框邊緣的距離和名稱左側的距離一致。 ([#584](https://github.com/ZigaoWang/zigzag/issues/584))
 
 ### 修正
+- 網頁左下角的連結網址不再擋住對它下方連結的點按：點按會落到網頁上，指標停在網址上時它會變淡。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#592](https://github.com/ZigaoWang/zigzag/issues/592), [#599](https://github.com/ZigaoWang/zigzag/pull/599))
 - 載入線只在網頁真的有進展時才會前進。不再回應的網站會讓它停在原處，不會慢慢爬向終點；沒有新內容送達時，載入線會輕輕地明暗起伏。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#548](https://github.com/ZigaoWang/zigzag/issues/548), [#575](https://github.com/ZigaoWang/zigzag/pull/575))
 - 關閉分頁或分頁進入休眠時，如果 macOS 的「螢幕使用時間」在釋放網頁時出了問題，Zigzag 不會再偶爾結束。
 - 所在磁碟未連接的已安裝 App 會留在「設定 › 一般 › 已安裝的 App」中，標為「所在磁碟未連接」，磁碟一接回就能再用。以前它會連同工具列設定一起從列表中消失，直到你打開這個 App。感謝 [Lakeland97](https://github.com/Lakeland97)。([#574](https://github.com/ZigaoWang/zigzag/issues/574))
