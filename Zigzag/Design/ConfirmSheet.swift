@@ -155,6 +155,17 @@ final class ConfirmSheet: NSView {
     static func removeExtension(id: String, name: String?, from profile: Profile, in host: NSView, done: ((Bool) -> Void)? = nil) {
         let title = name.map { name in String(localized: "Remove \(name)?", comment: "Title of the sheet that asks before removing an extension. The placeholder is the extension's name.") }
             ?? String(localized: "Remove this extension?", comment: "Title of the sheet that asks before removing an extension without a name.")
+        // Synced with your other Macs (#595): from this Mac only, or from all of them.
+        if ICloudSync.shared.syncsExtension(id, in: profile) {
+            let sheet = SyncExtensionsHost.removeSheet
+            choose(in: host, title: title, message: sheet.message, confirmTitle: sheet.here, alternateTitle: sheet.everywhere) { choice in
+                guard choice != .cancel else { done?(false); return }
+                ExtensionStore.uninstall(id, from: profile)
+                SyncExtensionsHost.shared.removed(id, from: profile, everywhere: choice == .alternate)
+                done?(true)
+            }
+            return
+        }
         show(in: host, title: title,
              message: String(localized: "Its settings and data on this Mac are deleted too. You can add it again from the Chrome Web Store.", comment: "Message of the sheet that asks before removing an extension."),
              confirmTitle: String(localized: "Remove", comment: "Button of the sheet that asks before removing an extension."), destructive: true) { confirmed in

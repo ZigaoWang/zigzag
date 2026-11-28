@@ -202,6 +202,17 @@ final class Tab: NSObject {
         !isPrivate && isInBrowserWindow && !HistoryPage.isInternal(url)
     }
 
+    /// Open tabs from another Mac (#595): a page not running here goes where it went there, and loads there when it's
+    /// shown.
+    func moveUnloaded(to url: URL, title: String) {
+        guard webView == nil, !isClosed, url != self.url else { return }
+        pendingInteractionState = nil
+        self.url = url
+        self.title = title
+        changed.send(.url)
+        changed.send(.title)
+    }
+
     /// Moves it to another space. On another profile, its page moves with it.
     func setSpace(_ id: UUID) {
         spaceID = id

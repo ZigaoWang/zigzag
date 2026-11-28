@@ -1,0 +1,377 @@
+import Foundation
+import Testing
+@testable import Zigzag
+
+/// Choosing what syncs, open tabs and the extension list (#595), between two simulated Macs on the stand-in for
+/// iCloud. specs/sync.md.
+@MainActor struct SyncEverythingTests {
+    // MARK: Macs with open tabs
+
+    private func tab(_ path: String, at date: Date, id: UUID = UUID()) -> SyncTab {
+        SyncTab(id: id, url: URL(string: "https://example.com/\(path)")!, title: path, modified: date)
+    }
+
+    private func library(tabs: [String] = [], clock: Date = Date(timeIntervalSince1970: 1_800_000_000), choices: SyncChoices? = nil) -> SyncLibrary {
+        var library = Sample.library([Sample.space("Personal", [Sample.page("pinned")])])
+        var all = SyncChoices()
+        all.openTabs = true
+        all.extensions = true
+        library.choices = choices ?? all
+        let space = library.contents.spaces[0].id
+        library.openTabs = SyncTabsHere(spaces: [space: tabs.map { tab($0, at: clock) }], ordered: [space: clock])
+        library.extensions = SyncExtensionsHere()
+        return library
+    }
+
+    /// A on its own first, then B joins with its own library, as two Macs turning sync on one after the other.
+    private func twoMacs(_ a: SyncLibrary, _ b: SyncLibrary? = nil) -> (FakeCloud, FakeMac, FakeMac) {
+        let cloud = FakeCloud()
+        let first = FakeMac(cloud, a)
+        first.sync()
+        let second = FakeMac(cloud, b ?? library(), clock: first.clock)
+        second.sync()
+        first.sync()
+        second.sync()
+        return (cloud, first, second)
+    }
+
+    @Test func newKindsStartOffAndTheOthersOn() {
+        let choices = SyncChoices()
+        #expect(choices.spaces && choices.favorites && choices.settings)
+        #expect(!choices.openTabs && !choices.extensions)
+        let defaults = UserDefaults(suiteName: "SyncEverythingTests.\(UUID().uuidString)")!
+        #expect(SyncChoices.read(from: defaults) == SyncChoices())
+        SyncChoices.write(.openTabs, true, to: defaults)
+        #expect(SyncChoices.read(from: defaults).openTabs)
+        // Never one of the preferences sync carries.
+        for kind in SyncChoices.Kind.allCases { #expect(!SyncPreferences.owner(kind.key).carried) }
+    }
+
+    @Test func openTabsAndExtensionsOffSendNothingOfThem() {
+        var mine = library(tabs: ["a", "b"])
+        mine.choices = SyncChoices()
+        let cloud = FakeCloud()
+        let a = FakeMac(cloud, mine)
+        a.sync()
+        #expect(!cloud.records.keys.contains { $0.hasPrefix("tabs.") || $0 == SyncName.extensions })
+        #expect(cloud.records.keys.contains { $0.hasPrefix("page.") })
+    }
+
+    @Test func openTabsArriveOnTheOtherMacInTheirOrder() {
+        let (_, a, b) = twoMacs(library(tabs: ["a", "b", "c"]))
+        let tabs = b.tabs("Personal")
+        #expect(tabs.map(\.title) == ["a", "b", "c"])
+        #expect(tabs.map(\.id) == a.tabs("Personal").map(\.id))
+        // Pinned pages aren't open tabs: they sync on their own, once.
+        #expect(b.library.titles(in: "Personal") == ["pinned"])
+    }
+
+    @Test func twoMacsWithDifferentTabsBothKeepTheirs() {
+        let (_, a, b) = twoMacs(library(tabs: ["a", "b"]), library(tabs: ["c"]))
+        for mac in [a, b] { #expect(Set(mac.tabs("Personal").map(\.title)) == ["a", "b", "c"]) }
+    }
+
+    @Test func aTabClosedOnOneMacClosesOnTheOther() {
+        let (_, a, b) = twoMacs(library(tabs: ["a", "b", "c"]))
+        a.closeTab("b")
+        a.sync(); b.sync()
+        #expect(b.tabs("Personal").map(\.title) == ["a", "c"])
+        #expect(a.tabs("Personal").map(\.title) == ["a", "c"])
+    }
+
+    @Test func aTabMissingWithoutACloseComesBackFromICloud() {
+        let (_, a, b) = twoMacs(library(tabs: ["a", "b"]))
+        // A's session didn't come back: no tab was closed.
+        a.edit { $0.openTabs?.spaces[$0.contents.spaces[0].id] = [] }
+        a.sync(); b.sync()
+        // As at a launch, once the windows are up: what iCloud has is laid out.
+        a.session.layOutAgain()
+        a.sync()
+        #expect(b.tabs("Personal").map(\.title) == ["a", "b"])
+        #expect(a.tabs("Personal").map(\.title) == ["a", "b"])
+    }
+
+    @Test func aTabOnScreenIsntClosedFromAnotherMac() {
+        let (_, a, b) = twoMacs(library(tabs: ["a", "b"]))
+        let shown = b.tabs("Personal")[1].id
+        b.edit { $0.openTabs?.protected = [shown] }
+        a.closeTab("b")
+        a.sync(); b.sync(); a.sync()
+        #expect(b.tabs("Personal").map(\.title) == ["a", "b"])
+        // Not sent back: it stays closed on A.
+        #expect(a.tabs("Personal").map(\.title) == ["a"])
+    }
+
+    @Test func theLaterChangeToATabWinsAndOneUsedAfterItsCloseComesBack() {
+        let (_, a, b) = twoMacs(library(tabs: ["a"]))
+        a.changeTab("a") { $0.url = URL(string: "https://example.com/from-a")!; $0.title = "from A" }
+        b.clock = a.clock + 10
+        b.changeTab("a") { $0.url = URL(string: "https://example.com/from-b")!; $0.title = "from B" }
+        a.sync(); b.sync(); a.sync()
+        for mac in [a, b] { #expect(mac.tabs("Personal").map(\.title) == ["from B"]) }
+        // Closed on A, then used on B later: it's open again on both.
+        a.closeTab("from B")
+        b.clock = a.clock + 10
+        b.changeTab("from B") { $0.title = "used" }
+        a.sync(); b.sync(); a.sync()
+        for mac in [a, b] { #expect(mac.tabs("Personal").map(\.title) == ["used"]) }
+    }
+
+    @Test func aMoveOnOneMacReordersTheOther() {
+        let (_, a, b) = twoMacs(library(tabs: ["a", "b", "c"]))
+        a.edit { library in
+            let space = library.contents.spaces[0].id
+            var list = library.openTabs?.spaces[space] ?? []
+            list.insert(list.removeLast(), at: 0)
+            library.openTabs?.spaces[space] = list
+            library.openTabs?.ordered[space] = a.clock
+        }
+        a.sync(); b.sync()
+        #expect(b.tabs("Personal").map(\.title) == ["c", "a", "b"])
+    }
+
+    @Test func nestingGroupsAndSplitsTravel() {
+        let (_, a, b) = twoMacs(library(tabs: ["a", "b", "c"]))
+        let group = TabGroup(name: "Trip")
+        a.edit { library in
+            let space = library.contents.spaces[0].id
+            guard var list = library.openTabs?.spaces[space] else { return }
+            list[1].parent = list[0].id
+            list[1].modified = a.clock
+            list[2].group = group.id
+            list[2].modified = a.clock
+            library.openTabs?.spaces[space] = list
+            library.openTabs?.groups = [group.id: group]
+            library.openTabs?.splits = [TabManager.SplitPair(left: list[0].id, right: list[2].id)]
+        }
+        a.sync(); b.sync()
+        let tabs = b.tabs("Personal")
+        #expect(tabs[1].parent == tabs[0].id)
+        #expect(tabs[2].group == group.id)
+        #expect(b.library.openTabs?.groups[group.id]?.name == "Trip")
+        #expect(b.library.openTabs?.splits.map(SyncOpenTabs.splitKey) == [SyncOpenTabs.splitKey(TabManager.SplitPair(left: tabs[0].id, right: tabs[2].id))])
+    }
+
+    @Test func aSpaceRemovedTakesItsTabsWithIt() {
+        var mine = library(tabs: ["a"])
+        mine.contents.spaces.append(Sample.space("Work"))
+        let work = mine.contents.spaces[1].id
+        mine.openTabs?.spaces[work] = [tab("w", at: Date(timeIntervalSince1970: 1_800_000_000))]
+        let (cloud, a, _) = twoMacs(mine)
+        #expect(cloud.records[SyncName.tabs(work)] != nil)
+        a.edit { library in
+            library.contents.spaces.removeAll { $0.id == work }
+            library.openTabs?.spaces[work] = nil
+        }
+        a.sync()
+        #expect(cloud.records[SyncName.tabs(work)] == nil)
+    }
+
+    @Test func turningOpenTabsOnOnASecondMacAddsItsTabsAndClosesNothing() {
+        var off = library(tabs: ["mine"])
+        off.choices.openTabs = false
+        let (_, a, b) = twoMacs(library(tabs: ["a"]), off)
+        // While off, neither Mac's tabs reach the other.
+        #expect(a.tabs("Personal").map(\.title) == ["a"])
+        #expect(b.tabs("Personal").map(\.title) == ["mine"])
+        b.library.choices.openTabs = true
+        b.session.kindTurnedOn()
+        b.sync(); a.sync()
+        for mac in [a, b] { #expect(Set(mac.tabs("Personal").map(\.title)) == ["a", "mine"]) }
+    }
+
+    @Test func twoOpenTabsRecordsMeetAsAUnion() {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let shared = tab("shared", at: date)
+        var edited = shared
+        edited.title = "newer"
+        edited.modified = date + 5
+        let mine = SyncOpenTabs(tabs: [edited, tab("mine", at: date)], closed: [:])
+        let gone = tab("gone", at: date)
+        let theirs = SyncOpenTabs(tabs: [shared, gone, tab("theirs", at: date)], closed: [:])
+        var closing = mine
+        closing.closed[gone.id] = date + 1
+        let merged = SyncOpenTabs.merged(closing, theirs, ancestor: nil)
+        #expect(Set(merged.tabs.map(\.title)) == ["newer", "mine", "theirs"])
+        #expect(merged.closed[gone.id] == date + 1)
+        // Read back as written.
+        let item = SyncItem(.openTabs(merged), modified: date)
+        guard case .openTabs(let read) = item.body else { Issue.record("not read back"); return }
+        #expect(Set(read.tabs.map(\.id)) == Set(merged.tabs.map(\.id)))
+        #expect(read.closed == merged.closed)
+    }
+
+    @Test func onlyWebPagesAreOpenTabsThatTravel() {
+        #expect(SyncTabsHost.syncs(URL(string: "https://example.com")))
+        #expect(!SyncTabsHost.syncs(URL(string: "file:///Users/me/a.pdf")))
+        #expect(!SyncTabsHost.syncs(URL(string: "zigzag://settings")))
+        #expect(!SyncTabsHost.syncs(nil))
+    }
+
+    // MARK: Turning a kind off
+
+    @Test func favoritesTurnedOffNeitherGoUpNorComeDown() {
+        var mine = library()
+        mine.contents.favorites = [Sample.page("fav-a")]
+        let (_, a, b) = twoMacs(mine)
+        #expect(b.library.contents.favorites.map(\.title) == ["fav-a"])
+        b.library.choices.favorites = false
+        a.edit { $0.contents.favorites.append(Sample.page("fav-new")) }
+        b.edit { $0.contents.favorites = [] }
+        a.sync(); b.sync(); a.sync()
+        // B's removal didn't go up, and A's new favorite didn't come down.
+        #expect(a.library.contents.favorites.map(\.title) == ["fav-a", "fav-new"])
+        #expect(b.library.contents.favorites.isEmpty)
+        // Pinned tabs still sync.
+        a.edit { $0.editSpace("Personal") { $0.bookmarks.append(Sample.page("more")) } }
+        a.sync(); b.sync()
+        #expect(b.library.urls(in: "Personal") == ["pinned", "more"])
+        // Turned on again: merged, nothing removed.
+        b.library.choices.favorites = true
+        b.session.kindTurnedOn()
+        b.sync(); a.sync()
+        #expect(b.library.contents.favorites.map(\.title) == ["fav-a", "fav-new"])
+        #expect(a.library.contents.favorites.map(\.title) == ["fav-a", "fav-new"])
+    }
+
+    @Test func settingsTurnedOffStayOnEachMac() {
+        let (_, a, b) = twoMacs(library())
+        b.library.choices.settings = false
+        a.edit { $0.settings["VimKeys"] = .bool(true) }
+        b.edit { $0.settings["ReduceMotion"] = .bool(true) }
+        a.sync(); b.sync(); a.sync()
+        #expect(b.library.settings["VimKeys"] == nil)
+        #expect(a.library.settings["ReduceMotion"] == nil)
+    }
+
+    @Test func spacesTurnedOffKeepThisMacsPinsAndItsTabs() {
+        let (_, a, b) = twoMacs(library(tabs: ["a"]))
+        b.library.choices.spaces = false
+        a.edit { $0.editSpace("Personal") { $0.bookmarks.append(Sample.page("new pin")) } }
+        a.openTab("new tab")
+        a.sync(); b.sync()
+        #expect(b.library.urls(in: "Personal") == ["pinned"])
+        // Open tabs need spaces.
+        #expect(b.tabs("Personal").map(\.title) == ["a"])
+        #expect(!b.library.choices.syncsOpenTabs)
+    }
+
+    // MARK: Extensions
+
+    private func ext(_ id: String, _ name: String, enabled: Bool = true, profile: UUID = Profile.defaultID) -> SyncExtension {
+        SyncExtension(id: id, kind: ExtensionKind.chromium.rawValue, name: name, enabled: enabled, profile: profile, modified: .distantPast)
+    }
+
+    private let ublock = String(repeating: "a", count: 32)
+    private let dark = String(repeating: "b", count: 32)
+
+    @Test func anExtensionMissingOnAMacIsOfferedNotInstalledAndNeverTakenOff() {
+        var mine = library()
+        mine.extensions?.installed = [ext(ublock, "uBlock Origin").key: ext(ublock, "uBlock Origin")]
+        let (cloud, _, b) = twoMacs(mine)
+        #expect(b.library.extensions?.installed.isEmpty == true)
+        #expect(b.library.extensions?.offers.map(\.name) == ["uBlock Origin"])
+        // B not having it never takes it off the list.
+        b.sync()
+        guard case .extensions(let record)? = cloud.records[SyncName.extensions].map({ SyncBody.decode(type: $0.type, payload: $0.payload) }) else {
+            Issue.record("no extensions record"); return
+        }
+        #expect(record.entries.values.map(\.name) == ["uBlock Origin"])
+        #expect(record.entries.values.allSatisfy { !$0.isRemoved })
+    }
+
+    @Test func anOfferIsMadeOnceAndAStorePageIsWhereItInstalls() {
+        var here = SyncExtensionsHere()
+        let entry = ext(ublock, "uBlock Origin")
+        let items = [SyncName.extensions: SyncItem(.extensions(SyncExtensions(entries: [entry.key: entry])), modified: .distantPast)]
+        let directory = ProfileDirectory()
+        #expect(SyncExtensions.lay(items, onto: here, aliases: SyncAliases(), kept: [], directory: directory).offers.count == 1)
+        here.asked = [entry.key]
+        #expect(SyncExtensions.lay(items, onto: here, aliases: SyncAliases(), kept: [], directory: directory).offers.isEmpty)
+        #expect(entry.storePage?.absoluteString == "https://chromewebstore.google.com/detail/\(ublock)")
+        var firefox = entry
+        firefox.kind = ExtensionKind.firefox.rawValue
+        firefox.firefoxID = "uBlock0@raymondhill.net"
+        #expect(firefox.storePage?.host() == "addons.mozilla.org")
+        // One no store has (loaded from a folder) is never offered.
+        var folder = entry
+        folder.id = "not-a-store-id"
+        #expect(folder.storePage == nil)
+        let toast = SyncExtensionsHost.offerToast([entry])
+        #expect(toast.text.contains("uBlock Origin"))
+    }
+
+    @Test func turningAnExtensionOffOnOneMacTurnsItOffOnTheOther() {
+        var mine = library()
+        mine.extensions?.installed = [ext(ublock, "uBlock Origin").key: ext(ublock, "uBlock Origin")]
+        let (_, a, b) = twoMacs(mine, {
+            var theirs = library()
+            theirs.extensions?.installed = [ext(ublock, "uBlock Origin").key: ext(ublock, "uBlock Origin")]
+            return theirs
+        }())
+        a.edit { $0.extensions?.installed[ext(ublock, "").key]?.enabled = false }
+        a.sync(); b.sync()
+        #expect(b.library.extensions?.installed[ext(ublock, "").key]?.enabled == false)
+    }
+
+    @Test func removedFromAllMacsRemovesItEverywhereAndFromThisMacOnlyKeepsItElsewhere() {
+        let both: [String: SyncExtension] = [ext(ublock, "uBlock Origin").key: ext(ublock, "uBlock Origin"), ext(dark, "Dark Reader").key: ext(dark, "Dark Reader")]
+        var mine = library()
+        mine.extensions?.installed = both
+        var theirs = library()
+        theirs.extensions?.installed = both
+        let (_, a, b) = twoMacs(mine, theirs)
+        // uBlock removed from all Macs; Dark Reader from this Mac only.
+        a.edit { library in
+            library.extensions?.installed = [:]
+            library.extensions?.removedEverywhere = [self.ext(self.ublock, "").key: a.clock]
+            library.extensions?.asked = [self.ext(self.dark, "").key]
+        }
+        a.sync(); b.sync(); a.sync()
+        #expect(b.library.extensions?.installed.keys.sorted() == [ext(dark, "").key])
+        // Not offered back on A.
+        #expect(a.library.extensions?.offers.isEmpty == true)
+    }
+
+    // MARK: Settings
+
+    @Test func whatSyncsShowsWhileSyncIsOn() {
+        let settings = SyncSettingsRows()
+        settings.show(.off, isOn: false, hasCopy: false)
+        #expect(settings.choiceRows.allSatisfy { !$0.isAvailable })
+        settings.show(.synced(Date()), isOn: true, hasCopy: true)
+        #expect(settings.choiceRows.count == SyncChoices.Kind.allCases.count)
+        #expect(settings.choiceRows.allSatisfy { $0.isAvailable })
+        for kind in SyncChoices.Kind.allCases { #expect(!SyncSettingsRows.choiceWords(kind).title.isEmpty) }
+    }
+}
+
+extension FakeMac {
+    var personal: UUID? { library.contents.spaces.first { $0.name == "Personal" }?.id }
+
+    func tabs(_ space: String) -> [SyncTab] {
+        guard let id = library.contents.spaces.first(where: { $0.name == space })?.id else { return [] }
+        return library.openTabs?.spaces[id] ?? []
+    }
+
+    func openTab(_ path: String) {
+        guard let space = personal else { return }
+        edit { $0.openTabs?.spaces[space, default: []].append(SyncTab(id: UUID(), url: URL(string: "https://example.com/\(path)")!, title: path, modified: clock)) }
+    }
+
+    func closeTab(_ title: String) {
+        guard let space = personal, let tab = tabs("Personal").first(where: { $0.title == title }) else { return }
+        edit { library in
+            library.openTabs?.spaces[space]?.removeAll { $0.id == tab.id }
+            library.openTabs?.closed[tab.id] = clock
+        }
+    }
+
+    func changeTab(_ title: String, _ change: (inout SyncTab) -> Void) {
+        guard let space = personal, let i = tabs("Personal").firstIndex(where: { $0.title == title }) else { return }
+        edit { library in
+            change(&library.openTabs!.spaces[space]![i])
+            library.openTabs!.spaces[space]![i].modified = clock
+        }
+    }
+}

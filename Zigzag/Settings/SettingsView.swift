@@ -1943,6 +1943,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         generalGroup.add(syncRows.row)
         generalGroup.add(syncRows.statusRow)
         generalGroup.add(syncRows.detailsRow)
+        syncRows.choiceRows.forEach(generalGroup.add)
 
         let importButton = PillButton(title: String(localized: "Import…", comment: "Button in Settings › General that opens the Import window."))
         importButton.onClick = { _ in ImportWindowController.show() }

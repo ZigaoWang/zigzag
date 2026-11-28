@@ -31,6 +31,7 @@ nonisolated struct SyncItem: Codable, Equatable, Sendable {
 enum SyncBody {
     case space(SyncSpace), profile(SyncProfile), page(SyncPage), folder(SyncFolder), favorite(SyncFavorite)
     case rules(SyncRules), settings(SyncSettings), removals(SyncRemovals)
+    case openTabs(SyncOpenTabs), extensions(SyncExtensions)
     case unknown(type: String, payload: Data)
 
     static let spaceType = "Space", profileType = "Profile", pageType = "Page", folderType = "Folder"
@@ -46,6 +47,8 @@ enum SyncBody {
         case .rules: Self.rulesType
         case .settings: Self.settingsType
         case .removals: Self.removalsType
+        case .openTabs: SyncOpenTabs.type
+        case .extensions: SyncExtensions.type
         case .unknown(let type, _): type
         }
     }
@@ -61,6 +64,8 @@ enum SyncBody {
         case rulesType: SyncRules.knownKeys
         case settingsType: SyncSettings.knownKeys
         case removalsType: SyncRemovals.knownKeys
+        case SyncOpenTabs.type: SyncOpenTabs.knownKeys
+        case SyncExtensions.type: SyncExtensions.knownKeys
         default: []
         }
     }
@@ -90,6 +95,8 @@ enum SyncBody {
         case .rules(let v): data = try? encoder.encode(v)
         case .settings(let v): data = try? encoder.encode(v)
         case .removals(let v): data = try? encoder.encode(v)
+        case .openTabs(let v): data = try? encoder.encode(v)
+        case .extensions(let v): data = try? encoder.encode(v)
         case .unknown(_, let payload): data = payload
         }
         return data ?? Data("{}".utf8)
@@ -107,6 +114,8 @@ enum SyncBody {
         case rulesType: if let v = try? decoder.decode(SyncRules.self, from: payload) { return .rules(v) }
         case settingsType: if let v = try? decoder.decode(SyncSettings.self, from: payload) { return .settings(v) }
         case removalsType: if let v = try? decoder.decode(SyncRemovals.self, from: payload) { return .removals(v) }
+        case SyncOpenTabs.type: if let v = try? decoder.decode(SyncOpenTabs.self, from: payload) { return .openTabs(v) }
+        case SyncExtensions.type: if let v = try? decoder.decode(SyncExtensions.self, from: payload) { return .extensions(v) }
         default: break
         }
         return .unknown(type: type, payload: payload)

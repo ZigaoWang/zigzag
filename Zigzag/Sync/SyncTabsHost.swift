@@ -1,0 +1,172 @@
+import AppKit
+
+/// The live open tabs of this Mac's everyday windows, for sync (#595): read into `SyncTabsHere`, and changed to match
+/// one laid out from iCloud. Private windows are never read.
+final class SyncTabsHost {
+    static let shared = SyncTabsHost()
+
+    /// A window's tabs changed (its session is saved soon): sync reads them again after a pause.
+    let changed = Signal<Void>()
+
+    /// Each tab as last read, and since when it's been so: a tab's date is when it changed here.
+    private var known: [UUID: (print: String, at: Date)] = [:]
+    /// Each space's order as last read, and since when.
+    private var orders: [UUID: (ids: [UUID], at: Date)] = [:]
+    /// When the session this run started from was saved: a tab that came back with it counts from then.
+    private var sessionSaved: Date?
+    private let launched = NSRunningApplication.current.launchDate ?? Date()
+
+    /// At launch, before the session is read back and saved again.
+    func noteLaunch() {
+        guard sessionSaved == nil else { return }
+        let saved = (try? FileManager.default.attributesOfItem(atPath: Paths.session.path))?[.modificationDate] as? Date
+        sessionSaved = min(saved ?? launched, launched)
+    }
+
+    /// Only web pages travel: a new tab, a file on this Mac or Zigzag's own pages stay here.
+    static func syncs(_ url: URL?) -> Bool {
+        guard let url, let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http" else { return false }
+        return url.absoluteString.count <= 8_000
+    }
+
+    private var managers: [TabManager] {
+        WindowManager.shared.controllers.map(\.tabManager).filter { !$0.isPrivate && !$0.isInvalidated }
+    }
+
+    /// One window for each list of tabs (windows sharing tabs show one).
+    private var stores: [TabManager] {
+        var seen: Set<ObjectIdentifier> = []
+        return managers.filter { seen.insert(ObjectIdentifier($0.store)).inserted }
+    }
+
+    private static func print(_ tab: SyncTab, space: UUID) -> String {
+        [tab.url.absoluteString, tab.title, tab.name ?? "", tab.parent?.uuidString ?? "", tab.group?.uuidString ?? "", space.uuidString].joined(separator: "\u{1F}")
+    }
+
+    /// This Mac's open tabs, or nil while there are none to read (no window yet, or only Zigzag Mini).
+    func read(_ contents: Library.Contents) -> SyncTabsHere? {
+        let stores = stores
+        guard !stores.isEmpty, !WindowManager.shared.sessionWaiting else { return nil }
+        noteLaunch()
+        let now = Date()
+        let directory = contents.directory
+        var here = SyncTabsHere()
+        for space in contents.spaces where !SyncMapping.isLocalOnly(profile: directory.profileID(ofSpace: space.id), in: directory) {
+            here.spaces[space.id] = []
+        }
+        for manager in managers {
+            for tab in manager.allTabsShownNow { here.protected.insert(tab.id) }
+        }
+        for manager in stores {
+            for (space, list) in manager.tabsBySpace where here.spaces[space] != nil {
+                for tab in list where tab.bookmarkID == nil && !tab.isFavorite && Self.syncs(tab.url) {
+                    guard let url = tab.url else { continue }
+                    var entry = SyncTab(id: tab.id, url: url, title: tab.title.isEmpty ? tab.displayTitle : tab.title, name: tab.customTitle,
+                                        parent: tab.parentID, group: tab.groupID, modified: now)
+                    let print = Self.print(entry, space: space)
+                    if let seen = known[tab.id], seen.print == print {
+                        entry.modified = seen.at
+                    } else {
+                        // One that came back with the session counts from when that was saved.
+                        if known[tab.id] == nil, tab.createdAt < launched, let saved = sessionSaved { entry.modified = saved }
+                        known[tab.id] = (print, entry.modified)
+                    }
+                    if tab.isPlayingAudio { here.protected.insert(tab.id) }
+                    here.spaces[space, default: []].append(entry)
+                }
+                for (id, group) in manager.groups { here.groups[id] = group }
+            }
+            let synced = Set(here.spaces.values.flatMap { $0.map(\.id) })
+            here.splits += manager.splits.filter { $0.ids.allSatisfy(synced.contains) }
+            for closed in manager.closedTabRecords where closed.bookmarkID == nil {
+                here.closed[closed.id] = max(here.closed[closed.id] ?? closed.closedAt, closed.closedAt)
+            }
+        }
+        // A space's order changes when tabs that were there before swap places, not when one comes or goes.
+        for (space, tabs) in here.spaces {
+            let ids = tabs.map(\.id)
+            if let seen = orders[space] {
+                let before = Set(seen.ids), after = Set(ids)
+                if seen.ids.filter(after.contains) != ids.filter(before.contains) {
+                    orders[space] = (ids, now)
+                } else {
+                    orders[space] = (ids, seen.at)
+                }
+            } else {
+                orders[space] = (ids, sessionSaved ?? now)
+            }
+            here.ordered[space] = orders[space]?.at
+        }
+        let used = Set(here.spaces.values.flatMap { $0.compactMap(\.group) })
+        here.groups = here.groups.filter { used.contains($0.key) }
+        return here
+    }
+
+    /// The live tabs changed to match `target`: tabs from other Macs come in asleep in the first window, tabs closed
+    /// elsewhere close (to Recently Closed), tabs that went elsewhere follow, and the order is the target's. What's on
+    /// screen or playing isn't touched.
+    func write(_ target: SyncTabsHere, over before: SyncTabsHere) {
+        let stores = stores
+        guard let first = stores.first else { return }
+        var live: [UUID: (tab: Tab, manager: TabManager)] = [:]
+        for manager in stores { for tab in manager.tabsBySpace.values.flatMap({ $0 }) { live[tab.id] = (tab, manager) } }
+        let wanted = Set(target.spaces.values.flatMap { $0.map(\.id) })
+        let had = Set(before.spaces.values.flatMap { $0.map(\.id) })
+        // Closed on another Mac.
+        for manager in stores {
+            let closing = manager.tabsBySpace.values.flatMap { $0 }.filter { had.contains($0.id) && !wanted.contains($0.id) && !before.protected.contains($0.id) }
+            if !closing.isEmpty { manager.close(closing) }
+        }
+        var closedHere: [UUID: Date] = [:]
+        for manager in stores { for closed in manager.closedTabRecords { closedHere[closed.id] = max(closedHere[closed.id] ?? closed.closedAt, closed.closedAt) } }
+        for (space, tabs) in target.spaces {
+            guard Library.shared.space(space) != nil else { continue }
+            var placed: [Tab] = []
+            for entry in tabs {
+                if let found = live[entry.id] {
+                    let tab = found.tab, manager = found.manager
+                    if !target.protected.contains(entry.id) {
+                        if Self.syncs(tab.url), tab.url != entry.url {
+                            if tab.isLoaded { tab.load(entry.url) } else { tab.moveUnloaded(to: entry.url, title: entry.title) }
+                        }
+                        if tab.customTitle != entry.name { tab.customTitle = entry.name }
+                        tab.parentID = entry.parent
+                        tab.groupID = entry.group
+                    }
+                    // Another window's tab moved to another space stays in its window.
+                    if manager === first || tab.spaceID == space { placed.append(tab) } else if manager !== first { manager.arrangeSynced([tab], in: space) }
+                } else if closedHere[entry.id].map({ entry.modified > $0 }) ?? true, first.mayShowSpace(space) {
+                    let tab = Tab(id: entry.id, url: entry.url, title: entry.title, spaceID: space, lastActivated: entry.modified, createdAt: entry.modified)
+                    tab.isRestored = true
+                    tab.customTitle = entry.name
+                    tab.parentID = entry.parent
+                    tab.groupID = entry.group
+                    first.adopt([tab], in: space)
+                    if #available(macOS 15.4, *) { ExtensionCenter.tabOpened(tab) }
+                    live[entry.id] = (tab, first)
+                    placed.append(tab)
+                }
+            }
+            first.restoreGroups(target.groups.values.filter { group in tabs.contains { $0.group == group.id } })
+            first.arrangeSynced(placed.filter { live[$0.id]?.manager === first }, in: space)
+        }
+        // Splits: the target's that aren't up yet; this Mac's of synced tabs the target doesn't have, undone.
+        let wantedSplits = Set(target.splits.map(SyncOpenTabs.splitKey))
+        for manager in stores {
+            for split in manager.splits where split.ids.allSatisfy(had.contains) && !wantedSplits.contains(SyncOpenTabs.splitKey(split)) {
+                guard !split.ids.contains(where: target.protected.contains), let tab = split.ids.first.flatMap(manager.tab(with:)) else { continue }
+                manager.unsplit(tab)
+            }
+        }
+        let current = Set(stores.flatMap { $0.splits.map(SyncOpenTabs.splitKey) })
+        for split in target.splits where !current.contains(SyncOpenTabs.splitKey(split)) {
+            guard let manager = stores.first(where: { m in split.ids.allSatisfy { m.tab(with: $0) != nil } }) else { continue }
+            manager.restoreSplits([split])
+        }
+        // What was laid out is what this Mac has now, as of when it changed where it came from.
+        for (space, tabs) in target.spaces {
+            for entry in tabs { known[entry.id] = (Self.print(entry, space: space), entry.modified) }
+            if let at = target.ordered[space] { orders[space] = (tabs.map(\.id), at) }
+        }
+    }
+}

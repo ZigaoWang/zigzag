@@ -398,6 +398,7 @@ final class WindowManager {
     // MARK: Saving
 
     func scheduleSave() {
+        SyncTabsHost.shared.changed.send()
         saveDebouncer.call { [weak self] in self?.saveNow() }
     }
 

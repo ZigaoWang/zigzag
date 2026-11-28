@@ -38,8 +38,61 @@
   Test: SyncTests.aSyncedPreferenceTakesEffectAsAChangeHereDoes
 - Site permissions (camera, microphone, location, notifications, pop-ups, downloads), scripts allowed on a site where they're off, password filling and clearing cookies on quit → stay on each Mac. A grant is made on the Mac it's for, as in Safari; password filling follows the password app each Mac has; clearing cookies on quit turned on elsewhere would sign you out here. Blocking scripts on a site does travel.
   Test: SyncTests.permissionsPasswordFillingAndCookieClearingStayOnEachMac
-- Open tabs, history, cookies and website data, passwords, extensions, downloads, picture icons and space pictures → stay on this Mac. Passwords sync through iCloud Keychain as before.
+- History, cookies and website data, passwords, downloads, picture icons and space pictures → stay on this Mac. Passwords sync through iCloud Keychain as before. Open tabs and extensions stay too, until they're turned on under What syncs.
   Test: SyncTests.onlyPreferencesTravelNeverWhatIsAboutThisMac
+  Test: SyncEverythingTests.openTabsAndExtensionsOffSendNothingOfThem
+
+## Choosing what syncs
+- Sync with iCloud on → under it, a switch for each of Spaces and pinned tabs, Favorites, Settings, Open tabs and Extensions; hidden while sync is off. The switches are this Mac's own and never sync.
+  Test: SyncEverythingTests.whatSyncsShowsWhileSyncIsOn
+  Test: SyncEverythingTests.newKindsStartOffAndTheOthersOn
+- A new Zigzag, or one updated → Spaces and pinned tabs, Favorites and Settings on, as they always synced; Open tabs and Extensions off, so nothing changes until you turn them on.
+  Test: SyncEverythingTests.newKindsStartOffAndTheOthersOn
+  Test: SyncEverythingTests.openTabsAndExtensionsOffSendNothingOfThem
+- A kind turned off → nothing of it is sent from this Mac or taken from iCloud; iCloud and the other Macs keep theirs, and the rest keeps syncing.
+  Test: SyncEverythingTests.favoritesTurnedOffNeitherGoUpNorComeDown
+  Test: SyncEverythingTests.settingsTurnedOffStayOnEachMac
+- A kind turned on again → merged as a first sync is: nothing is removed, what's in both takes iCloud's version, what's only here is added; something another Mac removed meanwhile is removed here too.
+  Test: SyncEverythingTests.favoritesTurnedOffNeitherGoUpNorComeDown
+  Test: SyncEverythingTests.turningOpenTabsOnOnASecondMacAddsItsTabsAndClosesNothing
+- Open tabs belong to spaces → with Spaces and pinned tabs off, open tabs don't sync either and their switch is dimmed. Profiles travel while Spaces and pinned tabs or Favorites does.
+  Test: SyncEverythingTests.spacesTurnedOffKeepThisMacsPinsAndItsTabs
+
+## Open tabs
+- Open tabs on → each space's open tabs in this Mac's everyday windows travel: address, title, a name you gave, order, nesting, tab group, and the space's groups and splits. History, back and forward, form data and scroll position stay; private windows are never read; a tab without a web address (a new tab, a file, Zigzag's own pages) stays on its Mac; pinned pages and favorites sync as before, not as open tabs.
+  Test: SyncEverythingTests.openTabsArriveOnTheOtherMacInTheirOrder
+  Test: SyncEverythingTests.nestingGroupsAndSplitsTravel
+  Test: SyncEverythingTests.onlyWebPagesAreOpenTabsThatTravel
+- Another Mac's tabs → come in asleep in the first everyday window, in their places, and load when clicked.
+  Test: SyncEverythingTests.openTabsArriveOnTheOtherMacInTheirOrder
+- Two Macs with different tabs in a space (both turned on, or both used offline) → both keep theirs and get the other's.
+  Test: SyncEverythingTests.twoMacsWithDifferentTabsBothKeepTheirs
+  Test: SyncEverythingTests.twoOpenTabsRecordsMeetAsAUnion
+- A tab closed on one Mac → closes on the others, into Recently Closed, so ⇧⌘T brings it back.
+  Test: SyncEverythingTests.aTabClosedOnOneMacClosesOnTheOther
+- A tab missing on a Mac without being closed (a session that didn't come back, Start fresh, a closed window, a Mac that never had it) → never taken as closed; it comes back from iCloud once a window is up.
+  Test: SyncEverythingTests.aTabMissingWithoutACloseComesBackFromICloud
+- A tab on screen, or playing sound, closed or moved on another Mac → stays as it is here, and isn't sent back; what you do with it next wins.
+  Test: SyncEverythingTests.aTabOnScreenIsntClosedFromAnotherMac
+- The same tab changed on two Macs → the later change wins, tab by tab; one closed on one Mac and used later on another comes back on both. A tab that came back with the session counts from when the session was last saved.
+  Test: SyncEverythingTests.theLaterChangeToATabWinsAndOneUsedAfterItsCloseComesBack
+- Tabs moved on one Mac → the same order on the others; a tab only on one Mac keeps its place after the tab it follows.
+  Test: SyncEverythingTests.aMoveOnOneMacReordersTheOther
+- A space removed → its open tabs' record goes with it.
+  Test: SyncEverythingTests.aSpaceRemovedTakesItsTabsWithIt
+- How often → tab changes are read after 5 seconds of quiet, at most every 30, and go up with sync's usual sends; a space's tabs are one record.
+
+## Extensions
+- Extensions on → each profile's extensions from the Chrome Web Store or Firefox Add-ons are listed in iCloud with their name, whether they're on and their profile; never their settings or data. One loaded from a folder or bundled in an app stays on its Mac.
+  Test: SyncEverythingTests.anExtensionMissingOnAMacIsOfferedNotInstalledAndNeverTakenOff
+  Test: SyncEverythingTests.anOfferIsMadeOnceAndAStorePageIsWhereItInstalls
+- One another Mac has and this Mac doesn't → offered once in a toast, with Get, which opens its store page to add it as usual; never installed without you. Not having it never takes it off the list.
+  Test: SyncEverythingTests.anExtensionMissingOnAMacIsOfferedNotInstalledAndNeverTakenOff
+  Test: SyncEverythingTests.anOfferIsMadeOnceAndAStorePageIsWhereItInstalls
+- Turned on or off on one Mac → the same on every Mac that has it.
+  Test: SyncEverythingTests.turningAnExtensionOffOnOneMacTurnsItOffOnTheOther
+- Removing one → asks: Remove from This Mac (other Macs keep it, and it isn't offered here again) or Remove from All Macs (every Mac that has it removes it, with its data).
+  Test: SyncEverythingTests.removedFromAllMacsRemovesItEverywhereAndFromThisMacOnlyKeepsItElsewhere
 
 ## The first sync
 - A second Mac with its own library → put together with iCloud's, nothing removed: a space of the same name on the same profile, a folder of the same name in the same place and a pinned page with the same address in the same place are one, as iCloud has them, and what's only on this Mac is added beside where it was.

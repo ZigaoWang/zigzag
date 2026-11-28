@@ -6,6 +6,10 @@ struct SyncLibrary {
     var searchEngine: SearchEngine
     /// The carried preferences that are set, by key (`SyncPreferences`).
     var settings: [String: SettingValue]
+    /// What this Mac syncs (`SyncChoices`), and the open tabs and extensions when those do.
+    var choices = SyncChoices()
+    var openTabs: SyncTabsHere? = nil
+    var extensions: SyncExtensionsHere? = nil
 }
 
 /// This Mac's IDs for items the first sync matched with differently named ones in iCloud (a space by name, a page by
@@ -370,6 +374,7 @@ enum SyncMapping {
         items[SyncName.settings] = SyncItem(.settings(SyncSettings(values: values)), modified: settingsModified)
 
         for name in held where items[name] == nil { items[name] = previous[name] }
+        SyncChoices.export(library, previous: previous, aliases: aliases, kept: kept, now: now, into: &items)
         export.items = items
         return export
     }
@@ -402,7 +407,7 @@ enum SyncMapping {
             case .favorite(let v): if let id { favorites.append((id, v)) }
             case .rules(let v): rules = v
             case .settings(let v): settings = v
-            case .unknown, .removals: break
+            case .unknown, .removals, .openTabs, .extensions: break
             }
         }
         let old = library.contents
@@ -593,6 +598,7 @@ enum SyncMapping {
                 result.library.settings[local] = entry.value
             }
         }
+        SyncChoices.apply(items, onto: &result.library, old: library, aliases: aliases, kept: kept)
         return result
     }
 }

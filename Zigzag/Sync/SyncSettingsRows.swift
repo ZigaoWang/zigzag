@@ -12,6 +12,9 @@ final class SyncSettingsRows {
     private let disclosure = DisclosureRow(title: String(localized: "Sync details", comment: "A disclosure under the status of Sync with iCloud in Settings › General: shows when it last synced, what's in iCloud and what couldn't sync."))
     private let syncNow = PillButton(title: String(localized: "Sync Now", comment: "Button in Sync details under Sync with iCloud in Settings › General: fetches and sends at once."))
     private var detailsOpen = false
+    /// What syncs (#595): a switch for each kind, shown while sync is on.
+    let choiceRows: [FormRow]
+    private var choiceToggles: [SyncChoices.Kind: Toggle] = [:]
     /// The page lays itself out again when the status line changes size.
     var onLayout: (() -> Void)?
     private var token: SignalToken?
@@ -28,6 +31,19 @@ final class SyncSettingsRows {
         // In a stack, so the line has the whole row when there's no button.
         statusRow = FormRow(title: "", control: NSStackView(views: [disclosure, secondAction, action]))
         statusRow.isIndented = true
+        var rows: [FormRow] = []
+        var toggles: [SyncChoices.Kind: Toggle] = [:]
+        for kind in SyncChoices.Kind.allCases {
+            let toggle = Toggle()
+            let words = SyncSettingsRows.choiceWords(kind)
+            let row = FormRow(title: words.title, detail: words.detail, control: toggle)
+            row.isIndented = true
+            toggle.onChange = { [weak sync] on in sync?.setChoice(kind, on) }
+            toggles[kind] = toggle
+            rows.append(row)
+        }
+        choiceRows = rows
+        choiceToggles = toggles
         statusRow.titleColor = Tokens.Color.textSecondary
         detailsRow = FormRow(title: "", control: syncNow)
         detailsRow.isIndented = true
@@ -60,6 +76,26 @@ final class SyncSettingsRows {
 
     private var host: NSView? { row.window?.contentView }
 
+    /// Each kind's switch under What syncs: its name and what it says under it.
+    static func choiceWords(_ kind: SyncChoices.Kind) -> (title: String, detail: String?) {
+        switch kind {
+        case .spaces:
+            (String(localized: "Spaces and pinned tabs", comment: "A switch under Sync with iCloud in Settings › General: whether spaces, profiles, pinned tabs and folders sync."), nil)
+        case .favorites:
+            (String(localized: "Favorites", comment: "A switch under Sync with iCloud in Settings › General: whether favorites sync."), nil)
+        case .settings:
+            (String(localized: "Settings", comment: "A switch under Sync with iCloud in Settings › General: whether Zigzag's settings sync."), nil)
+        case .openTabs:
+            (String(localized: "Open tabs", comment: "A switch under Sync with iCloud in Settings › General: whether each space's open tabs sync."),
+             String(localized: "Each space’s open tabs on all your Macs. A tab you close closes everywhere. Needs spaces and pinned tabs.",
+                    comment: "Explanation under the Open tabs switch under Sync with iCloud in Settings › General."))
+        case .extensions:
+            (String(localized: "Extensions", comment: "A switch under Sync with iCloud in Settings › General: whether the list of extensions syncs."),
+             String(localized: "Your other Macs offer the extensions you add here. Nothing is added without you.",
+                    comment: "Explanation under the Extensions switch under Sync with iCloud in Settings › General."))
+        }
+    }
+
     private func switched(_ on: Bool) {
         guard on else { sync.turnOff(); refresh(); return }
         guard let host else { toggle.isOn = false; return }
@@ -76,7 +112,7 @@ final class SyncSettingsRows {
     /// Turning it on: what syncs, what doesn't, and that it merges.
     static var turnOnSheet: Sheet {
         (String(localized: "Sync with iCloud?", comment: "Title of the sheet shown when Sync with iCloud is turned on in Settings › General."),
-         String(localized: "Your spaces, profiles, pinned tabs, folders, favorites, live folders and settings sync through your own iCloud. Open tabs, history, passwords, website data, extensions and downloads stay on this Mac. What’s here and what’s in iCloud are put together: where something is in both, the newer edit wins, and nothing is removed without asking. A backup is saved first.",
+         String(localized: "Your spaces, profiles, pinned tabs, folders, favorites, live folders and settings sync through your own iCloud. Open tabs and extensions can sync too: turn them on under Sync with iCloud. History, passwords, website data and downloads stay on this Mac. What’s here and what’s in iCloud are put together: where something is in both, the newer edit wins, and nothing is removed without asking. A backup is saved first.",
                 comment: "Message of the sheet shown when Sync with iCloud is turned on in Settings › General. Passwords already sync through iCloud Keychain."),
          String(localized: "Continue", comment: "Button of the sheet shown when Sync with iCloud is turned on: turns it on."))
     }
@@ -259,6 +295,11 @@ final class SyncSettingsRows {
     func show(_ status: ICloudSync.Status, isOn: Bool, hasCopy: Bool, tooBig: SyncTooBig = SyncTooBig(), details: SyncDetails = SyncDetails()) {
         let shown = Self.describe(status, hasCopy: hasCopy, tooBig: tooBig)
         toggle.isOn = isOn
+        let choicesWere = choiceRows.map(\.isAvailable)
+        for row in choiceRows { row.isAvailable = isOn }
+        for (kind, toggle) in choiceToggles { toggle.isOn = sync.choice(kind) }
+        choiceToggles[.openTabs]?.isEnabled = sync.choice(.spaces)
+        if choicesWere != choiceRows.map(\.isAvailable) { onLayout?() }
         let was = (statusRow.isAvailable, statusRow.titleText, statusRow.detailText, action.isHidden, secondAction.isHidden)
         let detailsWere = (detailsRow.isAvailable, detailsRow.titleText, detailsRow.detailText)
         disclosure.isHidden = !isOn

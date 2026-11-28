@@ -166,6 +166,9 @@ final class ICloudSync {
     private var tokens: [SignalToken] = []
     private var observers: [NSObjectProtocol] = []
     private let localDebouncer = Debouncer(delay: 1, maxWait: 10)
+    /// Open tabs: after 5 seconds of quiet, at most every 30.
+    fileprivate let tabsDebouncer = Debouncer(delay: 5, maxWait: 30)
+    fileprivate var tabsLaidOut = false
     private let saveDebouncer = Debouncer(delay: 1, maxWait: 10)
     private let pushDebouncer = Debouncer(delay: 1, maxWait: 5)
     private var timer: Timer?
@@ -202,6 +205,7 @@ final class ICloudSync {
 
     /// At launch: picks up where it was, when it's on.
     func startIfOn() {
+        SyncTabsHost.shared.noteLaunch()
         watchPreferencesWhileOff()
         guard isOn, session == nil else { return }
         let library = Library.shared
@@ -594,6 +598,7 @@ final class ICloudSync {
 
     private func watchLibrary() {
         tokens = [Library.shared.changed.observe { [weak self] in self?.localChangedSoon() }]
+        tokens += watchTabsAndExtensions()
         carried = currentPreferences()
         observers = [
             NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -1170,6 +1175,47 @@ final class SyncRetry {
     }
 }
 
+// MARK: - What syncs
+
+extension ICloudSync {
+    /// Settings › General › Sync with iCloud › What syncs (#595). A kind turned off keeps iCloud's copy and this Mac's
+    /// as they are; turned on again, it merges as a first sync does.
+    func choice(_ kind: SyncChoices.Kind) -> Bool { SyncChoices.read(from: defaults)[kind] }
+
+    func setChoice(_ kind: SyncChoices.Kind, _ on: Bool) {
+        guard choice(kind) != on else { return }
+        // What changed here goes up first, as it was chosen.
+        session?.localChanged()
+        SyncChoices.write(kind, on, to: defaults)
+        if on { session?.kindTurnedOn() } else { session?.localChanged() }
+        changed.send()
+    }
+
+    /// Tabs and extensions changed here: read after a pause, so a page that keeps changing its address isn't sent each
+    /// time. The first time the windows' tabs can be read, what iCloud has is laid out.
+    fileprivate func watchTabsAndExtensions() -> [SignalToken] {
+        var tokens = [SyncTabsHost.shared.changed.observe { [weak self] in
+            guard let self, SyncChoices.read(from: self.defaults).syncsOpenTabs else { return }
+            self.tabsDebouncer.call { [weak self] in
+                guard let self, let session = self.session, !session.isApplying, !self.host.isWriting else { return }
+                if !self.tabsLaidOut, SyncTabsHost.shared.read(Library.shared.contents) != nil {
+                    self.tabsLaidOut = true
+                    session.layOutAgain()
+                } else {
+                    session.localChanged()
+                }
+            }
+        }]
+        if #available(macOS 15.4, *) {
+            tokens.append(ExtensionCenter.changed.observe { [weak self] in
+                guard let self, SyncChoices.read(from: self.defaults).extensions else { return }
+                self.localChangedSoon()
+            })
+        }
+        return tokens
+    }
+}
+
 // MARK: - The library it reads and writes
 
 /// Zigzag's own library and preferences, for sync.
@@ -1185,8 +1231,12 @@ final class AppSyncHost: SyncHost {
 
     func read() -> SyncLibrary {
         let library = Library.shared
-        return SyncLibrary(contents: library.contents, searchEngine: library.searchEngine,
-                           settings: SyncPreferences.read(from: .standard, profiles: Set(library.profiles.map(\.id))))
+        var synced = SyncLibrary(contents: library.contents, searchEngine: library.searchEngine,
+                                 settings: SyncPreferences.read(from: .standard, profiles: Set(library.profiles.map(\.id))))
+        synced.choices = SyncChoices.read()
+        if synced.choices.syncsOpenTabs { synced.openTabs = SyncTabsHost.shared.read(library.contents) }
+        if synced.choices.extensions { synced.extensions = SyncExtensionsHost.shared.read() }
+        return synced
     }
 
     func write(_ synced: SyncLibrary) {
@@ -1201,6 +1251,8 @@ final class AppSyncHost: SyncHost {
             changes[key] = .some(synced.settings[key])
         }
         if !changes.isEmpty { Self.writePreferences(changes) }
+        if let tabs = synced.openTabs, let had = before.openTabs, tabs != had { SyncTabsHost.shared.write(tabs, over: had) }
+        if let extensions = synced.extensions, let had = before.extensions, extensions != had { SyncExtensionsHost.shared.write(extensions, over: had) }
     }
 }
 

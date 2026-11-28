@@ -515,7 +515,7 @@ final class SyncSession {
 
     /// Records known removed, here or on another Mac: what was filed into one meanwhile doesn't wait for it. Also
     /// those still here that another Mac removed after their last edit, whose removal is on its way: they wait for it.
-    private var gone: Set<String> {
+    var gone: Set<String> {
         let notes: [String: Date] = if case .removals(let r)? = state.base[SyncName.removals]?.body { r.names } else { [:] }
         var names = Set(state.removed.keys).union(notes.keys).subtracting(state.base.keys)
         for (name, at) in notes { if let item = state.base[name], item.modified < at { names.insert(name) } }
@@ -523,7 +523,7 @@ final class SyncSession {
     }
 
     /// Into the library, noting when, so a Library.json that didn't get it (Zigzag ended before saving) is told apart.
-    private func write(_ library: SyncLibrary) {
+    func write(_ library: SyncLibrary) {
         isApplying = true
         host.write(library)
         isApplying = false
@@ -532,7 +532,7 @@ final class SyncSession {
 
     /// The library laid out from the records, then read back: what that changed (a page whose folder is gone, now
     /// at the top of its space) goes up too.
-    private func layOut() {
+    func layOut() {
         write(SyncMapping.apply(state.base.filter { !state.heldNames.contains($0.key) }, onto: host.read(), aliases: state.aliases,
                                 kept: state.keptProfiles, unsent: state.unsent, gone: gone).library)
         localChanged()
@@ -743,6 +743,11 @@ final class SyncSession {
             let a: [PinnedSplit] = if case .space(let s)? = base { s.splits } else { [] }
             winner.splits = merged(a, m.splits, t.splits, id: splitKey, mineWins: mineWins)
             return SyncItem(.space(winner), modified: modified)
+        case (.openTabs(let m), .openTabs(let t), let base):
+            let a: SyncOpenTabs? = if case .openTabs(let a)? = base { a } else { nil }
+            return SyncItem(.openTabs(SyncOpenTabs.merged(m, t, ancestor: a)), modified: modified)
+        case (.extensions(let m), .extensions(let t), _):
+            return SyncItem(.extensions(SyncExtensions.merged(m, t)), modified: modified)
         case (.profile(let m), .profile(let t), let base):
             var winner = mineWins ? m : t
             let a: [PinnedSplit] = if case .profile(let p)? = base { p.favoriteSplits } else { [] }

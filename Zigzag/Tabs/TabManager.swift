@@ -723,6 +723,23 @@ final class TabManager {
         recentTabIDs.append(contentsOf: tabs.sorted { $0.lastActivated > $1.lastActivated }.map(\.id))
     }
 
+    /// Open tabs from another Mac (#595): `tabs` are this space's, in this order, each moved here from another space of
+    /// this window if it was there. The space's other tabs keep their place after the tab they follow.
+    func arrangeSynced(_ tabs: [Tab], in spaceID: UUID) {
+        let moving = Set(tabs.map(\.id))
+        for (space, list) in tabsBySpace where space != spaceID && list.contains(where: { moving.contains($0.id) }) {
+            tabsBySpace[space] = list.filter { !moving.contains($0.id) }
+            repairTree(in: space)
+        }
+        let current = tabsBySpace[spaceID] ?? []
+        let byID = Dictionary((current + tabs).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for tab in tabs where tab.spaceID != spaceID { tab.setSpace(spaceID) }
+        let order = SyncOpenTabs.interleaved(tabs.map(\.id), with: current.map(\.id)).compactMap { byID[$0] }
+        if order.map(\.id) != current.map(\.id) { tabsBySpace[spaceID] = order }
+        repairTree(in: spaceID)
+        structureChanged()
+    }
+
     func adoptBookmarkTab(_ tab: Tab, bookmarkID: UUID) {
         tab.host = host
         tab.bookmarkID = bookmarkID

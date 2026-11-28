@@ -212022,89 +212022,6 @@
         }
       }
     },
-    "Your spaces, profiles, pinned tabs, folders, favorites, live folders and settings sync through your own iCloud. Open tabs, history, passwords, website data, extensions and downloads stay on this Mac. What’s here and what’s in iCloud are put together: where something is in both, the newer edit wins, and nothing is removed without asking. A backup is saved first." : {
-      "comment" : "Message of the sheet shown when Sync with iCloud is turned on in Settings › General. Passwords already sync through iCloud Keychain.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Spaces, Profile, fixierten Tabs, Ordner, Favoriten, Live-Ordner und Einstellungen werden über deine eigene iCloud synchronisiert. Offene Tabs, Verlauf, Passwörter, Websitedaten, Erweiterungen und Downloads bleiben auf diesem Mac. Was hier und was in iCloud ist, wird zusammengeführt: Ist etwas an beiden Orten, gilt die neuere Änderung, und nichts wird entfernt, ohne dass du gefragt wirst. Vorher wird ein Backup gesichert."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus espacios, perfiles, pestañas fijadas, carpetas, favoritos, carpetas dinámicas y ajustes se sincronizan a través de tu propia cuenta de iCloud. Las pestañas abiertas, el historial, las contraseñas, los datos de sitios web, las extensiones y las descargas se quedan en este Mac. Lo que hay aquí y lo que hay en iCloud se combina: si algo está en los dos, gana el cambio más reciente, y no se quita nada sin preguntarte. Antes se guarda una copia de seguridad."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos espaces, profils, onglets épinglés, dossiers, favoris, dossiers dynamiques et réglages se synchronisent via votre propre compte iCloud. Les onglets ouverts, l’historique, les mots de passe, les données des sites web, les extensions et les téléchargements restent sur ce Mac. Le contenu de ce Mac et celui d’iCloud sont réunis : quand un élément est des deux côtés, la modification la plus récente l’emporte, et rien n’est supprimé sans vous le demander. Une sauvegarde est d’abord enregistrée."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I tuoi spazi, profili, pannelli fissati, cartelle, preferiti, cartelle live e impostazioni si sincronizzano tramite il tuo iCloud. I pannelli aperti, la cronologia, le password, i dati dei siti web, le estensioni e i download restano su questo Mac. Ciò che c’è qui e ciò che c’è su iCloud viene unito: se un elemento è in entrambi, vince la modifica più recente, e niente viene rimosso senza chiedertelo. Prima viene salvato un backup."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "スペース、プロファイル、固定タブ、フォルダ、お気に入り、ライブフォルダ、設定は、自分のiCloudを通じて同期されます。開いているタブ、履歴、パスワード、Webサイトデータ、機能拡張、ダウンロードはこのMacに残ります。このMacとiCloudの内容は統合され、両方にあるものは新しい変更が優先されます。確認なしに削除されることはありません。先にバックアップも保存されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "스페이스, 프로필, 고정된 탭, 폴더, 즐겨찾기, 라이브 폴더 및 설정이 사용자의 iCloud를 통해 동기화됩니다. 열린 탭, 방문 기록, 암호, 웹 사이트 데이터, 확장 프로그램 및 다운로드는 이 Mac에만 남습니다. 이 Mac과 iCloud의 항목은 합쳐지며, 양쪽에 모두 있는 항목은 더 최근의 변경 사항이 적용되고, 묻지 않고 제거되는 항목은 없습니다. 먼저 백업이 저장됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je spaces, profielen, vastgezette tabbladen, mappen, favorieten, livemappen en instellingen worden gesynchroniseerd via je eigen iCloud. Open tabbladen, geschiedenis, wachtwoorden, websitegegevens, extensies en downloads blijven op deze Mac. Wat hier staat en wat in iCloud staat, wordt samengevoegd: staat iets op beide plekken, dan geldt de nieuwste wijziging, en niets wordt verwijderd zonder dat het je gevraagd wordt. Eerst wordt er een reservekopie bewaard."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przestrzenie, profile, przypięte karty, foldery, ulubione, foldery na żywo i ustawienia są synchronizowane przez własne konto iCloud. Otwarte karty, historia, hasła, dane witryn, rozszerzenia i pobrane pliki zostają na tym Macu. To, co jest tutaj, i to, co jest w iCloud, zostaje połączone: gdy coś jest w obu miejscach, wygrywa nowsza zmiana, a nic nie zostaje usunięte bez pytania. Najpierw zachowywana jest kopia zapasowa."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seus espaços, perfis, abas fixadas, pastas, favoritos, pastas dinâmicas e ajustes são sincronizados pelo seu próprio iCloud. As abas abertas, o histórico, as senhas, os dados de sites, as extensões e os downloads ficam neste Mac. O que está aqui e o que está no iCloud é reunido: quando algo está nos dois, vale a alteração mais recente, e nada é removido sem perguntar a você. Um backup é salvo antes."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ваши пространства, профили, закреплённые вкладки, папки, избранное, живые папки и настройки синхронизируются через ваш собственный iCloud. Открытые вкладки, история, пароли, данные сайтов, расширения и загрузки остаются на этом Mac. Данные здесь и в iCloud объединяются: если что-то есть и там, и там, остаётся более позднее изменение, и ничего не удаляется без спроса. Сначала сохраняется резервная копия."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Space’leriniz, profilleriniz, sabitlenmiş sekmeleriniz, klasörleriniz, favorileriniz, canlı klasörleriniz ve ayarlarınız kendi iCloud hesabınız üzerinden eşzamanlanır. Açık sekmeler, geçmiş, parolalar, web sitesi verileri, genişletmeler ve indirilenler bu Mac’te kalır. Buradakiler ile iCloud’dakiler bir araya getirilir: İkisinde de olan bir şeyde daha yeni değişiklik geçerli olur ve size sorulmadan hiçbir şey kaldırılmaz. Önce bir yedek kaydedilir."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的空间、个人资料、已固定标签页、文件夹、收藏、实时文件夹和设置会通过你自己的 iCloud 同步。打开的标签页、历史记录、密码、网站数据、扩展和下载只保留在这台 Mac 上。这台 Mac 和 iCloud 中的内容会合并：两边都有的内容以较新的修改为准，不经询问不会移除任何内容。会先存储一份备份。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的空間、個人資料、已固定分頁、資料夾、收藏、即時資料夾和設定會透過你自己的 iCloud 同步。開啟的分頁、瀏覽記錄、密碼、網站資料、延伸功能和下載項目只保留在這台 Mac 上。這台 Mac 和 iCloud 中的內容會合併：兩邊都有的內容以較新的修改為準，不經詢問不會移除任何內容。會先儲存一份備份。"
-          }
-        }
-      }
-    },
     "Remove your library from iCloud?" : {
       "comment" : "Title of the sheet behind Remove from iCloud… in Settings › General.",
       "localizations" : {
@@ -217963,6 +217880,1117 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」是唯讀的"
+          }
+        }
+      }
+    },
+    "%@ from your other Macs isn’t on this Mac." : {
+      "comment" : "Toast when Sync with iCloud syncs extensions and another Mac has one this Mac doesn't. The placeholder is the extension's name. Get opens its store page.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ von deinen anderen Macs ist nicht auf diesem Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de tus otros Mac no está en este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, présente sur vos autres Mac, n’est pas sur ce Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ degli altri tuoi Mac non è su questo Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのMacにある%@が、このMacにはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 Mac에 있는 %@이(가) 이 Mac에는 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ van je andere Macs staat niet op deze Mac."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ z Twoich innych Maców nie ma na tym Macu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, dos seus outros Macs, não está neste Mac."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ с других ваших Mac нет на этом Mac."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diğer Mac’lerinizdeki %@ bu Mac’te yok."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你其他 Mac 上的“%@”不在这台 Mac 上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你其他 Mac 上的「%@」不在這台 Mac 上。"
+          }
+        }
+      }
+    },
+    "%lld extensions from your other Macs aren’t on this Mac." : {
+      "comment" : "Toast when Sync with iCloud syncs extensions and other Macs have some this Mac doesn't. The placeholder is how many (more than one). Get opens their store pages.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Erweiterung von deinen anderen Macs ist nicht auf diesem Mac."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Erweiterungen von deinen anderen Macs sind nicht auf diesem Mac."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extensión de tus otros Mac no está en este Mac."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extensiones de tus otros Mac no están en este Mac."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extensiones de tus otros Mac no están en este Mac."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extension de vos autres Mac n’est pas sur ce Mac."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extensions de vos autres Mac ne sont pas sur ce Mac."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extensions de vos autres Mac ne sont pas sur ce Mac."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld estensione degli altri tuoi Mac non è su questo Mac."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld estensioni degli altri tuoi Mac non sono su questo Mac."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld estensioni degli altri tuoi Mac non sono su questo Mac."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ほかのMacにある%lld個の機能拡張が、このMacにはありません。"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "다른 Mac에 있는 확장 프로그램 %lld개가 이 Mac에는 없습니다."
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extensie van je andere Macs staat niet op deze Mac."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extensies van je andere Macs staan niet op deze Mac."
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rozszerzenia z Twoich innych Maców nie ma na tym Macu."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rozszerzeń z Twoich innych Maców nie ma na tym Macu."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rozszerzeń z Twoich innych Maców nie ma na tym Macu."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rozszerzenia z Twoich innych Maców nie ma na tym Macu."
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extensão dos seus outros Macs não está neste Mac."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extensões dos seus outros Macs não estão neste Mac."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extensões dos seus outros Macs não estão neste Mac."
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld расширения с других ваших Mac нет на этом Mac."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld расширений с других ваших Mac нет на этом Mac."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld расширений с других ваших Mac нет на этом Mac."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld расширения с других ваших Mac нет на этом Mac."
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Diğer Mac’lerinizdeki %lld genişletme bu Mac’te yok."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Diğer Mac’lerinizdeki %lld genişletme bu Mac’te yok."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "你其他 Mac 上的 %lld 个扩展不在这台 Mac 上。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "你其他 Mac 上的 %lld 個延伸功能不在這台 Mac 上。"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extension from your other Macs isn’t on this Mac."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld extensions from your other Macs aren’t on this Mac."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Each space’s open tabs on all your Macs. A tab you close closes everywhere. Needs spaces and pinned tabs." : {
+      "comment" : "Explanation under the Open tabs switch under Sync with iCloud in Settings › General.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die offenen Tabs jedes Space auf all deinen Macs. Ein Tab, den du schließt, wird überall geschlossen. Erfordert Spaces und fixierte Tabs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las pestañas abiertas de cada espacio en todos tus Mac. Una pestaña que cierras se cierra en todos. Necesita espacios y pestañas fijadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les onglets ouverts de chaque espace sur tous vos Mac. Un onglet que vous fermez se ferme partout. Nécessite les espaces et onglets épinglés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I pannelli aperti di ogni spazio su tutti i tuoi Mac. Un pannello che chiudi si chiude ovunque. Richiede spazi e pannelli fissati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各スペースの開いているタブを、すべてのMacで。閉じたタブはどこでも閉じます。スペースと固定タブが必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 Mac에서 각 스페이스의 열린 탭을 사용합니다. 닫은 탭은 모든 곳에서 닫힙니다. 스페이스 및 고정된 탭이 필요합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De open tabbladen van elke space op al je Macs. Een tabblad dat je sluit, sluit overal. Vereist spaces en vastgezette tabbladen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwarte karty każdej przestrzeni na wszystkich Twoich Macach. Zamknięta karta zamyka się wszędzie. Wymaga przestrzeni i przypiętych kart."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As abas abertas de cada espaço em todos os seus Macs. Uma aba que você fecha é fechada em todos. Requer espaços e abas fixadas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открытые вкладки каждого пространства на всех ваших Mac. Закрытая вкладка закрывается везде. Требуются пространства и закреплённые вкладки."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her Space’in açık sekmeleri tüm Mac’lerinizde. Kapattığınız bir sekme her yerde kapanır. Space’ler ve sabitlenmiş sekmeler gerekir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个空间打开的标签页，在你所有的 Mac 上。你关闭的标签页会在所有地方关闭。需要打开“空间和已固定标签页”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每個空間開啟的分頁，在你所有的 Mac 上。你關閉的分頁會在所有地方關閉。需要開啟「空間和已固定分頁」。"
+          }
+        }
+      }
+    },
+    "Favorites" : {
+      "comment" : "A switch under Sync with iCloud in Settings › General: whether favorites sync.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoritos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoris"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preferiti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お気に入り"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "즐겨찾기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorieten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ulubione"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoritos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Избранное"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriler"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收藏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收藏"
+          }
+        }
+      }
+    },
+    "Get" : {
+      "comment" : "Button in the toast about extensions from your other Macs: opens each one's page in its store, where it can be added.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入手"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobierz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obter"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузить"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取得"
+          }
+        }
+      }
+    },
+    "Its settings and data on this Mac are deleted too. Remove it from your other Macs as well, or keep it there." : {
+      "comment" : "Message of the sheet that asks before removing an extension while Sync with iCloud syncs extensions.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einstellungen und Daten der Erweiterung auf diesem Mac werden ebenfalls gelöscht. Entferne sie auch von deinen anderen Macs oder behalte sie dort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También se eliminan sus ajustes y datos en este Mac. Quítala también de tus otros Mac, o mantenla en ellos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses réglages et ses données sur ce Mac sont également supprimés. Supprimez-la aussi de vos autres Mac, ou gardez-la sur ceux-ci."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anche le sue impostazioni e i suoi dati su questo Mac vengono eliminati. Rimuovila anche dagli altri tuoi Mac oppure tienila lì."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このMac上の設定とデータも削除されます。ほかのMacからも削除するか、ほかのMacには残すかを選べます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac에 있는 확장 프로그램의 설정과 데이터도 삭제됩니다. 다른 Mac에서도 제거하거나 그곳에는 그대로 둘 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De instellingen en gegevens op deze Mac worden ook verwijderd. Verwijder de extensie ook van je andere Macs of houd haar daar."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jego ustawienia i dane na tym Macu również zostaną usunięte. Usuń je także z innych Maców lub zostaw je tam."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os ajustes e os dados dela neste Mac também são excluídos. Remova-a também dos seus outros Macs ou mantenha-a neles."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Его настройки и данные на этом Mac тоже удаляются. Удалите его и с других ваших Mac или оставьте там."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Mac’teki ayarları ve verileri de silinir. Diğer Mac’lerinizden de kaldırın veya orada tutun."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它在这台 Mac 上的设置和数据也会被删除。你可以同时从其他 Mac 上移除它，或在那里保留它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它在這台 Mac 上的設定和資料也會被刪除。你可以同時從其他 Mac 上移除它，或在那裡保留它。"
+          }
+        }
+      }
+    },
+    "Remove from All Macs" : {
+      "comment" : "Button of the sheet that asks before removing an extension that syncs: removes it here and on your other Macs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von allen Macs entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar de todos los Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer de tous les Mac"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi da tutti i Mac"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのMacから削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 Mac에서 제거"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder van alle Macs"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń ze wszystkich Maców"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover de todos os Macs"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить со всех Mac"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm Mac’lerden Kaldır"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从所有 Mac 上移除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從所有 Mac 上移除"
+          }
+        }
+      }
+    },
+    "Remove from This Mac" : {
+      "comment" : "Button of the sheet that asks before removing an extension that syncs: removes it here only; your other Macs keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von diesem Mac entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar de este Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer de ce Mac"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi da questo Mac"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このMacから削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac에서 제거"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder van deze Mac"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń z tego Maca"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover deste Mac"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить с этого Mac"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Mac’ten Kaldır"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从这台 Mac 上移除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從這台 Mac 上移除"
+          }
+        }
+      }
+    },
+    "Spaces and pinned tabs" : {
+      "comment" : "A switch under Sync with iCloud in Settings › General: whether spaces, profiles, pinned tabs and folders sync.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spaces und fixierte Tabs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espacios y pestañas fijadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espaces et onglets épinglés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spazi e pannelli fissati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペースと固定タブ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스페이스 및 고정된 탭"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spaces en vastgezette tabbladen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przestrzenie i przypięte karty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espaços e abas fixadas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пространства и закреплённые вкладки"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space’ler ve sabitlenmiş sekmeler"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空间和已固定标签页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空間和已固定分頁"
+          }
+        }
+      }
+    },
+    "Your other Macs offer the extensions you add here. Nothing is added without you." : {
+      "comment" : "Explanation under the Extensions switch under Sync with iCloud in Settings › General.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine anderen Macs bieten die Erweiterungen an, die du hier hinzufügst. Ohne dich wird nichts hinzugefügt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus otros Mac te ofrecen las extensiones que añades aquí. No se añade nada sin ti."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos autres Mac proposent les extensions que vous ajoutez ici. Rien n’est ajouté sans vous."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli altri tuoi Mac propongono le estensioni che aggiungi qui. Niente viene aggiunto senza di te."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここで追加した機能拡張を、ほかのMacで追加するよう提案します。勝手に追加されることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기에서 추가한 확장 프로그램을 다른 Mac에서 제안합니다. 사용자 없이 추가되는 것은 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je andere Macs bieden de extensies aan die je hier toevoegt. Er wordt niets toegevoegd zonder jou."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoje inne Maci proponują rozszerzenia dodane tutaj. Nic nie zostaje dodane bez Ciebie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus outros Macs oferecem as extensões que você adiciona aqui. Nada é adicionado sem você."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другие ваши Mac предложат расширения, добавленные здесь. Без вас ничего не добавляется."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Burada eklediğiniz genişletmeler diğer Mac’lerinizde önerilir. Siz olmadan hiçbir şey eklenmez."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在这里添加的扩展会在你的其他 Mac 上推荐添加。不经你同意不会添加任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在這裡新增的延伸功能會在你的其他 Mac 上建議新增。不經你同意不會新增任何內容。"
+          }
+        }
+      }
+    },
+    "Your spaces, profiles, pinned tabs, folders, favorites, live folders and settings sync through your own iCloud. Open tabs and extensions can sync too: turn them on under Sync with iCloud. History, passwords, website data and downloads stay on this Mac. What’s here and what’s in iCloud are put together: where something is in both, the newer edit wins, and nothing is removed without asking. A backup is saved first." : {
+      "comment" : "Message of the sheet shown when Sync with iCloud is turned on in Settings › General. Passwords already sync through iCloud Keychain.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Spaces, Profile, fixierten Tabs, Ordner, Favoriten, Live-Ordner und Einstellungen werden über deine eigene iCloud synchronisiert. Offene Tabs und Erweiterungen können ebenfalls synchronisiert werden: Schalte sie unter „Mit iCloud synchronisieren“ ein. Verlauf, Passwörter, Websitedaten und Downloads bleiben auf diesem Mac. Was hier und was in iCloud ist, wird zusammengeführt: Ist etwas an beiden Orten, gilt die neuere Änderung, und nichts wird entfernt, ohne dass du gefragt wirst. Vorher wird ein Backup gesichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus espacios, perfiles, pestañas fijadas, carpetas, favoritos, carpetas dinámicas y ajustes se sincronizan a través de tu propia cuenta de iCloud. Las pestañas abiertas y las extensiones también pueden sincronizarse: actívalas en «Sincronizar con iCloud». El historial, las contraseñas, los datos de sitios web y las descargas se quedan en este Mac. Lo que hay aquí y lo que hay en iCloud se combina: si algo está en los dos, gana el cambio más reciente, y no se quita nada sin preguntarte. Antes se guarda una copia de seguridad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos espaces, profils, onglets épinglés, dossiers, favoris, dossiers dynamiques et réglages se synchronisent via votre propre compte iCloud. Les onglets ouverts et les extensions peuvent aussi se synchroniser : activez-les sous « Synchroniser avec iCloud ». L’historique, les mots de passe, les données des sites web et les téléchargements restent sur ce Mac. Le contenu de ce Mac et celui d’iCloud sont réunis : quand un élément est des deux côtés, la modification la plus récente l’emporte, et rien n’est supprimé sans vous le demander. Une sauvegarde est d’abord enregistrée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi spazi, profili, pannelli fissati, cartelle, preferiti, cartelle live e impostazioni si sincronizzano tramite il tuo iCloud. Anche i pannelli aperti e le estensioni possono sincronizzarsi: attivali in “Sincronizza con iCloud”. La cronologia, le password, i dati dei siti web e i download restano su questo Mac. Ciò che c’è qui e ciò che c’è su iCloud viene unito: se un elemento è in entrambi, vince la modifica più recente, e niente viene rimosso senza chiedertelo. Prima viene salvato un backup."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペース、プロファイル、固定タブ、フォルダ、お気に入り、ライブフォルダ、設定は、自分のiCloudを通じて同期されます。開いているタブと機能拡張も同期できます。「iCloudと同期」の下でオンにしてください。履歴、パスワード、Webサイトデータ、ダウンロードはこのMacに残ります。このMacとiCloudの内容は統合され、両方にあるものは新しい変更が優先されます。確認なしに削除されることはありません。先にバックアップも保存されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스페이스, 프로필, 고정된 탭, 폴더, 즐겨찾기, 라이브 폴더 및 설정이 사용자의 iCloud를 통해 동기화됩니다. 열린 탭과 확장 프로그램도 동기화할 수 있습니다. 'iCloud와 동기화' 아래에서 켜십시오. 방문 기록, 암호, 웹 사이트 데이터 및 다운로드는 이 Mac에만 남습니다. 이 Mac과 iCloud의 항목은 합쳐지며, 양쪽에 모두 있는 항목은 더 최근의 변경 사항이 적용되고, 묻지 않고 제거되는 항목은 없습니다. 먼저 백업이 저장됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je spaces, profielen, vastgezette tabbladen, mappen, favorieten, livemappen en instellingen worden gesynchroniseerd via je eigen iCloud. Open tabbladen en extensies kunnen ook worden gesynchroniseerd: zet ze aan onder ‘Synchroniseer met iCloud’. Geschiedenis, wachtwoorden, websitegegevens en downloads blijven op deze Mac. Wat hier staat en wat in iCloud staat, wordt samengevoegd: staat iets op beide plekken, dan geldt de nieuwste wijziging, en niets wordt verwijderd zonder dat het je gevraagd wordt. Eerst wordt er een reservekopie bewaard."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przestrzenie, profile, przypięte karty, foldery, ulubione, foldery na żywo i ustawienia są synchronizowane przez własne konto iCloud. Otwarte karty i rozszerzenia również mogą być synchronizowane: włącz je w sekcji „Synchronizuj z iCloud”. Historia, hasła, dane witryn i pobrane pliki zostają na tym Macu. To, co jest tutaj, i to, co jest w iCloud, zostaje połączone: gdy coś jest w obu miejscach, wygrywa nowsza zmiana, a nic nie zostaje usunięte bez pytania. Najpierw zachowywana jest kopia zapasowa."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus espaços, perfis, abas fixadas, pastas, favoritos, pastas dinâmicas e ajustes são sincronizados pelo seu próprio iCloud. As abas abertas e as extensões também podem ser sincronizadas: ative-as em “Sincronizar com o iCloud”. O histórico, as senhas, os dados de sites e os downloads ficam neste Mac. O que está aqui e o que está no iCloud é reunido: quando algo está nos dois, vale a alteração mais recente, e nada é removido sem perguntar a você. Um backup é salvo antes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши пространства, профили, закреплённые вкладки, папки, избранное, живые папки и настройки синхронизируются через ваш собственный iCloud. Открытые вкладки и расширения тоже можно синхронизировать: включите их в разделе «Синхронизация с iCloud». История, пароли, данные сайтов и загрузки остаются на этом Mac. Данные здесь и в iCloud объединяются: если что-то есть и там, и там, остаётся более позднее изменение, и ничего не удаляется без спроса. Сначала сохраняется резервная копия."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space’leriniz, profilleriniz, sabitlenmiş sekmeleriniz, klasörleriniz, favorileriniz, canlı klasörleriniz ve ayarlarınız kendi iCloud hesabınız üzerinden eşzamanlanır. Açık sekmeler ve genişletmeler de eşzamanlanabilir: Bunları “iCloud ile Eşzamanla” altında açın. Geçmiş, parolalar, web sitesi verileri ve indirilenler bu Mac’te kalır. Buradakiler ile iCloud’dakiler bir araya getirilir: İkisinde de olan bir şeyde daha yeni değişiklik geçerli olur ve size sorulmadan hiçbir şey kaldırılmaz. Önce bir yedek kaydedilir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的空间、个人资料、已固定标签页、文件夹、收藏、实时文件夹和设置会通过你自己的 iCloud 同步。打开的标签页和扩展也可以同步：在“与 iCloud 同步”下打开它们。历史记录、密码、网站数据和下载只保留在这台 Mac 上。这台 Mac 和 iCloud 中的内容会合并：两边都有的内容以较新的修改为准，不经询问不会移除任何内容。会先存储一份备份。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的空間、個人資料、已固定分頁、資料夾、收藏、即時資料夾和設定會透過你自己的 iCloud 同步。開啟的分頁和延伸功能也可以同步：在「與 iCloud 同步」下開啟它們。瀏覽記錄、密碼、網站資料和下載項目只保留在這台 Mac 上。這台 Mac 和 iCloud 中的內容會合併：兩邊都有的內容以較新的修改為準，不經詢問不會移除任何內容。會先儲存一份備份。"
           }
         }
       }
