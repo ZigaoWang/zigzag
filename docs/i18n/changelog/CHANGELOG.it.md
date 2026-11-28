@@ -35,6 +35,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Il mini player compare solo per un video che stai guardando davvero, come in Chrome e Arc: uno riprodotto con l'audio, grande quanto un vero player e visibile, che hai avviato tu o che è in riproduzione da un po'. I video muti in riproduzione automatica nei feed come x.com, i piccoli video dei prodotti in negozi come Taobao e le anteprime dei link non lo aprono più quando cambi pannello o lasci Zigzag. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - Su uno schermo touch, un tocco sul mini player mostra i suoi controlli e un altro tocco li nasconde. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - Il mini player mostra il video giusto in una pagina con più player della stessa dimensione, come una pagina di video con le soluzioni, invece di una scheda nera, e un video che non può mostrare riceve il nome del sito con controlli che continuano a funzionare. I suoi controlli compaiono in modo più morbido, su un oscuramento più leggero. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
+- Un pannello riaperto con ⌘Z o ⇧⌘T e poi chiuso con ⌘W torna al pannello in cui eri, come un nuovo pannello, invece che a un altro. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 
 ## [0.10.0] - 2026-11-25
 

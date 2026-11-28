@@ -35,6 +35,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Le mini-lecteur n'apparaît plus que pour une vidéo que vous regardez vraiment, comme dans Chrome et Arc : une vidéo lue avec le son, de la taille d'un vrai lecteur et visible, que vous avez lancée vous-même ou qui est lue depuis un moment. Les vidéos muettes lues automatiquement dans des fils comme x.com, les petites vidéos de produit sur des boutiques comme Taobao et les aperçus de liens ne l'ouvrent plus quand vous changez d'onglet ou quittez Zigzag. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - Sur un écran tactile, un toucher sur le mini-lecteur affiche ses commandes, et un autre les masque. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - Le mini-lecteur affiche la bonne vidéo sur une page qui contient plusieurs lecteurs de la même taille, comme une page de vidéos de corrigés, au lieu d'une carte noire, et une vidéo qu'il ne peut pas afficher montre le nom du site avec des commandes qui fonctionnent toujours. Ses commandes apparaissent plus en douceur, sur un assombrissement plus léger. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
+- Un onglet rouvert avec ⌘Z ou ⇧⌘T puis fermé avec ⌘W ramène à l’onglet où vous étiez, comme un nouvel onglet, au lieu d’un autre onglet. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 
 ## [0.10.0] - 2026-11-25
 

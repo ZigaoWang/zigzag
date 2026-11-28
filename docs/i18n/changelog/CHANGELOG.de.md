@@ -35,6 +35,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Der Mini-Player erscheint nur noch für ein Video, das du wirklich ansiehst, wie in Chrome und Arc: eines, das mit Ton läuft, so groß wie ein echter Player und sichtbar ist und das du selbst gestartet hast oder das schon eine Weile läuft. Stumme automatische Videos in Feeds wie x.com, kleine Produktvideos in Shops wie Taobao und Linkvorschauen öffnen ihn nicht mehr, wenn du den Tab wechselst oder Zigzag verlässt. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - Auf einem Touch-Display zeigt ein Tippen auf den Mini-Player seine Steuerelemente, ein weiteres blendet sie aus. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - Der Mini-Player zeigt auf einer Seite mit mehreren gleich großen Playern, etwa einer Seite mit Lösungsvideos, das richtige Video statt einer schwarzen Karte, und ein Video, das er nicht zeigen kann, bekommt den Namen der Website und Steuerelemente, die weiter funktionieren. Seine Steuerelemente blenden sanfter ein, über einer helleren Abdunklung. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
+- Ein Tab, den du mit ⌘Z oder ⇧⌘T zurückholst und dann mit ⌘W schließt, führt wie ein neuer Tab zu dem Tab zurück, auf dem du warst, statt zu einem anderen. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 
 ## [0.10.0] - 2026-11-25
 

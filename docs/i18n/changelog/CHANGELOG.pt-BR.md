@@ -35,6 +35,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - O mini player aparece só para um vídeo que você está assistindo de verdade, como no Chrome e no Arc: um que toca com som, do tamanho de um player de verdade e à vista, que você mesmo iniciou ou que já toca há algum tempo. Vídeos sem som que tocam sozinhos em feeds como o x.com, vídeos pequenos de produtos em lojas como a Taobao e prévias de links não o abrem mais quando você troca de aba ou sai do Zigzag. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - Em uma tela sensível ao toque, um toque no mini player mostra os controles, e outro toque os esconde. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - O mini player mostra o vídeo certo em uma página com vários players do mesmo tamanho, como uma página de vídeos de resolução, em vez de um cartão preto, e um vídeo que ele não consegue mostrar ganha o nome do site com controles que continuam funcionando. Os controles aparecem com mais suavidade, sobre um escurecimento mais leve. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
+- Uma aba que você traz de volta com ⌘Z ou ⇧⌘T e fecha com ⌘W volta para a aba em que você estava, como uma aba nova, em vez de ir para outra. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 
 ## [0.10.0] - 2026-11-25
 

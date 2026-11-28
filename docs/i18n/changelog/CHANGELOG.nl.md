@@ -35,6 +35,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De minispeler verschijnt alleen nog bij een video die je echt bekijkt, zoals in Chrome en Arc: een die met geluid speelt, zo groot als een echte speler en in beeld is, en die je zelf hebt gestart of die al een tijdje speelt. Gedempte automatisch afgespeelde video's in feeds zoals x.com, kleine productvideo's in winkels zoals Taobao en linkvoorvertoningen openen hem niet meer als je van tabblad wisselt of Zigzag verlaat. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - Op een touchscherm toont een tik op de minispeler zijn regelaars, en verbergt een tweede tik ze weer. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - De minispeler toont de juiste video op een pagina met meerdere even grote spelers, zoals een pagina met uitlegvideo's, in plaats van een zwarte kaart, en een video die hij niet kan tonen krijgt de naam van de website met regelaars die blijven werken. Zijn regelaars verschijnen zachter, over een lichtere verduistering. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
+- Een tabblad dat je met ⌘Z of ⇧⌘T terughaalt en daarna met ⌘W sluit, gaat net als een nieuw tabblad terug naar het tabblad waarop je was, niet naar een ander. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 
 ## [0.10.0] - 2026-11-25
 

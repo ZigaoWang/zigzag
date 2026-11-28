@@ -35,6 +35,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - El minirreproductor aparece solo con un vídeo que de verdad estás viendo, como en Chrome y Arc: uno que se reproduce con sonido, del tamaño de un reproductor real y a la vista, que iniciaste tú o que lleva un rato reproduciéndose. Los vídeos silenciados que se reproducen solos en feeds como x.com, los vídeos pequeños de producto en tiendas como Taobao y las vistas previas de enlaces ya no lo abren al cambiar de pestaña o salir de Zigzag. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - En una pantalla táctil, un toque en el minirreproductor muestra sus controles y otro toque los oculta. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - El minirreproductor muestra el vídeo correcto en una página con varios reproductores del mismo tamaño, como una página de vídeos de soluciones, en lugar de una tarjeta negra, y un vídeo que no puede mostrar recibe el nombre del sitio con controles que siguen funcionando. Sus controles aparecen con más suavidad, sobre un oscurecido más ligero. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
+- Una pestaña que recuperas con ⌘Z o ⇧⌘T y luego cierras con ⌘W vuelve a la pestaña en la que estabas, como una pestaña nueva, en vez de a otra. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 
 ## [0.10.0] - 2026-11-25
 
