@@ -27,6 +27,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A window with no tab open now shows a page of Zigzag's own, like History and Settings: the space's color or picture with the ZIGZAG wordmark, there from the first moment in light and dark. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#555](https://github.com/ZigaoWang/zigzag/issues/555), [#562](https://github.com/ZigaoWang/zigzag/pull/562))
 
 - History, the Archive and Settings look like one app: History and the Archive are light or dark with the window, as Settings is, rather than with the Mac alone, and their header lines up with Settings'. In Settings, a box that folds (a menu in Shortcuts, a site's permissions) keeps its hover inside its rounded corners, and a menu's shortcuts end their keys as far in from the box's edge as their names start. ([#584](https://github.com/ZigaoWang/zigzag/issues/584))
+- Swiping back and forward looks like the rest of the Mac: the page slides aside with your fingers over a picture of the page before, which brightens as it shows, with a soft shadow along the page's edge, and going forward the next page slides in over this one. It still goes at the same short distance, and letting go snaps the rest of the way at once, with the page before filling the window and its name in the bar while it loads, so a slow page never leaves the swipe hanging halfway. A page you haven't seen since Zigzag opened shows its color, icon and title instead. With Reduce Motion, the page fades in place.
 
 ### Fixed
 - The link address in the page's bottom-left corner no longer takes a click meant for a link under it: the click reaches the page, and the address fades while the pointer is over it. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#592](https://github.com/ZigaoWang/zigzag/issues/592), [#599](https://github.com/ZigaoWang/zigzag/pull/599))
@@ -50,6 +51,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A pinned tab filed into a folder, or pinned in a space, just as another Mac removed that folder or space no longer goes missing on both Macs. It stays, at the top of its space or in the first space.
 - With a page out beside the screen edge's sidebar and clicked into, the menu bar's tab and space items, like Next Tab, work on its window's tabs, as their shortcuts already did. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#558](https://github.com/ZigaoWang/zigzag/issues/558), [#573](https://github.com/ZigaoWang/zigzag/pull/573))
 - The ring Getting Started puts around what to click follows its corners, even beside the sidebar's edge.
+- On a touch display, two fingers swiping across a page go back or forward even when the first rolls up or down a little as your hand lands, instead of scrolling the page up and down. Help › Report a Problem now also lists how your last five touch gestures on a page were read, with no addresses. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 
 ## [0.10.0] - 2026-11-25
 

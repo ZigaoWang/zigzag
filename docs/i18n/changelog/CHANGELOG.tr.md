@@ -26,6 +26,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Açık sekmesi olmayan bir pencere artık Geçmiş ve Ayarlar gibi Zigzag’ın kendi sayfasını gösteriyor: Space’in rengi veya resmi üzerinde ZIGZAG yazısı, açık ve koyu görünümde ilk andan itibaren. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#555](https://github.com/ZigaoWang/zigzag/issues/555), [#562](https://github.com/ZigaoWang/zigzag/pull/562))
 
 - Geçmiş, Arşiv ve Ayarlar tek bir uygulama gibi görünüyor: Geçmiş ve Arşiv, Ayarlar gibi yalnızca Mac'e göre değil pencereye göre açık veya koyu oluyor ve üst bilgileri Ayarlar'ınkiyle hizalı. Ayarlar'da katlanabilen bir kutunun (Kısayollar'daki her menü, bir sitenin izinleri) vurgusu yuvarlak köşelerinin içinde kalıyor ve bir menüdeki kısayolların tuşları, adların başladığı kadar kutunun kenarından uzakta bitiyor. ([#584](https://github.com/ZigaoWang/zigzag/issues/584))
+- Geri ve ileri gitmek için kaydırma artık Mac'in geri kalanı gibi görünüyor: sayfa parmaklarınızla birlikte yana kayarak önceki sayfanın bir görüntüsünü ortaya çıkarıyor, bu görüntü ortaya çıktıkça aydınlanıyor ve sayfanın kenarında yumuşak bir gölge oluyor; ileri giderken sonraki sayfa mevcut sayfanın üzerine kayıyor. Yine aynı kısa mesafe yetiyor ve bıraktığınızda sayfa yolun kalanını hemen tek hamlede tamamlıyor; önceki sayfa yüklenirken pencereyi dolduruyor ve adı çubukta görünüyor, böylece yavaş bir sayfa kaydırmayı asla yarıda bırakmıyor. Zigzag açıldığından beri görmediğiniz bir sayfa bunun yerine kendi rengini, simgesini ve başlığını gösteriyor. Hareketi Azalt açıkken sayfa yerinde beliriyor.
 
 ### Düzeltmeler
 - Sayfanın sol alt köşesindeki bağlantı adresi, altındaki bir bağlantıya yapılan tıklamayı artık almıyor: tıklama sayfaya ulaşıyor ve işaretçi üzerindeyken adres soluklaşıyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#592](https://github.com/ZigaoWang/zigzag/issues/592), [#599](https://github.com/ZigaoWang/zigzag/pull/599))
@@ -49,6 +50,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Başka bir Mac bir klasörü veya alanı kaldırırken o klasöre konan ya da o alana sabitlenen sekme artık iki Mac’te de kaybolmuyor. Alanının en üstünde ya da ilk alanda kalır.
 - Ekranın kenarından açılan kenar çubuğunun yanındaki sayfaya tıklandığında, menü çubuğunun Sonraki Sekme gibi sekme ve Space komutları, kısayollarında zaten olduğu gibi o sayfanın penceresindeki sekmelerde çalışır. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#558](https://github.com/ZigaoWang/zigzag/issues/558), [#573](https://github.com/ZigaoWang/zigzag/pull/573))
 - Başlarken’in tıklanacak öğenin çevresine koyduğu halka, kenar çubuğunun kenarında bile onun köşelerini izliyor.
+- Dokunmatik ekranda, eliniz değerken ilk parmak biraz yukarı veya aşağı kaysa bile sayfa üzerinde kaydırılan iki parmak geri veya ileri gidiyor, sayfayı yukarı aşağı kaydırmıyor. Yardım › Sorun Bildir artık bir sayfadaki son beş dokunma hareketinizin nasıl okunduğunu da gösteriyor, hiçbir adres olmadan. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 
 ## [0.10.0] - 2026-11-25
 
