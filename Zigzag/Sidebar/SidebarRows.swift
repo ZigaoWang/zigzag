@@ -837,7 +837,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             ? String(localized: "needs your answer", comment: "Spoken by VoiceOver after a tab row's name: a question is waiting for that page.")
             : nil
         let unread = isUnread ? String(localized: "unread", comment: "Spoken by VoiceOver after the name of a live folder's page in the sidebar: it hasn't been opened yet.") : nil
-        let state = ([isSelected ? String(localized: "current tab", comment: "Spoken by VoiceOver after a tab row's name: it's the tab you're on.") : nil, unread, unloaded, development, waiting, sound(tab, split ? title.stringValue : nil), sound(partner, partnerTitle.stringValue)]
+        let capture = tab?.holdsCapture == true ? String(localized: "using the camera or microphone", comment: "Spoken by VoiceOver after a tab row's name: the tab's page holds the camera or the microphone, muted or not.") : nil
+        let state = ([isSelected ? String(localized: "current tab", comment: "Spoken by VoiceOver after a tab row's name: it's the tab you're on.") : nil, unread, unloaded, development, waiting, capture, sound(tab, split ? title.stringValue : nil), sound(partner, partnerTitle.stringValue)]
             + zip(extraPages, extraTitles).map { sound($0, $1) })
             .compactMap { $0 }.joined(separator: String(localized: "accessibility.state-separator", defaultValue: ", ", comment: "Separates the states VoiceOver reads after a tab row's name, like “current tab, playing audio”."))
         setAccessibilityValue(state.isEmpty ? nil : state)
@@ -1021,12 +1022,11 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     /// Made for the first page that's unread.
     private var unreadDot: ColorView?
     static let unreadSide: CGFloat = 6
-    /// A tab whose page is using the camera or microphone, in the colour the address bar uses for a device that's
-    /// live. Deliberately not a glyph — the speaker already owns "this row holds hardware", and the dot only has to say
-    /// "this page has a device". A page holding one shows it wherever its row is, the one you're on included.
+    /// A tab whose page is using the camera or microphone, after its title in the address bar's orange. A page
+    /// holding one shows it wherever its row is, the one you're on included.
     private var captureDot: ColorView?
     static let captureSide: CGFloat = 6
-    var showsCapture: Bool { tab?.holdsCapture == true && renameField == nil && !showsNumber }
+    var showsCapture: Bool { tab?.holdsCapture == true && renameField == nil && !showsNumber && !isSplit }
     private var showsUnread: Bool { isUnread && closeButton.isHidden && !showsNumber && renameField == nil && !isSplit }
 
     private func refreshTitleColor() {
@@ -1076,9 +1076,11 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             addSubview(dot)
             captureDot = dot
         }
-        // Orange, as the address bar's buttons are: one colour for a device that is live, wherever it's shown.
         captureDot?.color = .systemOrange
-        captureDot?.isHidden = !showsCapture
+        if captureDot?.isHidden != !showsCapture {
+            captureDot?.isHidden = !showsCapture
+            needsLayout = true
+        }
         partnerAudioButton.isHidden = !isSplit || !partnerShowsAudio || renameField != nil
         for (i, views) in (extraViews ?? []).enumerated() {
             let page = extraPages.indices.contains(i) ? extraPages[i] : nil
@@ -1209,10 +1211,12 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             title.frame.origin.x += 6 + Tokens.Space.x1
             title.frame.size.width = max(0, title.frame.width - 6 - Tokens.Space.x1)
         }
-        if !isSplit, !audioButton.isHidden {
+        if !isSplit {
             // Never in the close button's place, shown or not, so the × comes and goes without moving it.
             let end = showsNested ? nestedButton.frame.minX : bounds.width - Self.buttonEdge - max(endSlot, closeButton.frame.width)
-            placeSpeaker(audioButton, after: title, end: end - Self.buttonGap)
+            let dotRoom = showsCapture ? Self.captureSide + Tokens.Sidebar.inlineGlyphGap : 0
+            if !audioButton.isHidden { placeSpeaker(audioButton, after: title, end: end - Self.buttonGap - dotRoom) }
+            if showsCapture, let captureDot { placeCaptureDot(captureDot, end: end - Self.buttonGap) }
         }
         layoutRenameField()
         layoutTitleFade()
@@ -1248,13 +1252,6 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         if let unreadDot {
             let side = Self.unreadSide
             unreadDot.frame = NSRect(x: round(closeButton.frame.midX - side / 2), y: round((bounds.height - side) / 2), width: side, height: side)
-        }
-        if let captureDot {
-            // Beside the speaker's room, whether or not the speaker is showing, so it doesn't move as sound starts.
-            let side = Self.captureSide
-            let speakerRoom = audioButton.isHidden ? 0 : audioButton.frame.width + Self.buttonGap
-            let x = bounds.width - edge - size.width - Self.buttonGap - speakerRoom
-            captureDot.frame = NSRect(x: round(x - side / 2), y: round((bounds.height - side) / 2), width: side, height: side)
         }
         if let hint = numberHint, showsNumber {
             let height = NumberHintView.height
@@ -1435,6 +1432,22 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         speaker.frame.origin = NSPoint(x: x, y: pixel(middle - speaker.frame.height / 2))
         let textEnd = x + side / 2 - ink.width / 2 - gap
         title.frame.size.width = max(0, min(title.frame.width, textEnd + Label.inset - title.frame.minX))
+    }
+
+    /// The capture dot after the title, or after the speaker when it shows, in the line's middle; the title ends
+    /// before it.
+    private func placeCaptureDot(_ dot: ColorView, end: CGFloat) {
+        let side = Self.captureSide, gap = Tokens.Sidebar.inlineGlyphGap
+        let after = audioButton.isHidden ? title.frame.minX + Label.inset + title.inkWidth
+            : audioButton.frame.midX + Self.speakerInk(audioButton).width / 2
+        let x = round(max(title.frame.minX + Label.inset, min(after + gap, end - side)))
+        let font = title.font ?? Tokens.Font.sidebarRow()
+        let below = Label.capsBelowMiddle(of: font, lineHeight: title.frame.height)
+        let middle = title.frame.midY + (isFlipped ? below : -below)
+        dot.frame = NSRect(x: x, y: round(middle - side / 2), width: side, height: side)
+        if audioButton.isHidden {
+            title.frame.size.width = max(0, min(title.frame.width, x - gap + Label.inset - title.frame.minX))
+        }
     }
 
     /// How far under the caps' middle a symbol in a title's line has its middle: halfway to the x-height's middle.

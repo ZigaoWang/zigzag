@@ -204,7 +204,7 @@
   Test: MiniPlayerPageTests.aSoundFromAVideoEndsOnceItStops
 
 ## Camera and microphone
-- A tab whose page is using the camera or microphone → an orange dot after its title, the colour the address bar's buttons are.
+- A tab whose page is using the camera or microphone → an orange dot after its title, or after its speaker, the color the address bar's buttons are; VoiceOver says so after the name. A split row shows none for now.
   Test: RowCaptureDotTests.aTabHoldingADeviceSaysSo
 - A device muted rather than stopped → the page still holds it, so the row's dot stays and the address bar keeps its button.
   Test: RowCaptureDotTests.aMutedDeviceStillCounts
