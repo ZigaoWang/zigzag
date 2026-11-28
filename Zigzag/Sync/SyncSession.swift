@@ -315,8 +315,8 @@ final class SyncSession {
         return min(now, max(corrected, floor))
     }
 
-    /// A record as another Mac dated it, its date (and its preferences' and removal notes') never after iCloud saved
-    /// it: an edit can't be made after it went up, so a later one is a clock running ahead.
+    /// A record as another Mac dated it, its date (and its preferences', removal notes', open tabs' and extensions')
+    /// never after iCloud saved it: an edit can't be made after it went up, so a later one is a clock running ahead.
     static func clamped(_ item: SyncItem, savedAt server: Date?) -> SyncItem {
         guard let server else { return item }
         var item = item
@@ -328,6 +328,14 @@ final class SyncSession {
         case .removals(var removals) where removals.names.values.contains(where: { $0 > server }):
             removals.names = removals.names.mapValues { min($0, server) }
             item = SyncItem(.removals(removals), modified: item.modified)
+        case .openTabs(var tabs) where tabs.ordered > server || tabs.tabs.contains(where: { $0.modified > server }) || tabs.closed.values.contains(where: { $0 > server }):
+            tabs.tabs = tabs.tabs.map { tab in var tab = tab; tab.modified = min(tab.modified, server); return tab }
+            tabs.closed = tabs.closed.mapValues { min($0, server) }
+            tabs.ordered = min(tabs.ordered, server)
+            item = SyncItem(.openTabs(tabs), modified: item.modified)
+        case .extensions(var list) where list.entries.values.contains(where: { $0.modified > server }):
+            list.entries = list.entries.mapValues { entry in var entry = entry; entry.modified = min(entry.modified, server); return entry }
+            item = SyncItem(.extensions(list), modified: item.modified)
         default:
             break
         }
