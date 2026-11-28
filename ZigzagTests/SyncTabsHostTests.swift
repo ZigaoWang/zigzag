@@ -224,6 +224,9 @@ import Testing
             // The page lands somewhere else (a redirect) without you.
             a.moveUnloaded(to: address("landed"), title: "landed")
             #expect(read(host).spaces[space]?.first?.modified == later)
+            // A name you give it is yours: sent.
+            a.customTitle = "Mine"
+            #expect(read(host).spaces[space]?.first?.modified != later)
         }
     }
 

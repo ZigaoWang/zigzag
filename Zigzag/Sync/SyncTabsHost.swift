@@ -54,6 +54,14 @@ final class SyncTabsHost {
     /// Tabs that left the list with their page still open (pinned, made a favorite, in Zigzag Mini), and when: closed
     /// for the other Macs, and never made again here from iCloud.
     private var departed: [UUID: (held: Held, at: Date)] = [:]
+    /// Tabs another Mac moved, with that change's date and the tab's place: where such a page goes next on its own (a
+    /// redirect, its title), until it's on screen, counts from then, so it isn't sent back as a change made here.
+    private var movedBySync: [UUID: (at: Date, place: String)] = [:]
+
+    /// What you change about a tab besides its page: its name and place.
+    private static func place(_ tab: SyncTab, space: UUID) -> String {
+        [tab.name ?? "", tab.parent?.uuidString ?? "", tab.group?.uuidString ?? "", space.uuidString].joined(separator: "\u{1F}")
+    }
 
     /// A tab as sync carries it, dated now; nil for one that stays on this Mac.
     private static func entry(_ tab: Tab, now: Date) -> SyncTab? {
@@ -85,6 +93,7 @@ final class SyncTabsHost {
             guard let tab = held.tab, !tab.isClosed, let store = tab.store, read.contains(ObjectIdentifier(store)) else { continue }
             departed[id] = (held, now)
             known[id] = nil
+            movedBySync[id] = nil
         }
         departed = departed.filter { $0.value.held.tab?.isClosed == false }
         listed = inList
@@ -110,17 +119,22 @@ final class SyncTabsHost {
             for (tab, read) in list {
                 var entry = read
                 if tab.isPlayingAudio { here.protected.insert(tab.id) }
+                if here.protected.contains(tab.id) { movedBySync[tab.id] = nil }
                 let print = Self.print(entry, space: space)
                 if let seen = known[tab.id], seen.print == print {
                     entry.modified = seen.at
                 } else {
-                    if let left = departed.removeValue(forKey: tab.id) {
+                    if let moved = movedBySync[tab.id], moved.place == Self.place(entry, space: space) {
+                        // Gone on by itself since another Mac moved it.
+                        entry.modified = moved.at
+                    } else if let left = departed.removeValue(forKey: tab.id) {
                         // Back in the list: open again.
                         entry.modified = max(now, left.at.addingTimeInterval(0.001))
                     } else if known[tab.id] == nil, tab.createdAt < launched, let saved = sessionSaved {
                         // One that came back with the session counts from when that was saved.
                         entry.modified = saved
                     }
+                    if entry.modified != movedBySync[tab.id]?.at { movedBySync[tab.id] = nil }
                     known[tab.id] = (print, entry.modified)
                 }
                 here.spaces[space, default: []].append(entry)
@@ -183,6 +197,7 @@ final class SyncTabsHost {
                     if !target.protected.contains(entry.id) {
                         if Self.syncs(tab.url), tab.url != entry.url || (!tab.isLoaded && tab.title != entry.title) {
                             if tab.isLoaded { tab.load(entry.url) } else { tab.moveUnloaded(to: entry.url, title: entry.title) }
+                            movedBySync[tab.id] = (entry.modified, Self.place(entry, space: space))
                         }
                         if tab.customTitle != entry.name { tab.customTitle = entry.name }
                         tab.parentID = entry.parent
