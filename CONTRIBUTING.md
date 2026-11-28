@@ -49,6 +49,10 @@ The tests run inside a Debug build of Zigzag. `ZIGZAG_TEST_VAULT=memory`, which 
 `TEST_RUNNER_` prefix, gives that build a password vault held in memory for the run, so it never reads, writes or
 asks for passwords in your keychain. It works the same when you launch a Debug build by hand.
 
+Tests run in the background, so you can keep working while they do: the test host never becomes the app in front,
+never takes the keyboard, and its windows are see-through. A Debug build launched with `ZIGZAG_STAY_BEHIND=1`
+stays behind the same way (its windows still show, under the app you're in) until you click it.
+
 Logic you add or change needs tests in `ZigzagTests`, especially importing, passwords, extensions and anything
 that parses data from outside. Test fixtures must be made up: never commit real logins, browsing data or
 profiles.
