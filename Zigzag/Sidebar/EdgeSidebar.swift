@@ -1176,6 +1176,8 @@ extension EdgeSidebar: CommandBarHost {
         host.overlay.subviews.forEach { ($0 as? FormSheet)?.close(); ($0 as? SpaceEditorPanel)?.close() }
         // Typing is no time for a page beside the panel.
         closePreview(animated: false)
+        // Light or dark with the card, which wears the window's, as the window's bar does.
+        barOverlay.appearance = host.container?.appearance
         // The bar takes the keyboard as a click in the panel does, without bringing the app in front forward.
         panel.makeKey()
         // Whatever had it gets the keyboard back when the bar closes: a field being edited, or a view in the panel.
