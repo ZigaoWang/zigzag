@@ -231,6 +231,18 @@ import Testing
         }
     }
 
+    @Test func tabsFromAnotherMacCountAsSeenWhenTheyArrive() {
+        windows { host, w in
+            let before = read(host)
+            var target = before
+            target.spaces[space] = [entry("old", at: Date(timeIntervalSince1970: 1_700_000_000))]
+            host.write(target, over: before)
+            // Not archived at once for a date from another Mac.
+            let made = w[0].tabs(in: space).first
+            #expect(made.map { abs($0.lastActivated.timeIntervalSinceNow) < 60 } == true)
+        }
+    }
+
     @Test func aPageChangingItsOwnTitleIsntAChangeToSend() {
         windows { host, w in
             let a = asleep("a", in: w[0])

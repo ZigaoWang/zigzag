@@ -237,7 +237,8 @@ final class SyncTabsHost {
                 } else if closedHere[entry.id].map({ entry.modified > $0 }) ?? true, first.mayShowSpace(space),
                           departed[entry.id] == nil, !stores.contains(where: { $0.tab(with: entry.id) != nil }),
                           target.setAside[entry.id].map({ entry.modified > $0 }) ?? true {
-                    let tab = Tab(id: entry.id, url: entry.url, title: entry.title, spaceID: space, lastActivated: entry.modified, createdAt: entry.modified)
+                    // Seen as it arrives: Archive tabs after counts from now, not from when it last changed elsewhere.
+                    let tab = Tab(id: entry.id, url: entry.url, title: entry.title, spaceID: space, lastActivated: Date(), createdAt: entry.modified)
                     tab.isRestored = true
                     tab.customTitle = entry.name
                     tab.groupID = entry.group
