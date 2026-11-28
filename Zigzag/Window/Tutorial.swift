@@ -193,6 +193,14 @@ enum Tutorial {
         return seen.insetBy(dx: -grow, dy: -grow)
     }
 
+    /// The ring's corner: concentric with what it rings (`inner`, its own corner radius) at however far the ring
+    /// actually sits from it, so a ring pulled in by an edge still follows the corner inside it.
+    static func ringRadius(inner: CGFloat, visible: NSRect, ring: NSRect, fallback: CGFloat) -> CGFloat {
+        guard inner > 0 else { return fallback }
+        let gap = max(0, min(visible.minX - ring.minX, ring.maxX - visible.maxX, visible.minY - ring.minY, ring.maxY - visible.maxY))
+        return min(inner + gap, ring.height / 2, ring.width / 2)
+    }
+
     /// The last step, said for where you are: in the space you started in (the new one was made in Settings, or
     /// you've gone back already), it's to go to the new one; anywhere else, back to the first.
     static func switchGoesBack(currentSpaceIndex: Int) -> Bool { currentSpaceIndex != 0 }
