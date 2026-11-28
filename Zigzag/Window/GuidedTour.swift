@@ -537,7 +537,8 @@ final class GuidedTour: NSView {
         let page = controller?.root.cardFrame ?? bounds
         let ringed = hole != .zero && !d.isDone && !d.isFinal && hole.width < page.width * 0.6 && !["bar", "editor", "mini", "addmenu"].contains(d.target)
         // Something as small as a space's dot gets a round ring; anything bigger, a rounded rectangle.
-        let radius = max(hole.width, hole.height) < Tokens.Tour.ringRoundBelow ? min(hole.width, hole.height) / 2 : Tokens.Radius.tile
+        let radius = max(hole.width, hole.height) < Tokens.Tour.ringRoundBelow ? min(hole.width, hole.height) / 2
+            : visible.map { Tutorial.ringRadius(inner: target?.layer?.cornerRadius ?? 0, visible: $0, ring: hole, fallback: Tokens.Radius.tile) } ?? Tokens.Radius.tile
         let ringPath: CGPath = ringed ? CGPath(roundedRect: hole, cornerWidth: radius, cornerHeight: radius, transform: nil) : CGMutablePath()
         // A spotlight: everything but the thing to click dims a little, so the eye goes straight to it. Only the dim
         // is drawn; clicks pass through it as ever.

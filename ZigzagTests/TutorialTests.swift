@@ -80,6 +80,16 @@ struct TutorialTests {
         }
     }
 
+    @Test func ringFollowsTheCornerItRings() {
+        let row = NSRect(x: 3, y: 200, width: 300, height: 30)
+        // Pulled in tight by the window's edge: the row's own corner, not a big fixed one.
+        #expect(Tutorial.ringRadius(inner: 6, visible: row, ring: row, fallback: 12) == 6)
+        // The full outset: the row's corner grown by it.
+        #expect(Tutorial.ringRadius(inner: 6, visible: row, ring: row.insetBy(dx: -5, dy: -5), fallback: 12) == 11)
+        // Something without a corner of its own keeps the usual one.
+        #expect(Tutorial.ringRadius(inner: 0, visible: row, ring: row, fallback: 12) == 12)
+    }
+
     @Test func ringStaysInsideTheWindow() {
         let window = NSRect(x: 0, y: 0, width: 800, height: 600)
         // The + in the bottom corner: a smaller ring, still round and centered on it, inside the window.
