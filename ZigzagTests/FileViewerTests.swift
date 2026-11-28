@@ -4,9 +4,24 @@ import Testing
 import WebKit
 @testable import Zigzag
 
-/// Office and Apple documents in Quick Look, and folders as a list, in a tab (#566).
+/// Files in a tab (#566): Office and Apple documents in Quick Look, folders as a list, and text, code, JSON and CSV
+/// files: what the HTML holds, what it leaves out, and the page in a real tab.
 @MainActor
 struct FileViewerTests {
+    private let fileBase = URL(fileURLWithPath: "/tmp/notes/main.swift")
+
+    /// The lines, without their numbers.
+    private func lines(_ text: String, _ language: CodeHTML.Language?) -> String {
+        var out: [UInt8] = []
+        CodeHTML.lines(text, language: language, into: &out)
+        return String(decoding: out, as: UTF8.self).replacingOccurrences(of: #" data-n="\d+""#, with: "", options: .regularExpression)
+    }
+
+    private func page(_ text: String, _ kind: FilePage.Kind, name: String) -> String {
+        FilePage.html(for: text, kind: kind, source: URL(fileURLWithPath: "/tmp/notes/" + name), access: nil,
+                      labels: .current, style: "", language: "en")
+    }
+
     // MARK: Quick Look
 
     @Test func aDocxAndXlsxOnYourMacOpenInQuickLook() async throws {
@@ -259,7 +274,382 @@ struct FileViewerTests {
         tabs.forEach { $0.close() }
     }
 
+    // MARK: Text and code
+
+    @Test func codeShowsAsNumberedLinesWithLightColors() {
+        let swift = lines("""
+        // A comment
+        let name = "Zig\\"zag" /* one
+        two */ return 42
+        """, Languages.swift)
+        #expect(swift.hasPrefix(#"<span class="l"><span class="c">// A comment</span>"#))
+        #expect(swift.contains(#"<span class="k">let</span> name = <span class="s">&quot;Zig\&quot;zag&quot;</span>"#))
+        // A comment over two lines is closed at the first line's end and opened again on the next.
+        #expect(swift.contains(#"<span class="c">/* one</span>"# + "\n</span><span class=\"l\"><span class=\"c\">two */</span> <span class=\"k\">return</span> <span class=\"n\">42</span></span>"))
+        #expect(swift.components(separatedBy: #"<span class="l">"#).count == 4)
+        var numbered: [UInt8] = []
+        #expect(CodeHTML.lines(String(repeating: "\n", count: 11), language: nil, into: &numbered) == 11)
+        #expect(String(decoding: numbered, as: UTF8.self).hasSuffix(#"<span class="l" data-n="10">"# + "\n</span>" + #"<span class="l" data-n="11">"# + "\n</span>"))
+
+        let python = lines("def f():\n    '''doc\n    string'''\n    return 0x1F  # done\n", Languages.python)
+        #expect(python.contains(#"<span class="k">def</span> f():"#))
+        #expect(python.contains(#"<span class="s">    string&#39;&#39;&#39;</span>"#))
+        #expect(python.contains(#"<span class="n">0x1F</span>  <span class="c"># done</span>"#))
+        // A last line end makes no empty line after it.
+        #expect(python.components(separatedBy: #"<span class="l">"#).count == 5)
+
+        let diff = lines("--- a/x\n+++ b/x\n@@ -1 +1 @@\n-old\r\n+new", Languages.diff)
+        #expect(diff.contains(#"<span class="d">-old</span>"#))
+        #expect(diff.contains(#"<span class="i">+new</span></span>"#))
+        #expect(diff.contains(#"<span class="c">+++ b/x</span>"#))
+
+        // Words with other letters in them, and plain text, have no colors.
+        #expect(lines("éif ifé", Languages.swift) == "<span class=\"l\">éif ifé</span>")
+        #expect(lines("if (a) { return 1 }\n", nil) == "<span class=\"l\">if (a) { return 1 }\n</span>")
+        #expect(lines("SELECT * from t", Languages.sql).contains(#"<span class="k">SELECT</span> * <span class="k">from</span>"#))
+    }
+
+    @Test func languagesComeFromTheFilesName() {
+        func name(_ file: String) -> String? { CodeHTML.language(for: URL(fileURLWithPath: "/tmp/" + file))?.name }
+        #expect(name("App.swift") == "swift")
+        #expect(name("index.TSX") == "javascript")
+        #expect(name("main.py") == "python")
+        #expect(name("Makefile") == "make")
+        #expect(name("Dockerfile") == "dockerfile")
+        #expect(name(".zshrc") == "shell")
+        #expect(name("fix.patch") == "diff")
+        #expect(name("notes.txt") == nil)
+        #expect(name("LICENSE") == nil)
+        for file in ["notes.txt", "server.log", "LICENSE", "App.swift", "Makefile", ".gitignore", "config.yaml"] {
+            #expect(FilePage.kind(ofName: URL(fileURLWithPath: "/tmp/" + file)) == .text, "\(file)")
+        }
+        #expect(FilePage.kind(ofName: URL(fileURLWithPath: "/tmp/data.json")) == .json)
+        #expect(FilePage.kind(ofName: URL(fileURLWithPath: "/tmp/events.ndjson")) == .json)
+        #expect(FilePage.kind(ofName: URL(fileURLWithPath: "/tmp/table.TSV")) == .csv)
+        #expect(FilePage.kind(ofName: URL(fileURLWithPath: "/tmp/README.md")) == .markdown)
+        for file in ["page.html", "image.png", "doc.pdf", "feed.xml", "picture.svg", "archive", "app.dmg"] {
+            #expect(FilePage.kind(ofName: URL(fileURLWithPath: "/tmp/" + file)) == nil, "\(file)")
+        }
+    }
+
+    // MARK: Escaping and scripts
+
+    @Test func nothingInAFileBecomesMarkupOrRuns() throws {
+        let attack = #"</span></div><script>alert(1)</script><img src=x onerror=alert(1)>"' &amp;"#
+        let text = page("let a = \"\(attack)\" // \(attack)\n/* \(attack) */\n\(attack)", .text, name: "a.swift")
+        let json = page(#"{"\#(attack.replacingOccurrences(of: "\"", with: "\\\""))": ["\#(attack.replacingOccurrences(of: "\"", with: "\\\""))", "javascript:alert(1)", "https://example.com/\"><script>"]}"#,
+                        .json, name: "a.json")
+        let csv = page("\"\(attack.replacingOccurrences(of: "\"", with: "\"\""))\",b\n<script>alert(1)</script>,\"x\"\"<b>\"\"\"\n", .csv, name: "a.csv")
+        let broken = page("{\"a\": <script>alert(1)</script>", .json, name: "b.json")
+        for (name, html) in [("text", text), ("json", json), ("csv", csv), ("broken", broken)] {
+            for unsafe in ["<script", "<img", "onerror=alert(1)>", "href=\"javascript", "</div><script"] {
+                #expect(!html.contains(unsafe), "\(name): \(unsafe)")
+            }
+            #expect(html.contains(#"<meta http-equiv="Content-Security-Policy" content="default-src 'none';"#), "\(name)")
+            #expect(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"), "\(name)")
+        }
+        // A string that's a web address is a link; anything else, or one with a quote in it, isn't.
+        #expect(!json.contains(#"href="https://example.com/"#))
+        let links = page(#"["https://example.com/a?b=1&c=2", "http://x.org", "ftp://x.org/f", "https://"]"#, .json, name: "l.json")
+        #expect(links.contains(#"<a class="s" href="https://example.com/a?b=1&amp;c=2">&quot;https://example.com/a?b=1&amp;c=2&quot;</a>"#))
+        #expect(links.contains(#"href="http://x.org""#))
+        #expect(!links.contains(#"href="ftp:"#))
+        #expect(try JSONHTML.render(#"["https://example.com/a?b=1&c=2", "http://x.org", "ftp://x.org/f", "https://"]"#).components(separatedBy: "<a ").count == 3)
+        #expect(csv.contains(#"<td>x&quot;&lt;b&gt;&quot;</td>"#))
+    }
+
+    @Test func viewerPagesLinkOnlyWithinThemselves() {
+        let source = URL(string: "https://example.com/src/app.js")!
+        let page = FilePage.address(for: source, kind: .text)
+        #expect(page.host() == "text")
+        #expect(FilePage.kind(of: page) == .text)
+        #expect(FilePage.source(of: page) == source)
+        let noWrap = URL(string: page.absoluteString + "#" + FilePage.noWrapAnchor)!
+        let raw = URL(string: page.absoluteString + "#" + FilePage.sourceAnchor)!
+        #expect(FilePage.source(of: noWrap) == source)
+        #expect(FilePage.source(of: raw) == source)
+        #expect(FilePage.mayLink(fromHost: "text", current: page, to: noWrap))
+        #expect(FilePage.mayLink(fromHost: "json", current: FilePage.address(for: source, kind: .json), to: FilePage.address(for: source, kind: .json)))
+        #expect(!FilePage.mayLink(fromHost: "text", current: page, to: FilePage.address(for: source, kind: .markdown)))
+        #expect(!FilePage.mayLink(fromHost: "csv", current: FilePage.address(for: source, kind: .csv), to: URL(string: "zigzag://settings")!))
+        #expect(!FilePage.mayLink(fromHost: "text", current: page, to: FilePage.address(for: URL(string: "https://example.com/other.js")!, kind: .text)))
+        #expect(FilePage.source(of: URL(string: "zigzag://json?url=javascript:alert(1)")!) == nil)
+        #expect(AddressView.name(of: page) == "example.com")
+        #expect(AddressView.name(of: FilePage.address(for: fileBase, kind: .text)) == "main.swift")
+    }
+
+    // MARK: JSON
+
+    @Test func jsonShowsAsATreeThatFolds() throws {
+        let tree = try JSONHTML.render(#"{"b": 1.50, "a": [true, null, -2e3], "empty": {}, "list": [], "s": "é\n"}"#)
+        // Keys in the file's order, numbers and strings as written.
+        #expect(tree.hasPrefix(#"<details class="om"#) == false)
+        #expect(tree.hasPrefix(#"<details class="o " open><summary>{</summary><div class="c">"#))
+        #expect(tree.contains(#"<div class="e"><span class="key">&quot;b&quot;</span>: <span class="n">1.50</span>,</div>"#))
+        #expect(tree.contains(#"<details class="am" open><summary><span class="key">&quot;a&quot;</span>: [</summary>"#))
+        #expect(tree.contains(#"<span class="k">null</span>,</div>"#))
+        #expect(tree.contains(#"<span class="n">-2e3</span></div>"#))
+        #expect(tree.contains(#"</div>],</details>"#))
+        #expect(tree.contains(#"<span class="key">&quot;empty&quot;</span>: <span class="p">{}</span>,"#))
+        #expect(tree.contains(#"<span class="s">&quot;é\n&quot;</span></div>"#))
+        #expect(tree.hasSuffix("</div>}</details>\n"))
+        // Deeper than asked, folded.
+        let folded = try JSONHTML.render(#"{"a": {"b": {"c": 1}}}"#, openDepth: 1)
+        #expect(folded.hasPrefix(#"<details class="o " open>"#))
+        #expect(folded.contains(#"<details class="o "><summary><span class="key">&quot;a&quot;</span>"#))
+        // JSON Lines: one value after another.
+        #expect(try JSONHTML.render("{\"a\": 1}\n{\"a\": 2}\n").components(separatedBy: "<details").count == 3)
+        // Nested past any stack.
+        let deep = String(repeating: "[", count: 100_000) + String(repeating: "]", count: 100_000)
+        #expect(try JSONHTML.render(deep).components(separatedBy: "<details").count == 100_000)
+    }
+
+    @Test func jsonThatIsntValidSaysWhereAndShowsAsText() {
+        func line(_ text: String) -> Int? {
+            do { _ = try JSONHTML.render(text); return nil } catch { return error.line }
+        }
+        #expect(line("{\n  \"a\": 1,\n  \"b\": \n}") == 4)
+        #expect(line("[1, 2,]") == 1)
+        #expect(line("{\"a\" 1}") == 1)
+        #expect(line("[01]") == 1)
+        #expect(line("[1 2]") == 1)
+        #expect(line("\"tab\tinside\"") == 1)
+        #expect(line("[truex]") == 1)
+        #expect(line("") == 1)
+        #expect(line("{\"a\": [1, {\"b\": 2}]}") == nil)
+        let html = page("{\n\"a\": nope\n}", .json, name: "bad.json")
+        #expect(html.contains(#"<p class="note">Line 2 isn’t valid JSON, so the file shows as text.</p>"#))
+        #expect(html.contains(#"<div class="lines""#))
+    }
+
+    // MARK: CSV
+
+    @Test func csvFieldsAreReadAsSpreadsheetsWriteThem() {
+        let rows = CSVHTML.rows("name,notes,price\r\n\"Smith, J\",\"said \"\"hi\"\"\nthen left\",9.50\nlast,,\n", separator: 0x2C).rows
+        #expect(rows == [["name", "notes", "price"], ["Smith, J", "said \"hi\"\nthen left", "9.50"], ["last", "", ""]])
+        #expect(CSVHTML.separator(for: "a;b;c\n1;2;3", tabs: false) == 0x3B)
+        #expect(CSVHTML.separator(for: "\"a,b\";c;d\n", tabs: false) == 0x3B)
+        #expect(CSVHTML.separator(for: "a\tb\n", tabs: false) == 0x09)
+        #expect(CSVHTML.separator(for: "a,b;c\n", tabs: true) == 0x09)
+        #expect(CSVHTML.separator(for: "one column\n", tabs: false) == 0x2C)
+
+        let table = CSVHTML.render("city,people\nOslo,709000\n\"Zürich\",\"1,234\"\nshort\n", tabs: false)
+        #expect(table.rows == 3 && table.shown == 3)
+        #expect(table.table.contains(#"<thead><tr><th class="r"></th><th>city</th><th>people</th></tr></thead>"#))
+        #expect(table.table.contains(#"<tr><td class="r">1</td><td>Oslo</td><td class="n">709000</td></tr>"#))
+        #expect(table.table.contains(#"<td>Zürich</td><td class="n">1,234</td>"#))
+        // A short row is filled out to the header's width.
+        #expect(table.table.contains(#"<tr><td class="r">3</td><td>short</td><td></td></tr>"#))
+        for figure in ["12", "-3.5", "1,234.50", "40%", "$9.99", "+1"] { #expect(CSVHTML.isNumber(figure), "\(figure)") }
+        for word in ["2024-01-02", "v2", "", "-", "%", "1-2"] { #expect(!CSVHTML.isNumber(word), "\(word)") }
+    }
+
+    @Test func aLongCSVShowsItsFirstRowsAndRawHasThemAll() {
+        let text = "n\n" + (1...12).map(String.init).joined(separator: "\n")
+        let table = CSVHTML.render(text, tabs: false, maxRows: 10)
+        #expect(table.rows == 12 && table.shown == 10)
+        #expect(table.table.contains(#"<td class="r">10</td>"#) && !table.table.contains(#"<td class="r">11</td>"#))
+        var long = "n\n"
+        for i in 0..<(CSVHTML.maxRows + 5) { long += "\(i)\n" }
+        let html = page(long, .csv, name: "long.csv")
+        #expect(["The first 10000 of 10005 rows.", "The first 10,000 of 10,005 rows."].contains { html.contains($0 + " Raw shows them all.") })
+        #expect(html.contains("\n10004\n</pre>"))
+    }
+
+    // MARK: Which responses
+
+    @Test func whichResponsesOpenInAViewer() throws {
+        func http(_ path: String, _ mime: String, status: Int = 200, headers: [String: String] = [:]) -> URLResponse {
+            HTTPURLResponse(url: URL(string: "https://example.com" + path)!, statusCode: status, httpVersion: "HTTP/1.1",
+                            headerFields: ["Content-Type": mime].merging(headers) { $1 })!
+        }
+        func kind(_ response: URLResponse, isGet: Bool = true) -> FilePage.Kind? { FilePage.kind(for: response, isGet: isGet) }
+        #expect(kind(http("/robots.txt", "text/plain; charset=utf-8")) == .text)
+        #expect(kind(http("/raw/main/App.swift", "text/plain")) == .text)
+        #expect(kind(http("/app.js", "text/javascript")) == .text)
+        #expect(kind(http("/style.css", "text/css")) == .text)
+        #expect(kind(http("/script.py", "text/x-python")) == .text)
+        #expect(kind(http("/api/items", "application/json")) == .json)
+        #expect(kind(http("/data.json", "text/plain")) == .json)
+        #expect(kind(http("/map", "application/geo+json")) == .json)
+        #expect(kind(http("/export", "text/csv")) == .csv)
+        #expect(kind(http("/sheet.tsv", "text/plain")) == .csv)
+        #expect(kind(http("/README.md", "text/plain")) == .markdown)
+        for mime in ["text/html", "application/xml", "text/xml", "image/svg+xml", "application/pdf", "application/octet-stream", "text/x-component"] {
+            #expect(kind(http("/file.txt", mime)) == nil, "\(mime)")
+        }
+        // Downloads stay downloads, and only a whole, successful, fetched-again-safe reply is shown.
+        #expect(kind(http("/export.csv", "text/csv", headers: ["Content-Disposition": "attachment; filename=export.csv"])) == nil)
+        #expect(kind(http("/data.json", "application/json", headers: ["Content-Disposition": "Attachment"])) == nil)
+        #expect(kind(http("/data.json", "application/json", status: 404)) == nil)
+        #expect(kind(http("/data.json", "application/json"), isGet: false) == nil)
+        #expect(kind(http("/data.json", "application/json", headers: ["Content-Length": String(FilePage.maxBytes + 1)])) == nil)
+
+        // On this Mac: by name, if it reads as text.
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func file(_ name: String, _ data: Data) throws -> URLResponse {
+            let url = folder.appendingPathComponent(name)
+            try data.write(to: url)
+            return URLResponse(url: url, mimeType: nil, expectedContentLength: data.count, textEncodingName: nil)
+        }
+        #expect(kind(try file("App.swift", Data("let a = 1".utf8))) == .text)
+        #expect(kind(try file("Makefile", Data("all:\n\tmake".utf8))) == .text)
+        #expect(kind(try file("data.json", Data("{}".utf8))) == .json)
+        #expect(kind(try file("table.csv", Data("a,b".utf8))) == .csv)
+        #expect(kind(try file("utf16.txt", Data([0xFF, 0xFE, 0x68, 0x00, 0x69, 0x00]))) == .text)
+        // A video named .ts, a binary log: as without the viewer.
+        #expect(kind(try file("clip.ts", Data([0x47, 0x40, 0x00, 0x10, 0x00, 0x00]))) == nil)
+        #expect(kind(try file("dump.log", Data([0x01, 0x00, 0x02]))) == nil)
+        #expect(FilePage.text(of: Data([0xFF, 0xFE, 0x68, 0x00, 0x69, 0x00])) == "hi")
+    }
+
+    // MARK: In a tab
+
+    @Test func aCodeFileOpensWithNumbersWrapAndRaw() async throws {
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("main.swift")
+        let long = String(repeating: "word ", count: 120)
+        let text = "import Foundation\n\n// \(long)\nlet greeting = \"<script>document.title = 'ran'</script>\"\nprint(greeting)\n"
+        try text.write(to: file, atomically: true, encoding: .utf8)
+        let tab = Tab(url: nil, spaceID: UUID())
+        defer { tab.close() }
+        tab.load(file)
+        let page = try await shown(in: tab, kind: .text, title: "main.swift")
+        #expect(tab.shownURL == file)
+        #expect(try await ask(page, "document.scripts.length") as? Int == 0)
+        #expect(try await ask(page, "document.querySelectorAll('.lines .l').length") as? Int == 5)
+        #expect(try await ask(page, "document.querySelector('.lines .k').textContent") as? String == "import")
+        // What you select and copy is the file's text: no line numbers, no doubled line ends.
+        #expect(try await ask(page, "document.querySelector('.lines').innerText") as? String == text)
+        let wrapping = "getComputedStyle(document.querySelectorAll('.lines .l')[2]).whiteSpace"
+        let visible = "[getComputedStyle(document.querySelector('article')).display, getComputedStyle(document.querySelector('pre.source')).display]"
+        #expect(try await ask(page, wrapping) as? String == "pre-wrap")
+        // Wrap off: lines run on. Kept through a reload, and Back turns it on again.
+        _ = try await ask(page, "document.querySelector('.wrap .on').click()")
+        for _ in 0..<40 where tab.url?.fragment != FilePage.noWrapAnchor { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(try await ask(page, wrapping) as? String == "pre")
+        #expect(try await ask(page, "getComputedStyle(document.querySelector('.wrap .off')).display") as? String == "block")
+        tab.reload()
+        try await Task.sleep(for: .milliseconds(300))
+        for _ in 0..<100 where page.isLoading { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(try await ask(page, wrapping) as? String == "pre")
+        // Raw: the file as it is.
+        _ = try await ask(page, "document.querySelector('.view .code').click()")
+        for _ in 0..<40 where tab.url?.fragment != FilePage.sourceAnchor { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(try await ask(page, visible) as? [String] == ["none", "block"])
+        #expect(try await ask(page, "document.querySelector('pre.source').textContent") as? String == text)
+        tab.goBack()
+        for _ in 0..<40 where tab.url?.fragment != FilePage.noWrapAnchor { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(try await ask(page, visible) as? [String] == ["block", "none"])
+        #expect(try await ask(page, wrapping) as? String == "pre")
+        tab.goBack()
+        for _ in 0..<40 where tab.url?.fragment != nil { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(try await ask(page, wrapping) as? String == "pre-wrap")
+        #expect(page.title == "main.swift")
+    }
+
+    @Test func jsonAndCSVFromALocalServerOpenInTheirViewers() async throws {
+        let json = #"{"name": "Zigzag", "tags": ["browser", "mac"], "site": "https://zigzagbrowser.com", "n": 1.0}"#
+        let server = try LocalPageServer { _, path in
+            switch path {
+            case "/api/app": return .init(headers: ["Content-Type": "application/json"], body: Data(json.utf8))
+            case "/data/cities.csv": return .init(headers: ["Content-Type": "text/csv"], body: Data("city,people\nOslo,709000\n\"Zürich, CH\",421000\n".utf8))
+            default: return .init(status: "404 Not Found", body: Data())
+            }
+        }
+        let site = try await server.start()
+        defer { server.stop() }
+        let tab = Tab(url: nil, spaceID: UUID())
+        defer { tab.close() }
+
+        let api = site.appendingPathComponent("api/app")
+        tab.load(api)
+        let page = try await shown(in: tab, kind: .json, title: "app")
+        #expect(FilePage.source(of: tab.url) == api)
+        #expect(try await ask(page, "document.scripts.length") as? Int == 0)
+        #expect(try await ask(page, "document.querySelectorAll('.tree details[open]').length") as? Int == 2)
+        #expect(try await ask(page, "document.querySelector('.tree a').href") as? String == "https://zigzagbrowser.com/")
+        // The tree's text is the JSON: copied, it reads back as the same value, keys in order and numbers as written.
+        let copied = try await ask(page, "document.querySelector('.tree').innerText") as? String ?? ""
+        #expect(copied.contains("\"n\": 1.0"))
+        #expect(try await ask(page, "JSON.stringify(JSON.parse(document.querySelector('.tree').innerText))") as? String
+                == "{\"name\":\"Zigzag\",\"tags\":[\"browser\",\"mac\"],\"site\":\"https://zigzagbrowser.com\",\"n\":1}")
+        // Folding: a closed array shows its brackets with the rest left out.
+        _ = try await ask(page, "document.querySelectorAll('.tree details')[1].open = false")
+        #expect(try await ask(page, "getComputedStyle(document.querySelectorAll('.tree summary')[1], '::after').content") as? String == "\"…],\"")
+
+        let csv = site.appendingPathComponent("data/cities.csv")
+        tab.load(csv)
+        let table = try await shown(in: tab, kind: .csv, title: "cities.csv")
+        #expect(try await ask(table, "document.querySelectorAll('.grid tbody tr').length") as? Int == 2)
+        #expect(try await ask(table, "document.querySelectorAll('.grid tbody td')[4].textContent") as? String == "Zürich, CH")
+        #expect(try await ask(table, "getComputedStyle(document.querySelector('.grid thead th')).position") as? String == "sticky")
+        // Back goes to the JSON, still in its viewer.
+        tab.goBack()
+        for _ in 0..<100 where FilePage.kind(of: tab.url) != .json || table.isLoading { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(FilePage.source(of: tab.url) == api)
+    }
+
+    // MARK: Big files
+
+    @Test func bigFilesRenderQuicklyAndOffTheMainThread() async throws {
+        var code = ""
+        var n = 0
+        while code.utf8.count < 5_000_000 {
+            n += 1
+            code += "func f\(n)(x: Int) -> String { // note \(n)\n    let s = \"value <\\(x)>\" /* inline */\n    return s + \"\(n)\"\n}\n\n"
+        }
+        var json = "["
+        var csv = "id,name,score,notes\n"
+        for i in 0..<60_000 {
+            json += (i == 0 ? "" : ",") + #"{"id": \#(i), "name": "item \#(i)", "tags": ["a", "b"], "score": \#(Double(i) / 3), "ok": true}"#
+            csv += "\(i),\"item \(i)\",\(i * 3),\"a, b and \"\"c\"\"\"\n"
+        }
+        json += "]"
+        for (text, kind, name) in [(code, FilePage.Kind.text, "big.swift"), (json, .json, "big.json"), (csv, .csv, "big.csv")] {
+            let start = Date()
+            let html = page(text, kind, name: name)
+            let seconds = Date().timeIntervalSince(start)
+            #expect(html.count > text.count)
+            #expect(seconds < 4, "\(name): \(seconds)s")
+        }
+
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("big.swift")
+        try code.write(to: file, atomically: true, encoding: .utf8)
+        let tab = Tab(url: nil, spaceID: UUID())
+        defer { tab.close() }
+        // The longest the main thread goes without a turn while the file is read and set.
+        var longest: TimeInterval = 0
+        var last = Date()
+        let ticker = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in
+            MainActor.assumeIsolated {
+                longest = max(longest, Date().timeIntervalSince(last))
+                last = Date()
+            }
+        }
+        defer { ticker.invalidate() }
+        tab.load(file)
+        let page = try await shown(in: tab, kind: .text, title: "big.swift", seconds: 30)
+        #expect(longest < 0.5, "\(longest)s")
+        #expect(try await ask(page, "document.querySelectorAll('.lines .l').length") as? Int == n * 5)
+    }
+
     // MARK: Helpers
+
+    /// The tab's page once the viewer of `kind` shows it with `title`.
+    private func shown(in tab: Tab, kind: FilePage.Kind, title: String, seconds: Double = 10) async throws -> WKWebView {
+        let page = tab.ensureWebView()
+        for _ in 0..<Int(seconds * 20) where page.isLoading || page.title != title || FilePage.kind(of: page.url) != kind {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(page.title == title)
+        #expect(FilePage.kind(of: page.url) == kind)
+        return page
+    }
 
     /// The tab's Quick Look viewer once it shows its file.
     private func previewing(in tab: Tab, seconds: Double = 15) async throws -> QuickLookViewerView {

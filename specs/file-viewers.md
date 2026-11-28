@@ -3,7 +3,7 @@
 ## Markdown
 - Open a .md or .markdown file on your Mac → it shows formatted in the tab, with its pictures, and the address bar names the file.
   Test: MarkdownPageTests.aLocalFileOpensFormattedWithItsPicturesAndNoScripts
-- A web page sent as text/markdown, or as text/plain at a .md address → shows formatted; other plain text stays plain text.
+- A web page sent as text/markdown, or as text/plain at a .md address → shows formatted; other plain text isn't read as Markdown.
   Test: MarkdownPageTests.markdownResponsesAreTheOnesShown
   Test: MarkdownPageTests.aTextPlainMarkdownFileFromALocalServerOpensFormatted
 - A file sent as a download, or past 16 MB → opens as it would without the viewer.
@@ -27,6 +27,61 @@
   Test: MarkdownPageTests.sourceSwitchShowsTheTextAndIsKeptPerTab
 - A file of several MB → set off the main thread, Zigzag keeps answering while it opens.
   Test: MarkdownPageTests.aBigFileRendersQuicklyAndOffTheMainThread
+
+## Text and code
+- Open a .txt, .log or source file (.swift, .py, .js, .json5, Makefile, Dockerfile and the like) on your Mac → it shows in the tab in monospace with line numbers, and the address bar names the file.
+  Test: FileViewerTests.aCodeFileOpensWithNumbersWrapAndRaw
+- A web page sent as plain text, or as JavaScript, CSS or another text type → shows the same way at its own address.
+  Test: FileViewerTests.whichResponsesOpenInAViewer
+- A file in a language the viewer knows → comments, strings, numbers and keywords in light colors; plain text, and a file past 2 MB, without colors.
+  Test: FileViewerTests.codeShowsAsNumberedLinesWithLightColors
+  Test: FileViewerTests.languagesComeFromTheFilesName
+- A .diff or .patch → added lines green, removed lines red.
+  Test: FileViewerTests.codeShowsAsNumberedLinesWithLightColors
+- Copy from the lines → the file's text, without the line numbers.
+  Test: FileViewerTests.aCodeFileOpensWithNumbersWrapAndRaw
+- Wrap at the top, on at first → long lines wrap to the window; off, they run on and the page scrolls sideways. Each tab keeps its own choice through a reload, and Back undoes it.
+  Test: FileViewerTests.aCodeFileOpensWithNumbersWrapAndRaw
+- A local file that isn't text after all (a .ts video, a binary .log) → opens as it would without the viewer.
+  Test: FileViewerTests.whichResponsesOpenInAViewer
+
+## JSON
+- Open a .json, .jsonl or .geojson file, or a page sent as JSON (or as text/plain at a .json address) → it shows as a tree, keys in the file's order and numbers as written.
+  Test: FileViewerTests.jsonShowsAsATreeThatFolds
+  Test: FileViewerTests.jsonAndCSVFromALocalServerOpenInTheirViewers
+- Click the arrow beside an object or array → it folds to `{…}` or `[…]`; a file past 2 MB opens with only its first two levels unfolded.
+  Test: FileViewerTests.jsonShowsAsATreeThatFolds
+  Test: FileViewerTests.jsonAndCSVFromALocalServerOpenInTheirViewers
+- Copy from the tree → JSON, as the file has it.
+  Test: FileViewerTests.jsonAndCSVFromALocalServerOpenInTheirViewers
+- A string that is a web address → a link to it.
+  Test: FileViewerTests.nothingInAFileBecomesMarkupOrRuns
+- JSON that doesn't read → says on which line, and shows the file as text.
+  Test: FileViewerTests.jsonThatIsntValidSaysWhereAndShowsAsText
+
+## CSV and TSV
+- Open a .csv or .tsv file, or a page sent as CSV → it shows as a table, the first row its header, each row numbered.
+  Test: FileViewerTests.jsonAndCSVFromALocalServerOpenInTheirViewers
+- Quoted fields → may hold commas, line breaks and `""` for a quote, as spreadsheets write them; a file separated by semicolons or tabs is read by them.
+  Test: FileViewerTests.csvFieldsAreReadAsSpreadsheetsWriteThem
+- Scroll down → the header stays at the top; columns of figures line up on the right.
+  Test: FileViewerTests.jsonAndCSVFromALocalServerOpenInTheirViewers
+  Test: FileViewerTests.csvFieldsAreReadAsSpreadsheetsWriteThem
+- A file of more than 10,000 rows → the table shows the first 10,000 and says so; Raw has them all.
+  Test: FileViewerTests.aLongCSVShowsItsFirstRowsAndRawHasThemAll
+
+## Every file viewer
+- Raw at the top (Source for Markdown) → the file's exact text; Preview goes back. Each tab keeps its own choice through a reload, and Back undoes it.
+  Test: FileViewerTests.aCodeFileOpensWithNumbersWrapAndRaw
+  Test: MarkdownPageTests.sourceSwitchShowsTheTextAndIsKeptPerTab
+- Nothing in a file becomes markup or runs: the page runs no scripts, frames or forms.
+  Test: FileViewerTests.nothingInAFileBecomesMarkupOrRuns
+- A viewer's page links only within itself, never to another of Zigzag's pages.
+  Test: FileViewerTests.viewerPagesLinkOnlyWithinThemselves
+- A file sent as a download, a reply that isn't a whole successful one, or a file past 16 MB → opens as it would without the viewer.
+  Test: FileViewerTests.whichResponsesOpenInAViewer
+- A file of several MB → set off the main thread, Zigzag keeps answering while it opens.
+  Test: FileViewerTests.bigFilesRenderQuicklyAndOffTheMainThread
 
 ## Office and Apple documents
 - Open a Word, Excel, PowerPoint, Pages, Numbers, Keynote or RTF file on your Mac → it shows read-only in the tab in macOS's own Quick Look view, and the address bar names the file.
