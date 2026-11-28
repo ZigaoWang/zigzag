@@ -33,7 +33,9 @@ nonisolated enum Diagnostics {
     /// Notes something that went wrong (or a step in a flow that tends to: a pop-up, a sign-in). `site` is a host;
     /// pass `isPrivate` from a private window and the site is left out. Repeats in a row are counted, not added.
     /// `limit`: how long the detail may be; a freeze's says what was running, which takes more room than an error.
-    static func note(_ kind: String, site: String? = nil, _ detail: String? = nil, isPrivate: Bool = false, limit: Int = 200) {
+    /// `keepingLast`: only the latest few of this kind are kept, the older ones dropped as each comes.
+    static func note(_ kind: String, site: String? = nil, _ detail: String? = nil, isPrivate: Bool = false, limit: Int = 200,
+                     keepingLast: Int? = nil) {
         let site = isPrivate ? nil : site.map { $0.withoutWWW }.flatMap { $0.isEmpty ? nil : $0 }
         // A private window's own words (an error quoting a host, a certificate naming its site) never land here:
         // only an error's code, which names nothing.
@@ -49,6 +51,14 @@ nonisolated enum Diagnostics {
                 guard s.perSite[key, default: 0] < 20 else { return (false, false) }
                 s.perSite[key, default: 0] += 1
                 s.events.append(Event(date: now, kind: kind, site: site, detail: detail))
+                if let keepingLast {
+                    let mine = s.events.indices.filter { s.events[$0].kind == kind }
+                    if mine.count > keepingLast {
+                        let drop = Set(mine.prefix(mine.count - keepingLast))
+                        s.events = s.events.indices.filter { !drop.contains($0) }.map { s.events[$0] }
+                    }
+                    s.perSite[key] = min(s.perSite[key, default: 0], keepingLast)
+                }
                 if s.events.count > keep { s.events.removeFirst(s.events.count - keep) }
             }
             // Saved a moment later, once for a burst.

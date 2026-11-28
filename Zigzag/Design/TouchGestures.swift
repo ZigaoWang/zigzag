@@ -1169,15 +1169,17 @@ enum TouchSwipe {
         Int((atan2(abs(translation.y), abs(translation.x)) * 180 / .pi).rounded())
     }
 
-    /// A lone finger is let go once it has moved this far, so one-finger scrolling starts at once.
-    nonisolated static let loneFingerMove: CGFloat = 3
+    /// A lone finger going up or down is let go once it has moved this far: as far as two fingers take to decide, so
+    /// the first finger of a hand rolling a little as it lands still waits for the second (#581).
+    nonisolated static let loneFingerMove: CGFloat = decision
     /// Or once it has waited this long for a second finger, which lands up to about 100 ms after the first. A still
     /// finger costs nothing meanwhile: the page's scrolling only starts once it moves.
     nonisolated static let loneFingerWait: TimeInterval = 0.12
 
     /// Whether a single finger, `moved` points from where it landed `sinceLanding` seconds ago, is a scroll and not
     /// the start of a two-finger swipe. Going `sideways`, it may be the first finger of a hand that lands already
-    /// moving, so it waits the moment a second finger takes to land (#581); up or down, it scrolls at once.
+    /// moving, so it waits the moment a second finger takes to land (#581); up or down, it scrolls once it has gone
+    /// `loneFingerMove`.
     nonisolated static func isLoneFinger(fingers: Int, moved: CGFloat, sinceLanding: TimeInterval, sideways: Bool = false) -> Bool {
         fingers == 1 && ((!sideways && moved >= loneFingerMove) || sinceLanding >= loneFingerWait)
     }
@@ -1257,6 +1259,13 @@ nonisolated struct TouchFingers {
         return NSPoint(x: to.x - from.x, y: to.y - from.y)
     }
 
+    /// From where each finger was as the last one landed: the hand's own way, whatever the first did before (#581).
+    var pairTranslation: NSPoint {
+        guard spreadFrom.count == touches.count, !touches.isEmpty else { return translation }
+        let from = Self.centroid(spreadFrom), to = Self.centroid(touches.map(\.last))
+        return NSPoint(x: to.x - from.x, y: to.y - from.y)
+    }
+
     var spread: CGFloat {
         guard touches.count > 1, spreadFrom.count == touches.count else { return 0 }
         let from = Self.centroid(spreadFrom), to = Self.centroid(touches.map(\.last))
@@ -1292,6 +1301,8 @@ final class TouchSwipeRecognizer: NSGestureRecognizer {
     private(set) var translation = NSPoint.zero
     /// Where the fingers landed, in the view's terms.
     private(set) var start = NSPoint.zero
+    /// How far they have moved since the last of them landed, in the view's terms.
+    private(set) var pairTranslation = NSPoint.zero
     /// How much further apart the fingers are than when they landed.
     private(set) var spread: CGFloat = 0
     /// When the first finger landed, and when the latest touch event came.
@@ -1342,6 +1353,7 @@ final class TouchSwipeRecognizer: NSGestureRecognizer {
 
     private func measure() {
         translation = touches.translation
+        pairTranslation = touches.pairTranslation
         spread = touches.spread
     }
 
@@ -1453,6 +1465,7 @@ final class TouchSwipeRecognizer: NSGestureRecognizer {
         touches = TouchFingers()
         fingers = 0
         translation = .zero
+        pairTranslation = .zero
         start = .zero
         spread = 0
         samples = []
@@ -1695,5 +1708,177 @@ enum TouchLog {
     private static func label(_ recognizer: NSGestureRecognizer) -> String {
         if #available(macOS 26, *), let name = recognizer.name { return name }
         return String(describing: type(of: recognizer))
+    }
+}
+
+/// Help › Report a Problem: what each of the last few touch gestures on a page was made of and what Zigzag made of
+/// it, so one try on a touch display shows how its touches arrive. The kinds of events, how many fingers when, how far
+/// they and the scrolls went, and the decision with its reason; never a page, an address or a spot on the screen.
+@MainActor
+enum TouchReport {
+    static let kind = "Touch gesture on a page"
+    /// Gestures kept: older ones go as new ones come.
+    static let kept = 5
+    /// After the last finger lifts, the glide's scrolls still count toward the gesture this long.
+    static let glide: TimeInterval = 0.6
+
+    struct Gesture {
+        var start: TimeInterval
+        /// Fingers down, and when, in ms from the first landing.
+        var fingers: [(ms: Int, count: Int)] = []
+        var touches: [String: Int] = [:]
+        var scrolls: [String: Int] = [:]
+        var travel = NSPoint.zero
+        var scrolled = NSPoint.zero
+        var decision: String?
+        var notes: [String] = []
+        var lifted = false
+
+        /// The note: one line, kinds, counts and distances only.
+        var detail: String {
+            let order = ["began", "moved", "ended", "cancelled", "may begin", "changed", "glide", "wheel"]
+            func counts(_ seen: [String: Int]) -> String {
+                seen.isEmpty ? "none" : seen.keys.sorted { (order.firstIndex(of: $0) ?? 9) < (order.firstIndex(of: $1) ?? 9) }
+                    .map { "\(seen[$0]!) \($0)" }.joined(separator: ", ")
+            }
+            let fingers = self.fingers.map { "\($0.count) at \($0.ms) ms" }.joined(separator: ", ")
+            var parts = ["fingers \(fingers)", "touches \(counts(touches))", "scrolls \(counts(scrolls))",
+                         "fingers moved \(Int(travel.x)), \(Int(travel.y)) pt", "scrolled \(Int(scrolled.x)), \(Int(scrolled.y)) pt",
+                         "decided \(decision ?? "nothing")"]
+            parts += notes
+            return parts.joined(separator: "; ")
+        }
+    }
+
+    private(set) static var current: Gesture?
+    private static var ending: DispatchWorkItem?
+    #if DEBUG
+    /// Tests: what would have been noted, in place of Diagnostics.
+    static var debugSink: ((String) -> Void)?
+    #endif
+
+    /// `count` fingers are down on a page at `time`: the first landing starts a gesture.
+    static func fingers(_ count: Int, at time: TimeInterval) {
+        if current == nil || current?.lifted == true {
+            if current?.lifted == true { finish() }
+            guard count > 0 else { return }
+            current = Gesture(start: time)
+        }
+        guard var gesture = current else { return }
+        if gesture.fingers.last?.count != count { gesture.fingers.append((Int(((time - gesture.start) * 1000).rounded()), count)) }
+        if count == 0 {
+            gesture.lifted = true
+            scheduleFinish()
+        }
+        current = gesture
+    }
+
+    /// A touch event of `phase` ("began", "moved", "ended", "cancelled") with the fingers `travel` from where they landed.
+    static func touches(_ phase: String, travel: NSPoint) {
+        guard current != nil else { return }
+        current?.touches[phase, default: 0] += 1
+        current?.travel = travel
+    }
+
+    /// A scroll reaching the page while a touch gesture is on or gliding.
+    static func scroll(_ event: NSEvent) {
+        guard current != nil else { return }
+        let kind: String
+        if !event.momentumPhase.isEmpty {
+            kind = "glide"
+        } else {
+            switch event.phase {
+            case .mayBegin: kind = "may begin"
+            case .began: kind = "began"
+            case .changed: kind = "changed"
+            case .ended: kind = "ended"
+            case .cancelled: kind = "cancelled"
+            default: kind = "wheel"
+            }
+        }
+        current?.scrolls[kind, default: 0] += 1
+        current?.scrolled.x += event.scrollingDeltaX
+        current?.scrolled.y += event.scrollingDeltaY
+    }
+
+    /// What Zigzag made of the gesture and why ("back: two fingers 8° off level"); the first decision stands.
+    static func decided(_ decision: String) {
+        guard current != nil, current?.decision == nil else { return }
+        current?.decision = decision
+    }
+
+    /// Something more that happened ("went back", "ended by another recognizer").
+    static func note(_ line: String) {
+        guard current != nil, (current?.notes.count ?? 0) < 4 else { return }
+        current?.notes.append(line)
+    }
+
+    private static func scheduleFinish() {
+        ending?.cancel()
+        let work = DispatchWorkItem { finish() }
+        ending = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + glide, execute: work)
+    }
+
+    /// The gesture is over: it's noted, and only the last `kept` stay.
+    static func finish() {
+        ending?.cancel()
+        ending = nil
+        guard let gesture = current else { return }
+        current = nil
+        #if DEBUG
+        if let debugSink { debugSink(gesture.detail); return }
+        #endif
+        Diagnostics.note(kind, gesture.detail, limit: 600, keepingLast: kept)
+    }
+}
+
+/// Watches every finger on a page for `TouchReport`, alongside everything else and never taking them.
+final class TouchReportWatch: NSGestureRecognizer {
+    let touchOnly = TouchOnly()
+    private var hand = TouchFingers()
+    private var down = 0
+
+    override init(target: Any?, action: Selector?) {
+        super.init(target: target, action: action)
+        TouchGestures.configure(self, touchOnly, yieldsToScrolling: false)
+        touchOnly.simultaneous = true
+    }
+
+    convenience init() { self.init(target: nil, action: nil) }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func touchesBegan(with event: NSEvent) {
+        guard let view else { return }
+        for touch in event.touches(matching: .began, in: view) { hand.land(touch.identity, at: touch.location(in: view)) }
+        down = event.touches(matching: .touching, in: view).count
+        TouchReport.fingers(down, at: event.timestamp)
+        TouchReport.touches("began", travel: hand.translation)
+    }
+
+    override func touchesMoved(with event: NSEvent) {
+        guard let view else { return }
+        for touch in event.touches(matching: .moved, in: view) { hand.move(touch.identity, to: touch.location(in: view)) }
+        TouchReport.touches("moved", travel: hand.translation)
+    }
+
+    override func touchesEnded(with event: NSEvent) { lifted(event, "ended") }
+    override func touchesCancelled(with event: NSEvent) { lifted(event, "cancelled") }
+
+    private func lifted(_ event: NSEvent, _ phase: String) {
+        guard let view else { return }
+        TouchReport.touches(phase, travel: hand.translation)
+        // Those lifting now are no longer touching.
+        down = event.touches(matching: .touching, in: view).count
+        TouchReport.fingers(down, at: event.timestamp)
+        if down == 0 { state = .failed }
+    }
+
+    override func reset() {
+        super.reset()
+        hand = TouchFingers()
+        if down > 0 { TouchReport.fingers(0, at: ProcessInfo.processInfo.systemUptime) }
+        down = 0
     }
 }

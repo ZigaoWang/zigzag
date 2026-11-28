@@ -1069,9 +1069,22 @@ struct TouchMovesTests {
         let pan = try #require(page.gestureRecognizers.first { $0 is NSPanGestureRecognizer })
         #expect(holder.isPageScrolling(pan))
         #expect(delegate.gestureRecognizer(swipe, shouldBeRequiredToFailBy: pan))
-        for other in page.gestureRecognizers where !(other is NSPanGestureRecognizer) {
+        for other in page.gestureRecognizers where !holder.isPageScrolling(other) {
             #expect(!delegate.gestureRecognizer(swipe, shouldBeRequiredToFailBy: other))
         }
+        // WebKit's scrolling waits however it's made: a recognizer of its own kind, or one inside the web view.
+        final class WKTouchPanGesture: NSGestureRecognizer {}
+        let own = WKTouchPanGesture()
+        page.addGestureRecognizer(own)
+        #expect(delegate.gestureRecognizer(swipe, shouldBeRequiredToFailBy: own))
+        let inside = NSView(frame: page.bounds)
+        page.addSubview(inside)
+        let deeper = NSPanGestureRecognizer()
+        inside.addGestureRecognizer(deeper)
+        #expect(delegate.gestureRecognizer(swipe, shouldBeRequiredToFailBy: deeper))
+        let click = NSClickGestureRecognizer()
+        inside.addGestureRecognizer(click)
+        #expect(!delegate.gestureRecognizer(swipe, shouldBeRequiredToFailBy: click))
         // A pan elsewhere (the sidebar's list) doesn't wait on it.
         let elsewhere = NSPanGestureRecognizer()
         NSView().addGestureRecognizer(elsewhere)
@@ -1100,20 +1113,22 @@ struct TouchMovesTests {
         #expect(holder.swipeRuledOut(TouchSwipeRecognizer()))
     }
 
-    /// One finger scrolls the page at once: it's let go within 3 points, or still after 120 ms, while a second
-    /// finger landing soon after keeps the swipe possible, and two fingers still take the full 10 points to decide.
+    /// One finger scrolls the page: it's let go once it has gone 10 points up or down, or still after 120 ms, while a
+    /// second finger landing soon after keeps the swipe possible, and two fingers take the same 10 points to decide.
     @Test func aLoneFingerIsLetGoAtOnce() {
         let lone = { (fingers: Int, moved: CGFloat, since: TimeInterval) in
             TouchSwipe.ruledOutOnPage(fingers: fingers, spread: 0, moved: moved, sinceLanding: since, canGoEitherWay: true)
         }
         #expect(!lone(1, 0, 0))
         #expect(!lone(1, 2.9, 0.09))
-        #expect(lone(1, 3, 0.005))
+        #expect(!lone(1, 9, 0.05))
+        #expect(lone(1, 10, 0.005))
         #expect(lone(1, 0.5, 0.12))
         // The second finger at 20, 60 or 90 ms: still possible, then as far as two fingers decide.
         for since in [0.02, 0.06, 0.09] { #expect(!lone(2, 0, since)) }
         #expect(!lone(2, 9, 0.2))
-        #expect(TouchSwipe.isLoneFinger(fingers: 1, moved: 3, sinceLanding: 0))
+        #expect(!TouchSwipe.isLoneFinger(fingers: 1, moved: 3, sinceLanding: 0))
+        #expect(TouchSwipe.isLoneFinger(fingers: 1, moved: 10, sinceLanding: 0))
         #expect(!TouchSwipe.isLoneFinger(fingers: 2, moved: 30, sinceLanding: 1))
     }
 
@@ -1133,6 +1148,8 @@ struct TouchMovesTests {
         hand.land(ids[0], at: starts[0])
         if out(0) { return (true, false) }
         var t = 0.0, moving = 0.0
+        // Where the first finger rolled to while it waited: it goes on from there.
+        var rolled = NSPoint.zero
         while t < 0.6 {
             t += tick
             if fingers == 2, hand.count == 1, t >= stagger {
@@ -1145,19 +1162,24 @@ struct TouchMovesTests {
                 let d = speed * CGFloat(moving)
                 for (i, id) in ids.prefix(hand.count).enumerated() {
                     let wobble = CGFloat(i == 0 ? 0.4 : -0.3) * sin(CGFloat(t) * 90)
-                    hand.move(id, to: NSPoint(x: starts[i].x + sign * d * cos(angle) + wobble, y: starts[i].y + d * sin(angle) - wobble))
+                    let from = i == 0 ? NSPoint(x: starts[0].x + rolled.x, y: starts[0].y + rolled.y) : starts[i]
+                    hand.move(id, to: NSPoint(x: from.x + sign * d * cos(angle) + wobble, y: from.y + d * sin(angle) - wobble))
                 }
             } else {
                 // Resting while it waits for its partner: under a point of jitter, or the drift `loneMove` asks for.
                 let jitter = 0.6 * sin(CGFloat(t) * 70)
                 let drift = loneMove == .zero ? NSPoint(x: jitter, y: jitter / 3) : loneMove
+                rolled = loneMove
                 hand.move(ids[0], to: NSPoint(x: starts[0].x + drift.x, y: starts[0].y + drift.y))
             }
             if out(t) { return (true, false) }
-            // One finger on its way sideways waits for its partner, as PageHolder.swipeWaits says.
-            let waits = hand.count == 1 && TouchSwipe.startsSideways(hand.translation)
+            // As PageHolder.swipeWaits says: one finger on its way sideways waits for its partner, and two decide
+            // once they've gone far enough together, on their way since both were down.
+            let waits = (hand.count == 1 && TouchSwipe.startsSideways(hand.translation))
+                || (hand.count == 2 && hypot(hand.pairTranslation.x, hand.pairTranslation.y) < TouchSwipe.decision)
             if !waits, hypot(hand.translation.x, hand.translation.y) >= TouchSwipe.decision {
-                return (false, TouchSwipe.goesBackOrForward(fingers: hand.count, translation: hand.translation, spread: hand.spread))
+                let way = hand.count == 2 ? hand.pairTranslation : hand.translation
+                return (false, TouchSwipe.goesBackOrForward(fingers: hand.count, translation: way, spread: hand.spread))
             }
         }
         return (false, false)
@@ -1185,8 +1207,8 @@ struct TouchMovesTests {
         }
     }
 
-    /// Two fingers up and down scroll, however late the second lands; one finger moving 3 points up or down alone is
-    /// let go at once, so the page scrolls without waiting.
+    /// Two fingers up and down scroll, however late the second lands; one finger alone is let go once it has gone 10
+    /// points up or down, or after 120 ms.
     @Test func steepFingersAndALoneMovingFingerScroll() {
         for stagger in [0.0, 0.02, 0.06, 0.09] {
             for degrees: CGFloat in [70, 85, -70, -85, 90] {
@@ -1196,7 +1218,8 @@ struct TouchMovesTests {
         }
         #expect(pageFingers(secondAfter: 1, degrees: 0, fingers: 1).ruledOut)
         #expect(pageFingers(secondAfter: 1, degrees: 90, fingers: 1).ruledOut)
-        #expect(pageFingers(secondAfter: 0.06, degrees: 0, loneMove: NSPoint(x: 1, y: 3)).ruledOut)
+        #expect(pageFingers(secondAfter: 0.06, degrees: 0, loneMove: NSPoint(x: 1, y: 3)).swipes)
+        #expect(pageFingers(secondAfter: 0.3, degrees: 90, fingers: 1).ruledOut)
         // Sideways, it waits for its partner instead (#581).
         #expect(!pageFingers(secondAfter: 0.06, degrees: 0, loneMove: NSPoint(x: 3, y: 1)).ruledOut)
         #expect(TouchSwipe.isAcrossPage(NSPoint(x: 10, y: 11.5)))
@@ -1235,9 +1258,101 @@ struct TouchMovesTests {
         }
         // One finger alone sideways is still the page's, once a partner would have landed.
         #expect(TouchSwipe.ruledOutOnPage(fingers: 1, spread: 0, moved: 30, sinceLanding: 0.12, canGoEitherWay: true, sideways: true))
-        // Up and down, at once.
-        #expect(TouchSwipe.ruledOutOnPage(fingers: 1, spread: 0, moved: 3, sinceLanding: 0.01, canGoEitherWay: true, sideways: false))
+        // Up and down, once it has gone as far as two fingers take to decide.
+        #expect(TouchSwipe.ruledOutOnPage(fingers: 1, spread: 0, moved: 10, sinceLanding: 0.01, canGoEitherWay: true, sideways: false))
         #expect(TouchSwipe.startsSideways(NSPoint(x: 3, y: 1)) && !TouchSwipe.startsSideways(NSPoint(x: 1, y: 3)))
+    }
+
+    /// A hand as it really lands (#581): the first finger rolls a few points up or down, or sideways, before the second
+    /// lands up to 90 ms later, then both go sideways up to 35° off level. Every one goes back or forward; before, a
+    /// first finger rolling 3 points up or down was let go as a scroll, and the page scrolled up and down instead.
+    @Test func aHandThatRollsAsItLandsStillGoesBackOrForward() {
+        let rolls = [NSPoint(x: 0, y: 4), NSPoint(x: 1, y: -6), NSPoint(x: -2, y: 8), NSPoint(x: 5, y: 3), NSPoint(x: -1, y: -9)]
+        var tried = 0, swiped = 0
+        for roll in rolls {
+            for stagger in [0.02, 0.05, 0.09] {
+                for degrees: CGFloat in [0, 15, -25, 35] {
+                    for leftward in [false, true] {
+                        tried += 1
+                        let result = pageFingers(secondAfter: stagger, degrees: degrees, leftward: leftward, loneMove: roll)
+                        if result.swipes { swiped += 1 } else {
+                            Issue.record("roll \(roll), second finger \(Int(stagger * 1000)) ms late, \(Int(degrees))°: \(result.ruledOut ? "let go" : "scrolled")")
+                        }
+                    }
+                }
+            }
+        }
+        #expect(swiped == tried)
+        // Two fingers going up and down after the same rolls still scroll.
+        for roll in rolls { #expect(!pageFingers(secondAfter: 0.05, degrees: 80, loneMove: roll).swipes) }
+    }
+
+    /// The decision on two fingers is the hand's own way since both were down, not the first finger's roll before.
+    @Test func twoFingersDecideOnTheirWaySinceBothWereDown() {
+        var hand = TouchFingers()
+        hand.land(NSNumber(value: 1), at: NSPoint(x: 300, y: 300))
+        hand.move(NSNumber(value: 1), to: NSPoint(x: 300, y: 330))
+        hand.land(NSNumber(value: 2), at: NSPoint(x: 340, y: 300))
+        hand.move(NSNumber(value: 1), to: NSPoint(x: 312, y: 331))
+        hand.move(NSNumber(value: 2), to: NSPoint(x: 352, y: 301))
+        // All told it's steep; since both were down it's level.
+        #expect(!TouchSwipe.isAcrossPage(hand.translation))
+        #expect(hand.pairTranslation == NSPoint(x: 12, y: 1))
+        #expect(TouchSwipe.goesBackOrForward(fingers: 2, translation: hand.pairTranslation, spread: hand.spread))
+    }
+
+    /// tabs.md: Help › Report a Problem lists each of the last five touch gestures on a page: its kinds of events, its
+    /// fingers over time, how far they and the scrolls went, and what was decided and why. No addresses, no spots.
+    @Test func eachTouchGestureIsNotedForAProblemReport() throws {
+        var noted: [String] = []
+        TouchReport.debugSink = { noted.append($0) }
+        defer { TouchReport.debugSink = nil }
+        TouchReport.finish()
+        noted = []
+        let t = 100.0
+        TouchReport.fingers(1, at: t)
+        TouchReport.touches("began", travel: .zero)
+        TouchReport.touches("moved", travel: NSPoint(x: 1, y: 5))
+        TouchReport.fingers(2, at: t + 0.042)
+        TouchReport.touches("began", travel: NSPoint(x: 1, y: 5))
+        for step in 1...12 { TouchReport.touches("moved", travel: NSPoint(x: CGFloat(step) * 10, y: 7)) }
+        let cg = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: -30, wheel2: 4, wheel3: 0))
+        cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+        cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: 2)
+        cg.setIntegerValueField(.scrollWheelEventPointDeltaAxis1, value: -30)
+        cg.setIntegerValueField(.scrollWheelEventPointDeltaAxis2, value: 4)
+        TouchReport.scroll(try #require(NSEvent(cgEvent: cg)))
+        TouchReport.decided(PageHolder.reason(leaves: true, wanted: -1, fingers: 2, way: NSPoint(x: 120, y: 2), spread: 1,
+                                              shape: true, open: true, room: nil))
+        TouchReport.decided("scroll: a later decision doesn't replace the first")
+        TouchReport.note("went back")
+        TouchReport.touches("ended", travel: NSPoint(x: 120, y: 7))
+        TouchReport.fingers(0, at: t + 0.41)
+        TouchReport.finish()
+        let line = try #require(noted.first)
+        #expect(noted.count == 1)
+        #expect(line == "fingers 1 at 0 ms, 2 at 42 ms, 0 at 410 ms; touches 2 began, 13 moved, 1 ended; scrolls 1 changed; "
+                + "fingers moved 120, 7 pt; scrolled 4, -30 pt; decided back: 2 fingers 1° off level; went back")
+        #expect(!line.contains("http") && !line.contains("://"))
+        // The reasons a gesture scrolls instead.
+        #expect(PageHolder.reason(leaves: false, wanted: -1, fingers: 2, way: NSPoint(x: 10, y: 30), spread: 0, shape: false,
+                                  open: false, room: nil) == "scroll: 72° off level, steeper than 50°")
+        #expect(PageHolder.reason(leaves: false, wanted: -1, fingers: 2, way: NSPoint(x: 20, y: 0), spread: 0, shape: true, open: true,
+                                  room: SwipeDecision.TouchRoom(left: true, right: false, frame: false, still: false, pansItself: false))
+                == "scroll: the page scrolls that way there")
+        // Nothing open, nothing noted.
+        TouchReport.finish()
+        TouchReport.touches("moved", travel: .zero)
+        #expect(noted.count == 1)
+    }
+
+    /// Only the last five gestures stay in the report, however many come.
+    @Test func onlyTheLastFewGesturesStay() {
+        let kind = "Touch gesture test \(UUID().uuidString)"
+        for index in 0..<9 { Diagnostics.note(kind, "gesture \(index)", keepingLast: TouchReport.kept) }
+        let kept = Diagnostics.events.filter { $0.kind == kind }.map { $0.detail ?? "" }
+        #expect(kept == (4..<9).map { "gesture \($0)" })
+        #expect(TouchReport.kept == 5)
     }
 
     /// tabs.md: fingers on a page keep to the axis they start on, as on an iPad. Started mostly sideways, the page

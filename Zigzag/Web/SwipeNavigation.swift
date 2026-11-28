@@ -327,6 +327,7 @@ final class SwipeNavigator {
         let fingers = speed(at: time)
         letGoSpeed = pageSpeed(fingers)
         let goes = !cancelled && arming.release(progress: progress, touchSpeed: fingers)
+        TouchReport.note(goes ? (direction < 0 ? "went back" : "went forward") : "sprang back")
         if goes { go() } else { cancel() }
         state = .idle
     }

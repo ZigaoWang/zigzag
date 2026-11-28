@@ -184,6 +184,7 @@ final class BrowserWebView: WKWebView {
     }
 
     override func scrollWheel(with event: NSEvent) {
+        TouchReport.scroll(event)
         // A sideways swipe to go back or forward is taken here; everything else scrolls the page.
         if TouchSwipeRecognizer.claims(event) || swipe.handle(event) { return }
         owner?.scrolledSinceSave = true
