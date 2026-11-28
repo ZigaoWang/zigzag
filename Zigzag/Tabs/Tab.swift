@@ -203,14 +203,18 @@ final class Tab: NSObject {
     }
 
     /// Open tabs from another Mac (#595): a page not running here goes where it went there, and loads there when it's
-    /// shown.
+    /// shown; one renamed there takes its name.
     func moveUnloaded(to url: URL, title: String) {
-        guard webView == nil, !isClosed, url != self.url else { return }
-        pendingInteractionState = nil
-        self.url = url
-        self.title = title
-        changed.send(.url)
-        changed.send(.title)
+        guard webView == nil, !isClosed, url != self.url || title != self.title else { return }
+        if url != self.url {
+            pendingInteractionState = nil
+            self.url = url
+            changed.send(.url)
+        }
+        if title != self.title {
+            self.title = title
+            changed.send(.title)
+        }
     }
 
     /// Moves it to another space. On another profile, its page moves with it.

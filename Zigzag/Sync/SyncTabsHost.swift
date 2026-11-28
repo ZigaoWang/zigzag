@@ -47,6 +47,24 @@ final class SyncTabsHost {
         [tab.url.absoluteString, tab.title, tab.name ?? "", tab.parent?.uuidString ?? "", tab.group?.uuidString ?? "", space.uuidString].joined(separator: "\u{1F}")
     }
 
+    /// A tab as sync carries it, dated now; nil for one that stays on this Mac.
+    private static func entry(_ tab: Tab, now: Date) -> SyncTab? {
+        guard tab.bookmarkID == nil, !tab.isFavorite, syncs(tab.url), let url = tab.url else { return nil }
+        return SyncTab(id: tab.id, url: url, title: tab.title.isEmpty ? tab.displayTitle : tab.title, name: tab.customTitle,
+                       parent: tab.parentID, group: tab.groupID, modified: now)
+    }
+
+    /// The synced spaces' tabs across the windows, each space's in the order read.
+    private func liveTabs(_ spaces: Set<UUID>, in stores: [TabManager], now: Date) -> [UUID: [(tab: Tab, entry: SyncTab)]] {
+        var result: [UUID: [(tab: Tab, entry: SyncTab)]] = [:]
+        for manager in stores {
+            for (space, list) in manager.tabsBySpace where spaces.contains(space) {
+                for tab in list { if let entry = Self.entry(tab, now: now) { result[space, default: []].append((tab, entry)) } }
+            }
+        }
+        return result
+    }
+
     /// This Mac's open tabs, or nil while there are none to read (no window yet, or only Zigzag Mini).
     func read(_ contents: Library.Contents) -> SyncTabsHere? {
         let stores = stores
@@ -61,26 +79,27 @@ final class SyncTabsHost {
         for manager in managers {
             for tab in manager.allTabsShownNow { here.protected.insert(tab.id) }
         }
-        for manager in stores {
-            for (space, list) in manager.tabsBySpace where here.spaces[space] != nil {
-                for tab in list where tab.bookmarkID == nil && !tab.isFavorite && Self.syncs(tab.url) {
-                    guard let url = tab.url else { continue }
-                    var entry = SyncTab(id: tab.id, url: url, title: tab.title.isEmpty ? tab.displayTitle : tab.title, name: tab.customTitle,
-                                        parent: tab.parentID, group: tab.groupID, modified: now)
-                    let print = Self.print(entry, space: space)
-                    if let seen = known[tab.id], seen.print == print {
-                        entry.modified = seen.at
-                    } else {
+        let spaces = Set(here.spaces.keys)
+        for (space, list) in liveTabs(spaces, in: stores, now: now) {
+            for (tab, read) in list {
+                var entry = read
+                if tab.isPlayingAudio { here.protected.insert(tab.id) }
+                let print = Self.print(entry, space: space)
+                if let seen = known[tab.id], seen.print == print {
+                    entry.modified = seen.at
+                } else {
+                    if known[tab.id] == nil, tab.createdAt < launched, let saved = sessionSaved {
                         // One that came back with the session counts from when that was saved.
-                        if known[tab.id] == nil, tab.createdAt < launched, let saved = sessionSaved { entry.modified = saved }
-                        known[tab.id] = (print, entry.modified)
+                        entry.modified = saved
                     }
-                    if tab.isPlayingAudio { here.protected.insert(tab.id) }
-                    here.spaces[space, default: []].append(entry)
+                    known[tab.id] = (print, entry.modified)
                 }
-                for (id, group) in manager.groups { here.groups[id] = group }
+                here.spaces[space, default: []].append(entry)
             }
-            let synced = Set(here.spaces.values.flatMap { $0.map(\.id) })
+        }
+        let synced = Set(here.spaces.values.flatMap { $0.map(\.id) })
+        for manager in stores {
+            for (id, group) in manager.groups { here.groups[id] = group }
             here.splits += manager.splits.filter { $0.ids.allSatisfy(synced.contains) }
             for closed in manager.closedTabRecords where closed.bookmarkID == nil {
                 here.closed[closed.id] = max(here.closed[closed.id] ?? closed.closedAt, closed.closedAt)
@@ -108,7 +127,8 @@ final class SyncTabsHost {
 
     /// The live tabs changed to match `target`: tabs from other Macs come in asleep in the first window, tabs closed
     /// elsewhere close (to Recently Closed), tabs that went elsewhere follow, and the order is the target's. What's on
-    /// screen or playing isn't touched.
+    /// screen or playing isn't touched. What the windows show after counts as of the target's dates, so what couldn't
+    /// be laid out as it is there (a page's own title, a tab in another window) isn't sent back as a change here.
     func write(_ target: SyncTabsHere, over before: SyncTabsHere) {
         let stores = stores
         guard let first = stores.first else { return }
@@ -131,7 +151,7 @@ final class SyncTabsHost {
                 if let found = live[entry.id] {
                     let tab = found.tab, manager = found.manager
                     if !target.protected.contains(entry.id) {
-                        if Self.syncs(tab.url), tab.url != entry.url {
+                        if Self.syncs(tab.url), tab.url != entry.url || (!tab.isLoaded && tab.title != entry.title) {
                             if tab.isLoaded { tab.load(entry.url) } else { tab.moveUnloaded(to: entry.url, title: entry.title) }
                         }
                         if tab.customTitle != entry.name { tab.customTitle = entry.name }
@@ -176,10 +196,13 @@ final class SyncTabsHost {
             guard let manager = stores.first(where: { m in split.ids.allSatisfy { m.tab(with: $0) != nil } }) else { continue }
             manager.restoreSplits([split])
         }
-        // What was laid out is what this Mac has now, as of when it changed where it came from.
-        for (space, tabs) in target.spaces {
-            for entry in tabs { known[entry.id] = (Self.print(entry, space: space), entry.modified) }
-            if let at = target.ordered[space] { orders[space] = (tabs.map(\.id), at) }
+        // What the windows show now is what was laid out, as of when it changed where it came from.
+        let dates = Dictionary(target.spaces.values.flatMap { $0.map { ($0.id, $0.modified) } }, uniquingKeysWith: { a, _ in a })
+        let shown = liveTabs(Set(target.spaces.keys), in: stores, now: Date())
+        for (space, list) in shown {
+            for (tab, entry) in list { if let at = dates[tab.id] { known[tab.id] = (Self.print(entry, space: space), at) } }
+            if let at = target.ordered[space] { orders[space] = (list.map(\.tab.id), at) }
         }
+        for space in target.spaces.keys where shown[space] == nil { if let at = target.ordered[space] { orders[space] = ([], at) } }
     }
 }
