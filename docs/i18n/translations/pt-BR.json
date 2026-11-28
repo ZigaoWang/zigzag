@@ -15747,6 +15747,30 @@
         "state": "translated",
         "value": "usando a câmera ou o microfone"
       }
+    },
+    "“%@” isn’t there any more": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” não existe mais"
+      }
+    },
+    "“%@” is on a disk that isn’t connected": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” está em um disco que não está conectado"
+      }
+    },
+    "“%@” isn’t a folder": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” não é uma pasta"
+      }
+    },
+    "“%@” is read-only": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” é somente leitura"
+      }
     }
   },
   "language": "pt-BR"

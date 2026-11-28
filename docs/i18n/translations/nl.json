@@ -15356,6 +15356,30 @@
         "state": "translated",
         "value": "gebruikt camera of microfoon"
       }
+    },
+    "“%@” isn’t there any more": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” bestaat niet meer"
+      }
+    },
+    "“%@” is on a disk that isn’t connected": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” staat op een schijf die niet is aangesloten"
+      }
+    },
+    "“%@” isn’t a folder": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” is geen map"
+      }
+    },
+    "“%@” is read-only": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” is alleen-lezen"
+      }
     }
   },
   "InfoPlist": {

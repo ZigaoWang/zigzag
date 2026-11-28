@@ -15356,6 +15356,30 @@
         "state": "translated",
         "value": "kamera veya mikrofon kullanıyor"
       }
+    },
+    "“%@” isn’t there any more": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” artık yok"
+      }
+    },
+    "“%@” is on a disk that isn’t connected": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” bağlı olmayan bir diskte"
+      }
+    },
+    "“%@” isn’t a folder": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” bir klasör değil"
+      }
+    },
+    "“%@” is read-only": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” salt okunur"
+      }
     }
   },
   "InfoPlist": {

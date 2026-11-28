@@ -16089,6 +16089,30 @@
         "state": "translated",
         "value": "использует камеру или микрофон"
       }
+    },
+    "“%@” isn’t there any more": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Папки «%@» больше нет"
+      }
+    },
+    "“%@” is on a disk that isn’t connected": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "«%@» на диске, который не подключен"
+      }
+    },
+    "“%@” isn’t a folder": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "«%@» не папка"
+      }
+    },
+    "“%@” is read-only": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "«%@» только для чтения"
+      }
     }
   },
   "language": "ru"

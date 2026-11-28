@@ -15014,6 +15014,30 @@
         "state": "translated",
         "value": "카메라 또는 마이크 사용 중"
       }
+    },
+    "“%@” isn’t there any more": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "‘%@’ 폴더가 더 이상 없음"
+      }
+    },
+    "“%@” is on a disk that isn’t connected": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "‘%@’ 폴더가 연결되지 않은 디스크에 있음"
+      }
+    },
+    "“%@” isn’t a folder": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "‘%@’은(는) 폴더가 아님"
+      }
+    },
+    "“%@” is read-only": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "‘%@’ 폴더가 읽기 전용임"
+      }
     }
   },
   "InfoPlist": {

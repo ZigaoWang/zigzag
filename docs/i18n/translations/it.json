@@ -15356,6 +15356,30 @@
         "state": "translated",
         "value": "usa fotocamera o microfono"
       }
+    },
+    "“%@” isn’t there any more": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” non esiste più"
+      }
+    },
+    "“%@” is on a disk that isn’t connected": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” è su un disco non collegato"
+      }
+    },
+    "“%@” isn’t a folder": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” non è una cartella"
+      }
+    },
+    "“%@” is read-only": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” è di sola lettura"
+      }
     }
   },
   "InfoPlist": {
