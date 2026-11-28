@@ -107,4 +107,11 @@ struct LinkStatusHitTests {
             #expect(pill.alphaValue == 1)
         }
     }
+
+    /// Zigzag Mini and web app windows show the pill when they aren't key, so it fades there too.
+    @Test func thePillHearsThePointerInAWindowThatIsNotKey() {
+        let pill = LinkStatusPill()
+        pill.updateTrackingAreas()
+        #expect(pill.trackingAreas.contains { $0.options.contains(.mouseEnteredAndExited) && $0.options.contains(.activeAlways) })
+    }
 }
