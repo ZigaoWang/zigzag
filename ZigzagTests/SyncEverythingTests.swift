@@ -143,6 +143,7 @@ import Testing
             library.openTabs?.spaces[space] = list
             library.openTabs?.groups = [group.id: group]
             library.openTabs?.splits = [TabManager.SplitPair(left: list[0].id, right: list[2].id)]
+            library.openTabs?.ordered[space] = a.clock
         }
         a.sync(); b.sync()
         let tabs = b.tabs("Personal")
@@ -165,6 +166,30 @@ import Testing
         }
         a.sync()
         #expect(cloud.records[SyncName.tabs(work)] == nil)
+    }
+
+    @Test func aSplitStaysWhileTheOtherMacShowsOneOfItsTabs() {
+        let (_, a, b) = twoMacs(library(tabs: ["a", "b", "c"]))
+        let ids = a.tabs("Personal").map(\.id)
+        func split(_ mac: FakeMac, _ splits: [TabManager.SplitPair]) {
+            mac.edit { library in
+                library.openTabs?.splits = splits
+                library.openTabs?.ordered[library.contents.spaces[0].id] = mac.clock
+            }
+        }
+        // Split on A while B shows one of its tabs: B doesn't undo it.
+        b.edit { $0.openTabs?.protected = [ids[0]] }
+        split(a, [TabManager.SplitPair(left: ids[0], right: ids[1])])
+        a.sync(); b.sync(); a.sync()
+        #expect(a.library.openTabs?.splits.count == 1)
+        // B gets it once it leaves the tab; then A undoes it while B shows it again: B doesn't send it back.
+        b.edit { $0.openTabs?.protected = [] }
+        b.session.layOutAgain()
+        #expect(b.library.openTabs?.splits.count == 1)
+        b.edit { $0.openTabs?.protected = [ids[0]] }
+        split(a, [])
+        a.sync(); b.sync(); a.sync()
+        #expect(a.library.openTabs?.splits.isEmpty == true)
     }
 
     @Test func turningOpenTabsOnOnASecondMacAddsItsTabsAndClosesNothing() {

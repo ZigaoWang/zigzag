@@ -231,6 +231,15 @@ import Testing
         }
     }
 
+    @Test func aSplitMadeHereChangesTheSpacesLayout() {
+        windows { host, w in
+            let tabs = ["a", "b"].map { asleep($0, in: w[0]) }
+            let before = read(host).ordered[space]
+            w[0].restoreSplits([TabManager.SplitPair(left: tabs[0].id, right: tabs[1].id)])
+            #expect(read(host).ordered[space] != before)
+        }
+    }
+
     @Test func tabsFromAnotherMacCountAsSeenWhenTheyArrive() {
         windows { host, w in
             let before = read(host)

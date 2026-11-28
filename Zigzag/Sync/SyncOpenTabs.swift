@@ -228,10 +228,16 @@ extension SyncOpenTabs {
             record.tabs.append(entry)
         }
         record.groups = Array(here.groups.values) + (earlier?.groups ?? []).filter { here.groups[$0.id] == nil }
+        // Splits are part of the layout: this Mac's if it changed the layout last, else the record's with this Mac's of
+        // tabs the record doesn't have, so a split kept here for a tab on screen isn't sent back, nor one undone.
         let listed = Set(record.tabs.map(\.id))
         let mine = here.splits.filter { $0.ids.allSatisfy(ids.contains) }
-        let theirs = (earlier?.splits ?? []).filter { split in split.ids.allSatisfy(listed.contains) && !split.ids.contains(where: ids.contains) }
-        record.splits = mine + theirs
+        let theirs = (earlier?.splits ?? []).filter { $0.ids.allSatisfy(listed.contains) }
+        if localWins {
+            record.splits = mine + theirs.filter { !$0.ids.contains(where: ids.contains) }
+        } else {
+            record.splits = theirs + mine.filter { !$0.ids.contains(where: { old[$0] != nil }) }
+        }
         return record.tidied(now: now)
     }
 

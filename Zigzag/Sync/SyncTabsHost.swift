@@ -10,8 +10,14 @@ final class SyncTabsHost {
 
     /// Each tab as last read, and since when it's been so: a tab's date is when it changed here.
     private var known: [UUID: (print: String, at: Date)] = [:]
-    /// Each space's order as last read, and since when.
-    private var orders: [UUID: (ids: [UUID], at: Date)] = [:]
+    /// Each space's order and splits as last read, and since when.
+    private var orders: [UUID: (ids: [UUID], splits: Set<[UUID]>, at: Date)] = [:]
+
+    /// The splits of these tabs, each by its tabs.
+    private static func splits(_ splits: Set<[UUID]>, of ids: Set<UUID>) -> Set<[UUID]> {
+        splits.filter { $0.allSatisfy(ids.contains) }
+    }
+
     /// When the session this run started from was saved: a tab that came back with it counts from then.
     private var sessionSaved: Date?
     private let launched = NSRunningApplication.current.launchDate ?? Date()
@@ -178,18 +184,21 @@ final class SyncTabsHost {
         }
         for (id, left) in departed { here.closed[id] = max(here.closed[id] ?? left.at, left.at) }
         here.setAside = setAside
-        // A space's order changes when tabs that were there before swap places, not when one comes or goes.
+        // A space's layout changes when tabs that were there before swap places or are split differently, not when one
+        // comes or goes.
         for (space, tabs) in here.spaces {
             let ids = tabs.map(\.id)
+            let all = Set(here.splits.map(\.ids))
+            let splits = Self.splits(all, of: Set(ids))
             if let seen = orders[space] {
-                let before = Set(seen.ids), after = Set(ids)
-                if seen.ids.filter(after.contains) != ids.filter(before.contains) {
-                    orders[space] = (ids, now)
+                let before = Set(seen.ids), after = Set(ids), both = before.intersection(after)
+                if seen.ids.filter(after.contains) != ids.filter(before.contains) || Self.splits(seen.splits, of: both) != Self.splits(all, of: both) {
+                    orders[space] = (ids, splits, now)
                 } else {
-                    orders[space] = (ids, seen.at)
+                    orders[space] = (ids, splits, seen.at)
                 }
             } else {
-                orders[space] = (ids, sessionSaved ?? now)
+                orders[space] = (ids, splits, sessionSaved ?? now)
             }
             here.ordered[space] = orders[space]?.at
         }
@@ -278,8 +287,9 @@ final class SyncTabsHost {
         let shown = liveTabs(Set(target.spaces.keys), in: stores, now: Date())
         for (space, list) in shown {
             for (tab, entry) in list { if let at = dates[tab.id] { known[tab.id] = (Self.print(entry, space: space, titled: !tab.title.isEmpty), at) } }
-            if let at = target.ordered[space] { orders[space] = (list.map(\.tab.id), at) }
+            let ids = list.map(\.tab.id)
+            if let at = target.ordered[space] { orders[space] = (ids, Self.splits(Set(stores.flatMap(\.splits).map(\.ids)), of: Set(ids)), at) }
         }
-        for space in target.spaces.keys where shown[space] == nil { if let at = target.ordered[space] { orders[space] = ([], at) } }
+        for space in target.spaces.keys where shown[space] == nil { if let at = target.ordered[space] { orders[space] = ([], [], at) } }
     }
 }
