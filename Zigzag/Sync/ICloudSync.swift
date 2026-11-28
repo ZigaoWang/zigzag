@@ -959,7 +959,7 @@ nonisolated final class SyncStateFile: @unchecked Sendable {
 // MARK: - The sync log
 
 /// The last 200 things sync did, for Help › Report a Problem: each with its time and how many records of which kind,
-/// never an address, a title or an error's own words. Kept in memory and in Sync/Log.json, so it outlasts a quit.
+/// never an address, a title or an error's own words. Kept in memory and in Sync/State Log.json, so it outlasts a quit.
 nonisolated final class SyncLog: @unchecked Sendable {
     struct Entry: Codable, Equatable {
         var date: Date
