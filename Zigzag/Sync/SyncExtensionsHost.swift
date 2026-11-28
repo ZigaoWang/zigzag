@@ -73,25 +73,80 @@ final class SyncExtensionsHost {
         offer(new)
     }
 
-    /// What the toast says for extensions other Macs have and this one doesn't, and its button.
+    static var getTitle: String {
+        String(localized: "Get", comment: "Button in the toast about extensions from your other Macs: opens each one's page in its store, where it can be added.")
+    }
+
+    /// What the toast says for extensions other Macs have and this one doesn't, and its button: Get for one, which
+    /// opens its store page; Show for more, which lists them.
     static func offerToast(_ offers: [SyncExtension]) -> (text: String, action: String) {
-        let text = offers.count == 1
-            ? String(localized: "\(offers[0].name) from your other Macs isn’t on this Mac.",
-                     comment: "Toast when Sync with iCloud syncs extensions and another Mac has one this Mac doesn't. The placeholder is the extension's name. Get opens its store page.")
-            : String(localized: "\(offers.count) extensions from your other Macs aren’t on this Mac.",
-                     comment: "Toast when Sync with iCloud syncs extensions and other Macs have some this Mac doesn't. The placeholder is how many (more than one). Get opens their store pages.")
-        return (text, String(localized: "Get", comment: "Button in the toast about extensions from your other Macs: opens each one's page in its store, where it can be added."))
+        guard offers.count > 1 else {
+            return (String(localized: "\(offers.first?.name ?? "") from your other Macs isn’t on this Mac.",
+                           comment: "Toast when Sync with iCloud syncs extensions and another Mac has one this Mac doesn't. The placeholder is the extension's name. Get opens its store page."), getTitle)
+        }
+        return (String(localized: "\(offers.count) extensions from your other Macs aren’t on this Mac.",
+                       comment: "Toast when Sync with iCloud syncs extensions and other Macs have some this Mac doesn't. The placeholder is how many (more than one). Get opens their store pages."),
+                String(localized: "Show", comment: "Button in the toast about extensions from your other Macs: lists them, each with Get."))
     }
 
     private func offer(_ offers: [SyncExtension]) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first(where: { !$0.tabManager.isPrivate }) else { return }
+            let everyday = { (controller: BrowserWindowController) in !controller.tabManager.isPrivate }
+            guard let controller = WindowManager.shared.keyController.flatMap({ everyday($0) ? $0 : nil })
+                    ?? WindowManager.shared.controllers.first(where: everyday) else { return }
             let toast = Self.offerToast(offers)
-            let pages = offers.compactMap { offer in offer.storePage.map { (url: $0, title: offer.name) } }
-            controller.promptToast(toast.text, symbol: "puzzlepiece.extension", duration: 12, action: (title: toast.action, run: {
-                _ = controller.tabManager.newTabs(pages)
+            controller.promptToast(toast.text, symbol: "puzzlepiece.extension", duration: 12, action: (title: toast.action, run: { [weak controller] in
+                guard let controller else { return }
+                if offers.count == 1 { Self.get(offers[0], in: controller.tabManager, select: true) } else { Self.list(offers, in: controller) }
             }))
         }
+    }
+
+    /// Its store page, in a space of the profile it's for, so it's added there.
+    @discardableResult
+    static func get(_ offer: SyncExtension, in manager: TabManager, select: Bool) -> Tab? {
+        guard let url = offer.storePage else { return nil }
+        let own = manager.space(for: Profiles.shared.profile(offer.profile)).flatMap { manager.mayShowSpace($0) ? $0 : nil }
+        return manager.newTab(url: url, spaceID: own ?? manager.currentSpaceID, select: select)
+    }
+
+    /// What a row of the list says: the extension's name, and its profile's when they're for more than one.
+    static func listLabel(_ offer: SyncExtension, among offers: [SyncExtension]) -> String {
+        guard Set(offers.map(\.profile)).count > 1, let profile = Library.shared.contents.directory.profile(offer.profile) else { return offer.name }
+        return String(localized: "\(offer.name) in \(profile.displayName)",
+                      comment: "A row in the list of extensions from your other Macs, when they're for more than one profile. The placeholders are the extension's name and its profile's.")
+    }
+
+    /// Many at once: one list, each with Get, which opens its store page behind the list, one at a time as you choose.
+    static func list(_ offers: [SyncExtension], in controller: BrowserWindowController) {
+        showList(offers, in: controller.root.overlay) { [weak controller] offer in
+            guard let controller else { return }
+            Self.get(offer, in: controller.tabManager, select: false)
+        }
+    }
+
+    @discardableResult
+    static func showList(_ offers: [SyncExtension], in host: NSView, get: @escaping (SyncExtension) -> Void) -> FormSheet {
+        let rows = offers.map { offer in
+            let row = OfferRow(name: listLabel(offer, among: offers), action: getTitle)
+            row.button.onClick = { [weak row] _ in
+                get(offer)
+                row?.button.isEnabled = false
+            }
+            return FormSheet.Row(label: nil, view: row)
+        }
+        return FormSheet.show(in: host, title: listTitle, symbol: "puzzlepiece.extension", message: listMessage, rows: rows,
+                              confirmTitle: String(localized: "Done", comment: "Button that closes the sheet listing extensions from your other Macs."),
+                              showsCancel: false) { _ in }
+    }
+
+    static var listTitle: String {
+        String(localized: "Extensions from Your Other Macs", comment: "Title of the sheet listing extensions your other Macs have and this Mac doesn't, from the toast's Show.")
+    }
+
+    static var listMessage: String {
+        String(localized: "Get opens its page in the store, where you add it as usual. Nothing is added without you.",
+               comment: "Under the title of the sheet listing extensions from your other Macs. Get is the button on each row.")
     }
 }
 
@@ -110,5 +165,30 @@ extension ICloudSync {
     /// store has.
     func syncsExtension(_ id: String, in profile: Profile) -> Bool {
         isOn && choice(.extensions) && !profile.isHeadless && !ExtensionStore.isUnpacked(id)
+    }
+}
+
+/// A row of the list of extensions from your other Macs: its name, and Get at the end.
+final class OfferRow: NSView {
+    let name: Label
+    let button: PillButton
+
+    init(name text: String, action: String) {
+        name = Label(text)
+        button = PillButton(title: action)
+        super.init(frame: .zero)
+        addSubview(name)
+        addSubview(button)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+    override var isFlipped: Bool { true }
+
+    override func layout() {
+        super.layout()
+        let width = max(button.fittingWidth, Tokens.Dialog.minButtonWidth)
+        button.frame = NSRect(x: bounds.width - width, y: 0, width: width, height: bounds.height)
+        let lineHeight = ceil(name.intrinsicContentSize.height)
+        name.frame = NSRect(x: -2, y: name.centeredY(in: bounds.height), width: max(0, button.frame.minX - Tokens.Space.x3 + 2), height: lineHeight)
     }
 }

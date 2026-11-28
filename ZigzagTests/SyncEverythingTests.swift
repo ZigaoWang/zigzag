@@ -346,6 +346,36 @@ import Testing
         #expect(toast.text.contains("uBlock Origin"))
     }
 
+    @Test func manyOffersAreOneListEachWithGet() throws {
+        let offers = [ext(ublock, "uBlock Origin"), ext(dark, "Dark Reader")]
+        // One: Get opens its store page. More: Show lists them, never a tab for each at once.
+        #expect(SyncExtensionsHost.offerToast([offers[0]]).action == SyncExtensionsHost.getTitle)
+        #expect(SyncExtensionsHost.offerToast(offers).action != SyncExtensionsHost.getTitle)
+        #expect(SyncExtensionsHost.listLabel(offers[0], among: offers) == "uBlock Origin")
+        for text in [SyncExtensionsHost.listTitle, SyncExtensionsHost.listMessage] { #expect(!text.isEmpty) }
+        // Each row's Get gets that one.
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        guard let host = window.contentView else { return }
+        var got: [String] = []
+        let sheet = SyncExtensionsHost.showList(offers, in: host) { got.append($0.name) }
+        let buttons = sheet.selfAndDescendants(of: PillButton.self).filter { $0.title == SyncExtensionsHost.getTitle }
+        #expect(buttons.count == 2)
+        buttons.last?.onClick?(try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+                                                               context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
+        #expect(got == ["Dark Reader"])
+        // With ZIGZAG_SYNC_SHOTS set to a folder: a picture of it.
+        if let folder = ProcessInfo.processInfo.environment["ZIGZAG_SYNC_SHOTS"] {
+            sheet.alphaValue = 1
+            sheet.layoutSubtreeIfNeeded()
+            if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                host.cacheDisplay(in: host.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder).appendingPathComponent("extension-list.png"))
+            }
+        }
+    }
+
     @Test func turningAnExtensionOffOnOneMacTurnsItOffOnTheOther() {
         var mine = library()
         mine.extensions?.installed = [ext(ublock, "uBlock Origin").key: ext(ublock, "uBlock Origin")]

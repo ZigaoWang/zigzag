@@ -50,7 +50,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     private var monitor: Any?
     private weak var previousResponder: NSResponder?
 
-    private init(title: String, symbol: String?, message: String?, rows: [Row], confirmTitle: String, destructive: Bool,
+    private init(title: String, symbol: String?, message: String?, rows: [Row], confirmTitle: String, destructive: Bool, showsCancel: Bool,
                  canConfirm: @escaping () -> Bool, completion: @escaping (Bool) -> Void) {
         header = DialogHeader(title: title)
         body = message.map { .dialogText($0) }
@@ -84,7 +84,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
             for field in row.view.selfAndDescendants(of: FilledField.self) { field.field.delegate = self }
         }
         panel.addSubview(buttons)
-        buttons.trailing = [cancel, confirm]
+        buttons.trailing = showsCancel ? [cancel, confirm] : [confirm]
         confirm.onClick = { [weak self] _ in self?.finish(true) }
         cancel.onClick = { [weak self] _ in self?.finish(false) }
         confirm.hoverChanged = { [weak self] over in self?.onConfirmHover?(over) }
@@ -102,11 +102,13 @@ final class FormSheet: NSView, NSTextFieldDelegate {
 
     /// Shows the form over `host`. `canConfirm` is asked whenever something in it changes (call `revalidate` after
     /// changing a control that isn't a field). `completion` hears true for the main button, false for Cancel.
+    /// Without Cancel (a list whose rows act on their own), the main button and Escape both close it.
     @discardableResult
     static func show(in host: NSView, title: String, symbol: String? = nil, message: String? = nil, rows: [Row], confirmTitle: String,
-                     destructive: Bool = false, canConfirm: @escaping () -> Bool = { true }, completion: @escaping (Bool) -> Void) -> FormSheet {
+                     destructive: Bool = false, showsCancel: Bool = true, canConfirm: @escaping () -> Bool = { true },
+                     completion: @escaping (Bool) -> Void) -> FormSheet {
         let sheet = FormSheet(title: title, symbol: symbol, message: message, rows: rows, confirmTitle: confirmTitle, destructive: destructive,
-                              canConfirm: canConfirm, completion: completion)
+                              showsCancel: showsCancel, canConfirm: canConfirm, completion: completion)
         // One sheet at a time: What's New gives way.
         WhatsNewSheet.makeRoom(in: host.window)
         sheet.frame = host.bounds

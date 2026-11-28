@@ -79864,7 +79864,7 @@
       }
     },
     "Done" : {
-      "comment" : "Button that closes the Import window when the import is done.\nButton that closes the What’s New sheet.\nIn the tab overview (all spaces' tabs as cards), a button that leaves the overview.\nTooltip of the find bar's close button.",
+      "comment" : "Button that closes the Import window when the import is done.\nButton that closes the What’s New sheet.\nIn the tab overview (all spaces' tabs as cards), a button that leaves the overview.\nTooltip of the find bar's close button.\nButton that closes the sheet listing extensions from your other Macs.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -151074,7 +151074,7 @@
       }
     },
     "Show" : {
-      "comment" : "Button in the toast when a download finishes: shows the file in Finder.",
+      "comment" : "Button in the toast when a download finishes: shows the file in Finder.\nButton in the toast about extensions from your other Macs: lists them, each with Get.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -218991,6 +218991,255 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的空間、個人資料、已固定分頁、資料夾、收藏、即時資料夾和設定會透過你自己的 iCloud 同步。開啟的分頁和延伸功能也可以同步：在「與 iCloud 同步」下開啟它們。瀏覽記錄、密碼、網站資料和下載項目只保留在這台 Mac 上。這台 Mac 和 iCloud 中的內容會合併：兩邊都有的內容以較新的修改為準，不經詢問不會移除任何內容。會先儲存一份備份。"
+          }
+        }
+      }
+    },
+    "%@ in %@" : {
+      "comment" : "A row in the list of extensions from your other Macs, when they're for more than one profile. The placeholders are the extension's name and its profile's.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ in %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ en %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ dans %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ in %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@の%1$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@의 %1$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ in %2$@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ w profilu %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ em %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ в профиле %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ içinde %1$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%2$@”中的 %1$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%2$@」中的 %1$@"
+          }
+        }
+      }
+    },
+    "Extensions from Your Other Macs" : {
+      "comment" : "Title of the sheet listing extensions your other Macs have and this Mac doesn't, from the toast's Show.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erweiterungen von deinen anderen Macs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extensiones de tus otros Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extensions de vos autres Mac"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estensioni degli altri tuoi Mac"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのMacの機能拡張"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 Mac의 확장 프로그램"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extensies van je andere Macs"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozszerzenia z innych Maców"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extensões dos seus outros Macs"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Расширения с других ваших Mac"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diğer Mac’lerinizdeki genişletmeler"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你其他 Mac 上的扩展"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你其他 Mac 上的延伸功能"
+          }
+        }
+      }
+    },
+    "Get opens its page in the store, where you add it as usual. Nothing is added without you." : {
+      "comment" : "Under the title of the sheet listing extensions from your other Macs. Get is the button on each row.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Laden“ öffnet ihre Seite im Store, wo du sie wie gewohnt hinzufügst. Ohne dich wird nichts hinzugefügt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener abre su página en la tienda, donde la añades como siempre. No se añade nada sin ti."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir ouvre sa page dans la boutique, où vous l’ajoutez comme d’habitude. Rien n’est ajouté sans vous."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni apre la sua pagina nello store, dove la aggiungi come al solito. Niente viene aggiunto senza di te."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「入手」を押すとストアのページが開き、いつもどおりに追加できます。勝手に追加されることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받기를 누르면 스토어 페이지가 열리고, 평소처럼 추가할 수 있습니다. 사용자 없이 추가되는 것은 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download opent de pagina in de store, waar je de extensie zoals altijd toevoegt. Er wordt niets toegevoegd zonder jou."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobierz otwiera jego stronę w sklepie, gdzie dodajesz je jak zwykle. Nic nie zostaje dodane bez Ciebie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obter abre a página dela na loja, onde você a adiciona como de costume. Nada é adicionado sem você."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Загрузить» открывает его страницу в магазине, где вы добавляете его как обычно. Без вас ничего не добавляется."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al, mağazadaki sayfasını açar; oradan her zamanki gibi eklersiniz. Siz olmadan hiçbir şey eklenmez."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“获取”会在商店中打开它的页面，你可以像平常一样添加。不经你同意不会添加任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「取得」會在商店中開啟它的頁面，你可以像平常一樣新增。不經你同意不會新增任何內容。"
           }
         }
       }
