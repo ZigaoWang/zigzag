@@ -1,25 +1,18 @@
 import AppKit
 
-/// Where a link goes, shown in the page's bottom-left corner while you hover it.
-///
-/// The pill sits where a page's own links may be: at the bottom-left, a big button a site could put there. It never
-/// takes a press — a click goes through it to the page, and so does the pointer hovering a link under it (#592) — and
-/// while the pointer is over it, it steps aside so the link under it reads.
+/// Where a link goes, shown in the page's bottom-left corner while you hover it. Clicks go through it (#592).
 final class LinkStatusController {
     private weak var overlay: NSView?
     private let pill = LinkStatusPill()
     private let label = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
     private let hideDebouncer = Debouncer(delay: 0.15)
     private var visible = false
-    /// Where the pointer is over the pill, as its tracking area last said. Kept here so the fade can be worked out
-    /// without a window, and so it holds while the link under the pointer changes.
+    /// Whether the pointer is over the pill, as its tracking area last said.
     private(set) var pointerOver = false
     /// From the capsule's ends to the text: about half its height, so the round ends never crowd a letter.
     private static let padding = Tokens.Metric.linkStatusHeight / 2 - 2
 
-    /// How far the pill steps back while the pointer is over it: enough that the link under it reads through, still
-    /// there so the address can be read by moving off it. It's the one fade the pass-through pairs with: it never
-    /// dims without letting the click through, since the pill can't take one at all.
+    /// The pill's opacity while the pointer is over it.
     static let steppedAside: CGFloat = 0.25
 
     init(overlay: NSView) {
@@ -67,8 +60,7 @@ final class LinkStatusController {
             // Pointing from link to link many times a minute: it's simply there, and caught while fading, it's back.
             pill.present(arrival: .instant)
         }
-        // The pointer can stay put over the pill while the link under it changes: it must stay stepped aside, not
-        // flash back whole on every move of the link.
+        // A new link under a pointer still on the pill keeps it faded.
         applyStepAside()
     }
 
@@ -79,16 +71,14 @@ final class LinkStatusController {
         pill.dismiss()
     }
 
-    /// The pointer is over the pill (`over`), or has left it. The pill fades back so the link under it reads, and
-    /// comes back whole when the pointer is off it. The pill's tracking area calls it as the pointer moves; the tests
-    /// call it directly.
+    /// The pointer came over the pill or left it: it fades back, or comes back whole.
     func pointerMoved(over: Bool) {
         guard visible else { return }
         pointerOver = over
         applyStepAside()
     }
 
-    /// Puts the pill where the pointer says it should be: stepped aside under the pointer, whole otherwise.
+    /// Faded under the pointer, whole otherwise.
     private func applyStepAside() {
         let alpha = pointerOver ? Self.steppedAside : 1
         guard pill.alphaValue != alpha else { return }
@@ -116,13 +106,7 @@ final class LinkStatusController {
     }
 }
 
-/// The link address pill's own view. It never takes a press: a click on it goes through to the page under it, where a
-/// link may be (#592). That's why it's this instead of a bare `FloatingPanelView`, which real panels need to keep
-/// their presses.
-///
-/// A tracking area still hears the pointer come and go even though `hitTest` answers nothing: AppKit works out
-/// tracking areas from where the pointer is, not from what would take a press. So the pill can step aside while it's
-/// under the pointer, and come back as the pointer leaves.
+/// The link address pill: never takes a press, and its tracking area still hears the pointer (#592).
 final class LinkStatusPill: FloatingPanelView {
     /// The pointer came over the pill (`true`) or left it (`false`).
     var onPointerChange: ((Bool) -> Void)?
