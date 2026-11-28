@@ -1633,6 +1633,13 @@ enum TouchSidebarGrabber {
     /// The backing's room before the lights: as much as from the toggle's glyph to its trailing edge.
     static var lightsMargin: CGFloat { inset + (Tokens.Sidebar.button - Tokens.Sidebar.glyph) / 2 }
 
+    /// The backing's radius: in a window's rounded corner, `cornerInset` in from it, concentric with the corner;
+    /// elsewhere concentric with the toggle's hover box. Never past a capsule.
+    static func radius(height: CGFloat, toggleRadius: CGFloat, cornerInset: CGFloat?) -> CGFloat {
+        let concentric = cornerInset.map { Tokens.Radius.window - $0 } ?? toggleRadius + inset
+        return min(height / 2, max(toggleRadius + inset, concentric))
+    }
+
     /// The group's frame, top-down: around the toggle at `toggle`, reaching back over the lights from `lightsMinX`.
     static func groupFrame(toggle: NSRect, lightsMinX: CGFloat?) -> NSRect {
         let around = toggle.insetBy(dx: -inset, dy: -inset)
