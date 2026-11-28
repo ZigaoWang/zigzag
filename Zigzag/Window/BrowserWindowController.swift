@@ -844,6 +844,15 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         applySpaceColor(animated: false)
         root.paneCards.forEach { $0.debugRefreshVariant() }
     }
+
+    /// The Whole Screen's chrome for `tab` (nil: none) as the page taking it lays it out, without the Space.
+    func debugWholeScreen(_ tab: Tab?) {
+        pageFullScreenTab = tab
+        root.isImmersive = tab != nil
+        placeAddress()
+        showTopBar()
+        layoutTrafficLights()
+    }
     #endif
 
     /// Back, Forward, Reload, the address and its star for the page you're on, in the sidebar or the bar above the

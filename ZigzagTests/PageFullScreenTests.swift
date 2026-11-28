@@ -469,3 +469,168 @@ struct WholeScreenLayoutTests {
         #expect(host.heard == [true, false])
     }
 }
+
+/// The bar that comes down over a page with The Whole Screen, and what else may sit over a page in full screen.
+@MainActor
+@Suite(.serialized)
+struct FullScreenBarTests {
+    private static let darkPage = NSColor(srgbRed: 0.06, green: 0.06, blue: 0.06, alpha: 1)
+
+    /// A page under the bar that runs its own title along its top, as YouTube's player does.
+    private final class BusyPage: NSView {
+        init(dark: Bool) {
+            super.init(frame: .zero)
+            wantsLayer = true
+            layer?.backgroundColor = (dark ? NSColor.black : NSColor.white).cgColor
+            let ink: NSColor = dark ? .white : .black
+            let title = NSTextField(labelWithString: "Achieve Excellence in Your IGCSE with This Analysis of ‘A Different History’ by Sujata Bhatt")
+            title.font = .systemFont(ofSize: 18, weight: .semibold)
+            title.textColor = ink
+            title.frame = NSRect(x: 14, y: 10, width: 900, height: 24)
+            addSubview(title)
+            for (i, line) in ["complexities of cultural identity, colonisation, and language", "backdrop of India’s rich cultural heritage",
+                              "how history, religion, and language shape identity", "a shared sense of belonging to a group"].enumerated() {
+                let text = NSTextField(labelWithString: line)
+                text.font = .systemFont(ofSize: 34, weight: .light)
+                text.textColor = i % 2 == 0 ? ink : NSColor(srgbRed: 0.3, green: 0.7, blue: 0.25, alpha: 1)
+                text.frame = NSRect(x: 30, y: 60 + CGFloat(i) * 56, width: 1400, height: 44)
+                addSubview(text)
+            }
+        }
+        required init?(coder: NSCoder) { fatalError() }
+        override var isFlipped: Bool { true }
+    }
+
+    private func window(width: CGFloat = 1000, dark: Bool) -> (BrowserWindowController, Tab, TabManager) {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tab = Tab(url: URL(string: "https://video.invalid/watch?v=fullscreen")!, title: "Video", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: width, height: 640))
+        controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        controller.root.setSidebarVisible(false, animated: false)
+        controller.root.layoutSubtreeIfNeeded()
+        return (controller, tab, manager)
+    }
+
+    /// The Whole Screen with the bar down, a busy page under it and the expand button over it.
+    private func wholeScreen(width: CGFloat = 1000, dark: Bool) -> (BrowserWindowController, Tab, TabManager) {
+        let (controller, tab, manager) = window(width: width, dark: dark)
+        _ = tab.ensureWebView()
+        controller.root.layoutSubtreeIfNeeded()
+        controller.debugWholeScreen(tab)
+        controller.root.paintTopBar(dark ? Self.darkPage : .white)
+        if let holder = tab.pageHolder {
+            let page = BusyPage(dark: dark)
+            page.frame = holder.bounds
+            page.autoresizingMask = [.width, .height]
+            holder.addSubview(page)
+            holder.showsExpand = true
+        }
+        controller.root.debugRevealTopBar(true)
+        controller.root.layoutSubtreeIfNeeded()
+        return (controller, tab, manager)
+    }
+
+    private static var shots: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs/shots")
+    }
+
+    private func shoot(_ view: NSView, _ name: String, rect: NSRect? = nil, layout: Bool = true) {
+        if layout { view.layoutSubtreeIfNeeded() }
+        let area = rect ?? view.bounds
+        guard let rep = view.bitmapImageRepForCachingDisplay(in: area) else { return }
+        view.cacheDisplay(in: area, to: rep)
+        try? FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
+        try? rep.representation(using: .png, properties: [:])?.write(to: Self.shots.appendingPathComponent("\(name).png"))
+    }
+
+    /// The bar is solid over the page, reaches the window's top, and the page's expand button sits under it, clear
+    /// of its controls, at every width.
+    @Test func theBarIsSolidAndNothingOverlapsIt() throws {
+        // The address in the sidebar: no bar above the page unless The Whole Screen brings it.
+        let place = BrowserRootView.addressBarPlace
+        BrowserRootView.addressBarPlace = .off
+        defer { BrowserRootView.addressBarPlace = place }
+        for dark in [false, true] {
+            for width in [1512, 1000, 720, 560] as [CGFloat] {
+                let (controller, tab, manager) = wholeScreen(width: width, dark: dark)
+                defer { controller.window?.close(); manager.invalidate() }
+                let root = controller.root, bar = root.topBar
+                #expect(!bar.isHidden && bar.frame.minY == 0)
+                let ground = try #require(bar.ground)
+                #expect(ground.alphaComponent > 0.99)
+                let controls = bar.subviews.filter { !$0.isHidden && $0.alphaValue > 0 && $0.frame.width > 0 && !($0 is ColorView) }
+                    .map { bar.convert($0.frame, to: root) }
+                for (i, a) in controls.enumerated() {
+                    for b in controls[(i + 1)...] { #expect(!a.intersects(b), "\(a) overlaps \(b) at \(width)") }
+                }
+                let holder = try #require(tab.pageHolder)
+                let expand = holder.convert(holder.expandFrame, to: root)
+                #expect(expand.minY >= bar.frame.maxY, "expand \(expand) under the bar \(bar.frame) at \(width)")
+                if width == 1000 {
+                    // In full screen the lights are up with the menu bar, so the bar keeps no room for them.
+                    bar.trafficLightsWidth = 0
+                    bar.layoutSubtreeIfNeeded()
+                    shoot(root, "fullscreen-bar-\(dark ? "dark" : "light")", rect: NSRect(x: 0, y: 0, width: width, height: 140), layout: false)
+                }
+                // Put away, it gives the page its corner back.
+                root.debugRevealTopBar(false)
+                root.layoutSubtreeIfNeeded()
+                #expect(bar.isHidden && holder.coveredTop == 0)
+            }
+        }
+    }
+
+    /// Full screen with the bar away, or a page with The Whole Screen: no sidebar toggle stays over the page.
+    @Test func noToggleFloatsOverAFullScreenPage() {
+        // The address in the sidebar: no bar above the page unless The Whole Screen brings it.
+        let place = BrowserRootView.addressBarPlace
+        BrowserRootView.addressBarPlace = .off
+        defer { BrowserRootView.addressBarPlace = place }
+        for dark in [false, true] {
+            let (controller, tab, manager) = window(dark: dark)
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            root.debugFullScreen = true
+            root.debugTouchedRecently()
+            #expect(!root.isGrabberShown && root.grabber.isHidden)
+            shoot(root, "fullscreen-no-toggle-\(dark ? "dark" : "light")", rect: NSRect(x: 0, y: 0, width: 300, height: 90))
+            // A tap where it sits shows it a while, on its own.
+            root.debugRevealTap()
+            #expect(root.isGrabberShown)
+            root.notePointerMoved(at: ProcessInfo.processInfo.systemUptime)
+            // A page with The Whole Screen: never, tapped or not.
+            controller.debugWholeScreen(tab)
+            root.debugTouchedRecently()
+            root.debugRevealTap()
+            #expect(!root.isGrabberShown)
+            controller.debugWholeScreen(nil)
+            root.debugFullScreen = nil
+        }
+    }
+
+    /// In a window the touch toggle's group runs alongside the window's rounded corner.
+    @Test func theTouchGroupIsConcentricWithTheWindowCorner() throws {
+        // The address in the sidebar: no bar above the page unless The Whole Screen brings it.
+        let place = BrowserRootView.addressBarPlace
+        BrowserRootView.addressBarPlace = .off
+        defer { BrowserRootView.addressBarPlace = place }
+        for dark in [false, true] {
+            let (controller, _, manager) = window(dark: dark)
+            defer { controller.window?.close(); manager.invalidate() }
+            let root = controller.root
+            root.debugRevealTap()
+            #expect(root.isGrabberShown)
+            let group = root.grabber.frame
+            let inset = try #require(root.grabber.cornerInset)
+            #expect(abs(inset - min(group.minX, root.isFlipped ? group.minY : root.bounds.height - group.maxY)) < 0.5)
+            let radius = TouchSidebarGrabber.radius(height: group.height, toggleRadius: root.grabber.button.radius, cornerInset: inset)
+            #expect(radius <= group.height / 2 && abs(radius - min(group.height / 2, Tokens.Radius.window - inset)) < 0.5)
+            if let frame = root.superview {
+                shoot(frame, "touch-group-\(dark ? "dark" : "light")", rect: NSRect(x: 0, y: frame.bounds.height - 70, width: 220, height: 70))
+            }
+        }
+    }
+}

@@ -1524,6 +1524,9 @@ final class BrowserRootView: SpaceFrameView {
     #if DEBUG
     var isPullingSidebar: Bool { touchReach != nil }
 
+    /// The Whole Screen's bar down over the page, or away, as the pointer at the top edge brings it.
+    func debugRevealTopBar(_ revealed: Bool) { topBarRevealed = revealed }
+
     /// As if a finger had just landed in the window.
     func debugTouchedRecently() {
         pointerMovedAt = nil
