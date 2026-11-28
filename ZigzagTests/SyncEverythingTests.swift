@@ -333,6 +333,41 @@ import Testing
         #expect(a.library.extensions?.offers.isEmpty == true)
     }
 
+    @Test func anExtensionNamedDifferentlyOnEachMacIsntSentBackAndForth() {
+        var mine = library()
+        mine.extensions?.installed = [ext(ublock, "uBlock Origin").key: ext(ublock, "uBlock Origin")]
+        var theirs = library()
+        // Its name in another language, or before its own name could be read.
+        theirs.extensions?.installed = [ext(ublock, "uBlock Origin (Deutsch)").key: ext(ublock, "uBlock Origin (Deutsch)")]
+        let (_, a, b) = twoMacs(mine, theirs)
+        a.sync(); b.sync()
+        let sent = a.sent + b.sent
+        for _ in 0..<3 { a.sync(); b.sync() }
+        #expect(a.sent + b.sent == sent)
+    }
+
+    // MARK: Clocks
+
+    @Test func tabsAndExtensionsDatedAheadOfICloudCountFromWhenItSavedThem() {
+        let saved = Date(timeIntervalSince1970: 1_800_000_000)
+        let ahead = saved + 400 * 24 * 3600
+        let closed = UUID()
+        let tabs = SyncOpenTabs(tabs: [tab("a", at: ahead)], closed: [closed: ahead], ordered: ahead)
+        guard case .openTabs(let read) = SyncSession.clamped(SyncItem(.openTabs(tabs), modified: ahead), savedAt: saved).body else {
+            Issue.record("not open tabs"); return
+        }
+        #expect(read.tabs.map(\.modified) == [saved])
+        #expect(read.closed[closed] == saved)
+        #expect(read.ordered == saved)
+        var entry = ext(ublock, "uBlock Origin")
+        entry.modified = ahead
+        let list = SyncExtensions(entries: [entry.key: entry])
+        guard case .extensions(let readList) = SyncSession.clamped(SyncItem(.extensions(list), modified: ahead), savedAt: saved).body else {
+            Issue.record("not extensions"); return
+        }
+        #expect(readList.entries[entry.key]?.modified == saved)
+    }
+
     // MARK: Settings
 
     @Test func whatSyncsShowsWhileSyncIsOn() {

@@ -29,8 +29,12 @@ final class SyncTabsHost {
         return url.absoluteString.count <= 8_000
     }
 
+    /// The windows it reads and changes, and whether the saved ones are still to come up: the app's own; tests give theirs.
+    var windows: () -> [TabManager] = { WindowManager.shared.controllers.map(\.tabManager) }
+    var waiting: () -> Bool = { WindowManager.shared.sessionWaiting }
+
     private var managers: [TabManager] {
-        WindowManager.shared.controllers.map(\.tabManager).filter { !$0.isPrivate && !$0.isInvalidated }
+        windows().filter { !$0.isPrivate && !$0.isInvalidated }
     }
 
     /// One window for each list of tabs (windows sharing tabs show one).
@@ -46,7 +50,7 @@ final class SyncTabsHost {
     /// This Mac's open tabs, or nil while there are none to read (no window yet, or only Zigzag Mini).
     func read(_ contents: Library.Contents) -> SyncTabsHere? {
         let stores = stores
-        guard !stores.isEmpty, !WindowManager.shared.sessionWaiting else { return nil }
+        guard !stores.isEmpty, !waiting() else { return nil }
         noteLaunch()
         let now = Date()
         let directory = contents.directory
