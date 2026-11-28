@@ -231,6 +231,19 @@ import Testing
         }
     }
 
+    @Test func aPageChangingItsOwnTitleIsntAChangeToSend() {
+        windows { host, w in
+            let a = asleep("a", in: w[0])
+            let first = read(host).spaces[space]?.first
+            // "(3) Inbox", a countdown: the page's doing, not yours, and it mustn't outlast a close made elsewhere.
+            a.moveUnloaded(to: address("a"), title: "(3) Inbox")
+            let after = read(host).spaces[space]?.first
+            #expect(after?.modified == first?.modified)
+            a.moveUnloaded(to: address("elsewhere"), title: "(3) Inbox")
+            #expect(read(host).spaces[space]?.first?.modified != first?.modified)
+        }
+    }
+
     @Test func aTabThatLeavesTheListIsClosedElsewhereAndNeverMadeAgainHere() {
         windows { host, w in
             let a = asleep("a", in: w[0])

@@ -43,8 +43,10 @@ final class SyncTabsHost {
         return managers.filter { seen.insert(ObjectIdentifier($0.store)).inserted }
     }
 
-    private static func print(_ tab: SyncTab, space: UUID) -> String {
-        [tab.url.absoluteString, tab.title, tab.name ?? "", tab.parent?.uuidString ?? "", tab.group?.uuidString ?? "", space.uuidString].joined(separator: "\u{1F}")
+    /// What makes a tab changed here. A page's own title isn't, once it has one: "(3) Inbox" or a countdown would
+    /// send it every 30 seconds and outlast a close made on another Mac. Its title goes with its next change.
+    private static func print(_ tab: SyncTab, space: UUID, titled: Bool) -> String {
+        [tab.url.absoluteString, titled ? "titled" : "", tab.name ?? "", tab.parent?.uuidString ?? "", tab.group?.uuidString ?? "", space.uuidString].joined(separator: "\u{1F}")
     }
 
     /// A tab read, held loosely.
@@ -146,7 +148,7 @@ final class SyncTabsHost {
                 var entry = read
                 if tab.isPlayingAudio { here.protected.insert(tab.id) }
                 if here.protected.contains(tab.id) { movedBySync[tab.id] = nil }
-                let print = Self.print(entry, space: space)
+                let print = Self.print(entry, space: space, titled: !tab.title.isEmpty)
                 if let seen = known[tab.id], seen.print == print {
                     entry.modified = seen.at
                 } else {
@@ -274,7 +276,7 @@ final class SyncTabsHost {
         let dates = Dictionary(target.spaces.values.flatMap { $0.map { ($0.id, $0.modified) } }, uniquingKeysWith: { a, _ in a })
         let shown = liveTabs(Set(target.spaces.keys), in: stores, now: Date())
         for (space, list) in shown {
-            for (tab, entry) in list { if let at = dates[tab.id] { known[tab.id] = (Self.print(entry, space: space), at) } }
+            for (tab, entry) in list { if let at = dates[tab.id] { known[tab.id] = (Self.print(entry, space: space, titled: !tab.title.isEmpty), at) } }
             if let at = target.ordered[space] { orders[space] = (list.map(\.tab.id), at) }
         }
         for space in target.spaces.keys where shown[space] == nil { if let at = target.ordered[space] { orders[space] = ([], at) } }
