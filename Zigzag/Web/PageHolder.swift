@@ -118,6 +118,10 @@ final class PageHolder: NSView {
         // WebKit's touch scrolling takes one or two fingers from their first point of movement and gives its own
         // recognizers precedence: it waits until the swipe has decided.
         swipe.touchOnly.outranks = { [weak self] other in self?.isPageScrolling(other) ?? false }
+        // And it runs alongside it and the window's own touch pan rather than being shut out by them: AppKit stopped
+        // giving it the fingers once either was under way, so it never decided (#581).
+        swipe.touchOnly.simultaneousWith = { [weak self] other in (self?.isPageScrolling(other) ?? false) || Self.isWindowsOwn(other) }
+        swipe.saw = { TouchReport.swipeSaw($0) }
         addGestureRecognizer(swipe)
         pageSwipe = swipe
 
@@ -126,6 +130,7 @@ final class PageHolder: NSView {
         overviewPinch = pinch
         // Report a Problem: what each gesture on the page was made of.
         let watch = TouchReportWatch()
+        watch.watched = { [weak self] in self?.reportedRecognizers() ?? [] }
         addGestureRecognizer(watch)
         reportWatch = watch
     }
@@ -145,6 +150,42 @@ final class PageHolder: NSView {
         if recognizer is NSPanGestureRecognizer { return true }
         let name = String(describing: type(of: recognizer))
         return name.contains("Pan") || name.contains("Scroll")
+    }
+
+    /// A recognizer of the window frame's own (AppKit's touch pan on the title bar and frame).
+    static func isWindowsOwn(_ recognizer: NSGestureRecognizer) -> Bool {
+        guard let view = recognizer.view, let frame = view.window?.contentView?.superview else { return false }
+        return view === frame
+    }
+
+    /// The touch recognizers the report follows: on the page and in it, and on every view around it.
+    func reportedRecognizers() -> [NSGestureRecognizer] {
+        var found: [NSGestureRecognizer] = []
+        func inside(_ view: NSView) {
+            found += view.gestureRecognizers.filter { $0.allowedTouchTypes.contains(.direct) }
+            view.subviews.forEach(inside)
+        }
+        if let page { inside(page) }
+        for view in sequence(first: self as NSView, next: { $0.superview }) {
+            found += view.gestureRecognizers.filter { $0.allowedTouchTypes.contains(.direct) }
+        }
+        return found
+    }
+
+    /// Fingers decided on back or forward: the page's own scrolling, if it got under way meanwhile, is called off.
+    func cancelPageScrolling() {
+        guard let page else { return }
+        var all: [NSGestureRecognizer] = []
+        func inside(_ view: NSView) {
+            all += view.gestureRecognizers
+            view.subviews.forEach(inside)
+        }
+        inside(page)
+        for recognizer in all where isPageScrolling(recognizer) && (recognizer.state == .began || recognizer.state == .changed) {
+            TouchReport.note("called off \(TouchReport.name(of: recognizer))")
+            recognizer.isEnabled = false
+            recognizer.isEnabled = true
+        }
     }
 
     /// Why fingers can't go back or forward here at all, for the report; nil when they can one way or the other.
@@ -241,6 +282,7 @@ final class PageHolder: NSView {
         let x = swipe.translation.x
         switch swipe.state {
         case .began:
+            cancelPageScrolling()
             touchSwipeBegan(dx: x)
         case .changed:
             touchSwipeMoved(dx: x)

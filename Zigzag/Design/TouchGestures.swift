@@ -106,6 +106,8 @@ final class TouchOnly: NSObject, NSGestureRecognizerDelegate {
     var shouldBegin: ((NSGestureRecognizer) -> Bool)?
     /// Runs alongside the app's other recognizers.
     var simultaneous = false
+    /// Runs alongside these ones only (a page's own scrolling, which still waits for it through `outranks`).
+    var simultaneousWith: ((NSGestureRecognizer) -> Bool)?
     /// Recognizers that wait for this one to fail first (a list's scrolling, for a sideways swipe across it).
     var outranks: ((NSGestureRecognizer) -> Bool)?
 
@@ -121,7 +123,9 @@ final class TouchOnly: NSObject, NSGestureRecognizerDelegate {
     }
 
     func gestureRecognizer(_ gestureRecognizer: NSGestureRecognizer,
-                           shouldRecognizeSimultaneouslyWith otherGestureRecognizer: NSGestureRecognizer) -> Bool { simultaneous }
+                           shouldRecognizeSimultaneouslyWith otherGestureRecognizer: NSGestureRecognizer) -> Bool {
+        simultaneous || simultaneousWith?(otherGestureRecognizer) == true
+    }
 
     func gestureRecognizer(_ gestureRecognizer: NSGestureRecognizer,
                            shouldBeRequiredToFailBy otherGestureRecognizer: NSGestureRecognizer) -> Bool {
@@ -1295,6 +1299,8 @@ final class TouchSwipeRecognizer: NSGestureRecognizer {
     var failed: (() -> Void)?
     /// Each way it ends without `ruledOut` or `decides` saying so, and each later finger landing, for the touch log.
     var notes: ((TouchSwipeRecognizer, String) -> Void)?
+    /// Each touch event it gets ("began", "moved", "ended", "cancelled"), for the report.
+    var saw: ((String) -> Void)?
     /// The fingers down so far, or when it decided.
     private(set) var fingers = 0
     /// How far the fingers have moved together since they landed, in the view's terms.
@@ -1371,6 +1377,7 @@ final class TouchSwipeRecognizer: NSGestureRecognizer {
     }
 
     override func touchesBegan(with event: NSEvent) {
+        saw?("began")
         guard let view, state == .possible else { return }
         eventAt = event.timestamp
         if fingers == 0 { landedAt = event.timestamp }
@@ -1389,6 +1396,7 @@ final class TouchSwipeRecognizer: NSGestureRecognizer {
     }
 
     override func touchesMoved(with event: NSEvent) {
+        saw?("moved")
         guard let view else { return }
         for touch in event.touches(matching: .moved, in: view) { touches.move(touch.identity, to: touch.location(in: view)) }
         measure()
@@ -1414,6 +1422,7 @@ final class TouchSwipeRecognizer: NSGestureRecognizer {
     }
 
     override func touchesEnded(with event: NSEvent) {
+        saw?("ended")
         endedAt = event.timestamp
         eventAt = event.timestamp
         switch state {
@@ -1429,6 +1438,7 @@ final class TouchSwipeRecognizer: NSGestureRecognizer {
     }
 
     override func touchesCancelled(with event: NSEvent) {
+        saw?("cancelled")
         eventAt = event.timestamp
         switch state {
         case .began, .changed:
@@ -1733,6 +1743,11 @@ enum TouchReport {
         var decision: String?
         var notes: [String] = []
         var lifted = false
+        /// What the page's swipe recognizer itself got of the touches.
+        var swipeSaw: [String: Int] = [:]
+        /// Each touch recognizer's state changes, in order, with the ms they were seen at.
+        var states: [String] = []
+        var lastStates: [String: Int] = [:]
 
         /// The note: one line, kinds, counts and distances only.
         var detail: String {
@@ -1746,6 +1761,8 @@ enum TouchReport {
                          "fingers moved \(Int(travel.x)), \(Int(travel.y)) pt", "scrolled \(Int(scrolled.x)), \(Int(scrolled.y)) pt",
                          "decided \(decision ?? "nothing")"]
             parts += notes
+            if !swipeSaw.isEmpty || !states.isEmpty { parts.append("swipe saw \(counts(swipeSaw))") }
+            if !states.isEmpty { parts.append("states " + states.joined(separator: ", ")) }
             return parts.joined(separator: "; ")
         }
     }
@@ -1801,6 +1818,32 @@ enum TouchReport {
         current?.scrolled.y += event.scrollingDeltaY
     }
 
+    /// The page's swipe recognizer got a touch event of `phase`.
+    static func swipeSaw(_ phase: String) {
+        guard current != nil else { return }
+        current?.swipeSaw[phase, default: 0] += 1
+    }
+
+    /// The touch recognizers' states at `time` ((name, state) pairs, 0 possible to 5 failed): each change from the last
+    /// look is kept, so the order recognizers began, ended or failed in shows.
+    static func states(_ seen: [(name: String, state: Int)], at time: TimeInterval) {
+        guard var gesture = current else { return }
+        let ms = Int(((time - gesture.start) * 1000).rounded())
+        for (name, state) in seen where gesture.lastStates[name, default: 0] != state {
+            if gesture.states.count < maxStates { gesture.states.append("\(name) \(gesture.lastStates[name, default: 0])>\(state) at \(ms) ms") }
+            gesture.lastStates[name] = state
+        }
+        current = gesture
+    }
+    static let maxStates = 16
+
+    /// A recognizer's name in the report: its view's class and its own, as the touch log says it.
+    static func name(of recognizer: NSGestureRecognizer) -> String {
+        let own: String
+        if #available(macOS 26, *), let name = recognizer.name { own = name } else { own = String(describing: type(of: recognizer)) }
+        return "\(recognizer.view.map { String(describing: type(of: $0)) } ?? "none").\(own)"
+    }
+
     /// What Zigzag made of the gesture and why ("back: two fingers 8° off level"); the first decision stands.
     static func decided(_ decision: String) {
         guard current != nil, current?.decision == nil else { return }
@@ -1838,6 +1881,13 @@ final class TouchReportWatch: NSGestureRecognizer {
     let touchOnly = TouchOnly()
     private var hand = TouchFingers()
     private var down = 0
+    /// The recognizers whose states the report follows: those on the page and around it.
+    var watched: (() -> [NSGestureRecognizer])?
+
+    private func noteStates(at time: TimeInterval) {
+        guard let watched else { return }
+        TouchReport.states(watched().filter { $0 !== self }.map { (TouchReport.name(of: $0), $0.state.rawValue) }, at: time)
+    }
 
     override init(target: Any?, action: Selector?) {
         super.init(target: target, action: action)
@@ -1855,12 +1905,17 @@ final class TouchReportWatch: NSGestureRecognizer {
         down = event.touches(matching: .touching, in: view).count
         TouchReport.fingers(down, at: event.timestamp)
         TouchReport.touches("began", travel: hand.translation)
+        noteStates(at: event.timestamp)
+        // Recognizers change state between touch events too: looked at again on the next turn of the run loop.
+        let time = event.timestamp
+        DispatchQueue.main.async { [weak self] in self?.noteStates(at: max(time, ProcessInfo.processInfo.systemUptime)) }
     }
 
     override func touchesMoved(with event: NSEvent) {
         guard let view else { return }
         for touch in event.touches(matching: .moved, in: view) { hand.move(touch.identity, to: touch.location(in: view)) }
         TouchReport.touches("moved", travel: hand.translation)
+        noteStates(at: event.timestamp)
     }
 
     override func touchesEnded(with event: NSEvent) { lifted(event, "ended") }
@@ -1869,6 +1924,7 @@ final class TouchReportWatch: NSGestureRecognizer {
     private func lifted(_ event: NSEvent, _ phase: String) {
         guard let view else { return }
         TouchReport.touches(phase, travel: hand.translation)
+        noteStates(at: event.timestamp)
         // Those lifting now are no longer touching.
         down = event.touches(matching: .touching, in: view).count
         TouchReport.fingers(down, at: event.timestamp)
