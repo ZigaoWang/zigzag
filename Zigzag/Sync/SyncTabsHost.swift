@@ -126,6 +126,7 @@ final class SyncTabsHost {
         for (space, tabs) in target.spaces {
             guard Library.shared.space(space) != nil else { continue }
             var placed: [Tab] = []
+            var made: [(tab: Tab, parent: UUID?)] = []
             for entry in tabs {
                 if let found = live[entry.id] {
                     let tab = found.tab, manager = found.manager
@@ -143,16 +144,24 @@ final class SyncTabsHost {
                     let tab = Tab(id: entry.id, url: entry.url, title: entry.title, spaceID: space, lastActivated: entry.modified, createdAt: entry.modified)
                     tab.isRestored = true
                     tab.customTitle = entry.name
-                    tab.parentID = entry.parent
                     tab.groupID = entry.group
-                    first.adopt([tab], in: space)
-                    if #available(macOS 15.4, *) { ExtensionCenter.tabOpened(tab) }
+                    made.append((tab, entry.parent))
                     live[entry.id] = (tab, first)
                     placed.append(tab)
                 }
             }
+            if !made.isEmpty {
+                first.adopt(made.map(\.tab), in: space)
+                if #available(macOS 15.4, *) { made.forEach { ExtensionCenter.tabOpened($0.tab) } }
+            }
             first.restoreGroups(target.groups.values.filter { group in tabs.contains { $0.group == group.id } })
-            first.arrangeSynced(placed.filter { live[$0.id]?.manager === first }, in: space)
+            let mine = placed.filter { live[$0.id]?.manager === first }
+            first.arrangeSynced(mine, in: space)
+            // Nested once in their places, so a tab under one already here isn't taken out of the tree on the way.
+            if made.contains(where: { $0.parent != nil }) {
+                for (tab, parent) in made { tab.parentID = parent }
+                first.arrangeSynced(mine, in: space)
+            }
         }
         // Splits: the target's that aren't up yet; this Mac's of synced tabs the target doesn't have, undone.
         let wantedSplits = Set(target.splits.map(SyncOpenTabs.splitKey))
