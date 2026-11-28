@@ -40,9 +40,6 @@ final class DownloadItem {
 
     /// Why it stopped, in a few plain words, when it failed ("the connection dropped").
     fileprivate(set) var failure: String?
-    /// Why its folder can't be saved into, kept from when the destination was decided: WebKit's own error names
-    /// neither the folder nor what's wrong with it, so this is said instead when the error says nothing better.
-    fileprivate(set) var placeProblem: String?
 
     /// Finished, but the file isn't where it was saved any more (deleted, or moved in Finder).
     var fileIsMissing: Bool {
@@ -511,8 +508,6 @@ final class DownloadManager: NSObject {
         if let data = item.resumeData {
             item.resumeData = nil
             item.failure = nil
-            // The same file, so the folder may be back now (or still be gone): ask again rather than keep the old answer.
-            item.placeProblem = item.destination.flatMap { Self.folderProblem($0.deletingLastPathComponent()) }
             item.state = .downloading
             changed.send(item)
             webView.resumeDownload(fromResumeData: data) { [weak self] download in
@@ -560,10 +555,11 @@ final class DownloadManager: NSObject {
         return nil
     }
 
-    /// What a failed download's row says under its name: the folder's own problem first, since WebKit's error for a
-    /// folder that isn't there names neither the folder nor why (#588), then what the error itself says.
-    static func failure(_ error: Error, placeProblem: String?) -> String? {
-        placeProblem ?? reason(for: error)
+    /// What a failed download's row says under its name: what's wrong with the folder it was saving into, looked at
+    /// as it fails, so a disk ejected partway through is named too; WebKit's error names neither the folder nor why
+    /// (#588). Then what the error itself says.
+    static func failure(_ error: Error, savingInto folder: URL?) -> String? {
+        folder.flatMap { folderProblem($0) } ?? reason(for: error)
     }
 
     /// A file the page made itself (blob:, data:) can't be fetched again.
@@ -789,9 +785,6 @@ extension DownloadManager: WKDownloadDelegate {
             item.filename = shownName
             item.replaces = replacing
             item.destination = destination
-            // The folder the file is going into, said if WebKit can't make it there: WebKit's own error names neither
-            // the folder nor what's wrong with it (#588).
-            item.placeProblem = Self.folderProblem(destination.deletingLastPathComponent())
             item.opensWhenFinished = opensWhenFinished
             item.fileHandoff = fileHandoff
             item.window = window
@@ -993,9 +986,7 @@ extension DownloadManager: WKDownloadDelegate {
         }
         if item.state != .cancelled {
             item.state = .failed
-            // The folder's own problem first: WebKit's error for a folder that isn't there says neither its name nor
-            // why, while this says both (#588).
-            item.failure = Self.failure(error, placeProblem: item.placeProblem)
+            item.failure = Self.failure(error, savingInto: item.destination?.deletingLastPathComponent())
             Diagnostics.note("Download failed", site: item.sourceURL?.host(), Diagnostics.describe(error as NSError), isPrivate: item.isPrivate)
         }
         changed.send(item)

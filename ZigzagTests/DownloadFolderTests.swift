@@ -85,14 +85,18 @@ struct DownloadFolderTests {
         #expect(DownloadManager.folder.standardizedFileURL == dir.standardizedFileURL)
     }
 
-    /// A failed download says the folder's problem, which names the folder and why, rather than WebKit's "Couldn't
-    /// save it in that folder"; a download into a folder that's fine keeps the error's own reason.
-    @Test func theFolderIsNamedBeforeWebKitsOwnReason() {
-        let missing = "“Downloads” isn’t there. If it’s on another disk, that disk may not be mounted"
-        let webKit = NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotCreateFile)
-        #expect(DownloadManager.failure(webKit, placeProblem: missing) == missing)
+    /// A failed download says the folder's problem as it is when the download fails, so a disk ejected partway
+    /// through is named too, rather than WebKit's "Couldn't save it in that folder"; a folder that's fine keeps the
+    /// error's own reason.
+    @Test func theFolderIsNamedBeforeWebKitsOwnReason() throws {
+        let dir = try scratch()
+        let name = dir.lastPathComponent
         let offline = NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet)
-        #expect(DownloadManager.failure(offline, placeProblem: nil) == "You’re offline")
+        #expect(DownloadManager.failure(offline, savingInto: dir) == "You’re offline")
+        try FileManager.default.removeItem(at: dir)
+        let webKit = NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotWriteToFile)
+        #expect(DownloadManager.failure(webKit, savingInto: dir) == "“\(name)” isn’t there. If it’s on another disk, that disk may not be mounted")
+        #expect(DownloadManager.failure(webKit, savingInto: nil) == "Couldn’t save it in that folder")
     }
 
     /// What the downloads panel shows under the file's name when it fails: "Didn't finish." then the reason.
