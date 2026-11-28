@@ -2825,7 +2825,7 @@ final class BrowserRootView: SpaceFrameView {
         guard !isDraggingSidebarEdge else { return }
         guard let point = pointer, !chromeSidebarShown, sidebarRevealed else { watchPointer(false); return }
         let wasLeaving = edgeReveal.isLeaving
-        let held = isHeld || isTouchHeld || NSEvent.pressedMouseButtons != 0
+        let held = isHeld || isTouchHeld || isMouseButtonDown
         if edgeReveal.follow(at: point, time: now, in: edgeZone, held: held) {
             let zone = edgeZone
             Self.edgeLog.notice("tuck at x=\(Int(point.x), privacy: .public) y=\(Int(point.y), privacy: .public) keeps=\(zone.keeps(at: point), privacy: .public) past=\(zone.isPast(point), privacy: .public) sidebar=\(Int(zone.sidebar.minX), privacy: .public)-\(Int(zone.sidebar.maxX), privacy: .public) active=\(NSApp.isActive, privacy: .public)")
@@ -2833,6 +2833,14 @@ final class BrowserRootView: SpaceFrameView {
         } else if edgeReveal.isLeaving != wasLeaving {
             pacePointer()
         }
+    }
+
+    /// A mouse button is down; never for the testing pointer, which has none.
+    private var isMouseButtonDown: Bool {
+        #if DEBUG
+        if debugPointer != nil { return false }
+        #endif
+        return NSEvent.pressedMouseButtons != 0
     }
 
     /// An AppKit menu began or ended tracking: one opened over the floating sidebar holds it until it ends.
