@@ -1241,6 +1241,11 @@ final class ThemeSwatch: InteractiveView {
 }
 
 extension ReaderView: WKNavigationDelegate {
+    /// The paper is on the page now: drawn clear, the Mac's classic scroll bar had no track and showed what lay behind.
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if webView.value(forKey: "drawsBackground") as? Bool != true { webView.setValue(true, forKey: "drawsBackground") }
+    }
+
     /// Links in an article open in the page, not inside the reader.
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
         if navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url {

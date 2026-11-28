@@ -296,6 +296,17 @@ struct ReaderTests {
         #expect(button.hitTest(NSPoint(x: button.frame.midX, y: button.frame.midY)) == nil)
     }
 
+    /// Reader is clear until its paper is on, then draws its background, so the Mac's classic scroll bar has a track.
+    @Test func readerDrawsItsBackgroundOnceShown() async throws {
+        let view = ReaderView(store: .nonPersistent())
+        view.frame = NSRect(x: 0, y: 0, width: 900, height: 600)
+        #expect(view.webView.value(forKey: "drawsBackground") as? Bool == false)
+        let article = Reader.Article(title: "T", byline: "", site: "S", content: "<p>x</p>", length: 1, lang: "en")
+        view.show(article, from: try #require(URL(string: "https://example.com/story")))
+        for _ in 0..<200 where view.webView.value(forKey: "drawsBackground") as? Bool != true { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(view.webView.value(forKey: "drawsBackground") as? Bool == true)
+    }
+
     /// The colors are five plain dots, each named, in the space editor's swatch size.
     @Test func theColorsKeepAllFiveThemes() {
         let row = ReaderSwatches()
