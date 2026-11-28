@@ -5,17 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### Changed
-- Swiping back and forward looks like the rest of the Mac: the page slides aside with your fingers over a picture of the page before, which brightens as it shows, with a soft shadow along the page's edge, and going forward the next page slides in over this one. It still goes at the same short distance, and letting go snaps the rest of the way at once, with the page before filling the window and its name in the bar while it loads, so a slow page never leaves the swipe hanging halfway. The moment letting go would go back, with the trackpad's tap, the page before brightens and settles into place and its name shows. A page you haven't seen since Zigzag opened shows its color, icon and title instead. With Reduce Motion, the page fades in place.
-
-### Fixed
-- A text file on your Mac, like a README.md, a .txt or a log, shows Chinese, Japanese, arrows and other characters as they are instead of garbled, like ç®€ä½“ for 简体. Zigzag reads it as UTF-8 when it is, as Chrome does.
-- On a touch display, two fingers swiping across a page go back or forward even when the first rolls up or down a little as your hand lands, instead of scrolling the page up and down. It works every time, also when the second finger lands a moment after the first, in full screen and on pages like YouTube, which keep a sideways swipe only where they can scroll that way. A swipe that starts up or down still scrolls. Help › Report a Problem now also lists how your last five touch gestures on a page were read, with no addresses. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
-- When the Mac shows scroll bars all the time, as it does with a mouse plugged in, a dark page has the Mac's own slim dark scroll bar, as in Safari, instead of a wide light gray band down its right edge.
-- The ring Getting Started puts around what to click follows its corners, even beside the sidebar's edge.
-- A tab you bring back with ⌘Z or ⇧⌘T and then close with ⌘W goes back to the tab you were on, as a new tab does, instead of to another tab. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
-- In full screen, the bar that comes down over a video filling the screen is now solid, so the page's own title no longer shows through it or runs into its buttons, and the video's Enter Full Screen button moves down out of the bar's way. A sidebar button no longer stays over a full-screen page: on a touch display, a tap at the top corner shows it for a moment, as in a window, where its backing now follows the window's rounded corner.
-
 ## [0.10.0] - 2026-11-25
 
 Sync with iCloud keeps your spaces, pinned tabs, favorites and settings the same on every Mac, and the sidebar from the screen edge previews pages beside it. Zigzag is also in eleven more languages, Compatibility mode turns off what might break a site with one switch, and download rules can hand off the saved file.
@@ -42,6 +31,7 @@ Sync with iCloud keeps your spaces, pinned tabs, favorites and settings the same
 - Two-finger swipes back and forward are smoother, go at a shorter distance or a lighter flick, keep the page from drifting up and down, and never leave the page shifted, in tabs, split view and Zigzag Mini.
 - Your Zigzag Card in About is redrawn as a real card: your name larger, Since with the month and year, the Z pressed into its corner, and finishes of frosted glass, pearl foil, anodized graphite and linen paper, each named beside its swatch. Save as Image and Share make a 2400 × 1500 picture with the card on a matching background.
 - Help › Report a Problem now notes a page whose server doesn't answer within 10 seconds, or that shows nothing after 30, with the site and how long each step took, so a dead site can be told from a slow one. Private windows note nothing. ([#548](https://github.com/ZigaoWang/zigzag/issues/548))
+- Swiping back and forward looks like the rest of the Mac: the page slides aside with your fingers over a picture of the page before, which brightens as it shows, with a soft shadow along the page's edge, and going forward the next page slides in over this one. It still goes at the same short distance, and letting go snaps the rest of the way at once, with the page before filling the window and its name in the bar while it loads, so a slow page never leaves the swipe hanging halfway. The moment letting go would go back, with the trackpad's tap, the page before brightens and settles into place and its name shows. A page you haven't seen since Zigzag opened shows its color, icon and title instead. With Reduce Motion, the page fades in place.
 
 ### Fixed
 - With Zigzag Mini open over a page, scrolling over the dimmed page no longer moves the page behind it. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#531](https://github.com/ZigaoWang/zigzag/pull/531))
@@ -84,6 +74,12 @@ Sync with iCloud keeps your spaces, pinned tabs, favorites and settings the same
 - On a touch display, a tap on the mini player shows its controls, and another tap hides them. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - The mini player shows the right video on a page with several players of the same size, such as a page of video solutions, instead of a black card, and a video it can't show gets the site's name with controls that still work. Its controls fade in more gently, over a lighter dim. ([#582](https://github.com/ZigaoWang/zigzag/issues/582))
 - The page beside the screen edge's sidebar stays out while the pointer is anywhere on the panel, also on its way to Downloads, the + or a space's name. Switching spaces keeps its place, showing the new space's empty page until you rest on one of its tabs. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#556](https://github.com/ZigaoWang/zigzag/issues/556), [#572](https://github.com/ZigaoWang/zigzag/pull/572))
+- A text file on your Mac, like a README.md, a .txt or a log, shows Chinese, Japanese, arrows and other characters as they are instead of garbled, like ç®€ä½“ for 简体. Zigzag reads it as UTF-8 when it is, as Chrome does.
+- On a touch display, two fingers swiping across a page go back or forward even when the first rolls up or down a little as your hand lands, instead of scrolling the page up and down. It works every time, also when the second finger lands a moment after the first, in full screen and on pages like YouTube, which keep a sideways swipe only where they can scroll that way. A swipe that starts up or down still scrolls. Help › Report a Problem now also lists how your last five touch gestures on a page were read, with no addresses. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
+- When the Mac shows scroll bars all the time, as it does with a mouse plugged in, a dark page has the Mac's own slim dark scroll bar, as in Safari, instead of a wide light gray band down its right edge.
+- The ring Getting Started puts around what to click follows its corners, even beside the sidebar's edge.
+- A tab you bring back with ⌘Z or ⇧⌘T and then close with ⌘W goes back to the tab you were on, as a new tab does, instead of to another tab. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
+- In full screen, the bar that comes down over a video filling the screen is now solid, so the page's own title no longer shows through it or runs into its buttons, and the video's Enter Full Screen button moves down out of the bar's way. A sidebar button no longer stays over a full-screen page: on a touch display, a tap at the top corner shows it for a moment, as in a window, where its backing now follows the window's rounded corner.
 
 ## [0.9.6] - 2026-11-27
 
