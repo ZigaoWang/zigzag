@@ -117,9 +117,26 @@ final class TopBarView: NSView {
         needsLayout = true
     }
 
+    /// Its own solid ground while it comes down over the page (The Whole Screen), with a hairline at its foot: the page
+    /// never shows through it or runs into its controls, as Safari's full-screen toolbar. Nil on the frame or a card.
+    var ground: NSColor? {
+        didSet {
+            guard ground != oldValue else { return }
+            groundView.color = ground
+            groundView.isHidden = ground == nil
+            foot.isHidden = ground == nil
+        }
+    }
+    private let groundView = BarGround()
+    private let foot = BarGround(color: Tokens.Color.cardEdge)
+
     override init(frame: NSRect) {
         super.init(frame: frame)
         setAccessibilityRole(.toolbar)
+        groundView.isHidden = true
+        foot.isHidden = true
+        addSubview(groundView)
+        addSubview(foot)
         sidebarButton.isHidden = true
         addSubview(sidebarButton)
         addSubview(pill)
@@ -350,6 +367,9 @@ final class TopBarView: NSView {
 
     override func layout() {
         super.layout()
+        groundView.frame = bounds
+        let line = Tokens.Metric.hairline
+        foot.frame = NSRect(x: 0, y: bounds.height - line, width: bounds.width, height: line)
         for place in places { place.view.frame = place.frame }
         refreshPill()
         centerStripAddresses()
@@ -388,6 +408,11 @@ final class TopBarView: NSView {
             Tokens.Motion.glide(place.view, to: place.frame, duration: curve.duration, timing: curve.timing, resizes: true)
         }
     }
+}
+
+/// The bar's ground: paint only, the bar under it takes the clicks.
+private final class BarGround: ColorView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 /// A page's own tools in the bar above it (`TopBarView.accessory`).
