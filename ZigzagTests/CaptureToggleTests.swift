@@ -120,4 +120,27 @@ struct CaptureMenuTests {
         let microphone = try #require(BrowserWindowController.captureMenu(.microphone, of: tab))
         #expect(microphone.items.map(\.title) == ["Stop Microphone", "Ask Every Time"])
     }
+
+    @Test func alwaysAllowKeepsTheAnswerForTheFrameCapturing() throws {
+        let suite = "zigzag-capture-menu-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let was = SitePermissions.defaults
+        SitePermissions.defaults = defaults
+        defer {
+            SitePermissions.defaults = was
+            defaults.removePersistentDomain(forName: suite)
+        }
+        let frame = site + "|embed:https://zoom.example.com"
+        let tab = Tab(url: URL(string: site), title: "Call", spaceID: UUID())
+        tab.captureKeys["camera"] = frame
+        tab.debugShowCapture(camera: .active)
+        let menu = try #require(BrowserWindowController.captureMenu(.camera, of: tab))
+        let index = try #require(menu.items.firstIndex { $0.title == "Always Allow on This Site" })
+        menu.performActionForItem(at: index)
+        #expect(SitePermissions.action("camera", origin: frame) == "allow")
+        #expect(SitePermissions.action("camera", origin: site) == nil)
+        let again = try #require(BrowserWindowController.captureMenu(.camera, of: tab))
+        #expect(again.items.map(\.title).contains("Ask Every Time"))
+    }
 }
+

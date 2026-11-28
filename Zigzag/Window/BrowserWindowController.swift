@@ -673,13 +673,23 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             ? SidebarMenus.Item(String(localized: "Stop Camera", comment: "Right-click menu of the address bar's camera button: ends the page's use of the camera, rather than muting it."), symbol: "stop.circle") { [weak tab] in tab?.stopCamera() }
             : SidebarMenus.Item(String(localized: "Stop Microphone", comment: "Right-click menu of the address bar's microphone button: ends the page's use of the microphone, rather than muting it."), symbol: "stop.circle") { [weak tab] in tab?.stopMicrophone() })
         guard !tab.isPrivate, let origin = SiteOrigin.of(tab.url) else { return menu }
-        if SitePermissions.choice(permission, origin: origin) == .allow {
+        // Kept for whoever is capturing: the page, or a call embedded in it.
+        let subject = permission.rawValue
+        let key = tab.captureKeys[subject] ?? origin
+        let allowed = key == origin ? SitePermissions.choice(permission, origin: origin) == .allow
+            : SitePermissions.action(subject, origin: key) == "allow"
+        func keep(_ choice: PermissionChoice) {
+            if key == origin { return SitePermissions.setChoice(choice, for: permission, origin: origin) }
+            SitePermissions.remember(choice == .allow ? "allow" : nil, subject: subject, origin: key)
+            SitePermissions.choiceChanged.send((permission, origin))
+        }
+        if allowed {
             menu.addItem(SidebarMenus.Item(String(localized: "Ask Every Time", comment: "Menu item of the address bar's camera button: the site, allowed the camera and microphone for good, asks again on every visit."), symbol: "arrow.counterclockwise") {
-                SitePermissions.setChoice(.ask, for: permission, origin: origin)
+                keep(.ask)
             })
         } else {
             menu.addItem(SidebarMenus.Item(String(localized: "Always Allow on This Site", comment: "Menu item of the address bar's camera button: the site may use the camera and microphone from now on without asking."), symbol: "checkmark.circle") {
-                SitePermissions.setChoice(.allow, for: permission, origin: origin)
+                keep(.allow)
             })
         }
         return menu

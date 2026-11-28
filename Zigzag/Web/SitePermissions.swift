@@ -657,6 +657,17 @@ enum SitePermissions {
 
     static func request(origin securityOrigin: WKSecurityOrigin, type: WKMediaCaptureType, window: NSWindow?, isPrivate: Bool,
                         tab: Tab? = nil) async -> WKPermissionDecision {
+        let decision = await decide(origin: securityOrigin, type: type, window: window, isPrivate: isPrivate, tab: tab)
+        // Who was given it, for the capture menu's Always Allow.
+        let frame = SiteOrigin.of(securityOrigin)
+        if decision == .grant, let tab, let key = answerKey(frame: frame, page: page(of: tab, frame: frame)) {
+            for type in mediaTypes(for: type) { tab.captureKeys[PermissionSubject.media(type)] = key }
+        }
+        return decision
+    }
+
+    private static func decide(origin securityOrigin: WKSecurityOrigin, type: WKMediaCaptureType, window: NSWindow?, isPrivate: Bool,
+                               tab: Tab?) async -> WKPermissionDecision {
         let frame = SiteOrigin.of(securityOrigin), page = page(of: tab, frame: frame)
         let key = answerKey(frame: frame, page: page)
         let types = mediaTypes(for: type)

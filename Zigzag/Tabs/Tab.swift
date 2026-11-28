@@ -282,6 +282,9 @@ final class Tab: NSObject {
     var permissionAnswers = PagePermissionAnswers()
     /// Per-tab WebRTC choice by origin, for private windows; never saved (`WebRTCProtection`).
     var webRTCHere: [String: Bool] = [:]
+    /// The answer key each device was granted under ("camera", "microphone"): the page's origin, or an embedded
+    /// frame's (`SitePermissions.answerKey`), so the capture menu keeps the answer for whoever is capturing.
+    var captureKeys: [String: String] = [:]
     /// Per-tab JavaScript choice by site, for private windows; never saved (`SiteJavaScript`).
     var javaScriptHere: [String: Bool] = [:]
     /// From a site you've let send notifications: kept awake and out of the archive, so they keep coming.
