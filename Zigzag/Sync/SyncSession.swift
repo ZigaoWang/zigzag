@@ -334,7 +334,7 @@ final class SyncSession {
         guard !isClosed, state.merged, !isApplying else { return }
         let library = host.read()
         let export = SyncMapping.export(library, previous: state.base, aliases: state.aliases, emptyBefore: state.emptyFolders,
-                                        kept: state.keptProfiles, unsent: state.unsent, now: (stamp.map(edited) ?? editedNow()),
+                                        kept: state.keptProfiles, unsent: state.unsent, gone: gone, now: (stamp.map(edited) ?? editedNow()),
                                         settingsChanged: host.settingTimes.mapValues(edited), settingsNow: editedNow())
         state.emptyFolders = export.emptyFolders
         queue(diff(export.items, deletes: true, stamp: stamp))
@@ -362,7 +362,7 @@ final class SyncSession {
             return
         }
         let export = SyncMapping.export(host.read(), previous: state.base, aliases: state.aliases, emptyBefore: state.emptyFolders,
-                                        kept: state.keptProfiles, unsent: state.unsent, now: (changedAt.map(edited) ?? editedNow()),
+                                        kept: state.keptProfiles, unsent: state.unsent, gone: gone, now: (changedAt.map(edited) ?? editedNow()),
                                         settingsChanged: host.settingTimes.mapValues(edited), settingsNow: editedNow())
         if let gone = Self.manyRemovals(from: state.base, to: export.items, unsent: state.unsent) {
             state.heldNames.formUnion(gone)
@@ -381,7 +381,7 @@ final class SyncSession {
     @discardableResult
     private func takeICloudKeepingNew(stamp: Date?) -> Bool {
         let export = SyncMapping.export(host.read(), previous: state.base, aliases: state.aliases, emptyBefore: state.emptyFolders,
-                                        kept: state.keptProfiles, unsent: state.unsent, now: (stamp.map(edited) ?? editedNow()),
+                                        kept: state.keptProfiles, unsent: state.unsent, gone: gone, now: (stamp.map(edited) ?? editedNow()),
                                         settingsChanged: host.settingTimes.mapValues(edited), settingsNow: editedNow())
         // Removed since, unless Library.json was saved after the removal (an unpin undone), so it's back on purpose.
         let saved = host.libraryStamp
@@ -498,6 +498,13 @@ final class SyncSession {
         return nil
     }
 
+    /// Records known removed, here or on another Mac: what was filed into one meanwhile doesn't wait for it.
+    private var gone: Set<String> {
+        var names = Set(state.removed.keys)
+        if case .removals(let r)? = state.base[SyncName.removals]?.body { names.formUnion(r.names.keys) }
+        return names.subtracting(state.base.keys)
+    }
+
     /// Into the library, noting when, so a Library.json that didn't get it (Zigzag ended before saving) is told apart.
     private func write(_ library: SyncLibrary) {
         isApplying = true
@@ -510,7 +517,7 @@ final class SyncSession {
     /// at the top of its space) goes up too.
     private func layOut() {
         write(SyncMapping.apply(state.base.filter { !state.heldNames.contains($0.key) }, onto: host.read(), aliases: state.aliases,
-                                kept: state.keptProfiles, unsent: state.unsent).library)
+                                kept: state.keptProfiles, unsent: state.unsent, gone: gone).library)
         localChanged()
     }
 

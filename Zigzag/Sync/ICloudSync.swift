@@ -281,6 +281,7 @@ final class ICloudSync {
         kept.systemFields = state.systemFields
         kept.unsent = state.unsent
         kept.emptyFolders = state.emptyFolders
+        kept.removed = state.removed
         kept.keptProfiles = state.keptProfiles
         kept.libraryStamp = state.libraryStamp
         kept.lastSynced = state.lastSynced

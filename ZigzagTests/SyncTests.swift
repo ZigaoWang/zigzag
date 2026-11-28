@@ -826,6 +826,31 @@ extension SyncLibrary {
         }
     }
 
+    @Test func aPinSentBeforeItsRemovedFolderOrSpaceIsReadStaysInSight() {
+        let folder = BookmarkFolder(name: "Docs", bookmarkIDs: [])
+        let (_, a, b) = twoMacs(Sample.library([Sample.space("Personal", [Sample.page("a")], folders: [folder]), Sample.space("Old")]))
+        // A removes the folder and a space; B files a page into each and sends them before it reads either removal.
+        a.edit { lib in
+            lib.editSpace("Personal") { $0.folders = [] }
+            lib.contents.spaces.removeAll { $0.name == "Old" }
+        }
+        a.sync()
+        b.edit { lib in
+            lib.editSpace("Personal") { space in
+                let page = Sample.page("filed")
+                space.bookmarks.append(page)
+                space.folders?[0].bookmarkIDs = [page.id]
+            }
+            lib.editSpace("Old") { $0.bookmarks.append(Sample.page("rescued")) }
+        }
+        b.send()
+        b.sync(); a.sync(); b.sync(); a.sync()
+        for mac in [a, b] {
+            #expect(mac.library.spaceNames == ["Personal"])
+            #expect(mac.library.urls(in: "Personal").sorted() == ["a", "filed", "rescued"], "\(mac.library.urls(in: "Personal"))")
+        }
+    }
+
     @Test func foldersNestingIconsAndFoldStateSync() {
         let inner = Sample.page("inner"), deep = Sample.page("deep")
         let outer = BookmarkFolder(name: "Outer", bookmarkIDs: [inner.id], icon: "📚")

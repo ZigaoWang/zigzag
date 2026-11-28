@@ -153,7 +153,8 @@ enum SyncMapping {
     /// Records that wait for their space, folder or profile before they're shown, since one fetch can bring a page
     /// before its space. One changed here whose parent is gone is shown where it can be, and sent from there; one whose
     /// parent this version can't read always waits, so nothing here rewrites it. `kept`: kept profiles' record names.
-    static func waiting(_ items: [String: SyncItem], unsent: Set<String>, kept: Set<String> = []) -> Set<String> {
+    /// `gone`: records known removed, which never arrive: what was filed into one meanwhile is shown where it can be.
+    static func waiting(_ items: [String: SyncItem], unsent: Set<String>, kept: Set<String> = [], gone: Set<String> = []) -> Set<String> {
         var memo: [String: Bool] = [:]
         func parents(_ body: SyncBody) -> [String] {
             switch body {
@@ -177,7 +178,7 @@ enum SyncMapping {
             }
             for parent in parents(item.body) where !kept.contains(parent) {
                 guard let record = items[parent] else {
-                    if !unsent.contains(name) { result = true }
+                    if !unsent.contains(name), !gone.contains(parent) { result = true }
                     continue
                 }
                 if case .unknown = record.body { result = true; continue }
@@ -196,7 +197,7 @@ enum SyncMapping {
     /// `kept`: profiles removed on another Mac and kept here. They and their favorites and settings aren't sent; their
     /// spaces are, on the profile iCloud has them on.
     static func export(_ library: SyncLibrary, previous: [String: SyncItem], aliases: SyncAliases, emptyBefore: Set<UUID> = [],
-                       kept: Set<UUID> = [], unsent: Set<String> = [], now: Date = Date(),
+                       kept: Set<UUID> = [], unsent: Set<String> = [], gone: Set<String> = [], now: Date = Date(),
                        settingsChanged: [String: Date] = [:], settingsNow: Date? = nil) -> Export {
         // A preference's change counts from when it was made, never from the library file's date.
         func changed(_ key: String) -> Date { settingsChanged[SyncPreferences.renamed(key, aliases.local)] ?? settingsNow ?? now }
@@ -222,7 +223,7 @@ enum SyncMapping {
             return result
         }
         var export = Export(items: [:], emptyFolders: [])
-        let held = waiting(previous, unsent: unsent, kept: Set(kept.map { SyncName.profile(aliases.server($0)) }))
+        let held = waiting(previous, unsent: unsent, kept: Set(kept.map { SyncName.profile(aliases.server($0)) }), gone: gone)
         /// Splits iCloud has whose pages (or favorites) haven't arrived here yet, or wait: kept as they are.
         func pendingSplits(_ earlier: [PinnedSplit]?, here: Set<UUID>, name: (UUID) -> String) -> [PinnedSplit] {
             (earlier ?? []).filter { split in
@@ -384,8 +385,8 @@ enum SyncMapping {
 
     /// `kept`: profiles removed on another Mac and kept here, with their spaces, favorites and settings as they are.
     static func apply(_ items: [String: SyncItem], onto library: SyncLibrary, aliases: SyncAliases, kept: Set<UUID> = [],
-                      unsent: Set<String> = []) -> Applied {
-        let held = waiting(items, unsent: unsent, kept: Set(kept.map { SyncName.profile(aliases.server($0)) }))
+                      unsent: Set<String> = [], gone: Set<String> = []) -> Applied {
+        let held = waiting(items, unsent: unsent, kept: Set(kept.map { SyncName.profile(aliases.server($0)) }), gone: gone)
         let items = items.filter { !held.contains($0.key) }
         var spaces: [(UUID, SyncSpace)] = [], profiles: [(UUID, SyncProfile)] = [], pages: [(UUID, SyncPage)] = []
         var folders: [(UUID, SyncFolder)] = [], favorites: [(UUID, SyncFavorite)] = []
