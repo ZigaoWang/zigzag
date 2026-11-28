@@ -280,6 +280,23 @@ import Testing
         }
     }
 
+    @Test func tabsFromAnotherMacGoToAWindowThatCanShowTheirSpace() {
+        let space = space
+        let other = TabManager(spaceID: space, keepsToProfile: UUID())
+        let open = TabManager(spaceID: space)
+        defer { [other, open].forEach { $0.invalidate() } }
+        let host = SyncTabsHost()
+        host.windows = { [other, open] }
+        host.waiting = { false }
+        host.defaults = UserDefaults(suiteName: "SyncTabsHostTests.\(UUID().uuidString)")!
+        let before = read(host)
+        var target = before
+        target.spaces[space] = [entry("arrived")]
+        host.write(target, over: before)
+        #expect(open.tabs(in: space).map(\.title) == ["arrived"])
+        #expect(other.allTabs.isEmpty)
+    }
+
     @Test func aPageChangingItsOwnTitleIsntAChangeToSend() {
         windows { host, w in
             let a = asleep("a", in: w[0])

@@ -216,10 +216,11 @@ final class SyncTabsHost {
         return here
     }
 
-    /// The live tabs changed to match `target`: tabs from other Macs come in asleep in the first window, tabs closed
-    /// elsewhere close (to Recently Closed), tabs that went elsewhere follow, and the order is the target's. What's on
-    /// screen or playing isn't touched. What the windows show after counts as of the target's dates, so what couldn't
-    /// be laid out as it is there (a page's own title, a tab in another window) isn't sent back as a change here.
+    /// The live tabs changed to match `target`: tabs from other Macs come in asleep in the first window that can show
+    /// their space, tabs closed elsewhere close (to Recently Closed), tabs that went elsewhere follow, and the order is
+    /// the target's. What's on screen or playing isn't touched. What the windows show after counts as of the target's
+    /// dates, so what couldn't be laid out as it is there (a page's own title, a tab in another window) isn't sent back
+    /// as a change here.
     func write(_ target: SyncTabsHere, over before: SyncTabsHere) {
         let stores = stores
         guard let first = stores.first else { return }
@@ -242,6 +243,8 @@ final class SyncTabsHost {
         }
         for (space, tabs) in target.spaces {
             guard Library.shared.space(space) != nil else { continue }
+            // New ones go to the first window that can show the space: one kept to another profile can't.
+            let home = stores.first { $0.mayShowSpace(space) } ?? first
             var placed: [Tab] = []
             var made: [(tab: Tab, parent: UUID?)] = []
             for entry in tabs {
@@ -257,8 +260,8 @@ final class SyncTabsHost {
                         tab.groupID = entry.group
                     }
                     // Another window's tab moved to another space stays in its window.
-                    if manager === first || tab.spaceID == space { placed.append(tab) } else if manager !== first { manager.arrangeSynced([tab], in: space) }
-                } else if closedHere[entry.id].map({ entry.modified > $0 }) ?? true, first.mayShowSpace(space),
+                    if manager === home || tab.spaceID == space { placed.append(tab) } else { manager.arrangeSynced([tab], in: space) }
+                } else if closedHere[entry.id].map({ entry.modified > $0 }) ?? true, home.mayShowSpace(space),
                           departed[entry.id] == nil, !stores.contains(where: { $0.tab(with: entry.id) != nil }),
                           target.setAside[entry.id].map({ entry.modified > $0 }) ?? true {
                     // Seen as it arrives: Archive tabs after counts from now, not from when it last changed elsewhere.
@@ -267,21 +270,21 @@ final class SyncTabsHost {
                     tab.customTitle = entry.name
                     tab.groupID = entry.group
                     made.append((tab, entry.parent))
-                    live[entry.id] = (tab, first)
+                    live[entry.id] = (tab, home)
                     placed.append(tab)
                 }
             }
             if !made.isEmpty {
-                first.adopt(made.map(\.tab), in: space)
+                home.adopt(made.map(\.tab), in: space)
                 if #available(macOS 15.4, *) { made.forEach { ExtensionCenter.tabOpened($0.tab) } }
             }
-            first.restoreGroups(target.groups.values.filter { group in tabs.contains { $0.group == group.id } })
-            let mine = placed.filter { live[$0.id]?.manager === first }
-            first.arrangeSynced(mine, in: space)
+            home.restoreGroups(target.groups.values.filter { group in tabs.contains { $0.group == group.id } })
+            let mine = placed.filter { live[$0.id]?.manager === home }
+            home.arrangeSynced(mine, in: space)
             // Nested once in their places, so a tab under one already here isn't taken out of the tree on the way.
             if made.contains(where: { $0.parent != nil }) {
                 for (tab, parent) in made { tab.parentID = parent }
-                first.arrangeSynced(mine, in: space)
+                home.arrangeSynced(mine, in: space)
             }
         }
         // Splits: the target's that aren't up yet; this Mac's of synced tabs the target doesn't have, undone.
