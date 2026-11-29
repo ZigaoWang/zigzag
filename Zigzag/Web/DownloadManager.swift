@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 import WebKit
 import os
 
@@ -716,7 +717,9 @@ final class DownloadManager: NSObject {
             // Final check: apps, scripts, installers and archives are saved, never opened.
             let mayOpen = canOpen && !DownloadOpening.isRefused(filename: filename)
             if temporary {
-                return (uniqueDestination(for: filename, in: openFolder, avoiding: taken), mayOpen)
+                // Only a file that will open waits where macOS clears it; any other is kept where Save downloads to says.
+                guard mayOpen, hasApp(for: filename) else { return (uniqueDestination(for: filename, avoiding: taken), mayOpen) }
+                return (uniqueDestination(for: filename, in: openFolder, avoiding: taken), true)
             }
             // Custom's folder, or Save downloads to on Default.
             let path = (folder as NSString).expandingTildeInPath
@@ -725,6 +728,13 @@ final class DownloadManager: NSObject {
             guard FileManager.default.fileExists(atPath: path, isDirectory: &isFolder), isFolder.boolValue else { return nil }
             return (uniqueDestination(for: filename, in: URL(fileURLWithPath: path, isDirectory: true), avoiding: taken), mayOpen)
         }
+    }
+
+    /// Whether some app on this Mac opens files with this name's extension.
+    static func hasApp(for filename: String) -> Bool {
+        let ext = (filename as NSString).pathExtension
+        guard !ext.isEmpty, let type = UTType(filenameExtension: ext) else { return false }
+        return NSWorkspace.shared.urlForApplication(toOpen: type) != nil
     }
 
     /// The first destination rule for this file. Tokens in its folder are filled from this download before `place`

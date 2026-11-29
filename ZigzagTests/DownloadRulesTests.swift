@@ -661,6 +661,17 @@ struct DownloadRuleTests {
         #expect(mode?.int16Value == 0o700)
         #expect(temporary.openWhenFinished == true)
     }
+    /// Temporary Files holds only a file that will open: one that won't (a private window the rule isn't allowed in,
+    /// no app for it) is kept where Save downloads to says.
+    @MainActor @Test func aTemporaryOpenThatWontOpenIsSavedToDownloads() {
+        let name = "zz-temp-\(UUID().uuidString).pdf"
+        let inPrivate = DownloadManager.place(for: .open(temporary: true), folder: "", filename: name, canOpen: false)
+        #expect(inPrivate?.destination == DownloadManager.folder.appendingPathComponent(name))
+        #expect(inPrivate?.openWhenFinished == false)
+        let noApp = DownloadManager.place(for: .open(temporary: true), folder: "", filename: "zz-temp-\(UUID().uuidString).zzqxnoapp")
+        #expect(noApp?.destination.deletingLastPathComponent().standardizedFileURL == DownloadManager.folder.standardizedFileURL)
+    }
+
     /// Destinations need a folder to save into; Open needs nothing.
     @Test func aDestinationSaysWhatItIsAndNeedsItsFolder() {
         #expect(DownloadRuleAction.Kind.saveToFolder.isDestination)
