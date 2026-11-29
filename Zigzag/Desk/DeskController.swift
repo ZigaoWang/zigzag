@@ -296,6 +296,8 @@ final class DeskController {
     /// Room around a card's picture for its hover and current-tab fill.
     private let cardInset = Tokens.Space.x1
     private let gap = Tokens.Space.x6
+    /// How far a space's heading reaches left of its cards: its name's ink then starts on their pictures' edge.
+    static let headerOutset = CardRow.inset - Tokens.Space.x1
     private let spaceGap = Tokens.Space.x8
     private let margin = Tokens.Space.x10
 
@@ -901,7 +903,7 @@ final class DeskController {
         var cardFrames: [UUID: NSRect] = [:]
         for group in groups {
             // As wide as it may run, to the desk's margin; the header is only as wide as its words within that.
-            headerFrames[group.space] = NSRect(x: left - Tokens.Space.x2, y: y, width: width - margin - left + Tokens.Space.x2, height: Tokens.Space.x8)
+            headerFrames[group.space] = NSRect(x: left - Self.headerOutset, y: y, width: width - margin - left + Self.headerOutset, height: Tokens.Space.x8)
             y += heading
             for (i, id) in group.ids.enumerated() {
                 let col = i % columns, row = i / columns
@@ -1113,7 +1115,7 @@ final class DeskController {
             header.duplicates = query.isEmpty ? duplicateTabs(in: id).count : 0
             if let empty = empties[id] {
                 // Where its first card would be, as long as there's none and nothing is being dragged in.
-                let slot = layout.headers[id].map { NSRect(x: $0.minX + Tokens.Space.x2, y: $0.maxY + Tokens.Space.x3, width: layout.cardSize.width, height: layout.cardSize.height) }
+                let slot = layout.headers[id].map { NSRect(x: $0.minX + Self.headerOutset, y: $0.maxY + Tokens.Space.x3, width: layout.cardSize.width, height: layout.cardSize.height) }
                 empty.isHidden = slot == nil || count > 0 || dragging?.space == id || !query.isEmpty
                 if let slot, !empty.isHidden {
                     empty.titleArea = TabThumbnailView.titleHeight
