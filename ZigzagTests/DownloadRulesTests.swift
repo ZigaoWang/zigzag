@@ -648,6 +648,10 @@ struct DownloadRuleTests {
         let custom = DownloadManager.place(for: .open(temporary: false), folder: folder.path, filename: openName)
         #expect(custom?.destination == folder.appendingPathComponent(openName))
         #expect(custom?.openWhenFinished == true)
+        // Open on Custom whose folder is gone (a disk ejected) saves where Save downloads to says, and still opens.
+        let gone = DownloadManager.place(for: .open(temporary: false), folder: "/Volumes/zz-no-such-disk", filename: openName)
+        #expect(gone?.destination == DownloadManager.folder.appendingPathComponent(openName))
+        #expect(gone?.openWhenFinished == true)
         // Private windows keep the file but don't open it in another app unless the rule is allowed there.
         #expect(DownloadManager.place(for: .open(temporary: false), folder: "", filename: "report.pdf", canOpen: false)?.openWhenFinished == false)
 

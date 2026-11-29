@@ -708,8 +708,8 @@ final class DownloadManager: NSObject {
         Paths.privateDirectory("Open Downloads", in: FileManager.default.temporaryDirectory)
     }
 
-    /// A destination rule's save location, de-duplicated. Nil when its folder is gone, so the setting decides as if no
-    /// rule matched. `canOpen` is false in a private window for a rule not allowed there: still saved, never opened.
+    /// A destination rule's save location, de-duplicated. Nil when a Save rule's folder is gone, so the setting decides
+    /// as if no rule matched. `canOpen` is false in a private window for a rule not allowed there: still saved, never opened.
     static func place(for destination: DownloadDestination, folder: String, filename: String,
                       avoiding taken: Set<String> = [], canOpen: Bool = true) -> (destination: URL, openWhenFinished: Bool)? {
         switch destination {
@@ -727,11 +727,12 @@ final class DownloadManager: NSObject {
                 guard mayOpen, hasApp(for: filename) else { return (uniqueDestination(for: filename, avoiding: taken), mayOpen) }
                 return (uniqueDestination(for: filename, in: openFolder, avoiding: taken), true)
             }
-            // Custom's folder, or Save downloads to on Default.
+            // Custom's folder, or Save downloads to on Default or when Custom's folder is gone (a disk ejected): it still opens.
             let path = (folder as NSString).expandingTildeInPath
-            guard !path.isEmpty else { return (uniqueDestination(for: filename, avoiding: taken), mayOpen) }
             var isFolder: ObjCBool = false
-            guard FileManager.default.fileExists(atPath: path, isDirectory: &isFolder), isFolder.boolValue else { return nil }
+            guard !path.isEmpty, FileManager.default.fileExists(atPath: path, isDirectory: &isFolder), isFolder.boolValue else {
+                return (uniqueDestination(for: filename, avoiding: taken), mayOpen)
+            }
             return (uniqueDestination(for: filename, in: URL(fileURLWithPath: path, isDirectory: true), avoiding: taken), mayOpen)
         }
     }
