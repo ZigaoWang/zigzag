@@ -244,7 +244,21 @@ final class SelectionGlide: ColorView {
 enum PageStyle {
     /// A `<style>` body: the variables, then the shared parts. Put a page's own rules after it.
     static func css(theme: Brand.Theme) -> String {
-        variables(theme: theme) + components
+        // Zigzag's own Reduce motion (Settings › Appearance) as well as the Mac's.
+        variables(theme: theme) + components + "@media (prefers-reduced-motion: reduce) { \(reduced) }\n"
+            + (Tokens.Motion.reduceMotion ? reduced + "\n" : "")
+    }
+
+    /// With Reduce Motion nothing moves: menus only cross-fade, a turning chevron and the header's shadow change at once.
+    private static let reduced = ":root { --motion-move: 0ms; } .menu.open { animation-name: menu-fade; } "
+        + ".menu.closing:not(.open) { animation-name: menu-fade-out; } .menu.open, .menu.closing:not(.open) { animation-duration: var(--motion-crossfade); } "
+        + ".page-header { transition: none; }"
+
+    /// Motion's roles in CSS, so a page's transitions run on the app's clocks and curve.
+    private static var motion: [String] {
+        let ms = { (t: TimeInterval) in "\(Int((t * 1000).rounded()))ms" }
+        return ["--motion-state: \(ms(Tokens.Motion.state))", "--motion-enter: \(ms(Tokens.Motion.enter))", "--motion-exit: \(ms(Tokens.Motion.exit))",
+                "--motion-crossfade: \(ms(Tokens.Motion.crossfade))", "--motion-move: var(--motion-state)", "--ease-out: cubic-bezier(.23, 1, .32, 1)"]
     }
 
     /// The wordmark and title, for the page's header.
@@ -285,7 +299,7 @@ enum PageStyle {
         ]
         func block(_ name: NSAppearance.Name) -> String { colors.map { "--\($0.0): \(color($0.1, name));" }.joined(separator: " ") }
         let page = Tokens.Page.self, radius = Tokens.Radius.self, size = Tokens.TypeSize.self
-        let metrics = [
+        let metrics = ([
             "--gutter: \(px(page.gutter))", "--header-top: \(px(page.headerTop))", "--header-bottom: \(px(page.headerBottom))",
             "--control-height: \(px(page.controlHeight))", "--max: \(px(page.maxWidth))", "--row: \(px(page.rowHeight))",
             "--row-inset: \(px(page.rowInset))", "--wordmark: \(px(page.wordmarkHeight))", "--search: \(px(page.searchWidth))",
@@ -300,7 +314,7 @@ enum PageStyle {
             "--disabled: \(Tokens.Opacity.disabled)", "--space-1: \(px(Tokens.Space.x1))", "--space-2: \(px(Tokens.Space.x2))", "--space-3: \(px(Tokens.Space.x3))", "--space-4: \(px(Tokens.Space.x4))", "--space-5: \(px(Tokens.Space.x5))",
             "--space-6: \(px(Tokens.Space.x6))", "--space-8: \(px(Tokens.Space.x8))",
             "--panel-blur: \(px(Tokens.Shadow.panelRadius))", "--panel-drop: \(px(Tokens.Shadow.panelDrop))",
-        ].joined(separator: "; ")
+        ] + motion).joined(separator: "; ")
         return """
         :root { color-scheme: light dark; \(metrics); \(block(.aqua)) }
         @media (prefers-color-scheme: dark) { :root { \(block(.darkAqua)) } }
@@ -319,7 +333,7 @@ enum PageStyle {
     :focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) var(--focus), transparent); outline-offset: 2px; }
 
     /* The header: the title at the left, the search field and actions at the right, the page under it. */
-    .page-header { position: sticky; top: 0; z-index: 4; background: var(--bg); box-shadow: 0 1px 0 transparent; transition: box-shadow .15s cubic-bezier(.23, 1, .32, 1); }
+    .page-header { position: sticky; top: 0; z-index: 4; background: var(--bg); box-shadow: 0 1px 0 transparent; transition: box-shadow var(--motion-state) var(--ease-out); }
     .page-header.scrolled { box-shadow: 0 1px 0 var(--line); }
     .page-header > .inner { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center;
                             gap: 8px; padding: var(--header-top) var(--gutter) var(--header-bottom); }
@@ -365,11 +379,10 @@ enum PageStyle {
             background: var(--panel); box-shadow: 0 0 0 1px var(--panel-edge), 0 var(--panel-drop) var(--panel-blur) var(--panel-shadow); display: none;
             transform-origin: top right; }
     /* In from 96% in 180ms, out toward 98% in 120ms, as MenuPanel (Motion.enter, exit). */
-    .menu.open { display: block; animation: menu-in .18s cubic-bezier(.23, 1, .32, 1); }
-    .menu.closing:not(.open) { display: block; pointer-events: none; animation: menu-out .12s cubic-bezier(.23, 1, .32, 1) forwards; }
+    .menu.open { display: block; animation: menu-in var(--motion-enter) var(--ease-out); }
+    .menu.closing:not(.open) { display: block; pointer-events: none; animation: menu-out var(--motion-exit) var(--ease-out) forwards; }
     @keyframes menu-in { from { opacity: 0; transform: scale(.96); } }
     @keyframes menu-out { to { opacity: 0; transform: scale(.98); } }
-    @media (prefers-reduced-motion: reduce) { .menu.open { animation-name: menu-fade; } .menu.closing:not(.open) { animation-name: menu-fade-out; } }
     @keyframes menu-fade { from { opacity: 0; } }
     @keyframes menu-fade-out { to { opacity: 0; } }
     .menu [role="menuitem"] { display: block; width: 100%; text-align: left; height: var(--control-height); padding: 0 var(--row-inset) 1px; border-radius: var(--radius-row);

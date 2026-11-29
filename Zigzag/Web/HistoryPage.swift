@@ -527,14 +527,13 @@ mark { background: none; color: inherit; font-weight: 600; }
 
 /* A stack: one site, several pages in a row. Its pages sit under it, indented past the icon. */
 .cluster > .head .title { font-weight: 500; }
-.cluster > .head .chevron { grid-column: 1; width: 12px; height: 12px; color: var(--muted); transition: transform .15s cubic-bezier(.23, 1, .32, 1); }
+.cluster > .head .chevron { grid-column: 1; width: 12px; height: 12px; color: var(--muted); transition: transform var(--motion-move) var(--ease-out); }
 .cluster.open > .head .chevron { transform: rotate(90deg); }
 /* Indented by a wider first column rather than padding, so the address and time columns still line up with the rows above. */
 .pages .row { grid-template-columns: 38px var(--favicon) minmax(0, 1fr) minmax(0, 34%) 120px 20px; }
 .pages .more { display: block; color: var(--accent); padding: 6px 8px 6px 84px; font-size: var(--label); }
 .pages .more:hover { text-decoration: underline; }
 @media (max-width: 640px) { .pages .row { grid-template-columns: 38px var(--favicon) minmax(0, 1fr) auto 20px; } }
-@media (prefers-reduced-motion: reduce) { .chevron, .page-header { transition: none; } }
 
 .empty { text-align: center; padding: var(--no-match-top) 0; color: var(--muted); }
 .empty.searching svg { display: none; }
