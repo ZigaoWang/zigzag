@@ -918,6 +918,118 @@ import WebKit
         }
     }
 
+    /// #611: Back, Forward and swipes, through pages that change their own address (pushState, as Reddit does) and
+    /// pages from the back-forward cache, always show the page the history is at, never the one just left; and the
+    /// picture a swipe uncovers for a page is of that page.
+    @Test func backAndForwardShowThePageGoneToNeverTheOneLeft() async throws {
+        // Each page in a color of its own, whole, so a picture says which page it is.
+        let colors = ["/app/home": "#ff0000", "/app/one": "#00ff00", "/app/two": "#0000ff", "/other": "#ffff00", "/third": "#ff00ff"]
+        let app = """
+        <title>App</title><body style='margin:0;height:100vh'><p id=view style='margin:0;font-size:9px'></p><script>
+        const colors = \(String(decoding: try JSONEncoder().encode(colors), as: UTF8.self))
+        function show() { view.textContent = location.pathname; document.title = location.pathname; document.body.style.background = colors[location.pathname] }
+        function go(path) { history.pushState({}, '', path); show() }
+        addEventListener('popstate', show); show()
+        </script>
+        """
+        let server = try LocalPageServer { _, path in
+            if path.hasPrefix("/app") { return .html(app) }
+            if let color = colors[path] {
+                return .html("<title>\(path)</title><body style='margin:0;height:100vh;background:\(color)'><p id=view style='margin:0;font-size:9px'>\(path)</p>")
+            }
+            return LocalPageServer.Reply(status: "404 Not Found")
+        }
+        let base = try await server.start()
+        defer { server.stop() }
+        let home = base.appendingPathComponent("app/home")
+        try await pageWindow(home) { controller, tab in
+            #expect(await settled(tab, at: home))
+            let page = try #require(tab.webView as? BrowserWebView)
+            let card = controller.root.card
+            @MainActor func view() async -> String? { try? await page.evaluateJavaScript("document.getElementById('view').textContent") as? String }
+            /// The page a picture shows, by its color in the middle.
+            @MainActor func pictured(_ image: CGImage) -> String? {
+                guard let pixel = image.cropping(to: CGRect(x: image.width / 2, y: image.height / 2, width: 1, height: 1)),
+                      let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+                context.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+                guard let data = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+                let rgb = (Int(data[0]) > 128, Int(data[1]) > 128, Int(data[2]) > 128)
+                let hex = "#" + [rgb.0, rgb.1, rgb.2].map { $0 ? "ff" : "00" }.joined()
+                return colors.first { $0.value == hex }?.key
+            }
+            /// Pictures kept of pages in the history that show another page.
+            @MainActor func wrongPictures() -> [String] {
+                let list = page.backForwardList
+                let items = list.backList + [list.currentItem].compactMap { $0 } + list.forwardList
+                return items.compactMap { item in
+                    guard let image = page.snapshots.entries[ObjectIdentifier(item)]?.image, page.snapshots.entries[ObjectIdentifier(item)]?.item === item else { return nil }
+                    let shows = pictured(image)
+                    return shows == item.url.path ? nil : "\(item.url.path) pictured as \(shows ?? "nothing known")"
+                }
+            }
+            /// What shows is the page the history is at: its address, its own content, nothing covering it.
+            @MainActor func showsCurrent(_ step: String) async {
+                let shown = await untilAsync(3) {
+                    guard let item = page.backForwardList.currentItem, page.url == item.url, !page.isLoading else { return false }
+                    return await view() == item.url.path && card.debugSwipeStage == nil && card.debugSwipeLeavingPageShows
+                }
+                let current = page.backForwardList.currentItem?.url.path ?? "nil"
+                let shows = await view() ?? "nil"
+                #expect(shown, "\(step): at \(current), web view \(page.url?.path ?? "nil"), shows \(shows), cover \(card.debugSwipeStage != nil), page layers \(card.debugSwipeLeavingPageShows)")
+                // Pictures are taken off the main thread: a moment for them to land.
+                try? await Task.sleep(for: .milliseconds(300))
+                #expect(wrongPictures().isEmpty, "\(step): \(wrongPictures())")
+            }
+            @MainActor func swipe(_ direction: Int) {
+                let now = ProcessInfo.processInfo.systemUptime
+                page.swipeNavigator.touchBegan(direction: direction)
+                page.swipeNavigator.touchMoved(dx: CGFloat(-direction) * 60, at: now)
+                page.swipeNavigator.touchMoved(dx: CGFloat(-direction) * 130, at: now + 0.03)
+                page.swipeNavigator.touchEnded(at: now + 0.04, cancelled: false)
+            }
+            _ = try await page.evaluateJavaScript("go('/app/one')")
+            _ = try await page.evaluateJavaScript("go('/app/two')")
+            let other = base.appendingPathComponent("other"), third = base.appendingPathComponent("third")
+            tab.load(other, by: .you)
+            #expect(await settled(tab, at: other))
+            tab.load(third, by: .you)
+            #expect(await settled(tab, at: third))
+            await showsCurrent("loaded")
+            let steps: [(String, @MainActor () -> Void)] = [
+                ("back button between pages", { tab.goBack() }),
+                ("back button from a page to the app", { tab.goBack() }),
+                ("back button within the app", { tab.goBack() }),
+                ("swipe back within the app", { swipe(-1) }),
+                ("forward button within the app", { tab.goForward() }),
+                ("swipe forward within the app", { swipe(1) }),
+                ("forward button to a page", { tab.goForward() }),
+                ("forward button between pages", { tab.goForward() }),
+                ("swipe back between pages", { swipe(-1) }),
+                ("swipe back to the app", { swipe(-1) }),
+                ("swipe forward to a page", { swipe(1) }),
+                ("back button after a swipe", { tab.goBack() }),
+                ("forward button after a swipe", { tab.goForward() }),
+                ("swipe forward between pages", { swipe(1) }),
+                ("swipe back again", { swipe(-1) }),
+            ]
+            for (name, step) in steps {
+                step()
+                await showsCurrent(name)
+            }
+            // One after another without waiting for each page to take over.
+            swipe(-1)
+            tab.goBack()
+            await showsCurrent("button straight after a swipe")
+            swipe(1)
+            swipe(1)
+            await showsCurrent("swipe straight after a swipe")
+            tab.goBack()
+            swipe(-1)
+            await showsCurrent("swipe straight after a button")
+        }
+    }
+
     /// tabs.md: "⇧-click or Open Link in Zigzag Mini → a Zigzag Mini centered over the window's page" and "⌘O in a
     /// Mini opened from a page → the same live page becomes a tab right after the one it came from".
     @Test func aLinkInMiniComesBackToTheWindowAsATab() async throws {
