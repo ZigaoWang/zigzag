@@ -181,14 +181,16 @@ final class SitePanel: FloatingPanelView {
     static func fittingWidth(in overlayWidth: CGFloat) -> CGFloat {
         max(minimumWidth, min(width, overlayWidth - Tokens.Metric.cardInset * 2))
     }
-    private var width: CGFloat = SitePanel.width
+    private var width: CGFloat = SitePanel.width { didSet { Self.rowOutset = pad - Tokens.Metric.panelInset } }
+    /// From the text column to a row's wash: the wash ends `Metric.panelInset` from the panel's edges.
+    private(set) static var rowOutset = Tokens.Space.x4 - Tokens.Metric.panelInset
     private var pad: CGFloat { width < Self.width ? Tokens.Space.x3 : Tokens.Space.x4 }
 
     #if DEBUG
-    /// A panel for `tab` outside any window, for tests.
-    static func forTesting(tab: Tab, touch: Bool = false) -> SitePanel? {
+    /// A panel for `tab` outside any window, for tests; with `controller`, its actions and extensions too.
+    static func forTesting(tab: Tab, controller: BrowserWindowController? = nil, touch: Bool = false) -> SitePanel? {
         touchSized = touch
-        return SitePanel(controller: nil, tab: tab)
+        return SitePanel(controller: controller, tab: tab)
     }
     #endif
 
@@ -203,6 +205,7 @@ final class SitePanel: FloatingPanelView {
         isPrivate = tab.isPrivate || controller?.tabManager.isPrivate == true
         self.url = url ?? URL(string: "about:blank")!
         site = url.map { ContentBlocker.site(of: $0) ?? $0.host() ?? $0.absoluteString } ?? String(localized: "New Tab", comment: "Name the site panel shows for a new tab with no page.")
+        Self.rowOutset = Tokens.Space.x4 - Tokens.Metric.panelInset
         let origin = SiteOrigin.of(url)
         self.origin = origin
         super.init(frame: .zero)
@@ -676,7 +679,7 @@ final class SitePanel: FloatingPanelView {
         let line = ConnectionLine(connection.value, warns: connection.warns, opens: opens) { [weak self] in self?.showCertificate() }
         guard line.debugText != old.debugText || (connection.reason ?? "") != (connectionNote.isHidden ? "" : connectionNote.stringValue) else { return }
         line.frame = old.frame
-        line.glyphCenterX = old.glyphCenterX
+        line.glyphX = old.glyphX
         line.textX = old.textX
         replaceSubview(old, with: line)
         connectionLine = line
@@ -1509,7 +1512,7 @@ final class SitePanel: FloatingPanelView {
         let band = headerBand
         let body = layoutContent(dryRun: false) - band
         if let header = pinnedHeader {
-            header.frame = NSRect(x: pad, y: pad, width: width - pad * 2, height: header.height)
+            header.frame = NSRect(x: pad, y: Tokens.Metric.panelButtonInset, width: width - pad * 2, height: header.height)
             headerEdge.frame = NSRect(x: 0, y: band - Tokens.Metric.hairline, width: bounds.width, height: Tokens.Metric.hairline)
         }
         scroll.frame = NSRect(x: 0, y: band, width: bounds.width, height: max(0, bounds.height - band))
@@ -1543,11 +1546,14 @@ final class SitePanel: FloatingPanelView {
         // end, so the panel's bottom margin counts from the words, as its top does.
         var gapAfter: CGFloat = 0, slack: CGFloat = 0
         func end(_ gap: CGFloat, slack s: CGFloat = 0) { y += gap; gapAfter = gap; slack = s }
+        // A row's wash last on the page ends `panelInset` from the bottom, as from the sides.
+        var endsInWash = false
         func link(_ row: PanelLinkRow) {
             place(row, NSRect(x: pad - PanelLinkRow.outset, y: y, width: inner + PanelLinkRow.outset * 2, height: PanelLinkRow.height))
             y += PanelLinkRow.height
+            endsInWash = true
         }
-        func finish() -> CGFloat { headerBand + y - gapAfter - slack + pad }
+        func finish() -> CGFloat { endsInWash ? headerBand + y + Tokens.Metric.panelInset : headerBand + y - gapAfter - slack + pad }
         // A page's box covers the panel, so what's in it is placed in the panel's own terms.
         for box in boxes where !box.isHidden { place(box, NSRect(x: 0, y: 0, width: width, height: 10_000)) }
         func group(_ group: PanelGroup) {
@@ -1591,17 +1597,20 @@ final class SitePanel: FloatingPanelView {
             break
         }
 
-        // Spaced by ink: `pad` to the first and last ink, `blockGap` between blocks, `headingGap` under a heading.
-        let blockGap = Tokens.Space.x6, headingGap = Tokens.Space.x3
-        var ink = pad, gap: CGFloat = 0
-        func top(_ slack: CGFloat) -> CGFloat { ink + gap - slack }
-        func ended(_ bottom: CGFloat, next: CGFloat = blockGap) { ink = bottom; gap = next }
-        func finishMain() -> CGFloat { ink + pad }
+        // Spaced by ink: `pad` to the first and last ink, `blockGap` between blocks. A heading is `sectionGap` under
+        // the block above and `headingGap` over the box of what it names. A row's wash last ends `panelInset` from the
+        // bottom, as from the sides.
+        let blockGap = Tokens.Space.x6, sectionGap = Tokens.Space.x8, headingGap = Tokens.Space.x1
+        var ink = pad, gap: CGFloat = 0, washBottom: CGFloat?, underHeading = false
+        func top(_ slack: CGFloat) -> CGFloat { underHeading ? ink + gap : ink + gap - slack }
+        func ended(_ bottom: CGFloat, next: CGFloat = blockGap, wash: CGFloat? = nil) { ink = bottom; gap = next; washBottom = wash; underHeading = false }
+        func finishMain() -> CGFloat { washBottom.map { $0 + Tokens.Metric.panelInset } ?? ink + pad }
         func heading(_ label: Label) {
             let caps = label.capsSpan
-            let y = top(caps.top)
+            let y = ink + max(gap, sectionGap) - caps.top
             place(label, NSRect(x: pad - Label.inset, y: y, width: inner + Label.inset * 2, height: label.lineHeight))
             ended(y + caps.bottom, next: headingGap)
+            underHeading = true
         }
 
         // The extensions (#215): folded to a header with their strip, or open as tiles.
@@ -1609,10 +1618,12 @@ final class SitePanel: FloatingPanelView {
             guard let section = extensionsSection else { return }
             let h = section.height(for: inner)
             // With none yet, Get Extensions is one more line of the list above it, at its pitch.
+            // Its header is a heading: `sectionGap` under the block above.
+            if !section.items.isEmpty, ink > pad { gap = max(gap, sectionGap) }
             let y = section.items.isEmpty ? slot.map { $0 + ((PanelRow.height - PanelLinkRow.height) / 2).rounded() } ?? top(section.topSlack)
                 : top(section.topSlack)
             place(section, NSRect(x: pad - PanelLinkRow.outset, y: y, width: inner + PanelLinkRow.outset * 2, height: h))
-            ended(y + h - section.bottomSlack)
+            ended(y + h - section.bottomSlack, wash: section.endsInRow ? y + h : nil)
         }
         // A new tab has no site: the panel is your extensions alone.
         if isBlank {
@@ -1620,39 +1631,37 @@ final class SitePanel: FloatingPanelView {
             return finishMain()
         }
 
-        // Header: the site's icon and name, and ⋯, on one line.
+        // Header: the site's icon and name, and ⋯, on one line. ⋯ sits in the corner, as far from the top as from the
+        // side, its corner concentric with the panel's; the icon and the name's caps are centered on its middle.
         let iconSide = Tokens.Space.x6
         let moreSide = Tokens.Metric.iconButton
-        let headerHeight = max(siteName.lineHeight, moreSide, iconSide)
-        let nameOffset = siteName.centeredY(in: headerHeight)
-        let iconOffset = (headerHeight - iconSide) / 2
+        let corner = Tokens.Metric.panelButtonInset
+        let middle = corner + moreSide / 2
         let nameCaps = siteName.capsSpan
-        let headerY = top(min(iconOffset, nameOffset + nameCaps.top))
-        let nameY = headerY + nameOffset
-        // ⋯'s dots end on the text column's edge, as the switches below do.
-        let dots = Tokens.Symbol.inkSize(moreButton.symbol, size: moreButton.symbolSize).width
-        let moreX = (width - pad - moreSide / 2 - dots / 2).rounded()
-        place(moreButton, NSRect(x: moreX, y: headerY + (headerHeight - moreSide) / 2, width: moreSide, height: moreSide))
-        place(icon, NSRect(x: pad, y: headerY + iconOffset, width: iconSide, height: iconSide))
+        let nameY = (middle - (nameCaps.top + nameCaps.bottom) / 2).rounded()
+        let moreX = width - corner - moreSide
+        place(moreButton, NSRect(x: moreX, y: corner, width: moreSide, height: moreSide))
+        place(icon, NSRect(x: pad, y: middle - iconSide / 2, width: iconSide, height: iconSide))
         let textX = pad + iconSide + Tokens.Space.x3
         let textWidth = (moreButton.isHidden ? width - pad : moreX) - textX
         siteName.attributedStringValue = Self.fitted(shownName, in: textWidth)
         siteNameHover.toolTip = siteName.stringValue == shownName ? nil : shownName
         place(siteName, NSRect(x: textX - Label.inset, y: nameY, width: textWidth + Label.inset * 2, height: siteName.lineHeight))
         place(siteNameHover, NSRect(x: textX, y: nameY, width: min(textWidth, siteName.inkWidth), height: siteName.lineHeight))
-        ended(headerY + max(iconOffset + iconSide, nameOffset + nameCaps.bottom), next: Tokens.Space.x3)
+        let headerBottom = max(middle + iconSide / 2, nameY + nameCaps.bottom)
+        ended(headerBottom, next: Tokens.Space.x3)
         if let connectionLine {
-            // A row of its own under the name: its lock under the site's icon, its words under the name.
+            // A row of its own under the name: its lock on the text column, its words under the name. Its wash clears
+            // the header by a step.
             let h = ConnectionLine.height
             if !dryRun {
-                connectionLine.glyphCenterX = PanelLinkRow.outset + iconSide / 2
+                connectionLine.glyphX = PanelLinkRow.outset
                 connectionLine.textX = PanelLinkRow.outset + textX - pad
             }
             let probe = Label("E", font: Tokens.Font.body(), color: .clear)
-            let caps = probe.centeredY(in: h) + probe.capsSpan.top
-            let y = top(caps)
+            let y = headerBottom + Tokens.Space.x1
             place(connectionLine, NSRect(x: pad - PanelLinkRow.outset, y: y, width: inner + PanelLinkRow.outset * 2, height: h))
-            ended(y + h - (h - probe.centeredY(in: h) - probe.capsSpan.bottom))
+            ended(y + probe.centeredY(in: h) + probe.capsSpan.bottom)
         }
         // Why it isn't secure, when that isn't plain to see, under the whole header.
         if !connectionNote.isHidden {
@@ -1691,7 +1700,7 @@ final class SitePanel: FloatingPanelView {
         var slot: CGFloat?
         if !rows.isEmpty {
             heading(siteLabel)
-            let y = top(self.group.topSlack)
+            let y = top(self.group.topSlack).rounded()
             let height = self.group.height(for: inner)
             place(self.group, NSRect(x: pad, y: y, width: inner, height: height))
             ended(y + height - self.group.bottomSlack)
@@ -1716,7 +1725,7 @@ final class SitePanel: FloatingPanelView {
             let y: CGFloat
             if let start = slot { y = start + ((PanelRow.height - h) / 2).rounded() } else { y = top(row.topSlack) }
             place(row, NSRect(x: pad - PanelLinkRow.outset, y: y, width: inner + PanelLinkRow.outset * 2, height: h))
-            ended(y + h - row.bottomSlack)
+            ended(y + h - row.bottomSlack, wash: y + h)
             slot = y - ((PanelRow.height - h) / 2).rounded() + PanelRow.height
         }
 
@@ -1973,8 +1982,12 @@ final class PanelRow: NSView {
         isStacked(width) ? textTop + contentHeight + Tokens.Space.x2 + wantedSize.height + textTop : Self.height
     }
 
-    /// Where its words start, centered in a row's height.
-    private var textTop: CGFloat { (Self.height - contentHeight) / 2 }
+    /// Where its words start: their ink, caps to the last baseline, centered in a row's height.
+    private var textTop: CGFloat {
+        guard let value, !value.isHidden else { return title.centeredY(in: Self.height) }
+        let top = title.capsSpan.top, bottom = title.lineHeight + value.capsSpan.bottom
+        return (((Self.height - (bottom - top)) / 2 - top) * 2).rounded() / 2
+    }
 
     private var wantedSize: NSSize { control.fittingSize.width > 0 ? control.fittingSize : control.intrinsicContentSize }
 
@@ -1998,8 +2011,7 @@ final class PanelRow: NSView {
             let y = title.centeredY(in: Self.height)
             return (y + title.capsSpan.top, y + title.capsSpan.bottom)
         }
-        let top = (Self.height - contentHeight) / 2
-        return (top + title.capsSpan.top, top + title.lineHeight + value.capsSpan.bottom)
+        return (textTop + title.capsSpan.top, textTop + title.lineHeight + value.capsSpan.bottom)
     }
 
     /// Above and below a control with a box of its own; the zoom stepper's bare glyphs count as words.
@@ -2149,7 +2161,9 @@ final class PanelRow: NSView {
         }
         // Shorter titles keep only their own width, so they never squeeze the control.
         let size = NSSize(width: sideBySideWidth(bounds.width), height: wanted.height)
-        control.frame = NSRect(x: bounds.width - size.width, y: (bounds.height - size.height) / 2, width: size.width, height: size.height)
+        // The stepper's + ends its ink on the column's edge, where a switch's edge is.
+        let past = (control as? ZoomStepper)?.trailingSlack ?? 0
+        control.frame = NSRect(x: bounds.width - size.width + past, y: (bounds.height - size.height) / 2, width: size.width, height: size.height)
         let right = control.frame.minX - Tokens.Space.x2 - x
         guard let value, !value.isHidden else {
             // A long title beside its control wraps to a second line instead of truncating; the row fits two.
@@ -2162,8 +2176,7 @@ final class PanelRow: NSView {
             title.frame = NSRect(x: x, y: twoLines ? (bounds.height - h) / 2 : title.centeredY(in: bounds.height), width: right, height: h)
             return
         }
-        let top = (bounds.height - title.lineHeight - value.lineHeight) / 2
-        title.frame = NSRect(x: x, y: top, width: right, height: title.lineHeight)
+        title.frame = NSRect(x: x, y: textTop, width: right, height: title.lineHeight)
         value.frame = NSRect(x: x, y: title.frame.maxY, width: right, height: value.lineHeight)
     }
 }
@@ -2173,7 +2186,7 @@ final class PanelRow: NSView {
 final class PanelLinkRow: InteractiveView {
     /// Taller when a finger opened the panel (`SitePanel.touchSized`).
     static var height: CGFloat { SitePanel.touchSized ? TouchTargets.size : Tokens.Page.rowHeight }
-    static let outset = Tokens.Space.x2
+    static var outset: CGFloat { SitePanel.rowOutset }
     /// Between two rows in a list, the sidebar's gap: a hovered row's fill never touches its neighbor's.
     static let gap = Tokens.Sidebar.rowGap
     private let title: Label
@@ -2293,11 +2306,20 @@ final class ZoomStepper: NSView, NSTextFieldDelegate {
     /// Wide enough for the widest step ("300%"), so the buttons around it never move.
     private var percentWidth: CGFloat {
         let widest = ZoomLevels.percent(steps.max() ?? 1)
-        return ceil((widest as NSString).size(withAttributes: [.font: Tokens.Font.control()]).width) + Tokens.Space.x4
+        return ceil((widest as NSString).size(withAttributes: [.font: Self.figures]).width) + Tokens.Space.x4
+    }
+    /// Tabular figures, so the percentage doesn't shift from 90% to 110%.
+    private static var figures: NSFont { Tokens.Font.figures(Tokens.TypeSize.body) }
+
+    /// From +'s ink to the stepper's trailing edge.
+    var trailingSlack: CGFloat {
+        let side = Tokens.Metric.compactIconButton
+        return (side - Tokens.Symbol.inkSize(plus.symbol, size: plus.symbolSize).width).rounded() / 2
     }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
+        percent.font = Self.figures
         [minus, percent, plus].forEach { addSubview($0) }
         minus.onClick = { [weak self] _ in self?.go(-1) }
         plus.onClick = { [weak self] _ in self?.go(1) }
@@ -2520,8 +2542,8 @@ final class ConnectionLine: InteractiveView {
     private let chevron = NSImageView()
     private let warns: Bool
     private let opens: Bool
-    /// The middle of the lock and the start of the words, in the row's terms: under the site's icon and name.
-    var glyphCenterX: CGFloat = PanelLinkRow.outset + Tokens.Space.x3 { didSet { needsLayout = true } }
+    /// Where the lock's ink and the words start, in the row's terms: on the text column and under the site's name.
+    var glyphX: CGFloat = PanelLinkRow.outset { didSet { needsLayout = true } }
     var textX: CGFloat = PanelLinkRow.outset + Tokens.Space.x6 + Tokens.Space.x3 { didSet { needsLayout = true } }
 
     init(_ text: String, warns: Bool, opens: Bool, run: @escaping () -> Void) {
@@ -2565,10 +2587,11 @@ final class ConnectionLine: InteractiveView {
 
     override func layout() {
         super.layout()
-        // The lock's ink in the middle of the site icon's column, on the words' cap-center line.
-        let ink = Tokens.Symbol.inkOffset(warns ? SitePanel.notSecureSymbol : "lock", size: side)
+        // The lock's ink starting at `glyphX`, on the words' cap-center line.
+        let symbol = warns ? SitePanel.notSecureSymbol : "lock"
+        let ink = Tokens.Symbol.inkOffset(symbol, size: side), inkWidth = Tokens.Symbol.inkSize(symbol, size: side).width
         let capsMid = label.centeredY(in: bounds.height) + (label.capsSpan.top + label.capsSpan.bottom) / 2
-        glyph.frame = NSRect(x: (glyphCenterX - side / 2 - ink.width).rounded(), y: (capsMid - side / 2 + ink.height).rounded(), width: side, height: side)
+        glyph.frame = NSRect(x: (glyphX + inkWidth / 2 - side / 2 - ink.width).rounded(), y: (capsMid - side / 2 + ink.height).rounded(), width: side, height: side)
         // The chevron's ink ends on the text column's edge, as a link row's does.
         let chevronInk = Tokens.Symbol.inkOffset("chevron.right", size: side).width + Tokens.Symbol.inkSize("chevron.right", size: side).width / 2
         chevron.frame = NSRect(x: (bounds.width - PanelLinkRow.outset - chevronInk - side / 2).rounded(), y: (bounds.height - side) / 2, width: side, height: side)
@@ -2643,8 +2666,9 @@ enum SitePanelSizing {
     /// The most a list of zapped elements shows before it scrolls: seven rows and half of the next.
     static var zapListHeight: CGFloat { PanelRow.height * 7.5 + Tokens.Space.x2 + PanelLinkRow.height + Tokens.Space.x4 }
 
-    /// The top a page's header keeps: the panel's padding, the header, and the room under it.
-    static func headerBand(pad: CGFloat, header: CGFloat) -> CGFloat { pad + header + Tokens.Space.x3 }
+    /// The top a page's header keeps: its back button in the corner (`Metric.panelButtonInset`), the header, and the
+    /// room under it.
+    static func headerBand(pad: CGFloat, header: CGFloat) -> CGFloat { Tokens.Metric.panelButtonInset + header + Tokens.Space.x4 }
 
     /// The panel's height for a page whose header keeps `band` at the top and whose body is `body` tall, and the room
     /// under the header: all of the body when it fits, and what's left when it doesn't, which then scrolls.

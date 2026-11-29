@@ -526,8 +526,10 @@ struct ZoomStepperTests {
 
         #expect(ZoomLevels.step(1, by: 1, in: Tokens.Sidebar.customSteps) == 1.05)
         #expect(!ZoomLevels.canStep(1.5, by: 1, in: Tokens.Sidebar.customSteps))
-        // A page's stepper keeps its 300% room; this one needs only 150%.
-        #expect(stepper.intrinsicContentSize.width < ZoomStepper().intrinsicContentSize.width)
+        // A page's stepper keeps its 300% room; one that goes no further than 90% needs less.
+        let short = ZoomStepper()
+        short.steps = [0.5, 0.9]
+        #expect(short.intrinsicContentSize.width < ZoomStepper().intrinsicContentSize.width)
     }
 }
 
@@ -860,7 +862,7 @@ struct SitePanelSizingTests {
     }
 
     @Test func theHeaderKeepsItsBand() {
-        #expect(SitePanelSizing.headerBand(pad: 16, header: 24) == 16 + 24 + Tokens.Space.x3)
+        #expect(SitePanelSizing.headerBand(pad: 16, header: 24) == Tokens.Metric.panelButtonInset + 24 + Tokens.Space.x4)
     }
 }
 

@@ -38,8 +38,8 @@ enum SiteExtensionAccess: Equatable {
 /// How the Extensions section of Site Controls is laid out for a number of extensions and a text column: what the
 /// folded header's strip holds, whether they're rows with their names or a grid of icons, and where each goes (#215).
 /// Everything stands on the panel's text column, as its rows' words do: a row's icon starts on it, the grid's first
-/// icon starts on it and its last column's icon ends on its right edge, and their hover washes reach
-/// `PanelLinkRow.outset` past it on each side, as a row's does.
+/// icon starts on it and its last column's icon ends on its right edge. A row's hover wash reaches
+/// `PanelLinkRow.outset` past it on each side, a tile's `tilePad`.
 enum SiteExtensionsLayout {
     /// A strip icon's target in the folded header, and the room between two.
     static let stripSide = Tokens.Metric.compactIconButton
@@ -52,9 +52,10 @@ enum SiteExtensionsLayout {
     static let listLimit = 3
     /// An icon in the grid: the size of the actions' glyphs above it.
     static let iconSide = Tokens.Space.x5
-    /// A grid tile: its icon with a row's outset on each side, so the icon's edge is where a row's words would start
-    /// and the hover wash reaches as far past it as a row's.
-    static let tileSide = iconSide + PanelLinkRow.outset * 2
+    /// Room on each side of a grid tile's icon, for its hover wash.
+    static let tilePad = Tokens.Space.x2
+    /// A grid tile: its icon with `tilePad` on each side, the icon's edge on the text column.
+    static let tileSide = iconSide + tilePad * 2
     /// The least room between two tiles' washes, as between two rows: a hovered one never touches its neighbor.
     static let minGap = PanelLinkRow.gap
     /// The most room between two rows of tiles: a grid that's wide apart across stays together down.
@@ -80,13 +81,13 @@ enum SiteExtensionsLayout {
 
     /// The grid's columns across a text column `width`: as many tiles as fit across it and its outsets, `minGap` apart.
     static func columns(width: CGFloat) -> Int {
-        max(1, Int(floor((width + PanelLinkRow.outset * 2 + minGap) / (tileSide + minGap))))
+        max(1, Int(floor((width + tilePad * 2 + minGap) / (tileSide + minGap))))
     }
 
     /// From one column's tile to the next: the room left over is shared between them, so the last column's icon ends
     /// on the text column's right edge as the first one's starts on its left.
     static func pitch(width: CGFloat, columns: Int) -> CGFloat {
-        columns > 1 ? (width + PanelLinkRow.outset * 2 - tileSide) / CGFloat(columns - 1) : tileSide
+        columns > 1 ? (width + tilePad * 2 - tileSide) / CGFloat(columns - 1) : tileSide
     }
 
     /// Between two rows of tiles: the room between columns, up to `maxRowGap`.
@@ -94,12 +95,12 @@ enum SiteExtensionsLayout {
         min(maxRowGap, max(minGap, pitch(width: width, columns: columns) - tileSide))
     }
 
-    /// Where tile `index` goes, in the section's terms: its left edge is the text column's less the outset.
+    /// Where tile `index` goes, in the section's terms: its left edge is the text column's less `tilePad`.
     static func tileFrame(_ index: Int, width: CGFloat) -> NSRect {
         let columns = columns(width: width)
         let pitch = pitch(width: width, columns: columns)
         let row = index / columns, column = index % columns
-        return NSRect(x: (CGFloat(column) * pitch).rounded(), y: (CGFloat(row) * (tileSide + rowGap(width: width, columns: columns))).rounded(),
+        return NSRect(x: (PanelLinkRow.outset - tilePad + CGFloat(column) * pitch).rounded(), y: (CGFloat(row) * (tileSide + rowGap(width: width, columns: columns))).rounded(),
                       width: tileSide, height: tileSide)
     }
 
@@ -356,13 +357,11 @@ final class SiteExtensionsSection: NSView {
         return (y + probe.capsSpan.top, y + probe.capsSpan.bottom)
     }
 
-    /// Where the extensions start: their first ink a section label's gap under the header's caps, as under This Site.
-    var bodyTop: CGFloat {
-        let slack = SiteExtensionsLayout.listed(count: items.count)
-            ? (SiteExtensionRow.height - Tokens.Metric.favicon) / 2
-            : (SiteExtensionsLayout.tileSide - SiteExtensionsLayout.iconSide) / 2
-        return (headingCaps.bottom + Tokens.Space.x3 - slack).rounded()
-    }
+    /// Where the extensions start: their box a step under the header's caps, as This Site's rows under its heading.
+    var bodyTop: CGFloat { (headingCaps.bottom + Tokens.Space.x1).rounded() }
+
+    /// Whether its last line is a row with a wash: open, or with none yet.
+    var endsInRow: Bool { isOpen || items.isEmpty }
 
     /// The room above its first ink and below its last, which the panel spaces by.
     var topSlack: CGFloat { items.isEmpty ? getRow.topSlack : headingCaps.top }

@@ -327,6 +327,12 @@ final class PillButton: InteractiveView {
         }
     }
 
+    /// The title's font.
+    var font: NSFont? {
+        get { label.font }
+        set { label.font = newValue; invalidateIntrinsicContentSize(); needsLayout = true }
+    }
+
     /// Room on each side of the title: a touch more for the outlined and filled looks, which read as objects.
     private var sidePad: CGFloat { style == .quiet ? Tokens.Space.x3 : Tokens.Space.x4 - 2 }
 

@@ -120,7 +120,7 @@ struct SiteExtensionsTests {
             let pitch = SiteExtensionsLayout.pitch(width: width, columns: columns)
             #expect(pitch - SiteExtensionsLayout.tileSide >= SiteExtensionsLayout.minGap)
             // One more wouldn't fit with its gap.
-            #expect(CGFloat(columns + 1) * SiteExtensionsLayout.tileSide + CGFloat(columns) * SiteExtensionsLayout.minGap > width + PanelLinkRow.outset * 2)
+            #expect(CGFloat(columns + 1) * SiteExtensionsLayout.tileSide + CGFloat(columns) * SiteExtensionsLayout.minGap > width + SiteExtensionsLayout.tilePad * 2)
             let gap = SiteExtensionsLayout.rowGap(width: width, columns: columns)
             #expect(gap >= SiteExtensionsLayout.minGap && gap <= SiteExtensionsLayout.maxRowGap)
             // Every tile on whole points, the last row's bottom at the grid's.
