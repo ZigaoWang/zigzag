@@ -98,6 +98,8 @@ final class SwipeNavigator {
     private var paintCheck: (() -> Void)?
     /// The longest the picture waits for a page that committed to draw its own content, where it was left.
     static let drawWait: TimeInterval = 1.5
+    /// The longest the picture waits for a page of the same document to draw its route (#611).
+    static let routeWait: TimeInterval = 1
 
     /// How far to swipe before letting go navigates: a third of the page, as in Safari (#377).
     private var threshold: CGFloat {
@@ -395,8 +397,9 @@ final class SwipeNavigator {
 
     /// The page gone to committed (`sameDocument`: became the current one, as a page that changes its own address
     /// does): until it has drawn, the web view still shows the page that left, so that stays hidden under the picture.
-    /// The picture goes once WebKit has drawn the page and put it on screen: one from the back-forward cache, or of the
-    /// same document, at once; one that loads again, at its first visually non-empty layout; or after `drawWait`.
+    /// The picture goes once WebKit has drawn the page and put it on screen: one from the back-forward cache, at once;
+    /// one of the same document, once it has drawn its route or after `routeWait`; one that loads again, at its first
+    /// visually non-empty layout; or after `drawWait`.
     func pageCommitted(sameDocument: Bool = false) {
         guard arrival != nil, let webView, webView.window != nil else { pageArrived(); return }
         // A wait for a page of the same document gives way to a page that commits after all.
@@ -408,7 +411,7 @@ final class SwipeNavigator {
         let wait = drawWaits
         carried?.hideLeavingPage()
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.drawWait) { [weak self] in self?.drawn(wait) }
-        if sameDocument { presented(wait); return }
+        if sameDocument { routeDrawn(wait); return }
         // A page from the back-forward cache is whole as it commits; a new document is still loading then.
         webView.evaluateJavaScript("document.readyState", in: nil, in: .defaultClient) { [weak self] result in
             guard let self, wait == self.drawWaits else { return }
@@ -439,6 +442,42 @@ final class SwipeNavigator {
 
     /// First visually non-empty layout, first paint after suppressed incremental rendering, first meaningful paint.
     nonisolated static let paintEvents: UInt = 1 << 1 | 1 << 5 | 1 << 8
+
+    /// Watches, from before the step, for the page to draw the route it goes to: its body changing or the page
+    /// scrolling once popstate comes, or its scroll already moved (#611). The body only: WebKit and Zigzag add styles.
+    private static let routeWatchScript = """
+    (() => {
+      const w = window.__zigzagRoute = { x: scrollX, y: scrollY, drawn: false, done: null };
+      const seen = () => {
+        if (w.drawn) return;
+        w.drawn = true;
+        observer.disconnect();
+        removeEventListener('scroll', seen, true);
+        if (w.done) w.done();
+      };
+      const observer = new MutationObserver(seen);
+      addEventListener('popstate', () => {
+        observer.observe(document.body || document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+        addEventListener('scroll', seen, true);
+      }, { once: true, capture: true });
+    })();
+    """
+
+    /// Resolves once the route has drawn, or after `cap` milliseconds.
+    private static let routeWaitScript = """
+    const w = window.__zigzagRoute;
+    if (!w) return;
+    if (!w.drawn && scrollX === w.x && scrollY === w.y) await new Promise(done => { w.done = done; setTimeout(done, cap); });
+    delete window.__zigzagRoute;
+    """
+
+    /// A page of the same document has drawn its route, or had `routeWait` to: then the picture goes as it's on screen.
+    private func routeDrawn(_ wait: Int) {
+        guard let webView else { return }
+        webView.callAsyncJavaScript(Self.routeWaitScript, arguments: ["cap": Int(Self.routeWait * 1000)], in: nil, in: .defaultClient) { [weak self] _ in
+            self?.presented(wait)
+        }
+    }
 
     /// WebKit has drawn the page: once that's on screen, the picture goes.
     private func presented(_ wait: Int) {
@@ -862,6 +901,8 @@ final class SwipeNavigator {
         arrivalCheck?.invalidate()
         arrivalCheck = nil
         guard target != nil else { return }
+        // In place before the step, so a route drawn as popstate comes is seen.
+        webView.evaluateJavaScript(Self.routeWatchScript, in: nil, in: .defaultClient, completionHandler: nil)
         // WebKit says so of a page of the same document (`sameDocumentArrived`); this is for one it doesn't, held a
         // moment so a page that loads has started to by then.
         arrivalLooks = 0
