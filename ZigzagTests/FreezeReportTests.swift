@@ -87,10 +87,13 @@ struct FreezeReportTests {
         held.insert("github.com", now: Date().addingTimeInterval(-60))
         held.insert("amazon.com")
         held.insert("old.example", now: Date().addingTimeInterval(-40 * 24 * 60 * 60))
-        let lines = ProblemReport.scrollSettings(dark: .system, bar: .autohide, swipes: true, held: held)
+        let opened = Date().addingTimeInterval(-30)
+        let lines = ProblemReport.scrollSettings(dark: .system, bar: .autohide, swipes: true, held: held, since: opened)
         #expect(lines == ["Dark pages system", "Address bar above the page, Autohide", "Swipe between pages on",
-                          "Held near 60 fps: amazon.com, github.com"])
-        #expect(ProblemReport.scrollSettings(dark: .off, bar: .off, swipes: false, held: .init()).last == "Held near 60 fps: none")
+                          "Held near 60 fps: 2 sites, since Zigzag opened amazon.com"])
+        // Sites held before Zigzag opened are only counted.
+        #expect(ProblemReport.scrollSettings(dark: .off, bar: .off, swipes: false, held: held, since: Date()).last == "Held near 60 fps: 2 sites")
+        #expect(ProblemReport.scrollSettings(dark: .off, bar: .off, swipes: false, held: .init(), since: opened).last == "Held near 60 fps: none")
     }
 
     @inline(never) private func busyWork() {

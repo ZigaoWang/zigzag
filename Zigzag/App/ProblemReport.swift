@@ -2,9 +2,9 @@ import AppKit
 
 /// Help › Report a Problem: a plain text report to go with an email, so a bug arrives with what's needed to find it.
 /// It holds which Zigzag, macOS and Mac, how much is open, a few settings, the extensions, what went wrong lately and
-/// on which sites (`Diagnostics`), crash and freeze reports (`CrashReports`), and what sync with iCloud did lately
-/// (`SyncLog`). Never a page's address, a tab, history
-/// or anything you typed. It's written to a file you can read first, and goes nowhere until you send it.
+/// on which sites (`Diagnostics`, and the sites held near 60 fps since Zigzag opened), crash and freeze reports
+/// (`CrashReports`), and what sync with iCloud did lately (`SyncLog`). Never a page's address, a tab, history or
+/// anything you typed. It's written to a file you can read first, and goes nowhere until you send it.
 @MainActor
 enum ProblemReport {
     nonisolated static let file = CrashReports.folder.appendingPathComponent("Zigzag Problem Report.txt")
@@ -90,7 +90,8 @@ enum ProblemReport {
         let filters = AdEngine.shared.status
         lines.append("Ad filter lists: " + (filters.ready ? "\(filters.filters) filters, checked \(AdEngine.shared.listsChecked?.formatted(date: .abbreviated, time: .shortened) ?? "never")" : "not downloaded yet"))
         lines.append("Reduce motion \(Tokens.Motion.reduceMotion ? "on" : "off")")
-        lines += scrollSettings(dark: DarkPages.mode, bar: BrowserRootView.addressBarPlace, swipes: SwipeNavigator.isOn, held: FramePacing.held)
+        lines += scrollSettings(dark: DarkPages.mode, bar: BrowserRootView.addressBarPlace, swipes: SwipeNavigator.isOn, held: FramePacing.held,
+                                since: Date().addingTimeInterval(launchUptime - ProcessInfo.processInfo.systemUptime))
 
         lines += ["", "Extensions"]
         let profile = Profiles.shared.default
@@ -105,18 +106,20 @@ enum ProblemReport {
         return lines.joined(separator: "\n") + "\n"
     }
 
-    /// The settings that change how pages scroll and draw: dark pages, where the address bar is, swiping, and the
-    /// sites held near 60 fps, newest first.
-    static func scrollSettings(dark: DarkPages.Mode, bar: AddressBarPlace, swipes: Bool, held: FramePacing.HeldSites) -> [String] {
+    /// The settings that change how pages scroll and draw: dark pages, where the address bar is, swiping, and how many
+    /// sites are held near 60 fps, naming only those held `since` Zigzag opened, newest first.
+    static func scrollSettings(dark: DarkPages.Mode, bar: AddressBarPlace, swipes: Bool, held: FramePacing.HeldSites, since: Date) -> [String] {
         let place = switch bar {
         case .off: "in the sidebar"
         case .autohide: "above the page, Autohide"
         case .always: "above the page"
         }
-        let sites = held.sites.filter { held.contains($0.key) }.sorted { $0.value > $1.value }.map(\.key)
-        let shown = sites.prefix(20).joined(separator: ", ") + (sites.count > 20 ? " and \(sites.count - 20) more" : "")
+        let sites = held.sites.filter { held.contains($0.key) }
+        let lately = sites.filter { $0.value >= since }.sorted { $0.value > $1.value }.map(\.key)
+        let named = lately.prefix(20).joined(separator: ", ") + (lately.count > 20 ? " and \(lately.count - 20) more" : "")
+        let count = "\(sites.count) site\(sites.count == 1 ? "" : "s")"
         return ["Dark pages \(dark.rawValue)", "Address bar \(place)", "Swipe between pages \(swipes ? "on" : "off")",
-                "Held near 60 fps: \(sites.isEmpty ? "none" : shown)"]
+                "Held near 60 fps: \(sites.isEmpty ? "none" : lately.isEmpty ? count : "\(count), since Zigzag opened \(named)")"]
     }
 
     /// What went wrong lately, newest last: the heart of the report.
