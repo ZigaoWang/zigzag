@@ -118,6 +118,8 @@ final class GuidedTour: NSView {
         ring.borderColor = cgColor(accent)
         ring.shadowColor = cgColor(accent)
         check.contentTintColor = accent
+        // Start Browsing is in the accent of the space you're in now, not the one it was first drawn in.
+        finish.stateDidChange(animated: false)
     }
 
     override func viewDidChangeEffectiveAppearance() {
@@ -495,6 +497,7 @@ final class GuidedTour: NSView {
         countShown = !(d.isDone || d.isFinal || d.count.isEmpty)
         step.isHidden = !countShown
         finish.isHidden = !d.isFinal
+        if d.isFinal { finish.stateDidChange(animated: false) }
         note.isHidden = d.isFinal || d.note.isEmpty
         [wordmark, letter, signature].forEach { $0.isHidden = !d.isFinal }
         title.alignment = d.isFinal ? .center : .left

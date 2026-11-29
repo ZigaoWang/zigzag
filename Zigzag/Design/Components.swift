@@ -218,7 +218,9 @@ extension InteractiveView {
             fill = pressed ? Tokens.Color.controlPressed : hovered || isSelected ? Tokens.Color.controlHover : Tokens.Color.controlFill
         case .primary:
             if let tint {
-                fill = pressed ? (tint.shadow(withLevel: 0.15) ?? tint) : hovered ? (tint.highlight(withLevel: 0.08) ?? tint) : tint
+                // Lighter or deeper steps of the color as this view shows it, not as the app's appearance would.
+                let base = resolved(tint)
+                fill = pressed ? (base.shadow(withLevel: 0.15) ?? base) : hovered ? (base.highlight(withLevel: 0.08) ?? base) : base
                 text = ink ?? .white
             } else {
                 fill = pressed ? Tokens.Color.primaryPressed : hovered ? Tokens.Color.primaryHover : Tokens.Color.primaryFill
