@@ -152,13 +152,13 @@ enum SignInGrants {
     }
 
     /// Copies the site's cookies, with their subdomains', from one store into another, as they are (expiry, Secure,
-    /// HttpOnly, SameSite). Nothing else moves. Returns how many.
+    /// HttpOnly, SameSite). Nothing else moves. Returns the cookies copied.
     @discardableResult
-    static func copy(site: String, from source: WKWebsiteDataStore, to destination: WKWebsiteDataStore) async -> Int {
-        guard source !== destination else { return 0 }
+    static func copy(site: String, from source: WKWebsiteDataStore, to destination: WKWebsiteDataStore) async -> [HTTPCookie] {
+        guard source !== destination else { return [] }
         let cookies = await source.httpCookieStore.allCookies().filter { SignInRequest.covers(domain: $0.domain, site: site) }
         for cookie in cookies { await destination.httpCookieStore.setCookie(cookie) }
-        return cookies.count
+        return cookies
     }
 
     /// Take Back: the site's cookies and everything else it stored go from the AI Apps profile, and its tabs there
@@ -203,6 +203,8 @@ final class SignInRequests {
         let sources: [(profile: Profile, cookies: Int)]
         var waiting: [UUID: CheckedContinuation<Answer?, Never>] = [:]
         var answer: Answer?
+        /// Allow is copying the cookies: a second Allow waits on it, Don't Allow still answers.
+        var isCopying = false
         weak var card: SignInCard?
 
         init(client: MCPClient, site: String, reason: String?, sources: [(profile: Profile, cookies: Int)]) {
@@ -267,16 +269,35 @@ final class SignInRequests {
 
     /// Your answer on the card. Allow copies from `profile` into the AI Apps profile, nothing else.
     func answer(_ request: Pending, allow: Bool, from profile: Profile?) async {
-        guard request.answer == nil else { return }
-        var result = Answer.declined
-        if allow, let profile, request.sources.contains(where: { $0.profile === profile }), Headless.isActive {
-            let ai = SignInGrants.aiStore
-            let cookies = await SignInGrants.copy(site: request.site, from: profile.store, to: ai.store)
-            SignInGrants.note(SignInGrant(site: request.site, from: profile.id, fromName: Library.shared.directory.profile(profile.id)?.displayName ?? "", app: request.client.name, date: Date(), into: ai.id))
-            result = .allowed(cookies: cookies)
-            Self.allowedToast(app: request.client.name, site: request.site)
+        guard request.answer == nil, !(allow && request.isCopying) else { return }
+        guard allow, let profile, request.sources.contains(where: { $0.profile === profile }), Headless.isActive else {
+            return finish(request, .declined)
         }
-        finish(request, result)
+        let ai = SignInGrants.aiStore
+        let given = await copyAllowed(request, from: profile.store, into: ai.store) { Headless.isActive }
+        guard let given else { return }
+        SignInGrants.note(SignInGrant(site: request.site, from: profile.id, fromName: Library.shared.directory.profile(profile.id)?.displayName ?? "",
+                                      app: request.client.name, date: Date(), into: ai.id))
+        finish(request, .allowed(cookies: given))
+        Self.allowedToast(app: request.client.name, site: request.site)
+    }
+
+    /// Copies the site's cookies, and how many, unless the ask was answered (Don't Allow, the app gone, Reset Key) or
+    /// AI apps went off in the background while they copied: then what was copied is removed again and it's nil.
+    func copyAllowed(_ request: Pending, from source: WKWebsiteDataStore, into destination: WKWebsiteDataStore,
+               stillOn: () -> Bool) async -> Int? {
+        request.isCopying = true
+        let alreadyThere = await destination.httpCookieStore.allCookies().filter { SignInRequest.covers(domain: $0.domain, site: request.site) }
+        let cookies = await SignInGrants.copy(site: request.site, from: source, to: destination)
+        request.isCopying = false
+        if request.answer == nil, stillOn() { return cookies.count }
+        if request.answer == nil { finish(request, .declined) }
+        // Only cookies that weren't there before: a sign-in given earlier stays as it was.
+        let before = Set(alreadyThere.map { [$0.name, $0.domain, $0.path] })
+        for cookie in cookies where !before.contains([cookie.name, cookie.domain, cookie.path]) {
+            await destination.httpCookieStore.deleteCookie(cookie)
+        }
+        return nil
     }
 
     /// Closing the card, Stop, the app gone, AI apps turned off: as Don't Allow.

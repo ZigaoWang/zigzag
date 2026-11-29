@@ -76,6 +76,8 @@ then work in an unseen window of their own, on the AI Apps profile.
   Test: SignInGrantTests.refusedWithoutACard
 - One app asks again while its card is up → the same card; for another site → refused until you answer.
   Test: SignInGrantTests.onePendingCard
+- Don't Allow, Reset Key, the app gone or AI apps off while Allow is still copying → Don't Allow: what was copied is removed, nothing is listed and no toast shows; a second Allow meanwhile does nothing.
+  Test: SignInGrantTests.dontAllowDuringTheCopyWins
 - Don't Allow → that app can't ask for that site again for 10 minutes; more than 3 asks a minute → refused.
   Test: SignInGrantTests.cooldownAfterDontAllow
   Test: SignInGrantTests.rateLimited

@@ -504,7 +504,7 @@ struct SignInGrantTests {
                   cookie("SID", "secret-4", ".google.com"), cookie("x", "secret-5", "notgithub.com")] {
             await source.httpCookieStore.setCookie(c)
         }
-        let count = await SignInGrants.copy(site: "github.com", from: source, to: destination)
+        let count = await SignInGrants.copy(site: "github.com", from: source, to: destination).count
         #expect(count == 3)
         let copied = await destination.httpCookieStore.allCookies()
         #expect(Set(copied.map(\.name)) == ["user_session", "logged_in", "gist"])
@@ -513,7 +513,7 @@ struct SignInGrantTests {
         #expect(copied.first { $0.name == "logged_in" }?.isHTTPOnly == false)
         #expect(copied.first { $0.name == "user_session" }?.sameSitePolicy == .sameSiteLax)
         // Nothing back into itself.
-        #expect(await SignInGrants.copy(site: "github.com", from: source, to: source) == 0)
+        #expect(await SignInGrants.copy(site: "github.com", from: source, to: source).isEmpty)
     }
 
     @Test func takeBackRemovesTheSitesCookies() async {
@@ -555,6 +555,36 @@ struct SignInGrantTests {
         #expect(SignInRequest.line("  \n ", max: 40) == nil)
         #expect(SignInRequest.account(for: "google.com") == .google && SignInRequest.account(for: "github.com") == nil)
         #expect(SignInCard.warning(for: .google) != nil && SignInCard.warning(for: nil) == nil)
+    }
+
+    /// Don't Allow while Allow is still copying wins: nothing stays copied, nothing is noted, and a second Allow
+    /// meanwhile does nothing.
+    @Test func dontAllowDuringTheCopyWins() async throws {
+        let source = WKWebsiteDataStore.nonPersistent(), destination = WKWebsiteDataStore.nonPersistent()
+        await destination.httpCookieStore.setCookie(cookie("earlier", "kept", "github.com"))
+        for c in [cookie("user_session", "secret-1", "github.com"), cookie("gist", "secret-2", "gist.github.com")] {
+            await source.httpCookieStore.setCookie(c)
+        }
+        let request = SignInRequests.Pending(client: MCPClient(key: "k", name: "Test"), site: "github.com", reason: nil,
+                                             sources: [(Profiles.shared.default, 2)])
+        let requests = SignInRequests.shared
+        requests.debugAdd(request)
+        defer { requests.debugReset() }
+        let copying = Task { await requests.copyAllowed(request, from: source, into: destination) { true } }
+        while !request.isCopying { await Task.yield() }
+        await requests.answer(request, allow: true, from: Profiles.shared.default)
+        #expect(request.answer == nil)
+        await requests.answer(request, allow: false, from: nil)
+        #expect(await copying.value == nil)
+        #expect(request.answer == .declined && requests.pending.isEmpty)
+        #expect(await destination.httpCookieStore.allCookies().map(\.name) == ["earlier"])
+        // AI apps turned off while copying: the same.
+        let next = SignInRequests.Pending(client: MCPClient(key: "k", name: "Test"), site: "github.com", reason: nil,
+                                          sources: [(Profiles.shared.default, 2)])
+        requests.debugAdd(next)
+        #expect(await requests.copyAllowed(next, from: source, into: destination) { false } == nil)
+        #expect(next.answer == .declined)
+        #expect(await destination.httpCookieStore.allCookies().map(\.name) == ["earlier"])
     }
 
     /// Allow takes no click in its first second; neither answer is the default.
