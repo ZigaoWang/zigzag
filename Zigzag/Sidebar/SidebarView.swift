@@ -1355,6 +1355,7 @@ final class SidebarView: NSView {
         layoutBottomBar()
         updateBottomFade()
         placePanes()
+        followLists()
     }
 
     private func updateBottomFade() {
@@ -1388,8 +1389,7 @@ final class SidebarView: NSView {
         let clear = NSColor.clear.cgColor, solid = NSColor.black.cgColor
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        // Wider than the list by the sidebar's edge, so a list's own color mid-switch (`refreshListGrounds`) runs edge
-        // to edge.
+        // Wider than the list by the sidebar's edge.
         mask.frame = bounds.insetBy(dx: -Tokens.Sidebar.edge, dy: 0)
         // Drawn top to bottom in the list's own terms; the gradient's y runs the other way in an unflipped layer.
         let band = bounds.height > 0 ? Double(top / bounds.height) : 0
@@ -2049,6 +2049,7 @@ final class SidebarView: NSView {
             // rows never show on top of each other.
             Self.fadeIn(incoming.scroll, duration: Tokens.Motion.crossfade)
             Self.fadeOut(scrollView, duration: Tokens.Motion.exit)
+            followLists()
             DispatchQueue.main.asyncAfter(deadline: .now() + Tokens.Motion.crossfade + 0.02, execute: work)
             return
         }
@@ -2061,6 +2062,7 @@ final class SidebarView: NSView {
         // A swipe keeps both lists solid, as the fingers had them; otherwise the one leaving fades, so the two never
         // compete.
         if landing == nil { Self.fadeOut(scrollView, duration: Tokens.Motion.drawerOut) }
+        followLists()
         DispatchQueue.main.asyncAfter(deadline: .now() + max(duration, landing == nil ? Tokens.Motion.drawerOut : 0) + 0.02, execute: work)
     }
 
@@ -2073,7 +2075,13 @@ final class SidebarView: NSView {
     var debugShownPane: SidebarListView? { [panes.left, panes.right].first { !$0.scroll.isHidden }?.list }
     /// The color a list sits on mid-switch; nil when it shows on the window's own.
     func debugGround(of shown: SidebarListView) -> CGColor? {
-        shown.enclosingScrollView?.layer?.sublayers?.first { $0.name == Self.groundName && !$0.isHidden }?.backgroundColor
+        guard let scroll = shown.enclosingScrollView, let ground = listGrounds[ObjectIdentifier(scroll)], !ground.isHidden else { return nil }
+        return ground.backgroundColor
+    }
+    /// A list's color mid-switch, in the sidebar's terms: nil when it isn't showing.
+    func debugGroundFrame(of shown: SidebarListView) -> NSRect? {
+        guard let scroll = shown.enclosingScrollView, let ground = listGrounds[ObjectIdentifier(scroll)], !ground.isHidden else { return nil }
+        return ground.frame
     }
     #endif
 
@@ -2190,23 +2198,23 @@ final class SidebarView: NSView {
         refreshListGrounds()
     }
 
-    /// Mid-switch each list sits on its own space's color, edge to edge, so its titles read from the first frame while
-    /// the window around it blends from one space's color to the other's.
+    /// Mid-switch each list sits on its own space's color, edge to edge and top to bottom under the sidebar's buttons,
+    /// so its titles read from the first frame and the column shows two spaces side by side, never bands of three.
     private func refreshListGrounds() {
         let switching = handOff != nil || [panes.left, panes.right].contains { !$0.scroll.isHidden }
-        for (scroll, shown) in [(scrollView, list), (panes.left.scroll, panes.left.list), (panes.right.scroll, panes.right.list)] {
-            guard let layer = scroll.layer else { continue }
-            let ground = layer.sublayers?.first { $0.name == Self.groundName } ?? {
+        for (scroll, shown) in listScrolls {
+            guard let host = layer else { continue }
+            let ground = listGrounds[ObjectIdentifier(scroll)] ?? {
                 let made = CALayer()
-                made.name = Self.groundName
                 made.zPosition = -1
-                layer.insertSublayer(made, at: 0)
+                made.actions = ["position": NSNull(), "bounds": NSNull(), "backgroundColor": NSNull(), "hidden": NSNull()]
+                host.insertSublayer(made, at: 0)
+                listGrounds[ObjectIdentifier(scroll)] = made
                 return made
             }()
-            let space = switching && !shown.privateLabel ? (shown.spaceOverride ?? currentSpaceID).flatMap { Library.shared.space($0) } : nil
+            let space = switching && !shown.privateLabel && !scroll.isHidden ? (shown.spaceOverride ?? currentSpaceID).flatMap { Library.shared.space($0) } : nil
             let colors = space.map { SpaceFrameView.frameColors(of: $0, isPrivate: false) }
             Tokens.Motion.withoutAnimation {
-                ground.frame = scroll.bounds.insetBy(dx: -Tokens.Sidebar.edge, dy: 0)
                 if let space, let colors, !colors.clear {
                     ground.backgroundColor = space.inOwnLook(colors.color).cgColor
                     ground.isHidden = false
@@ -2215,8 +2223,47 @@ final class SidebarView: NSView {
                 }
             }
         }
+        followLists()
     }
-    private static let groundName = "spaceGround"
+
+    private var listScrolls: [(NSScrollView, SidebarListView)] {
+        [(scrollView, list), (panes.left.scroll, panes.left.list), (panes.right.scroll, panes.right.list)]
+    }
+    /// Each list's color mid-switch, under everything in the sidebar, keyed by its scroll view.
+    private var listGrounds: [ObjectIdentifier: CALayer] = [:]
+
+    /// Puts each list's color where its list is, the full height of the sidebar, moving and fading with it.
+    private func followLists() {
+        for (scroll, _) in listScrolls {
+            guard let ground = listGrounds[ObjectIdentifier(scroll)], !ground.isHidden else { continue }
+            Tokens.Motion.withoutAnimation {
+                ground.frame = NSRect(x: scroll.frame.minX - Tokens.Sidebar.edge, y: 0, width: scroll.frame.width + Tokens.Sidebar.edge * 2, height: bounds.height)
+            }
+            for key in ["slide", "fade"] {
+                if let running = scroll.layer?.animation(forKey: key) { ground.add(running, forKey: key) } else { ground.removeAnimation(forKey: key) }
+            }
+        }
+        inkChromeOverLists()
+    }
+
+    /// The sidebar's buttons, address and footer stay put over the lists' colors: while the fingers hold the lists, each
+    /// takes the light or dark of the space under its middle, so none goes dark on black. Let go, they follow the
+    /// window, which has the space the lists settle on.
+    private func inkChromeOverLists() {
+        // The address keeps the window's: its own fill keeps its words readable over either color.
+        let chrome: [NSView] = [sidebarButton, backButton, forwardButton, reloadButton, downloadsButton, newSpaceButton, updateCard]
+            + dots + [theirSpaceDot].compactMap { $0 } + nowPlayingCards
+        let shown = listScrolls.compactMap { scroll, list -> (NSRect, NSAppearance)? in
+            guard swipeState == .tracking, let ground = listGrounds[ObjectIdentifier(scroll)], !ground.isHidden,
+                  let space = (list.spaceOverride ?? currentSpaceID).flatMap({ Library.shared.space($0) }) else { return nil }
+            return (ground.frame, space.windowAppearance)
+        }
+        for view in chrome where view.isDescendant(of: self) {
+            let middle = convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), from: view).x
+            let look = shown.first { $0.0.minX <= middle && middle < $0.0.maxX }?.1
+            if view.appearance !== look { view.appearance = look }
+        }
+    }
 
     /// While the lists slide under the pointer nothing lights up or opens a preview, until the pointer itself moves.
     private func holdHover() {
@@ -2533,6 +2580,7 @@ final class SidebarView: NSView {
             scrollView.frame.origin.x = Tokens.Sidebar.edge + swipeOffset
             showNeighbor()
         }
+        followLists()
         // The dots follow too: the pill shrinks on this space and grows on the one coming in.
         let width = bounds.width
         let share = width > 0 ? min(abs(swipeOffset) / width, 1) : 0
@@ -2620,8 +2668,9 @@ final class SidebarView: NSView {
         }
         let curve = Tokens.Motion.swipeSettle
         Tokens.Motion.slide(scrollView, fromOffsetX: offset, curve: curve, velocity: velocity)
-        guard let pane = out.first else { return }
+        guard let pane = out.first else { followLists(); return }
         let duration = Tokens.Motion.slide(pane.scroll, fromOffsetX: offset, curve: curve, velocity: velocity)
+        followLists()
         // Hidden once home, unless a new swipe has it out again; it stays filled, and is brought up to date when it
         // next shows.
         DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self, weak pane] in

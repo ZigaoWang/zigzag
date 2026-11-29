@@ -286,6 +286,20 @@ struct SpaceSwitchLookTests {
         let row = try #require(allViews(pane).compactMap { $0 as? TabRowView }.first)
         row.mouseEntered(with: try entered(row))
         #expect(!row.isHovered)
+        // The two colors run the sidebar's full height, under its buttons, and meet at one line, no bands between.
+        let paneGround = try #require(sidebar.debugGroundFrame(of: pane)), listGround = try #require(sidebar.debugGroundFrame(of: sidebar.list))
+        for ground in [paneGround, listGround] {
+            #expect(ground.minY == 0 && ground.height == sidebar.bounds.height, "\(ground) in \(sidebar.bounds)")
+            #expect(ground.width == sidebar.bounds.width, "\(ground)")
+        }
+        #expect(abs(paneGround.minX - listGround.maxX) < 0.5, "\(listGround) then \(paneGround)")
+        #expect(listGround.minX <= 0 && paneGround.maxX >= sidebar.bounds.width)
+        // The buttons over each color take that space's light or dark, so none goes dark on black.
+        let seam = listGround.maxX
+        for button in [sidebar.sidebarButton, sidebar.backButton, sidebar.forwardButton, sidebar.reloadButton, sidebar.downloadsButton, sidebar.newSpaceButton] {
+            let middle = sidebar.convert(NSPoint(x: button.bounds.midX, y: 0), from: button).x
+            #expect(button.effectiveAppearance.isDark == (middle >= seam), "\(button.toolTip ?? "") at \(middle), seam \(seam)")
+        }
         shot(controller, "050")
 
         try pull(sidebar, from: 0.5, to: 0.8)
@@ -310,6 +324,7 @@ struct SpaceSwitchLookTests {
         #expect(inked(fields("FreeToken", in: sidebar.list), as: schoolLook))
         #expect(root.debugSwipeIncoming == nil && abs(root.debugPageSlide) < 0.5)
         shot(controller, "settled")
+        #expect([sidebar.sidebarButton, sidebar.backButton, sidebar.forwardButton, sidebar.reloadButton, sidebar.downloadsButton].allSatisfy { $0.appearance == nil })
         // Still no hover until the pointer moves; then it's back.
         let settled = try #require(allViews(sidebar.list).compactMap { $0 as? TabRowView }.first)
         settled.mouseEntered(with: try entered(settled))
