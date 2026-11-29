@@ -1631,9 +1631,7 @@ final class Tab: NSObject {
 
     // MARK: Snapshots
 
-    /// Pictures the page showing now for a swipe back or forward to it later (`SwipeSnapshots`): Reader, a PDF or
-    /// Settings as they cover it.
-    /// Pictures the page as it is in `delay`, unless a swipe is under way or the page is loading then.
+    /// Pictures the page as it is after each of `delays`, unless a swipe is under way or the page is loading then.
     func refreshPictureForSwipes(after delays: TimeInterval...) {
         pictureRefresh.forEach { $0.cancel() }
         pictureRefresh = delays.map { delay in
@@ -1680,6 +1678,8 @@ final class Tab: NSObject {
         refreshPictureForSwipes(after: 0.3, 1.2)
     }
 
+    /// Pictures the page showing now for a swipe back or forward to it later (`SwipeSnapshots`): Reader, a PDF or
+    /// Settings as they cover it.
     func keepPictureForSwipes() {
         guard let webView, let item = webView.backForwardList.currentItem, hasLoadedOnce else { return }
         let cover = pdfViewer.flatMap { $0.window != nil ? $0.snapshot() : nil } ?? settingsView.flatMap { $0.window != nil ? $0.snapshot() : nil }
