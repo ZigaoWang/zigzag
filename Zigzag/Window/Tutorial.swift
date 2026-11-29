@@ -174,6 +174,35 @@ enum Tutorial {
         skipped = nil
     }
 
+    /// Where the card goes with windows or panels over the page (`covers`): `card` if it's clear of them, else
+    /// centered in the free room beside one at the same height, else below or above it; first within `page`, then
+    /// anywhere in `window`. Narrower than `card` if that's all the room, never under `minWidth`. Nil when nothing's clear.
+    static func cardSpot(_ card: NSRect, page: NSRect, window: NSRect, covers: [NSRect], margin: CGFloat, minWidth: CGFloat) -> NSRect? {
+        let covers = covers.filter { !$0.isEmpty }
+        func clear(_ rect: NSRect, in area: NSRect) -> Bool {
+            area.contains(rect) && !covers.contains { $0.intersects(rect) }
+        }
+        guard covers.contains(where: { $0.intersects(card) }) else { return card }
+        for area in [page, window] where !area.isEmpty {
+            var spots: [NSRect] = []
+            for cover in covers.sorted(by: { $0.width * $0.height > $1.width * $1.height }) {
+                // Beside it, the wider side first, centered in that room.
+                let left = NSRect(x: area.minX, y: card.minY, width: cover.minX - area.minX, height: card.height)
+                let right = NSRect(x: cover.maxX, y: card.minY, width: area.maxX - cover.maxX, height: card.height)
+                for side in [left, right].sorted(by: { $0.width > $1.width }) {
+                    let room = side.width - margin * 2
+                    guard room >= minWidth else { continue }
+                    let width = min(card.width, room)
+                    spots.append(NSRect(x: floor(side.midX - width / 2), y: card.minY, width: width, height: card.height))
+                }
+                spots.append(NSRect(x: card.minX, y: cover.maxY + margin, width: card.width, height: card.height))
+                spots.append(NSRect(x: card.minX, y: cover.minY - margin - card.height, width: card.width, height: card.height))
+            }
+            if let spot = spots.first(where: { clear($0, in: area) }) { return spot }
+        }
+        return nil
+    }
+
     /// Where the ring around what to click goes: the part of it you can see (`visible`, nil when it's off screen or
     /// scrolled away), grown by `outset`, and kept `margin` inside `bounds` (the window), so the ring never runs off
     /// an edge. Nil when too little of it shows to point at.

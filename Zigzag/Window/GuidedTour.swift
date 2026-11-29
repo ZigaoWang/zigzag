@@ -559,7 +559,10 @@ final class GuidedTour: NSView {
         let hole = Tutorial.ringRect(visible: visible, within: bounds) ?? .zero
         // Nothing is dimmed: the window stays as it is, and a ring marks only small things to click.
         let page = controller?.root.cardFrame ?? bounds
+        // Never under a Zigzag Mini or the space editor.
+        let covers = coveringRects
         let ringed = hole != .zero && !d.isDone && !d.isFinal && hole.width < page.width * 0.6 && !["bar", "editor", "mini", "addmenu"].contains(d.target)
+            && !covers.contains { $0.intersects(hole) }
         // Something as small as a space's dot gets a round ring; anything bigger, its own corner and curve, grown by
         // the gap and the ring.
         let round = max(hole.width, hole.height) < Tokens.Tour.ringRoundBelow
@@ -568,7 +571,7 @@ final class GuidedTour: NSView {
         let curve: CALayerCornerCurve = round ? .circular : (target?.layer?.cornerRadius ?? 0) > 0 ? target?.layer?.cornerCurve ?? .continuous : .continuous
         // Pulses only when it lands on something new, never on every layout.
         if ringed, d.target != pulsedTarget { pulsedTarget = d.target; pulse(true) } else if !ringed { pulsedTarget = nil; pulse(false) }
-        demo.show(gesture(for: d, target: target, hole: hole, ringed: ringed, page: page), in: self)
+        demo.show(covers.isEmpty ? gesture(for: d, target: target, hole: hole, ringed: ringed, page: page) : nil, in: self)
         let motion = Tokens.Motion.gentle
         let wasRinged = !ring.isHidden
         // This runs on every look at what you're doing; touching the layers only when something moved keeps
@@ -605,7 +608,7 @@ final class GuidedTour: NSView {
             }
         }
         let margin = Tokens.Space.x8
-        let size = pillSize(d, room: cardArea.width - margin * 2)
+        var size = pillSize(d, room: cardArea.width - margin * 2)
         var frame: NSRect
         if d.isFinal {
             // Where ⌘T's bar opens: centered on the window, a little above the middle of the page.
@@ -620,6 +623,12 @@ final class GuidedTour: NSView {
             // Never over the +'s menu: beside it instead.
             if d.target == "addmenu", hole != .zero, frame.intersects(hole) { frame.origin.x = hole.maxX + Tokens.Space.x4 }
         }
+        // Beside a Zigzag Mini or the space editor, never under it: they're windows and panels above the guide.
+        if !covers.isEmpty, let spot = Tutorial.cardSpot(frame, page: cardArea, window: seen.insetBy(dx: Tokens.Space.x4, dy: Tokens.Space.x4),
+                                                          covers: covers, margin: Tokens.Space.x4, minWidth: Tokens.Tour.minCardWidth) {
+            if spot.width < size.width { size = pillSize(d, room: spot.width) }
+            frame = NSRect(x: floor(spot.midX - size.width / 2), y: spot.minY, width: size.width, height: size.height)
+        }
         // Whole, on the part of the window you can see.
         let room = seen.insetBy(dx: Tokens.Space.x4, dy: Tokens.Space.x4)
         frame.origin.x = min(max(room.minX, frame.origin.x), room.maxX - size.width)
@@ -631,6 +640,17 @@ final class GuidedTour: NSView {
             card.frame = frame
         }
         layoutPill(d, in: frame.size)
+    }
+
+    /// What's over the page while a step is under way, here: a Zigzag Mini from this window and the space editor.
+    private var coveringRects: [NSRect] {
+        guard let controller, let window else { return [] }
+        var rects = MiniWindowController.all.compactMap { mini -> NSRect? in
+            guard mini.source === controller, mini.holdsPage, let shown = mini.window, shown !== window else { return nil }
+            return convert(window.convertFromScreen(shown.frame), from: nil)
+        }
+        if let editor = SpaceEditorPanel.current, editor.window === window { rects.append(convert(editor.bounds, from: editor)) }
+        return rects.filter { !$0.isEmpty }
     }
 
     /// Where a view is, here, cut to what the scroll views around it show: a row scrolled half away is ringed only
