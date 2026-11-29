@@ -181,20 +181,65 @@ enum Headless {
         return made
     }
 
-    /// Show AI Apps Window: their window on screen, with the same tabs and refs.
-    static func showWindow() {
+    /// Show AI Apps Window: their window on screen, with the same tabs and refs. From your space switcher, `over` is
+    /// your window, whose place it takes until you hide it.
+    static func showWindow(over yours: BrowserWindowController? = nil) {
         guard isActive else { return }
         let controller = openWindow()
         becomeRegular()
-        unpark(controller)
+        // Never over a window in full screen: theirs can't go there.
+        let frame = yours?.window.flatMap { $0.styleMask.contains(.fullScreen) ? nil : $0.frame }
+        unpark(controller, over: frame)
         controller.window?.makeKeyAndOrderFront(nil)
         NSApp.activate()
-        Toast.show(String(localized: "AI apps are using this window. Closing it hides it again while they work.", comment: "Toast in the window AI apps use in the background, when you show it (Show AI Apps Window)."),
-                   symbol: "sparkles", duration: 6, in: controller)
+        Toast.show(String(localized: "AI apps work in this space. Hiding it keeps their tabs and lets them go on working.", comment: "Toast in the window AI apps use in the background, when you show it. Its button, Hide, puts the window away again."),
+                   symbol: spaceSymbol, action: (hideTip, { park(controller) }), duration: 6, in: controller)
     }
 
-    /// Back on screen as a browser window is, in the middle of the screen.
-    static func unpark(_ controller: BrowserWindowController) {
+    // MARK: In your space switcher
+
+    /// Stands for their space at the end of your space switcher: it isn't one your windows show (`TabManager.keepsTo`).
+    static let spaceID = UUID(uuidString: "A1A99500-0607-4000-8000-000000000607")!
+    static let spaceSymbol = "sparkles"
+    static var spaceTitle: String {
+        String(localized: "AI Apps: the space AI apps work in", comment: "Tooltip and VoiceOver name of the last button in the space switcher at the bottom of the sidebar, shown while AI apps work in the background. AI Apps is the name of their profile.")
+    }
+
+    /// Your space switcher ends with theirs while they work in the background; never in a private window or theirs.
+    nonisolated static func switcherShowsTheirSpace(active: Bool, isPrivate: Bool, keepsToProfile: UUID?) -> Bool {
+        active && !isPrivate && keepsToProfile == nil
+    }
+
+    static func switcherShowsTheirSpace(in manager: TabManager) -> Bool {
+        switcherShowsTheirSpace(active: isActive, isPrivate: manager.isPrivate, keepsToProfile: manager.keepsToProfile)
+    }
+
+    /// A swipe (or a sideways wheel) one step on from your last space, at `index` of `count`, reaches theirs.
+    nonisolated static func swipeReachesTheirSpace(from index: Int, by offset: Int, count: Int, shown: Bool) -> Bool {
+        shown && offset == 1 && index == count - 1
+    }
+
+    // MARK: Closing hides it
+
+    /// Its close button's tip, and the toast's button: closing only hides it while they work.
+    static var hideTip: String {
+        String(localized: "Hide", comment: "Tooltip of the close button of the window AI apps use in the background, and the button on its toast: puts the window away, and they keep working.")
+    }
+
+    /// File › Close Window, said as what it does for the window in front.
+    static func closeTitle(hides: Bool) -> String {
+        hides ? String(localized: "Hide AI Apps Window", comment: "File menu item in place of Close Window while the window AI apps use in the background is in front: closing it only hides it, and they keep working.")
+            : String(localized: "Close Window", comment: "File menu item.")
+    }
+
+    /// Whether closing this window only hides it: theirs, while they work.
+    static func closingHides(_ window: NSWindow?) -> Bool {
+        guard let controller, isActive else { return false }
+        return window === controller.window
+    }
+
+    /// Back on screen as a browser window is, in the middle of the screen, or where `frame` says.
+    static func unpark(_ controller: BrowserWindowController, over frame: NSRect? = nil) {
         guard let window = controller.window as? BrowserWindow, window.isParked else { return }
         window.isParked = false
         window.alphaValue = 1
@@ -204,7 +249,8 @@ enum Headless {
         // For watching only: never full screen or minimized, so its pages can still be captured.
         window.collectionBehavior = [.fullScreenNone]
         window.styleMask.remove(.miniaturizable)
-        window.setFrame(BrowserWindowController.defaultFrame(), display: true)
+        window.setFrame(frame ?? BrowserWindowController.defaultFrame(), display: true)
+        window.standardWindowButton(.closeButton)?.toolTip = hideTip
         // Wakes the front tab if it slept, as selecting a tab in any window does.
         let manager = controller.tabManager
         manager.selectedTab.map { manager.panes(of: $0) }?.forEach { _ = $0.ensureWebView() }
@@ -388,5 +434,16 @@ enum Headless {
         @objc func show(_ sender: Any?) { MainActor.assumeIsolated { Headless.showWindow() } }
         @objc func stop(_ sender: Any?) { MainActor.assumeIsolated { MCPService.stopAccess() } }
         @objc func quit(_ sender: Any?) { MainActor.assumeIsolated { Headless.quit() } }
+    }
+
+    /// The File menu's delegate: Close Window is Hide AI Apps Window while their window is in front and only hides.
+    final class CloseTitle: NSObject, NSMenuDelegate {
+        static let shared = CloseTitle()
+        func menuNeedsUpdate(_ menu: NSMenu) {
+            MainActor.assumeIsolated {
+                let title = Headless.closeTitle(hides: Headless.closingHides(NSApp.keyWindow))
+                for item in menu.items where item.action == #selector(NSWindow.performClose(_:)) { item.title = title }
+            }
+        }
     }
 }

@@ -114,7 +114,7 @@ enum MainMenu {
             item(String(localized: "Quit Zigzag", comment: "Zigzag menu item."), #selector(AppDelegate.quitFromMenu(_:)), "q"),
         ]))
 
-        main.addItem(submenu(String(localized: "File", comment: "A menu in the menu bar."), [
+        let file = submenu(String(localized: "File", comment: "A menu in the menu bar."), [
             item(String(localized: "New Tab", comment: "File menu item."), #selector(C.newTab(_:)), "t"),
             item(String(localized: "New Window", comment: "File menu item."), #selector(AppDelegate.newWindow(_:)), "n"),
             item(String(localized: "New Private Window", comment: "File menu item."), #selector(AppDelegate.newPrivateWindow(_:)), "n", [.command, .shift]),
@@ -140,7 +140,10 @@ enum MainMenu {
             .separator(),
             item(String(localized: "Import from Another Browser…", comment: "File menu item."), #selector(AppDelegate.importFromBrowser(_:)), "i", [.command, .shift]),
             item(DataExport.title, #selector(AppDelegate.exportData(_:)), ""),
-        ]))
+        ])
+        // Close Window says Hide AI Apps Window while theirs is in front (Headless.CloseTitle).
+        file.submenu?.delegate = Headless.CloseTitle.shared
+        main.addItem(file)
 
         main.addItem(submenu(String(localized: "Edit", comment: "A menu in the menu bar."), editItems(browser: true)))
 

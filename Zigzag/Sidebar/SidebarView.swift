@@ -955,6 +955,11 @@ final class SidebarView: NSView {
         return button
     }()
     private var dots: [SpaceDotView] = []
+    /// Their space's key after yours, while AI apps work in the background (`Headless.switcherShowsTheirSpace`).
+    private(set) var theirSpaceDot: SpaceDotView?
+    var showsTheirSpace: () -> Bool = { false }
+    /// Their space chosen, by its key or a swipe past your last space: the window shows theirs.
+    var onShowTheirSpace: (() -> Void)?
     /// While ⌃ is held: each space shows the number ⌃ goes to it with. Spaces added, removed or moved meanwhile
     /// follow.
     var showsSpaceNumbers = false { didSet { if oldValue != showsSpaceNumbers { refreshSpaceNumbers() } } }
@@ -1392,12 +1397,13 @@ final class SidebarView: NSView {
         let available = newSpaceButton.frame.minX - downloadsButton.frame.maxX - Tokens.Space.x2
         dotStrip.frame = NSRect(x: downloadsButton.frame.maxX + Tokens.Space.x1, y: 0, width: max(0, available), height: h)
         // Never smaller than a comfortable target; past that, the row scrolls.
-        let dotSize = Tokens.Sidebar.spaceKeyWidth(available: available, count: dots.count, hasIcons: dots.contains { $0.icon != nil },
+        let keys = dots + [theirSpaceDot].compactMap { $0 }
+        let dotSize = Tokens.Sidebar.spaceKeyWidth(available: available, count: keys.count, hasIcons: keys.contains { $0.icon != nil },
                                                    smallest: DotStrip.smallest, size: Tokens.Sidebar.size)
-        let total = CGFloat(dots.count) * dotSize
+        let total = CGFloat(keys.count) * dotSize
         dotStrip.contentWidth = total
         var x = max(0, (available - total) / 2)
-        for dot in dots {
+        for dot in keys {
             let frame = NSRect(x: x, y: (h - dotSize) / 2, width: dotSize, height: dotSize)
             if glidesDots, dot.frame.size == frame.size { Tokens.Motion.glide(dot, to: frame) } else { dot.frame = frame }
             x += dotSize
@@ -1499,11 +1505,30 @@ final class SidebarView: NSView {
             }
             dot.setAccessibilityCustomActions(isPrivate ? nil : actions)
         }
+        reloadTheirSpaceDot()
         // A single space needs no switcher, and a private window switches nothing.
-        dots.forEach { $0.isHidden = isPrivate || dots.count < 2 }
+        let keys = dots.count + (theirSpaceDot == nil ? 0 : 1)
+        dots.forEach { $0.isHidden = isPrivate || keys < 2 }
         refreshSpaceNumbers()
         layoutBottomBar()
         glidesDots = false
+    }
+
+    /// Their space's key, last in the row: a sparkle, never selected here, since choosing it shows their window.
+    private func reloadTheirSpaceDot() {
+        guard !isPrivate, showsTheirSpace() else {
+            theirSpaceDot?.removeFromSuperview()
+            theirSpaceDot = nil
+            return
+        }
+        guard theirSpaceDot == nil else { return }
+        let dot = SpaceDotView(spaceID: Headless.spaceID)
+        dot.icon = Headless.spaceSymbol
+        dot.toolTip = Headless.spaceTitle
+        dot.setAccessibilityLabel(Headless.spaceTitle)
+        dot.onClick = { [weak self] _ in self?.onShowTheirSpace?() }
+        dotStrip.addSubview(dot)
+        theirSpaceDot = dot
     }
 
     // MARK: Reordering spaces
@@ -2403,10 +2428,15 @@ final class SidebarView: NSView {
 
     /// The spaces either side of the one in front now.
     private func findNeighbors() {
-        let spaces = listedSpaces()
-        let index = spaces.firstIndex { $0.id == currentSpaceID }
-        swipeNeighbors = (index.flatMap { $0 > 0 ? spaces[$0 - 1].id : nil },
-                          index.flatMap { $0 + 1 < spaces.count ? spaces[$0 + 1].id : nil })
+        guard let current = currentSpaceID else { swipeNeighbors = (nil, nil); return }
+        swipeNeighbors = Self.neighbors(of: current, in: listedSpaces().map(\.id), theirs: !isPrivate && showsTheirSpace())
+    }
+
+    /// The spaces either side of `current`; past your last one, theirs while it's in the row.
+    static func neighbors(of current: UUID, in spaces: [UUID], theirs: Bool) -> (left: UUID?, right: UUID?) {
+        guard let index = spaces.firstIndex(of: current) else { return (nil, nil) }
+        return (index > 0 ? spaces[index - 1] : nil,
+                index + 1 < spaces.count ? spaces[index + 1] : theirs ? Headless.spaceID : nil)
     }
 
     /// The gesture is sideways: from here the list follows the fingers. Caught while still settling from the last
@@ -2442,7 +2472,7 @@ final class SidebarView: NSView {
         let width = bounds.width
         let share = width > 0 ? min(abs(swipeOffset) / width, 1) : 0
         let incoming = swipeOffset > 0 ? swipeNeighbors.left : swipeOffset < 0 ? swipeNeighbors.right : nil
-        for dot in dots {
+        for dot in dots + [theirSpaceDot].compactMap({ $0 }) {
             dot.swipeShare = dot.spaceID == currentSpaceID ? 1 - share : dot.spaceID == incoming ? share : nil
         }
         // And the window's color, from this space's toward the one coming in.
@@ -2450,7 +2480,7 @@ final class SidebarView: NSView {
     }
 
     /// The dots go back to showing only the space you're in.
-    private func clearSwipeDots() { dots.forEach { $0.swipeShare = nil } }
+    private func clearSwipeDots() { (dots + [theirSpaceDot].compactMap { $0 }).forEach { $0.swipeShare = nil } }
 
     /// Puts the space the fingers are pulling in one sidebar width beside the current list. Its pane was filled ahead
     /// of time; here it's only brought up to date, a row at a time where anything changed.
@@ -2458,7 +2488,8 @@ final class SidebarView: NSView {
         let side: CGFloat = swipeOffset > 0 ? -1 : 1
         if !pane(-side).scroll.isHidden { hidePane(pane(-side)) }
         let shown = pane(side)
-        guard swipeOffset != 0, let neighbor = side < 0 ? swipeNeighbors.left : swipeNeighbors.right else {
+        // Their space has no list here: their tabs are in their window, which comes up as the swipe lands.
+        guard swipeOffset != 0, let neighbor = side < 0 ? swipeNeighbors.left : swipeNeighbors.right, neighbor != Headless.spaceID else {
             if !shown.scroll.isHidden { hidePane(shown) }
             return
         }

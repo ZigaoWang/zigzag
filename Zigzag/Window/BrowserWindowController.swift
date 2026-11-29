@@ -166,12 +166,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         sidebar.delegate = self
         sidebar.onEditSpace = { [weak self] id in self?.openSpaceEditor(id, anchor: self?.sidebar.dot(for: id)) }
 
-        sidebar.onSwipeSpace = { [weak self] offset in
-            guard let self else { return false }
-            let before = self.tabManager.currentSpaceID
-            self.tabManager.switchSpace(by: offset)
-            return before != self.tabManager.currentSpaceID
-        }
+        sidebar.onSwipeSpace = { [weak self] offset in self?.swipeSpace(by: offset) ?? false }
         sidebar.onSwipeLook = { [weak self] space, share in self?.swipeLook(toward: space, share: share) }
         sidebar.backButton.onClick = { [weak self] _ in self?.goBack(nil) }
         // Right-click or hold Back or Forward: the pages that way, to jump several at once.
@@ -345,6 +340,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             sidebar.isPrivate = true
         }
         sidebar.listedSpaces = { [weak tabManager] in tabManager?.listedSpaces ?? Library.shared.yourSpaces }
+        sidebar.showsTheirSpace = { [weak tabManager] in tabManager.map(Headless.switcherShowsTheirSpace(in:)) ?? false }
+        sidebar.onShowTheirSpace = { [weak self] in Headless.showWindow(over: self) }
+        // Their space comes and goes from the switcher with AI apps in the background.
+        tokens.append(Headless.changed.observe { [weak self] in
+            guard let self else { return }
+            self.bothSidebars { $0.reloadSpaces(current: self.tabManager.currentSpaceID) }
+        })
         applySpaceColor(animated: false)
         sidebar.reloadSpaces(current: tabManager.currentSpaceID)
         sidebar.onMoveSpace = { [weak self] id, index in
@@ -4546,6 +4548,20 @@ extension BrowserWindowController: SidebarDelegate {
         commandBar.show(mode: .editCurrent)
     }
     func sidebarSwitchSpace(_ id: UUID) { tabManager.switchToSpace(id) }
+
+    /// A swipe or sideways wheel between spaces; one past your last goes to theirs, whose window comes up over this
+    /// one. False when the space here didn't change, so the list springs home.
+    private func swipeSpace(by offset: Int) -> Bool {
+        let spaces = tabManager.listedSpaces
+        if let index = spaces.firstIndex(where: { $0.id == tabManager.currentSpaceID }),
+           Headless.swipeReachesTheirSpace(from: index, by: offset, count: spaces.count, shown: Headless.switcherShowsTheirSpace(in: tabManager)) {
+            Headless.showWindow(over: self)
+            return false
+        }
+        let before = tabManager.currentSpaceID
+        tabManager.switchSpace(by: offset)
+        return before != tabManager.currentSpaceID
+    }
     func sidebarAddMenu() -> [MenuPanel.Entry] { SidebarMenus.addPanel(controller: self) }
     func sidebarBlankMenu() -> [MenuPanel.Entry] { SidebarMenus.blankPanel(controller: self) }
     /// Same as ⌘T: the new tab command bar, or an extension's new tab page.
@@ -4662,12 +4678,9 @@ extension BrowserWindowController {
         mirror.list.allowsDragging = false
         mirror.hoversWhileInactive = true
         mirror.onEditSpace = { [weak self] id in self?.openSpaceEditor(id, anchor: self?.sidebar.dot(for: id)) }
-        mirror.onSwipeSpace = { [weak self] offset in
-            guard let self else { return false }
-            let before = self.tabManager.currentSpaceID
-            self.tabManager.switchSpace(by: offset)
-            return before != self.tabManager.currentSpaceID
-        }
+        mirror.onSwipeSpace = { [weak self] offset in self?.swipeSpace(by: offset) ?? false }
+        mirror.showsTheirSpace = { [weak self] in self.map { Headless.switcherShowsTheirSpace(in: $0.tabManager) } ?? false }
+        mirror.onShowTheirSpace = { [weak self] in Headless.showWindow(over: self) }
         mirror.onSwipeLook = { [weak self] space, share in self?.swipeLook(toward: space, share: share) }
         mirror.favorites.onOpen = { [weak self] favorite in
             self?.bringForwardForEdge()

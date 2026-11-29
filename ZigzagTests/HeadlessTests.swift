@@ -503,3 +503,66 @@ struct HeadlessWindowSpacesTests {
         library.finishedRemovingProfile(profile.id)
     }
 }
+
+/// Their space at the end of your space switcher (#607), and their window saying closing only hides it.
+@MainActor
+struct AgentSpaceTests {
+    @Test func itsInYourSwitcherOnlyWhileAIAppsWorkInTheBackground() throws {
+        #expect(Headless.switcherShowsTheirSpace(active: true, isPrivate: false, keepsToProfile: nil))
+        #expect(!Headless.switcherShowsTheirSpace(active: false, isPrivate: false, keepsToProfile: nil))
+        // Not in a private window, nor in their own window, which keeps to their profile.
+        #expect(!Headless.switcherShowsTheirSpace(active: true, isPrivate: true, keepsToProfile: nil))
+        #expect(!Headless.switcherShowsTheirSpace(active: true, isPrivate: false, keepsToProfile: UUID()))
+        let sidebar = SidebarView(frame: NSRect(x: 0, y: 0, width: 260, height: 600))
+        let yours = Library.shared.yourSpaces
+        sidebar.listedSpaces = { yours }
+        sidebar.showsTheirSpace = { true }
+        sidebar.reloadSpaces(current: yours[0].id)
+        let theirs = try #require(sidebar.theirSpaceDot)
+        #expect(!theirs.isHidden && theirs.icon == Headless.spaceSymbol && !theirs.isSelected)
+        #expect(theirs.toolTip == Headless.spaceTitle && theirs.accessibilityLabel() == Headless.spaceTitle)
+        // After your own spaces; with only one of yours there's still somewhere to switch to.
+        if let last = sidebar.dot(for: yours[yours.count - 1].id) {
+            #expect(!last.isHidden && theirs.frame.minX >= last.frame.maxX)
+        }
+        sidebar.showsTheirSpace = { false }
+        sidebar.reloadSpaces(current: yours[0].id)
+        #expect(sidebar.theirSpaceDot == nil)
+    }
+
+    @Test func swipingPastYourLastSpaceGoesThere() {
+        let a = UUID(), b = UUID()
+        let at = SidebarView.neighbors(of: b, in: [a, b], theirs: true)
+        #expect(at.left == a && at.right == Headless.spaceID)
+        #expect(SidebarView.neighbors(of: a, in: [a, b], theirs: true).right == b)
+        #expect(SidebarView.neighbors(of: b, in: [a, b], theirs: false).right == nil)
+        #expect(SidebarView.neighbors(of: a, in: [a], theirs: true).right == Headless.spaceID)
+        // One step past your last space, and only that way.
+        #expect(Headless.swipeReachesTheirSpace(from: 1, by: 1, count: 2, shown: true))
+        #expect(!Headless.swipeReachesTheirSpace(from: 0, by: 1, count: 2, shown: true))
+        #expect(!Headless.swipeReachesTheirSpace(from: 1, by: -1, count: 2, shown: true))
+        #expect(!Headless.swipeReachesTheirSpace(from: 1, by: 1, count: 2, shown: false))
+    }
+
+    /// Closing their window while they work only hides it: it says Hide.
+    @Test func closingItHidesItAndSaysSo() throws {
+        #expect(Headless.closeTitle(hides: true) == String(localized: "Hide AI Apps Window", comment: "File menu item in place of Close Window while the window AI apps use in the background is in front: closing it only hides it, and they keep working."))
+        #expect(Headless.closeTitle(hides: false) == String(localized: "Close Window", comment: "File menu item."))
+        let opened = Headless.openWindow()
+        defer { Headless.closeWindow() }
+        let profile = try #require(Library.shared.directory.headless)
+        let window = try #require(opened.window as? BrowserWindow)
+        // Shown from one of your windows, it takes that window's place.
+        let yours = NSRect(x: 100, y: 120, width: 900, height: 640)
+        Headless.unpark(opened, over: yours)
+        #expect(window.frame == yours)
+        #expect(window.standardWindowButton(.closeButton)?.toolTip == Headless.hideTip)
+        Headless.park(opened)
+        Headless.unpark(opened)
+        // From the menu bar item or the command bar, in the middle of the screen as before.
+        #expect(window.frame != yours && window.frame.origin != Headless.parkedOrigin)
+        Headless.closeWindow()
+        #expect(Library.shared.removeProfile(profile.id))
+        Library.shared.finishedRemovingProfile(profile.id)
+    }
+}
