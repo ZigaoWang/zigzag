@@ -187,8 +187,8 @@ struct AddressTests {
         address.setPins([pin("a"), pin("b")], animated: false)
         let last = try #require(address.pinButton(for: "b")?.frame)
         #expect(address.visiblePinIDs == ["a", "b"])
-        #expect(address.saveButton.frame.minX >= last.maxX)
-        #expect(address.saveButton.frame.maxX <= address.siteControlsButton.frame.minX)
+        #expect(address.saveButton.frame.minX > last.maxX)
+        #expect(address.saveButton.frame.maxX < address.siteControlsButton.frame.minX)
     }
 
     /// Nothing to pin takes the star's slot away, and the pins that were hidden for it come back (#442).
@@ -203,7 +203,7 @@ struct AddressTests {
         #expect(address.saveButton.isHidden)
         #expect(address.visiblePinIDs == ["a", "b", "c"])
         let last = try #require(address.pinButton(for: "c")?.frame)
-        #expect(address.siteControlsButton.frame.minX == last.maxX)
+        #expect(address.siteControlsButton.frame.minX - last.maxX == AddressView.fieldGap)
     }
 
     /// Points along the field, from where its pins are laid out, so the buttons after them can change.
@@ -284,7 +284,7 @@ struct AddressTests {
     }
 
     /// A pinned extension is one more of the field's buttons: Reader's and Site Controls' square, corners and press
-    /// area, side by side, its icon a site icon's 16pt in the middle.
+    /// area, the same gap between every pair, its icon a site icon's 16pt in the middle.
     @Test func aPinnedButtonIsTheFieldsOwnButton() {
         let address = AddressView(frame: NSRect(x: 0, y: 0, width: 400, height: Tokens.Sidebar.addressHeight))
         address.setSaved(false, canSave: true)
@@ -298,7 +298,7 @@ struct AddressTests {
             #expect(button.radius == address.siteControlsButton.radius)
         }
         let gaps = zip(row, row.dropFirst()).map { $1.frame.minX - $0.frame.maxX }
-        #expect(Set(gaps) == [0])
+        #expect(Set(gaps) == [AddressView.fieldGap])
         #expect(address.bounds.maxX - address.siteControlsButton.frame.maxX == AddressView.fieldInset)
         #expect(a.imageSide == 16 && b.imageSide == Tokens.Sidebar.addressIcon)
     }
@@ -468,7 +468,7 @@ struct AddressTests {
         address.show(url: URL(string: "https://developer.apple.com/"), notSecure: false)
         #expect(address.labelFrame == narrow)
         address.setReader(available: false, active: false)
-        #expect(address.labelFrame.width == narrow.width + AddressView.fieldSide)
+        #expect(address.labelFrame.width == narrow.width + AddressView.fieldSide + AddressView.fieldGap)
         _ = window
     }
 

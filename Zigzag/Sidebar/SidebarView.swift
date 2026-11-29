@@ -27,9 +27,10 @@ final class AddressView: InteractiveView {
     static func button(_ symbol: String, toolTip: String) -> IconButton {
         IconButton(symbol: symbol, size: buttonSide, symbolSize: Tokens.Sidebar.addressGlyph, toolTip: toolTip)
     }
-    /// In the field, buttons are squares `fieldInset` from the field's rim on every side, side by side, so glyphs
-    /// sit about as far from each other as the last does from the field's end.
+    /// In the field, buttons are squares `fieldInset` from the field's rim on every side, `fieldGap` apart, so two
+    /// pressed ones never merge.
     static let fieldInset = Tokens.Space.x1
+    static let fieldGap: CGFloat = 2
     static var fieldSide: CGFloat { Tokens.Sidebar.addressHeight - fieldInset * 2 }
     /// From the field's end to Site Controls' middle, where reload stands above it.
     static var siteControlsCenterFromEnd: CGFloat { fieldInset + fieldSide / 2 }
@@ -660,7 +661,7 @@ final class AddressView: InteractiveView {
             button.radius = buttonsOnly ? Tokens.Radius.control : Tokens.Sidebar.addressRadius - end
             // The field's rim around it presses it too: top to bottom, out to the field's end, half the gap to a
             // neighbor.
-            let half: CGFloat = buttonsOnly ? 1 : 0
+            let half: CGFloat = buttonsOnly ? 1 : Self.fieldGap / 2
             button.pressOutset = NSEdgeInsets(top: end, left: half, bottom: end, right: index == trailing.count - 1 ? end : half)
             place(button, at: frame, animated: animated)
             right = frame.minX - half * 2

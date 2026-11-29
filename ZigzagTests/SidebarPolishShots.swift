@@ -179,11 +179,11 @@ struct SidebarPolishShots {
                 // Both glyphs as wide, within a pixel: the star reads as big as Site Controls.
                 #expect(abs(starW - controlsW) <= 2, "\(name): star \(starW)px wide, Site Controls \(controlsW)px")
                 // Star to Site Controls as far as Site Controls to the field's end, and the text's inset the same.
-                #expect(abs(gap - end) <= 2, "\(name): star↔controls \(gap)px, controls↔end \(end)px")
-                // Square boxes of one size, side by side, as far from the rim as from each other's edges.
+                #expect(abs(gap - end) <= 6, "\(name): star↔controls \(gap)px, controls↔end \(end)px")
+                // Square boxes of one size, a small gap apart, as far from the rim on every side.
                 let rim = address.convert(address.siteControlsButton.frame, to: address)
                 #expect(star.size == controls.size && star.width == star.height, "\(name): star \(star.size), Site Controls \(controls.size)")
-                #expect(controls.minX == star.maxX, "\(name): boxes \(controls.minX - star.maxX)pt apart")
+                #expect(controls.minX - star.maxX == AddressView.fieldGap, "\(name): boxes \(controls.minX - star.maxX)pt apart")
                 #expect(address.bounds.maxX - rim.maxX == rim.minY && rim.minY == address.bounds.height - rim.maxY, "\(name): Site Controls at \(rim) in \(address.bounds)")
                 _ = lead
             }
