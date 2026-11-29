@@ -43,6 +43,15 @@
   Test: SettingsSiteAccessTests.theMenuSetsSiteAccess
 - On Specific Sites → a list you add sites to and remove them from; choosing it again later starts an empty list.
   Test: SettingsSiteAccessTests.specificSitesAreAddedAndRemoved
+- On All Sites or On Click → an Excluded sites list under it: the extension is off on those sites and their subdomains, and works everywhere else; an empty list changes nothing, and a record from before has none.
+  Test: ExtensionSiteExclusionTests.anExclusionAppliesUnderAll
+  Test: ExtensionSiteExclusionTests.anEmptyExclusionListRestrictsNothing
+- On Specific Sites → no exclusion list: its Sites list already says where it runs, and exclusions kept from another choice don't apply there, so a site in both still works.
+  Test: ExtensionSiteExclusionTests.specificSitesIgnoreExclusions
+- Switching site access → keeps the Excluded sites list, so choosing another and coming back applies it again.
+  Test: ExtensionSiteExclusionTests.switchingModesKeepsTheExclusionList
+- An excluded site → covers its subdomains too (`youtube.com` covers `music.youtube.com`).
+  Test: ExtensionSiteExclusionTests.anExclusionCoversItsSubdomains
 - On Click → a click gives that tab the site until it leaves the site or closes; other tabs on the site don't get it.
   Test: SiteAccessContentScriptTests.contentScriptsFollowSiteAccess
 - Extensions off for a site in Site Controls → their scripts stay out there at once, no restart, and the extension keeps running elsewhere.
