@@ -197,10 +197,11 @@ enum FilePage {
                 return
             }
             let page = await Task.detached {
-                html(for: text(of: data), kind: kind, source: source, access: access, labels: labels, style: style, language: language)
+                Data(html(for: text(of: data), kind: kind, source: source, access: access, labels: labels, style: style,
+                          language: language).utf8)
             }.value
             guard !Task.isCancelled, running.removeValue(forKey: id) != nil else { return }
-            respond(task, url: url, type: "text/html; charset=utf-8", data: Data(page.utf8))
+            respond(task, url: url, type: "text/html; charset=utf-8", data: page)
         }
     }
 
