@@ -4678,6 +4678,11 @@ extension BrowserWindowController: CommandBarHost {
     func commandBarRestoreFocus() {
         if let selectedWebView { window?.makeFirstResponder(selectedWebView) }
     }
+
+    /// The Whole Screen's bar came down for the command bar; it goes with it.
+    func commandBarDidHide() {
+        if root.isImmersive { root.hideTopBar() }
+    }
 }
 
 /// Which page Handoff offers to your other devices, and the one activity that offers it.

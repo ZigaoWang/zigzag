@@ -722,7 +722,7 @@ final class BrowserRootView: SpaceFrameView {
         }
     }
     /// The Whole Screen (#462): a page fills the window and the chrome gets out of its way. The bar is laid out but
-    /// hidden until the pointer reaches the top; the sidebar tucks away but its edge still brings it out.
+    /// hidden until the keyboard needs it; the sidebar tucks away but its edge still brings it out.
     var isImmersive = false {
         didSet {
             guard oldValue != isImmersive else { return }
@@ -752,6 +752,11 @@ final class BrowserRootView: SpaceFrameView {
     /// Keeps the bar down while something hangs from it or has the keyboard (a panel, the address).
     var keepsTopBar: (() -> Bool)?
 
+    /// Brings The Whole Screen's bar down for the keyboard (⌘L, ⌘T); it goes once nothing keeps it.
+    func bringTopBarDown() {
+        if isImmersive { topBarRevealed = true }
+    }
+
     /// Puts the bar away again, as leaving the window does while it's down in full screen.
     func hideTopBar() {
         if keepsTopBar?() != true { topBarRevealed = false }
@@ -770,7 +775,7 @@ final class BrowserRootView: SpaceFrameView {
 
     /// The sidebar as the window shows it: hidden in The Whole Screen's full screen.
     var chromeSidebarShown: Bool { sidebarVisible && !isImmersive }
-    /// The bar as the window shows it: in The Whole Screen only when it comes down from the top edge.
+    /// The bar as the window shows it: in The Whole Screen only while the keyboard brought it down.
     var chromeBarShown: Bool { isImmersive ? topBarRevealed : showsTopBar }
     /// The bar is laid out in full screen even while hidden, ready to come down.
     private var laysOutBar: Bool { showsTopBar || isImmersive }
@@ -2670,18 +2675,16 @@ final class BrowserRootView: SpaceFrameView {
         revealTopBar(near: convert(event.locationInWindow, from: nil))
     }
 
-    /// In The Whole Screen, the pointer at the window's top brings the bar down over the page without moving it, and
-    /// leaving the bar puts it away again (#462).
+    /// In The Whole Screen, the pointer leaving the bar puts it away again (#462).
     private func revealTopBar(near point: NSPoint) {
         guard isImmersive else { return }
         let revealed = Self.topBarRevealed(at: point, bar: topBarFrame, revealed: topBarRevealed, kept: { self.keepsTopBar?() == true })
         if revealed != topBarRevealed { topBarRevealed = revealed }
     }
 
-    /// Whether the bar is down after the pointer moves to `point`: it comes at the window's top edge and goes once
-    /// the pointer is past it, unless something keeps it.
+    /// Whether the bar is down after the pointer moves to `point`: the pointer never brings it, and it goes once the
+    /// pointer is past it, unless something keeps it.
     static func topBarRevealed(at point: NSPoint, bar: NSRect, revealed: Bool, kept: () -> Bool) -> Bool {
-        if point.y <= Tokens.Space.x2 { return true }
         guard revealed, point.y > bar.maxY + Tokens.Space.x2 else { return revealed }
         return kept()
     }
