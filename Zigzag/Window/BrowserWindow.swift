@@ -291,6 +291,7 @@ final class BrowserWindow: NSWindow {
         }
         if movesWindow(for: event) { return }
         if event.type == .scrollWheel, pdfView(at: event.locationInWindow)?.takesSwipe(event) == true { return }
+        if event.type == .magnify || event.type == .smartMagnify, quickLookViewer(at: event.locationInWindow)?.pinch(event) == true { return }
         if routeTitlebarEvent(event) { return }
         if swallowsPanelPress(event) { return }
         super.sendEvent(event)
@@ -480,6 +481,13 @@ final class BrowserWindow: NSWindow {
         var view = contentView?.hitTest(contentView?.convert(point, from: nil) ?? .zero)
         while let current = view, !(current is ZigzagPDFView) { view = current.superview }
         return view as? ZigzagPDFView
+    }
+
+    /// The Quick Look document under a pinch, which zooms it as ⌘+ and ⌘− do.
+    private func quickLookViewer(at point: NSPoint) -> QuickLookViewerView? {
+        var view = contentView?.hitTest(contentView?.convert(point, from: nil) ?? .zero)
+        while let current = view, !(current is QuickLookViewerView) { view = current.superview }
+        return view as? QuickLookViewerView
     }
 
     /// Our controls sit in the title bar area, where AppKit sends presses to the title bar first, so presses on them

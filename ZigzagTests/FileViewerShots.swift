@@ -152,6 +152,171 @@ struct FileViewerShots {
         #expect(first.iconX == FileHeaderView.inset)
     }
 
+    // MARK: Zoom
+
+    /// A browser window off screen with `tab` in front, light or dark.
+    private func window(dark: Bool) async throws -> (BrowserWindowController, Tab, TabManager) {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tab = manager.newTab(url: URL(string: "about:blank"), spaceID: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(origin: NSPoint(x: -6000, y: 200), size: Self.size))
+        let window = try #require(controller.window)
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        window.orderFrontRegardless()
+        controller.root.layoutSubtreeIfNeeded()
+        // The blank first page done, so it never lands over the file.
+        let first = tab.ensureWebView()
+        for _ in 0..<100 where first.isLoading || first.url == nil { try await Task.sleep(for: .milliseconds(50)) }
+        try await Task.sleep(for: .seconds(0.3))
+        return (controller, tab, manager)
+    }
+
+    /// Quick Look's page for an Office document, loaded and zoomed.
+    private func zoomedPage(_ viewer: QuickLookViewerView) async throws -> WKWebView {
+        #if DEBUG
+        for _ in 0..<300 where viewer.debugZoomWeb == nil || viewer.debugZoomWeb?.isLoading == true { try await Task.sleep(for: .milliseconds(50)) }
+        let web = try #require(viewer.debugZoomWeb)
+        try await Task.sleep(for: .seconds(0.6))
+        return web
+        #else
+        throw CancellationError()
+        #endif
+    }
+
+    /// The page's width against its content's, in CSS pixels: nothing past the right edge when they match.
+    private func widths(_ web: WKWebView) async throws -> (shown: Double, content: Double) {
+        let both = try await web.evaluateJavaScript("[innerWidth, document.documentElement.scrollWidth]") as? [Double] ?? []
+        return (both.first ?? 0, both.last ?? .infinity)
+    }
+
+    @Test func aWordDocumentFitsItsWidthAndZoomsAsAPage() async throws {
+        let folder = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let docx = try #require(try Self.fixtures(in: folder).first { $0.0 == "docx" }?.1)
+        let other = folder.appendingPathComponent("notes.txt")
+        try "notes\n".write(to: other, atomically: true, encoding: .utf8)
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before); ZoomLevels.forget(host: "text") }
+        for dark in [false, true] {
+            let (controller, tab, manager) = try await window(dark: dark)
+            defer { controller.window?.close(); manager.invalidate() }
+            tab.load(docx)
+            let viewer = try await previewing(in: tab)
+            let web = try await zoomedPage(viewer)
+            let column = try #require(web.superview)
+            #expect(viewer.zooms, "\(type(of: column)) \(String(describing: column.value(forKey: "scale"))) \(web.pageZoom)")
+            // Opened fitting the width: the page as wide as the room less the PDF viewer's margins, nothing cut off.
+            #expect(viewer.zoom == 1)
+            #expect(abs(web.frame.width - (column.bounds.width - PDFLayout.margin * 2)) < 1, "\(web.frame) in \(column.bounds)")
+            var across = try await widths(web)
+            #expect(across.content <= across.shown + 1, "\(across)")
+            let fit = web.pageZoom
+            // ⌘+ and ⌘− go through a page's zoom levels, WebKit laying the page out again at each.
+            controller.zoomIn(nil)
+            #expect(viewer.zoom == ZoomLevels.step(1, by: 1))
+            #expect(abs(web.pageZoom - fit * viewer.zoom) < 0.001)
+            controller.zoomOut(nil)
+            controller.zoomOut(nil)
+            #expect(viewer.zoom == ZoomLevels.step(1, by: -1))
+            try await Task.sleep(for: .seconds(0.4))
+            #expect(web.frame.width < column.bounds.width - PDFLayout.margin * 2)
+            // A pinch goes no further than a page's zoom does.
+            viewer.setZoom(40)
+            #expect(viewer.zoom == ZoomLevels.steps.last)
+            viewer.setZoom(0.01)
+            #expect(viewer.zoom == ZoomLevels.steps.first)
+            #expect(web.allowsMagnification == false)
+            controller.zoomIn(nil)
+            let kept = viewer.zoom
+            // The tab keeps it through Back and Forward.
+            tab.load(other)
+            _ = try await shown(in: tab, file: other)
+            #expect(tab.quickLookViewer == nil)
+            tab.goBack()
+            let again = try await previewing(in: tab)
+            #expect(again !== viewer)
+            #expect(again.zoom == kept)
+            // ⌘0: fitting the width again; a narrower window still shows the whole page across.
+            controller.actualSize(nil)
+            #expect(again.zoom == 1)
+            let page = try await zoomedPage(again)
+            let window = try #require(controller.window)
+            window.setContentSize(NSSize(width: 560, height: Self.size.height))
+            controller.root.layoutSubtreeIfNeeded()
+            try await Task.sleep(for: .seconds(0.6))
+            let room = try #require(page.superview)
+            #expect(page.frame.minX >= 0 && page.frame.maxX <= room.bounds.width + 0.5, "\(page.frame) in \(room.bounds)")
+            across = try await widths(page)
+            #expect(across.content <= across.shown + 1, "\(across)")
+            try await save(window: window, page: nil, "fileviewer-docx-zoomed-\(dark ? "dark" : "light")")
+        }
+    }
+
+    @Test func richTextZoomsInItsOwnViewWithThinScrollBars() async throws {
+        let folder = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let rtf = folder.appendingPathComponent("Letter.rtf")
+        let text = NSAttributedString(string: String(repeating: "A letter long enough to scroll, with words that wrap at the window's edge. ", count: 200),
+                                      attributes: [.font: NSFont.systemFont(ofSize: 13)])
+        try text.data(from: NSRange(location: 0, length: text.length), documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf]).write(to: rtf)
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, tab, manager) = try await window(dark: false)
+        defer { controller.window?.close(); manager.invalidate() }
+        tab.load(rtf)
+        let viewer = try await previewing(in: tab)
+        #if DEBUG
+        for _ in 0..<200 where viewer.debugZoomScroll == nil { try await Task.sleep(for: .milliseconds(50)) }
+        // Quick Look and AppKit settle its scroll bars; the viewer's own checks run meanwhile.
+        try await Task.sleep(for: .seconds(2.5))
+        let scroll = try #require(viewer.debugZoomScroll)
+        // Thin scroll bars shown while scrolling, as System Settings has them, never Quick Look's thick ones.
+        #expect(scroll.scrollerStyle == QuickLookViewerView.scrollerStyle)
+        if UserDefaults.standard.string(forKey: "AppleShowScrollBars") != "Always" { #expect(scroll.scrollerStyle == .overlay) }
+        controller.zoomIn(nil)
+        controller.zoomIn(nil)
+        try await Task.sleep(for: .seconds(0.3))
+        #expect(viewer.zoom == ZoomLevels.step(ZoomLevels.step(1, by: 1), by: 1))
+        #expect(abs(scroll.magnification - viewer.zoom) < 0.001)
+        // Drawn larger in its own view: the room shows less of the text, from where it was.
+        #expect(scroll.contentView.bounds.width < scroll.frame.width - 1)
+        #expect(scroll.contentView.bounds.minY < 1)
+        controller.actualSize(nil)
+        #expect(scroll.magnification == 1)
+        #endif
+    }
+
+    @Test func aDocumentQuickLookDrawsApartTakesItsOwnPinch() async throws {
+        let folder = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        // A PDF, which Quick Look draws in a process of its own, as it can any document.
+        let file = folder.appendingPathComponent("Paper.pdf")
+        try SafePDFTests.pdf(pages: 1).write(to: file)
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 800, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let viewer = QuickLookViewerView(source: file, name: file.lastPathComponent, isPrivate: true)
+        viewer.frame = NSRect(x: 0, y: 0, width: 800, height: 600)
+        window.contentView = viewer
+        window.orderFrontRegardless()
+        defer { viewer.close() }
+        viewer.load(from: WKWebView())
+        for _ in 0..<200 where viewer.preview == nil { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(viewer.preview != nil)
+        try await Task.sleep(for: .seconds(1.5))
+        #expect(!viewer.zooms)
+        viewer.setZoom(2)
+        #expect(!viewer.zooms)
+    }
+
+    private static func scratch() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("FileViewerShots-\(UUID().uuidString)", isDirectory: true)
+            .resolvingSymlinksInPath()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+
     @Test func aFileTabWearsItsFilesIcon() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("FileViewerShots-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

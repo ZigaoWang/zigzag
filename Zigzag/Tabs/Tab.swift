@@ -146,6 +146,8 @@ final class Tab: NSObject {
     private(set) var pdfViewer: PDFViewerView?
     /// An Office or Apple document shows in Quick Look, over a blank page of Zigzag's; nil for any other page.
     private(set) var quickLookViewer: QuickLookViewerView?
+    /// Each document's zoom in this tab, so Back and Forward show it as it was left.
+    fileprivate var documentZooms: [URL: CGFloat] = [:]
     /// The bar over a Markdown, text, code, JSON or CSV file's page; nil for any other page.
     private(set) var fileHeader: FileHeaderView?
     /// The page is a PDF, in either viewer: saved as itself, not as a web archive.
@@ -3525,6 +3527,8 @@ extension Tab {
         }
         guard quickLookViewer?.source != source else { return }
         let viewer = QuickLookViewerView(source: source, name: QuickLookPage.name(of: url), isPrivate: isPrivate, profile: profile.id)
+        viewer.setZoom(documentZooms[source] ?? 1)
+        viewer.onZoom = { [weak self] zoom in self?.documentZooms[source] = zoom }
         // Its fetch failed: Download fetches it as any download, from the page.
         viewer.onDownloadFromPage = { [weak webView] in
             guard let webView else { return }

@@ -114,6 +114,15 @@
   Test: FileViewerTests.aDocxAndXlsxOnYourMacOpenInQuickLook
 - The page under the viewer runs nothing and sends the tab nowhere; Quick Look reads the file out of process, as Finder's preview does.
   Test: FileViewerTests.responsesThatOpenInQuickLook
+- A Word, Excel, PowerPoint or RTF document → opens fitting its page to the width, the whole page across in any window; pinch, ⌘+ or ⌘− zoom it in a page's steps and limits, laid out again sharp at each; ⌘0 fits it again.
+  Test: FileViewerShots.aWordDocumentFitsItsWidthAndZoomsAsAPage
+  Test: FileViewerShots.richTextZoomsInItsOwnViewWithThinScrollBars
+- Each document's zoom → kept by its tab through Back and Forward.
+  Test: FileViewerShots.aWordDocumentFitsItsWidthAndZoomsAsAPage
+- A document's scroll bars → thin and shown while scrolling, unless System Settings shows scroll bars always.
+  Test: FileViewerShots.richTextZoomsInItsOwnViewWithThinScrollBars
+- A document Quick Look draws in a process of its own → its own pinch zooms it; ⌘+, ⌘− and ⌘0 are off.
+  Test: FileViewerShots.aDocumentQuickLookDrawsApartTakesItsOwnPinch
 
 ## Folders
 - Open a folder on your Mac → a list of its files with name, kind, size and date, instead of WebKit's bare listing; the address bar names the folder.

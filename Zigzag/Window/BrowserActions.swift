@@ -256,29 +256,42 @@ extension BrowserWindowController: NSMenuItemValidation {
     @objc func zoomIn(_ sender: Any?) {
         if zoomReader(1) { return }
         if let pdf = selectedTab?.pdfViewer { pdf.zoomIn(); return }
-        guard let webView = selectedWebView else { return }
-        setZoom(ZoomLevels.step(webView.pageZoom, by: 1))
+        guard let zoom = shownZoom else { return }
+        setZoom(ZoomLevels.step(zoom, by: 1))
     }
 
     @objc func zoomOut(_ sender: Any?) {
         if zoomReader(-1) { return }
         if let pdf = selectedTab?.pdfViewer { pdf.zoomOut(); return }
-        guard let webView = selectedWebView else { return }
-        setZoom(ZoomLevels.step(webView.pageZoom, by: -1))
+        guard let zoom = shownZoom else { return }
+        setZoom(ZoomLevels.step(zoom, by: -1))
     }
 
+    /// Back to the default page zoom, or a document fitting the width.
     @objc func actualSize(_ sender: Any?) {
         if zoomReader(0) { return }
         if let pdf = selectedTab?.pdfViewer { pdf.actualSize(); return }
+        if selectedTab?.quickLookViewer != nil { setZoom(1); return }
         setZoom(ZoomLevels.defaultZoom)
         selectedWebView?.magnification = 1
     }
 
+    /// The zoom ⌘+ and ⌘− step from: a Quick Look document's, else the page's; nil when nothing zooms.
+    private var shownZoom: CGFloat? {
+        if let document = selectedTab?.quickLookViewer { return document.zooms ? document.zoom : nil }
+        return selectedWebView?.pageZoom
+    }
+
     private func setZoom(_ zoom: CGFloat) {
-        guard let webView = selectedWebView, let url = selectedTab?.url else { return }
-        webView.pageZoom = zoom
-        // A private window's zoom lasts only as long as the page: nothing about the site is saved.
-        if !tabManager.isPrivate { ZoomLevels.set(zoom, for: url) }
+        if let document = selectedTab?.quickLookViewer {
+            guard document.zooms else { return }
+            document.setZoom(zoom)
+        } else {
+            guard let webView = selectedWebView, let url = selectedTab?.url else { return }
+            webView.pageZoom = zoom
+            // A private window's zoom lasts only as long as the page: nothing about the site is saved.
+            if !tabManager.isPrivate { ZoomLevels.set(zoom, for: url) }
+        }
         Toast.show(ZoomLevels.percent(zoom), symbol: zoom < 1 ? "minus.magnifyingglass" : zoom > 1 ? "plus.magnifyingglass" : "magnifyingglass", in: self)
     }
 
@@ -984,11 +997,13 @@ extension BrowserWindowController: NSMenuItemValidation {
         case #selector(goForward(_:)): return tab?.canGoForward ?? false
         case #selector(takePageScreenshot(_:)): return capture.isActive || capture.canBegin
         case #selector(reloadPage(_:)), #selector(reloadPageFromOrigin(_:)), #selector(copyPageURL(_:)), #selector(copyPageURLAsMarkdown(_:)),
-             #selector(printPage(_:)), #selector(exportAsPDF(_:)), #selector(showFindBar(_:)), #selector(zoomIn(_:)), #selector(zoomOut(_:)),
-             #selector(actualSize(_:)), #selector(showWebInspector(_:)), #selector(showJavaScriptConsole(_:)), #selector(inspectElement(_:)),
+             #selector(printPage(_:)), #selector(exportAsPDF(_:)), #selector(showFindBar(_:)), #selector(showWebInspector(_:)), #selector(showJavaScriptConsole(_:)), #selector(inspectElement(_:)),
              #selector(viewSource(_:)), #selector(duplicateTab(_:)),
              #selector(useSelectionForFind(_:)), #selector(jumpToSelection(_:)):
             return tab != nil
+        case #selector(zoomIn(_:)), #selector(zoomOut(_:)), #selector(actualSize(_:)):
+            // A document Quick Look draws out of process zooms only by its own pinch.
+            return tab != nil && tab?.quickLookViewer?.zooms != false
         case #selector(findNextMatch(_:)), #selector(findPreviousMatch(_:)):
             return tab != nil && findBar.hasQuery
         case #selector(stopLoading(_:)): return tab?.isLoading ?? false

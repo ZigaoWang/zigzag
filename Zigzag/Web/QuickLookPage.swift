@@ -200,6 +200,12 @@ final class QuickLookViewerView: NSView {
     /// Preview's gray around the pages, in light and dark.
     static let ground = Tokens.Color.dynamic(light: Tokens.Color.hex(0xECECEC), dark: Tokens.Color.hex(0x262628))
 
+    /// AppKit gives a scroll view moved to a window the system's scroll bars again, thick with a mouse: ours go back.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        DispatchQueue.main.async { [weak self] in self?.applyZoom() }
+    }
+
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         layer?.backgroundColor = cgColor(Self.ground)
@@ -211,6 +217,7 @@ final class QuickLookViewerView: NSView {
         header.frame = NSRect(x: 0, y: 0, width: bounds.width, height: h)
         let below = NSRect(x: 0, y: h, width: bounds.width, height: max(0, bounds.height - h))
         preview?.frame = below
+        applyZoom()
         let pad = FileHeaderView.inset
         message.frame = NSRect(x: pad, y: below.midY - message.lineHeight / 2, width: max(0, bounds.width - pad * 2), height: message.lineHeight)
         let s: CGFloat = 24
@@ -259,6 +266,7 @@ final class QuickLookViewerView: NSView {
         self.preview = preview
         addSubview(preview, positioned: .below, relativeTo: header)
         needsLayout = true
+        waitForZoomTarget()
         if let window, window.firstResponder === self || window.firstResponder === window { window.makeFirstResponder(preview) }
     }
 
@@ -273,6 +281,13 @@ final class QuickLookViewerView: NSView {
     func close() {
         loading?.cancel()
         loading = nil
+        zoomWait?.cancel()
+        zoomWait = nil
+        if let scrollerToken { NotificationCenter.default.removeObserver(scrollerToken) }
+        scrollerToken = nil
+        zoomWatch.forEach { NotificationCenter.default.removeObserver($0) }
+        zoomWatch = []
+        loadingWatch = nil
         preview?.close()
         preview?.removeFromSuperview()
         preview = nil
@@ -288,6 +303,150 @@ final class QuickLookViewerView: NSView {
         image.addRepresentation(rep)
         return image
     }
+
+    // MARK: Zoom
+
+    /// How far in the document is: 1 fits its page to the width, as it opens. ⌘+ and ⌘− step it as a page's zoom.
+    private(set) var zoom: CGFloat = 1
+    /// Each change, for the tab to keep the document's zoom through Back and Forward.
+    var onZoom: ((CGFloat) -> Void)?
+    /// What zooms in Quick Look's view: its WebKit page for Office documents, its text view for rich text. Nil while
+    /// it loads, and for a document Quick Look draws out of process, which takes the pinch itself.
+    private weak var zoomWeb: WKWebView?
+    private weak var zoomScroll: NSScrollView?
+    private var zoomWait: Task<Void, Never>?
+    private var scrollerToken: NSObjectProtocol?
+    private var zoomWatch: [NSObjectProtocol] = []
+    private var loadingWatch: NSKeyValueObservation?
+
+    /// Whether ⌘+, ⌘− and a pinch zoom the document.
+    var zooms: Bool { findZoomTarget() }
+
+    /// To `value`, kept within a page's zoom levels.
+    func setZoom(_ value: CGFloat) {
+        zoom = min(max(value, ZoomLevels.steps.first!), ZoomLevels.steps.last!)
+        applyZoom()
+        onZoom?(zoom)
+    }
+
+    /// A pinch over the document (`BrowserWindow.sendEvent`); false when Quick Look takes it itself.
+    func pinch(_ event: NSEvent) -> Bool {
+        guard zooms else { return false }
+        if event.type == .smartMagnify { setZoom(abs(zoom - 1) < 0.01 ? 2 : 1) } else { setZoom(zoom * (1 + event.magnification)) }
+        return true
+    }
+
+    /// Scroll bars thin and shown while scrolling, unless System Settings shows them always.
+    nonisolated static var scrollerStyle: NSScroller.Style {
+        UserDefaults.standard.string(forKey: "AppleShowScrollBars") == "Always" ? .legacy : .overlay
+    }
+
+    /// Quick Look builds its view after the file loads: zoom it once it's there.
+    private func waitForZoomTarget() {
+        zoomWait?.cancel()
+        zoomWait = Task { @MainActor [weak self] in
+            // Two seconds more once it's there: Quick Look sets its own scroll bars again as it finishes.
+            var settled = 0
+            for _ in 0..<100 where settled < 10 {
+                try? await Task.sleep(for: .milliseconds(200))
+                guard !Task.isCancelled, let self else { return }
+                if self.findZoomTarget() && self.zoomWeb?.isLoading != true { settled += 1 }
+                self.applyZoom()
+            }
+        }
+        if scrollerToken == nil {
+            scrollerToken = NotificationCenter.default.addObserver(forName: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.applyZoom() }
+            }
+        }
+    }
+
+    @discardableResult
+    private func findZoomTarget() -> Bool {
+        guard let preview else { return false }
+        if let web = zoomWeb, web.isDescendant(of: preview) { return true }
+        if let scroll = zoomScroll, scroll.isDescendant(of: preview) { return true }
+        zoomWeb = Self.first(WKWebView.self, in: preview)
+        zoomScroll = zoomWeb == nil ? Self.first(NSScrollView.self, in: preview, where: { $0.documentView is NSTextView }) : nil
+        watchZoomTarget()
+        return zoomWeb != nil || zoomScroll != nil
+    }
+
+    /// Quick Look sets its page's size and its scroll bars again as it loads and lays out: the zoom goes back on.
+    private func watchZoomTarget() {
+        zoomWatch.forEach { NotificationCenter.default.removeObserver($0) }
+        zoomWatch = []
+        loadingWatch = nil
+        let resized: NSView? = zoomWeb ?? zoomScroll?.contentView
+        guard let resized else { return }
+        resized.postsFrameChangedNotifications = true
+        zoomWatch.append(NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: resized, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applyZoom() }
+        })
+        loadingWatch = zoomWeb?.observe(\.isLoading, options: [.new]) { [weak self] _, _ in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.applyZoom() } }
+        }
+    }
+
+    private static func first<T: NSView>(_ type: T.Type, in view: NSView, where test: (T) -> Bool = { _ in true }) -> T? {
+        if let match = view as? T, test(match) { return match }
+        for sub in view.subviews { if let match = first(type, in: sub, where: test) { return match } }
+        return nil
+    }
+
+    /// The column Quick Look centers a Word page in, which sizes it by its scale; nil for a sheet or slides.
+    private static func column(of web: WKWebView) -> NSView? {
+        guard let column = web.superview, column.responds(to: NSSelectorFromString("setScale:")), column.responds(to: NSSelectorFromString("scale")),
+              web.responds(to: NSSelectorFromString("pageSize")) else { return nil }
+        return column
+    }
+
+    /// The page's width at 100%, as Quick Look laid it out.
+    private static func pageWidth(of web: WKWebView) -> CGFloat? {
+        guard let size = (web.value(forKey: "pageSize") as? NSValue)?.sizeValue, size.width > 1 else { return nil }
+        return size.width
+    }
+
+    /// A Word page fits the width at 1, as a PDF does, and WebKit lays it out again at each zoom, so it stays sharp;
+    /// rich text zooms in its own text view, drawn again at each zoom.
+    private func applyZoom() {
+        guard let preview else { return }
+        let style = Self.scrollerStyle
+        for scroll in Self.all(NSScrollView.self, in: preview) where scroll.scrollerStyle != style { scroll.scrollerStyle = style }
+        guard findZoomTarget() else { return }
+        if let web = zoomWeb {
+            // Pinches come to the viewer instead (`pinch`).
+            if web.allowsMagnification { web.allowsMagnification = false }
+            if web.magnification != 1 { web.magnification = 1 }
+            var scale = zoom
+            if let column = Self.column(of: web), let page = Self.pageWidth(of: web), column.bounds.width > 0 {
+                scale = PDFLayout.fitScale(sizes: [CGSize(width: page, height: 1)], twoUp: false, width: column.bounds.width) * zoom
+                if abs(((column.value(forKey: "scale") as? NSNumber)?.doubleValue ?? 0) - scale) > 0.0001 { column.setValue(scale, forKey: "scale") }
+            }
+            if abs(web.pageZoom - scale) > 0.0001 { web.pageZoom = scale }
+        }
+        if let scroll = zoomScroll {
+            if scroll.allowsMagnification { scroll.allowsMagnification = false }
+            guard abs(scroll.magnification - zoom) > 0.0001 else { return }
+            // Kept at the same place in the text.
+            let clip = scroll.contentView
+            let at = NSPoint(x: clip.bounds.midX, y: clip.bounds.minY)
+            scroll.setMagnification(zoom, centeredAt: at)
+            clip.scroll(to: NSPoint(x: max(0, at.x - clip.bounds.width / 2), y: at.y))
+            scroll.reflectScrolledClipView(clip)
+        }
+    }
+
+    private static func all<T: NSView>(_ type: T.Type, in view: NSView) -> [T] {
+        var found = view.subviews.flatMap { all(type, in: $0) }
+        if let match = view as? T { found.insert(match, at: 0) }
+        return found
+    }
+
+    #if DEBUG
+    var debugZoomWeb: WKWebView? { _ = findZoomTarget(); return zoomWeb }
+    var debugZoomScroll: NSScrollView? { _ = findZoomTarget(); return zoomScroll }
+    #endif
 
     // MARK: Actions
 
