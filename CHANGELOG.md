@@ -11,7 +11,7 @@ Fixes for 0.10.0: swiping back and forward is smooth again, with no freeze, flas
 
 ### Fixed
 - Starting a swipe back to the tab that opened a page no longer freezes Zigzag for a moment: page pictures are drawn in the background when they're taken, and one that isn't ready yet shows as the page's color, icon and name. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
-- Swiping back and then forward no longer flashes the page you left before the next one shows: its picture stays until the page has drawn. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- Swiping back or forward no longer flashes the page you left or shows an older picture of the page you go to: the picture is the page as you last saw it, and it stays until that page has drawn, scrolled to where you left it. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - The panel a swipe shows with the page's name is no longer empty when the name is long: it's cut short instead.
 - The History menu lists each page once a day by its title, with its icon, and leaves out redirects and sign-in pages, so a day no longer fills with the same untitled site. Each day ends with Show History, and the menu opens without waiting for History to be read. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 

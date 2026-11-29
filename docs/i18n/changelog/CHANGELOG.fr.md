@@ -10,7 +10,7 @@ Corrections pour 0.10.0 : balayer pour reculer et avancer redevient fluide, sans
 
 ### Corrections
 - Commencer à balayer vers l'onglet qui a ouvert une page ne fige plus Zigzag un instant : les images des pages sont dessinées en arrière-plan quand elles sont prises, et une image pas encore prête s'affiche comme la couleur, l'icône et le nom de la page. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
-- Balayer en arrière puis en avant ne fait plus clignoter la page quittée avant que la suivante s'affiche : son image reste jusqu'à ce que la page soit dessinée. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- Balayer en arrière ou en avant ne fait plus clignoter la page quittée et n'affiche plus une ancienne image de la page suivante : l'image montre la page telle que vous l'avez vue en dernier, et reste jusqu'à ce qu'elle soit dessinée là où vous l'aviez laissée. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - Le panneau avec le nom de la page affiché pendant un balayage n'est plus vide quand le nom est long : il est raccourci à la place.
 - Le menu Historique affiche chaque page une fois par jour avec son titre et son icône, sans les redirections ni les pages de connexion : un jour ne se remplit plus du même site sans titre. Chaque jour se termine par Afficher l’historique, et le menu s’ouvre sans attendre la lecture de l’historique. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 
