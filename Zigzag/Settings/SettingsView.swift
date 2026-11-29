@@ -1451,6 +1451,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private let downloadTypesGroup = FormGroup()
     private let addFileTypeButton = PillButton(title: String(localized: "Add File Type…", comment: "Button beside the file types in Settings › Downloads: opens the sheet that makes a per-extension destination."))
     private let downloadPlaceRules = DropdownButton()
+    /// Where a File handoff's download waits (#589): Default, following Save downloads to, or Temporary Files.
+    private let handoffPlaceMenu = DropdownButton()
     private let downloadRulesGroup = FormGroup()
     private let downloadTestGroup = FormGroup()
     private let downloadRuleTest: FilledField = {
@@ -2014,6 +2016,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                     control: downloadPlaceRules)
         rulesPlaceRow.keywords = String(localized: "folder location downloads", comment: "Words that find the Save downloads to setting with Find a setting. Not shown.")
         downloadPlaceGroup.add(rulesPlaceRow)
+        // Two values on one row; Default stores nothing, so the absence itself is the answer (nil).
+        handoffPlaceMenu.onSelect = { [weak self] index in
+            guard DownloadRule.HandoffPlace.menuChoices.indices.contains(index) else { return }
+            DownloadRule.HandoffPlace.setting = DownloadRule.HandoffPlace.menuChoices[index]
+            DownloadRule.HandoffPlace.changed.send()
+            self?.reloadDownloadRules()
+        }
         // Its menu opens as the press goes down, as a pop-up button's does.
         addDownloadRuleButton.clicksOnMouseDown = true
         addDownloadRuleButton.onClick = { [weak self] _ in self?.showDownloadRuleMenu() }
@@ -4642,6 +4651,25 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     private func refreshDownloadPlaceRules() { DownloadPlace.configure(downloadPlaceRules) }
 
+    /// The Download rules section's first row: where a File handoff's download waits (#589). Default follows Save
+    /// downloads to, including a file-type rule's folder and Ask Each Time; Temporary Files is the system's own
+    /// folder, which macOS clears. Both values on one row, the detail line saying what each means.
+    private func handoffPlaceRow() -> FormRow {
+        let row = FormRow(title: String(localized: "Save handoffs to", comment: "A setting in Settings › Downloads: where a File handoff's file waits before it's handed on."),
+                          detail: String(localized: "Default follows Save downloads to; Temporary Files uses the temporary folder, which macOS clears.",
+                                         comment: "Under Save handoffs to in Settings › Downloads: Default saves a File handoff's file wherever downloads already go, and Temporary Files the system's temporary folder, which macOS empties."),
+                          control: handoffPlaceMenu)
+        row.keywords = String(localized: "handoff hand off file temporary downloads folder", comment: "Words that find the Save handoffs to setting with Find a setting. Not shown.")
+        return row
+    }
+
+    private func refreshHandoffPlace() {
+        handoffPlaceMenu.options = DownloadRule.HandoffPlace.menuChoices.map { choice in
+            DropdownButton.Option(title: DownloadRule.HandoffPlace.title(choice))
+        }
+        handoffPlaceMenu.selectedIndex = DownloadRule.HandoffPlace.menuChoices.firstIndex(of: DownloadRule.HandoffPlace.setting) ?? 0
+    }
+
     // MARK: Download rules
 
     /// Rule boxes in order; each toggles, drags, edits or deletes its rule, its saved answers inside (#536).
@@ -4650,6 +4678,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         downloadRuleRows = []
         updateDownloadRuleTest()
         reloadDownloadTypes()
+        // The setting that governs every File handoff, first in its section: it isn't a rule, and it stays whether
+        // there are rules or not.
+        refreshHandoffPlace()
+        downloadRulesGroup.add(handoffPlaceRow())
         // File types have their own list below; only handoff rules here.
         let rules = DownloadRulesStore.shared.rules.filter { !$0.action.kind.isDestination }
         guard !rules.isEmpty else {
@@ -4690,7 +4722,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             controls.distribution = .fill
             controls.alignment = .centerY
             let content = FormRow(title: rule.name.isEmpty ? String(localized: "Untitled Rule", comment: "A download rule with no name yet.") : rule.name,
-                                  detail: rule.summarySentence, control: controls)
+                                  detail: Words.sentences(rule.summarySentence, Self.handoffPlaceSentence(for: rule)), control: controls)
             content.keywords = "\(rule.pattern) \(rule.action.textFields.joined(separator: " "))"
             content.revealsOnHover(remove)
 
@@ -4754,6 +4786,19 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                                              comment: "Under the download rules in Settings › Downloads, when there is an order to change.") : nil,
                            control: NSView())
         downloadRulesGroup.add(hint)
+    }
+
+    /// What a rule's row says about where its File handoffs wait (#589): nothing for a URL rule, which has no file,
+    /// and the value by name otherwise, Default included, so the list never looks like it has no answer.
+    static func handoffPlaceSentence(for rule: DownloadRule) -> String? {
+        guard rule.handoffType == .file else { return nil }
+        guard let place = rule.handoffPlace else {
+            return String(localized: "Default, so its file is saved wherever Save downloads to puts downloads.", comment: "Under a download rule in Settings › Downloads whose File handoff was left on Default: its file is saved wherever Save downloads to puts downloads.")
+        }
+        switch place {
+        case .temporary:
+            return String(localized: "Temporary Files, so its file is saved in the temporary folder, which macOS clears.", comment: "Under a download rule in Settings › Downloads set to save its File handoff in Temporary Files: the system's temporary folder, which macOS empties.")
+        }
     }
 
     /// A row for a saved answer: the rule as title, the answer and its sites as detail.
