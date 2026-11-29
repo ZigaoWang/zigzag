@@ -5,6 +5,18 @@ import WebKit
 nonisolated enum ExtensionKind: String, Codable, Sendable {
     case chromium
     case firefox
+    /// A Safari web extension that ships inside an app: an .appex bundle, loaded from where it is.
+    case safari
+
+    /// The kind in a row's words, for Settings › Extensions › From Apps on This Mac: every offer says which browser
+    /// it was built for, so two from one app can be told apart before either is installed.
+    var rowDetail: String {
+        switch self {
+        case .safari: String(localized: "Safari extension", comment: "Under an extension in Settings › Extensions › From Apps on This Mac: it is a Safari web extension (.appex), alongside the Chrome or Firefox kind.")
+        case .chromium: String(localized: "Chrome extension", comment: "Under an extension in Settings › Extensions › From Apps on This Mac: it is a Chrome extension, alongside the Safari or Firefox kind.")
+        case .firefox: String(localized: "Firefox extension", comment: "Under an extension in Settings › Extensions › From Apps on This Mac: it is a Firefox extension (.xpi), alongside the Safari or Chrome kind.")
+        }
+    }
 }
 
 /// What an extension will be able to do, and what it asks for that Zigzag can't give it, in plain words.

@@ -543,7 +543,9 @@ final class BridgeUserScripts: BridgeNamespace {
 
     /// A script's code, each source in turn: its own, or a file of the extension's package, never one outside it.
     private func sources(of script: [String: Any], extensionID: String) throws -> [String] {
-        let root = (host.profile.installs.overlayDirectory(for: extensionID) ?? ExtensionStore.packageDirectory(for: extensionID))?.standardizedFileURL
+        // A Safari web extension's files sit beside its manifest in Contents/Resources, inside its .appex.
+        let package = host.profile.installs.overlayDirectory(for: extensionID) ?? ExtensionStore.packageDirectory(for: extensionID)
+        let root = package.map(ExtensionLoader.manifestFolder(for:))?.standardizedFileURL
         return try (script["js"] as? [[String: Any]] ?? []).map { source in
             if let code = source.string("code") { return code }
             let file = source.string("file") ?? ""

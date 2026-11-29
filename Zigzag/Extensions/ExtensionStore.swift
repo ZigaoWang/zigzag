@@ -209,7 +209,10 @@ enum ExtensionStore {
         guard let package = package(id) else { return nil }
         if let path = package.unpackedPath {
             let dir = URL(fileURLWithPath: path, isDirectory: true)
-            return FileManager.default.fileExists(atPath: dir.appendingPathComponent("manifest.json").path) ? dir : nil
+            // A Safari web extension is a bundle read where it is, so its manifest is inside Contents/Resources; a
+            // folder's is at its root.
+            let manifest = ExtensionLoader.manifestFolder(for: dir).appendingPathComponent("manifest.json")
+            return FileManager.default.fileExists(atPath: manifest.path) ? dir : nil
         }
         let dir = versionsFolder(for: id).appendingPathComponent(version ?? package.version, isDirectory: true)
         return FileManager.default.fileExists(atPath: dir.appendingPathComponent("manifest.json").path) ? dir : nil
@@ -763,7 +766,7 @@ enum ExtensionStore {
     static func pendingUpdateReport(_ id: String) async -> (extension: WKWebExtension, report: ExtensionReport)? {
         guard let pending = package(id)?.pendingVersion, let new = packageDirectory(for: id, version: pending),
               let old = packageDirectory(for: id), let newManifest = manifest(in: new), let oldManifest = manifest(in: old),
-              let ext = try? await WKWebExtension(resourceBaseURL: new) else { return nil }
+              let ext = try? await ExtensionLoader.load(new) else { return nil }
         return (ext, ExtensionReport(newIn: ext, manifest: newManifest, comparedTo: oldManifest, id: id))
     }
 
@@ -775,10 +778,10 @@ enum ExtensionStore {
 
     /// What an extension in a folder asks for, for the same sheet a store package shows before it's added. Nil when
     /// the folder holds nothing WebKit can read (loading it then says so). A folder carrying Firefox's own keys is
-    /// worded from Firefox's overlay, as its record will be.
+    /// worded from Firefox's overlay, as its record will be. An .appex is a Safari extension, read as a bundle.
     @available(macOS 15.4, *)
     static func reviewUnpacked(_ url: URL) async -> (extension: WKWebExtension, report: ExtensionReport)? {
-        guard let manifest = manifest(in: url), let ext = try? await WKWebExtension(resourceBaseURL: url) else { return nil }
+        guard let manifest = manifest(in: url), let ext = try? await ExtensionLoader.load(url) else { return nil }
         return (ext, ExtensionReport(extension: ext, manifest: manifest, id: unpackedID(for: url)))
     }
 
@@ -788,10 +791,10 @@ enum ExtensionStore {
     }
 
     /// Loads an unpacked extension (Install from Folder, or bundled in an app) in place, never modified. Settings reviews
-    /// its permissions first (`reviewUnpacked`).
+    /// its permissions first (`reviewUnpacked`). An .appex stays a bundle: it is handed to WebKit as one, never copied.
     static func loadUnpacked(_ url: URL, in profile: Profile) async -> String? {
         guard #available(macOS 15.4, *),
-              FileManager.default.fileExists(atPath: url.appendingPathComponent("manifest.json").path) else { return nil }
+              FileManager.default.fileExists(atPath: ExtensionLoader.manifestFolder(for: url).appendingPathComponent("manifest.json").path) else { return nil }
         let id = unpackedID(for: url)
         if !profile.installs.hasRecord(id) { profile.installs.newlyInstalled.insert(id) }
         save(unpackedPackage(for: url), for: id)
@@ -802,10 +805,12 @@ enum ExtensionStore {
         return context?.webExtension.displayName
     }
 
-    /// The record for a folder: always Chrome's. Firefox's keys in a manifest don't make it Firefox, since many
-    /// cross-browser builds carry them; only an .xpi install is. The folder is the person's, read where it is.
+    /// The record for a folder: Chrome's, unless it's a Safari web extension's bundle, which is Safari's. Firefox's
+    /// keys in a manifest don't make it Firefox, since many cross-browser builds carry them; only an .xpi install is.
+    /// The folder is the person's, read where it is.
     static func unpackedPackage(for url: URL) -> Package {
-        Package(version: manifestVersion(in: url) ?? "0", unpackedPath: url.standardizedFileURL.path)
+        Package(version: manifestVersion(in: url) ?? "0", unpackedPath: url.standardizedFileURL.path,
+                kind: ExtensionLoader.isAppex(url) ? ExtensionKind.safari.rawValue : ExtensionKind.chromium.rawValue)
     }
 
     /// Re-reads an unpacked extension's files, in every profile running it.
@@ -957,7 +962,8 @@ enum ExtensionStore {
     private static var declaredCache: [String: (version: String, required: Set<String>, optional: Set<String>)] = [:]
 
     nonisolated private static func manifest(in folder: URL) -> [String: Any]? {
-        guard let data = try? Data(contentsOf: folder.appendingPathComponent("manifest.json")) else { return nil }
+        let file = ExtensionLoader.manifestFolder(for: folder).appendingPathComponent("manifest.json")
+        guard let data = try? Data(contentsOf: file) else { return nil }
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
@@ -1090,7 +1096,7 @@ enum ExtensionStore {
         update(id) { $0.pendingVersion = nil }
         // A version WebKit can't read won't load either, and the old one comes back with its record as it was.
         if let folder = packageDirectory(for: id, version: pending), let manifest = manifest(in: folder),
-           let ext = try? await WKWebExtension(resourceBaseURL: folder) {
+           let ext = try? await ExtensionLoader.load(folder) {
             let asked = askedGrants(of: ext, manifest: manifest)
             for profile in profiles { profile.installs.update(id) { $0.approve(asked) } }
         }
@@ -2068,6 +2074,9 @@ extension ExtensionStore {
     /// reads and rewrites its scripts: done off the main thread, which it held up for seconds (#89).
     static func loadDirectory(for id: String, copyIn folder: URL) async -> URL? {
         guard let package = packageDirectory(for: id), let state = self.package(id) else { return nil }
+        // A Safari web extension is a signed bundle read where it is: a copy of it, or an overlay beside it, would
+        // break the bundle's seal and lose the host app's updates. It is never shimmed, so it needs neither.
+        guard !ExtensionLoader.isAppex(package) else { return package }
         let packageManifest = manifest(in: package)
         let shim = ExtensionShims.shim(for: id, keepsAlive: ExtensionShims.keepsAlive(manifest: packageManifest))
         let prelude = shim?.backgroundPrelude
