@@ -1728,6 +1728,8 @@ final class SwipeStageView: NSView {
     private var titleWidth: CGFloat = 0
     private let dim = CALayer()
     private let shade = CALayer()
+    /// A hairline along the moving page's leading edge, so a white page shows its edge on a white one.
+    private let edgeLine = CALayer()
     /// At the go-back point: the page gone to's icon and name on a small panel at the edge swiped from.
     private let badge = CALayer()
     private let badgeIcon = CALayer()
@@ -1760,6 +1762,7 @@ final class SwipeStageView: NSView {
         shade.shadowOpacity = 1
         shade.shadowOffset = .zero
         shade.shadowRadius = Tokens.Shadow.panelRadius
+        shade.addSublayer(edgeLine)
         badge.cornerRadius = SwipeSlide.badgeHeight / 2
         badge.borderWidth = Tokens.Metric.hairline
         badge.shadowOpacity = 1
@@ -2053,6 +2056,8 @@ final class SwipeStageView: NSView {
             part.position = CGPoint(x: size.width / 2, y: size.height / 2)
         }
         shade.shadowPath = CGPath(rect: CGRect(origin: .zero, size: size), transform: nil)
+        // Just outside the moving page, so the page never covers it.
+        edgeLine.frame = CGRect(x: -Tokens.Metric.hairline, y: 0, width: Tokens.Metric.hairline, height: size.height)
         shade.isHidden = Tokens.Motion.reduceMotion
         // The picture fills the width from the top, as the page did; a window made taller since shows its color below.
         if let image = info.image, image.width > 0 {
@@ -2107,6 +2112,7 @@ final class SwipeStageView: NSView {
         target.backgroundColor = cgColor(ground)
         dim.backgroundColor = cgColor(Tokens.Color.scrim)
         shade.shadowColor = cgColor(Tokens.Color.panelShadow)
+        edgeLine.backgroundColor = cgColor(Tokens.Color.cardEdge)
         let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
         title.contentsScale = scale
         icon.contentsScale = scale
@@ -2184,6 +2190,10 @@ final class SwipeStageView: NSView {
     }
     var debugShadowRadius: CGFloat { shade.shadowRadius }
     var debugShadeX: CGFloat { shade.affineTransform().tx }
+    /// The moving edge's hairline, in the stage's terms, and its color.
+    var debugEdgeLine: (frame: CGRect, color: CGColor?) {
+        (edgeLine.frame.offsetBy(dx: shade.affineTransform().tx, dy: 0), edgeLine.backgroundColor)
+    }
     var debugDim: Float { dim.opacity }
     var debugShowsPicture: Bool { !picture.isHidden && picture.contents != nil }
     /// The picture of the page gone to, as shown.

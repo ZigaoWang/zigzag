@@ -2853,6 +2853,21 @@ struct SwipeGestureTests {
                     context.scaleBy(x: 2, y: 2)
                     if card.isFlipped { context.translateBy(x: 0, y: size.height); context.scaleBy(x: 1, y: -1) }
                     layer.render(in: context)
+                    // The moving page's edge: a hairline just outside it in the card's edge color, light and dark, so a white
+                    // page shows its edge on a white one.
+                    let stage = try #require(card.debugSwipeStage)
+                    let line = stage.debugEdgeLine, edgeX = stage.debugShadeX
+                    #expect(abs(line.frame.maxX - edgeX) < 0.01 && line.frame.width == Tokens.Metric.hairline, "\(line.frame) at \(edgeX), \(name) \(dark)")
+                    #expect(line.frame.height == stage.bounds.height)
+                    let want = NSColor(cgColor: stage.cgColor(Tokens.Color.cardEdge))?.usingColorSpace(.sRGB)
+                    let got = line.color.flatMap { NSColor(cgColor: $0)?.usingColorSpace(.sRGB) }
+                    #expect(got != nil && got?.redComponent == want?.redComponent && got?.alphaComponent == want?.alphaComponent, "edge color, \(name) \(dark)")
+                    if !dark, name.hasSuffix("nopicture"), edgeX > 2 {
+                        // On white beside white, the line still shows.
+                        let x = Int(stage.convert(NSPoint(x: edgeX - 0.5, y: 0), to: card).x * 2), y = Int(size.height)
+                        let pixel = try #require(rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB))
+                        #expect(pixel.redComponent < 0.97, "edge pixel \(pixel), \(name) \(when)")
+                    }
                     let png = try #require(rep.representation(using: .png, properties: [:]))
                     try png.write(to: dir.appendingPathComponent("swipepill-\(name)-\(when)-\(dark ? "dark" : "light").png"))
                     swipe.debugHold(direction: direction, progress: nil)
