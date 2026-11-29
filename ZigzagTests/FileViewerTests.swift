@@ -701,19 +701,30 @@ struct FileViewerTests {
         try code.write(to: file, atomically: true, encoding: .utf8)
         let tab = Tab(url: nil, spaceID: UUID())
         defer { tab.close() }
-        // The longest the main thread goes without a turn while the file is read and set.
+        // The longest the main thread goes without a turn while the file is read and set. App Nap and timer coalescing
+        // off, as for a window in front, so a test host in the background isn't woken late with nothing to do.
+        let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical], reason: "Big file timing")
+        defer { ProcessInfo.processInfo.endActivity(activity) }
         var longest: TimeInterval = 0
         var last = Date()
+        let began = Date()
+        var lastCPU = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        var gaps: [String] = []
         let ticker = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in
             MainActor.assumeIsolated {
-                longest = max(longest, Date().timeIntervalSince(last))
+                let gap = Date().timeIntervalSince(last)
+                let cpu = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - lastCPU) / 1e9
+                if gap > 0.1 { gaps.append(String(format: "%.2f@%.2f cpu %.2f", gap, last.timeIntervalSince(began), cpu)) }
+                longest = max(longest, gap)
                 last = Date()
+                lastCPU = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
             }
         }
+        ticker.tolerance = 0
         defer { ticker.invalidate() }
         tab.load(file)
         let page = try await shown(in: tab, kind: .text, title: "big.swift", seconds: 30)
-        #expect(longest < 0.5, "\(longest)s")
+        #expect(longest < 0.5, "\(longest)s \(gaps)")
         #expect(try await ask(page, "document.querySelectorAll('.lines .l').length") as? Int == n * 5)
     }
 
