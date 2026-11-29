@@ -1553,6 +1553,8 @@ final class FilledField: NSView {
     override func layout() {
         super.layout()
         layer?.cornerRadius = isPill ? bounds.height / 2 : Tokens.Radius.field
+        // Capsule ends are half circles; a continuous curve there chips the border at each end.
+        layer?.cornerCurve = isPill ? .circular : .continuous
         if isOutlined {
             let r = layer?.cornerRadius ?? 0
             layer?.shadowPath = CGPath(roundedRect: bounds, cornerWidth: r, cornerHeight: r, transform: nil)
