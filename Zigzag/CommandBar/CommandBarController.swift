@@ -642,7 +642,9 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         let textHeight = ceil(field.intrinsicContentSize.height)
         // Anchored, the text's first letter lands exactly where the resting address's does (12pt in), so nothing moves
         // as you click in; the field's own text inset and its editor's padding make up the rest.
-        var fieldX = isAnchored ? Tokens.Space.x3 - 4 : inset + CommandRowView.titleX
+        let textX = isAnchored ? Tokens.Space.x3 - 4 : inset + CommandRowView.titleX
+        // Unanchored, the field's cell pads its text as a label's does, so its first letter lands on the titles'.
+        var fieldX = isAnchored ? textX : textX - Label.inset
         if isScoped {
             // The site's name in the field's own type, so it reads as the start of the line, then a hairline.
             let font = field.font ?? Tokens.Font.voice(22)
@@ -652,7 +654,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             ])
             let ch = textHeight
             let cw = ceil(chipLabel.inkWidth) + Label.inset * 2
-            chip.frame = NSRect(x: fieldX - Label.inset, y: round((fieldHeight - ch) / 2), width: cw, height: ch)
+            chip.frame = NSRect(x: textX - Label.inset, y: round((fieldHeight - ch) / 2), width: cw, height: ch)
             chip.layer?.cornerRadius = 0
             chipLabel.frame = NSRect(x: 0, y: chipLabel.centeredY(in: ch), width: cw, height: chipLabel.lineHeight)
             chipLabel.alignment = .left
