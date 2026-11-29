@@ -1,7 +1,7 @@
 import AppKit
 
 /// A space's heading in desk view, as the sidebar names a space: its name, large and light, a quiet count on
-/// its baseline, and, when the same page is open more than once, a quiet way to close the extra copies. Clicking the
+/// its baseline, and, when the same page is open more than once, a button to close the extra copies. Clicking the
 /// name selects every tab in the space.
 final class DeskHeaderView: InteractiveView {
     let dot = ColorView()
@@ -17,7 +17,7 @@ final class DeskHeaderView: InteractiveView {
     }
     private static let dotSize = Tokens.Space.x2
     /// "Close 3 Duplicates", when the space has the same page open more than once.
-    let duplicatesButton = PillButton(style: .quiet)
+    let duplicatesButton = PillButton(style: .plain)
     var duplicates = 0 {
         didSet {
             guard duplicates != oldValue else { return }
@@ -56,7 +56,7 @@ final class DeskHeaderView: InteractiveView {
         let ch = count.lineHeight
         let countTop = baseline - (ch + countFont.ascender + countFont.descender) / 2
         count.frame = NSRect(x: label.frame.maxX + Tokens.Space.x2, y: countTop, width: count.textWidth, height: ch)
-        // Close duplicates, a quiet word on the count's line.
+        // Close duplicates, a button on the count's line.
         let bw = duplicatesButton.fittingWidth, bh = Tokens.Page.controlHeight
         duplicatesButton.frame = NSRect(x: count.frame.maxX + Tokens.Space.x3, y: countTop + (ch - bh) / 2, width: bw, height: bh)
     }
