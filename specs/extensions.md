@@ -52,6 +52,8 @@
 - On All Sites or On Click → an Excluded sites list under it: the extension is off on those sites and their subdomains, and works everywhere else; an empty list changes nothing, and a record from before has none.
   Test: ExtensionSiteExclusionTests.anExclusionAppliesUnderAll
   Test: ExtensionSiteExclusionTests.anEmptyExclusionListRestrictsNothing
+- A click on an excluded site (the extension's button, shortcut or menu item) → gives it nothing there, under On All Sites as under On Click.
+  Test: ExtensionSiteExclusionTests.anExclusionRefusesClickAccessOnThatSite
 - On Specific Sites → no exclusion list: its Sites list already says where it runs, and exclusions kept from another choice don't apply there, so a site in both still works.
   Test: ExtensionSiteExclusionTests.specificSitesIgnoreExclusions
 - Switching site access → keeps the Excluded sites list, so choosing another and coming back applies it again.

@@ -234,8 +234,12 @@ struct ExtensionSiteExclusionTests {
         // An extension that holds activeTab is refused too, and the rest of the web is unaffected.
         #expect(!ExtensionHost.givesTabOnGesture(access: .click, excluded: ["youtube.com"], url: site, asksFor: true, approvesActiveTab: true))
         #expect(ExtensionHost.givesTabOnGesture(access: .click, excluded: ["youtube.com"], url: URL(string: "https://github.com/"), asksFor: true, approvesActiveTab: false))
-        // On All Sites and On Specific Sites are never narrowed by a click.
-        #expect(ExtensionHost.givesTabOnGesture(access: .all, excluded: ["youtube.com"], url: site, asksFor: true, approvesActiveTab: false))
+        // On All Sites: a click doesn't lend an excluded site either.
+        #expect(!ExtensionHost.givesTabOnGesture(access: .all, excluded: ["youtube.com"], url: site, asksFor: true, approvesActiveTab: true))
+        #expect(!ExtensionHost.givesTabOnGesture(access: nil, excluded: ["youtube.com"], url: site, asksFor: true, approvesActiveTab: true))
+        #expect(ExtensionHost.givesTabOnGesture(access: .all, excluded: ["youtube.com"], url: URL(string: "https://github.com/"), asksFor: false, approvesActiveTab: false))
+        // On Specific Sites has no exclusions.
+        #expect(ExtensionHost.givesTabOnGesture(access: .sites, excluded: ["youtube.com"], url: site, asksFor: true, approvesActiveTab: false))
     }
 
     /// On Specific Sites ignores the exclusion list: its own list says where the extension runs, so a site in both

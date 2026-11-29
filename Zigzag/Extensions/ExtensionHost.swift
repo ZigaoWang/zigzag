@@ -947,12 +947,12 @@ final class ExtensionHost: NSObject {
                                       approvesActiveTab: profile.installs.state(id)?.grantedPermissions?.contains(WKWebExtension.Permission.activeTab.rawValue) ?? false)
     }
 
-    /// The same decision from what it's made of, so it can be checked without a running extension: On Click lends the
-    /// tab's site, except on a site the person excluded.
+    /// The same decision from what it's made of, so it can be checked without a running extension: a click lends the
+    /// tab's site, except on a site the person excluded (not under On Specific Sites, which has no exclusions).
     static func givesTabOnGesture(access: ExtensionInstalls.SiteAccess?, excluded: [String], url: URL?, asksFor: Bool,
                                   approvesActiveTab: Bool) -> Bool {
+        if access != .sites, let site = ContentBlocker.site(of: url), ExtensionInstalls.covers(site, in: excluded) { return false }
         guard access == .click else { return true }
-        if let site = ContentBlocker.site(of: url), ExtensionInstalls.covers(site, in: excluded) { return false }
         return approvesActiveTab || asksFor
     }
 
