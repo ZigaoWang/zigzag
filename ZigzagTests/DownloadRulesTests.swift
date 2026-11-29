@@ -1735,7 +1735,7 @@ struct DownloadsOpenWhenFinishedTests {
         return item
     }
 
-    /// Answered Open, the file opens as the download finishes; answered Don't Open, it doesn't.
+    /// Clicked while it is still coming in, the file opens once it finishes; not clicked, it doesn't.
     @Test func aClickWhileComingInOpensOnCompletion() {
         let manager = DownloadManager.shared
         let opened = Opened()
