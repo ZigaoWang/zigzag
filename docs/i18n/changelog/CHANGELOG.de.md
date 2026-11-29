@@ -8,6 +8,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Eine Wischgeste zurück zum Tab, der eine Seite geöffnet hat, lässt Zigzag beim Start nicht mehr kurz hängen: Seitenbilder werden beim Aufnehmen im Hintergrund gezeichnet, und eines, das noch nicht bereit ist, erscheint als Farbe, Symbol und Name der Seite. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
 - Zurück- und dann Vorwärtswischen lässt die verlassene Seite nicht mehr kurz aufblitzen, bevor die nächste erscheint: Ihr Bild bleibt, bis die Seite gezeichnet ist. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - Das Feld mit dem Namen der Seite, das beim Wischen erscheint, ist bei langen Namen nicht mehr leer: Der Name wird stattdessen gekürzt.
+- Das Menü „Verlauf“ zeigt jede Seite einmal pro Tag mit ihrem Titel und Symbol und lässt Weiterleitungen und Anmeldeseiten weg, sodass ein Tag nicht mehr voller gleicher Seiten ohne Titel ist. Jeder Tag endet mit „Verlauf einblenden“, und das Menü öffnet sich, ohne auf das Lesen des Verlaufs zu warten. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 
 ## [0.10.0] - 2026-11-29
 

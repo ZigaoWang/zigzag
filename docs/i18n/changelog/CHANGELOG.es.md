@@ -8,6 +8,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Empezar a deslizar hacia atrás hasta la pestaña que abrió una página ya no congela Zigzag un momento: las imágenes de las páginas se dibujan en segundo plano al tomarlas, y una que aún no está lista se muestra como el color, el icono y el nombre de la página. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
 - Deslizar hacia atrás y luego hacia adelante ya no hace parpadear la página que dejaste antes de que aparezca la siguiente: su imagen se mantiene hasta que la página se ha dibujado. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - El panel con el nombre de la página que aparece al deslizar ya no sale vacío cuando el nombre es largo: ahora se acorta.
+- El menú Historial muestra cada página una vez al día con su título y su icono, y deja fuera redirecciones y páginas de inicio de sesión, así que un día ya no se llena del mismo sitio sin título. Cada día termina con Mostrar historial, y el menú se abre sin esperar a que se lea el historial. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 
 ## [0.10.0] - 2026-11-29
 

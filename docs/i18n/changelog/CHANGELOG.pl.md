@@ -8,6 +8,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Rozpoczęcie przesunięcia wstecz do karty, która otworzyła stronę, nie zawiesza już na chwilę Zigzag: obrazy stron są rysowane w tle, gdy zostają zrobione, a obraz, który nie jest jeszcze gotowy, pokazuje kolor, ikonę i nazwę strony. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
 - Przesunięcie wstecz, a potem do przodu nie pokazuje już na moment opuszczonej strony, zanim pojawi się następna: jej obraz zostaje, aż strona się narysuje. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - Panel z nazwą strony pokazywany podczas przesuwania nie jest już pusty przy długiej nazwie: zamiast tego nazwa jest skracana.
+- Menu Historia pokazuje każdą stronę raz dziennie z jej tytułem i ikoną, bez przekierowań i stron logowania, więc dzień nie zapełnia się już tą samą witryną bez tytułu. Każdy dzień kończy się pozycją Pokaż historię, a menu otwiera się bez czekania na odczyt historii. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 
 ## [0.10.0] - 2026-11-29
 

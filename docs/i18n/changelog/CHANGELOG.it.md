@@ -8,6 +8,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Iniziare a scorrere indietro verso il pannello che ha aperto una pagina non blocca più Zigzag per un attimo: le immagini delle pagine vengono disegnate in background quando sono acquisite, e una non ancora pronta appare come colore, icona e nome della pagina. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
 - Scorrere indietro e poi avanti non fa più lampeggiare la pagina lasciata prima che appaia la successiva: la sua immagine resta finché la pagina non è disegnata. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - Il pannello con il nome della pagina mostrato durante lo scorrimento non è più vuoto quando il nome è lungo: ora viene accorciato.
+- Il menu Cronologia mostra ogni pagina una volta al giorno con il suo titolo e la sua icona, senza reindirizzamenti e pagine di accesso, così un giorno non si riempie più dello stesso sito senza titolo. Ogni giorno termina con Mostra cronologia, e il menu si apre senza aspettare la lettura della cronologia. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 
 ## [0.10.0] - 2026-11-29
 

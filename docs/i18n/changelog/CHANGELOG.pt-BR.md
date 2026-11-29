@@ -8,6 +8,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Começar a deslizar de volta para a aba que abriu uma página não trava mais o Zigzag por um instante: as imagens das páginas são desenhadas em segundo plano quando são tiradas, e uma que ainda não está pronta aparece como a cor, o ícone e o nome da página. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
 - Deslizar para trás e depois para frente não pisca mais a página que você deixou antes da próxima aparecer: a imagem dela fica até a página ser desenhada. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - O painel com o nome da página que aparece ao deslizar não fica mais vazio quando o nome é longo: agora ele é encurtado.
+- O menu Histórico mostra cada página uma vez por dia com seu título e ícone, sem redirecionamentos e páginas de login, então um dia não fica mais cheio do mesmo site sem título. Cada dia termina com Mostrar histórico, e o menu abre sem esperar o histórico ser lido. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 
 ## [0.10.0] - 2026-11-29
 

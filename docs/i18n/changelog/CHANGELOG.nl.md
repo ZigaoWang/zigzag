@@ -8,6 +8,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Terugvegen naar het tabblad dat een pagina opende laat Zigzag bij het begin niet meer even vastlopen: paginabeelden worden op de achtergrond getekend zodra ze genomen zijn, en een beeld dat nog niet klaar is verschijnt als de kleur, het symbool en de naam van de pagina. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
 - Terug- en dan vooruitvegen laat de pagina die je verliet niet meer even oplichten voordat de volgende verschijnt: het beeld blijft staan tot de pagina getekend is. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - Het paneel met de naam van de pagina dat tijdens het vegen verschijnt, is bij een lange naam niet meer leeg: de naam wordt ingekort.
+- Het menu Geschiedenis toont elke pagina één keer per dag met titel en pictogram, zonder doorverwijzingen en inlogpagina’s, zodat een dag niet meer volloopt met dezelfde site zonder titel. Elke dag eindigt met Toon geschiedenis, en het menu opent zonder te wachten tot de geschiedenis is gelezen. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 
 ## [0.10.0] - 2026-11-29
 
