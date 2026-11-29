@@ -97,6 +97,15 @@ struct AddonsStoreButtonTests {
         #expect(ExtensionStore.Shop.chromeWebStore.url == ExtensionStore.webStoreURL)
         #expect(ExtensionStore.Shop.firefoxAddons.url.absoluteString == "https://addons.mozilla.org/firefox/extensions/")
         #expect(ExtensionStore.Shop.allCases.map(\.title) == ["Chrome Web Store", "Firefox Add-ons", "Safari Extensions"])
-        #expect(ExtensionStore.Shop.safariExtensions.url.absoluteString == "https://apps.apple.com/us/mac/story/id1377753262")
+        #expect(ExtensionStore.Shop.safariExtensions.url == ExtensionStore.safariExtensionsURL())
+    }
+
+    /// Another storefront's address goes to the App Store's home page, so the list opens in the Mac's own.
+    @Test func applesSafariListOpensInTheMacsStorefront() {
+        #expect(ExtensionStore.safariExtensionsURL(region: "US").absoluteString == "https://apps.apple.com/us/mac/story/id1377753262")
+        #expect(ExtensionStore.safariExtensionsURL(region: "CN").absoluteString == "https://apps.apple.com/cn/mac/story/id1377753262")
+        for region in [nil, "419", "x/", "../"] as [String?] {
+            #expect(ExtensionStore.safariExtensionsURL(region: region).absoluteString == "https://apps.apple.com/us/mac/story/id1377753262")
+        }
     }
 }
