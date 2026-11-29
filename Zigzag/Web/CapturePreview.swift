@@ -357,7 +357,8 @@ final class CaptureThumbnail: InteractiveView, NSDraggingSource {
         // The page goes on: its foot fades into the card.
         context.setBlendMode(.destinationOut)
         let band = NSRect(x: 0, y: bounds.height - Self.fade, width: bounds.width, height: Self.fade)
-        NSGradient(colorsAndLocations: (.clear, 0), (NSColor(white: 0, alpha: 0.4), 0.5), (.black, 1))?.draw(in: band, angle: 90)
+        // Gone before the last rows, so the foot is the card's color in light and dark.
+        NSGradient(colorsAndLocations: (.clear, 0), (NSColor(white: 0, alpha: 0.4), 0.4), (.black, 0.8))?.draw(in: band, angle: 90)
         context.endTransparencyLayer()
         context.restoreGState()
     }
