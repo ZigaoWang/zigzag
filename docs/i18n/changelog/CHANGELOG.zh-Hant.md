@@ -23,6 +23,7 @@
 - 在「設定」›「一般」的「與 iCloud 同步」下，可以用各自的開關選擇同步什麼：和以前一樣的空間和已固定分頁、收藏和設定，現在還有開啟的分頁和延伸功能。開啟「開啟的分頁」後，每個空間在你所有的 Mac 上都有相同的分頁，你關閉的分頁會在所有地方關閉。開啟「延伸功能」後，你新增的延伸功能會在其他 Mac 上建議新增，但不經你同意絕不會新增。兩者一開始都是關閉的。 ([#595](https://github.com/ZigaoWang/zigzag/issues/595))
 - PDF 可以像在「預覽程式」中一樣加上標示和附註：選取文字，在 PDF 的工具列中點按「標示」，有五種柔和的顏色可選，也可以從標示的右鍵選單中為它加入附註。Mac 上的 PDF 會隨時將它們儲存到檔案中，「預覽程式」和其他 App 也看得到，按下 ⌘Z 可以還原變更。來自網路的 PDF 上的標示會保留到你關閉它為止：「儲存副本…」可以保留它們，關閉分頁前也會先詢問。([#566](https://github.com/ZigaoWang/zigzag/issues/566))
 - 延伸功能可以在個別網站上關閉，在其他網站上照常開啟。選擇「在所有網站上」或「點一下時」時，「設定 › 延伸功能」會列出它的「排除的網站」，網址旁的「網站存取權限」選單也能把它在目前網站上關閉。網站包含它的子網域，所以 youtube.com 也包含 music.youtube.com；從高耗電提醒中關閉過的網站也會列在這裡。感謝 [Lakeland97](https://github.com/Lakeland97)。([#603](https://github.com/ZigaoWang/zigzag/issues/603), [#610](https://github.com/ZigaoWang/zigzag/pull/610))
+- 「設定 › 延伸功能」裡的「來自這台 Mac 上的 App」現在也會列出 App 自帶的 Safari 網頁延伸功能，例如 StopTheMadness Pro 裡的那個，和它們的 Chrome 延伸功能放在一起，每一項都寫明是給哪個瀏覽器用的、來自哪個 App。Safari 延伸功能直接在 App 裡讀取，從不複製，所以 App 更新時它也會跟著更新；需要 Safari 本身的部分可能無法使用。感謝 [Lakeland97](https://github.com/Lakeland97)。([#604](https://github.com/ZigaoWang/zigzag/issues/604), [#605](https://github.com/ZigaoWang/zigzag/pull/605))
 
 ### 變更
 - 網站設定更短、更清爽了。縮放、廣告阻擋、深色網頁、網站要求過的權限（例如相機）和相容模式緊接在操作之後，連線狀態是網站名稱下的一行。「分頁保持喚醒」「使用者代理」「全螢幕時保留在視窗內」「這台 Mac 上的 App」和「開啟於」移到了面板中的「此網站的更多設定」頁。延伸功能放在最後，已固定的排在前面；用手指開啟面板時，列會更高。 ([#384](https://github.com/ZigaoWang/zigzag/issues/384))
