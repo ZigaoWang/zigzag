@@ -24,6 +24,17 @@ struct FramePacingTests {
 
     /// What #394 measured on signed-in GitHub with the flag off: 82 frames of 8.3 ms, 89 of 16.7, 9 of 25.
     private static let heavy = Array(repeating: 8.3, count: 82) + Array(repeating: 16.7, count: 89) + Array(repeating: 25.0, count: 9)
+    private static let at60 = 1000.0 / 60
+
+    /// A fake frame clock for a page whose frames take `work` ms each: at the full rate WebKit starts the next frame
+    /// as one ends, never faster than the display; held near 60, a frame waits for the next 16.7 ms beat.
+    private static func clock(_ work: [Double], near60: Bool) -> [Double] {
+        work.map { near60 ? ($0 / at60 - 0.001).rounded(.up) * at60 : max($0, at120) }
+    }
+
+    /// The bilibili home page of #602: 2 to 5 ms over a 120 Hz frame, and a spike of 35 ms now and then. About 69 fps
+    /// at the full rate, 49 held near 60.
+    private static let overByAFew = (0..<8).flatMap { _ in Array(repeating: 12.0, count: 8) + [35.0] }
 
     @Test func aPageKeepingUpStaysAtTheFullRate() {
         let page = Page("example.com")
@@ -76,6 +87,54 @@ struct FramePacingTests {
 
     @Test func atSixtyHertzSixtyIsNoMiss() {
         #expect(Judge.missed(frames(1000.0 / 60), interval: 1000.0 / 60) < 0.01)
+    }
+
+    /// Held near 60, a page is measured again: one that draws fewer frames there than at the full rate, and fewer
+    /// than 60, is let go back to the full rate and not held on that site again (#602).
+    @Test func aHoldThatSlowsThePageIsLetGo() {
+        let page = Page("bilibili.com")
+        let full = Self.clock(Self.overByAFew, near60: false)
+        let held = Self.clock(Self.overByAFew, near60: true)
+        #expect(!page.add(full))
+        #expect(page.add(full))
+        #expect(page.judge.held)
+        #expect(abs((page.judge.fullRate ?? 0) - 68.5) < 2)
+        #expect(page.judge.addHeld(held) == nil)
+        #expect(page.judge.addHeld(held) == .slower)
+        #expect(!page.judge.held && page.judge.released)
+        // Let go, it isn't held again on this site, however it scrolls.
+        for _ in 0..<4 { #expect(!page.add(full)) }
+        #expect(!page.judge.held)
+        // Another site starts over.
+        #expect(page.visit("example.com"))
+        #expect(!page.judge.released)
+    }
+
+    /// A page held near 60 that keeps up there, as GitHub does (#394), stays held, and is measured no more.
+    @Test func aHoldThatHelpsStays() {
+        let page = Page("github.com")
+        _ = page.add(Self.heavy)
+        #expect(page.add(Self.heavy))
+        #expect(page.judge.addHeld(frames(Self.at60)) == nil)
+        #expect(page.judge.addHeld(frames(Self.at60)) == .helps)
+        #expect(page.judge.held && !page.judge.released)
+        #expect(page.judge.addHeld(Self.clock(Self.overByAFew, near60: true)) == nil)
+        #expect(page.judge.held)
+    }
+
+    /// Held from an earlier launch with no full-rate count to compare, a page that can't keep up with 60 either is
+    /// let go to be measured at the full rate again, not marked as let go for good.
+    @Test func aHoldFromBeforeWithNothingToCompareIsMeasuredAgain() {
+        let page = Page("bilibili.com")
+        page.judge.hold(fullRate: nil)
+        let held = Self.clock(Self.overByAFew, near60: true)
+        _ = page.judge.addHeld(held)
+        #expect(page.judge.addHeld(held) == .slower)
+        #expect(!page.judge.held && !page.judge.released)
+        let full = Self.clock(Self.overByAFew, near60: false)
+        _ = page.add(full)
+        #expect(page.add(full))
+        #expect(page.judge.fullRate != nil)
     }
 
     @Test func anotherSiteStartsOver() {
@@ -184,7 +243,8 @@ struct FramePacingTests {
             #expect(FramePacing.received(["gaps": Self.heavy], site: "github.com", from: webView, rate: 120) == .settle)
             #expect(!FramePacing.holds(webView))
             #expect(try !near60(webView.configuration.preferences))
-            #expect(FramePacing.received(["still": true], site: "github.com", from: webView) == .stop)
+            // Held, it's measured again near 60, to tell whether holding helped.
+            #expect(FramePacing.received(["still": true], site: "github.com", from: webView) == .measure)
             #expect(FramePacing.holds(webView))
             #expect(try near60(webView.configuration.preferences))
             // Or at its next page, should scrolling never be said to stop.
@@ -192,24 +252,57 @@ struct FramePacingTests {
             _ = FramePacing.received([:], site: "example.com", from: other)
             _ = FramePacing.received(["gaps": Self.heavy], site: "example.com", from: other, rate: 120)
             #expect(FramePacing.received(["gaps": Self.heavy], site: "example.com", from: other, rate: 120) == .settle)
-            #expect(FramePacing.received([:], site: "example.com", from: other) == .stop)
+            #expect(FramePacing.received([:], site: "example.com", from: other) == .measure)
             #expect(FramePacing.holds(other))
         }
     }
 
-    @Test func aSiteHeldBeforeStartsHeldWithNothingMeasured() throws {
+    @Test func aSiteHeldBeforeStartsHeld() throws {
         guard WebKitFeatures().flags?.contains(where: { $0.key == Self.key }) == true else { return }
         try with { () throws in
-            FramePacing.held.insert("github.com")
+            FramePacing.held.insert("github.com", fullRate: 75)
             let webView = page()
-            // Held as the page starts, before any scroll, and nothing runs in it.
-            #expect(FramePacing.received([:], site: "github.com", from: webView) == .stop)
+            // Held as the page starts, before any scroll, and measured near 60 until that's shown to help.
+            #expect(FramePacing.received([:], site: "github.com", from: webView) == .measure)
             #expect(FramePacing.holds(webView))
             #expect(try near60(webView.configuration.preferences))
-            #expect(FramePacing.received(["gaps": Self.heavy], site: "github.com", from: webView, rate: 120) == .stop)
+            #expect(FramePacing.received(["gaps": frames(Self.at60)], site: "github.com", from: webView, rate: 120) == .measure)
+            #expect(FramePacing.received(["gaps": frames(Self.at60)], site: "github.com", from: webView, rate: 120) == .stop)
+            #expect(FramePacing.holds(webView))
             // Another site goes back to the full rate and measures.
             #expect(FramePacing.received([:], site: "example.com", from: webView) == .measure)
             #expect(!FramePacing.holds(webView))
+        }
+    }
+
+    /// The page of #602: held near 60 it scrolls slower than at the full rate, so it goes back there once scrolling
+    /// stops, and its site starts at the full rate after a relaunch too, measured no more.
+    @Test func aPageSlowerHeldGoesBackToTheFullRate() throws {
+        guard WebKitFeatures().flags?.contains(where: { $0.key == Self.key }) == true else { return }
+        try with { () throws in
+            let webView = page()
+            let full = Self.clock(Self.overByAFew, near60: false)
+            let held = Self.clock(Self.overByAFew, near60: true)
+            #expect(FramePacing.received([:], site: "bilibili.com", from: webView) == .measure)
+            #expect(FramePacing.received(["gaps": full], site: "bilibili.com", from: webView, rate: 120) == .measure)
+            #expect(FramePacing.received(["gaps": full], site: "bilibili.com", from: webView, rate: 120) == .settle)
+            #expect(FramePacing.received(["still": true], site: "bilibili.com", from: webView) == .measure)
+            #expect(try near60(webView.configuration.preferences))
+            #expect(FramePacing.received(["gaps": held], site: "bilibili.com", from: webView, rate: 120) == .measure)
+            // Slower held: back to the full rate once scrolling stops, and measured no more.
+            #expect(FramePacing.received(["gaps": held], site: "bilibili.com", from: webView, rate: 120) == .settle)
+            #expect(FramePacing.held.isReleased("bilibili.com") && !FramePacing.held.contains("bilibili.com"))
+            #expect(FramePacing.received(["still": true], site: "bilibili.com", from: webView) == .stop)
+            #expect(!FramePacing.holds(webView))
+            #expect(try !near60(webView.configuration.preferences))
+            // After a relaunch the site starts at the full rate, and nothing runs in it.
+            FramePacing.reloadHeld()
+            let again = page()
+            #expect(FramePacing.received([:], site: "bilibili.com", from: again) == .stop)
+            #expect(!FramePacing.holds(again))
+            // Clearing the site's data forgets that too.
+            FramePacing.forget(site: "bilibili.com")
+            #expect(!FramePacing.held.isReleased("bilibili.com"))
         }
     }
 
