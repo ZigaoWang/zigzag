@@ -167,6 +167,8 @@
   Test: ExtensionScriptTests.aRefusedProxySettingIsLastErrorForACallback
 - A constant Zigzag adds to an extension's API, like `scripting.ExecutionWorld` → still there after WebKit has remade the namespace, so a background reading it later doesn't stop.
   Test: ExtensionScriptTests.theSurfacesEnumSurvivesWebKitRemakingTheNamespace
+- A Firefox add-on's page that keeps a copy of `browser.runtime.getURL` and calls it on another object → gets the extension's root, as in Firefox.
+  Test: FirefoxBuildPageTests.aCopyTakenAsThePageLoadsAnswersTheRoot
 
 ## Windows
 - An extension's `windows.create` with `state: 'minimized'` → the window goes straight to the Dock, never shown in front or focused, as in Chrome.

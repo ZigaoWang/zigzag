@@ -1779,3 +1779,40 @@ struct ExtensionWindowTests {
         #expect(!opened.isKeyWindow)
     }
 }
+
+/// uBlock Origin's Firefox build in real WebKit, with Zigzag's page prelude as ExtensionHost adds it (#629).
+@MainActor
+struct FirefoxBuildPageTests {
+    private static func page(_ manifest: String, script: String) async throws -> String {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data(manifest.utf8).write(to: folder.appendingPathComponent("manifest.json"))
+        try Data("<!doctype html><title>page</title><script src=\"p.js\"></script>".utf8).write(to: folder.appendingPathComponent("page.html"))
+        try Data(script.utf8).write(to: folder.appendingPathComponent("p.js"))
+        let ext = try await WKWebExtension(resourceBaseURL: folder)
+        let configuration = WKWebExtensionController.Configuration.nonPersistent()
+        configuration.webViewConfiguration.userContentController.addUserScript(WKUserScript(
+            source: "if (location.protocol === 'webkit-extension:') {\nglobalThis.__zigzagFirefoxPackage = true;\n\(ExtensionBridgeScript.source)\n\(ExtensionShims.compatibility)\n\(ExtensionBridgeScript.afterCompatibility)\n}",
+            injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        let controller = WKWebExtensionController(configuration: configuration)
+        let context = WKWebExtensionContext(for: ext)
+        for permission in ext.requestedPermissions { context.setPermissionStatus(.grantedExplicitly, for: permission) }
+        try controller.load(context)
+        defer { try? controller.unload(context) }
+        let view = WKWebView(frame: .zero, configuration: try #require(context.webViewConfiguration))
+        view.load(URLRequest(url: context.baseURL.appendingPathComponent("page.html")))
+        for _ in 0..<100 where view.isLoading || view.title == "page" { try await Task.sleep(for: .milliseconds(50)) }
+        return view.title ?? ""
+    }
+
+    /// vapi-common.js copies getURL as the page's scripts load and calls it on vAPI.
+    @Test func aCopyTakenAsThePageLoadsAnswersTheRoot() async throws {
+        let title = try await Self.page(#"{"manifest_version":2,"name":"F","version":"1.0","browser_specific_settings":{"gecko":{"id":"f@example.org"}}}"#, script: """
+            const vAPI = {}; vAPI.getURL = browser.runtime.getURL;
+            let answer; try { answer = typeof vAPI.getURL('').slice(0, -1) + ' ' + vAPI.getURL('').startsWith('webkit-extension://'); } catch (e) { answer = 'threw ' + e.message; }
+            document.title = answer;
+            """)
+        #expect(title == "string true")
+    }
+}
