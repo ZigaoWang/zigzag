@@ -91,10 +91,12 @@ struct AddonsStoreButtonTests {
 
     // MARK: Get Extensions
 
-    @Test func getExtensionsOffersBothStores() {
-        #expect(ExtensionStore.Shop.allCases == [.chromeWebStore, .firefoxAddons])
+    /// The two stores, then Apple's list of Safari extensions last: the Mac one, whose entries are Mac apps.
+    @Test func getExtensionsOffersBothStoresAndApplesSafariList() {
+        #expect(ExtensionStore.Shop.allCases == [.chromeWebStore, .firefoxAddons, .safariExtensions])
         #expect(ExtensionStore.Shop.chromeWebStore.url == ExtensionStore.webStoreURL)
         #expect(ExtensionStore.Shop.firefoxAddons.url.absoluteString == "https://addons.mozilla.org/firefox/extensions/")
-        #expect(ExtensionStore.Shop.allCases.map(\.title) == ["Chrome Web Store", "Firefox Add-ons"])
+        #expect(ExtensionStore.Shop.allCases.map(\.title) == ["Chrome Web Store", "Firefox Add-ons", "Safari Extensions"])
+        #expect(ExtensionStore.Shop.safariExtensions.url.absoluteString == "https://apps.apple.com/us/mac/story/id1377753262")
     }
 }

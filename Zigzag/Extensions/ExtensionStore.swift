@@ -271,15 +271,19 @@ enum ExtensionStore {
 
     static let webStoreURL = URL(string: "https://chromewebstore.google.com/category/extensions")!
     static let addonsURL = URL(string: "https://addons.mozilla.org/firefox/extensions/")!
+    /// Apple's own list of Safari extensions, in the Mac App Store. A Safari extension is installed from the App Store,
+    /// and Zigzag loads it from there, so this is a page to browse, not a store of installable pages.
+    static let safariExtensionsURL = URL(string: "https://apps.apple.com/us/mac/story/id1377753262")!
 
-    /// The stores Get Extensions offers, in its menu's order.
+    /// The stores Get Extensions offers, and Apple's list of Safari extensions, in its menu's order.
     enum Shop: CaseIterable {
-        case chromeWebStore, firefoxAddons
+        case chromeWebStore, firefoxAddons, safariExtensions
 
         var title: String {
             switch self {
             case .chromeWebStore: String(localized: "Chrome Web Store", comment: "Item in the Get Extensions menu: opens the Chrome Web Store.")
             case .firefoxAddons: String(localized: "Firefox Add-ons", comment: "Item in the Get Extensions menu: opens addons.mozilla.org, Mozilla's store of Firefox extensions.")
+            case .safariExtensions: String(localized: "Safari Extensions", comment: "Item in the Get Extensions menu: opens Apple's own list of Safari extensions in the Mac App Store, where a Safari extension is installed.")
             }
         }
 
@@ -287,6 +291,7 @@ enum ExtensionStore {
             switch self {
             case .chromeWebStore: ExtensionStore.webStoreURL
             case .firefoxAddons: ExtensionStore.addonsURL
+            case .safariExtensions: ExtensionStore.safariExtensionsURL
             }
         }
     }
