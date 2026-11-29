@@ -272,7 +272,18 @@ final class GuidedTour: NSView {
         SpaceEditorPanel.current != nil && [nil, "space", "switch"].contains(Tutorial.current?.id)
     }
 
+    /// Every card of a step looks the same: a hint in the middle of one keeps its count, with Skip shown but off.
     private var display: Display {
+        var d = stepDisplay
+        guard !d.isDone, !d.isFinal, d.count.isEmpty else { return d }
+        let id = editingNewSpace ? "space" : Tutorial.current?.id
+        guard let index = Tutorial.tasks.firstIndex(where: { $0.id == id }) else { return d }
+        d.count = String(localized: "Step \(index + 1) of \(Tutorial.tasks.count)", comment: "Which step of the getting-started guide, a card in the window this is, like Step 2 of 7.")
+        d.step = nil
+        return d
+    }
+
+    private var stepDisplay: Display {
         guard let controller else { return Display(keys: [], title: "", note: "", count: "", isDone: false, isFinal: true, target: "") }
         // The + opened the new space's editor: say what it's for, and finish once it's closed.
         if editingNewSpace {
@@ -485,14 +496,14 @@ final class GuidedTour: NSView {
             card.addSubview(cap)
             caps.append((cap, label))
         }
-        shownStep = d.count.isEmpty ? nil : d.step
+        shownStep = d.step
         title.stringValue = d.title
         note.stringValue = d.note
         step.stringValue = d.count
         check.isHidden = !d.isDone
-        // Naming a new space is the middle of a step: nothing to skip there.
-        // Mid-step hints (no count) are part of a step: nothing to skip there, and the pill stays small.
+        // Mid-step hints are part of a step: Skip stays in its place but can't be pressed there.
         skip.isHidden = d.isDone || d.isFinal || d.count.isEmpty
+        skip.isEnabled = d.step != nil
         close.isHidden = d.isFinal
         countShown = !(d.isDone || d.isFinal || d.count.isEmpty)
         step.isHidden = !countShown
