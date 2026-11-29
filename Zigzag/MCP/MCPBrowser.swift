@@ -67,7 +67,11 @@ enum MCPBrowser {
             return .error(MCPSafety.message(refusal))
         }
         AgentControl.shared.touch(tab, by: client)
-        return told(await act(command, on: found, since: generation), about: tab)
+        let wasGivenOnly = givenOnly
+        let result = await act(command, on: found, since: generation)
+        // Taken back while it ran: nothing of where the tab is now.
+        if wasGivenOnly, !tab.isClosed, !AgentControl.shared.isGiven(tab.id) { return .error(MCPSafety.message(.notGiven)) }
+        return told(result, about: tab)
     }
 
     /// What the page asked with no one there, reported once with the next answer.
@@ -339,7 +343,8 @@ enum MCPBrowser {
 
     private static func openTab(_ url: URL, background: Bool, client: MCPClient) async -> MCPToolResult {
         // Only tabs you give them: a few of their own at most, never in front of you.
-        if givenOnly, AgentControl.shared.openedByApps.count >= MCPTools.openedCap { return .error(MCPSafety.tooManyTabs) }
+        let wasGivenOnly = givenOnly
+        if wasGivenOnly, AgentControl.shared.openedByApps.count >= MCPTools.openedCap { return .error(MCPSafety.tooManyTabs) }
         // While AI apps work in the background, in their own window, never one of yours.
         let controller = Headless.isActive ? Headless.openWindow() : windows.first ?? WindowManager.shared.newWindow(showCommandBar: false)
         let tab = controller.tabManager.newTab(url: nil, select: !background && !givenOnly)
@@ -347,6 +352,7 @@ enum MCPBrowser {
         AgentControl.shared.touch(tab, by: client)
         tab.load(url)
         await waitForLoad(tab, from: nil, expectStart: true)
+        if wasGivenOnly, !AgentControl.shared.isGiven(tab.id) { return .error(MCPSafety.message(.notGiven)) }
         return told(.data(info(tab, in: controller)), about: tab)
     }
 
