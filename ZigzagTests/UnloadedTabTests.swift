@@ -104,27 +104,38 @@ import WebKit
         tab.close()
     }
 
-    @Test func inTheTabsListATabNotRunningWearsTheRing() {
-        #expect(TabRowView.ringsUnloaded(pinned: false, loaded: false))
-        #expect(!TabRowView.ringsUnloaded(pinned: false, loaded: true))
-        // No page at all (a row's empty part): nothing to mark.
-        #expect(!TabRowView.ringsUnloaded(pinned: false, loaded: nil))
+    @Test func inTheTabsListATabNotRunningHasNoRing() {
+        let tab = Tab(url: URL(string: "https://example.com/asleep")!, title: "Asleep", spaceID: UUID())
+        let row = TabRowView()
+        row.configure(tab: tab)
+        #expect(!tab.isLoaded)
+        func dashes(_ layer: CALayer?) -> Bool {
+            guard let layer, !layer.isHidden else { return false }
+            if let shape = layer as? CAShapeLayer, shape.lineDashPattern != nil { return true }
+            return (layer.sublayers ?? []).contains { dashes($0) }
+        }
+        #expect(!dashes(row.layer))
+        #expect(row.icon.alphaValue == 1)
+        // VoiceOver still says it isn't loaded.
+        #expect(TabRowView.isNotRunning(pinned: false, loaded: false))
+        #expect(!TabRowView.isNotRunning(pinned: false, loaded: true))
+        #expect(!TabRowView.isNotRunning(pinned: false, loaded: nil))
     }
 
     @Test func pinnedPagesNotRunningLookLikeOnesNeverOpened() {
-        // The ring among pinned pages too, as in the Tabs list: asleep, or never opened (no page) alike (#577).
-        #expect(TabRowView.ringsUnloaded(pinned: true, loaded: false))
-        #expect(TabRowView.ringsUnloaded(pinned: true, loaded: nil))
-        #expect(!TabRowView.ringsUnloaded(pinned: true, loaded: true))
-        // Never opened, asleep, or restored and not opened yet: no edge, all alike.
-        #expect(!TabRowView.showsOpenEdge(pinned: true, loaded: []))
-        #expect(!TabRowView.showsOpenEdge(pinned: true, loaded: [false]))
-        #expect(!TabRowView.showsOpenEdge(pinned: true, loaded: [false, false]))
-        // The edge only while a page of it is really loaded, either half of a split.
-        #expect(TabRowView.showsOpenEdge(pinned: true, loaded: [true]))
-        #expect(TabRowView.showsOpenEdge(pinned: true, loaded: [false, true]))
-        // A tab's row never has the pinned page's edge.
-        #expect(!TabRowView.showsOpenEdge(pinned: false, loaded: [true]))
+        // Asleep, or never opened (no page) alike.
+        #expect(TabRowView.isNotRunning(pinned: true, loaded: false))
+        #expect(TabRowView.isNotRunning(pinned: true, loaded: nil))
+        #expect(!TabRowView.isNotRunning(pinned: true, loaded: true))
+        // Never opened, asleep, or restored and not opened yet: no open card, all alike.
+        #expect(!TabRowView.showsOpenCard(pinned: true, loaded: []))
+        #expect(!TabRowView.showsOpenCard(pinned: true, loaded: [false]))
+        #expect(!TabRowView.showsOpenCard(pinned: true, loaded: [false, false]))
+        // The card only while a page of it is really loaded, either half of a split.
+        #expect(TabRowView.showsOpenCard(pinned: true, loaded: [true]))
+        #expect(TabRowView.showsOpenCard(pinned: true, loaded: [false, true]))
+        // A tab's row never has the pinned page's card.
+        #expect(!TabRowView.showsOpenCard(pinned: false, loaded: [true]))
     }
 
     /// Waits for `condition`, looking every 50 ms, for `seconds` of looking. Counted in looks, not by the clock: a busy

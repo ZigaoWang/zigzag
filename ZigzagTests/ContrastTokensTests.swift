@@ -52,7 +52,6 @@ struct ContrastTokensTests {
         ("Chrome.fieldPressed", Tokens.Chrome.fieldPressed, 0xFFFFFF, 0.52, 0xFFFFFF, 0.08),
         ("Chrome.key", Tokens.Chrome.key, 0xFFFFFF, 0.5, 0xFFFFFF, 0.07),
         ("Chrome.keyEdge", Tokens.Chrome.keyEdge, 0x000000, 0.07, 0xFFFFFF, 0.09),
-        ("Chrome.openEdge", Tokens.Chrome.openEdge, 0x000000, 0.035, 0xFFFFFF, 0.03),
     ]
 
     /// A color as drawn by day or at night, with Increase Contrast forced on or off whatever the Mac says.
@@ -216,5 +215,28 @@ struct ContrastTokensTests {
         Tokens.Contrast.debugOverride = true
         #expect(Tokens.Contrast.isHigh(NSAppearance(named: .aqua)!))
         #expect(Tokens.Contrast.isHigh(NSAppearance(named: .darkAqua)!))
+    }
+
+    /// An open pinned page's or favorite's wash parts from every frame by the same small step, by day and at night,
+    /// white to black and the palette's colors alike, a step more under the pointer, and well under the selected
+    /// card at night (#351).
+    @Test func theOpenWashSitsInOneBandOnEveryFrame() {
+        for dark in [false, true] {
+            for color in SpaceColor.palette {
+                let ground = resolved(color.background, dark: dark, high: false)
+                let rest = Brand.contrast(over(resolved(Tokens.Chrome.openWash(hovered: false, on: [color.background]), dark: dark, high: false), ground), ground)
+                let hover = Brand.contrast(over(resolved(Tokens.Chrome.openWash(hovered: true, on: [color.background]), dark: dark, high: false), ground), ground)
+                let card = Brand.contrast(over(resolved(Tokens.Chrome.card, dark: dark, high: false), ground), ground)
+                #expect(rest >= 1.13 && rest <= 1.17, "\(color) \(dark ? "dark" : "light"): \(rest)")
+                #expect(hover > rest + 0.07, "\(color) \(dark ? "dark" : "light"): \(hover)")
+                if dark { #expect(card > hover + 0.2, "\(color) dark: card \(card) against \(hover)") }
+                // A favorite's tile: open, plainly a step brighter than a closed one, under the selected card.
+                let closed = over(resolved(Tokens.Chrome.tile, dark: dark, high: false), ground)
+                let open = over(resolved(Tokens.Chrome.openTile, dark: dark, high: false), ground)
+                let selected = over(resolved(Tokens.Chrome.card, dark: dark, high: false), ground)
+                #expect(Brand.contrast(open, closed) >= 1.04, "\(color) \(dark ? "dark" : "light") tile: \(Brand.contrast(open, closed))")
+                #expect(open.greenComponent > closed.greenComponent && selected.greenComponent > open.greenComponent, "\(color) \(dark ? "dark" : "light")")
+            }
+        }
     }
 }

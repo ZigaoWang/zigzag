@@ -243,16 +243,28 @@ struct BookmarkTitleTests {
         #expect(FavoriteTile.look(selected: false, loaded: [false, false]) == .closed)
     }
 
-    @Test func aTileIconWearsTheRingOnlyWhileItsPageIsntLoaded() {
-        // Not loaded: the sleeping ring, as a tab's; loaded: plain. Full strength either way (#577).
+    /// Any dashed line drawn on a view: what the old sleeping ring was.
+    private func hasDashes(_ layer: CALayer?) -> Bool {
+        guard let layer, !layer.isHidden else { return false }
+        if let shape = layer as? CAShapeLayer, shape.lineDashPattern != nil { return true }
+        return (layer.sublayers ?? []).contains { hasDashes($0) }
+    }
+
+    /// A tile has the open wash, as a pinned row does, only while a page of it is loaded; no edge or ring, nothing faded.
+    @Test func aTileHasTheOpenCardOnlyWhileItsPageIsLoaded() {
         let left = Bookmark(url: saved, title: "Mail"), right = Bookmark(url: URL(string: "https://notes.example.com/")!, title: "Notes")
         let tile = FavoriteTile(bookmark: left, partners: [right])
         tile.track(nil, partners: [nil])
-        #expect(tile.pageIcons.prefix(2).map(\.isUnloaded) == [true, true])
+        #expect(!tile.isOpen && tile.layer?.borderWidth == 0)
+        #expect(!hasDashes(tile.layer))
         let notes = Tab(url: right.url, title: "Notes", spaceID: UUID())
         notes.ensureWebView()
         tile.track(nil, partners: [notes])
-        #expect(tile.pageIcons.prefix(2).map(\.isUnloaded) == [true, false])
+        #expect(tile.isOpen)
+        // The full tile, no edge (#351); a closed one is calmer.
+        #expect(tile.layer?.backgroundColor == tile.cgColor(Tokens.Chrome.openTile))
+        #expect(tile.layer?.borderWidth == 0)
+        #expect(!hasDashes(tile.layer))
         #expect(tile.pageIcons.allSatisfy { $0.alphaValue == 1 })
         notes.close()
     }

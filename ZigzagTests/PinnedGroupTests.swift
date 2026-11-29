@@ -529,8 +529,15 @@ import Testing
         return parts
     }
 
-    /// A pinned page that isn't loaded wears the sleeping ring, as a tab does, at full strength; loaded, it's plain (#577).
-    @Test func anUnloadedPinsRowWearsTheRingAndALoadedOneIsnt() throws {
+    /// Any dashed line drawn on a view: what the old sleeping ring was.
+    private func hasDashes(_ layer: CALayer?) -> Bool {
+        guard let layer, !layer.isHidden else { return false }
+        if let shape = layer as? CAShapeLayer, shape.lineDashPattern != nil { return true }
+        return (layer.sublayers ?? []).contains { hasDashes($0) }
+    }
+
+    /// A loaded pinned page has the open wash and no edge, an unloaded one sits flat; neither has a ring or fades.
+    @Test func onlyALoadedPinsRowHasTheOpenCard() throws {
         try inWindow(["0", "1", "2"]) { controller, tabs, space in
             let manager = controller.tabManager
             manager.select(tabs[0])
@@ -542,15 +549,19 @@ import Testing
             let loadedID = try #require(tabs[1].bookmarkID), unloadedID = try #require(tabs[2].bookmarkID)
             let loaded = try #require(controller.sidebar.list.row(forBookmark: loadedID) as? TabRowView)
             let unloaded = try #require(controller.sidebar.list.row(forBookmark: unloadedID) as? TabRowView)
-            #expect(!loaded.isUnloaded && unloaded.isUnloaded)
-            #expect(!loaded.icon.isUnloaded && unloaded.icon.isUnloaded)
+            #expect(loaded.showsOpenCard && !unloaded.showsOpenCard)
+            // A soft wash, no edge (#351).
+            #expect(loaded.layer?.backgroundColor == loaded.cgColor(Tokens.Chrome.openWash(hovered: false, on: loaded.plainFrameGrounds)))
+            #expect(loaded.layer?.borderWidth == 0)
+            #expect(unloaded.layer?.backgroundColor == nil && unloaded.layer?.borderWidth == 0)
             for row in [loaded, unloaded] {
+                #expect(!hasDashes(row.layer))
                 #expect(row.icon.alphaValue == 1)
                 #expect(drawn(row.title.textColor, in: row) == drawn(Brand.Theme.for(row).rowInk, in: row))
             }
             tabs[2].ensureWebView()
             controller.sidebar.list.refreshRows()
-            #expect(!unloaded.icon.isUnloaded)
+            #expect(unloaded.showsOpenCard)
         }
     }
 
