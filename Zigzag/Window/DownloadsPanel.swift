@@ -13,6 +13,10 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     let actionButton = IconButton(symbol: "magnifyingglass", size: .compact, toolTip: String(localized: "Show in Finder", comment: "Tooltip of a download's button in the downloads panel: shows the file in Finder."))
     /// Pause or resume, beside Cancel, while a download is under way or paused.
     let pauseButton = IconButton(symbol: "pause", size: .compact, toolTip: String(localized: "Pause", comment: "Tooltip of a download's button in the downloads panel: pauses the download."))
+    /// Says a click on this row opens the file when it finishes: beside Pause and Cancel, which keep their places.
+    /// Never a second way to open anything; the click it describes is the row's own.
+    private let promiseButton = IconButton(symbol: "arrow.up.forward.app", size: .compact,
+                                           toolTip: String(localized: "Opens When It Finishes", comment: "Tooltip of a download's button in the downloads panel, while the row can be clicked to open the file when it finishes."))
     /// What the trailing button does for this download: Show in Finder, Cancel, Try Again…
     var onAction: (() -> Void)?
     private(set) var item: DownloadItem?
@@ -43,11 +47,14 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         fill.wantsLayer = true
         fill.layer?.cornerRadius = Self.barHeight / 2
         bar.addSubview(fill)
-        [icon, name, status, bar, actionButton, pauseButton].forEach { addSubview($0) }
+        [icon, name, status, bar, actionButton, pauseButton, promiseButton].forEach { addSubview($0) }
         // Tabbing onto the row brings its button out, so the keyboard reaches it as the pointer does.
         keyboardFocusChanged = { [weak self] _ in self?.refreshAction() }
         actionButton.onClick = { [weak self] _ in self?.onAction?() }
         actionButton.keyboardFocusChanged = { [weak self] _ in self?.refreshAction() }
+        promiseButton.keyboardFocusChanged = { [weak self] _ in self?.refreshAction() }
+        // The hint is not a button of its own: a click on it is the row's, which is the promise it describes.
+        promiseButton.onClick = { [weak self] event in self?.onClick?(event) }
         // A finished file drags out of the list, into Finder, Mail or any app, like a file in Finder.
         onDragStart = { [weak self] event in
             guard let self, let item = self.item, item.state == .finished, let url = item.destination,
@@ -199,10 +206,18 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     /// File icon column from the row edge; the folder row centers its glyph in it so names and title align.
     static let iconColumn: (x: CGFloat, width: CGFloat) = (CardRow.inset - 2, Tokens.Space.x8)
 
+    /// Whether a click on this row can promise to open the file when it finishes: only one still arriving can.
+    private var canPromise: Bool {
+        guard let item else { return false }
+        return item.state == .downloading || item.state == .paused
+    }
+
     /// The narrowest the row can be with its status whole. The name isn't counted: a long one shortens in the middle.
     var fittingWidth: CGFloat {
         let x = Self.iconColumn.x + Self.iconColumn.width + CardRow.inset - Label.inset
+        // The promise's slot counts only where it can show: a finished row never shows it, so it needn't pay for it.
         let buttons = actionButton.frame.width + (pauseButton.isHidden ? 0 : pauseButton.frame.width)
+            + (canPromise ? promiseButton.frame.width : 0)
         return ceil(x + status.inkWidth + Label.inset * 2 + Tokens.Space.x2 + buttons + Self.iconColumn.x)
     }
 
@@ -215,9 +230,12 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         let b = actionButton.frame.size
         actionButton.frame.origin = NSPoint(x: bounds.width - pad - b.width, y: (bounds.height - b.height) / 2)
         pauseButton.frame.origin = NSPoint(x: actionButton.frame.minX - pauseButton.frame.width, y: actionButton.frame.minY)
+        // The promise's glyph keeps its slot on a row that can show it, so Pause and Cancel keep their places beside it.
+        promiseButton.frame.origin = NSPoint(x: pauseButton.frame.minX - promiseButton.frame.width, y: actionButton.frame.minY)
         let x = icon.frame.maxX + CardRow.inset - Label.inset
-        // A finished file's button shows on hover, but its space is reserved so the name doesn't shorten.
-        let right = !pauseButton.isHidden ? pauseButton.frame.minX : actionButton.frame.minX
+        // A promise's slot is reserved so the name doesn't shorten when the glyph appears; other rows keep the old edge.
+        let right = canPromise ? promiseButton.frame.minX
+            : (!pauseButton.isHidden ? pauseButton.frame.minX : actionButton.frame.minX)
         let width = max(0, right - Tokens.Space.x2 - x)
         let nameH = name.lineHeight, statusH = status.lineHeight
         let top = (bounds.height - nameH - statusH - 2) / 2
@@ -233,10 +251,12 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     }
 
     /// A finished file's Show in Finder waits for the pointer, so a list of downloads reads as files, not buttons.
-    /// Anything that needs you (under way, paused, failed, missing) keeps its button in view.
+    /// Anything that needs you (under way, paused, failed, missing) keeps its button in view. A download still coming
+    /// in says, on the same hover, that a click opens it when it finishes.
     private func refreshAction() {
         let quiet = item?.state == .finished && item?.fileIsMissing == false
         actionButton.isHidden = quiet && !isHovered && !hasKeyboardFocus && !actionButton.hasKeyboardFocus
+        promiseButton.isHidden = !canPromise || (!isHovered && !hasKeyboardFocus && !promiseButton.hasKeyboardFocus)
     }
 
     override func stateDidChange(animated: Bool) {
@@ -571,7 +591,16 @@ final class DownloadsPanelView: FloatingPanelView {
         folderButton.setAccessibilityLabel(folderButton.title.stringValue)
         while rows.count < items.count {
             let row = DownloadRowView()
-            row.onClick = { [weak row] _ in if let item = row?.item { DownloadManager.shared.open(item) } }
+            row.onClick = { [weak row] _ in
+                guard let item = row?.item else { return }
+                // A click while it's still coming in opens it when it gets here; a type that can never open isn't
+                // promised anything, and nothing else happens for it.
+                if item.state == .downloading || item.state == .paused {
+                    DownloadManager.shared.queueToOpen(item)
+                } else {
+                    DownloadManager.shared.open(item)
+                }
+            }
             row.onAction = { [weak row] in
                 guard let item = row?.item else { return }
                 switch item.state {

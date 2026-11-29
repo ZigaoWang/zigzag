@@ -720,7 +720,7 @@ struct NothingOfYoursTests {
         try await withTabs { theirs, yours in
             #expect(store.firstHandoffMatch(url: zip, filename: "a.zip", appliesToLinks: false, in: yours.profile)?.id == script.id)
             #expect(store.firstHandoffMatch(url: zip, filename: "a.zip", appliesToLinks: false, in: theirs.profile) == nil)
-            #expect(store.destination(for: pdf, filename: "a.pdf", in: yours.profile)?.destination == .open)
+            #expect(store.destination(for: pdf, filename: "a.pdf", in: yours.profile)?.destination.isOpen == true)
             #expect(store.destination(for: pdf, filename: "a.pdf", in: theirs.profile) == nil)
         }
     }

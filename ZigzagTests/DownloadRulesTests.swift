@@ -597,7 +597,7 @@ struct DownloadRuleTests {
         let pdf = destination("pdf", folder: "/Users/me/Documents")
         let books = destination("pdf, epub", .openFile)
         #expect(DownloadRulesStore.destination(in: [pdf, books], url: file, filename: "a.pdf")?.destination == .folder("/Users/me/Documents"))
-        #expect(DownloadRulesStore.destination(in: [books, pdf], url: file, filename: "a.pdf")?.destination == .open)
+        #expect(DownloadRulesStore.destination(in: [books, pdf], url: file, filename: "a.pdf")?.destination.isOpen == true)
         #expect(DownloadRulesStore.destination(in: [rule(.fileType, "pdf")], url: file, filename: "a.pdf") == nil)
         #expect(DownloadRulesStore.destination(in: [], url: file, filename: "a.pdf") == nil)
         #expect(DownloadRulesStore.destination(in: [destination("pdf")], url: file, filename: "a.epub") == nil)
@@ -606,7 +606,8 @@ struct DownloadRuleTests {
 
     // MARK: Where a destination puts the file
 
-    /// A folder destination saves there under the file's name; empty or missing folders decide nothing, and Open saves to the default place.
+    /// A folder destination saves there under the file's name; empty or missing folders decide nothing. An Open rule
+    /// saves to its folder by default, or to Zigzag's own folder in Temporary Files when it opted in.
     @Test func aDestinationIsReadAsAPlaceToSave() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zz-dest-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -638,12 +639,27 @@ struct DownloadRuleTests {
         try Data("x".utf8).write(to: aFile)
         #expect(DownloadManager.place(for: .folder(aFile.path), folder: aFile.path, filename: "a.pdf") == nil)
 
-        // Open saves to the default place and opens when finished.
-        let shown = DownloadManager.place(for: .open, folder: "ignored", filename: "report.pdf")
-        #expect(shown?.openWhenFinished == true)
-        #expect(shown?.destination.lastPathComponent == "report.pdf")
+        // Open on Default saves where Save downloads to says, and opens when finished.
+        let openName = "zz-open-\(UUID().uuidString).pdf"
+        let defaultPlace = DownloadManager.place(for: .open(temporary: false), folder: "", filename: openName)
+        #expect(defaultPlace?.destination == DownloadManager.folder.appendingPathComponent(openName))
+        #expect(defaultPlace?.openWhenFinished == true)
+        // Open on Custom saves to the rule's own folder.
+        let custom = DownloadManager.place(for: .open(temporary: false), folder: folder.path, filename: openName)
+        #expect(custom?.destination == folder.appendingPathComponent(openName))
+        #expect(custom?.openWhenFinished == true)
         // Private windows keep the file but don't open it in another app unless the rule is allowed there.
-        #expect(DownloadManager.place(for: .open, folder: "", filename: "report.pdf", canOpen: false)?.openWhenFinished == false)
+        #expect(DownloadManager.place(for: .open(temporary: false), folder: "", filename: "report.pdf", canOpen: false)?.openWhenFinished == false)
+
+        // Open on Temporary Files lands in Zigzag's own subfolder, owner-only, not in the temporary directory's root.
+        let temporary = try #require(DownloadManager.place(for: .open(temporary: true), folder: "", filename: "report.pdf"))
+        #expect(temporary.destination.deletingLastPathComponent().standardizedFileURL
+                == DownloadManager.openFolder.standardizedFileURL)
+        #expect(temporary.destination.deletingLastPathComponent().standardizedFileURL
+                != FileManager.default.temporaryDirectory.standardizedFileURL)
+        let mode = try FileManager.default.attributesOfItem(atPath: DownloadManager.openFolder.path)[.posixPermissions] as? NSNumber
+        #expect(mode?.int16Value == 0o700)
+        #expect(temporary.openWhenFinished == true)
     }
     /// Destinations need a folder to save into; Open needs nothing.
     @Test func aDestinationSaysWhatItIsAndNeedsItsFolder() {
@@ -662,7 +678,15 @@ struct DownloadRuleTests {
     @Test func aDestinationReadsAsASentence() {
         #expect(destination("pdf, epub", folder: "/Users/me/Documents").destinationSentence
                 == "Files of type pdf, epub are saved to Documents")
-        #expect(destination("pdf", .openFile).destinationSentence == "Files of type pdf open in your Mac’s app")
+        #expect(destination("pdf", .openFile).destinationSentence
+                == "Files of type pdf are saved to Downloads, then opened in your Mac’s app")
+        var custom = destination("pdf", .openFile)
+        custom.action.folderPath = "/Users/me/Documents/PDFs"
+        #expect(custom.destinationSentence
+                == "Files of type pdf are saved to PDFs, then opened in your Mac’s app")
+        var temporary = destination("pdf", .openFile)
+        temporary.action.openPlace = .temporary
+        #expect(temporary.destinationSentence == "Files of type pdf wait in Temporary Files, then open in your Mac’s app")
     }
 
     /// A whole name is never read as a type; a name with no extension is refused.
@@ -784,10 +808,10 @@ struct DownloadRuleTests {
 
     @MainActor @Test func placingAnOpenNeverOpensARefusedType() {
         let unique = UUID().uuidString
-        #expect(DownloadManager.place(for: .open, folder: "", filename: "zz-\(unique).pdf")?.openWhenFinished == true)
-        #expect(DownloadManager.place(for: .open, folder: "", filename: "zz-\(unique).dmg")?.openWhenFinished == false)
-        #expect(DownloadManager.place(for: .open, folder: "", filename: "zz-\(unique).mpkg")?.openWhenFinished == false)
-        #expect(DownloadManager.place(for: .open, folder: "", filename: "zz-\(unique)")?.openWhenFinished == false)
+        #expect(DownloadManager.place(for: .open(temporary: false), folder: "", filename: "zz-\(unique).pdf")?.openWhenFinished == true)
+        #expect(DownloadManager.place(for: .open(temporary: false), folder: "", filename: "zz-\(unique).dmg")?.openWhenFinished == false)
+        #expect(DownloadManager.place(for: .open(temporary: false), folder: "", filename: "zz-\(unique).mpkg")?.openWhenFinished == false)
+        #expect(DownloadManager.place(for: .open(temporary: false), folder: "", filename: "zz-\(unique)")?.openWhenFinished == false)
     }
 
     /// File types need extensions but no name; only save destinations need a folder.
@@ -837,6 +861,50 @@ struct DownloadRuleTests {
         #expect(decoded == [rule])
         #expect(decoded.first?.action.kind == .saveToFolder)
         #expect(decoded.first?.action.destination == .folder("/Users/me/Downloads/PDFs"))
+    }
+
+    /// An Open rule saved before the choice existed stores no place, so it decodes as Default and keeps saving to its
+    /// folder; only Temporary Files writes a value.
+    @Test func anOpenRuleWithoutAPlaceIsDefaultAndAStoredFolderIsCustom() throws {
+        // Nothing stored: Default, which follows Save downloads to.
+        let older = #"[{"name":"PDF","action":{"kind":"openFile","folderPath":""}}]"#
+        let decoded = try JSONDecoder().decode([DownloadRule].self, from: Data(older.utf8))
+        #expect(decoded.first?.action.openPlace == nil)
+        #expect(decoded.first?.action.openChoice == nil)
+        #expect(decoded.first?.action.destination == .open(temporary: false))
+
+        let encoded = try JSONEncoder().encode(decoded)
+        #expect(!String(decoding: encoded, as: UTF8.self).contains("openPlace"), "Default writes no key")
+
+        // A stored folder is Custom, with that folder.
+        let stored = #"[{"name":"PDF","action":{"kind":"openFile","folderPath":"/Users/me/Documents/PDFs"}}]"#
+        let custom = try JSONDecoder().decode([DownloadRule].self, from: Data(stored.utf8)).first
+        #expect(custom?.action.openPlace == nil)
+        #expect(custom?.action.openChoice == .custom)
+        #expect(custom?.action.destination == .open(temporary: false))
+
+        // Temporary Files survives as its own value, and Custom writes its folder rather than a place.
+        var temporary = try #require(decoded.first)
+        temporary.action.openPlace = .temporary
+        let data = try JSONEncoder().encode([temporary])
+        #expect(try JSONDecoder().decode([DownloadRule].self, from: data).first?.action.openPlace == .temporary)
+
+        // A stale folder on a Temporary Files rule is dropped, so switching it back to Custom cannot apply it.
+        let stale = #"[{"name":"PDF","action":{"kind":"openFile","openPlace":"temporary","folderPath":"/Users/me/Documents"}}]"#
+        let temporaryWithFolder = try #require(try JSONDecoder().decode([DownloadRule].self, from: Data(stale.utf8)).first)
+        #expect(temporaryWithFolder.action.openPlace == .temporary)
+        #expect(temporaryWithFolder.action.folderPath.isEmpty)
+        var written = try #require(custom)
+        written.action.folderPath = "/Users/me/Documents/PDFs"
+        let customData = try JSONEncoder().encode([written])
+        #expect(try JSONDecoder().decode([DownloadRule].self, from: customData).first?.action.openChoice == .custom)
+        #expect(!String(decoding: customData, as: UTF8.self).contains("openPlace"), "Custom writes its folder, not a place")
+    }
+
+    /// The Keep in dropdown is only for Open; Save rules keep their folder field.
+    @Test func theOpenPlaceChoiceIsOnlyForOpen() {
+        #expect(DownloadRuleSheet.showsOpenPlace(for: .openFile))
+        #expect(!DownloadRuleSheet.showsOpenPlace(for: .saveToFolder))
     }
 
     // MARK: Handing off the file
@@ -1650,5 +1718,89 @@ extension DownloadRuleTests {
             #expect(store.rules.isEmpty)
             #expect(SitePermissions.decisions(prefix: PermissionSubject.handoff(rule.id)).isEmpty)
         }
+    }
+}
+
+/// A click on a download that's still coming in opens it when it finishes, once; a type that can never open is never
+/// promised that, and a download that stops or fails forgets the promise.
+@MainActor
+struct DownloadsOpenWhenFinishedTests {
+    /// What `openWhenFinished` handed to the system, instead of opening it.
+    private final class Opened { var url: URL? }
+
+    private func item(_ name: String, _ state: DownloadItem.State = .downloading) -> DownloadItem {
+        let item = DownloadItem(filename: name, sourceURL: URL(string: "https://example.com/\(name)")!, isPrivate: false)
+        DownloadManager.shared.debugSetState(state, of: item)
+        DownloadManager.shared.debugSetDestination(FileManager.default.temporaryDirectory.appendingPathComponent(name), of: item)
+        return item
+    }
+
+    /// Answered Open, the file opens as the download finishes; answered Don't Open, it doesn't.
+    @Test func aClickWhileComingInOpensOnCompletion() {
+        let manager = DownloadManager.shared
+        let opened = Opened()
+        DownloadManager.debugOpened = { opened.url = $0 }
+        defer { DownloadManager.debugOpened = nil }
+
+        let yes = item("zz-open-\(UUID().uuidString).pdf")
+        #expect(manager.queueToOpen(yes))
+        #expect(yes.opensWhenFinished)
+        manager.debugFinish(yes)
+        #expect(yes.state == .finished)
+        #expect(opened.url == yes.destination)
+        // The promise is kept once, not every time the row is looked at again.
+        #expect(!yes.opensWhenFinished)
+
+        opened.url = nil
+        let no = item("zz-open-\(UUID().uuidString).pdf")
+        manager.debugFinish(no)
+        #expect(no.state == .finished)
+        #expect(opened.url == nil)
+    }
+
+    /// A type that can never open is never promised it, even by a click; nor does it open if something else promised.
+    @Test func aRefusedTypeIsNeverPromisedAndNeverOpens() {
+        let manager = DownloadManager.shared
+        let opened = Opened()
+        DownloadManager.debugOpened = { opened.url = $0 }
+        defer { DownloadManager.debugOpened = nil }
+
+        for name in ["zz-\(UUID().uuidString).dmg", "zz-\(UUID().uuidString).mpkg", "zz-\(UUID().uuidString).zip"] {
+            #expect(DownloadOpening.isRefused((name as NSString).pathExtension), "\(name) must be refused")
+            let refused = item(name)
+            #expect(!manager.queueToOpen(refused), "\(name) must not be promised an open")
+            #expect(!refused.opensWhenFinished)
+        }
+        // A promise made some other way still opens nothing once the type is refused.
+        let dmg = item("zz-\(UUID().uuidString).dmg")
+        manager.debugPromiseOpen(true, on: dmg)
+        manager.debugFinish(dmg)
+        #expect(dmg.state == .finished)
+        #expect(opened.url == nil)
+    }
+
+    /// A download that stops first is never opened: Cancel and Remove both forget the promise, and a failed row
+    /// promises nothing new, so a retry cannot act on an old one.
+    @Test func aStoppedDownloadForgetsThePromise() {
+        let manager = DownloadManager.shared
+        let cancelled = item("zz-\(UUID().uuidString).pdf")
+        #expect(manager.queueToOpen(cancelled))
+        manager.cancel(cancelled)
+        #expect(!cancelled.opensWhenFinished)
+
+        let removed = item("zz-\(UUID().uuidString).pdf")
+        #expect(manager.queueToOpen(removed))
+        manager.remove(removed)
+        #expect(!removed.opensWhenFinished)
+
+        let opened = Opened()
+        DownloadManager.debugOpened = { opened.url = $0 }
+        defer { DownloadManager.debugOpened = nil }
+        let failed = item("zz-\(UUID().uuidString).pdf")
+        #expect(manager.queueToOpen(failed))
+        manager.debugSetState(.failed, of: failed)
+        // A click on a failed row promises nothing, and nothing opens it.
+        #expect(manager.open(failed) == false)
+        #expect(opened.url == nil)
     }
 }

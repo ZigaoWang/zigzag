@@ -29,8 +29,9 @@ final class DownloadItem {
     /// The file this download replaces once it's done; until then it goes to a hidden file beside it, so a failed
     /// or canceled download never costs you the one you had.
     fileprivate var replaces: URL?
-    /// Set by a rule's Open: hand the finished file to its default app. Not saved with the item.
-    fileprivate var opensWhenFinished = false
+    /// Set by a rule's Open, or by a click on the row while it is still coming in: hand the finished file to its
+    /// default app. Not saved with the item.
+    fileprivate(set) var opensWhenFinished = false
     /// A File handoff waiting for this download; nil for a URL handoff. Not saved with the item.
     fileprivate(set) var fileHandoff: PendingFileHandoff?
     let sourceURL: URL?
@@ -245,6 +246,16 @@ final class DownloadManager: NSObject {
     func debugSetFileHandoff(_ handoff: PendingFileHandoff?, on item: DownloadItem) { item.fileHandoff = handoff }
     func debugSetState(_ state: DownloadItem.State, of item: DownloadItem) { item.state = state }
     func debugSetDestination(_ url: URL?, of item: DownloadItem) { item.destination = url }
+    func debugPromiseOpen(_ on: Bool, on item: DownloadItem) { item.opensWhenFinished = on }
+    /// What was opened, instead of opening it: the finish path, run without a download (`debugFinish`).
+    static var debugOpened: ((URL) -> Void)?
+    /// The last step of `downloadDidFinish`, for a test: the item is finished, and opens if it was promised to.
+    func debugFinish(_ item: DownloadItem) {
+        item.state = .finished
+        item.fractionCompleted = 1
+        changed.send(item)
+        if item.opensWhenFinished { openWhenFinished(item) }
+    }
     #endif
 
     /// The File handoff waiting for this download, matched by its address, before or after redirects. Never another
@@ -361,8 +372,9 @@ final class DownloadManager: NSObject {
     }
 
     func cancel(_ item: DownloadItem) {
-        // You stopped it: the handoff goes quietly.
+        // You stopped it, so the promise a click made goes with it: a retry starts a new download, and nothing opens.
         item.fileHandoff = nil
+        item.opensWhenFinished = false
         if item.state == .paused {
             discardPartial(item)
             item.state = .cancelled
@@ -490,9 +502,31 @@ final class DownloadManager: NSObject {
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
-    func open(_ item: DownloadItem) {
-        guard let url = item.destination, item.state == .finished else { return }
-        NSWorkspace.shared.open(url)
+    /// A click on a row: a finished file opens, one still coming in is opened when it gets here, and one that can never
+    /// open says nothing. False when the click promised nothing, so a caller can tell.
+    @discardableResult
+    func open(_ item: DownloadItem) -> Bool {
+        switch item.state {
+        case .finished:
+            guard let url = item.destination else { return false }
+            NSWorkspace.shared.open(url)
+            return true
+        case .downloading, .paused:
+            return queueToOpen(item)
+        case .failed, .cancelled:
+            return false
+        }
+    }
+
+    /// Opens the file when it finishes, as a click on a row that is still coming in does. False for a type that can
+    /// never open, which is never given a promise it cannot keep, and for one that isn't coming in.
+    @discardableResult
+    func queueToOpen(_ item: DownloadItem) -> Bool {
+        guard item.state == .downloading || item.state == .paused,
+              !DownloadOpening.isRefused(filename: item.filename) else { return false }
+        item.opensWhenFinished = true
+        changed.send(item)
+        return true
     }
 
     /// Fetches a finished file again after it was deleted or moved, in the same place in the list.
@@ -574,6 +608,7 @@ final class DownloadManager: NSObject {
 
     func remove(_ item: DownloadItem) {
         item.fileHandoff = nil
+        item.opensWhenFinished = false
         if item.state == .downloading { cancel(item) }
         if [.paused, .cancelled, .failed].contains(item.state) { discardPartial(item) }
         items.removeAll { $0 === item }
@@ -626,9 +661,16 @@ final class DownloadManager: NSObject {
         return candidate
     }
 
-    /// A destination rule's save location: its folder, de-duplicated, or the normal location for an Open rule (saved,
-    /// then opened). Nil when no folder is named or it's gone, so the setting decides as if no rule matched.
-    /// `canOpen` is false in a private window for a rule not allowed there: still saved, never opened.
+    /// Where an Open rule that chose Temporary Files keeps its file: Zigzag's own folder inside the system temporary
+    /// directory, owner-only (0700), which macOS clears when it sees fit. Never the temporary directory's root, and
+    /// not a folder any other feature owns.
+    static var openFolder: URL {
+        Paths.privateDirectory("Open Downloads", in: FileManager.default.temporaryDirectory)
+    }
+
+    /// A destination rule's save location: its folder, de-duplicated, or for an Open rule the folder it saves into or
+    /// Zigzag's temporary folder, then opened. Nil when no folder is named or it's gone, so the setting decides as if
+    /// no rule matched. `canOpen` is false in a private window for a rule not allowed there: still saved, never opened.
     static func place(for destination: DownloadDestination, folder: String, filename: String,
                       avoiding taken: Set<String> = [], canOpen: Bool = true) -> (destination: URL, openWhenFinished: Bool)? {
         switch destination {
@@ -638,10 +680,18 @@ final class DownloadManager: NSObject {
             var isFolder: ObjCBool = false
             guard FileManager.default.fileExists(atPath: path, isDirectory: &isFolder), isFolder.boolValue else { return nil }
             return (uniqueDestination(for: filename, in: URL(fileURLWithPath: path, isDirectory: true), avoiding: taken), false)
-        case .open:
+        case .open(let temporary):
             // Final check: apps, scripts, installers and archives are saved, never opened.
             let mayOpen = canOpen && !DownloadOpening.isRefused(filename: filename)
-            return (uniqueDestination(for: filename, avoiding: taken), mayOpen)
+            if temporary {
+                return (uniqueDestination(for: filename, in: openFolder, avoiding: taken), mayOpen)
+            }
+            // The rule's folder, or Downloads when it names none, as an Open rule did before the choice existed.
+            let path = (folder as NSString).expandingTildeInPath
+            guard !path.isEmpty else { return (uniqueDestination(for: filename, avoiding: taken), mayOpen) }
+            var isFolder: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: path, isDirectory: &isFolder), isFolder.boolValue else { return nil }
+            return (uniqueDestination(for: filename, in: URL(fileURLWithPath: path, isDirectory: true), avoiding: taken), mayOpen)
         }
     }
 
@@ -664,6 +714,9 @@ final class DownloadManager: NSObject {
     private func openWhenFinished(_ item: DownloadItem) {
         item.opensWhenFinished = false
         guard let url = item.destination, !DownloadOpening.isRefused(filename: url.lastPathComponent) else { return }
+        #if DEBUG
+        if let debugOpened = Self.debugOpened { debugOpened(url); return }
+        #endif
         NSWorkspace.shared.open(url)
     }
 }

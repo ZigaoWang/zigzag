@@ -11,6 +11,9 @@ enum DownloadRuleSheet {
         isDestination ? [.fileType] : DownloadRule.Match.allCases
     }
 
+    /// The Keep in dropdown is only for an Open rule; Save rules keep their folder field.
+    static func showsOpenPlace(for kind: DownloadRuleAction.Kind) -> Bool { kind == .openFile }
+
     /// What the pattern field asks for: extensions for a file-type rule, an address for the rest.
     static func patternPlaceholder(for match: DownloadRule.Match) -> String {
         match == .fileType
@@ -29,6 +32,8 @@ enum DownloadRuleSheet {
         let isDestination = action.kind.isDestination
         /// Both destinations in menu order; the action's kind is selected.
         let destinationKinds: [DownloadRuleAction.Kind] = [.openFile, .saveToFolder]
+        /// An Open rule's choice of where the file waits: Default, Temporary Files, then Custom.
+        let openPlaceChoices = DownloadRuleAction.OpenPlace.menuChoices
         var sheetRef: FormSheet?
 
         let name = FilledField(placeholder: String(localized: "Name", comment: "Placeholder of the name field in the sheet that makes a download rule."))
@@ -74,10 +79,12 @@ enum DownloadRuleSheet {
         var userField: FilledField?
         var passwordField: FilledField?
         var stylePicker: DropdownButton?
-        /// A destination's kind and save folder.
+        /// A destination's kind, an Open rule's choice of where the file waits, and its folder.
         var destinationField: DropdownButton?
+        var openPlaceField: DropdownButton?
         var folderField: FilledField?
-        /// The folder row's index in `actionRows`, hidden for the other destination.
+        /// The choice's and the folder's indices in `actionRows`, hidden where they don't apply.
+        var openPlaceActionRow: Int?
         var folderActionRow: Int?
 
         switch action.kind {
@@ -233,9 +240,20 @@ enum DownloadRuleSheet {
             destinationField = whereTo
             actionRows.append(FormSheet.Row(label: String(localized: "Destination", comment: "Label of the choice in a per-extension destination's sheet: a folder of its own, or Zigzag showing the file itself."),
                                             view: whereTo))
+            // Open only: its file follows Save downloads to, waits in Temporary Files, or uses the folder below.
+            let keepIn = DropdownButton()
+            keepIn.options = openPlaceChoices.map { DropdownButton.Option(title: DownloadRuleAction.OpenPlace.title($0)) }
+            keepIn.selectedIndex = openPlaceChoices.firstIndex(of: action.openChoice) ?? 0
+            openPlaceField = keepIn
+            openPlaceActionRow = actionRows.count
+            actionRows.append(FormSheet.Row(label: String(localized: "Keep in", comment: "Label of the choice in a per-extension destination's sheet: where an Open rule keeps the file until the Mac's app opens it."),
+                                            view: keepIn))
             let folder = FilledField(placeholder: String(localized: "Choose a folder…", comment: "Placeholder of the folder field in a per-extension destination's sheet."))
-            // New types default to the downloads folder.
-            folder.stringValue = action.folderPath.isEmpty && existing == nil ? DownloadManager.folder.path : action.folderPath
+            // New Save types default to the downloads folder. An Open rule on Custom starts from the folder it stores;
+            // Default and Temporary Files name none.
+            folder.stringValue = action.kind == .openFile
+                ? action.folderPath
+                : (action.folderPath.isEmpty && existing == nil ? DownloadManager.folder.path : action.folderPath)
             folderField = folder
             let chooseFolder = PillButton(title: String(localized: "Choose…", comment: "Button beside a path in a download rule's sheet: opens the open panel."))
             chooseFolder.onClick = { _ in
@@ -294,7 +312,7 @@ enum DownloadRuleSheet {
         let trailingRows: [FormSheet.Row]
         if isDestination {
             trailingRows = [
-                FormSheet.Row.note(String(localized: "Save writes files of this type to the folder; Open saves them where downloads go and opens them in your Mac’s app. The first file type that matches wins.",
+                FormSheet.Row.note(String(localized: "Save writes files of this type to the folder; Open saves them to its folder or keeps them in Temporary Files until they open. The first file type that matches wins.",
                                                      comment: "Under the fields of a per-extension destination's sheet: what each destination does, and that the first one that matches decides.")),
                 FormSheet.Row.note(String(localized: "Allow in private windows affects only Open, not Save.",
                                           comment: "Under the fields of a per-extension destination's sheet: the private-windows switch only stops Open, not Save.")),
@@ -328,7 +346,26 @@ enum DownloadRuleSheet {
                 if let index = destinationField?.selectedIndex, destinationKinds.indices.contains(index) {
                     action.kind = destinationKinds[index]
                 }
-                action.folderPath = folderField?.stringValue ?? ""
+                if action.kind == .openFile {
+                    let index = openPlaceField?.selectedIndex ?? -1
+                    let choice = openPlaceChoices.indices.contains(index) ? openPlaceChoices[index] : action.openChoice
+                    switch choice {
+                    case .temporary:
+                        // Temporary Files keeps no folder of its own to fall back on.
+                        action.openPlace = .temporary
+                        action.folderPath = ""
+                    case .custom:
+                        action.openPlace = nil
+                        action.folderPath = folderField?.stringValue ?? ""
+                    case nil:
+                        // Default stores nothing, so it follows Save downloads to.
+                        action.openPlace = nil
+                        action.folderPath = ""
+                    }
+                } else {
+                    action.openPlace = nil
+                    action.folderPath = folderField?.stringValue ?? ""
+                }
             }
             var rule = existing ?? source
             rule.name = name.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -343,6 +380,23 @@ enum DownloadRuleSheet {
             rule.action = action
             return rule
         }
+
+        /// Whether the sheet is making an Open rule.
+        func isOpenRule() -> Bool {
+            if let index = destinationField?.selectedIndex, destinationKinds.indices.contains(index) {
+                return Self.showsOpenPlace(for: destinationKinds[index])
+            }
+            return Self.showsOpenPlace(for: action.kind)
+        }
+
+        /// Custom is the rule's own folder, and it can't be saved before one is chosen.
+        func customFolderMissing() -> Bool {
+            guard isOpenRule(), let index = openPlaceField?.selectedIndex, openPlaceChoices.indices.contains(index),
+                  openPlaceChoices[index] == .custom else { return false }
+            return (folderField?.stringValue ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+        }
+
+        let customFolderNote = String(localized: "Choose the folder this type opens from.", comment: "Tooltip on the folder field of an Open rule set to Custom with no folder yet, so its Add button is greyed.")
 
         /// Marks fields blocking Add: the pattern and the action's field. `all` also marks an empty name and pattern,
         /// for hover on the disabled button. One list drives markers, tooltips and the note so they agree.
@@ -359,11 +413,16 @@ enum DownloadRuleSheet {
                 field?.isInvalid = note != nil
                 field?.toolTip = note
             }
+            if customFolderMissing() {
+                folderField?.isInvalid = true
+                folderField?.toolTip = customFolderNote
+            }
         }
 
         /// The disabled Add button's tooltip: the first problem, in form order.
         func heldUpNote() -> String? {
-            ruleFromFields().flatMap { Self.heldUp($0, all: true).first?.note }
+            if customFolderMissing() { return customFolderNote }
+            return ruleFromFields().flatMap { Self.heldUp($0, all: true).first?.note }
         }
 
         /// Valid when nothing blocks it, from the same list as the markers.
@@ -372,6 +431,7 @@ enum DownloadRuleSheet {
         let valid = {
             let rule = ruleFromFields()
             markHeldUp(rule)
+            guard !customFolderMissing() else { return false }
             return rule.map(isValid) ?? false
         }
         applies.onSelect = { _ in sheetRef?.revalidate() }
@@ -445,15 +505,25 @@ enum DownloadRuleSheet {
             sheetRef?.revalidate()
         }
         sheet.heldUpNote = { heldUpNote() }
-        // The folder only applies to Save: hide the row for Open, and restore it with its value.
+        // Keep in only applies to Open; the folder applies to Save, and to Open on Custom. Default and Temporary Files
+        // hide it.
         if let whereTo = destinationField, let folderActionRow {
-            let row = matchRows.count + folderActionRow
-            whereTo.onSelect = { [weak sheet, weak whereTo] _ in
+            let folderRow = matchRows.count + folderActionRow
+            let openRow = openPlaceActionRow.map { matchRows.count + $0 }
+            let keepIn = openPlaceField
+            let refreshRows = { [weak sheet, weak whereTo] in
                 guard let sheet, let whereTo else { return }
-                sheet.setHidden(destinationKinds.firstIndex(of: .openFile) == whereTo.selectedIndex, forRow: row)
+                let isOpen = destinationKinds.firstIndex(of: .openFile) == whereTo.selectedIndex
+                if let openRow { sheet.setHidden(!isOpen, forRow: openRow) }
+                let index = keepIn?.selectedIndex ?? -1
+                let custom = isOpen && openPlaceChoices.indices.contains(index) && openPlaceChoices[index] == .custom
+                // The folder only applies to Save, and to Open on Custom.
+                sheet.setHidden(isOpen && !custom, forRow: folderRow)
                 sheet.revalidate()
             }
-            sheet.setHidden(destinationKinds.firstIndex(of: .openFile) == whereTo.selectedIndex, forRow: row)
+            whereTo.onSelect = { _ in refreshRows() }
+            keepIn?.onSelect = { _ in refreshRows() }
+            refreshRows()
         }
     }
 
@@ -554,7 +624,13 @@ enum DownloadRuleSheet {
             }
             return nil
         case .openFile:
-            return nil
+            // Temporary Files names no folder; Default saves to the folder, or to Downloads when it names none.
+            guard action.openPlace != .temporary, !action.folderPath.isEmpty, !action.folderPath.contains("{") else { return nil }
+            let path = (action.folderPath as NSString).expandingTildeInPath
+            var isDirectory: ObjCBool = false
+            let exists = !path.isEmpty && FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue
+            return exists ? nil
+                : (.folder, String(localized: "That folder isn’t there. Choose one that is.", comment: "Tooltip on the folder field of a per-extension destination whose folder has gone or is a file, so its Add button is greyed."))
         }
     }
 }

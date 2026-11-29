@@ -80,6 +80,10 @@
 - A finished download's file moved or deleted while the panel is open → its row says Moved or deleted once you come back to Zigzag, without reopening the panel.
   Test: DownloadsPanelMissingFileTests.aDeletedFileIsNoticedWhileThePanelIsOpen
   Test: DownloadsPanelMissingFileTests.theOpenPanelReadsItsRowsAgainWhenTheAppComesForward
+- A row still coming in → a click opens the file when it finishes, once. Hovering or tabbing to the row shows a glyph beside Pause and Cancel, which keep their places, saying the click will do that; a type Open refuses is never promised. Cancel and Remove forget the promise.
+  Test: DownloadsOpenWhenFinishedTests.aClickWhileComingInOpensOnCompletion
+  Test: DownloadsOpenWhenFinishedTests.aRefusedTypeIsNeverPromisedAndNeverOpens
+  Test: DownloadsOpenWhenFinishedTests.aStoppedDownloadForgetsThePromise
 
 ## Download rules
 - Rules in Settings › Downloads → the first one that matches, top to bottom, takes the download.
@@ -94,8 +98,11 @@
   Test: DownloadRuleTests.aQuestionIsOnlyAskedWhereItCanBeSeen
 - A site's cookies → go along only for the page's own site or a link you clicked.
   Test: DownloadRuleTests.cookiesGoOnlyToThePagesOwnSiteOrAClick
-- A file type rule → saves those files to its folder, or saves them and opens them in the Mac's app.
+- A file type rule → saves those files to its folder, or saves them and opens them in the Mac's app. An Open rule's Keep in: Default follows Save downloads to, Temporary Files uses Zigzag's own `0o700` folder inside the system temporary folder, and Custom saves to the rule's own folder.
   Test: DownloadRuleTests.aDestinationIsTheFirstThatMatches
+  Test: DownloadRuleTests.aDestinationIsReadAsAPlaceToSave
+  Test: DownloadRuleTests.anOpenRuleWithoutAPlaceIsDefaultAndAStoredFolderIsCustom
+  Test: DownloadRuleTests.theOpenPlaceChoiceIsOnlyForOpen
 - A handoff rule by file type → sends every download whose own name ends in one of its extensions, whatever its address says; links have no name, so they never match.
   Test: DownloadRuleTests.aFileTypeHandoffMatchesTheDownloadsNameAndNeverALink
 - A rule's Hand off set to File → Zigzag saves the download in Downloads first, then hands the saved file to the action; a link still hands off its address.

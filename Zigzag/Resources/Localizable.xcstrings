@@ -224452,6 +224452,594 @@
           }
         }
       }
+    },
+    "Opens When It Finishes" : {
+      "comment" : "Tooltip of a download's button in the downloads panel, while the row can be clicked to open the file when it finishes.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet nach Abschluss"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se abre al terminar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’ouvre à la fin"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si apre al termine"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了後に開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "완료되면 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opent na voltooiing"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otworzy się po zakończeniu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre ao terminar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откроется по завершении"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bittiğinde açılır"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成后打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成後開啟"
+          }
+        }
+      }
+    },
+    "Temporary Files" : {
+      "comment" : "Choice of where an Open rule keeps its file until the Mac's app opens it: the system's temporary folder, which macOS empties.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temporäre Dateien"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos temporales"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichiers temporaires"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File temporanei"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一時ファイル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "임시 파일"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tijdelijke bestanden"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki tymczasowe"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivos temporários"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Временные файлы"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geçici dosyalar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "临时文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫存檔案"
+          }
+        }
+      }
+    },
+    "Choose the folder this type opens from." : {
+      "comment" : "Tooltip on the folder field of an Open rule set to Custom with no folder yet, so its Add button is greyed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle den Ordner, aus dem dieser Typ geöffnet wird."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige la carpeta desde la que se abre este tipo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez le dossier depuis lequel ce type s’ouvre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli la cartella da cui si apre questo tipo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この種類のファイルを開くフォルダを選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 유형을 열 폴더를 선택하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies de map waaruit dit type wordt geopend."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz folder, z którego otwierany jest ten typ."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha a pasta de onde este tipo é aberto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите папку, из которой открывается этот тип."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu türün açılacağı klasörü seçin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择打开该类型文件的文件夹。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇開啟該類型檔案的檔案夾。"
+          }
+        }
+      }
+    },
+    "Save writes files of this type to the folder; Open saves them to its folder or keeps them in Temporary Files until they open. The first file type that matches wins." : {
+      "comment" : "Under the fields of a per-extension destination's sheet: what each destination does, and that the first one that matches decides.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichern schreibt Dateien dieses Typs in den Ordner; Öffnen speichert sie in ihrem Ordner oder hält sie bis zum Öffnen in Temporären Dateien. Der erste passende Dateityp entscheidet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar escribe los archivos de este tipo en la carpeta; Abrir los guarda en su carpeta o los mantiene en Archivos temporales hasta abrirlos. El primer tipo de archivo que coincida decide."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer écrit les fichiers de ce type dans le dossier ; Ouvrir les enregistre dans leur dossier ou les garde dans Fichiers temporaires jusqu’à leur ouverture. Le premier type de fichier qui correspond décide."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva scrive i file di questo tipo nella cartella; Apri li salva nella loro cartella o li tiene in File temporanei finché non vengono aperti. Il primo tipo di file che corrisponde decide."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「開く」のファイルタイプは、ファイルを一時ファイルに保持できます。macOSが消去するシステムの一時フォルダ内にあるZigzag専用のフォルダです。「デフォルト」は「ダウンロードの保存先」に従ってファイルを保持し、「カスタム」はルール独自のフォルダに保存します。ダウンロード中のファイルはダウンロードパネルでクリックすると、完了後に開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장은 이 유형의 파일을 폴더에 씁니다. 열기는 파일을 해당 폴더에 저장하거나 열 때까지 임시 파일에 보관합니다. 처음 일치하는 파일 유형이 적용됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaren schrijft bestanden van dit type naar de map; Openen bewaart ze in hun map of houdt ze in Tijdelijke bestanden tot ze worden geopend. Het eerste bestandstype dat overeenkomt, beslist."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisz zapisuje pliki tego typu w folderze; Otwórz zapisuje je w ich folderze lub przechowuje w Plikach tymczasowych do otwarcia. Decyduje pierwszy pasujący typ pliku."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar grava arquivos deste tipo na pasta; Abrir os salva na pasta deles ou os mantém em Arquivos temporários até serem abertos. O primeiro tipo de arquivo que corresponder decide."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Сохранить» записывает файлы этого типа в папку; «Открыть» сохраняет их в своей папке или держит во Временных файлах до открытия. Решает первый подходящий тип файла."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydet bu türdeki dosyaları klasöre yazar; Aç, dosyaları kendi klasörüne kaydeder veya açılana kadar Geçici dosyalarda tutar. Eşleşen ilk dosya türü belirler."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储会将该类型的文件写入文件夹；“打开”会将其保存在所在文件夹，或在打开前保留在临时文件中。第一个匹配的文件类型生效。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存會將該類型的檔案寫入檔案夾；「開啟」會將其儲存在所在檔案夾，或在開啟前保留在暫存檔案中。第一個符合的檔案類型生效。"
+          }
+        }
+      }
+    },
+    "Files of type %@ wait in Temporary Files, then open in your Mac’s app" : {
+      "comment" : "A file-type destination in a sentence: the extensions it names, then that they wait in the temporary folder until the Mac's own app opens them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien des Typs %@ warten in Temporären Dateien und öffnen sich dann in der App deines Macs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos de tipo %@ esperan en Archivos temporales y luego se abren en la app de tu Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers de type %@ attendent dans Fichiers temporaires, puis s’ouvrent dans l’app de votre Mac"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I file di tipo %@ restano in File temporanei, poi si aprono nell’app del tuo Mac"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "種類が%@のファイルは一時ファイルで待機し、その後Macのアプリで開きます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유형이 %@인 파일은 임시 파일에서 기다린 후 Mac의 앱에서 열립니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestanden van het type %@ wachten in Tijdelijke bestanden en openen daarna in de app van je Mac"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki typu %@ czekają w Plikach tymczasowych, a następnie otwierają się w aplikacji na Macu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivos do tipo %@ aguardam em Arquivos temporários e depois abrem no app do seu Mac"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы типа %@ ждут во Временных файлах, а затем открываются в приложении на вашем Mac"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ türündeki dosyalar Geçici dosyalarda bekler, sonra Mac’inizdeki uygulamada açılır"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类型为 %@ 的文件会等待在临时文件中，然后在 Mac 的 app 中打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "類型為 %@ 的檔案會等待在暫存檔案中，然後在 Mac 的 app 中開啟"
+          }
+        }
+      }
+    },
+    "Files of type %@ are saved to %@, then opened in your Mac’s app" : {
+      "comment" : "A file-type destination in a sentence: the extensions it names, the folder they are saved into, then that the Mac's own app opens them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien des Typs %@ werden in %@ gesichert und dann in der App deines Macs geöffnet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos de tipo %@ se guardan en %@ y luego se abren en la app de tu Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers de type %@ sont enregistrés dans %@, puis ouverts dans l’app de votre Mac"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I file di tipo %@ vengono salvati in %@, poi aperti nell’app del tuo Mac"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "種類が%@のファイルは%@に保存され、その後Macのアプリで開きます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유형이 %@인 파일은 %@에 저장된 후 Mac의 앱에서 열립니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestanden van het type %@ worden bewaard in %@ en daarna geopend in de app van je Mac"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki typu %@ są zapisywane w %@, a następnie otwierane w aplikacji na Macu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivos do tipo %@ são salvos em %@ e depois abertos no app do seu Mac"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы типа %@ сохраняются в %@, а затем открываются в приложении на вашем Mac"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ türündeki dosyalar %@ konumuna kaydedilir, sonra Mac’inizdeki uygulamada açılır"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类型为 %@ 的文件会保存到 %@，然后在 Mac 的 app 中打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "類型為 %@ 的檔案會儲存到 %@，然後在 Mac 的 app 中開啟"
+          }
+        }
+      }
+    },
+    "openPlace.default" : {
+      "comment" : "Choice of where an Open rule keeps its file until the Mac's app opens it: wherever Save downloads to already puts downloads. Not the first profile's name.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Default"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predeterminado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par défaut"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Predefinito"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デフォルト"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standaard"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Domyślnie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Padrão"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По умолчанию"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varsayılan"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
