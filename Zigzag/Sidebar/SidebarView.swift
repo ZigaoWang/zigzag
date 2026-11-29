@@ -27,6 +27,21 @@ final class AddressView: InteractiveView {
     static func button(_ symbol: String, toolTip: String) -> IconButton {
         IconButton(symbol: symbol, size: buttonSide, symbolSize: Tokens.Sidebar.addressGlyph, toolTip: toolTip)
     }
+    /// In the field, each button is its glyph's ink plus `glyphRoom` a side, `fieldInset` from the field's rim, so
+    /// every glyph sits `rowInset` from the next and from the field's end, as the host does from its start.
+    static let fieldInset = Tokens.Space.x1
+    static let glyphRoom = Tokens.Sidebar.rowInset - fieldInset
+    /// Box to box in the field, so glyph to glyph is `rowInset`.
+    static let fieldGap = Tokens.Sidebar.rowInset - glyphRoom * 2
+    /// A button's width in the field: its ink and the room each side, on the half point.
+    static func fieldWidth(of button: IconButton) -> CGFloat {
+        fieldWidth(ink: button.image != nil ? button.imageSide : Tokens.Symbol.inkSize(button.symbol, size: button.symbolSize).width)
+    }
+    static func fieldWidth(ink: CGFloat) -> CGFloat { ((ink + glyphRoom * 2) * 2).rounded() / 2 }
+    /// From the field's end to Site Controls' middle, where reload stands above it.
+    static var siteControlsCenterFromEnd: CGFloat {
+        fieldInset + fieldWidth(ink: Tokens.Symbol.inkSize("slider.horizontal.3", size: Tokens.Sidebar.addressGlyph).width) / 2
+    }
     /// One button per device the page is using, each a toggle: pressed while the page has it, a slash while it's
     /// muted. A click mutes or picks it up again without ending the call.
     let cameraButton = AddressView.button("video.fill", toolTip: String(localized: "Camera", comment: "Tooltip of the address bar's camera button, which shows while a page uses the camera."))
@@ -616,7 +631,7 @@ final class AddressView: InteractiveView {
         let animated = requested && window != nil && !Tokens.Motion.isFromKey
         let side = AddressView.buttonSide, inset = (bounds.height - side) / 2
         // Unframed, the buttons reach the ends, like the bar's other buttons.
-        let end = buttonsOnly ? 0 : inset
+        let end = buttonsOnly ? 0 : Self.fieldInset
         // In the sidebar the host starts on the rows' icon column, so the address and the rows share one leading
         // edge (#587); above the page, clear of the field's rounded edge. After the not-secure mark when there is one.
         var x = isOnPage ? Tokens.Space.x3 : Tokens.Sidebar.rowInset
@@ -629,7 +644,7 @@ final class AddressView: InteractiveView {
             if wanted { others.append(button) } else { takeAway(button, animated: animated, removing: false) }
         }
         // Without the site, buttons get the whole width, including a gap after the last.
-        let room = buttonsOnly ? bounds.width + 2 : bounds.width - x - inset - Tokens.Space.x1
+        let room = buttonsOnly ? bounds.width + 2 : bounds.width - x - end - Tokens.Space.x1
         // Pins make room for the site.
         let text = (label.stringValue as NSString).size(withAttributes: [.font: label.font ?? Tokens.Font.sidebarRow()]).width
         let fit = Self.pinsThatFit(count: pinEntries.count, otherButtons: others.count + endButtons.count, room: room, text: buttonsOnly ? nil : text)
@@ -644,14 +659,17 @@ final class AddressView: InteractiveView {
         let trailing = others + showing.map(\.button) + endButtons
         var right = bounds.width - end
         for (index, button) in trailing.enumerated().reversed() {
-            let frame = NSRect(x: right - side, y: inset, width: side, height: side)
+            let width = buttonsOnly ? side : Self.fieldWidth(of: button)
+            let frame = buttonsOnly ? NSRect(x: right - side, y: inset, width: side, height: side)
+                : NSRect(x: right - width, y: end, width: width, height: bounds.height - end * 2)
             // Concentric with the field's corners; unframed, the button's own radius.
-            button.radius = buttonsOnly ? Tokens.Radius.control : Tokens.Sidebar.addressRadius - inset
+            button.radius = buttonsOnly ? Tokens.Radius.control : Tokens.Sidebar.addressRadius - end
             // The field's rim around it presses it too: top to bottom, out to the field's end, half the gap to a
             // neighbor.
-            button.pressOutset = NSEdgeInsets(top: end, left: 1, bottom: end, right: index == trailing.count - 1 ? end : 1)
+            let half = buttonsOnly ? 1 : Self.fieldGap / 2
+            button.pressOutset = NSEdgeInsets(top: end, left: half, bottom: end, right: index == trailing.count - 1 ? end : half)
             place(button, at: frame, animated: animated)
-            right = frame.minX - 2
+            right = frame.minX - (buttonsOnly ? 2 : Self.fieldGap)
         }
         if showingChanged || pinFramesBefore != showing.map(\.button.frame) { onPinsMoved?() }
 
@@ -1266,7 +1284,7 @@ final class SidebarView: NSView {
         func at(_ x: CGFloat) -> NSRect { NSRect(x: x, y: 0, width: b, height: b) }
         // Reload stands right over the Site Controls button at the address field's end, centered on it, as the lights
         // stand over the lock at its start.
-        let controlsMid = width - pad - AddressView.buttonInset - AddressView.buttonSide / 2
+        let controlsMid = width - pad - AddressView.siteControlsCenterFromEnd
         let x = round(controlsMid - b / 2)
         if mirrored {
             // Back where reload is on the left, mirrored.

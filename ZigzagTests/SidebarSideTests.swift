@@ -184,7 +184,7 @@ struct SidebarSideTests {
         // left, mirrored; and reload on the left centered over the address field's Site Controls button.
         #expect(right.buttons[1].minX == right.buttons[0].maxX && right.buttons[2].minX == right.buttons[1].maxX)
         #expect(right.buttons[0].minX == width - left.buttons[2].maxX)
-        let controlsMid = width - Tokens.Sidebar.edge - AddressView.buttonInset - AddressView.buttonSide / 2
+        let controlsMid = width - Tokens.Sidebar.edge - AddressView.siteControlsCenterFromEnd
         #expect(abs(left.buttons[2].midX - controlsMid) <= 0.5)
         #expect(right.buttons[2].maxX < right.toggle.minX && right.toggle.width == b)
     }

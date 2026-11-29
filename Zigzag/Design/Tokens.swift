@@ -326,8 +326,8 @@ enum Tokens {
         static let button: CGFloat = 26
         static let glyph: CGFloat = 14
 
-        /// The address: a 30pt field with 8pt corners, the favorites' faint fill and 1px edge, the host 10pt in; its
-        /// own buttons the toolbar's 26pt with 14pt glyphs, inset evenly, so they're as easy to hit as the ones above.
+        /// The address: a 30pt field with 8pt corners, the favorites' faint fill, the host on the rows' icon column; its
+        /// own buttons 14pt glyphs, the toolbar's 26pt when they stand alone in the bar above the page.
         static let addressTop: CGFloat = 40
         static var addressHeight: CGFloat { scaledEven(30) }
         static let addressRadius: CGFloat = Radius.field

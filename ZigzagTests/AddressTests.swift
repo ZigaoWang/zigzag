@@ -283,8 +283,8 @@ struct AddressTests {
         #expect(address.visiblePinIDs == ["a", "b"])
     }
 
-    /// A pinned extension is one more of the field's buttons: Reader's and Site Controls' size, corners and press
-    /// area, the same 2pt between every pair, its icon a site icon's 16pt in the middle.
+    /// A pinned extension is one more of the field's buttons: Reader's and Site Controls' height, corners and press
+    /// area, its icon a site icon's 16pt in the middle; every button its ink plus the same room, so glyphs sit evenly.
     @Test func aPinnedButtonIsTheFieldsOwnButton() {
         let address = AddressView(frame: NSRect(x: 0, y: 0, width: 400, height: Tokens.Sidebar.addressHeight))
         address.setSaved(false, canSave: true)
@@ -293,13 +293,13 @@ struct AddressTests {
         guard let a = address.pinButton(for: "a"), let b = address.pinButton(for: "b") else { Issue.record("no pins"); return }
         let row = [address.readerButton, a, b, address.saveButton, address.siteControlsButton]
         for button in row {
-            #expect(button.frame.size == NSSize(width: AddressView.buttonSide, height: AddressView.buttonSide))
-            #expect(button.frame.minY == AddressView.buttonInset)
+            #expect(button.frame.size == NSSize(width: AddressView.fieldWidth(of: button), height: address.bounds.height - AddressView.fieldInset * 2))
+            #expect(button.frame.minY == AddressView.fieldInset)
             #expect(button.radius == address.siteControlsButton.radius)
         }
         let gaps = zip(row, row.dropFirst()).map { $1.frame.minX - $0.frame.maxX }
-        #expect(Set(gaps) == [2])
-        #expect(address.bounds.maxX - address.siteControlsButton.frame.maxX == AddressView.buttonInset)
+        #expect(Set(gaps) == [AddressView.fieldGap])
+        #expect(address.bounds.maxX - address.siteControlsButton.frame.maxX == AddressView.fieldInset)
         #expect(a.imageSide == 16 && b.imageSide == Tokens.Sidebar.addressIcon)
     }
 
@@ -468,7 +468,7 @@ struct AddressTests {
         address.show(url: URL(string: "https://developer.apple.com/"), notSecure: false)
         #expect(address.labelFrame == narrow)
         address.setReader(available: false, active: false)
-        #expect(address.labelFrame.width == narrow.width + AddressView.buttonSide + 2)
+        #expect(address.labelFrame.width == narrow.width + AddressView.fieldWidth(of: address.readerButton) + AddressView.fieldGap)
         _ = window
     }
 
