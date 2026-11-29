@@ -1008,7 +1008,7 @@ final class SitePanel: FloatingPanelView {
     /// A choice in the Dark page row's dropdown.
     static func title(of choice: DarkPages.SiteChoice) -> String {
         switch choice {
-        case .automatic: String(localized: "Follow Setting", comment: "A choice in the Dark page dropdown of the site panel: the site follows Settings › Appearance › Dark pages.")
+        case .automatic: String(localized: "dark-page.automatic", defaultValue: "Automatic", comment: "A choice in the Dark page dropdown of the site panel: the site follows Settings › Appearance › Dark pages.")
         case .on: String(localized: "dark-page.on", defaultValue: "Always", comment: "A choice in the Dark page dropdown of the site panel: this site's pages are drawn dark.")
         case .off: String(localized: "dark-page.off", defaultValue: "Off", comment: "A choice in the Dark page dropdown of the site panel: this site's pages are never drawn dark, and are asked for their light look.")
         case .force: String(localized: "Force Dark", comment: "A choice in the Dark page dropdown of the site panel: this site is drawn dark even where it looks dark on its own, for a site that leaves parts of itself light.")
@@ -2127,6 +2127,8 @@ final class PanelRow: NSView {
     static func choice(_ title: String, options: [String], selected: Int, actions: [DropdownButton.Action] = [], status: ((Int) -> String?)? = nil,
                        chose: @escaping (Int) -> Void) -> PanelRow {
         let dropdown = DropdownButton()
+        // Quiet, so a choice weighs what a switch does beside it.
+        dropdown.look = .quiet
         dropdown.options = options.map { DropdownButton.Option(title: $0) }
         dropdown.actions = actions
         dropdown.selectedIndex = selected
@@ -2189,6 +2191,10 @@ final class PanelRow: NSView {
         var parts = ["caps": NSRect(x: title.frame.minX + Label.inset, y: title.frame.minY + span.top, width: title.inkWidth, height: span.bottom - span.top),
                      "control": control.frame]
         if let stepper = control as? ZoomStepper { parts["ink"] = stepper.debugInk.offsetBy(dx: control.frame.minX, dy: control.frame.minY) }
+        // A quiet dropdown's edge is its chevron's box; its own box reaches past only for the pointer's wash.
+        if let dropdown = control as? DropdownButton, dropdown.look == .quiet {
+            parts["ink"] = control.frame.insetBy(dx: DropdownButton.textInset, dy: 0)
+        }
         let bottom = value.flatMap { $0.isHidden ? nil : $0.frame.minY + $0.capsSpan.bottom } ?? title.frame.minY + span.bottom
         parts["text"] = NSRect(x: title.frame.minX + Label.inset, y: title.frame.minY + span.top, width: title.inkWidth, height: bottom - title.frame.minY - span.top)
         return parts
@@ -2229,13 +2235,15 @@ final class PanelRow: NSView {
             if let value, !value.isHidden {
                 value.frame = NSRect(x: x, y: title.frame.maxY, width: bounds.width + Label.inset * 2, height: value.lineHeight)
             }
-            control.frame = NSRect(x: 0, y: textTop + contentHeight + Tokens.Space.x2, width: min(wanted.width, bounds.width), height: wanted.height)
+            let lead = (control as? DropdownButton)?.look == .quiet ? DropdownButton.textInset : 0
+            control.frame = NSRect(x: -lead, y: textTop + contentHeight + Tokens.Space.x2, width: min(wanted.width, bounds.width + lead), height: wanted.height)
             return
         }
         // Shorter titles keep only their own width, so they never squeeze the control.
         let size = NSSize(width: sideBySideWidth(bounds.width), height: wanted.height)
         // The stepper's + ends its ink on the column's edge, where a switch's edge is.
-        let past = (control as? ZoomStepper)?.trailingSlack ?? 0
+        // A quiet dropdown's chevron ends there too, its box reaching past only under the pointer.
+        let past = (control as? ZoomStepper)?.trailingSlack ?? ((control as? DropdownButton)?.look == .quiet ? DropdownButton.textInset : 0)
         control.frame = NSRect(x: bounds.width - size.width + past, y: (bounds.height - size.height) / 2, width: size.width, height: size.height)
         let right = control.frame.minX - Tokens.Space.x2 - x
         guard let value, !value.isHidden else {

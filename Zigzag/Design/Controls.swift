@@ -1867,7 +1867,8 @@ final class DropdownButton: InteractiveView {
     /// Under the choices, after a line: making a new thing to choose ("New Profile…").
     var actions: [Action] = []
     /// Secondary look, or primary where it stands in for a filled answer. `tint` uses the window's accent as the fill.
-    var look: ButtonLook = .secondary { didSet { stateDidChange(animated: false) } }
+    /// Quiet: the choice and chevron in secondary ink, no box until the pointer is on it, as wide as the choice.
+    var look: ButtonLook = .secondary { didSet { stateDidChange(animated: false); refresh() } }
     /// The menu follows the button's appearance, not the window's (a card in the page's look).
     var menuTakesOwnLook = false
     var tint: NSColor? { didSet { stateDidChange(animated: false) } }
@@ -1928,7 +1929,8 @@ final class DropdownButton: InteractiveView {
 
     /// Fits the longest choice, like a pop-up button.
     var naturalWidth: CGFloat {
-        let widest = options.map { ($0.title as NSString).size(withAttributes: [.font: Tokens.Font.control()]).width }.max() ?? 0
+        let titles = look == .quiet ? [current?.title ?? ""] : options.map(\.title)
+        let widest = titles.map { ($0 as NSString).size(withAttributes: [.font: Tokens.Font.control()]).width }.max() ?? 0
         let iconWidth: CGFloat = options.contains { $0.image != nil } ? Self.iconSide + Tokens.Space.x2 : 0
         if showsPictureOnly { return ceil(Self.textInset + iconWidth + 10 + Self.textInset) }
         return ceil(Self.textInset + iconWidth + widest + Tokens.Space.x3 + 10 + Self.textInset)
