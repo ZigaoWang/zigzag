@@ -3680,7 +3680,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             detail = access == .allowed
                 ? String(localized: "Suggested under sign-in fields, only on the site each was made for. Change this in System Settings › Privacy & Security.",
                          comment: "Explanation under “Passkeys” in Settings › Passwords, with Zigzag allowed to list the passkeys saved on this Mac. System Settings › Privacy & Security are names macOS uses; match them.")
-                : String(localized: "Not suggested, as set in System Settings › Privacy & Security. A site that asks for a passkey still can.",
+                : String(localized: "Not suggested under sign-in fields, as set in System Settings › Privacy & Security. A site that asks for a passkey still shows the Mac’s own passkey sheet.",
                          comment: "Explanation under “Passkeys” in Settings › Passwords, with Zigzag not allowed to list the passkeys saved on this Mac. System Settings › Privacy & Security are names macOS uses; match them.")
             button = PillButton(title: String(localized: "Open System Settings", comment: "Button beside “Passkeys” in Settings › Passwords: opens Privacy & Security in System Settings, where passkey access is changed."))
             button.onClick = { _ in NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy")!) }

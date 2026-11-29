@@ -3215,85 +3215,85 @@
         }
       }
     },
-    "Not suggested, as set in System Settings › Privacy & Security. A site that asks for a passkey still can." : {
+    "Not suggested under sign-in fields, as set in System Settings › Privacy & Security. A site that asks for a passkey still shows the Mac’s own passkey sheet." : {
       "comment" : "Explanation under “Passkeys” in Settings › Passwords, with Zigzag not allowed to list the passkeys saved on this Mac. System Settings › Privacy & Security are names macOS uses; match them.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Werden nicht vorgeschlagen, wie unter „Systemeinstellungen“ › „Datenschutz & Sicherheit“ festgelegt. Eine Website, die nach einem Passkey fragt, kann ihn weiterhin nutzen."
+            "value" : "Werden unter Anmeldefeldern nicht vorgeschlagen, wie unter „Systemeinstellungen“ › „Datenschutz & Sicherheit“ festgelegt. Eine Website, die nach einem Passkey fragt, zeigt weiterhin das Passkey-Fenster des Mac."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se sugieren, según lo definido en Ajustes del Sistema › Privacidad y seguridad. Un sitio que pida una llave de acceso aún puede usarla."
+            "value" : "No se sugieren bajo los campos de inicio de sesión, según lo definido en Ajustes del Sistema › Privacidad y seguridad. Un sitio que pida una llave de acceso sigue mostrando la hoja de llaves de acceso del propio Mac."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non suggérées, selon le réglage défini dans Réglages Système › Confidentialité et sécurité. Un site qui demande une clé d’identification peut toujours l’utiliser."
+            "value" : "Non suggérées sous les champs de connexion, selon le réglage défini dans Réglages Système › Confidentialité et sécurité. Un site qui demande une clé d’identification affiche toujours la fenêtre de clés d’identification du Mac."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non vengono suggerite, come impostato in Impostazioni di Sistema › Privacy e sicurezza. Un sito che chiede una passkey può ancora usarla."
+            "value" : "Non vengono suggerite sotto i campi di accesso, come impostato in Impostazioni di Sistema › Privacy e sicurezza. Un sito che chiede una passkey mostra comunque la finestra delle passkey del Mac."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「システム設定 › プライバシーとセキュリティ」の設定により提案されません。サイトがパスキーを求めた場合は引き続き使用できます。"
+            "value" : "「システム設定 › プライバシーとセキュリティ」の設定により、サインイン欄の下には提案されません。サイトがパスキーを求めた場合は、Mac自体のパスキーのシートが表示されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "시스템 설정 › 개인정보 보호 및 보안의 설정에 따라 제안되지 않습니다. 패스키를 요청하는 사이트에서는 계속 사용할 수 있습니다."
+            "value" : "시스템 설정 › 개인정보 보호 및 보안의 설정에 따라 로그인 칸 아래에 제안되지 않습니다. 패스키를 요청하는 사이트에서는 Mac 자체의 패스키 시트가 계속 나타납니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Worden niet voorgesteld, zoals ingesteld in Systeeminstellingen › Privacy en beveiliging. Een website die om een passkey vraagt, kan die nog steeds gebruiken."
+            "value" : "Worden niet voorgesteld onder inlogvelden, zoals ingesteld in Systeeminstellingen › Privacy en beveiliging. Een website die om een passkey vraagt, toont nog steeds het passkeyvenster van de Mac zelf."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie są proponowane, zgodnie z ustawieniem w „Ustawienia systemowe” › „Prywatność i ochrona”. Witryna, która poprosi o klucz dostępu, nadal może go użyć."
+            "value" : "Nie są proponowane pod polami logowania, zgodnie z ustawieniem w „Ustawienia systemowe” › „Prywatność i ochrona”. Witryna, która poprosi o klucz dostępu, nadal pokaże okno kluczy dostępu samego Maca."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não são sugeridas, conforme definido em Ajustes do Sistema › Privacidade e segurança. Um site que pede uma chave de acesso ainda pode usá-la."
+            "value" : "Não são sugeridas sob os campos de início de sessão, conforme definido em Ajustes do Sistema › Privacidade e segurança. Um site que pede uma chave de acesso ainda mostra a janela de chaves de acesso do próprio Mac."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не предлагаются: так задано в разделе «Системные настройки» › «Конфиденциальность и безопасность». Сайт, который запрашивает ключ доступа, по-прежнему может его использовать."
+            "value" : "Не предлагаются под полями входа: так задано в разделе «Системные настройки» › «Конфиденциальность и безопасность». Сайт, который запрашивает ключ доступа, по-прежнему показывает собственное окно ключей доступа Mac."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sistem Ayarları › Gizlilik ve Güvenlik’teki ayara göre önerilmez. Geçiş anahtarı isteyen bir site onu yine de kullanabilir."
+            "value" : "Sistem Ayarları › Gizlilik ve Güvenlik’teki ayara göre oturum açma alanlarının altında önerilmez. Geçiş anahtarı isteyen bir site yine de Mac’in kendi geçiş anahtarı penceresini gösterir."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "根据“系统设置 › 隐私与安全性”中的设置，不会建议通行密钥。网站请求通行密钥时仍可使用。"
+            "value" : "根据“系统设置 › 隐私与安全性”中的设置，不会在登录栏下方建议通行密钥。网站请求通行密钥时，仍会显示 Mac 自己的通行密钥面板。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "依「系統設定 › 隱私權與安全性」中的設定，不會建議通行密鑰。網站要求通行密鑰時仍可使用。"
+            "value" : "依「系統設定 › 隱私權與安全性」中的設定，不會在登入欄位下方建議通行密鑰。網站要求通行密鑰時，仍會顯示 Mac 本身的通行密鑰面板。"
           }
         }
       }
