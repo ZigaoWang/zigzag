@@ -827,3 +827,24 @@ final class GuidedTour: NSView {
         }
     }
 }
+
+#if DEBUG
+extension GuidedTour {
+    static var debugCurrent: GuidedTour? { current }
+    /// One look at what you're doing, without animation, as the watch does it.
+    func debugTick() { tick(animated: false) }
+    /// The card, in screen coordinates.
+    var debugCardOnScreen: NSRect {
+        guard let window else { return .zero }
+        return window.convertToScreen(convert(card.frame, to: nil))
+    }
+    var debugCardFrame: NSRect { card.frame }
+    var debugTitle: String { title.stringValue }
+    var debugIsDone: Bool { !check.isHidden }
+    var debugShownStep: String? { shownStep }
+    var debugIsSwapping: Bool { swapping }
+    var debugRing: NSRect? { ring.isHidden ? nil : ring.frame }
+    var debugCardAlpha: CGFloat { card.alphaValue }
+    var debugFinish: PillButton { finish }
+}
+#endif

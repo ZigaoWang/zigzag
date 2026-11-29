@@ -157,4 +157,266 @@ struct TutorialTests {
         // Scrolled or slid fully out of the window.
         #expect(Tutorial.ringRect(visible: NSRect(x: 900, y: 100, width: 40, height: 20), outset: 5, within: window, margin: 3) == nil)
     }
+
+    // MARK: Skip and what covers the card
+
+    @Test func skipOnlySkipsTheStepItNames() {
+        withScratchStore {
+            Tutorial.skip("pin")
+            #expect(Tutorial.current?.id == "newTab")
+            Tutorial.skip("newTab")
+            #expect(Tutorial.current?.id == "pin")
+            #expect(Tutorial.skipped == "newTab")
+        }
+    }
+
+    @Test func skippingTheOnlySpaceSkipsGoingBack() {
+        withScratchStore {
+            let before = Library.shared.snapshot
+            defer { Library.shared.restore(before) }
+            for extra in Library.shared.yourSpaces.dropFirst() { Library.shared.removeSpace(extra.id) }
+            Tutorial.done = ["newTab", "pin", "peek", "overview", "split"]
+            Tutorial.skip("space")
+            #expect(Tutorial.current == nil)
+        }
+    }
+
+    @Test func restartForgetsASkip() {
+        withScratchStore {
+            Tutorial.skip()
+            Tutorial.restart()
+            #expect(Tutorial.skipped == nil)
+            #expect(Tutorial.current?.id == "newTab")
+        }
+    }
+
+    @Test func cardGoesBesideWhatCoversIt() throws {
+        let window = NSRect(x: 0, y: 0, width: 1470, height: 940)
+        let page = NSRect(x: 290, y: 8, width: 1172, height: 924)
+        let card = NSRect(x: 515, y: 836, width: 440, height: 64)
+        // The space editor beside the sidebar, top to bottom: centered in the page right of it, at the same height.
+        let editor = NSRect(x: 298, y: 60, width: 300, height: 860)
+        let spot = try #require(Tutorial.cardSpot(card, page: page, window: window, covers: [editor], margin: 16, minWidth: 280))
+        #expect(!spot.intersects(editor) && page.contains(spot))
+        #expect(spot.minY == card.minY && spot.width == card.width)
+        #expect(abs(spot.midX - (editor.maxX + page.maxX) / 2) <= 1)
+        // Clear of it already: it stays.
+        #expect(Tutorial.cardSpot(card, page: page, window: window, covers: [NSRect(x: 300, y: 60, width: 200, height: 200)], margin: 16, minWidth: 280) == card)
+        // A Mini down at the bottom with no room beside it: above it.
+        let low = NSRect(x: 426, y: 300, width: 900, height: 640)
+        let above = try #require(Tutorial.cardSpot(card, page: page, window: window, covers: [low], margin: 16, minWidth: 280))
+        #expect(!above.intersects(low) && above.maxY <= low.minY)
+        // One as tall as the page: beside it over the sidebar rather than under it.
+        let tall = NSRect(x: 426, y: 30, width: 900, height: 900)
+        let aside = try #require(Tutorial.cardSpot(card, page: page, window: window, covers: [tall], margin: 16, minWidth: 280))
+        #expect(!aside.intersects(tall) && window.contains(aside))
+        // Nowhere clear: nil.
+        #expect(Tutorial.cardSpot(card, page: page, window: window, covers: [window], margin: 16, minWidth: 280) == nil)
+    }
+
+    // MARK: In a window
+
+    /// A browser window of the owner's size, off screen, with the guide's progress in a scratch suite.
+    private func inWindow(_ body: (BrowserWindowController) throws -> Void) rethrows {
+        let name = "TutorialTests.\(UUID().uuidString)"
+        let saved = Tutorial.store
+        Tutorial.store = UserDefaults(suiteName: name)!
+        let before = Library.shared.snapshot
+        defer {
+            SpaceEditorPanel.current?.close()
+            Library.shared.restore(before)
+            Tutorial.store.removeScratchSuite(name)
+            Tutorial.store = saved
+        }
+        Tutorial.restart()
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        manager.select(manager.newTab(url: URL(string: "about:blank"), spaceID: space))
+        _ = manager.newTab(url: URL(string: "about:blank"), spaceID: space)
+        // On the screen, as a Zigzag Mini over it is: a window off screen has its Mini put back on the screen, away from it.
+        let area = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: area.minX, y: area.minY, width: 1470, height: 940))
+        defer { controller.window?.close() }
+        controller.root.frame = NSRect(x: 0, y: 0, width: 1470, height: 940)
+        controller.root.layoutSubtreeIfNeeded()
+        try body(controller)
+    }
+
+    private func pump(_ seconds: TimeInterval = 0.6) {
+        RunLoop.main.run(until: Date().addingTimeInterval(seconds))
+    }
+
+    /// The guide started at `step`, the steps before it done, settled.
+    @discardableResult
+    private func start(at step: String?, in controller: BrowserWindowController) throws -> GuidedTour {
+        let ids = Tutorial.tasks.map(\.id)
+        Tutorial.done = Set(step.flatMap { ids.firstIndex(of: $0) }.map { ids.prefix($0) } ?? ids[...])
+        GuidedTour.start(in: controller)
+        let tour = try #require(GuidedTour.debugCurrent)
+        pump()
+        tour.debugTick()
+        return tour
+    }
+
+    private func onScreen(_ view: NSView) -> NSRect {
+        view.window.map { $0.convertToScreen(view.convert(view.bounds, to: nil)) } ?? .zero
+    }
+
+    @Test func theCardIsBesideTheSpaceEditor() throws {
+        try inWindow { controller in
+            let tour = try start(at: "space", in: controller)
+            let home = tour.debugCardOnScreen
+            SpaceEditorPanel.toggle(spaceID: controller.tabManager.currentSpaceID, anchor: controller.sidebar.newSpaceAnchor, in: controller)
+            let editor = try #require(SpaceEditorPanel.current)
+            pump(0.3)
+            tour.debugTick()
+            let card = tour.debugCardOnScreen, panel = onScreen(editor)
+            #expect(!card.intersects(panel), "card \(card) editor \(panel)")
+            #expect(try #require(controller.window).frame.contains(card))
+            #expect(card.minY == home.minY)
+            if let ring = tour.debugRing { #expect(!ring.intersects(editor.frame)) }
+            // Closed, it's back where it was.
+            editor.close()
+            tour.debugTick()
+            #expect(tour.debugCardOnScreen == home)
+        }
+    }
+
+    @Test func theCardIsBesideZigzagMini() throws {
+        try inWindow { controller in
+            let tour = try start(at: "peek", in: controller)
+            let home = tour.debugCardOnScreen
+            var dodged = 0
+            let window = try #require(controller.window)
+            #expect(window.frame.size == NSSize(width: 1470, height: 940))
+            let page = window.convertToScreen(controller.root.convert(controller.root.cardFrame, to: nil))
+            let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: controller.tabManager.selectedTab, in: controller)
+            defer { mini.window?.close() }
+            // Where it opens over the page, a tall one, and one dragged down to the bottom.
+            let sizes = [NSRect(x: page.midX - 450, y: page.midY - 320, width: 900, height: 640),
+                         NSRect(x: page.midX - 450, y: page.minY + 10, width: 900, height: page.height - 20),
+                         NSRect(x: page.midX - 450, y: page.minY, width: 900, height: 640)]
+            for wanted in sizes {
+                mini.window?.setFrame(wanted, display: false)
+                tour.debugTick()
+                let frame = try #require(mini.window?.frame)
+                if frame.intersects(home) { dodged += 1 }
+                let card = tour.debugCardOnScreen
+                #expect(!card.intersects(frame), "card \(card) mini \(frame)")
+                #expect(window.frame.contains(card))
+                #expect(tour.debugRing.map { !window.convertToScreen(tour.convert($0, to: nil)).intersects(frame) } ?? true)
+            }
+            // At least one of them sat where the card would have been.
+            #expect(dodged > 0)
+        }
+    }
+
+    @Test func skipGoesStraightToTheNextStep() throws {
+        try inWindow { controller in
+            // A second space, so going back is a step after the space one.
+            _ = Library.shared.addSpace(name: "Work", color: .fern)
+            let ids = Tutorial.tasks.map(\.id)
+            for (index, id) in ids.enumerated() {
+                let tour = try start(at: id, in: controller)
+                #expect(tour.debugShownStep == id)
+                tour.skipShownStep()
+                pump()
+                tour.debugTick()
+                // No word that it was done: the next step's own card, as if the guide had started there.
+                #expect(!tour.debugIsDone, "\(id)")
+                #expect(!tour.debugIsSwapping && tour.debugCardAlpha == 1, "\(id)")
+                let next = index + 1 < ids.count ? ids[index + 1] : nil
+                #expect(tour.debugShownStep == next, "\(id)")
+                #expect(controller.hasMiniFromPage == false && !controller.desk.isVisible && SpaceEditorPanel.current == nil, "\(id)")
+                if let next {
+                    let skipped = (title: tour.debugTitle, ring: tour.debugRing)
+                    let fresh = try start(at: next, in: controller)
+                    #expect(fresh.debugTitle == skipped.title, "\(id)")
+                    #expect(fresh.debugRing == skipped.ring, "\(id): ring \(String(describing: skipped.ring)), fresh \(String(describing: fresh.debugRing))")
+                } else {
+                    // The last one: the end card, nothing ringed.
+                    #expect(tour.debugRing == nil)
+                    #expect(Tutorial.current == nil)
+                }
+            }
+        }
+    }
+
+    @Test func aBurstOfSkipsSkipsOneStep() throws {
+        try inWindow { controller in
+            let tour = try start(at: "pin", in: controller)
+            for _ in 0..<5 { tour.skipShownStep() }
+            #expect(Tutorial.current?.id == "peek")
+            // Still nothing more while the card is changing, even past the double-click guard.
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            tour.skipShownStep()
+            #expect(Tutorial.current?.id == "peek")
+            pump()
+            tour.debugTick()
+            #expect(tour.debugShownStep == "peek")
+            for _ in 0..<5 { tour.skipShownStep() }
+            #expect(Tutorial.current?.id == "overview")
+        }
+    }
+
+    @Test func skipDuringADoneNoteSkipsNothing() throws {
+        try inWindow { controller in
+            let tour = try start(at: "pin", in: controller)
+            Tutorial.complete("pin")
+            // The pin card is still fading out: its Skip doesn't skip the step after it.
+            tour.skipShownStep()
+            #expect(Tutorial.current?.id == "peek")
+            pump()
+            tour.debugTick()
+            #expect(tour.debugIsDone)
+            tour.skipShownStep()
+            #expect(Tutorial.current?.id == "peek")
+            #expect(Tutorial.skipped == nil)
+        }
+    }
+
+    @Test func restartAfterSkipsStartsClean() throws {
+        try inWindow { controller in
+            let tour = try start(at: "newTab", in: controller)
+            tour.skipShownStep()
+            pump()
+            Tutorial.restart()
+            let again = try start(at: "newTab", in: controller)
+            #expect(again !== tour)
+            #expect(again.debugShownStep == "newTab" && !again.debugIsDone)
+            #expect(Tutorial.skipped == nil)
+            #expect(controller.root.overlay.subviews.filter { $0 is GuidedTour }.count == 1)
+            // The old one is gone for good: a step done now is said once, by the new one.
+            Tutorial.complete("newTab")
+            pump()
+            again.debugTick()
+            #expect(again.debugIsDone)
+        }
+    }
+
+    @Test func startBrowsingStaysInTheSpacesAccent() throws {
+        try inWindow { controller in
+            let work = Library.shared.addSpace(name: "Work", color: .fern)
+            let tour = try start(at: "switch", in: controller)
+            tour.skipShownStep()
+            pump()
+            // The last card up, then another space: Start Browsing takes its accent at once, not on hover.
+            controller.tabManager.switchToSpace(work.id)
+            pump(0.1)
+            let finish = tour.debugFinish
+            #expect(!finish.isHidden)
+            func fill() throws -> NSColor { try #require(finish.layer?.backgroundColor.flatMap { NSColor(cgColor: $0) }?.usingColorSpace(.sRGB)) }
+            let accent = try #require(finish.resolved(Brand.Theme.for(finish).accent).usingColorSpace(.sRGB))
+            let normal = try fill()
+            #expect(abs(normal.redComponent - accent.redComponent) < 0.01 && abs(normal.greenComponent - accent.greenComponent) < 0.01
+                    && abs(normal.blueComponent - accent.blueComponent) < 0.01, "\(normal) vs \(accent)")
+            finish.isHovered = true
+            defer { finish.isHovered = false }
+            let hovered = try fill()
+            // Hovered: a lighter step of the same color, never another hue.
+            #expect(abs(hovered.hueComponent - normal.hueComponent) < 0.03 || normal.saturationComponent < 0.05)
+            #expect(hovered.brightnessComponent > normal.brightnessComponent)
+        }
+    }
 }
