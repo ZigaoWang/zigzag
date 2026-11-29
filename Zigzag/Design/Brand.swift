@@ -263,6 +263,14 @@ enum Brand {
         /// A view not in a window yet gets the brand; views refresh when they join one.
         @MainActor static func `for`(_ view: NSView?) -> Theme {
             guard let window = view?.window else { return brand }
+            // A list showing another space (beside the sidebar's own mid-swipe) inks in that space's colors.
+            var ancestor = view
+            while let shown = ancestor {
+                if let list = shown as? SidebarListView, !list.privateLabel, let id = list.spaceOverride, let space = Library.shared.space(id) {
+                    return of(space)
+                }
+                ancestor = shown.superview
+            }
             if let owner = window.windowController as? SpaceTinted { return of(owner.tintSpace) }
             guard let controller = WindowManager.shared.controller(for: window) else { return brand }
             return of(controller.tabManager.currentSpace)

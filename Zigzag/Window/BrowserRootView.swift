@@ -465,7 +465,8 @@ final class BrowserRootView: SpaceFrameView {
     /// Partway through a swipe: the empty page's wash `share` of the way to `next`'s. Its picture changes on landing.
     func showEmptyPage(of space: SpaceInfo, toward next: SpaceInfo, share: CGFloat) {
         let kept = Library.shared.space(space.id) ?? space
-        let ground = SpaceInfo.mix(EmptyPage.ground(for: space, isPrivate: false), EmptyPage.ground(for: next, isPrivate: false), by: share)
+        let ground = SpaceInfo.mix(space.inOwnLook(EmptyPage.ground(for: space, isPrivate: false)),
+                                   next.inOwnLook(EmptyPage.ground(for: next, isPrivate: false)), by: share)
         emptyBackdrop.show(ground: ground, picture: EmptyPage.picture(for: kept, isPrivate: false), animated: false)
     }
 

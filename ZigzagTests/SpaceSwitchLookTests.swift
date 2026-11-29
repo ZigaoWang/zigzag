@@ -80,12 +80,13 @@ struct SpaceSwitchLookTests {
         #expect(dots.allSatisfy { $0.opacity == 0 })
     }
 
+    /// Part way in OKLab, so lightness runs evenly from one to the other.
     @Test func mixGoesPartWayInLightAndDark() {
         let red = NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)
         let blue = NSColor(srgbRed: 0, green: 0, blue: 1, alpha: 0.5)
         let mixed = SpaceInfo.mix(red, blue, by: 0.25)
         for name in [NSAppearance.Name.aqua, .darkAqua] {
-            #expect(close(rgba(mixed, in: NSAppearance(named: name)!), [0.75, 0, 0.25, 0.875]))
+            #expect(close(rgba(mixed, in: NSAppearance(named: name)!), [0.776, 0.286, 0.427, 0.875]))
         }
         #expect(SpaceInfo.mix(red, blue, by: 0) === red)
         #expect(SpaceInfo.mix(red, blue, by: 1.5) === blue)
@@ -162,6 +163,115 @@ struct SpaceSwitchLookTests {
         let back = try #require(looks.last)
         #expect(back.0 == nil)
         #expect(back.1 == 0)
+    }
+
+    /// OKLab lightness of an opaque color.
+    private func lightness(_ c: [CGFloat]) -> Double {
+        OKLab.lab(r: OKLab.decode(c[0]), g: OKLab.decode(c[1]), b: OKLab.decode(c[2])).l
+    }
+
+    /// The fields showing `title` under `view`.
+    private func fields(_ title: String, in view: NSView) -> [NSTextField] {
+        func all(_ v: NSView) -> [NSView] { [v] + v.subviews.flatMap(all) }
+        return all(view).compactMap { $0 as? NSTextField }.filter { $0.stringValue == title && !$0.isHiddenOrHasHiddenAncestor }
+    }
+
+    /// Whether each title is drawn in its theme's row ink as `look` resolves it: that space's light or dark and ink.
+    private func inked(_ fields: [NSTextField], as look: NSAppearance) -> Bool {
+        !fields.isEmpty && fields.allSatisfy { field in
+            close(rgba(field.textColor ?? .clear, in: field.effectiveAppearance), rgba(Brand.Theme.for(field).rowInk, in: look))
+        }
+    }
+
+    /// The window from the left edge to a little past the sidebar, as drawn, to build/test-logs/shots.
+    private func shot(_ controller: BrowserWindowController, _ name: String) {
+        let root = controller.root
+        root.layoutSubtreeIfNeeded()
+        let rect = NSRect(x: 0, y: 0, width: min(root.bounds.width, controller.sidebar.frame.maxX + 120), height: root.bounds.height)
+        guard let rep = root.bitmapImageRepForCachingDisplay(in: rect) else { return }
+        root.cacheDisplay(in: rect, to: rep)
+        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("build/test-logs/shots")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("spaceswipe-\(name).png"))
+    }
+
+    /// Swiping from a light space to a dark one, each list keeps its own space's light or dark and inks the whole way,
+    /// so no title ever goes dark on black, and the window's color runs from one to the other with the fingers.
+    @Test func aSwipeDrawsEachSpaceInItsOwnColors() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        var day = Library.shared.addSpace(name: "Day", color: .sky)
+        let night = Library.shared.addSpace(name: "Night", color: .ink)
+        defer { Library.shared.removeSpace(day.id); Library.shared.removeSpace(night.id) }
+        // Pale blue, day and night alike.
+        day.brightness = 0.12
+        Library.shared.setLook(day)
+        day = try #require(Library.shared.space(day.id))
+        let dayLook = day.windowAppearance, nightLook = night.windowAppearance
+        try #require(!dayLook.isDark && nightLook.isDark)
+        let manager = TabManager(spaceID: day.id)
+        defer { manager.invalidate() }
+        // The tab checked isn't the one picked, so its title sits on the frame, not on the picked tab's card.
+        let dayTab = Tab(url: nil, title: "Day tab", spaceID: day.id), picked = Tab(url: nil, title: "Picked", spaceID: day.id)
+        let nightTab = Tab(url: nil, title: "Night tab", spaceID: night.id)
+        manager.adopt([dayTab, picked], in: day.id)
+        manager.adopt([nightTab], in: night.id)
+        manager.select(picked)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar
+        let width = sidebar.bounds.width
+        try #require(width > 0)
+
+        let dayFrame = rgba(day.inOwnLook(day.frameColor), in: dayLook), nightFrame = rgba(night.inOwnLook(night.frameColor), in: nightLook)
+        let nightInk = rgba(Brand.Theme.of(night).rowInk, in: nightLook)
+        #expect(Brand.contrast(NSColor(srgbRed: nightInk[0], green: nightInk[1], blue: nightInk[2], alpha: 1),
+                               NSColor(srgbRed: nightFrame[0], green: nightFrame[1], blue: nightFrame[2], alpha: 1)) >= 4.5)
+
+        func check(_ share: CGFloat) throws {
+            sidebar.layoutSubtreeIfNeeded()
+            #expect(inked(fields("Day tab", in: sidebar.list), as: dayLook), "day titles at \(share)")
+            let back = rgba(controller.root.layer?.backgroundColor)
+            if share == 0 {
+                #expect(close(back, dayFrame), "at 0: \(back)")
+                return
+            }
+            let pane = try #require(sidebar.debugShownPane, "no list pulled in at \(share)")
+            #expect(pane.effectiveAppearance.isDark)
+            let pulled = fields("Night tab", in: pane)
+            #expect(pulled.allSatisfy { Brand.Theme.for($0) == Brand.Theme.of(night) })
+            #expect(inked(pulled, as: nightLook), "night titles at \(share)")
+            if share >= 1 {
+                #expect(close(back, nightFrame), "at 1: \(back)")
+            } else {
+                let l = lightness(back)
+                #expect(l < lightness(dayFrame) && l > lightness(nightFrame), "at \(share): \(back)")
+            }
+        }
+
+        try check(0)
+        shot(controller, "000")
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        var travelled: CGFloat = 0
+        for (share, name) in [(0.3, "030"), (0.7, "070"), (1.0, "100")] as [(CGFloat, String)] {
+            while travelled < share * width {
+                let step = min(20, share * width - travelled)
+                _ = sidebar.handleSwipe(try #require(scroll(-Double(step), phase: 2)))
+                travelled += step
+            }
+            try check(share)
+            shot(controller, name)
+        }
+        // Lifted: the window takes the dark space, and the light list leaving keeps its own look on the way out.
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        #expect(manager.currentSpaceID == night.id)
+        #expect(controller.window?.effectiveAppearance.isDark == true && !sidebar.list.effectiveAppearance.isDark)
+        try await Task.sleep(for: .seconds(1.2))
+        sidebar.layoutSubtreeIfNeeded()
+        #expect(sidebar.debugShownPane == nil && sidebar.list.effectiveAppearance.isDark)
+        #expect(inked(fields("Night tab", in: sidebar.list), as: nightLook))
+        shot(controller, "settled")
     }
 
     @Test func theDebugFlickSpeedsUpLiftsAndCoasts() {

@@ -53,19 +53,26 @@ class SpaceFrameView: ColorView {
     /// fingers. The mode and the glass stay `space`'s until the switch lands, so nothing restyles mid-swipe.
     @discardableResult
     func paint(_ space: SpaceInfo, toward next: SpaceInfo, share: CGFloat) -> (color: NSColor, end: NSColor?) {
-        let a = Self.frameColors(of: space, isPrivate: false), b = Self.frameColors(of: next, isPrivate: false)
+        // Each space's colors as its own window shows them, light or dark, so the blend runs from one to the other.
+        let a = Self.ownFrameColors(of: space), b = Self.ownFrameColors(of: next)
         let color = SpaceInfo.mix(a.color, b.color, by: share)
         let end = a.end == nil && b.end == nil ? nil : SpaceInfo.mix(a.end ?? a.color, b.end ?? b.color, by: share)
         // A fade still running from the last switch would hold its color over this one.
         layer?.removeAnimation(forKey: "backgroundColor")
         gradientLayer.removeAllAnimations()
         grainLayer.removeAllAnimations()
-        if a.clear { setGlass(true, clear: Self.glassKind(clear: true, space).liquid, tint: SpaceInfo.mix(space.frameColor, next.frameColor, by: share)) }
+        if a.clear { setGlass(true, clear: Self.glassKind(clear: true, space).liquid, tint: SpaceInfo.mix(space.inOwnLook(space.frameColor), next.inOwnLook(next.frameColor), by: share)) }
         setColor(a.clear ? .clear : color, animated: false)
         setGradient(from: color, to: a.clear ? end ?? color : end, angle: share < 0.5 ? space.gradientAngle : next.gradientAngle, animated: false)
         let t = Double(min(max(share, 0), 1))
         setGrain((space.grain ?? 0) * (1 - t) + (next.grain ?? 0) * t, texture: t < 0.5 ? space.texture : next.texture, animated: false)
         return (color, end)
+    }
+
+    /// `frameColors`, fixed as the space's own window resolves them.
+    private static func ownFrameColors(of space: SpaceInfo) -> (color: NSColor, end: NSColor?, clear: Bool) {
+        let colors = frameColors(of: space, isPrivate: false)
+        return (space.inOwnLook(colors.color), colors.end.map(space.inOwnLook), colors.clear)
     }
 
     // MARK: Glass
