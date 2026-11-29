@@ -44,3 +44,21 @@
 ## Look
 - History and the Archive → light or dark with the window, as Settings is, never with the Mac alone, and never darkened as a web page.
   Test: HistoryPageTests.ownPagesFollowTheWindow
+
+## The History menu
+- History menu → Recently Closed, today's latest pages, Earlier Today, then a submenu per day of the last week, each at most 40 pages, newest first.
+  Test: HistoryMenuTests.todayAndEarlierDays
+  Test: HistoryMenuTests.listsAreCapped
+- A page → listed once a day, at its latest visit; the same title on the same site that day is one page.
+  Test: HistoryMenuTests.aPageIsListedOnceADayAtItsLatestVisit
+  Test: HistoryMenuTests.theSameTitleOnTheSameSiteIsOnePageADay
+- A redirect hop (google.com/url, t.co), a sign-in page (accounts.google.com, login.microsoftonline.com, OAuth) or an untitled address with a query → not in the menu.
+  Test: HistoryMenuTests.redirectHopsAndSignInBouncesAreSkipped
+  Test: HistoryMenuTests.untitledAddressesWithAQueryAreSkipped
+- A page → its title and the site's icon; with no title, its file name, else its site and path.
+  Test: HistoryMenuTests.titlesAreOneShortLine
+- A day's submenu → ends with Show History.
+  No test yet.
+- Opening the menu → shows what it last read at once and reads History off the main thread; a day's submenu is built when it opens.
+  Test: HistoryMenuTests.aDaySubmenuIsBuiltOnlyWhenItOpens
+  Test: HistoryMenuTests.pagesAreReadOffTheMainThreadSinceADay
