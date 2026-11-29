@@ -71,12 +71,6 @@ final class BlankPageView: NSView {
         sync()
     }
 
-    /// A swipe is painting the empty card partway between two spaces' looks, which one served ground can't: the native
-    /// backdrop shows that, and the page comes back when the swipe lands (`request`).
-    func showWash() {
-        setCovered(false)
-    }
-
     // MARK: The page
 
     private func sync() {
@@ -87,8 +81,7 @@ final class BlankPageView: NSView {
             return
         }
         guard asked != served else {
-            // Already this look: a swipe that hid the page brings it back as the swipe lands (`showWash`), since the
-            // page's own ground can't be painted partway between two spaces' looks.
+            // Already this look: shown as it is.
             setCovered(true)
             return
         }
