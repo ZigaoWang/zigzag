@@ -1587,12 +1587,12 @@ enum Tokens {
         private static func light(_ alpha: CGFloat) -> NSColor { Color.hex(0xFFFFFF, alpha: alpha) }
         /// Off track: darker than the page in light; lighter in dark, like macOS's switch, since a darker track
         /// vanishes.
-        static let track = Color.dynamic(light: ink(0.075), dark: light(0.16),
-            highLight: ink(0.16), highDark: light(0.26))
-        static let trackHover = Color.dynamic(light: ink(0.095), dark: light(0.19),
-            highLight: ink(0.19), highDark: light(0.3))
-        static let trackPressed = Color.dynamic(light: ink(0.115), dark: light(0.22),
-            highLight: ink(0.22), highDark: light(0.34))
+        static let track = Color.dynamic(light: ink(0.13), dark: light(0.16),
+            highLight: ink(0.2), highDark: light(0.26))
+        static let trackHover = Color.dynamic(light: ink(0.15), dark: light(0.19),
+            highLight: ink(0.23), highDark: light(0.3))
+        static let trackPressed = Color.dynamic(light: ink(0.17), dark: light(0.22),
+            highLight: ink(0.26), highDark: light(0.34))
         static let edge = Color.dynamic(light: ink(0.06), dark: light(0.08),
             highLight: ink(0.4), highDark: light(0.35))
         /// The shade under the track's upper lip, fading out by `recessDepth` of its height.
