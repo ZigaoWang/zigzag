@@ -1383,6 +1383,140 @@ import WebKit
         }
     }
 
+    /// #611: a page that changes its own address (reddit) and draws each route itself, at once, a moment later, at its
+    /// next frame, only while seen, in a view transition, by scrolling only, or through the Navigation API: Back and
+    /// Forward, by button and by swipe, show the route gone to on the live page within a second of it drawing, the
+    /// picture gone and the route left never shown after it, the page still visible and drawing, and the address its.
+    @Test func backAndForwardOnAPageThatChangesItsOwnAddressShowTheRoute() async throws {
+        try #require(SwipeNavigator.isOn, "swiping between pages is off on this Mac")
+        for mode in ["async", "slow", "sync", "scroll", "navigate", "frame", "visible", "transition", "seen"] {
+            let spa = """
+            <title>a</title><body style='margin:0'>
+            <nav style='position:fixed;top:30px;left:0'><a id='to-b' href='/spa/b'>b</a> <a id='to-c' href='/spa/c'>c</a></nav>
+            <div id='holder' style='min-height:1px'></div><div style='height:9000px'></div>
+            <script>
+            const mode = '\(mode)', colors = {a: '#ff0000', b: '#00ff00', c: '#0000ff'}, tops = {a: 0, b: 3000, c: 6000};
+            const route = () => location.pathname.split('/').pop();
+            const draw = () => {
+              const r = route();
+              document.title = r;
+              if (mode !== 'scroll') {
+                document.body.style.background = colors[r];
+                document.getElementById('holder').innerHTML = "<div id='mark-" + r + "' style='position:fixed;top:0;left:0;width:20px;height:20px;background:#000;will-change:transform'></div>";
+              }
+              window.drawn = r;
+            };
+            draw();
+            // As a site with the Navigation API takes its own links and history steps, drawing once its data is in.
+            if (mode === 'navigate') {
+              navigation.addEventListener('navigate', e => {
+                if (!e.canIntercept || e.hashChange) return;
+                e.intercept({ handler: () => new Promise(done => setTimeout(() => { draw(); done(); }, 300)) });
+              });
+            } else {
+              document.addEventListener('click', e => {
+                const link = e.target.closest('a');
+                if (!link) return;
+                e.preventDefault();
+                history.pushState({}, '', link.href);
+                draw();
+                if (mode === 'scroll') scrollTo(0, tops[route()]);
+              });
+              // Drawn a moment later, at the next frame, only while the page is visible, in a view transition, or
+              // once a sentinel is seen on screen, as sites do.
+              const seen = () => new IntersectionObserver((entries, o) => { if (entries.some(e => e.isIntersecting)) { o.disconnect(); draw(); } }).observe(document.getElementById('holder'));
+              const visible = () => document.visibilityState === 'visible' ? draw() : document.addEventListener('visibilitychange', visible, { once: true });
+              const later = { async: () => setTimeout(draw, 150), slow: () => setTimeout(draw, 700), frame: () => requestAnimationFrame(() => requestAnimationFrame(draw)),
+                visible, transition: () => document.startViewTransition ? document.startViewTransition(draw) : draw(), seen };
+              addEventListener('popstate', () => (later[mode] || draw)());
+            }
+            </script>
+            """
+            let server = try LocalPageServer { _, path in
+                path.hasPrefix("/spa") ? .html(spa) : LocalPageServer.Reply(status: "404 Not Found")
+            }
+            let base = try await server.start()
+            defer { server.stop() }
+            let a = base.appendingPathComponent("spa/a")
+            for bySwipe in [false, true] {
+                try await pageWindow(a) { controller, tab in
+                    // The first page of a test host can take a while.
+                    #expect(await untilAsync(40) { tab.webView?.url == a && tab.webView?.isLoading == false })
+                    let web = try #require(tab.webView as? BrowserWebView)
+                    // On screen, so the page is visible and runs its frames, as in a window you look at.
+                    controller.window?.orderFront(nil)
+                    try await Task.sleep(for: .milliseconds(300))
+                    let card = controller.root.card
+                    let way = "\(mode), \(bySwipe ? "swipe" : "button")"
+                    @MainActor func js(_ source: String) async -> Any? { try? await web.callAsyncJavaScript(source, arguments: [:], in: nil, contentWorld: .page) }
+                    // Whose mark the screen shows, and how far down the page is drawn.
+                    @MainActor func onScreen() -> (mark: String?, y: Int?) {
+                        var mark: String?, y: Int?
+                        func walk(_ layer: CALayer) {
+                            if layer.isHidden { return }
+                            let name = layer.name ?? ""
+                            if mark == nil, let range = name.range(of: "id='mark-") { mark = String(name[range.upperBound...].prefix(1)) }
+                            if y == nil, name == "frame scrolled contents" { y = Int(-layer.position.y) }
+                            for sub in layer.sublayers ?? [] { walk(sub) }
+                        }
+                        if let root = web.layer { walk(root) }
+                        return (mark, y)
+                    }
+                    let tops = ["a": 0, "b": 3000, "c": 6000]
+                    @MainActor func shows(_ route: String) -> Bool {
+                        let screen = onScreen()
+                        return mode == "scroll" ? screen.y.map { abs($0 - tops[route]!) <= 2 } ?? false : screen.mark == route
+                    }
+                    for route in ["b", "c"] {
+                        _ = await js("document.getElementById('to-\(route)').click()")
+                        #expect(await untilAsync { web.url == base.appendingPathComponent("spa/\(route)") && shows(route) }, "\(way): \(route) by link")
+                        try await Task.sleep(for: .milliseconds(700))
+                    }
+                    // Back or Forward, then each turn: whether the picture covers the card, what the live page shows.
+                    @MainActor func step(_ direction: Int, from left: String, to route: String) async -> (frames: [String], ready: Double?, bad: [String]) {
+                        if bySwipe {
+                            let swipe = web.swipeNavigator, now = ProcessInfo.processInfo.systemUptime
+                            swipe.touchBegan(direction: direction)
+                            swipe.touchMoved(dx: CGFloat(-direction) * 60, at: now)
+                            swipe.touchMoved(dx: CGFloat(-direction) * 130, at: now + 0.03)
+                            swipe.touchEnded(at: now + 0.04, cancelled: false)
+                        } else if direction < 0 { tab.goBack() } else { tab.goForward() }
+                        var frames: [String] = [], bad: [String] = []
+                        let start = Date()
+                        while Date().timeIntervalSince(start) < 4 {
+                            let stage = card.debugSwipeStage
+                            let picture = stage.map { ($0.layer?.presentation()?.opacity ?? $0.layer?.opacity ?? 0) > 0.01 } ?? false
+                            let screen = onScreen()
+                            let ms = Int(Date().timeIntervalSince(start) * 1000)
+                            let frame = "\(picture ? "picture" : "page") \(stage?.holdsPointer == true ? "held " : "")\(web.isLoading ? "loading " : "")\(screen.mark ?? "-") y\(screen.y ?? -1)"
+                            if frames.last.map({ !$0.hasSuffix(" " + frame) }) ?? true { frames.append("\(ms)ms \(frame)") }
+                            // Swiped, the route left never shows on the live page once the picture has gone.
+                            let covered = stage.map { ($0.layer?.presentation()?.opacity ?? $0.layer?.opacity ?? 0) > 0.99 } ?? false
+                            if bySwipe, !covered, card.debugSwipeLeavingPageShows, abs(card.debugSwipePageX) < 1, shows(left) { bad.append("\(ms)ms \(left) shows") }
+                            if stage == nil, shows(route), card.debugSwipeLeavingPageShows { return (frames, Date().timeIntervalSince(start), bad) }
+                            try? await Task.sleep(for: .milliseconds(3))
+                        }
+                        return (frames, nil, bad)
+                    }
+                    for (direction, left, route) in [(-1, "c", "b"), (-1, "b", "a"), (1, "a", "b")] {
+                        let went = await step(direction, from: left, to: route)
+                        print("\(way) \(direction < 0 ? "back" : "forward") to \(route): \(went.frames)")
+                        // A second past the route drawing, the live page shows it.
+                        let draws: Double = ["async": 0.15, "slow": 0.7, "navigate": 0.3][mode] ?? 0
+                        #expect((went.ready ?? .infinity) < draws + 1, "\(way): \(route) shows on the live page: \(went.frames)")
+                        #expect(went.bad.isEmpty, "\(way): \(went.bad.prefix(3)) in \(went.frames)")
+                        #expect(await js("return window.drawn") as? String == route, "\(way): the page drew \(route)")
+                        // The page is still seen and drawing its frames.
+                        let live = await js("return [document.visibilityState, await Promise.race([new Promise(r => requestAnimationFrame(() => r('frames'))), new Promise(r => setTimeout(() => r('no frames'), 500))])].join(' ')") as? String
+                        #expect(live == "visible frames", "\(way): after going to \(route) the page is \(live ?? "unknown")")
+                        #expect(await until(1) { tab.url == base.appendingPathComponent("spa/\(route)") }, "\(way): the tab's address is \(route)'s: \(tab.url?.path ?? "none"), the page's \(web.url?.path ?? "none")")
+                        try await Task.sleep(for: .milliseconds(400))
+                    }
+                }
+            }
+        }
+    }
+
     /// A link from a page scrolled down opens the next page at its top; Back comes back where the page was left, and
     /// Forward to the top of the next one again: by button and by swipe, from the back-forward cache and not.
     @Test func linksBackAndForwardKeepEachPagesOwnScroll() async throws {

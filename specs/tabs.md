@@ -468,6 +468,8 @@
   Test: SwipeGestureTests.aOneColorIconTakesTheInkOfWhatItsOn
 - A page that moves to its own routes (pushState, as GitHub does) → each route is pictured as it's left by a click, and once it has drawn, so a swipe back to it shows its picture on every frame.
   Test: EverydayFlowsTests.swipingBackToAPushStateRouteShowsItsPictureEveryFrame
+- Back or Forward on a page that moves to its own routes (pushState or the Navigation API, as reddit does), by button or by swipe → the page draws the route gone to, at once, a moment later, at its next frame or by scrolling, and stays seen and drawing; a swipe's picture holds until the route has drawn, at most a second, never for a load that won't come, and the address and the page follow the route.
+  Test: EverydayFlowsTests.backAndForwardOnAPageThatChangesItsOwnAddressShowTheRoute
 - A tab keeps pictures of its last six pages, as sharp as the screen up to 3000 pixels a side, all tabs together under 96 MB, in memory only; taking one never holds up leaving the page, and they go with the tab.
   Test: BookmarkFolderTests.picturesAreAsSharpAsTheScreenWithinTheirSize
   Test: EverydayFlowsTests.swipingBackSlidesOffThePictureOfThePageBeforeAndGoesBack
