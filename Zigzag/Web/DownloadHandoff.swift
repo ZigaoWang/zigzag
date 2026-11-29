@@ -309,6 +309,18 @@ enum DownloadHandoff {
         host.promptToast(line, symbol: rule.action.kind.symbol, duration: 4)
     }
 
+    /// What a successful handoff did, in the same words `HandoffNotice` shows over the page, for the downloads panel's
+    /// row later. Nil when the handoff shows itself (a tab or Mini) or has no destination to name.
+    static func noticeLine(_ rule: DownloadRule, request: Request, file: URL?) -> String? {
+        var values = HandoffValues(link: request.url, file: file, referrer: request.referrer, filename: request.filename,
+                                   mime: request.mime, space: request.space)
+        if let file { values.filename = file.lastPathComponent }
+        let secret = rule.action.kind == .jsonRPC ? (HandoffSecrets.secret(for: rule.id) ?? "") : ""
+        let choice = opening(rule, at: request.place)
+        return HandoffNotice.line(for: rule, elsewhere: elsewhere(of: rule.action, at: choice, values: values, secret: secret),
+                                  file: values.file != nil)
+    }
+
     /// A rule failed: shown over the page and logged without the link, cookies or secret.
     static func report(_ outcome: Outcome, rule: DownloadRule?, request: Request) {
         report(outcome, rule: rule, url: request.url, isPrivate: request.isPrivate, window: request.window)
