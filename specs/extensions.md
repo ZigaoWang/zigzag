@@ -11,6 +11,10 @@
   Test: WebStoreButtonTests.privateWindowsGetNoAnswer
 - A Firefox Add-ons listing → Add to Firefox reads Add to Zigzag; themes and other buttons keep their words.
   Test: AddonsStoreButtonTests.theInstallButtonSaysZigzagAndNothingElseChanges
+- Get Extensions → Chrome Web Store, Firefox Add-ons, then Safari Extensions, Apple's list of Mac Safari extensions on apps.apple.com.
+  Test: AddonsStoreButtonTests.getExtensionsOffersBothStoresAndApplesSafariList
+- Safari Extensions → opens in the storefront of the Mac's region, or the US one when the region isn't a country.
+  Test: AddonsStoreButtonTests.applesSafariListOpensInTheMacsStorefront
 - Click Add to Zigzag there → it counts only as a real click on that store's page, for the store's own file.
   Test: AddonsMozillaPageTests.theClickIsReadFromThePageItWasMadeOn
 - The file that click starts → installs only if it's the current file the store names and matches the hash it publishes; another file is a plain download.
