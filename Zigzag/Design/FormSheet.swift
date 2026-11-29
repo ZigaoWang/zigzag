@@ -323,8 +323,11 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     private func height(of row: Row, width: CGFloat) -> CGFloat {
         if row.height > 0 { return row.height }
         if let sized = row.view as? FormSheetSizing { return sized.height(for: width) }
-        return (row.view as? NSTextField)?.wrappedHeight(width) ?? Tokens.Metric.controlHeight
+        return (row.view as? NSTextField)?.wrappedHeight(width + Label.inset * 2) ?? Tokens.Metric.controlHeight
     }
+
+    /// Words drawn `Label.inset` in from their frame: set out by that much so their ink starts at the column's edge.
+    private func textOutset(_ view: NSView) -> CGFloat { view is NSTextField ? Label.inset : 0 }
 
     /// Rows only: no heading, message or buttons.
     private func rowsHeight(width: CGFloat) -> CGFloat {
@@ -409,16 +412,17 @@ final class FormSheet: NSView, NSTextFieldDelegate {
             let height = self.height(of: row, width: inner)
             if let label, above {
                 let lh = ceil(label.intrinsicContentSize.height)
-                label.frame = NSRect(x: 0, y: rowY, width: inner, height: lh)
+                label.frame = NSRect(x: -Label.inset, y: rowY, width: inner + Label.inset * 2, height: lh)
                 rowY += lh + Self.labelGap
                 row.view.frame = NSRect(x: 0, y: rowY, width: min(ownWidth(of: row) ?? inner, inner), height: height)
             } else if let label {
-                let lh = ceil(label.intrinsicContentSize.height)
-                label.frame = NSRect(x: 0, y: rowY + round((height - lh) / 2), width: labelWidth, height: lh)
+                // Caps on the control's middle, ink on the column's edge.
+                label.frame = NSRect(x: -Label.inset, y: rowY + label.centeredY(in: height), width: labelWidth + Label.inset, height: label.lineHeight)
                 let width = min(ownWidth(of: row) ?? inner - labelWidth, inner - labelWidth)
                 row.view.frame = NSRect(x: inner - width, y: rowY, width: width, height: height)
             } else {
-                row.view.frame = NSRect(x: 0, y: rowY, width: inner, height: height)
+                let outset = textOutset(row.view)
+                row.view.frame = NSRect(x: -outset, y: rowY, width: inner + outset * 2, height: height)
             }
             rowY += height + rowGap
         }
