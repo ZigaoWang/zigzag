@@ -1668,6 +1668,7 @@ final class TabManager {
         guard let closed else { return }
         closedTabs.append(closed)
         if closedTabs.count > closedLimit { closedTabs.removeFirst(closedTabs.count - closedLimit) }
+        if closed.bookmarkID == nil, !isPrivate { TabStore.note(closed.id, at: closed.closedAt, in: &store.closes) }
     }
 
     /// None for a tab an AI app opened (#607): Reopen Closed Tab would bring its page back in your profile.
@@ -2965,6 +2966,7 @@ final class TabManager {
         for tab in stale {
             guard let url = tab.url, var list = tabsBySpace[tab.spaceID], let index = list.firstIndex(where: { $0 === tab }) else { continue }
             archived.append(ArchivedTab(url: url, title: tab.displayTitle, spaceID: tab.spaceID, archivedAt: now))
+            if !isPrivate { TabStore.note(tab.id, at: now, in: &store.archived) }
             liftChildren(of: tab)
             list.remove(at: index)
             tabsBySpace[tab.spaceID] = list

@@ -332,6 +332,17 @@ import Testing
         }
     }
 
+    @Test func everyCloseBetweenTwoReadsIsSentPastTheReopenLimit() {
+        windows { host, w in
+            let tabs = (0..<80).map { asleep("t\($0)", in: w[0]) }
+            _ = read(host)
+            tabs.forEach { w[0].close($0) }
+            let after = read(host)
+            #expect(tabs.allSatisfy { after.closed[$0.id] != nil })
+            #expect(after.setAside.isEmpty)
+        }
+    }
+
     @Test func aTabArchivedHereStaysOpenElsewhereAndIsntLaidOutHereAgain() {
         windows { host, w in
             let a = asleep("a", in: w[0])

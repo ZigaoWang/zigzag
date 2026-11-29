@@ -85,6 +85,8 @@
 - A tab closed on one Mac → closes on the others, into Recently Closed, so ⇧⌘T brings it back.
   Test: SyncEverythingTests.aTabClosedOnOneMacClosesOnTheOther
   Test: SyncTabsHostTests.aTabClosedElsewhereGoesToRecentlyClosed
+- Many tabs closed one after another between two reads → every close goes to the other Macs, not only the ones Recently Closed still holds.
+  Test: SyncTabsHostTests.everyCloseBetweenTwoReadsIsSentPastTheReopenLimit
 - A tab pinned, made a favorite or moved into Zigzag Mini → it's no longer an open tab: closed on the other Macs as a close is, and never opened a second time here; back among the tabs, it's open again everywhere.
   Test: SyncTabsHostTests.aTabThatLeavesTheListIsClosedElsewhereAndNeverMadeAgainHere
 - A tab archived on one Mac (Archive tabs after) → stays open on the others, where it may be in use; on the Mac that archived it, it isn't laid out again unless it changes elsewhere later.

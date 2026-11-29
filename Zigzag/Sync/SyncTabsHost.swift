@@ -122,9 +122,17 @@ final class SyncTabsHost {
         for manager in stores {
             for (space, list) in manager.tabsBySpace where spaces.contains(space) { for tab in list { inList[tab.id] = Held(tab: tab) } }
         }
-        let closedByYou = Set(stores.flatMap { $0.closedTabRecords.map(\.id) })
+        let closedByYou = Set(stores.flatMap { $0.closedTabRecords.map(\.id) + $0.store.closes.keys })
+        let archivedHere = Set(stores.flatMap { $0.store.archived.keys })
         var archived: [UUID: Date] = [:]
         for (id, held) in listed where inList[id] == nil && departed[id] == nil {
+            if held.tab == nil, closedByYou.contains(id) || archivedHere.contains(id) {
+                // Gone already: its close or archive was noted as it left.
+                known[id] = nil
+                movedBySync[id] = nil
+                if archivedHere.contains(id) { archived[id] = now }
+                continue
+            }
             guard let tab = held.tab, let store = tab.store, read.contains(ObjectIdentifier(store)) else { continue }
             known[id] = nil
             movedBySync[id] = nil
@@ -190,6 +198,10 @@ final class SyncTabsHost {
                 let at = closed.closedAt.addingTimeInterval(shift)
                 here.closed[closed.id] = max(here.closed[closed.id] ?? at, at)
             }
+            for (id, date) in manager.store.closes {
+                let at = date.addingTimeInterval(shift)
+                here.closed[id] = max(here.closed[id] ?? at, at)
+            }
         }
         for (id, left) in departed { here.closed[id] = max(here.closed[id] ?? left.at, left.at) }
         here.setAside = setAside
@@ -239,6 +251,10 @@ final class SyncTabsHost {
             for closed in manager.closedTabRecords {
                 let at = closed.closedAt.addingTimeInterval(shift)
                 closedHere[closed.id] = max(closedHere[closed.id] ?? at, at)
+            }
+            for (id, date) in manager.store.closes {
+                let at = date.addingTimeInterval(shift)
+                closedHere[id] = max(closedHere[id] ?? at, at)
             }
         }
         for (space, tabs) in target.spaces {

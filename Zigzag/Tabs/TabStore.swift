@@ -20,6 +20,17 @@ final class TabStore {
     /// How many closed tabs ⇧⌘T and ⌘Z can reopen: 50 more than the largest batch closed. Never shrinks, so ⌘Z after a
     /// big Clear still works.
     var closedLimit = 50
+    /// Everyday tabs closed here, and when, past that limit: sync sends every close (`SyncTabsHost`).
+    var closes: [UUID: Date] = [:]
+    /// Tabs Archive Tabs closed, and when: they stay open on the other Macs.
+    var archived: [UUID: Date] = [:]
+
+    /// Notes a tab that left in `log`, keeping the newest `SyncOpenTabs.mostCloses`.
+    static func note(_ id: UUID, at date: Date, in log: inout [UUID: Date]) {
+        log[id] = date
+        guard log.count > SyncOpenTabs.mostCloses else { return }
+        log = Dictionary(uniqueKeysWithValues: log.sorted { $0.value > $1.value }.prefix(SyncOpenTabs.mostCloses).map { ($0.key, $0.value) })
+    }
     /// Tab groups (#209) by id; membership is on `Tab.groupID`.
     var groups: [UUID: TabGroup] = [:]
     /// Groups removed with their last tab, so reopening the tab restores its group.
@@ -132,6 +143,8 @@ final class TabStore {
             shared.splits += store.splits
             shared.closedTabs += store.closedTabs
             shared.closedLimit = max(shared.closedLimit, store.closedLimit)
+            shared.closes.merge(store.closes) { max($0, $1) }
+            shared.archived.merge(store.archived) { max($0, $1) }
             shared.reopenedAs.merge(store.reopenedAs) { a, _ in a }
             shared.groups.merge(store.groups) { a, _ in a }
             shared.emptiedGroups.merge(store.emptiedGroups) { a, _ in a }
@@ -200,6 +213,8 @@ final class TabStore {
             for target in fresh {
                 target.groups = store.groups
                 target.closedLimit = store.closedLimit
+                target.closes = store.closes
+                target.archived = store.archived
             }
             // Each list keeps its order, split among windows.
             for (space, list) in store.tabsBySpace {
