@@ -92,6 +92,10 @@
   Test: FileViewerTests.whichResponsesOpenInAViewer
 - A file of several MB → set off the main thread, Zigzag keeps answering while it opens.
   Test: FileViewerTests.bigFilesRenderQuicklyAndOffTheMainThread
+- One bar at the top of every viewer, the same in each → the file's icon and name; Open in its app and Show in Finder for a file on your Mac; Wrap for text and code; Preview and Raw (Source for Markdown). The page or document takes the room under it.
+  Test: FileViewerShots.everyFormatHasOneBarAndFillsTheTab
+- A file's tab → the file's icon as Finder shows it, a PDF's too; a file from the web, its site's icon.
+  Test: FileViewerShots.aFileTabWearsItsFilesIcon
 
 ## Office and Apple documents
 - Open a Word, Excel, PowerPoint, Pages, Numbers, Keynote or RTF file on your Mac → it shows read-only in the tab in macOS's own Quick Look view, and the address bar names the file.

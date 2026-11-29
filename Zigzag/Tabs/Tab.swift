@@ -146,10 +146,14 @@ final class Tab: NSObject {
     private(set) var pdfViewer: PDFViewerView?
     /// An Office or Apple document shows in Quick Look, over a blank page of Zigzag's; nil for any other page.
     private(set) var quickLookViewer: QuickLookViewerView?
+    /// The bar over a Markdown, text, code, JSON or CSV file's page; nil for any other page.
+    private(set) var fileHeader: FileHeaderView?
     /// The page is a PDF, in either viewer: saved as itself, not as a web archive.
     private(set) var showsPDF = false
     /// The viewer's fetch, cancelled when the viewer goes.
     private var pdfTask: Task<Void, Never>?
+    /// Which viewer the file header was made for: the same file can open as text or as Markdown.
+    fileprivate var fileHeaderKind: FilePage.Kind?
     /// PDFs ours couldn't open on this page (a failed fetch, a password): WebKit's viewer stays for them, rather
     /// than ours trying again and flashing its blank over it.
     private var pdfFailed: Set<URL> = []
@@ -758,6 +762,7 @@ final class Tab: NSObject {
         isPlaybackPaused = false
         refreshSettingsPage()
         refreshQuickLook()
+        refreshFileHeader()
         changed.send(.webView)
         return webView
     }
@@ -997,6 +1002,7 @@ final class Tab: NSObject {
         PageImages.set(false, in: webView)
         setPDFViewer(nil)
         setQuickLookViewer(nil)
+        setFileHeader(nil)
         if settingsView != nil, !keepingSettings {
             settingsView = nil
             changed.send(.settings)
@@ -1093,6 +1099,7 @@ final class Tab: NSObject {
         load(url, in: webView, by: sender, httpFallback: httpFallback)
         refreshSettingsPage()
         refreshQuickLook()
+        refreshFileHeader()
     }
 
     /// Who sent a tab to an address. Only you can let a link open another app without asking, and only Zigzag (you
@@ -1424,6 +1431,7 @@ final class Tab: NSObject {
         self.changed.send(.url)
         self.refreshSettingsPage()
         self.refreshQuickLook()
+        self.refreshFileHeader()
     }
 
     func goBack() {
@@ -1663,6 +1671,11 @@ final class Tab: NSObject {
     func webView(_ webView: WKWebView, navigation: WKNavigation?, didSameDocumentNavigation type: Int) {
         (webView as? BrowserWebView)?.swipeNavigator.sameDocumentArrived()
         movesItself = true
+        // A file page's switch is its own page: its address shows at once, Back's too.
+        if webView === self.webView, FilePage.isViewer(webView.url) {
+            addressWaitsForCommit = false
+            if webView.url != url { followAddress(of: webView) }
+        }
         // Pictured once the route has drawn, and again for one whose content came after its address.
         refreshPictureForSwipes(after: 0.3, 1.2)
     }
@@ -3495,6 +3508,47 @@ extension Tab {
         guard viewer !== quickLookViewer else { return }
         quickLookViewer?.close()
         quickLookViewer = viewer
+        changed.send(.pdf)
+    }
+}
+
+// MARK: - File header
+
+extension Tab {
+    /// A file page's bar comes and goes with the tab's address, its switches following the address's fragment.
+    fileprivate func refreshFileHeader() {
+        guard webView != nil, let kind = FilePage.kind(of: url), let source = FilePage.source(of: url)?.withoutFragment else {
+            setFileHeader(nil)
+            return
+        }
+        let fragment = url?.fragment
+        if fileHeader?.source != source || fileHeaderKind != kind {
+            let labels = FilePage.Labels.current
+            let name = source.lastPathComponent.removingPercentEncoding ?? source.lastPathComponent
+            let header = FileHeaderView(source: source, name: name.isEmpty ? (source.host() ?? "") : name,
+                                        place: source.isFileURL ? .finder : .none, opens: source.isFileURL, wraps: kind == .text,
+                                        views: (labels.preview, kind == .markdown ? labels.source : labels.raw))
+            header.onWrap = { [weak self] on in self?.showFilePage(fragment: on ? nil : FilePage.noWrapAnchor) }
+            header.onRaw = { [weak self] raw in self?.showFilePage(fragment: raw ? FilePage.sourceAnchor : nil) }
+            fileHeaderKind = kind
+            setFileHeader(header)
+        }
+        fileHeader?.show(wrap: fragment != FilePage.noWrapAnchor, raw: fragment == FilePage.sourceAnchor)
+    }
+
+    /// Goes to the page's switch as its own link would, so the choice is kept in the address and Back undoes it.
+    func showFilePage(fragment: String?) {
+        guard let webView, FilePage.isViewer(webView.url) else { return }
+        let hash = fragment ?? ""
+        guard hash.allSatisfy({ $0.isLetter || $0 == "-" }) else { return }
+        // As a click, so Back stops at it: WebKit skips history a script makes without one.
+        webView.evaluateJavaScript("location.href = '#\(hash)'", in: nil, in: .defaultClient) { _ in }
+    }
+
+    fileprivate func setFileHeader(_ header: FileHeaderView?) {
+        guard header !== fileHeader else { return }
+        fileHeader = header
+        if header == nil { fileHeaderKind = nil }
         changed.send(.pdf)
     }
 }

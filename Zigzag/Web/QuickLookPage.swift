@@ -158,53 +158,27 @@ final class QuickLookViewerView: NSView {
     private(set) var preview: QLPreviewView?
     private var loading: Task<Void, Never>?
 
-    private let header = HeaderView()
-    private let edge = ColorView(color: Tokens.Color.separator)
-    private let icon = NSImageView()
-    private let title: Label
-    private let openButton = PillButton(title: "", style: .quiet)
-    private let placeButton: PillButton
+    private let header: FileHeaderView
     private let spinner = Spinner()
     private let message = Label(String(localized: "This document couldn’t be shown.", comment: "Shown in a tab in place of an Office or Apple document Quick Look couldn't open, under the bar with its name."),
                                 font: Tokens.Font.body(), color: Tokens.Color.textTertiary)
-    private var app: URL?
 
     /// Download for a web file with no bytes in hand (its fetch failed): the tab downloads it from its page.
     var onDownloadFromPage: (() -> Void)?
 
-    static let headerHeight = Tokens.Page.controlHeight + Tokens.Space.x2 * 2
+    static let headerHeight = FileHeaderView.height
 
     init(source: URL, name: String, isPrivate: Bool, profile: UUID = Profile.defaultID) {
         self.source = source
         self.name = name
         self.isPrivate = isPrivate
         self.profile = profile
-        title = Label(name, font: Tokens.Font.body(.medium), color: Tokens.Color.textPrimary)
-        placeButton = source.isFileURL
-            ? PillButton(title: String(localized: "Show in Finder", comment: "Button at the top of an Office or Apple document shown in a tab, for a file on the Mac."), style: .quiet)
-            : PillButton(title: String(localized: "Download", comment: "Button at the top of an Office or Apple document from the web shown in a tab: saves it to Downloads."), symbol: "arrow.down.circle", style: .quiet)
+        header = FileHeaderView(source: source, name: name, place: source.isFileURL ? .finder : .download, opens: true)
         super.init(frame: .zero)
         wantsLayer = true
-        layer?.backgroundColor = cgColor(Tokens.Color.surface)
-
-        title.lineBreakMode = .byTruncatingMiddle
-        title.toolTip = name
-        icon.imageScaling = .scaleProportionallyDown
-        let type = UTType(filenameExtension: (name as NSString).pathExtension) ?? .data
-        icon.image = source.isFileURL ? NSWorkspace.shared.icon(forFile: source.path) : NSWorkspace.shared.icon(for: type)
-        app = NSWorkspace.shared.urlForApplication(toOpen: type)
-        if source.isFileURL, let own = NSWorkspace.shared.urlForApplication(toOpen: source) { app = own }
-        if let app {
-            let appName = FileManager.default.displayName(atPath: app.path).replacingOccurrences(of: ".app", with: "")
-            openButton.title = String(localized: "Open in \(appName)", comment: "Button at the top of an Office or Apple document shown in a tab. The placeholder is the app that opens it, like “Pages” or “Microsoft Word”.")
-        }
-        openButton.isHidden = app == nil
-        openButton.onClick = { [weak self] _ in self?.openInApp() }
-        placeButton.onClick = { [weak self] _ in
-            guard let self else { return }
-            if self.source.isFileURL { NSWorkspace.shared.activateFileViewerSelecting([self.source]) } else { self.download() }
-        }
-        [icon, title, openButton, placeButton, edge].forEach { header.addSubview($0) }
+        layer?.backgroundColor = cgColor(Self.ground)
+        header.onOpen = { [weak self] app in self?.openInApp(app) }
+        header.onDownload = { [weak self] in self?.download() }
         addSubview(header)
         message.alignment = .center
         message.isHidden = true
@@ -223,30 +197,21 @@ final class QuickLookViewerView: NSView {
 
     override var isFlipped: Bool { true }
 
+    /// Preview's gray around the pages, in light and dark.
+    static let ground = Tokens.Color.dynamic(light: Tokens.Color.hex(0xECECEC), dark: Tokens.Color.hex(0x262628))
+
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        layer?.backgroundColor = cgColor(Tokens.Color.surface)
+        layer?.backgroundColor = cgColor(Self.ground)
     }
 
     override func layout() {
         super.layout()
         let h = Self.headerHeight
         header.frame = NSRect(x: 0, y: 0, width: bounds.width, height: h)
-        edge.frame = NSRect(x: 0, y: h - Tokens.Metric.hairline, width: bounds.width, height: Tokens.Metric.hairline)
-        let pad = Tokens.Space.x4, control = Tokens.Page.controlHeight, y = (h - control) / 2
-        // The last button's words end as far in from the edge as the name starts.
-        var right = bounds.width - pad + placeButton.textInset
-        for button in [placeButton, openButton] where !button.isHidden {
-            let width = button.fittingWidth
-            button.frame = NSRect(x: right - width, y: y, width: width, height: control)
-            right = button.frame.minX - Tokens.Space.x1
-        }
-        let side = Tokens.Metric.favicon
-        icon.frame = NSRect(x: pad, y: (h - side) / 2, width: side, height: side)
-        let x = icon.frame.maxX + Tokens.Space.x2 - Label.inset
-        title.frame = NSRect(x: x, y: title.centeredY(in: h), width: max(0, right - Tokens.Space.x2 - x), height: title.lineHeight)
         let below = NSRect(x: 0, y: h, width: bounds.width, height: max(0, bounds.height - h))
         preview?.frame = below
+        let pad = FileHeaderView.inset
         message.frame = NSRect(x: pad, y: below.midY - message.lineHeight / 2, width: max(0, bounds.width - pad * 2), height: message.lineHeight)
         let s: CGFloat = 24
         spinner.frame = NSRect(x: (bounds.width - s) / 2, y: below.midY - s / 2, width: s, height: s)
@@ -280,7 +245,9 @@ final class QuickLookViewerView: NSView {
     private func show(_ file: URL?) {
         spinner.stopAnimation(nil)
         self.file = file
-        guard let file, let preview = QLPreviewView(frame: .zero, style: .normal) else {
+        // At its size from the start: Quick Look lays the document out for the frame it's first given.
+        let below = NSRect(x: 0, y: Self.headerHeight, width: bounds.width, height: max(0, bounds.height - Self.headerHeight))
+        guard let file, let preview = QLPreviewView(frame: below, style: .normal) else {
             message.isHidden = false
             return
         }
@@ -325,8 +292,7 @@ final class QuickLookViewerView: NSView {
 
     /// A local file opens in its app as from Finder. A web file is downloaded first, so what you change in the app
     /// is kept in Downloads, not in a copy that goes away.
-    private func openInApp() {
-        guard let app else { return }
+    private func openInApp(_ app: URL) {
         if source.isFileURL {
             NSWorkspace.shared.open([source], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
             return
@@ -355,13 +321,7 @@ final class QuickLookViewerView: NSView {
     }
 
     #if DEBUG
-    var debugTitles: [String] { [title.stringValue] + [openButton, placeButton].filter { !$0.isHidden }.map(\.title) }
+    var debugTitles: [String] { header.debugTitles }
+    var debugHeader: FileHeaderView { header }
     #endif
-
-    /// The bar on the page's surface.
-    private final class HeaderView: NSView {
-        override var isFlipped: Bool { true }
-        override var wantsUpdateLayer: Bool { true }
-        override func updateLayer() { layer?.backgroundColor = cgColor(Tokens.Color.surface) }
-    }
 }

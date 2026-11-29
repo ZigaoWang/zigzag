@@ -227,6 +227,8 @@ final class PageCardView: NSView {
     /// What covers the shown tab's page: its PDF viewer, over WebKit's own, or Settings.
     private weak var document: NSView?
     private var documentToken: SignalToken?
+    /// The bar over a file's page (`Tab.fileHeader`): the page takes the room under it.
+    private weak var fileHeader: FileHeaderView?
     /// A page that left the card while its video was in full screen: WebKit puts it back here when that ends.
     private var fullScreenWatch: NSKeyValueObservation?
 
@@ -639,8 +641,9 @@ final class PageCardView: NSView {
             // WebKit sizes it), and only while it's in this card: the mini player or another window may have borrowed it.
             if let holder, holder.superview === clip {
                 // A page with a size of its own keeps it as the card changes; any other fills the card with it.
-                place(holder, in: content)
+                place(holder, in: underFileHeader(content))
             }
+            fileHeader?.frame = fileHeaderFrame(in: content)
             placeOutline()
             placeHandles(in: content)
             if !glides(document) { document?.frame = content }
@@ -780,7 +783,7 @@ final class PageCardView: NSView {
 
     /// Layers moved by the swipe: the page and anything covering it (PDF, Reader).
     private var swipeMoving: [CALayer] {
-        [holder, document, overlay, placeholder].compactMap { $0?.layer }
+        [holder, document, fileHeader, overlay, placeholder].compactMap { $0?.layer }
     }
     /// `swipeMoving` as the swipe started, so its steps make no list of their own.
     private var swipeStepLayers: [CALayer] = []
@@ -996,7 +999,7 @@ final class PageCardView: NSView {
             let lent = (newHolder.window?.windowController as? MiniWindowController)?.isBorrowingPage == true
             if !lent {
                 let top = contentTop
-                let content = NSRect(x: 0, y: 0, width: clip.bounds.width, height: clip.bounds.height - top)
+                let content = underFileHeader(NSRect(x: 0, y: 0, width: clip.bounds.width, height: clip.bounds.height - top))
                 let fit = Self.pageFit(content: content, size: pageSize, docked: newHolder.dockedRoom, scales: Self.canScale(newWebView))
                 newHolder.frame = fit.frame
                 Self.apply(scale: fit.scale, to: newWebView)
@@ -1056,9 +1059,34 @@ final class PageCardView: NSView {
         needsLayout = true
     }
 
+    /// The room a page has under a file's bar, when it has one. The clip counts from its bottom.
+    private func underFileHeader(_ content: NSRect) -> NSRect {
+        guard fileHeader != nil else { return content }
+        return NSRect(x: content.minX, y: content.minY, width: content.width, height: max(0, content.height - FileHeaderView.height))
+    }
+
+    private func fileHeaderFrame(in content: NSRect) -> NSRect {
+        NSRect(x: content.minX, y: content.maxY - FileHeaderView.height, width: content.width, height: FileHeaderView.height)
+    }
+
+    /// Puts the shown tab's file bar over its page, or takes it away; the page is laid out again under it.
+    private func refreshFileHeader() {
+        let bar = (webView as? BrowserWebView)?.owner?.fileHeader
+        guard bar !== fileHeader else { return }
+        if let fileHeader, fileHeader.superview === clip { fileHeader.removeFromSuperview() }
+        fileHeader = bar
+        if let bar {
+            bar.autoresizingMask = [.width, .minYMargin]
+            bar.frame = fileHeaderFrame(in: NSRect(x: 0, y: 0, width: clip.bounds.width, height: max(0, clip.bounds.height - contentTop)))
+            if let holder, holder.superview === clip { clip.addSubview(bar, positioned: .above, relativeTo: holder) } else { clip.addSubview(bar, positioned: .below, relativeTo: placeholder) }
+        }
+        needsLayout = true
+    }
+
     /// Puts the shown tab's PDF viewer (or Settings) over its page, or takes it away. Typing goes to it, as it did to
     /// the page.
     private func refreshDocument() {
+        refreshFileHeader()
         let owner = (webView as? BrowserWebView)?.owner
         let viewer: NSView? = owner?.pdfViewer ?? owner?.quickLookViewer ?? owner?.settingsView
         guard viewer !== document else { return }
