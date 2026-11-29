@@ -65,6 +65,8 @@
   Test: SyncEverythingTests.onlyWebPagesAreOpenTabsThatTravel
   Test: SyncTabsHostTests.nestingGroupsAndSplitsAreLaidOut
   Test: SyncTabsHostTests.aNewTabNestedUnderOneHereStaysUnderIt
+- A tab an AI app opened (it keeps to the AI Apps profile) → stays on its Mac: never sent to iCloud, so it doesn't come back on another Mac or after quitting.
+  Test: SyncTabsHostTests.aTabAnAIAppOpenedNeverSyncs
 - Another Mac's tabs → come in asleep in the first everyday window, in their places, and load when clicked. A window kept to another profile leaves them to the next window that can show their space. Archive tabs after counts from when they arrive.
   Test: SyncEverythingTests.openTabsArriveOnTheOtherMacInTheirOrder
   Test: SyncTabsHostTests.tabsFromAnotherMacComeInAsleepInTheFirstWindowInTheirPlaces

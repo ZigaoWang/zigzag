@@ -101,6 +101,18 @@ import Testing
         }
     }
 
+    @Test func aTabAnAIAppOpenedNeverSyncs() {
+        windows { host, w in
+            let mine = asleep("mine", in: w[0])
+            let theirs = asleep("theirs", in: w[0])
+            theirs.keepsToAIApps = true
+            let before = read(host)
+            #expect(before.spaces[space]?.map(\.id) == [mine.id])
+            host.write(before, over: before)
+            #expect(!theirs.isClosed)
+        }
+    }
+
     @Test func whatsOnScreenIsReadAsProtected() {
         windows { host, w in
             let blank = w[0].newTab(url: nil, spaceID: space)

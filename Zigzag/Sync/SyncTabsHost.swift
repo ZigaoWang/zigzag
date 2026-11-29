@@ -77,9 +77,9 @@ final class SyncTabsHost {
         [tab.name ?? "", tab.parent?.uuidString ?? "", tab.group?.uuidString ?? "", space.uuidString].joined(separator: "\u{1F}")
     }
 
-    /// A tab as sync carries it, dated now; nil for one that stays on this Mac.
+    /// A tab as sync carries it, dated now; nil for one that stays on this Mac, as one an AI app opened does.
     private static func entry(_ tab: Tab, now: Date) -> SyncTab? {
-        guard tab.bookmarkID == nil, !tab.isFavorite, syncs(tab.url), let url = tab.url else { return nil }
+        guard tab.bookmarkID == nil, !tab.isFavorite, !tab.keepsToAIApps, syncs(tab.url), let url = tab.url else { return nil }
         return SyncTab(id: tab.id, url: url, title: tab.title.isEmpty ? tab.displayTitle : tab.title, name: tab.customTitle,
                        parent: tab.parentID, group: tab.groupID, modified: now)
     }
