@@ -553,7 +553,8 @@ struct AgentSpaceTests {
         let profile = try #require(Library.shared.directory.headless)
         let window = try #require(opened.window as? BrowserWindow)
         // Shown from one of your windows, it takes that window's place.
-        let yours = NSRect(x: 100, y: 120, width: 900, height: 640)
+        // On this Mac's screen: AppKit moves a window that's off it, and test Macs' screens differ.
+        let yours = BrowserWindowController.defaultFrame().insetBy(dx: 40, dy: 30).integral
         Headless.unpark(opened, over: yours)
         #expect(window.frame == yours)
         #expect(window.standardWindowButton(.closeButton)?.toolTip == Headless.hideTip)
