@@ -298,9 +298,9 @@ enum DownloadRuleSheet {
         let handoffNote = FormSheet.Row.note(String(localized: "File saves the download in Zigzag first, using the page’s session, then hands off the saved file; links still hand off their address.",
                                                     comment: "Under the Hand off choice in a download rule's sheet: what File does, and that links are unaffected."))
         // Destinations only ask for file types; they drop the address rule rows (applies to, match, case, page
-        // continues). A rule that matches a file's own type shows the same field as "File Extensions", not "Address".
+        // continues). A rule that matches a file's own type shows the same field as "File extensions", not "Address".
         let addressLabel = String(localized: "Address", comment: "Label of the address pattern in a download rule's sheet.")
-        let extensionsLabel = String(localized: "File Extensions", comment: "Label of the extensions field in a per-extension destination's sheet, where the types of file are listed.")
+        let extensionsLabel = String(localized: "File extensions", comment: "Label of the extensions field in a download rule's sheet, where the types of file are listed.")
         let matchRows: [FormSheet.Row]
         /// The pattern row, whose label follows the match.
         let patternRow: Int
@@ -329,16 +329,13 @@ enum DownloadRuleSheet {
             patternRow = 4
             handoffPlaceRow = 7
         }
-        // Destinations add their action; address rules list tokens unless the path is literal (Open App).
+        // Destinations take no tokens; address rules list them unless the path is literal (Open App).
         let trailingRows: [FormSheet.Row]
         if isDestination {
-            // One note per choice; only the one for what's picked shows.
+            // One note per choice; only the one for what's picked shows, and the types Open refuses only for Open.
             trailingRows = Self.destinationNoteChoices.map { FormSheet.Row.note(Self.destinationNote(isOpen: $0.isOpen, place: $0.place)) } + [
-                FormSheet.Row.note(String(localized: "Allow in private windows affects only Open, not Save.",
-                                          comment: "Under the fields of a per-extension destination's sheet: the private-windows switch only stops Open, not Save.")),
                 FormSheet.Row.note(String(localized: "Apps, scripts, installers, archives and .mobileconfig files are always saved, never opened.",
                                           comment: "Under the fields of a per-extension destination's sheet: the file types Open never opens, whatever the choice says.")),
-                tokens,
             ]
         } else {
             trailingRows = action.kind == .openApp ? [] : [tokens]
@@ -483,8 +480,8 @@ enum DownloadRuleSheet {
         let sheetMessage: String
         if isDestination {
             sheetTitle = existing == nil
-                ? String(localized: "Add a File Type", comment: "Title of the sheet that makes a per-extension destination in Settings › Downloads.")
-                : String(localized: "Change This File Type", comment: "Title of the sheet that changes a per-extension destination in Settings › Downloads.")
+                ? String(localized: "Add File Type", comment: "Title of the sheet that makes a per-extension destination in Settings › Downloads.")
+                : String(localized: "Edit File Type", comment: "Title of the sheet that changes a per-extension destination in Settings › Downloads.")
             sheetMessage = String(localized: "What happens to files of this type.",
                                   comment: "Under the title of the sheet that makes a per-extension destination.")
         } else {
@@ -539,13 +536,15 @@ enum DownloadRuleSheet {
         if let handoffPlaceRow {
             sheet.setHidden(handoff.selectedIndex != DownloadRule.HandoffType.allCases.firstIndex(of: .file), forRow: handoffPlaceRow)
         }
-        // Keep in shows for Open; the folder, and the tokens it can take, for Save and for Open on Other Folder. One note
-        // says where the file goes for what's picked.
+        // Keep in, the private-windows switch and the types Open refuses show for Open; the folder for Save and for Open
+        // on Other Folder. One note says where the file goes for what's picked.
         if let whereTo = destinationField, let folderActionRow {
             let folderRow = matchRows.count + folderActionRow
             let openRow = openPlaceActionRow.map { matchRows.count + $0 }
             let notesRow = matchRows.count + actionRows.count
-            let tokensRow = rows.count - 1
+            let refusedRow = rows.count - 1
+            /// The private-windows switch only ever stops Open.
+            let privateRow = 2
             let keepIn = openPlaceField
             let refreshRows = { [weak sheet, weak whereTo] in
                 guard let sheet, let whereTo else { return }
@@ -555,7 +554,8 @@ enum DownloadRuleSheet {
                 let place = isOpen && openPlaceChoices.indices.contains(index) ? openPlaceChoices[index] : nil
                 let showsFolder = !isOpen || place == .custom
                 sheet.setHidden(!showsFolder, forRow: folderRow)
-                sheet.setHidden(!showsFolder, forRow: tokensRow)
+                sheet.setHidden(!isOpen, forRow: refusedRow)
+                sheet.setHidden(!isOpen, forRow: privateRow)
                 for (offset, choice) in Self.destinationNoteChoices.enumerated() {
                     sheet.setHidden(choice.isOpen != isOpen || choice.place != place, forRow: notesRow + offset)
                 }
