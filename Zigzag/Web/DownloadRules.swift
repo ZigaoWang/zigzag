@@ -454,9 +454,9 @@ nonisolated struct DownloadRuleAction: Codable, Equatable, Sendable {
         /// The menu's order: Default first, then Temporary Files, then Custom.
         static var menuChoices: [OpenPlace?] { [nil, .temporary, .custom] }
 
-        /// A choice's menu title; nil is the place Save downloads to names.
-        static func title(_ choice: OpenPlace?) -> String {
-            choice?.title ?? String(localized: "Where Downloads Go", comment: "Choice of where a file waits, in a download rule's sheet: the folder Save downloads to names, as for any download.")
+        /// A choice's menu title; nil is the folder Save downloads to names, as Finder names it.
+        @MainActor static func title(_ choice: OpenPlace?) -> String {
+            choice?.title ?? DownloadPlace.shown(DownloadManager.folder).name
         }
     }
 

@@ -900,10 +900,10 @@ struct DownloadRuleTests {
         #expect(!DownloadRuleSheet.showsOpenPlace(for: .saveToFolder))
     }
 
-    /// Keep in names the place itself, and the sheet's note follows what's picked.
-    @Test func theKeepInChoicesAndNoteSayWhereTheFileGoes() {
-        #expect(DownloadRuleAction.OpenPlace.menuChoices.map(DownloadRuleAction.OpenPlace.title)
-                == ["Where Downloads Go", "Temporary Files", "Other Folder"])
+    /// Keep in names the place itself, the downloads folder as Finder names it, and the note follows what's picked.
+    @MainActor @Test func theKeepInChoicesAndNoteSayWhereTheFileGoes() {
+        #expect(DownloadRuleAction.OpenPlace.menuChoices.map { DownloadRuleAction.OpenPlace.title($0) }
+                == [FileManager.default.displayName(atPath: DownloadManager.folder.path), "Temporary Files", "Other Folder"])
         let note = DownloadRuleSheet.destinationNote
         #expect(note(false, nil).hasPrefix("Files of this type are saved to the folder."))
         #expect(note(true, nil).contains("where downloads go, then open"))
