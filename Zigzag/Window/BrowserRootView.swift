@@ -3524,7 +3524,8 @@ final class SplitDropHint: NSView {
     private func hide() {
         guard isShowing else { return }
         isShowing = false
-        Tokens.Motion.animate(Tokens.Motion.change, { self.animator().alphaValue = 0 }, completion: { [weak self] in
+        // Going as quickly as it came, so it never lingers behind the pointer.
+        Tokens.Motion.animate(Tokens.Motion.feedback, { self.animator().alphaValue = 0 }, completion: { [weak self] in
             // Shown again meanwhile: it stays.
             guard let self, !self.isShowing else { return }
             self.isHidden = true
