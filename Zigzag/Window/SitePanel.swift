@@ -985,10 +985,6 @@ final class SitePanel: FloatingPanelView {
         extensionsToken = ExtensionCenter.changed.observe { [weak section] in section?.refreshPins() }
     }
 
-    // What the rows of This Site say they're set to.
-    private static let onHere = String(localized: "On for this site", comment: "Under a row's name in the site panel's This Site group, what it's set to: on.")
-    private static let offHere = String(localized: "Off for this site", comment: "Under a row's name in the site panel's This Site group, what it's set to: off.")
-
     /// Compatibility mode (#497): its row's name, here and in Settings › Privacy › Sites.
     static let compatibilityTitle = String(localized: "Compatibility mode", comment: "Row in the site panel's This Site group and in Settings › Privacy › Sites: for a site that doesn't work right, turns off extensions, ad blocking, cookie banners and zapped elements on it, keeping those choices for later.")
     static let compatibilityTip = String(localized: "Turns off extensions, ad blocking, cookie banners and zapped elements on this site. Your choices for them come back when you turn it off.", comment: "Tooltip of the Compatibility mode row in the site panel.")
@@ -1193,7 +1189,7 @@ final class SitePanel: FloatingPanelView {
                 let title = String(localized: "Ad blocking", comment: "Row in the site panel's This Site group.")
                 if compatible { rows.append(.overridden(title)); break }
                 let blocked = !ContentBlocker.isAllowed(on: url)
-                rows.append(.toggle(title, on: blocked, status: { $0 ? Self.onHere : Self.offHere }) { [weak self] on in
+                rows.append(.toggle(title, on: blocked) { [weak self] on in
                     guard let self else { return }
                     ContentBlocker.setAllowed(!on, on: self.url)
                     self.tab.reload()
@@ -1206,9 +1202,9 @@ final class SitePanel: FloatingPanelView {
                 let rejected = String(localized: "Rejected on this site", comment: "Under Cookie banners in the site panel's This Site group: Zigzag said no to the cookies the site's consent pop-up asked for.")
                 let hidden = String(localized: "Hidden on this site", comment: "Under Cookie banners in the site panel's This Site group: the site's cookie notice was only hidden, since there was nothing to say no to.")
                 let handledNow = CookieBanners.handles(url)
-                rows.append(.toggle(title, on: handledNow, status: { on in
-                                        guard on, on == handledNow else { return on ? Self.onHere : Self.offHere }
-                                        return banner == .rejected ? rejected : banner == .hidden ? hidden : Self.onHere
+                rows.append(.toggle(title, on: handledNow, note: { on in
+                                        guard on, on == handledNow else { return nil }
+                                        return banner == .rejected ? rejected : banner == .hidden ? hidden : nil
                                     }) { [weak self] on in
                     guard let self else { return }
                     CookieBanners.setChoice(on, for: self.url)
@@ -1217,7 +1213,7 @@ final class SitePanel: FloatingPanelView {
                 })
             case .compatibility:
                 // One switch for a site that breaks (#497): the rows it sets aside say so, and keep their choices.
-                let row = PanelRow.toggle(Self.compatibilityTitle, on: compatible, status: { $0 ? Self.onHere : Self.offHere }) { [weak self] on in
+                let row = PanelRow.toggle(Self.compatibilityTitle, on: compatible) { [weak self] on in
                     guard let self else { return }
                     SiteCompatibility.set(on, for: self.url)
                     self.tab.reload()
@@ -1242,14 +1238,14 @@ final class SitePanel: FloatingPanelView {
             case .keepAwake:
                 // The site's tabs never sleep in the background (TabSleep, EnergyWatch).
                 rows.append(.toggle(String(localized: "Keep tabs awake", comment: "Row in the site panel's This Site group: this site's tabs never go to sleep in the background to save memory."),
-                                    on: KeepAwake.isOn(for: url), status: { $0 ? Self.onHere : Self.offHere }) { [weak self] on in
+                                    on: KeepAwake.isOn(for: url)) { [weak self] on in
                     guard let self else { return }
                     KeepAwake.set(on, for: self.url)
                 })
             case .keepCookies:
                 // Clear Cookies… and quitting leave the site's cookies alone (#334).
                 let row = PanelRow.toggle(String(localized: "Keep cookies", comment: "Row in the site panel's This Site group: clearing every site's cookies, or clearing them when Zigzag quits, leaves this site's alone, so you stay signed in."),
-                                    on: KeptCookies.keeps(url, in: tab.profile.id), status: { $0 ? Self.onHere : Self.offHere }) { [weak self] on in
+                                    on: KeptCookies.keeps(url, in: tab.profile.id)) { [weak self] on in
                     guard let self else { return }
                     KeptCookies.set(on, for: self.url, in: self.tab.profile.id, isPrivate: self.isPrivate || self.tab.isPrivate)
                 }
@@ -1280,8 +1276,7 @@ final class SitePanel: FloatingPanelView {
                 // a question the page can raise. Off until it is turned on here.
                 guard let origin else { break }
                 rows.append(.toggle(String(localized: "Apps on this Mac", comment: "Row in the site panel's This Site group: lets this site's own scripts talk to a program listening on this Mac."),
-                                    on: SitePermissions.localReceivers(origin: origin),
-                                    status: { $0 ? Self.onHere : Self.offHere }) { on in
+                                    on: SitePermissions.localReceivers(origin: origin)) { on in
                     SitePermissions.setLocalReceivers(on, origin: origin)
                 })
             case .alwaysTranslate:
@@ -1339,7 +1334,7 @@ final class SitePanel: FloatingPanelView {
             let profile = tab.profile
             let enabled = !ExtensionStore.extensionsOffSites(in: profile).contains(site)
             let title = String(localized: "Extensions", comment: "Row in the site panel's Permissions page: whether extensions run on this site.")
-            let row = compatible ? PanelRow.overridden(title) : PanelRow.toggle(title, on: enabled, status: { $0 ? Self.onHere : Self.offHere }) { [weak self] on in
+            let row = compatible ? PanelRow.overridden(title) : PanelRow.toggle(title, on: enabled) { [weak self] on in
                 guard let self else { return }
                 var sites = ExtensionStore.extensionsOffSites(in: profile)
                 if on { sites.remove(self.site) } else { sites.insert(self.site) }
@@ -2092,6 +2087,27 @@ final class PanelRow: NSView {
         toggle.onChange = { [weak row] on in
             row?.value?.stringValue = status(on)
             changed(on)
+        }
+        return row
+    }
+
+    /// A short name and a switch, one line: the switch says what it's set to.
+    static func toggle(_ title: String, on: Bool, changed: @escaping (Bool) -> Void) -> PanelRow {
+        toggle(title, on: on, note: { _ in nil }, changed: changed)
+    }
+
+    /// A name and a switch, with a line under the name only while `note` has something the switch can't say.
+    static func toggle(_ title: String, on: Bool, note: @escaping (Bool) -> String?, changed: @escaping (Bool) -> Void) -> PanelRow {
+        let toggle = Toggle(isOn: on)
+        toggle.setAccessibilityLabel(title)
+        let row = PanelRow(title, control: toggle, value: note(on) ?? "")
+        row.value?.isHidden = note(on) == nil
+        toggle.onChange = { [weak row] on in
+            changed(on)
+            guard let row, let value = row.value else { return }
+            value.stringValue = note(on) ?? ""
+            value.isHidden = note(on) == nil
+            row.needsLayout = true
         }
         return row
     }
