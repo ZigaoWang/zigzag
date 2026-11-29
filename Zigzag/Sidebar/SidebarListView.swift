@@ -520,7 +520,9 @@ final class SidebarListView: NSView {
         for (view, frame) in moves {
             Tokens.Motion.glide(view, to: frame, duration: Tokens.Motion.standard, timing: Tokens.Motion.drawer)
         }
-        if !changes.isEmpty { Tokens.Motion.animate(evenFromKeyboard: true) { changes.forEach { $0() } } }
+        // Reduce Motion: arriving rows crossfade, as closing ones do.
+        let fade = Tokens.Motion.reduceMotion ? Tokens.Motion.crossfading : Tokens.Motion.snappy
+        if !changes.isEmpty { Tokens.Motion.animate(fade, evenFromKeyboard: true) { changes.forEach { $0() } } }
         // The carried row's faint stand-in, and the rows going with it, show only in its own space.
         drag?.view.isHidden = !carriedRowShown
         if carriedRowShown { for item in drag?.faint ?? [] { rows[item]?.alphaValue = CarriedCopy.faint } }
@@ -537,7 +539,7 @@ final class SidebarListView: NSView {
     private func collapse(_ view: NSView) {
         (view as? SidebarRowView)?.isLeaving = true
         guard let layer = view.layer, !Tokens.Motion.reduceMotion else {
-            Tokens.Motion.animate(Tokens.Motion.feedback, { view.animator().alphaValue = 0 }, completion: { view.removeFromSuperview() })
+            Tokens.Motion.animate(Tokens.Motion.crossfading, evenFromKeyboard: true, { view.animator().alphaValue = 0 }, completion: { view.removeFromSuperview() })
             return
         }
         CATransaction.begin()

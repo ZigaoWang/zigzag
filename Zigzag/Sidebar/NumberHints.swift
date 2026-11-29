@@ -132,16 +132,12 @@ final class NumberHintView: NSView {
         }
     }
 
-    /// Shown with a short soft fade (at once with Reduce Motion), gone at once: the moment ⌘ is let go, the place is
-    /// yours again.
+    /// Shown with a short soft fade (with Reduce Motion too, as fades do), gone at once: the moment ⌘ is let go, the
+    /// place is yours again.
     func show(_ shown: Bool) {
         if shown {
             refreshColors()
-            if Tokens.Motion.reduceMotion {
-                alphaValue = 1
-            } else {
-                Tokens.Motion.animate(Tokens.Motion.change, evenFromKeyboard: true) { self.animator().alphaValue = 1 }
-            }
+            Tokens.Motion.animate(Tokens.Motion.change, evenFromKeyboard: true) { self.animator().alphaValue = 1 }
         } else {
             layer?.removeAllAnimations()
             alphaValue = 0
