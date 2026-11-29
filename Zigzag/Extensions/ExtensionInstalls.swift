@@ -139,7 +139,12 @@ final class ExtensionInstalls {
     func accessSites(_ id: String) -> [String] { state(id).flatMap { $0.siteAccess == .sites ? $0.accessSites : nil } ?? [] }
     /// The sites it's off on: kept for `.all` and `.click`, and not applied under `.sites`, whose own list says where
     /// it runs. Empty under `.sites` too, so nothing downstream offers or applies a list that choice doesn't have.
-    func excludedSites(_ id: String) -> [String] { state(id).flatMap { $0.siteAccess == .sites ? nil : $0.excludedSites } ?? [] }
+    /// The sites the high-energy notice turned it off on are in it too: one list of where it's off.
+    func excludedSites(_ id: String) -> [String] {
+        guard let state = state(id), state.siteAccess != .sites else { return [] }
+        let listed = state.excludedSites ?? []
+        return listed + (state.offSites ?? []).filter { !ExtensionInstalls.covers($0, in: listed) }
+    }
     func offSites(_ id: String) -> [String] { state(id)?.offSites ?? [] }
     func allowsPrivate(_ id: String) -> Bool { state(id)?.allowsPrivate ?? false }
 
@@ -218,8 +223,18 @@ final class ExtensionInstalls {
 
     /// Takes a site off the list, and an entry that covers it with it, as allowing a site covers its subdomains.
     func removeExcludedSite(_ id: String, _ site: String) {
-        update(id) { $0.excludedSites = $0.excludedSites?.filter { !ExtensionInstalls.covers(site, in: [$0]) } }
+        update(id) {
+            $0.excludedSites = $0.excludedSites?.filter { !ExtensionInstalls.covers(site, in: [$0]) }
+            let off = $0.offSites?.filter { !ExtensionInstalls.covers(site, in: [$0]) } ?? []
+            $0.offSites = off.isEmpty ? nil : off
+        }
         profile.extensions.applySiteAccess(id)
+    }
+
+    /// The high-energy notice's Turn Off on a site: onto the Excluded sites list, or, under On Specific Sites, which
+    /// has none, off there as before.
+    func turnOff(_ id: String, on site: String) {
+        if siteAccess(id) == .sites { setOff(id, on: site, true) } else { addExcludedSite(id, site) }
     }
 
     func setEnabled(_ id: String, _ enabled: Bool) {

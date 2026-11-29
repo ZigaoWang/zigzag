@@ -991,8 +991,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             only.state = listed ? .on : .off
             menu.addItem(.separator())
             menu.addItem(only)
-            // Turned off from the high energy notice: choosing it turns it back on.
-            if installs.offSites(id).contains(site) {
+            // Turned off from the high energy notice under On Specific Sites: choosing it turns it back on. The other
+            // choices show it as Excluded above.
+            if access == .sites, installs.offSites(id).contains(site) {
                 let off = SidebarMenus.Item(String(localized: "Off on \(site)", comment: "Site Access choice, checked: the extension is turned off on this site. Choosing it turns it back on there. The site is a domain.")) {
                     installs.setOff(id, on: site, false)
                     tab?.reload()

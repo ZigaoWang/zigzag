@@ -149,7 +149,7 @@ final class EnergyWatch {
                        menu.autoenablesItems = false
                        if let site {
                            menu.addItem(SidebarMenus.Item(String(localized: "Turn Off on \(site)", comment: "Menu item from the toast saying an extension is using a lot of energy: turns the extension off on this site only. The site is a domain.")) {
-                               installs.setOff(id, on: site, true)
+                               installs.turnOff(id, on: site)
                                // Its scripts leave the site's open pages as they reload.
                                for tab in WindowManager.shared.everyOpenTab where tab.webView != nil && tab.profile === profile && ContentBlocker.site(of: tab.url) == site { tab.reload() }
                            })
