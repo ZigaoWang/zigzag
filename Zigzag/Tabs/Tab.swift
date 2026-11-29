@@ -1668,6 +1668,7 @@ final class Tab: NSObject {
     @objc(_webView:navigation:didSameDocumentNavigation:)
     func webView(_ webView: WKWebView, navigation: WKNavigation?, didSameDocumentNavigation type: Int) {
         (webView as? BrowserWebView)?.swipeNavigator.sameDocumentArrived()
+        (webView as? BrowserWebView)?.snapshots.settle()
         movesItself = true
         // A file page's switch is its own page: its address shows at once, Back's too.
         if webView === self.webView, FilePage.isViewer(webView.url) {
@@ -2831,6 +2832,7 @@ extension Tab: WKNavigationDelegate {
         movesItself = false
         // A page swiped away from is replaced: the new one shows in place once it has drawn.
         (webView as? BrowserWebView)?.swipeNavigator.pageCommitted()
+        (webView as? BrowserWebView)?.snapshots.settle()
         DarkPages.pageCommitted(in: webView)
         // A reload asks the site again and keeps the restored history.
         let reloadsRestored = restoredPage == .reloads

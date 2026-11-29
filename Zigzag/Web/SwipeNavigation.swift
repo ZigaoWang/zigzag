@@ -1445,20 +1445,25 @@ enum SwipeSlide {
 }
 
 /// Pictures of the pages a tab has left, for the page a swipe uncovers: taken as each page is left, as sharp as the
-/// screen and shrunk to that off the main thread, the last few of the tab's pages only, all tabs' together held under `budget`, and
-/// gone with the tab. In memory only, never on disk.
+/// screen and shrunk to that off the main thread, the last few of the tab's pages only, all tabs' together held under
+/// `budget`, and gone with the tab. In memory only, never on disk. Each is kept compressed, and drawn as well only for
+/// the pages one swipe from the one showing, so a swipe's first frame never waits for one.
 @MainActor
 final class SwipeSnapshots {
     struct Entry {
         weak var item: WKBackForwardListItem?
+        /// The picture drawn, ready to show.
         var image: CGImage?
+        /// The picture compressed; nil for one with see-through parts, kept drawn only.
+        var packed: Data?
         /// The page's own color as it was left, for its card while there's no picture.
         var color: NSColor?
         var taken: TimeInterval
         var used: TimeInterval
         /// Counts the pictures asked for, so one that comes back after a newer one is dropped.
         var ticket = 0
-        var bytes: Int { image.map { $0.bytesPerRow * $0.height } ?? 0 }
+        var drawnBytes: Int { image.map { $0.bytesPerRow * $0.height } ?? 0 }
+        var bytes: Int { drawnBytes + (packed?.count ?? 0) }
     }
 
     /// Pages kept a tab.
@@ -1470,19 +1475,25 @@ final class SwipeSnapshots {
 
     private static let all = NSHashTable<SwipeSnapshots>.weakObjects()
     private(set) var entries: [ObjectIdentifier: Entry] = [:]
+    /// The pages kept drawn: the one showing and those one swipe back and forward. Set by the web view.
+    var nearby: () -> [WKBackForwardListItem] = { [] }
+    /// Pages whose pictures are being drawn from their compressed copies.
+    private var unpacking: Set<ObjectIdentifier> = []
 
     init() { Self.all.add(self) }
 
     var bytes: Int { entries.values.reduce(0) { $0 + $1.bytes } }
     static var totalBytes: Int { all.allObjects.reduce(0) { $0 + $1.bytes } }
 
-    /// What's kept of `item`, if anything.
+    /// What's kept of `item`, if anything, its picture drawn now if only its compressed copy was kept.
     func entry(for item: WKBackForwardListItem, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Entry? {
         let key = ObjectIdentifier(item)
         guard var entry = entries[key] else { return nil }
         guard entry.item === item else { entries[key] = nil; return nil }
         entry.used = now
+        if entry.image == nil, let packed = entry.packed { entry.image = Self.unpack(packed) }
         entries[key] = entry
+        trim()
         return entry
     }
 
@@ -1494,7 +1505,7 @@ final class SwipeSnapshots {
         let kept = entries[key].flatMap { $0.item === item ? $0 : nil }
         if let kept, now - kept.taken < 0.25 { return }
         let ticket = (kept?.ticket ?? 0) + 1
-        entries[key] = Entry(item: item, image: kept?.image, color: color, taken: now, used: now, ticket: ticket)
+        entries[key] = Entry(item: item, image: kept?.image, packed: kept?.packed, color: color, taken: now, used: now, ticket: ticket)
         trim()
         let points = shown.bounds.size, scale = shown.window?.backingScaleFactor ?? 2
         guard let window = shown.window, points.width > 0, points.height > 0 else { return }
@@ -1512,45 +1523,94 @@ final class SwipeSnapshots {
         }
     }
 
-    /// Draws `image` at `scale` pixels a point in the window's colors off the main thread, then keeps it for `item`.
-    /// WebKit's picture is read back and converted as it's first drawn: never on the main thread, nor as a swipe starts.
+    /// Draws `image` at `scale` pixels a point in the window's colors off the main thread, compresses it there too,
+    /// then keeps it for `item`. WebKit's picture is read back and converted as it's first drawn: never on the main
+    /// thread, nor as a swipe starts.
     private func shrink(_ image: NSImage, points: CGSize, scale: CGFloat, in window: NSWindow?, for item: WKBackForwardListItem, ticket: Int) {
         let size = Self.pixelSize(points: points, scale: scale)
         let space = ReadyPictures.colorSpace(of: window)
         let box = Unchecked(image)
         DispatchQueue.global(qos: .userInitiated).async {
-            let small = Unchecked(ReadyPictures.draw(box.value, width: size.width, height: size.height, in: space))
+            let drawn = ReadyPictures.draw(box.value, width: size.width, height: size.height, in: space)
+            let packed = drawn.flatMap(Self.pack)
+            let made = Unchecked(drawn)
             DispatchQueue.main.async { [weak self, weak item] in
                 MainActor.assumeIsolated {
-                    guard let self, let item, let image = small.value else { return }
-                    self.keep(image, for: item, ticket: ticket)
+                    guard let self, let item, let image = made.value else { return }
+                    self.keep(image, packed: packed, for: item, ticket: ticket)
                 }
             }
         }
     }
 
-    /// Keeps `image` as `item`'s picture, if the page is still one of the tab's.
-    func keep(_ image: CGImage, for item: WKBackForwardListItem, ticket: Int? = nil) {
+    /// Keeps `image` as `item`'s picture, if the page is still one of the tab's; `packed` is its compressed copy,
+    /// made here when not given.
+    func keep(_ image: CGImage, packed: Data? = nil, for item: WKBackForwardListItem, ticket: Int? = nil) {
         let key = ObjectIdentifier(item)
-        guard var entry = entries[key], entry.item === item, ticket == nil || ticket == entry.ticket else { return }
+        guard var entry = entries[key] ?? (ticket == nil ? Entry(item: item, taken: 0, used: 0) : nil), entry.item === item,
+              ticket == nil || ticket == entry.ticket else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        if ticket == nil { entry.taken = now; entry.used = now }
         entry.image = image
+        entry.packed = packed ?? Self.pack(image)
         entries[key] = entry
+        settle()
+    }
+
+    /// The page showing changed, or the tab came into view: the pages one swipe away are drawn, ready, from their
+    /// compressed copies, off the main thread; the rest keep only those.
+    func settle() {
         trim()
+        for item in nearby() {
+            let key = ObjectIdentifier(item)
+            guard let entry = entries[key], entry.item === item, entry.image == nil, let packed = entry.packed,
+                  unpacking.insert(key).inserted else { continue }
+            let ticket = entry.ticket
+            let box = Unchecked(packed)
+            DispatchQueue.global(qos: .userInitiated).async {
+                let made = Unchecked(Self.unpack(box.value))
+                DispatchQueue.main.async { [weak self] in
+                    MainActor.assumeIsolated {
+                        guard let self else { return }
+                        self.unpacking.remove(key)
+                        guard let image = made.value, var entry = self.entries[key], entry.ticket == ticket, entry.image == nil else { return }
+                        entry.image = image
+                        self.entries[key] = entry
+                        self.trim()
+                    }
+                }
+            }
+        }
     }
 
     /// The tab closed or its page went: nothing kept.
     func removeAll() { entries = [:] }
 
-    /// Pages gone from the tab are dropped, then the least lately used past `perTab`, then across all tabs past `budget`.
+    /// Pages gone from the tab are dropped, then the least lately used past `perTab`; drawn copies are kept only for
+    /// the pages one swipe away. Past `budget` across all tabs, other tabs give up their drawn copies first, then
+    /// their least lately used pictures, then this tab its pages furthest away.
     private func trim() {
         entries = entries.filter { $0.value.item != nil }
         while entries.count > Self.perTab, let oldest = entries.min(by: { $0.value.used < $1.value.used }) { entries[oldest.key] = nil }
+        let near = Set(nearby().map(ObjectIdentifier.init))
+        for (key, entry) in entries where entry.image != nil && entry.packed != nil && !near.contains(key) { entries[key]?.image = nil }
         while Self.totalBytes > Self.budget {
-            let pictured = Self.all.allObjects.flatMap { store in
-                store.entries.filter { $0.value.image != nil }.map { (store: store, key: $0.key, used: $0.value.used) }
+            // Lower goes first: 0 another tab's drawn copy, 1 another tab's picture, 2 one of this tab's pages not one
+            // swipe away, 3 this tab's drawn copy, 4 this tab's picture.
+            var choice: (store: SwipeSnapshots, key: ObjectIdentifier, rank: Int, used: TimeInterval, drawnOnly: Bool)?
+            for store in Self.all.allObjects {
+                let mine = store === self
+                for (key, entry) in store.entries where entry.bytes > 0 {
+                    let drawnOnly = entry.image != nil && entry.packed != nil && (!mine || near.contains(key))
+                    let rank = drawnOnly ? (mine ? 3 : 0) : (!mine ? 1 : near.contains(key) ? 4 : 2)
+                    if choice.map({ (rank, entry.used) < ($0.rank, $0.used) }) ?? true {
+                        choice = (store, key, rank, entry.used, drawnOnly)
+                    }
+                }
             }
-            guard let oldest = pictured.min(by: { $0.used < $1.used }) else { break }
-            oldest.store.entries[oldest.key]?.image = nil
+            guard let choice else { break }
+            choice.store.entries[choice.key]?.image = nil
+            if !choice.drawnOnly { choice.store.entries[choice.key]?.packed = nil }
         }
     }
 
@@ -1569,6 +1629,38 @@ final class SwipeSnapshots {
         context.interpolationQuality = .medium
         context.draw(image, in: CGRect(x: 0, y: 0, width: size.width, height: size.height))
         return context.makeImage()
+    }
+
+    /// `image` compressed, at a quality a moving page shows no difference at; nil when it has see-through parts, which
+    /// the format can't keep.
+    nonisolated static func pack(_ image: CGImage) -> Data? {
+        guard isOpaque(image) else { return nil }
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
+        return CGImageDestinationFinalize(destination) ? data as Data : nil
+    }
+
+    /// `packed` drawn into a bitmap in the colors it was kept in, ready to show.
+    nonisolated static func unpack(_ packed: Data) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(packed as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        return ReadyPictures.render(image, width: nil, in: image.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!)
+    }
+
+    /// Every pixel fully opaque, read straight from the bitmap: one drawn here, alpha first in a little-endian word.
+    nonisolated private static func isOpaque(_ image: CGImage) -> Bool {
+        if [.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo) { return true }
+        guard image.alphaInfo == .premultipliedFirst, image.bitsPerPixel == 32, image.bitmapInfo.contains(.byteOrder32Little),
+              let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else { return false }
+        let row = image.bytesPerRow, width = image.width
+        for y in 0..<image.height {
+            let line = bytes + y * row
+            // In memory BGRA: alpha is the fourth byte.
+            var x = 3
+            while x < width * 4 { if line[x] != 255 { return false }; x += 4 }
+        }
+        return true
     }
 
     nonisolated private struct Unchecked<Value>: @unchecked Sendable {

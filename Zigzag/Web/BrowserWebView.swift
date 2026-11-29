@@ -6,7 +6,14 @@ final class BrowserWebView: WKWebView {
     weak var owner: Tab?
     private lazy var swipe = SwipeNavigator(webView: self)
     /// Pictures of the pages this one has left, for the page a swipe uncovers.
-    private(set) lazy var snapshots = SwipeSnapshots()
+    private(set) lazy var snapshots: SwipeSnapshots = {
+        let snapshots = SwipeSnapshots()
+        snapshots.nearby = { [weak self] in
+            guard let list = self?.backForwardList else { return [] }
+            return [list.backItem, list.currentItem, list.forwardItem].compactMap { $0 }
+        }
+        return snapshots
+    }()
 
     /// A swipe over something covering the page (the PDF viewer) goes back or forward like one over the page,
     /// unless it can still scroll that way (`room`).
@@ -46,6 +53,8 @@ final class BrowserWebView: WKWebView {
         super.viewDidMoveToWindow()
         // Its tab went to the back mid-swipe: the swipe can't finish here any more.
         if window == nil { swipe.leftWindow() }
+        // In sight again: the pages one swipe away are drawn ready.
+        if window != nil { snapshots.settle() }
     }
 
     /// Edit › Select All (⌘A) on the History page selects every row, as in Safari, rather than the page's text. The

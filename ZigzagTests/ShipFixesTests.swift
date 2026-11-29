@@ -374,6 +374,64 @@ struct BookmarkFolderTests {
         #expect(SwipeSnapshots.downscale(image, to: (400, 300)) === image)
     }
 
+    /// tabs.md: a tab keeps pictures of its last six pages, a large display's included, while other tabs take theirs,
+    /// all under the one budget; the pages one swipe away are kept drawn, ready for a swipe's first frame.
+    @MainActor @Test func aTabKeepsItsSixPicturesWhileOthersTakeTheirs() async throws {
+        let server = try LocalPageServer { _, path in .html("<title>\(path)</title><p>\(path)") }
+        let base = try await server.start()
+        defer { server.stop() }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.borderless], backing: .buffered, defer: true)
+        let a = try await history(6, from: base, in: window), b = try await history(6, from: base, in: window)
+        let mine = SwipeSnapshots(), theirs = SwipeSnapshots()
+        let size = SwipeSnapshots.pixelSize(points: CGSize(width: 2400, height: 1350), scale: 2)
+        let items = a.backForwardList.backList + [a.backForwardList.currentItem].compactMap { $0 }
+        #expect(items.count == 6)
+        mine.nearby = { [items[4], items[5]] }
+        for (i, item) in items.enumerated() { mine.keep(try screenful(size, seed: i), for: item) }
+        for (i, item) in (b.backForwardList.backList + [b.backForwardList.currentItem].compactMap { $0 }).enumerated() {
+            theirs.keep(try screenful(size, seed: 10 + i), for: item)
+        }
+        #expect(mine.entries[ObjectIdentifier(items[4])]?.image != nil && mine.entries[ObjectIdentifier(items[5])]?.image != nil,
+                "the pages one swipe away are drawn")
+        #expect(mine.entries[ObjectIdentifier(items[0])]?.image == nil, "the rest are kept compressed")
+        let kept = items.filter { mine.entry(for: $0)?.image != nil }.count
+        #expect(kept == 6, "\(kept) of the tab's six pages keep their pictures")
+        #expect(SwipeSnapshots.totalBytes <= SwipeSnapshots.budget, "\(SwipeSnapshots.totalBytes >> 20) MB")
+        _ = (a, b, window)
+    }
+
+    /// A web view in `window` that has been to `pages` pages of its own.
+    @MainActor private func history(_ pages: Int, from base: URL, in window: NSWindow) async throws -> WKWebView {
+        let page = WKWebView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+        window.contentView?.addSubview(page)
+        let run = UUID().uuidString
+        for i in 0..<pages {
+            let url = base.appendingPathComponent("\(run)/\(i)")
+            page.load(URLRequest(url: url))
+            for _ in 0..<250 where page.isLoading || page.url != url { try await Task.sleep(for: .milliseconds(20)) }
+        }
+        return page
+    }
+
+    /// A page-like picture `size` pixels: a light ground with lines of dark marks, as text is.
+    private func screenful(_ size: (width: Int, height: Int), seed: Int) throws -> CGImage {
+        let context = try #require(CGContext(data: nil, width: size.width, height: size.height, bitsPerComponent: 8, bytesPerRow: 0,
+                                             space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                             bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue))
+        context.setFillColor(CGColor(red: 0.98, green: 0.97, blue: 0.95, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: size.width, height: size.height))
+        context.setFillColor(CGColor(red: 0.1, green: 0.1, blue: 0.15, alpha: 1))
+        var x = 120, y = 80, n = seed
+        while y < size.height - 80 {
+            n = (n &* 1103515245 &+ 12345) & 0x7fffffff
+            let word = 20 + n % 90
+            context.fill(CGRect(x: x, y: y, width: word, height: 22))
+            x += word + 14
+            if x > size.width - 240 { x = 120; y += 44 }
+        }
+        return try #require(context.makeImage())
+    }
+
     /// Letting go snaps: a quick critically damped spring that starts at the fingers' speed, capped where it would
     /// overshoot, and settles within a third of a second.
     @Test func theSnapIsQuickAndStartsAtTheFingersSpeed() {
