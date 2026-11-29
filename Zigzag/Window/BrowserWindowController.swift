@@ -965,6 +965,21 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         menu.addItem(all)
         menu.addItem(click)
         if let site {
+            // The sites it's off on: offered for the two choices that have them, as in Settings.
+            if access != .sites {
+                let excluded = installs.excludedSites(id)
+                let off = SidebarMenus.Item(String(localized: "Excluded on \(site)", comment: "Site Access choice, checked: the extension is excluded from this site. Choosing it turns it back on here. The site is a domain.")) {
+                    if ExtensionInstalls.covers(site, in: excluded) {
+                        installs.removeExcludedSite(id, site)
+                    } else {
+                        installs.addExcludedSite(id, site)
+                    }
+                    tab?.reload()
+                }
+                off.state = ExtensionInstalls.covers(site, in: excluded) ? .on : .off
+                menu.addItem(.separator())
+                menu.addItem(off)
+            }
             let sites = access == .sites ? installs.accessSites(id) : []
             let listed = sites.contains(site)
             let only = SidebarMenus.Item(access == .sites ? String(localized: "On \(site)", comment: "Site Access choice: the extension works on this site, one of the sites listed for it. The site is a domain.")

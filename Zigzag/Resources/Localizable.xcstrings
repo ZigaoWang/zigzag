@@ -98450,6 +98450,23 @@
         }
       }
     },
+    "It won’t read or change pages on this site and its subdomains." : {
+      "comment" : "Under the title of the sheet that adds a site an extension is off on, from Settings › Extensions.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它不会读取或更改此网站及其子域名上的页面。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它不會讀取或變更此網站及其子網域上的網頁。"
+          }
+        }
+      }
+    },
     "It sends Zigzag around in a loop. Clearing this site’s cookies often fixes it." : {
       "comment" : "Message on the page Zigzag shows when a page can't load.",
       "localizations" : {
@@ -202326,6 +202343,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選取憑證"
+          }
+        }
+      }
+    },
+    "Excluded on %@" : {
+      "comment" : "Site Access choice, checked: the extension is excluded from this site. Choosing it turns it back on here. The site is a domain.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在 %@ 上排除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在 %@ 上排除"
+          }
+        }
+      }
+    },
+    "Excluded sites" : {
+      "comment" : "Heading over the sites an extension is off on, under Site access in Settings › Extensions, when On All Sites or On Click is chosen.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排除的网站"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排除的網站"
           }
         }
       }
