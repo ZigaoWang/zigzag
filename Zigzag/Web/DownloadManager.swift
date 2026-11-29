@@ -33,8 +33,7 @@ final class DownloadItem {
     fileprivate(set) var opensWhenFinished = false
     /// A File handoff waiting for this download; nil for a URL handoff. Not saved with the item.
     fileprivate(set) var fileHandoff: PendingFileHandoff?
-    /// What a successful handoff did with this file, in `HandoffNotice.line`'s own words, for its row in the downloads
-    /// panel. Set only when the handoff succeeded; nil for a file that stayed, or one whose handoff failed.
+    /// What a successful handoff did with this file, in `HandoffNotice.line`'s words, for its row in the panel.
     fileprivate(set) var handoffLine: String?
     let sourceURL: URL?
     /// Bytes a second, smoothed over the last few seconds, for "time left".
@@ -200,30 +199,25 @@ final class DownloadManager: NSObject {
         return nil
     }
 
-    /// Where a File handoff's download waits when its place is Temporary Files (#589): a folder of Zigzag's own in the
-    /// system's temporary folder. macOS empties it — nothing survives a reboot — so the file is temporary by design,
-    /// while it is still there to be found and opened until then.
-    ///
-    /// Pure: the path is worked out here, and only `ensureHandoffFolder` makes the folder. A download's row asks
-    /// whether its file is in here while it draws, and drawing must not make directories.
+    /// Temporary Files for a File handoff (#589), in the system temporary folder, which macOS clears. Never made here.
     static var handoffFolder: URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("Handoffs", isDirectory: true)
+        temporaryBase.appendingPathComponent("Handoffs", isDirectory: true)
     }
 
-    /// Makes the handoff folder, readable only by its owner, and answers it. Called where a handoff's file is about
-    /// to be saved into it, never to ask where it is.
+    /// Makes the handoff folder, owner-only, for a file about to be saved into it.
     static func ensureHandoffFolder() -> URL {
-        let base = handoffFolder
-        if !FileManager.default.fileExists(atPath: base.path) {
-            try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true,
-                                                      attributes: [.posixPermissions: 0o700])
-        }
-        return base
+        Paths.privateDirectory("Handoffs", in: temporaryBase)
     }
 
-    /// The folder a File handoff's download goes to, or nil for Default: then the download is saved exactly as any
-    /// other, by Save downloads to, a file-type rule's folder or the ask sheet. `ensuringFolder` makes the temporary
-    /// folder where a file is about to be saved into it; asking without saving never does.
+    /// The system temporary folder; a test process's own scratch folder, so tests never touch the real one's files.
+    private static var temporaryBase: URL {
+        #if DEBUG
+        if let scratch = DevDefaults.testsScratch { return scratch }
+        #endif
+        return FileManager.default.temporaryDirectory
+    }
+
+    /// The folder a File handoff's download goes to, or nil for Default, which saves to Save downloads to as before.
     static func handoffDestinationFolder(for rule: DownloadRule, ensuringFolder: Bool) -> URL? {
         guard DownloadRule.HandoffPlace.resolved(for: rule) == .temporary else { return nil }
         return ensuringFolder ? ensureHandoffFolder() : handoffFolder
@@ -277,6 +271,7 @@ final class DownloadManager: NSObject {
     func debugSetFileHandoff(_ handoff: PendingFileHandoff?, on item: DownloadItem) { item.fileHandoff = handoff }
     func debugSetState(_ state: DownloadItem.State, of item: DownloadItem) { item.state = state }
     func debugSetHandoffLine(_ line: String?, of item: DownloadItem) { item.handoffLine = line }
+    func debugMoveOutOfHandoffFolder(_ item: DownloadItem) { moveOutOfHandoffFolder(item) }
     func debugSetDestination(_ url: URL?, of item: DownloadItem) { item.destination = url }
     func debugPromiseOpen(_ on: Bool, on item: DownloadItem) { item.opensWhenFinished = on }
     /// What was opened, instead of opening it: the finish path, run without a download (`debugFinish`).
@@ -573,7 +568,7 @@ final class DownloadManager: NSObject {
     /// attempt taking the old row's place.
     @discardableResult
     func retry(_ item: DownloadItem) -> Bool {
-        // A new attempt hasn't been handed off, whatever became of the last one; its row must not claim it was.
+        // A new attempt hasn't been handed off.
         item.handoffLine = nil
         guard canRetry(item), let webView = webView(for: item) else { return false }
         if let data = item.resumeData {
@@ -848,8 +843,7 @@ extension DownloadManager: WKDownloadDelegate {
                 }
             }
         } else if let handoff = fileHandoff, let folder = Self.handoffDestinationFolder(for: handoff.rule, ensuringFolder: true) {
-            // A File handoff whose place is Temporary Files: it never goes into the downloads folder at all, so there
-            // is no second copy anywhere to clear away afterwards.
+            // Temporary Files: the file never enters the downloads folder.
             destination = Self.uniqueDestination(for: name, in: folder, avoiding: inProgress)
         } else if fileHandoff == nil, let url = download.originalRequest?.url,
                   let place = Self.rulePlace(url: url, filename: name, response: response, download: download, avoiding: inProgress) {
@@ -973,6 +967,8 @@ extension DownloadManager: WKDownloadDelegate {
         if !item.isForAIApps { finished.send(item) }
         changed.send(item)
         if item.opensWhenFinished { openWhenFinished(item) }
+        // A retried download that lost its handoff doesn't stay in Temporary Files.
+        if item.fileHandoff == nil { moveOutOfHandoffFolder(item) }
         if let handoff = item.fileHandoff {
             item.fileHandoff = nil
             guard let file = item.destination else {
@@ -983,13 +979,27 @@ extension DownloadManager: WKDownloadDelegate {
             Task { @MainActor in
                 let outcome = await DownloadHandoff.perform(handoff.rule, request: handoff.request, file: file)
                 if case .failed = outcome { DownloadHandoff.report(outcome, rule: handoff.rule, request: handoff.request) }
-                // Only a successful handoff says where the file went; a failed one leaves the row as it was.
                 if outcome == .handedOff {
                     item.handoffLine = DownloadHandoff.noticeLine(handoff.rule, request: handoff.request, file: file)
+                    self.changed.send(item)
+                } else {
+                    // Not handed off: the file is kept in Downloads, not left for macOS to clear.
+                    self.moveOutOfHandoffFolder(item)
                 }
             }
         }
 }
+
+    /// Moves a finished file out of Temporary Files into the downloads folder.
+    private func moveOutOfHandoffFolder(_ item: DownloadItem) {
+        guard let file = item.destination,
+              file.deletingLastPathComponent().standardizedFileURL == Self.handoffFolder.standardizedFileURL else { return }
+        let target = Self.uniqueDestination(for: file.lastPathComponent)
+        guard (try? FileManager.default.moveItem(at: file, to: target)) != nil else { return }
+        item.destination = target
+        item.filename = target.lastPathComponent
+        changed.send(item)
+    }
 
     /// A package arrived: verify and unpack it, offer it with the store's own sheet in the profile it came from,
     /// and delete the download's own copy either way. The store keeps its staged copy until it's installed or

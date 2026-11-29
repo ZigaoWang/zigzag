@@ -125,7 +125,7 @@ struct HandoffPlaceTests {
             DownloadRule.HandoffPlace.setting = nil
             #expect(DownloadRule.HandoffPlace.resolved(for: rule) == .temporary)
             #expect(DownloadManager.handoffDestinationFolder(for: rule, ensuringFolder: false) != nil)
-            // And the other way: the setting changes to Temporary Files, the rule stays Default and ignores it.
+            // An untouched rule follows the setting.
             var untouched = fileRule(name: "Untouched")
             DownloadRule.HandoffPlace.setting = .temporary
             #expect(untouched.handoffPlace == nil)
@@ -137,29 +137,28 @@ struct HandoffPlaceTests {
         }
     }
 
-    /// A rule with no stored value shows Default in the list, in its own sentence, rather than reading blank.
-    @Test func aRuleWithNoStoredValueShowsDefault() throws {
+    /// A rule on Default reads as it did before; only Temporary Files adds a sentence, the setting's included.
+    @Test func aDefaultRuleRowReadsAsBefore() throws {
         try withDefaults { _ in
             let rule = fileRule()
-            let sentence = try #require(SettingsView.handoffPlaceSentence(for: rule))
-            #expect(sentence.hasPrefix("Default"))
+            #expect(SettingsView.handoffPlaceSentence(for: rule) == nil)
+            DownloadRule.HandoffPlace.setting = .temporary
+            #expect(SettingsView.handoffPlaceSentence(for: rule)?.hasPrefix("Temporary Files") == true)
+            DownloadRule.HandoffPlace.setting = nil
             // A URL rule has no file, so its row says nothing about a place.
             var byAddress = rule
             byAddress.handoffType = .url
             #expect(SettingsView.handoffPlaceSentence(for: byAddress) == nil)
-            // A rule with its own value says that instead, by name.
             var temporary = rule
             temporary.handoffPlace = .temporary
             let own = try #require(SettingsView.handoffPlaceSentence(for: temporary))
             #expect(own.hasPrefix("Temporary Files"))
-            #expect(!own.hasPrefix("Default"))
         }
     }
 
     // MARK: Where the file lands
 
-    /// Default follows Save downloads to, a file-type rule's folder included; Temporary Files lands in the system's
-    /// temporary folder, and never in the downloads folder.
+    /// Default leaves the place to the usual path; Temporary Files is a folder of Zigzag's own in the temporary folder.
     @Test func handoffFilesGoWhereSaveHandoffsToSays() throws {
         try withDefaults { defaults in
             let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
@@ -168,7 +167,7 @@ struct HandoffPlaceTests {
 
             // Default, nothing else set: the folder downloads already go to, exactly as today.
             #expect(DownloadManager.handoffDestinationFolder(for: rule, ensuringFolder: false) == nil)
-            // A file-type rule's own folder is where a Default handoff's file goes too.
+            // A rule's own folder doesn't change that.
             var typed = rule
             typed.match = .fileType
             typed.pattern = "torrent"
@@ -183,13 +182,6 @@ struct HandoffPlaceTests {
             #expect(folder.lastPathComponent == "Handoffs")
             #expect(folder.standardizedFileURL != downloads.standardizedFileURL)
             #expect(FileManager.default.fileExists(atPath: folder.path))
-            // Asking alone never makes it: only ensureHandoffFolder does.
-            try? FileManager.default.removeItem(at: folder)
-            _ = DownloadManager.handoffDestinationFolder(for: rule, ensuringFolder: false)
-            #expect(!FileManager.default.fileExists(atPath: folder.path), "asking where the folder is must not create it")
-            // Saving does make it.
-            let made = try #require(DownloadManager.handoffDestinationFolder(for: rule, ensuringFolder: true))
-            #expect(FileManager.default.fileExists(atPath: made.path))
             DownloadRule.HandoffPlace.setting = nil
         }
     }
@@ -256,7 +248,7 @@ struct HandoffPanelTests {
 }
 
 /// The temporary folder itself: pure to ask for, made only when a file is about to be saved into it.
-struct HandoffFolderTests {
+@Suite(.serialized) struct HandoffFolderTests {
     @Test func theFolderIsInsideTheSystemTemporaryFolder() {
         let folder = DownloadManager.handoffFolder
         let temporary = FileManager.default.temporaryDirectory
@@ -288,5 +280,31 @@ struct HandoffFolderTests {
         let attributes = try FileManager.default.attributesOfItem(atPath: folder.path)
         let permissions = try #require(attributes[.posixPermissions] as? NSNumber)
         #expect(permissions.intValue & 0o077 == 0, "only the owner may read the handoff folder")
+    }
+
+    /// A finished file not handed off leaves Temporary Files for the downloads folder.
+    @MainActor @Test func aFileNotHandedOffMovesToDownloads() throws {
+        let downloads = FileManager.default.temporaryDirectory.appendingPathComponent("zz-handoff-dl-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
+        let before = UserDefaults.standard.string(forKey: "DownloadFolder")
+        DownloadManager.folder = downloads
+        defer {
+            UserDefaults.standard.set(before, forKey: "DownloadFolder")
+            try? FileManager.default.removeItem(at: downloads)
+        }
+        let name = "zz-\(UUID().uuidString).torrent"
+        let waiting = DownloadManager.ensureHandoffFolder().appendingPathComponent(name)
+        try Data("x".utf8).write(to: waiting)
+        let item = DownloadItem(filename: name, sourceURL: nil, isPrivate: false)
+        DownloadManager.shared.debugSetState(.finished, of: item)
+        DownloadManager.shared.debugSetDestination(waiting, of: item)
+
+        DownloadManager.shared.debugMoveOutOfHandoffFolder(item)
+        #expect(item.destination?.standardizedFileURL == downloads.appendingPathComponent(name).standardizedFileURL)
+        #expect(!FileManager.default.fileExists(atPath: waiting.path))
+
+        // A file anywhere else stays where it is.
+        DownloadManager.shared.debugMoveOutOfHandoffFolder(item)
+        #expect(item.destination?.standardizedFileURL == downloads.appendingPathComponent(name).standardizedFileURL)
     }
 }

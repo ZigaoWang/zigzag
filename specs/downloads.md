@@ -118,8 +118,9 @@
 - A rule's own Save handoffs to → Default, storing nothing and following the setting when it changes later, or Temporary Files. A rule someone changed keeps its own answer.
   Test: HandoffPlaceTests.theRuleOverrideBeatsTheSetting
   Test: HandoffPlaceTests.anUntouchedRuleFollowsALaterChangeToTheSetting
-  Test: HandoffPlaceTests.aRuleWithNoStoredValueShowsDefault
-- A File handoff under Default → its file goes wherever Save downloads to puts downloads, including a file-type rule's folder and Ask Each Time; under Temporary Files it waits in the temporary folder, which macOS clears, so there is no copy in Downloads to clean up afterwards.
+  Test: HandoffPlaceTests.aDefaultRuleRowReadsAsBefore
+- A File handoff under Default → its file is saved where Save downloads to puts downloads, as before; under Temporary Files it waits in the temporary folder, which macOS clears, so there is no copy in Downloads to clean up afterwards. A handoff that fails or is declined moves its file to the downloads folder.
+  Test: HandoffFolderTests.aFileNotHandedOffMovesToDownloads
   Test: HandoffPlaceTests.handoffFilesGoWhereSaveHandoffsToSays
   Test: HandoffFolderTests.theFolderIsInsideTheSystemTemporaryFolder
   Test: HandoffFolderTests.askingForTheFolderMakesNothing
