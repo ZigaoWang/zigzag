@@ -243,8 +243,7 @@ struct EdgeNewTabTests {
             EdgeSidebar.shared.showNewTabBar()
             let bar = try #require(EdgeSidebar.shared.newTabBar)
             // The panel widened for the bar's room, the card staying where it was on screen.
-            let frame = EdgeSidebarLayout.newTabBarFrame(in: visible, sidebar: controller.edgeSidebarWidth,
-                                                         inset: host.inset, onRight: controller.edgeSidebarOnRight)
+            let frame = EdgeSidebarLayout.newTabBarFrame(in: visible, onRight: controller.edgeSidebarOnRight)
             #expect(panel.frame == frame)
             #expect(frame.width > controller.edgeSidebarWidth + host.inset)
             #expect(panel.convertToScreen(host.convert(host.cardFrame, to: nil)) == cardBefore)
@@ -272,10 +271,10 @@ struct EdgeNewTabTests {
     @Test func everyPlusItemStaysInThePanel() {
         #expect(SidebarMenus.addEntries(isPrivate: false).filter { $0 != .separator }.count > 0)
         // The bar's room is the card's plus the gutters plus the whole bar, never past the screen.
-        let narrow = EdgeSidebarLayout.newTabBarFrame(in: visible, sidebar: 240, inset: 8, onRight: false)
+        let narrow = EdgeSidebarLayout.newTabBarFrame(in: visible, onRight: false)
         #expect(narrow.minX == visible.minX)
         #expect(narrow.width >= 240 + 8 + Tokens.Metric.commandBarWidth)
-        let wide = EdgeSidebarLayout.newTabBarFrame(in: visible, sidebar: 240, inset: 8, onRight: true)
+        let wide = EdgeSidebarLayout.newTabBarFrame(in: visible, onRight: true)
         #expect(wide.maxX == visible.maxX)
         #expect(wide.width == narrow.width)
     }

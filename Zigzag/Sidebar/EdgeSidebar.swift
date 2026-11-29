@@ -64,7 +64,7 @@ enum EdgeSidebarLayout {
 
     /// The panel while its new-tab bar is out (#560): the whole visible screen, so the bar centers on it as the
     /// window's bar centers on the window. The card stays where it was.
-    static func newTabBarFrame(in visible: NSRect, sidebar: CGFloat, inset: CGFloat, onRight: Bool) -> NSRect {
+    static func newTabBarFrame(in visible: NSRect, onRight: Bool) -> NSRect {
         frame(in: visible, width: visible.width, onRight: onRight)
     }
 
@@ -832,11 +832,10 @@ final class EdgeSidebar {
         bar.show(mode: .newTab)
     }
 
-    /// The panel's frame while the bar is out: room beside the card for the whole bar, as a page would take.
+    /// The panel's frame while the bar is out: the whole visible screen (`EdgeSidebarLayout.newTabBarFrame`).
     private var newTabBarFrame: NSRect {
-        guard let host else { return cardPanelFrame }
-        return EdgeSidebarLayout.newTabBarFrame(in: shownVisible, sidebar: host.cardWidth, inset: host.inset,
-                                                onRight: shownOnRight)
+        guard host != nil else { return cardPanelFrame }
+        return EdgeSidebarLayout.newTabBarFrame(in: shownVisible, onRight: shownOnRight)
     }
 
     /// Menu bar actions done where they are, the panel's list showing what they did. Every other one is done in the
