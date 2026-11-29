@@ -1,10 +1,8 @@
 import Foundation
 import WebKit
 
-/// The one place that decides how WebKit is handed an extension. A plain folder is a resource base; a Safari
-/// web extension is an .appex bundle, which WebKit reads through its own extension point, with the manifest inside
-/// `Contents/Resources`. Every call site that can be given either goes through here, so there is one answer to "which
-/// initialiser" rather than seven.
+/// How WebKit is handed an extension: a plain folder as a resource base, a Safari web extension as its .appex bundle,
+/// whose manifest is inside `Contents/Resources`. Everything that can be given either goes through here.
 nonisolated enum ExtensionLoader {
     /// Whether a path is a Safari web extension's bundle. An install keeps the bundle's own path, so this is also how a
     /// record's package is known to be one.
@@ -19,9 +17,8 @@ nonisolated enum ExtensionLoader {
     @MainActor
     @available(macOS 15.4, *)
     static func load(_ url: URL) async throws -> WKWebExtension {
-        // An .appex is loaded as the bundle it is, read where it lies: its manifest is inside it, and the bundle's
-        // signature and its host app's updates stay its own (R6). Everything else is a folder — or an archive, for a
-        // package — with a manifest.json at its root.
+        // An .appex is read where it lies, so its signature and its app's updates stay its own. Everything else is a
+        // folder with a manifest.json at its root.
         if isAppex(url), let bundle = Bundle(url: url) {
             return try await WKWebExtension(appExtensionBundle: bundle)
         }

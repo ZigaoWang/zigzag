@@ -15,14 +15,22 @@ nonisolated enum AppBundledExtensions {
     struct Found: Equatable, Sendable {
         /// The app in Applications it comes with.
         let app: URL
-        /// The extension's own folder, or an .appex bundle: what WebKit is handed (R4). A folder's manifest.json is
-        /// in it; a bundle's is inside Contents/Resources.
+        /// The extension's own folder, or an .appex bundle: what WebKit is handed. A folder's manifest.json is in it;
+        /// a bundle's is inside Contents/Resources.
         let folder: URL
         /// Which browser it was built for.
         let kind: ExtensionKind
 
         /// The app as Finder names it ("StopTheMadness Pro").
         var appName: String { AppBundledExtensions.name(of: app) }
+
+        /// Its row's line in Settings: the browser it was built for and the app it comes with.
+        var detail: String {
+            switch kind {
+            case .safari: String(localized: "Safari extension that comes with \(appName)", comment: "Under an extension in Settings › Extensions › From Apps on This Mac: a Safari web extension inside an app on this Mac, like StopTheMadness Pro.")
+            case .chromium, .firefox: String(localized: "Chrome extension that comes with \(appName)", comment: "Under an extension in Settings › Extensions › From Apps on This Mac: a Chrome extension inside an app on this Mac, like StopTheMadness Pro.")
+            }
+        }
     }
 
     /// /Applications, or in a debug test copy, ZIGZAG_APPLICATIONS_DIR's folder of made-up apps.
@@ -69,11 +77,9 @@ nonisolated enum AppBundledExtensions {
                 found.append(Found(app: app, folder: appex, kind: .safari))
             }
         }
+        // A folder is Chrome's, as Install from Folder records it: Firefox's keys are in many cross-browser builds.
         for folder in resources.flatMap(children(of:)) where isCandidate(folder) && isExtension(folder) {
-            // Firefox's keys appear in many cross-browser builds, so a folder is only Firefox's when they're there;
-            // an .appex above is Safari's whatever its manifest carries (see `unpackedPackage`).
-            let firefox = FirefoxManifest.isFirefox(manifest(inPackage: folder) ?? [:])
-            found.append(Found(app: app, folder: folder, kind: firefox ? .firefox : .chromium))
+            found.append(Found(app: app, folder: folder, kind: .chromium))
         }
         return found
     }
@@ -83,8 +89,7 @@ nonisolated enum AppBundledExtensions {
     ///
     /// `com.apple.Safari.extension` is refused even when the bundle also ships a manifest. LanguageTool declares that
     /// older point and carries a valid MV3 manifest; WebKit loads it and its background load then never returns,
-    /// which would leave the extension wedged for that person. Only `com.apple.Safari.web-extension` is accepted —
-    /// please don't "fix" this to accept Apple's other Safari point.
+    /// which would leave the extension wedged for that person. Only `com.apple.Safari.web-extension` is accepted.
     static func isSafariWebExtension(_ bundle: URL) -> Bool {
         guard bundle.pathExtension.lowercased() == "appex", extensionPoint(of: bundle) == safariWebExtensionPoint else { return false }
         return isExtension(bundle)
@@ -117,8 +122,7 @@ nonisolated enum AppBundledExtensions {
     }
 
     /// An extension's manifest, wherever its package keeps it: at the root of a folder, in `Contents/Resources` of
-    /// an .appex. It resolves the package through `ExtensionLoader`, the one place that knows the difference, so no
-    /// caller — and no test — has to.
+    /// an .appex.
     private static func manifest(inPackage package: URL) -> [String: Any]? {
         let file = ExtensionLoader.manifestFolder(for: package).appendingPathComponent("manifest.json")
         guard let size = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.size] as? Int, size < 1_000_000,

@@ -3156,9 +3156,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 guard let ext = try? await ExtensionLoader.load(found) else { continue }
                 let install = PillButton(title: String(localized: "Install", comment: "Button on an extension that comes inside an app, in Settings › Extensions › From Apps on This Mac."))
                 install.onClick = { [weak self] _ in self?.install(found) }
-                // The kind under the app it comes with, so two from one app can be told apart before installing either.
-                rows.append(FormRow(title: ext.displayName ?? found.appName,
-                                    detail: String(localized: "Comes with \(found.appName)", comment: "Under an extension in Settings › Extensions › From Apps on This Mac: the app on this Mac it comes inside, like StopTheMadness Pro.") + "\n" + found.kind.rowDetail,
+                rows.append(FormRow(title: ext.displayName ?? found.appName, detail: found.detail,
                                     icon: ext.icon(for: NSSize(width: 24, height: 24)), control: install))
             }
             guard let self, self.appExtensionsListing.arrived(key) else { return }
@@ -3218,12 +3216,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// the person nothing they can act on, and a signature file's presence isn't a verification, so neither is said. A
     /// Chrome package adds nothing, as it always has.
     static func packageKindDetail(_ id: String) -> [String] {
-        guard ExtensionStore.package(id) != nil else { return [] }
-        switch ExtensionStore.kind(of: id) {
-        case .firefox: return [String(localized: "Firefox", comment: "Under an extension's name in Settings › Extensions: it is a Firefox extension (.xpi).")]
-        case .safari: return [ExtensionKind.safari.rowDetail]
-        case .chromium: return []
-        }
+        guard ExtensionStore.package(id) != nil, let detail = ExtensionStore.kind(of: id).installedDetail else { return [] }
+        return [detail]
     }
 
     @available(macOS 15.4, *)
