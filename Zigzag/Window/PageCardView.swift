@@ -1092,7 +1092,12 @@ final class PageCardView: NSView {
     /// Holds the strip, cut to its room, so it slides in from under the card's top edge.
     private let stripHolder = NSView()
     /// The room the strip takes: the page starts under it.
-    private(set) var aiStripRoom: CGFloat = 0
+    private(set) var aiStripRoom: CGFloat = 0 {
+        didSet { if aiStripRoom != oldValue { onAIStripRoom?(stripSlide, Tokens.Motion.Role.drawer.timing) } }
+    }
+    /// Told when the strip's room changes, with the slide it changes over (nil: at once), for what sits under it.
+    var onAIStripRoom: ((TimeInterval?, CAMediaTimingFunction) -> Void)?
+    private var stripSlide: TimeInterval?
     /// An AI app is at work in the shown page.
     var isUsedByApp = false { didSet { if isUsedByApp != oldValue { refreshColors() } } }
 
@@ -1181,7 +1186,9 @@ final class PageCardView: NSView {
             }, completionHandler: Tokens.Motion.completion(finish))
             return
         }
+        stripSlide = duration
         aiStripRoom = arriving ? room : 0
+        stripSlide = nil
         needsLayout = true
         layoutSubtreeIfNeeded()
         // The clip counts up from its bottom: up is +y. The page starts where it was and glides to its new place.

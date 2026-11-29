@@ -121,6 +121,16 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.onGrabberMoved = { [weak self] in self?.layoutTrafficLights() }
         browserWindow.onTrafficLightsOnScreenChange = { [weak self] in self?.trafficLightsOnScreenChanged() }
         root.onFingerWhereBarWent = { [weak self] point in self?.fingerLanded(where: point) ?? false }
+        // An AI app's strip coming or going moves what hangs from the page's top with it.
+        for card in root.paneCards {
+            card.onAIStripRoom = { [weak self] slide, timing in
+                guard let self else { return }
+                PermissionPrompt.reposition(in: self, slide: slide, timing: timing)
+                NoticeCard.reposition(in: self, slide: slide, timing: timing)
+                Toast.reposition(in: self, slide: slide, timing: timing)
+                self.findBar.reposition()
+            }
+        }
         root.onSlide = { [weak self] duration, timing in
             guard let self else { return }
             self.sidebarSliding(duration)

@@ -1300,7 +1300,8 @@ final class PermissionPrompt: FloatingPanelView {
         let area = askingTab.flatMap { controller.pageFrame(showing: $0) } ?? controller.focusedPaneFrame
         let measured = answersWidth + Self.pad * 2
         let width = CardOverThePage.width(measured: measured, in: area)
-        frame = NSRect(x: round(area.midX - width / 2), y: area.minY + Tokens.Space.x3, width: width, height: height(for: width))
+        frame = NSRect(x: round(area.midX - width / 2), y: area.minY + controller.promptTopRoom(for: askingTab) + Tokens.Space.x3,
+                       width: width, height: height(for: width))
     }
 
     /// Matches the page's light or dark look, like `PageBar.inkAppearance` (#300): the page's color, else its web

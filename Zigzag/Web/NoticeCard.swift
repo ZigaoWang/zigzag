@@ -277,7 +277,7 @@ final class NoticeCard: FloatingPanelView {
         radius = Tokens.Radius.panel
         let area = controller.focusedPaneFrame
         let width = CardOverThePage.width(measured: measuredWidth, in: area)
-        frame = NSRect(x: round(area.midX - width / 2), y: area.minY + Tokens.Space.x3,
+        frame = NSRect(x: round(area.midX - width / 2), y: area.minY + controller.promptTopRoom(for: nil) + Tokens.Space.x3,
                        width: width, height: height(for: width))
     }
 
