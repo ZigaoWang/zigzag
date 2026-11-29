@@ -14,6 +14,7 @@ Korrekturen für 0.10.0: Vor- und Zurückwischen läuft wieder flüssig, ohne H�
 - Das Feld mit dem Namen der Seite, das beim Wischen erscheint, ist bei langen Namen nicht mehr leer: Der Name wird stattdessen gekürzt.
 - Das Menü „Verlauf“ zeigt jede Seite einmal pro Tag mit ihrem Titel und Symbol und lässt Weiterleitungen und Anmeldeseiten weg, sodass ein Tag nicht mehr voller gleicher Seiten ohne Titel ist. Jeder Tag endet mit „Verlauf einblenden“, und das Menü öffnet sich, ohne auf das Lesen des Verlaufs zu warten. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 - Das Wischen zwischen einem hellen und einem dunklen Space ist eine einzige ruhige Bewegung: Die Tabs jedes Space behalten die ganze Zeit ihre eigenen Farben, sodass Titel auf einem dunklen Space nicht mehr verschwinden, bevor du loslässt, und die Farbe des Fensters geht mit deinen Fingern von einem Space in den nächsten über.
+- Beim Wischen zu einem anderen Space gleitet seine Seite zusammen mit seinen Tabs herein, statt dass bis zum Loslassen eine leere Seite zu sehen ist, und die Seite wird ohne Aufblitzen live, sobald sie gezeichnet ist. Tabs leuchten nicht mehr auf und öffnen keine Vorschau, wenn die Liste unter dem Zeiger hindurchgleitet.
 
 ## [0.10.0] - 2026-11-29
 

@@ -14,6 +14,7 @@ Correcciones para 0.10.0: deslizar para retroceder y avanzar vuelve a ser fluido
 - El panel con el nombre de la página que aparece al deslizar ya no sale vacío cuando el nombre es largo: ahora se acorta.
 - El menú Historial muestra cada página una vez al día con su título y su icono, y deja fuera redirecciones y páginas de inicio de sesión, así que un día ya no se llena del mismo sitio sin título. Cada día termina con Mostrar historial, y el menú se abre sin esperar a que se lea el historial. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 - Deslizar entre un espacio claro y uno oscuro es un solo movimiento suave: las pestañas de cada espacio mantienen sus propios colores todo el tiempo, así que los títulos ya no desaparecen en un espacio oscuro antes de soltar, y el color de la ventana pasa de un espacio al siguiente a medida que mueves los dedos.
+- Al deslizar a otro espacio, su página entra junto con sus pestañas en lugar de mostrar una página vacía hasta que sueltas, y la página pasa a estar activa en cuanto se ha dibujado, sin destellos. Las pestañas ya no se resaltan ni abren una vista previa cuando la lista se desliza bajo el puntero.
 
 ## [0.10.0] - 2026-11-29
 

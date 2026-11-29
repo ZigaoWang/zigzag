@@ -14,6 +14,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Kaydırırken görünen sayfa adı paneli, ad uzun olduğunda artık boş kalmıyor: bunun yerine kısaltılıyor.
 - Geçmiş menüsü her sayfayı günde bir kez başlığı ve simgesiyle gösteriyor, yönlendirmeleri ve oturum açma sayfalarını dışarıda bırakıyor; böylece bir gün artık aynı başlıksız siteyle dolmuyor. Her gün Geçmişi Göster ile bitiyor ve menü geçmişin okunmasını beklemeden açılıyor. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 - Açık ve koyu bir alan arasında kaydırmak tek, akıcı bir hareket oldu: Her alanın sekmeleri baştan sona kendi renklerini korur, böylece parmaklarınızı kaldırmadan önce koyu bir alanda başlıklar artık kaybolmaz ve pencerenin rengi parmaklarınızla birlikte bir alandan diğerine geçer.
+- Başka bir alana kaydırınca, parmaklarınızı kaldırana kadar boş bir sayfa görünmek yerine o alanın sayfası sekmeleriyle birlikte kayarak gelir ve sayfa çizilir çizilmez titreme olmadan canlı sayfaya geçer. Liste imlecin altından kayarken sekmeler artık vurgulanmaz ve önizleme açmaz.
 
 ## [0.10.0] - 2026-11-29
 
