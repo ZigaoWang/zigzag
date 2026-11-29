@@ -62,6 +62,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Tam ekranda, ekranı dolduran bir videonun üzerine inen çubuk artık opak: sayfanın kendi başlığı artık içinden görünmüyor ya da düğmelerine karışmıyor, videonun Tam Ekran düğmesi de çubuğun altına iniyor. Tam ekrandaki bir sayfanın üzerinde artık kenar çubuğu düğmesi kalmıyor: dokunmatik ekranda üst köşeye dokunmak onu kısa bir süre gösteriyor; pencerede de böyle ve arka planı artık pencerenin yuvarlak köşesini izliyor.
 - Ekranın kenarından açılan kenar çubuğunun yanındaki sayfa, imleç panelin herhangi bir yerindeyken, İndirilenler’e, +’ya veya bir Space’in adına giderken de açık kalır. Space değiştirdiğinizde yerini korur ve yeni Space’in sekmelerinden birinde imleci bekletene kadar o Space’in boş sayfasını gösterir. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#556](https://github.com/ZigaoWang/zigzag/issues/556), [#572](https://github.com/ZigaoWang/zigzag/pull/572))
 - 120 Hz ekranda 60 fps civarında tutulan bir sayfa orada yeniden ölçülür ve ağır bir bilibili ana sayfası gibi böyle tam hızdakinden daha yavaş kayan bir sayfa, kaydırmayı bıraktığınızda tam hıza döner ve bir daha sınırlanmaz. Bildirdiği için teşekkürler: [Kronight](https://github.com/Kronight). ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
+- Geri veya ileri kaydırınca sayfa yeniden gittiğiniz sayfanın görüntüsünün üzerinden kayar, bulunduğunuz sayfanınkinden değil. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [0.10.0] - 2026-11-25
 

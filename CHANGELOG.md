@@ -63,6 +63,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - In full screen, the bar that comes down over a video filling the screen is now solid, so the page's own title no longer shows through it or runs into its buttons, and the video's Enter Full Screen button moves down out of the bar's way. A sidebar button no longer stays over a full-screen page: on a touch display, a tap at the top corner shows it for a moment, as in a window, where its backing now follows the window's rounded corner.
 - The page beside the screen edge's sidebar stays out while the pointer is anywhere on the panel, also on its way to Downloads, the + or a space's name. Switching spaces keeps its place, showing the new space's empty page until you rest on one of its tabs. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#556](https://github.com/ZigaoWang/zigzag/issues/556), [#572](https://github.com/ZigaoWang/zigzag/pull/572))
 - A page held near 60 fps on a 120 Hz display is measured again there, and one that scrolls slower held than at the full rate, like a heavy bilibili home page, goes back to the full rate once you stop scrolling and isn't held again. Thanks to [Kronight](https://github.com/Kronight) for reporting it. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
+- A swipe back or forward slides off a picture of the page it goes to again, not of the page you were on. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [0.10.0] - 2026-11-25
 
