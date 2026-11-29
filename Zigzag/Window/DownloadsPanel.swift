@@ -552,7 +552,15 @@ final class DownloadsPanelView: FloatingPanelView {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak controller] in controller?.hideFloatingDownloads() }
     }
 
+    #if DEBUG
+    /// For tests: how many times the rows were read again.
+    private(set) var debugReloads = 0
+    #endif
+
     fileprivate func reload() {
+        #if DEBUG
+        debugReloads += 1
+        #endif
         let all = DownloadManager.shared.items(isPrivate: isPrivate)
         let (items, more) = Self.shown(all, focused: focused, showingAll: showingAll, room: roomForRows)
         // More to see: the button shows the rest here; otherwise it opens the folder.

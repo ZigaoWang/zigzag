@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import Zigzag
@@ -30,5 +31,23 @@ struct DownloadsPanelMissingFileTests {
         #expect(download.fileIsMissing)
         row.configure(download)
         #expect(row.debugStatus == String(localized: "Moved or deleted", comment: "Under a download's name in the downloads panel: the downloaded file is no longer where it was saved."))
+    }
+
+    /// The app coming forward is when the open panel reads its rows again; once it's closed, it no longer listens.
+    @Test func theOpenPanelReadsItsRowsAgainWhenTheAppComesForward() {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        controller.root.layoutSubtreeIfNeeded()
+        let panel = DownloadsPanelView(controller: controller)
+        panel.show(from: controller.sidebar.downloadsAnchor)
+        let shown = panel.debugReloads
+        NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
+        #expect(panel.debugReloads == shown + 1)
+        panel.close()
+        NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
+        #expect(panel.debugReloads == shown + 1)
     }
 }
