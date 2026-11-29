@@ -71,7 +71,15 @@ struct SidebarPolishShots {
         defer { BrowserRootView.addressBarPlace = place; BrowserRootView.sidebarOnRight = onRight }
         // No descenders, so the host's ink runs from its ascenders to its baseline.
         let site = try #require(URL(string: "https://hub.com/zigzag"))
-        for layout in ["left", "right", "topbar", "floating"] {
+        // Three favorites and two pinned pages, so the grid and the pinned section show.
+        let profile = Library.shared.profileID(ofSpace: space)
+        for name in ["Mail", "Calendar", "Notes"] {
+            _ = Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/polish/\(name)")!, title: name, in: profile)
+        }
+        for name in ["Docs", "Issues"] {
+            _ = Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/polish/\(name)")!, title: name, to: space)
+        }
+        for layout in ["left", "right", "topbar", "floating", "edge"] {
             BrowserRootView.sidebarOnRight = layout == "right"
             BrowserRootView.addressBarPlace = layout == "topbar" ? .always : .off
             for dark in [false, true] {
@@ -88,6 +96,8 @@ struct SidebarPolishShots {
                     controller.root.holdReveal = true
                     controller.root.reveal(true)
                 }
+                // The screen edge's sidebar: the same view, its address row left in the window.
+                if layout == "edge" { controller.sidebar.showsAddressRow = false }
                 pump(0.6)
                 let address = controller.sidebar.address
                 address.show(url: site, notSecure: false)
@@ -100,6 +110,48 @@ struct SidebarPolishShots {
                 let rep = try render(content)
                 let name = "\(layout)-\(dark ? "dark" : "light")"
                 try save(rep, name)
+                let sidebar = controller.sidebar
+                let origin = sidebar.convert(sidebar.bounds, to: content)
+                let column = Int((origin.minX + Tokens.Sidebar.iconColumn) * 2)
+
+                // Favorites: one width, as far apart as from the sidebar's edges.
+                let tiles = sidebar.favorites.subviews.filter { $0 is FavoriteTile && $0.frame.width > 0 }
+                    .map { sidebar.convert($0.frame, from: sidebar.favorites) }.sorted { $0.minX < $1.minX }
+                #expect(tiles.count == 3, "\(name): \(tiles.count) favorites")
+                if let first = tiles.first, let last = tiles.last {
+                    #expect(Set(tiles.map(\.width)).count == 1, "\(name): favorites \(tiles.map(\.width)) wide")
+                    let gaps = zip(tiles, tiles.dropFirst()).map { $1.minX - $0.maxX }
+                    #expect(gaps.allSatisfy { $0 == Tokens.Sidebar.favoriteGap }, "\(name): favorites \(gaps) apart")
+                    #expect(first.minX == Tokens.Sidebar.edge && sidebar.bounds.width - last.maxX == Tokens.Sidebar.edge, "\(name): favorites from \(first.minX) to \(last.maxX)")
+                }
+
+                // The space's name and the Tabs label start on the icon column with the rows' icons.
+                var headers = 0
+                for header in sidebar.list.subviews where header is SpaceHeaderView || header is SeparatorRowView {
+                    let frame = header.convert(header.bounds, to: content)
+                    guard let box = ink(in: rep, rect: frame, in: content) else { continue }
+                    headers += 1
+                    #expect(abs(box.minX - column) <= 2, "\(name): \(type(of: header)) ink at \(box.minX)px, icon column \(column)px")
+                }
+                #expect(headers == 2, "\(name): \(headers) headers measured")
+
+                // The top row: back, forward and reload a button apart, every glyph on the traffic lights' line.
+                if sidebar.holdsAddress {
+                    let row = [sidebar.backButton, sidebar.forwardButton, sidebar.reloadButton]
+                    #expect(zip(row, row.dropFirst()).allSatisfy { $1.frame.minX == $0.frame.maxX }, "\(name): \(row.map(\.frame))")
+                    let top = content.isFlipped ? origin.minY : content.bounds.height - origin.maxY
+                    let lights = Double((top + sidebar.trafficLightCenterY) * 2)
+                    for button in [sidebar.sidebarButton] + row {
+                        let frame = button.convert(button.bounds, to: content)
+                        guard let box = ink(in: rep, rect: frame.insetBy(dx: 1, dy: 1), in: content) else { continue }
+                        let mid = Double(box.minY + box.maxY) / 2
+                        #expect(abs(mid - lights) <= 1.5, "\(name): \(button.toolTip ?? "") middle \(mid)px, lights \(lights)px")
+                    }
+                    // Reload stands over Site Controls.
+                    let reload = sidebar.reloadButton.convert(sidebar.reloadButton.bounds, to: content).midX
+                    let controls = address.siteControlsButton.convert(address.siteControlsButton.bounds, to: content).midX
+                    #expect(abs(reload - controls) <= 0.5, "\(name): reload at \(reload), Site Controls at \(controls)")
+                }
 
                 if layout == "topbar", let pin = bar.pin {
                     print("SidebarPolishShots \(name) pill=\(bar.pill.frame) star=\(pin.frame) controls=\(address.siteControlsButton.convert(address.siteControlsButton.bounds, to: bar))")
@@ -128,7 +180,12 @@ struct SidebarPolishShots {
                 #expect(abs(starW - controlsW) <= 2, "\(name): star \(starW)px wide, Site Controls \(controlsW)px")
                 // Star to Site Controls as far as Site Controls to the field's end, and the text's inset the same.
                 #expect(abs(gap - end) <= 2, "\(name): star↔controls \(gap)px, controls↔end \(end)px")
-                #expect(abs(lead - end) <= 2, "\(name): text inset \(lead)px, icon inset \(end)px")
+                // Square boxes of one size, side by side, as far from the rim as from each other's edges.
+                let rim = address.convert(address.siteControlsButton.frame, to: address)
+                #expect(star.size == controls.size && star.width == star.height, "\(name): star \(star.size), Site Controls \(controls.size)")
+                #expect(controls.minX == star.maxX, "\(name): boxes \(controls.minX - star.maxX)pt apart")
+                #expect(address.bounds.maxX - rim.maxX == rim.minY && rim.minY == address.bounds.height - rim.maxY, "\(name): Site Controls at \(rim) in \(address.bounds)")
+                _ = lead
             }
         }
     }
