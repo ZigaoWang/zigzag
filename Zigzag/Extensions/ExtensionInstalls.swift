@@ -26,6 +26,9 @@ final class ExtensionInstalls {
         var siteAccess: SiteAccess?
         /// For `.sites`: the sites it may use ("github.com"). Older records may hold sites clicked on; they count for nothing.
         var accessSites: [String]?
+        /// For `.all` and `.click`: the sites it's off on ("youtube.com"), kept apart from `accessSites` so choosing
+        /// another site access and coming back doesn't lose either list. Not applied under `.sites`.
+        var excludedSites: [String]?
         /// Sites where it's off regardless of site access, set from EnergyWatch's high-energy notice.
         var offSites: [String]?
         /// Whether the person turned on Apps on This Mac for it: its own code may reach a program listening on this
@@ -34,7 +37,7 @@ final class ExtensionInstalls {
         /// Allowed in private windows (#353). Nil is off, as in Chrome.
         var allowsPrivate: Bool?
 
-        static let keys = ["enabled", "grantedPermissions", "grantedMatchPatterns", "requestedMatchPatterns", "bridgeRecorded", "siteAccess", "accessSites", "offSites", "localReceivers", "allowsPrivate"]
+        static let keys = ["enabled", "grantedPermissions", "grantedMatchPatterns", "requestedMatchPatterns", "bridgeRecorded", "siteAccess", "accessSites", "excludedSites", "offSites", "localReceivers", "allowsPrivate"]
 
         /// A new version approved over this record (a held-back update, or the install sheet over an install): what it
         /// asks for joins what was granted before, which its load keeps only while the new version declares it.
@@ -134,8 +137,21 @@ final class ExtensionInstalls {
     func isEnabled(_ id: String) -> Bool { state(id)?.enabled ?? false }
     func siteAccess(_ id: String) -> SiteAccess { state(id)?.siteAccess ?? .all }
     func accessSites(_ id: String) -> [String] { state(id).flatMap { $0.siteAccess == .sites ? $0.accessSites : nil } ?? [] }
+    /// The sites it's off on: kept for `.all` and `.click`, and not applied under `.sites`, whose own list says where
+    /// it runs. Empty under `.sites` too, so nothing downstream offers or applies a list that choice doesn't have.
+    func excludedSites(_ id: String) -> [String] { state(id).flatMap { $0.siteAccess == .sites ? nil : $0.excludedSites } ?? [] }
     func offSites(_ id: String) -> [String] { state(id)?.offSites ?? [] }
     func allowsPrivate(_ id: String) -> Bool { state(id)?.allowsPrivate ?? false }
+
+    /// Whether a site is covered by an entry in a list of sites, as everywhere else in Zigzag: an entry covers its
+    /// subdomains (`youtube.com` covers `music.youtube.com`), and a leading `www.` names the same site.
+    static func covers(_ site: String, in sites: [String]) -> Bool {
+        let host = ContentBlocker.site(of: URL(string: "https://\(site)")) ?? site.lowercased()
+        return sites.contains { entry in
+            let listed = ContentBlocker.site(of: URL(string: "https://\(entry)")) ?? entry.lowercased()
+            return host == listed || host.hasSuffix("." + listed)
+        }
+    }
 
     /// Lets it run in private windows, or keeps it out; it starts again either way, as in Chrome.
     func setAllowsPrivate(_ id: String, _ allowed: Bool) {
@@ -173,7 +189,8 @@ final class ExtensionInstalls {
         profile.extensions.applySiteAccess(id)
     }
 
-    /// Settings' Site access choice: a new choice starts with no sites, as the address menu's do.
+    /// Settings' Site access choice: a new choice starts with no sites, as the address menu's do. The excluded sites
+    /// stay: they're another list, and coming back to a choice applies them again.
     func chooseSiteAccess(_ id: String, _ access: SiteAccess) {
         guard siteAccess(id) != access else { return }
         setSiteAccess(id, access, sites: access == .all ? nil : [])
@@ -188,6 +205,21 @@ final class ExtensionInstalls {
 
     func removeAccessSite(_ id: String, _ site: String) {
         setSiteAccess(id, .sites, sites: accessSites(id).filter { $0 != site })
+    }
+
+    /// Adds a site to an extension's Excluded sites list, under On All Sites or On Click. An entry that already covers
+    /// it (`youtube.com` covers `music.youtube.com`) is enough.
+    func addExcludedSite(_ id: String, _ site: String) {
+        let access = siteAccess(id)
+        guard access != .sites, !ExtensionInstalls.covers(site, in: excludedSites(id)) else { return }
+        update(id) { $0.excludedSites = ($0.excludedSites ?? []) + [site] }
+        profile.extensions.applySiteAccess(id)
+    }
+
+    /// Takes a site off the list, and an entry that covers it with it, as allowing a site covers its subdomains.
+    func removeExcludedSite(_ id: String, _ site: String) {
+        update(id) { $0.excludedSites = $0.excludedSites?.filter { !ExtensionInstalls.covers(site, in: [$0]) } }
+        profile.extensions.applySiteAccess(id)
     }
 
     func setEnabled(_ id: String, _ enabled: Bool) {

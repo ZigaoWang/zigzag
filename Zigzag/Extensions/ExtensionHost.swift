@@ -885,26 +885,33 @@ final class ExtensionHost: NSObject {
     }
 
     /// Turns the approved site patterns into what the person chose: every approved site, no site until a click gives
-    /// it the tab it's on, or only sites they listed. Sites where extensions are off are denied to all.
+    /// it the tab it's on, or only sites they listed. Sites where extensions are off are denied to all, and the sites
+    /// the person excluded from this extension are denied to it alone (On All Sites and On Click; On Specific Sites
+    /// says where it runs itself).
     private func applySiteAccess(to context: WKWebExtensionContext) {
         let id = context.uniqueIdentifier
         let state = profile.installs.state(id)
         let approved = (state?.grantedMatchPatterns ?? []).compactMap { try? WKWebExtension.MatchPattern(string: $0) }
         let requested = (state?.requestedMatchPatterns ?? []).compactMap { try? WKWebExtension.MatchPattern(string: $0) }
         Self.applySiteAccess(state?.siteAccess, approved: approved, sites: profile.installs.accessSites(id), requested: requested,
+                             excludedSites: profile.installs.excludedSites(id),
                              offSites: ExtensionStore.extensionsOffSitesInEffect(in: profile).union(profile.installs.offSites(id)),
                              approvesActiveTab: state?.grantedPermissions?.contains(WKWebExtension.Permission.activeTab.rawValue) ?? false,
                              to: context)
     }
 
     static func applySiteAccess(_ access: ExtensionInstalls.SiteAccess?, approved: [WKWebExtension.MatchPattern], sites: [String],
-                                requested: [WKWebExtension.MatchPattern] = [], offSites: Set<String>, approvesActiveTab: Bool,
-                                to context: WKWebExtensionContext) {
+                                requested: [WKWebExtension.MatchPattern] = [], excludedSites: [String] = [], offSites: Set<String>,
+                                approvesActiveTab: Bool, to context: WKWebExtensionContext) {
         // Forget earlier decisions first (clearing one pattern can clear an overlapping one), then make the current ones.
         for pattern in context.grantedPermissionMatchPatterns.keys { context.setPermissionStatus(.unknown, for: pattern) }
         for pattern in context.deniedPermissionMatchPatterns.keys { context.setPermissionStatus(.unknown, for: pattern) }
         for pattern in siteAccessPatterns(access, approved: approved, optional: context.webExtension.optionalPermissionMatchPatterns, sites: sites) + requested {
             context.setPermissionStatus(.grantedExplicitly, for: pattern)
+        }
+        // The person's own exclusions, for the two choices that have them. None are applied under On Specific Sites.
+        for site in access == .sites ? [] : excludedSites {
+            for pattern in patterns(for: site) { context.setPermissionStatus(.deniedExplicitly, for: pattern) }
         }
         for site in offSites {
             for pattern in patterns(for: site) { context.setPermissionStatus(.deniedExplicitly, for: pattern) }
@@ -931,11 +938,21 @@ final class ExtensionHost: NSObject {
 
     /// Whether a click (or the extension's shortcut or menu item) gives it the tab's site, as Chrome's activeTab does.
     /// Under "On Click", Zigzag allows activeTab itself, so one that never asked for it gets only sites it asked for.
+    /// A site the person excluded gets nothing from a click either.
     func grantsTabOnGesture(_ context: WKWebExtensionContext, url: URL?) -> Bool {
         let id = context.uniqueIdentifier
-        guard profile.installs.siteAccess(id) == .click,
-              profile.installs.state(id)?.grantedPermissions?.contains(WKWebExtension.Permission.activeTab.rawValue) != true else { return true }
-        return Self.asksFor(url, in: context.webExtension)
+        return Self.givesTabOnGesture(access: profile.installs.siteAccess(id), excluded: profile.installs.excludedSites(id), url: url,
+                                      asksFor: Self.asksFor(url, in: context.webExtension),
+                                      approvesActiveTab: profile.installs.state(id)?.grantedPermissions?.contains(WKWebExtension.Permission.activeTab.rawValue) ?? false)
+    }
+
+    /// The same decision from what it's made of, so it can be checked without a running extension: On Click lends the
+    /// tab's site, except on a site the person excluded.
+    static func givesTabOnGesture(access: ExtensionInstalls.SiteAccess?, excluded: [String], url: URL?, asksFor: Bool,
+                                  approvesActiveTab: Bool) -> Bool {
+        guard access == .click else { return true }
+        if let site = ContentBlocker.site(of: url), ExtensionInstalls.covers(site, in: excluded) { return false }
+        return approvesActiveTab || asksFor
     }
 
     /// Whether a site is one the extension asked for: its host permissions, optional ones, or content scripts' matches.
