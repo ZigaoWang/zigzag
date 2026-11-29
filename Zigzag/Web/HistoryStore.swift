@@ -385,6 +385,16 @@ final class HistoryStore {
         return visits.isEmpty ? HistoryRemoval(visits: [], archive: [], pdfPlaces: [:], icons: nil) : remove(visits.map(\.url))
     }
 
+    /// Pages last visited since `start`, newest first, read off the main thread: for the History menu.
+    func pages(since start: Date, limit: Int) async -> [HistoryEntry] {
+        let since = start.timeIntervalSince1970
+        return await database.read { db in
+            HistoryDatabase.query(db, "SELECT url, title, visit_count, last_visit FROM visits WHERE last_visit >= ?1 ORDER BY last_visit DESC LIMIT \(limit)") {
+                sqlite3_bind_double($0, 1, since)
+            }
+        }
+    }
+
     func recent(limit: Int = 8) -> [HistoryEntry] {
         database.sync { HistoryDatabase.query($0, "SELECT url, title, visit_count, last_visit FROM visits ORDER BY last_visit DESC LIMIT \(limit)") { _ in } }
     }
@@ -412,6 +422,11 @@ nonisolated final class HistoryDatabase: @unchecked Sendable {
     /// Done on the queue, after what's already there, waiting for the answer.
     func sync<T>(_ work: (OpaquePointer?) -> T) -> T {
         queue.sync { work(db) }
+    }
+
+    /// Done on the queue, after what's already there, without the caller's thread waiting.
+    func read<T: Sendable>(_ work: @escaping @Sendable (OpaquePointer?) -> T) async -> T {
+        await withCheckedContinuation { (done: CheckedContinuation<T, Never>) in queue.async { done.resume(returning: work(self.db)) } }
     }
 
     /// Once everything sent before has been done.

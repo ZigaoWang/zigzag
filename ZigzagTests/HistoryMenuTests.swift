@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import Zigzag
@@ -77,8 +78,83 @@ struct HistoryMenuTests {
         #expect(title.count == 60)
         #expect(title.hasSuffix("…"))
         #expect(HistoryMenuDays.shortened("Two\nlines") == "Two lines")
-        // No title: the site.
-        #expect(HistoryMenuDays.menuTitle(HistoryEntry(url: URL(string: "https://a.example/x")!, title: "  ", visitCount: 1, lastVisit: now)) == "a.example")
+        // No title: the site and path, without "www." or a trailing slash.
+        #expect(HistoryMenuDays.menuTitle(HistoryEntry(url: URL(string: "https://www.a.example/x/")!, title: "  ", visitCount: 1, lastVisit: now)) == "a.example/x")
+        #expect(HistoryMenuDays.menuTitle(HistoryEntry(url: URL(string: "https://a.example/")!, title: "", visitCount: 1, lastVisit: now)) == "a.example")
+        // A PDF: its file name.
+        #expect(HistoryMenuDays.menuTitle(HistoryEntry(url: URL(string: "https://a.example/docs/paper.pdf")!, title: "", visitCount: 1, lastVisit: now)) == "paper.pdf")
+    }
+
+    @Test func redirectHopsAndSignInBouncesAreSkipped() {
+        let grouped = HistoryMenuDays.group([
+            visit("https://www.google.com/url?q=https://a.example/&sa=U", 16, 14, 1),
+            visit("https://www.google.com/url?q=https://a.example/", 16, 14, 2, title: "Redirecting"),
+            visit("https://t.co/abc", 16, 14, 3),
+            visit("https://login.microsoftonline.com/common/oauth2/authorize?client_id=1", 16, 14, 4, title: "Sign in to your account"),
+            visit("https://accounts.google.com/v3/signin/identifier?continue=x", 16, 14, 5, title: "Sign in - Google Accounts"),
+            visit("https://github.com/login/oauth/authorize?client_id=1", 16, 14, 6, title: "Authorize"),
+            visit("https://nam12.safelinks.protection.outlook.com/?url=x", 16, 14, 7),
+            visit("https://a.example/", 16, 14, 8, title: "A"),
+        ], now: now, calendar: calendar)
+        #expect(grouped.today.map(\.title) == ["A"])
+    }
+
+    @Test func untitledAddressesWithAQueryAreSkipped() {
+        let grouped = HistoryMenuDays.group([
+            visit("https://www.google.com/search?q=taku&sei=1", 16, 14, 1),
+            visit("https://forms.cloud.microsoft/?id=5", 16, 14, 2),
+            visit("https://a.example/page#top", 16, 14, 3),
+            // A page without a title at a plain address stays, named by its address.
+            visit("https://b.example/notes", 16, 14, 4),
+            // A titled page with a query stays.
+            visit("https://www.google.com/search?q=taku", 16, 14, 5, title: "taku - Google Search"),
+        ], now: now, calendar: calendar)
+        #expect(grouped.today.map { HistoryMenuDays.menuTitle($0) } == ["taku - Google Search", "b.example/notes"])
+    }
+
+    @Test func theSameTitleOnTheSameSiteIsOnePageADay() {
+        let grouped = HistoryMenuDays.group([
+            visit("https://www.google.com/search?q=taku&sei=1", 16, 14, 1, title: "taku - Google Search"),
+            visit("https://www.google.com/search?q=taku&sei=2", 16, 14, 5, title: "taku - Google Search"),
+            visit("https://google.com/search?q=taku", 16, 14, 3, title: "taku - Google Search"),
+            // Another site with that title stays.
+            visit("https://a.example/", 16, 14, 2, title: "taku - Google Search"),
+            visit("https://www.google.com/search?q=taku&sei=3", 15, 9, title: "taku - Google Search"),
+        ], now: now, calendar: calendar)
+        #expect(grouped.today.map(\.url.absoluteString) == ["https://www.google.com/search?q=taku&sei=2", "https://a.example/"])
+        #expect(grouped.earlier.first?.entries.count == 1)
+    }
+
+    @Test func aDayIsCappedAfterSkipping() {
+        let noise = (0..<50).map { visit("https://www.google.com/url?q=\($0)", 15, 13, $0 % 60) }
+        let pages = (0..<50).map { visit("https://site\($0).example/", 15, 12, $0, title: "Page \($0)") }
+        let grouped = HistoryMenuDays.group(noise + pages, now: now, calendar: calendar, dayLimit: 40)
+        #expect(grouped.earlier.first?.entries.count == 40)
+        #expect(grouped.earlier.first?.entries.first?.title == "Page 49")
+    }
+
+    @Test @MainActor func aDaySubmenuIsBuiltOnlyWhenItOpens() {
+        var builds = 0
+        let pages = HistoryMenu.Pages { menu in
+            builds += 1
+            menu.addItem(NSMenuItem(title: "Page", action: nil, keyEquivalent: ""))
+        }
+        let menu = NSMenu()
+        menu.delegate = pages
+        #expect(builds == 0)
+        pages.menuNeedsUpdate(menu)
+        pages.menuNeedsUpdate(menu)
+        #expect(builds == 1)
+        #expect(menu.items.map(\.title) == ["Page"])
+    }
+
+    @Test @MainActor func pagesAreReadOffTheMainThreadSinceADay() async {
+        let store = HistoryStore(path: ":memory:")
+        store.recordVisit(url: URL(string: "https://old.example/")!, title: "Old", at: date(1, 9))
+        store.recordVisit(url: URL(string: "https://new.example/")!, title: "New", at: date(16, 9))
+        store.recordVisit(url: URL(string: "https://newer.example/")!, title: "Newer", at: date(16, 10))
+        let pages = await store.pages(since: date(9, 0), limit: 10)
+        #expect(pages.map(\.title) == ["Newer", "New"])
     }
 
     @Test func dayTitles() {

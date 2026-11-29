@@ -3,16 +3,27 @@ import AppKit
 /// Groups history for the History menu (#271), as Safari does: today's latest in the menu, the rest of today and the
 /// last week's days in submenus. One entry per page per day.
 nonisolated enum HistoryMenuDays {
-    struct Day {
+    struct Day: Equatable {
         let start: Date
         let entries: [HistoryEntry]
+
+        static func == (a: Day, b: Day) -> Bool { a.start == b.start && same(a.entries, b.entries) }
     }
 
-    struct Grouped {
+    struct Grouped: Equatable {
         var today: [HistoryEntry] = []
         var earlierToday: [HistoryEntry] = []
         /// Newest first.
         var earlier: [Day] = []
+
+        static func == (a: Grouped, b: Grouped) -> Bool {
+            same(a.today, b.today) && same(a.earlierToday, b.earlierToday) && a.earlier == b.earlier
+        }
+    }
+
+    /// Same pages with the same titles, in the same order.
+    static func same(_ a: [HistoryEntry], _ b: [HistoryEntry]) -> Bool {
+        a.count == b.count && zip(a, b).allSatisfy { $0.url == $1.url && $0.title == $1.title }
     }
 
     /// Drops future entries (clock set back) and ones older than `earlierDays`.
@@ -21,10 +32,13 @@ nonisolated enum HistoryMenuDays {
         let today = calendar.startOfDay(for: now)
         var byDay: [Int: [HistoryEntry]] = [:]
         var seen: [Int: Set<String>] = [:]
-        for entry in entries.sorted(by: { $0.lastVisit > $1.lastVisit }) {
+        for entry in entries.sorted(by: { $0.lastVisit > $1.lastVisit }) where isListed(entry) {
             let start = calendar.startOfDay(for: entry.lastVisit)
             guard let ago = calendar.dateComponents([.day], from: start, to: today).day, (0...earlierDays).contains(ago),
                   seen[ago, default: []].insert(entry.url.absoluteString).inserted else { continue }
+            // The same title on the same site that day (a search's address filling in) is one page.
+            let title = entry.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !title.isEmpty, !seen[ago, default: []].insert("\(HistoryStore.normalizedHost(entry.url))\n\(title)").inserted { continue }
             byDay[ago, default: []].append(entry)
         }
         var grouped = Grouped()
@@ -38,10 +52,35 @@ nonisolated enum HistoryMenuDays {
         return grouped
     }
 
-    /// Title on one line, truncated past `limit` characters.
+    /// Whether a visit is a page you saw: not a redirect hop, a sign-in bounce, or an address nobody titled.
+    static func isListed(_ entry: HistoryEntry) -> Bool {
+        let url = entry.url
+        let host = HistoryStore.normalizedHost(url), path = url.path.lowercased()
+        if redirectHosts.union(signInHosts).contains(where: { host == $0 || host.hasSuffix("." + $0) }) { return false }
+        if host.hasPrefix("google.") || host.contains(".google."), ["/url", "/aclk", "/imgres", "/sorry/index"].contains(path) { return false }
+        if host == "youtube.com", path == "/redirect" { return false }
+        if signInPaths.contains(where: { path.hasPrefix($0) }) { return false }
+        // No title and an address with a query: a hop that never drew a page.
+        let untitled = entry.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && HistoryStore.fileName(of: url) == nil
+        return !(untitled && (url.query != nil || url.fragment != nil))
+    }
+
+    private static let redirectHosts: Set<String> = ["t.co", "l.facebook.com", "lm.facebook.com", "l.instagram.com", "l.messenger.com",
+                                                     "out.reddit.com", "link.zhihu.com", "weixin110.qq.com", "safelinks.protection.outlook.com"]
+    private static let signInHosts: Set<String> = ["accounts.google.com", "login.microsoftonline.com", "login.microsoft.com", "login.live.com",
+                                                   "appleid.apple.com", "idmsa.apple.com", "accounts.youtube.com"]
+    private static let signInPaths = ["/login/oauth", "/oauth/", "/oauth2/", "/o/oauth2", "/saml", "/sso/", "/signin-oidc", "/auth/callback"]
+
+    /// Title on one line, truncated past `limit` characters; with no title, the site and path.
     static func menuTitle(_ entry: HistoryEntry, limit: Int = 60) -> String {
-        let shown = HistoryStore.shownTitle(entry.title.trimmingCharacters(in: .whitespacesAndNewlines), url: entry.url)
-        return shortened(shown, limit: limit)
+        let title = entry.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let url = entry.url
+        guard title.isEmpty, HistoryStore.fileName(of: url) == nil, let host = url.host() else {
+            return shortened(HistoryStore.shownTitle(title, url: url), limit: limit)
+        }
+        var path = url.path.removingPercentEncoding ?? url.path
+        while path.hasSuffix("/") { path.removeLast() }
+        return shortened(host.lowercased().withoutWWW + path, limit: limit)
     }
 
     static func shortened(_ text: String, limit: Int = 60) -> String {
@@ -91,24 +130,48 @@ final class HistoryMenu: NSObject, NSMenuDelegate {
     /// Day submenus' delegates, held here since menus hold them weakly.
     private var days: [Pages] = []
 
+    /// The last pages read, shown at once while a fresh read runs off the main thread.
+    private var shown: (profile: UUID, day: Date, grouped: HistoryMenuDays.Grouped)?
+    private var reading: Task<Void, Never>?
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         // Skip during shortcut lookups (⌘ key down); every shortcut is on a fixed item.
         if let event = NSApp.currentEvent, event.type == .keyDown, event.modifierFlags.contains(.command) { return }
         let controller = WindowManager.shared.keyController
+        if let index = menu.items.firstIndex(where: { $0.identifier == Self.recentlyClosedID }) {
+            fillRecentlyClosed(menu.items[index], from: controller)
+        }
+        let history = (controller?.tabManager.profile ?? Profiles.shared.default).history
+        let now = Date(), day = Calendar.current.startOfDay(for: now)
+        if let shown, shown.profile == history.profile, shown.day == day {
+            fillPages(menu, shown.grouped, now: now)
+        } else {
+            fillPages(menu, HistoryMenuDays.Grouped(), now: now)
+        }
+        reading?.cancel()
+        reading = Task { [weak self, weak menu] in
+            let since = Calendar.current.date(byAdding: .day, value: -7, to: day) ?? day
+            let entries = await history.pages(since: since, limit: 3000)
+            let grouped = HistoryMenuDays.group(entries, now: now)
+            guard let self, !Task.isCancelled else { return }
+            let changed = self.shown.map { $0.profile != history.profile || $0.day != day || $0.grouped != grouped } ?? true
+            self.shown = (history.profile, day, grouped)
+            // Filled again only when it differs, so an open menu doesn't redraw under the pointer.
+            if changed, let menu { self.fillPages(menu, grouped, now: now) }
+        }
+    }
+
+    /// Today's pages after Recently Closed, then Earlier Today and a submenu per earlier day.
+    private func fillPages(_ menu: NSMenu, _ grouped: HistoryMenuDays.Grouped, now: Date) {
         for item in menu.items where item.identifier == Self.pageID { menu.removeItem(item) }
         days.removeAll()
         guard let index = menu.items.firstIndex(where: { $0.identifier == Self.recentlyClosedID }) else { return }
-        fillRecentlyClosed(menu.items[index], from: controller)
         var at = index + 1
         func add(_ item: NSMenuItem) {
             item.identifier = Self.pageID
             menu.insertItem(item, at: at)
             at += 1
         }
-        let history = (controller?.tabManager.profile ?? Profiles.shared.default).history
-        let now = Date()
-        let since = Calendar.current.date(byAdding: .day, value: -7, to: Calendar.current.startOfDay(for: now))
-        let grouped = HistoryMenuDays.group(history.items(matching: "", from: since, to: nil, limit: 3000).map(\.entry), now: now)
         if !grouped.today.isEmpty {
             add(.separator())
             grouped.today.forEach { add(Self.pageItem($0)) }
@@ -163,7 +226,13 @@ final class HistoryMenu: NSObject, NSMenuDelegate {
     private static func dayItem(_ title: String, _ entries: [HistoryEntry]) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         let menu = NSMenu(title: title)
-        let pages = Pages { menu in entries.forEach { menu.addItem(pageItem($0)) } }
+        let pages = Pages { menu in
+            entries.forEach { menu.addItem(pageItem($0)) }
+            menu.addItem(.separator())
+            menu.addItem(SidebarMenus.Item(String(localized: "Show History", comment: "History menu item.")) {
+                NSApp.sendAction(#selector(AppDelegate.showHistory(_:)), to: nil, from: nil)
+            })
+        }
         menu.delegate = pages
         shared.days.append(pages)
         item.submenu = menu
