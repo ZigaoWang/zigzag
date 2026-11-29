@@ -297,6 +297,11 @@ struct SpaceSwitchLookTests {
         #expect(inked(fields("FreeToken", in: arriving), as: schoolLook))
         #expect(close(rgba(sidebar.debugGround(of: arriving)), schoolFrame))
         #expect(root.debugSwipeIncoming?.tab == github.id)
+        // The downloads circle takes the new ink with its arrow, in the same frame.
+        let circle = sidebar.downloadsCircle
+        #expect(circle.animation(forKey: "strokeColor") == nil)
+        let ink = rgba(sidebar.downloadsButton.tint, in: sidebar.effectiveAppearance)
+        #expect(close(rgba((circle.presentation() ?? circle).strokeColor), ink), "circle \(rgba(circle.strokeColor)) for \(ink)")
         shot(controller, "release")
 
         try await Task.sleep(for: .seconds(2.8))

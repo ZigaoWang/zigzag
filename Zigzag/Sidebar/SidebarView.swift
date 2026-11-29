@@ -1142,7 +1142,7 @@ final class SidebarView: NSView {
         newSpaceButton.clicksOnMouseDown = true
         newSpaceButton.onClick = { [weak self] _ in self?.showAddMenu() }
         address.onClick = { [weak self] _ in self?.delegate?.sidebarOpenCommandBar() }
-        themeToken = Brand.themeChanged.observe { [weak self] in self?.tintDownloadsRing() }
+        themeToken = Brand.themeChanged.observe { [weak self] in Tokens.Motion.withoutAnimation { self?.tintDownloadsRing() } }
         // A finger held where a right-click opens the blank menu opens it too.
         TouchGestures.addMenuPress(to: self) { [weak self] event in _ = self?.showBlankMenu(for: event) }
         if TouchGestures.isAvailable { addTouchSwipe() }
@@ -1966,7 +1966,8 @@ final class SidebarView: NSView {
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        tintDownloadsRing()
+        // At once, with the arrow drawn over it, so the circle never shows in the old ink for a moment.
+        Tokens.Motion.withoutAnimation { tintDownloadsRing() }
     }
 
     var downloadsAnchor: NSView { downloadsButton }
