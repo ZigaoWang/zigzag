@@ -2757,8 +2757,8 @@ extension Tab: WKNavigationDelegate {
         loadTimings.committed(navigation)
         isLeavingPage = false
         leftTitle = nil
-        // A page swiped away from is replaced: the new one shows in place.
-        (webView as? BrowserWebView)?.swipeNavigator.pageArrived()
+        // A page swiped away from is replaced: the new one shows in place once it has drawn.
+        (webView as? BrowserWebView)?.swipeNavigator.pageCommitted()
         DarkPages.pageCommitted(in: webView)
         // A reload asks the site again and keeps the restored history.
         let reloadsRestored = restoredPage == .reloads
