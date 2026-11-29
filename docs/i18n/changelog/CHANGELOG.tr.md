@@ -76,6 +76,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - 120 Hz ekranda 60 fps civarında tutulan bir sayfa orada yeniden ölçülür ve ağır bir bilibili ana sayfası gibi böyle tam hızdakinden daha yavaş kayan bir sayfa, kaydırmayı bıraktığınızda tam hıza döner ve bir daha sınırlanmaz. Bildirdiği için teşekkürler: [Kronight](https://github.com/Kronight). ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - Geri veya ileri kaydırınca sayfa yeniden gittiğiniz sayfanın görüntüsünün üzerinden kayar, bulunduğunuz sayfanınkinden değil. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 - İndirmeler paneli açıkken taşınan veya silinen bir dosya, panel yeniden açılmadan fark edilir: satırında “Taşındı veya silindi” yazar ve düğmesi dosyayı yeniden indirmeyi önerir. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
+- Bir sayfayı açan sekmeye geri kaydırmaya başlamak artık Zigzag'ı bir an dondurmuyor: sayfa resimleri alındıklarında arka planda çiziliyor, henüz hazır olmayan bir resim sayfanın rengi, simgesi ve adı olarak görünüyor. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
+- Geri ve ardından ileri kaydırmak, sonraki sayfa görünmeden önce ayrıldığınız sayfayı artık bir an göstermiyor: sayfa çizilene kadar resmi kalıyor. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- Kaydırırken görünen sayfa adı paneli, ad uzun olduğunda artık boş kalmıyor: bunun yerine kısaltılıyor.
 
 ## [0.10.0] - 2026-11-25
 

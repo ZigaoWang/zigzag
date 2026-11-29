@@ -76,6 +76,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Uma página mantida perto de 60 fps em uma tela de 120 Hz é medida de novo ali, e se assim ela rola mais devagar do que na taxa máxima, como uma página inicial pesada do bilibili, volta à taxa máxima quando você para de rolar e não é limitada de novo. Agradecimentos a [Kronight](https://github.com/Kronight) por relatar. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - Deslizar para voltar ou avançar mostra de novo uma imagem da página para onde você vai, e não da página em que você estava. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 - Um arquivo movido ou excluído enquanto o painel de downloads está aberto é percebido sem reabri-lo: sua linha diz “Movido ou excluído” e seu botão oferece baixá-lo novamente. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
+- Começar a deslizar de volta para a aba que abriu uma página não trava mais o Zigzag por um instante: as imagens das páginas são desenhadas em segundo plano quando são tiradas, e uma que ainda não está pronta aparece como a cor, o ícone e o nome da página. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
+- Deslizar para trás e depois para frente não pisca mais a página que você deixou antes da próxima aparecer: a imagem dela fica até a página ser desenhada. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- O painel com o nome da página que aparece ao deslizar não fica mais vazio quando o nome é longo: agora ele é encurtado.
 
 ## [0.10.0] - 2026-11-25
 

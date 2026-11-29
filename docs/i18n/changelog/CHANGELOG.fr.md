@@ -76,6 +76,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Une page maintenue vers 60 fps sur un écran 120 Hz y est de nouveau mesurée, et si elle défile ainsi plus lentement qu’à la fréquence maximale, comme une page d’accueil bilibili chargée, elle repasse à la fréquence maximale dès que vous arrêtez de faire défiler et n’est plus limitée. Merci à [Kronight](https://github.com/Kronight) de l’avoir signalé. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - Un balayage vers l’arrière ou vers l’avant fait de nouveau glisser la page sur une image de la page où vous allez, et non de celle où vous étiez. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 - Un fichier déplacé ou supprimé pendant que le panneau des téléchargements est ouvert est remarqué sans le rouvrir : sa ligne indique « Déplacé ou supprimé » et son bouton propose de le télécharger à nouveau. Merci à [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
+- Commencer à balayer vers l'onglet qui a ouvert une page ne fige plus Zigzag un instant : les images des pages sont dessinées en arrière-plan quand elles sont prises, et une image pas encore prête s'affiche comme la couleur, l'icône et le nom de la page. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
+- Balayer en arrière puis en avant ne fait plus clignoter la page quittée avant que la suivante s'affiche : son image reste jusqu'à ce que la page soit dessinée. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- Le panneau avec le nom de la page affiché pendant un balayage n'est plus vide quand le nom est long : il est raccourci à la place.
 
 ## [0.10.0] - 2026-11-25
 

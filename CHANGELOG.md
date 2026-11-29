@@ -77,6 +77,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A page held near 60 fps on a 120 Hz display is measured again there, and one that scrolls slower held than at the full rate, like a heavy bilibili home page, goes back to the full rate once you stop scrolling and isn't held again. Thanks to [Kronight](https://github.com/Kronight) for reporting it. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - A swipe back or forward slides off a picture of the page it goes to again, not of the page you were on. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 - A file moved or deleted while the downloads panel is open is noticed without reopening it: its row says Moved or deleted, and its button offers to download it again. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
+- Starting a swipe back to the tab that opened a page no longer freezes Zigzag for a moment: page pictures are drawn in the background when they're taken, and one that isn't ready yet shows as the page's color, icon and name. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
+- Swiping back and then forward no longer flashes the page you left before the next one shows: its picture stays until the page has drawn. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- The panel a swipe shows with the page's name is no longer empty when the name is long: it's cut short instead.
 
 ## [0.10.0] - 2026-11-25
 
