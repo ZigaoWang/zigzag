@@ -1653,11 +1653,10 @@ final class SitePanel: FloatingPanelView {
         func extensions(slot: CGFloat? = nil) {
             guard let section = extensionsSection else { return }
             let h = section.height(for: inner)
-            // With none yet, Get Extensions is one more line of the list above it, at its pitch.
-            // Its header is a heading: `sectionGap` under the block above.
-            if !section.items.isEmpty, ink > pad { gap = max(gap, sectionGap) }
-            let y = section.items.isEmpty ? slot.map { $0 + ((PanelRow.height - PanelLinkRow.height) / 2).rounded() } ?? top(section.topSlack)
-                : top(section.topSlack)
+            // Its header is a heading: `sectionGap` under the block above, with Get Extensions under it while there are none.
+            if section.hasHeading, ink > pad { gap = max(gap, sectionGap) }
+            let y = section.hasHeading ? top(section.topSlack)
+                : slot.map { $0 + ((PanelRow.height - PanelLinkRow.height) / 2).rounded() } ?? top(section.topSlack)
             place(section, NSRect(x: pad - PanelLinkRow.outset, y: y, width: inner + PanelLinkRow.outset * 2, height: h))
             ended(y + h - section.bottomSlack, wash: section.endsInRow ? y + h : nil)
         }

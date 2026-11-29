@@ -184,7 +184,8 @@ final class SiteExtensionsSection: NSView {
         clipsToBounds = true
         header.title = Self.title
         header.count = items.count
-        header.isFoldable = !isWhole
+        // With none yet there's nothing to fold: the heading only says what Get Extensions is about.
+        header.isFoldable = !isWhole && !items.isEmpty
         header.isOpen = isOpen
         header.onClick = { [weak self] _ in self?.toggle() }
         profileLabel.stringValue = profile ?? ""
@@ -293,7 +294,7 @@ final class SiteExtensionsSection: NSView {
         appliedRoom = stripRoom
         let strip = SiteExtensionsLayout.strip(count: count, room: stripRoom)
         var wanted: [(NSView, Bool)] = [
-            (header, count > 0),
+            (header, hasHeading),
             (profileLabel, count > 0 && isOpen && !profileLabel.stringValue.isEmpty),
             (stripMore, count > 0 && !isOpen && strip.more > 0),
             (manageRow, count > 0 ? isOpen : isWhole),
@@ -345,7 +346,7 @@ final class SiteExtensionsSection: NSView {
     /// How tall it is for a text column `width`, for the state it's in.
     func height(for width: CGFloat) -> CGFloat {
         let count = items.count
-        guard count > 0 else { return isWhole ? PanelLinkRow.height * 2 + PanelLinkRow.gap : PanelLinkRow.height }
+        guard count > 0 else { return isWhole ? PanelLinkRow.height * 2 + PanelLinkRow.gap : bodyTop + PanelLinkRow.height }
         let h = SiteExtensionsLayout.headerHeight
         guard isOpen else { return h }
         return bodyTop + SiteExtensionsLayout.bodyHeight(count: count, width: width) + PanelLinkRow.gap + PanelLinkRow.height
@@ -360,11 +361,14 @@ final class SiteExtensionsSection: NSView {
     /// Where the extensions start: their box a step under the header's caps, as This Site's rows under its heading.
     var bodyTop: CGFloat { (headingCaps.bottom + Tokens.Space.x1).rounded() }
 
+    /// Under its Extensions heading: always beside a site, so Get Extensions never reads as one of the site's settings.
+    var hasHeading: Bool { !items.isEmpty || !isWhole }
+
     /// Whether its last line is a row with a wash: open, or with none yet.
     var endsInRow: Bool { isOpen || items.isEmpty }
 
     /// The room above its first ink and below its last, which the panel spaces by.
-    var topSlack: CGFloat { items.isEmpty ? getRow.topSlack : headingCaps.top }
+    var topSlack: CGFloat { hasHeading ? headingCaps.top : getRow.topSlack }
     var bottomSlack: CGFloat {
         if isOpen || items.isEmpty { return manageRow.bottomSlack }
         // Folded: the strip's icons, or the header's name when none fit.
@@ -383,14 +387,15 @@ final class SiteExtensionsSection: NSView {
         let count = items.count
         if abs(appliedRoom - stripRoom) > 0.5 { apply(animated: false) }
         func row(_ r: NSView, _ y: CGFloat) { r.frame = NSRect(x: 0, y: y, width: bounds.width, height: PanelLinkRow.height) }
+        let h = SiteExtensionsLayout.headerHeight
+        header.frame = NSRect(x: o, y: 0, width: width, height: h)
         guard count > 0 else {
+            if hasHeading { row(getRow, bodyTop); return }
             row(getRow, 0)
             row(manageRow, PanelLinkRow.height + PanelLinkRow.gap)
             return
         }
         let side = SiteExtensionsLayout.stripSide
-        let h = SiteExtensionsLayout.headerHeight
-        header.frame = NSRect(x: o, y: 0, width: width, height: h)
         // Trailing, on the text column's end: the strip folded; whose they are, open.
         let room = max(0, width - header.textWidth - Tokens.Space.x2)
         // The strip's icons end on the column, their buttons' padding past it.
