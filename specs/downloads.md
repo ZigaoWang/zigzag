@@ -119,6 +119,8 @@
   Test: HandoffPlaceTests.aRetroactiveRecordBehavesAsToday
   Test: HandoffPlaceTests.theRulesChoiceDecides
   Test: HandoffPlaceTests.aDefaultRuleRowReadsAsBefore
+- Hand off switched in a rule's sheet → Save handoffs to shows for File and hides for URL, at once.
+  Test: DownloadRuleTests.switchingHandOffShowsWhereHandoffsAreSaved
 - A File handoff under Default → its file is saved where Save downloads to puts downloads, as before; under Temporary Files it waits in the temporary folder, which macOS clears, so there is no copy in Downloads to clean up afterwards. A handoff that fails or is declined moves its file to the downloads folder.
   Test: HandoffFolderTests.aFileNotHandedOffMovesToDownloads
   Test: HandoffPlaceTests.handoffFilesGoWhereSaveHandoffsToSays

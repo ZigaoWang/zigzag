@@ -905,6 +905,29 @@ struct DownloadRuleTests {
         #expect(destination("pdf", folder: "/Users/me/Documents").action.destinationFolder == "/Users/me/Documents")
     }
 
+    /// Hand off switched in the open sheet shows Save handoffs to for File and hides it for URL.
+    @MainActor @Test func switchingHandOffShowsWhereHandoffsAreSaved() throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 900), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let host = try #require(window.contentView)
+        DownloadRuleSheet.show(in: host, kind: .openApp)
+        func dropdowns(_ view: NSView) -> [DropdownButton] { view.subviews.flatMap { ($0 as? DropdownButton).map { [$0] } ?? dropdowns($0) } }
+        let all = dropdowns(host)
+        let handoff = try #require(all.first { $0.accessibilityLabel() == String(localized: "Hand off", comment: "Label of the choice between handing off a download rule's URL or its saved file.") })
+        let titles = DownloadRule.HandoffPlace.menuChoices.map { DownloadRule.HandoffPlace.title($0) }
+        let place = try #require(all.first { $0.options.map(\.title) == titles })
+        #expect(place.isHidden)
+        let file = try #require(DownloadRule.HandoffType.allCases.firstIndex(of: .file))
+        handoff.selectedIndex = file
+        handoff.onSelect?(file)
+        #expect(!place.isHidden)
+        let url = try #require(DownloadRule.HandoffType.allCases.firstIndex(of: .url))
+        handoff.selectedIndex = url
+        handoff.onSelect?(url)
+        #expect(place.isHidden)
+    }
+
     /// The Keep in dropdown is only for Open; Save rules keep their folder field.
     @Test func theOpenPlaceChoiceIsOnlyForOpen() {
         #expect(DownloadRuleSheet.showsOpenPlace(for: .openFile))

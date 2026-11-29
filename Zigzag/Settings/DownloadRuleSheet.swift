@@ -472,7 +472,7 @@ enum DownloadRuleSheet {
         }
         matchCase.onChange = { _ in sheetRef?.revalidate() }
         // The place shows only for a File handoff: a URL handoff has no file to put anywhere.
-        handoff.onSelect = { [weak sheetRef] _ in
+        handoff.onSelect = { _ in
             guard let sheet = sheetRef, let row = handoffPlaceRow else { return }
             sheet.setHidden(handoff.selectedIndex != DownloadRule.HandoffType.allCases.firstIndex(of: .file), forRow: row)
             sheet.revalidate()
