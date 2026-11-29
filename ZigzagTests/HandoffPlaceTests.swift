@@ -109,7 +109,7 @@ struct HandoffPlaceTests {
             #expect(rule.handoffPlace == nil, "following the setting must not store anything on the rule")
             #expect(DownloadRule.HandoffPlace.resolved(for: rule) == .temporary)
             #expect(DownloadManager.handoffDestinationFolder(for: rule, ensuringFolder: false)
-                    == FileManager.default.temporaryDirectory.appendingPathComponent("Handoffs", isDirectory: true))
+                    == DownloadManager.handoffFolder)
             // The setting goes back: the rule follows again.
             DownloadRule.HandoffPlace.setting = nil
             #expect(DownloadRule.HandoffPlace.resolved(for: rule) == nil)
