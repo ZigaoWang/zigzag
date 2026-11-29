@@ -44,8 +44,16 @@
   Test: FileViewerTests.aCodeFileOpensWithNumbersWrapAndRaw
 - Wrap at the top, on at first → long lines wrap to the window; off, they run on and the page scrolls sideways. Each tab keeps its own choice through a reload, and Back undoes it.
   Test: FileViewerTests.aCodeFileOpensWithNumbersWrapAndRaw
+- A local file the viewer doesn't know by name but macOS calls plain text → shows the same way; a local HTML or XML file → shown by WebKit as before.
+  Test: FileViewerTests.whichResponsesOpenInAViewer
 - A local file that isn't text after all (a .ts video, a binary .log) → opens as it would without the viewer.
   Test: FileViewerTests.whichResponsesOpenInAViewer
+- A local text, Markdown, JSON or CSV file that names no encoding → a byte-order mark decides; else it reads as UTF-8 when it's valid UTF-8, as in Chrome; else as Latin 1.
+  Test: FileViewerTests.theEncodingIsTheMarkElseUTF8ElseLatin1
+  Test: FileViewerTests.localTextFilesShowAsUTF8ByTheirMarkOrAsLatin1
+- Reload a local file → it's read from disk again; Back and Forward show it the same way.
+  Test: FileViewerTests.aReloadShowsTheTextFileAsItIsNow
+  Test: FileViewerTests.backAndForwardShowTextFilesAsUTF8Again
 
 ## JSON
 - Open a .json, .jsonl or .geojson file, or a page sent as JSON (or as text/plain at a .json address) → it shows as a tree, keys in the file's order and numbers as written.

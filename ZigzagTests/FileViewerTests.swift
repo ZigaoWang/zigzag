@@ -502,6 +502,85 @@ struct FileViewerTests {
         #expect(kind(try file("clip.ts", Data([0x47, 0x40, 0x00, 0x10, 0x00, 0x00]))) == nil)
         #expect(kind(try file("dump.log", Data([0x01, 0x00, 0x02]))) == nil)
         #expect(FilePage.text(of: Data([0xFF, 0xFE, 0x68, 0x00, 0x69, 0x00])) == "hi")
+        // Sent as plain text under a name the viewer doesn't know: as text. HTML and XML: as without the viewer.
+        func typed(_ name: String, _ mime: String) throws -> URLResponse {
+            let url = folder.appendingPathComponent(name)
+            try Data("a".utf8).write(to: url)
+            return URLResponse(url: url, mimeType: mime, expectedContentLength: 1, textEncodingName: nil)
+        }
+        #expect(kind(try typed("notes.strange", "text/plain")) == .text)
+        #expect(kind(try typed("notes.strange", "application/octet-stream")) == nil)
+        #expect(kind(try typed("page.html", "text/html")) == nil)
+        #expect(kind(try typed("feed.xml", "text/xml")) == nil)
+    }
+
+    // MARK: Encoding
+
+    private let wide = "简体中文 → 繁體中文, 日本語"
+
+    @Test func theEncodingIsTheMarkElseUTF8ElseLatin1() {
+        let markdown = "# \(wide)"
+        #expect(FilePage.text(of: Data(markdown.utf8)) == markdown)
+        #expect(FilePage.text(of: Data([0xEF, 0xBB, 0xBF]) + Data(markdown.utf8)) == markdown)
+        #expect(FilePage.text(of: Data([0xFF, 0xFE]) + markdown.data(using: .utf16LittleEndian)!) == markdown)
+        #expect(FilePage.text(of: Data([0xFE, 0xFF]) + markdown.data(using: .utf16BigEndian)!) == markdown)
+        #expect(FilePage.text(of: "# Café".data(using: .isoLatin1)!) == "# Café")
+    }
+
+    @Test func localTextFilesShowAsUTF8ByTheirMarkOrAsLatin1() async throws {
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files: [(String, Data, String)] = [
+            ("README.md", Data("# \(wide)\n".utf8), wide),
+            ("notes.txt", Data("\(wide)\n".utf8), wide),
+            ("wide.txt", Data([0xFF, 0xFE]) + wide.data(using: .utf16LittleEndian)!, wide),
+            ("old.txt", "Café crème, déjà vu".data(using: .isoLatin1)!, "Café crème, déjà vu"),
+        ]
+        for (name, data, text) in files {
+            let file = folder.appendingPathComponent(name)
+            try data.write(to: file)
+            let tab = Tab(url: nil, spaceID: UUID())
+            defer { tab.close() }
+            tab.load(file)
+            #expect(try await body(of: tab, contains: text), "\(name)")
+            #expect(tab.shownURL == file, "\(name)")
+        }
+    }
+
+    @Test func aReloadShowsTheTextFileAsItIsNow() async throws {
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("log.txt")
+        try Data("first → 一".utf8).write(to: file)
+        let tab = Tab(url: nil, spaceID: UUID())
+        defer { tab.close() }
+        tab.load(file)
+        #expect(try await body(of: tab, contains: "first → 一"))
+        try Data("second → 二".utf8).write(to: file)
+        tab.reload()
+        #expect(try await body(of: tab, contains: "second → 二"))
+        #expect(tab.shownURL == file)
+        #expect(tab.webView?.canGoBack == false)
+    }
+
+    @Test func backAndForwardShowTextFilesAsUTF8Again() async throws {
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let first = folder.appendingPathComponent("first.txt"), second = folder.appendingPathComponent("second.log")
+        try Data("一 → first".utf8).write(to: first)
+        try Data("二 → second".utf8).write(to: second)
+        let tab = Tab(url: nil, spaceID: UUID())
+        defer { tab.close() }
+        tab.load(first)
+        #expect(try await body(of: tab, contains: "一 → first"))
+        tab.load(second)
+        #expect(try await body(of: tab, contains: "二 → second"))
+        tab.goBack()
+        #expect(try await body(of: tab, contains: "一 → first"))
+        #expect(tab.shownURL == first)
+        tab.goForward()
+        #expect(try await body(of: tab, contains: "二 → second"))
+        #expect(tab.shownURL == second)
     }
 
     // MARK: In a tab
@@ -666,6 +745,17 @@ struct FileViewerTests {
         }
         #expect(FolderPage.source(of: page.url)?.standardizedFileURL == wanted, "\(String(describing: page.url)) \(String(describing: tab.url))")
         return page
+    }
+
+    /// Whether the tab's page, once loaded, shows `text`.
+    private func body(of tab: Tab, contains text: String) async throws -> Bool {
+        let page = tab.ensureWebView()
+        for _ in 0..<200 {
+            let shown = try? await ask(page, "document.body ? document.body.innerText : ''") as? String
+            if !page.isLoading, shown?.contains(text) == true { return true }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return false
     }
 
     private func waitFor(_ tab: Tab, _ condition: (URL?) -> Bool) async throws {
