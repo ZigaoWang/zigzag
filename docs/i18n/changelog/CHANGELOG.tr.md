@@ -22,6 +22,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Değişiklikler
 - Space düzenleyicisi artık kıpırdamıyor: renk çarkı ve Koyuluk hep orada, Efektler altında hiçbir şey katlanmıyor ve henüz geçerli olmayan bir denetim gizlenmek yerine soluk görünüyor. Sürgüleri Koyuluk, Saydamlık ve Doku; boş sayfanın resminin kendi Arka Plan satırı var ve Varsayılan Renkleri Kullan en altta bir düğme.
+- Şeffaf cam, macOS'un kendi yarı saydam kenar çubukları gibi pilde de şeffaf kalıyor. Yalnızca Düşük Güç Modu onu Buzlu gösteriyor ve space düzenleyicisi bunu Cam altında söylüyor.
 - Başlarken artık Zigzag’ın geri kalanı gibi görünüyor: kartı alışılmış yazı boyutlarını ve tuşları kullanıyor ve ekranda bütün kalıyor; tıklanacak yerin etrafındaki halka her yanda aynı boşluğu ve aynı köşeleri koruyor, yanıp sönmek yerine yumuşakça parlıyor.
 - Site ayarları daha kısa ve sakin. Yakınlaştırma, reklam engelleme, koyu sayfa, sitenin istediği izinler (örneğin kamera) ve uyumluluk modu eylemlerin hemen ardından geliyor; bağlantı da sitenin adının altında bir satır. Sekmeleri uyanık tut, Kullanıcı aracısı, Tam ekranı pencerede tut, Bu Mac’teki uygulamalar ve Şurada aç, panelin bir sayfası olan Bu Site İçin Diğer’e taşındı. Uzantılar en sonda, sabitlenenler önce geliyor; paneli parmakla açtığınızda satırlar daha yüksek oluyor. ([#384](https://github.com/ZigaoWang/zigzag/issues/384))
 

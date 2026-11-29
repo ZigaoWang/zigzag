@@ -22,6 +22,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Modifications
 - L’éditeur d’espace ne bouge plus : la roue des couleurs et Nuance sont toujours là, plus rien ne se replie sous Effets, et un réglage qui ne s’applique pas encore est estompé au lieu d’être masqué. Ses curseurs sont Nuance, Transparence et Texture, l’image de la page vide a sa propre ligne Arrière-plan, et Utiliser les couleurs par défaut est un bouton tout en bas.
+- Le verre Transparent reste transparent sur batterie, comme les barres latérales translucides de macOS. Seul le mode Économie d’énergie l’affiche Givré, et l’éditeur d’espace l’indique sous Verre.
 - Prise en main ressemble au reste de Zigzag : sa carte reprend la typographie et les touches habituelles et reste entière à l’écran, et l’anneau autour de ce qu’il faut cliquer garde un écart régulier et les mêmes coins, avec une douce lueur au lieu de clignoter.
 - Les réglages du site sont plus courts et plus calmes. Le zoom, le blocage des publicités, la page sombre, ce que le site a demandé, comme la caméra, et le mode de compatibilité viennent juste après les actions, et la connexion est une ligne sous le nom du site. Garder les onglets actifs, Agent utilisateur, Garder le plein écran dans la fenêtre, Apps de ce Mac et Ouvrir dans passent dans Plus pour ce site, une page du panneau. Vos extensions viennent en dernier, les épinglées d’abord, et les lignes sont plus hautes quand vous ouvrez le panneau du doigt. ([#384](https://github.com/ZigaoWang/zigzag/issues/384))
 

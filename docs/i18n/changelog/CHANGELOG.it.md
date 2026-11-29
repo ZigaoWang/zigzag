@@ -22,6 +22,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Modifiche
 - L’editor dello spazio resta fermo: la ruota dei colori e Luminosità ci sono sempre, sotto Effetti non si ripiega più nulla e un controllo che non si applica ancora è attenuato invece che nascosto. I suoi cursori sono Luminosità, Trasparenza e Texture, l’immagine della pagina vuota ha una sua riga Sfondo e Usa colori predefiniti è un pulsante in fondo.
+- Il vetro Trasparente resta trasparente a batteria, come le barre laterali traslucide di macOS. Solo la modalità Risparmio energetico lo mostra Smerigliato, e l’editor dello spazio lo dice sotto Vetro.
 - Introduzione ha lo stesso aspetto del resto di Zigzag: la scheda usa i caratteri e i tasti di sempre e resta intera sullo schermo, e l’anello attorno a ciò che va cliccato mantiene uno spazio uniforme e gli stessi angoli, con un bagliore morbido invece di comparire e sparire.
 - I controlli del sito sono più corti e tranquilli. Zoom, blocco della pubblicità, pagina scura, ciò che il sito ha chiesto, come la fotocamera, e la modalità compatibilità vengono subito dopo le azioni, e la connessione è una riga sotto il nome del sito. Mantieni attivi i pannelli, User agent, Mantieni lo schermo intero nella finestra, App su questo Mac e Apri in passano in Altro per questo sito, una pagina del pannello. Le estensioni vengono per ultime, prima quelle fissate, e le righe sono più alte quando apri il pannello con il dito. ([#384](https://github.com/ZigaoWang/zigzag/issues/384))
 

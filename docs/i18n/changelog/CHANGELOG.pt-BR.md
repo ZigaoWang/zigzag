@@ -22,6 +22,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Alterado
 - O editor de espaço fica parado: a roda de cores e Tom estão sempre ali, nada mais se recolhe em Efeitos e um controle que ainda não se aplica fica esmaecido em vez de oculto. Seus controles deslizantes são Tom, Transparência e Textura, a imagem da página vazia tem sua própria linha Fundo e Usar cores padrão é um botão no final.
+- O vidro Transparente continua transparente na bateria, como as barras laterais translúcidas do próprio macOS. Só o Modo de Pouca Energia o mostra Fosco, e o editor de espaço avisa isso em Vidro.
 - Primeiros passos tem a cara do resto do Zigzag: o cartão usa a tipografia e as teclas de sempre e fica inteiro na tela, e o anel em volta do que clicar mantém o mesmo espaço e os mesmos cantos, com um brilho suave em vez de aparecer e sumir.
 - Os ajustes do site estão mais curtos e calmos. Zoom, bloqueio de anúncios, página escura, o que o site pediu, como a câmera, e o modo de compatibilidade vêm logo após as ações, e a conexão é uma linha sob o nome do site. Manter abas ativas, Agente de usuário, Manter tela cheia na janela, Apps neste Mac e Abrir em foram para Mais para este site, uma página do painel. Suas extensões vêm por último, as fixadas primeiro, e as linhas ficam mais altas quando você abre o painel com o dedo. ([#384](https://github.com/ZigaoWang/zigzag/issues/384))
 

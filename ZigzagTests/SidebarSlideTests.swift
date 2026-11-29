@@ -126,7 +126,7 @@ struct SidebarSlideTests {
             space.brightness = depth
             space.translucency = 1
             frame.paint(space, isPrivate: false, animated: false)
-            // Frosted on battery or in Low Power Mode, solid with Reduce Transparency, frosted before macOS 26.
+            // Frosted in Low Power Mode, solid with Reduce Transparency, frosted before macOS 26.
             guard SpaceFrameView.frameColors(of: space, isPrivate: false).clear, space.usesClearGlass else { continue }
             #expect(!window.isOpaque)
             let glass = try #require(frame.debugLiquidGlass)
@@ -143,12 +143,17 @@ struct SidebarSlideTests {
     }
 
     @Test func theEditorSaysWhenClearShowsAsFrosted() {
-        #expect(SpaceLookEditor.glassNote(clearChosen: true, onBattery: false, lowPowerMode: false) == nil)
-        #expect(SpaceLookEditor.glassNote(clearChosen: false, onBattery: true, lowPowerMode: true) == nil)
-        let battery = SpaceLookEditor.glassNote(clearChosen: true, onBattery: true, lowPowerMode: false)
-        let lowPower = SpaceLookEditor.glassNote(clearChosen: true, onBattery: false, lowPowerMode: true)
-        #expect(battery != nil && lowPower != nil && battery != lowPower)
-        #expect(SpaceLookEditor.glassNote(clearChosen: true, onBattery: true, lowPowerMode: true) == battery)
+        #expect(SpaceLookEditor.glassNote(lowPowerMode: false) == nil)
+        #expect(SpaceLookEditor.glassNote(lowPowerMode: true) != nil)
+    }
+
+    /// Only Low Power Mode frosts clear glass: on battery alone it stays clear, as macOS's own see-through sidebars do.
+    @Test func onlyLowPowerModeFrostsTheGlass() {
+        guard ProcessInfo.processInfo.environment["ZIGZAG_IGNORE_POWER"] != "1" else { return }
+        #expect(PowerSaving.isOn == ProcessInfo.processInfo.isLowPowerModeEnabled)
+        var space = SpaceInfo(name: "Clear", color: .slate)
+        space.translucency = 1
+        #expect(space.usesClearGlass == (SpaceInfo.hasClearGlass && !ProcessInfo.processInfo.isLowPowerModeEnabled))
     }
 
     @Test func theWindowKeepsTheGlassItShows() {
@@ -192,7 +197,7 @@ struct SidebarSlideTests {
         let faint = NSWindow.seeThroughBackground.alphaComponent
         #expect(faint > 0 && faint <= 1.0 / 255 + 0.0001)
         frame.paint(space, isPrivate: false, animated: false)
-        // On battery or before macOS 26 the glass is frosted and the window opaque.
+        // In Low Power Mode or before macOS 26 the glass is frosted and the window opaque.
         if !window.isOpaque {
             #expect(window.hasShadow)
             #expect(window.backgroundColor.alphaComponent == faint)

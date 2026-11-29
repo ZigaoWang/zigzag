@@ -32,8 +32,9 @@
   Test: SidebarSlideTests.anIdleWindowHasNoEndlessAnimationsAndNoHDR
 - The update card's bar → slides only while it shows and has no size to fill to.
   Test: SidebarSlideTests.theUpdateBarSlidesOnlyWhileItShows
-- Clear on battery or in Low Power Mode → shows frosted instead, and the editor says why under Glass until you plug in or turn it off.
+- Clear in Low Power Mode → shows frosted instead, and the editor says why under Glass until you turn it off. On battery alone it stays clear.
   Test: SidebarSlideTests.theEditorSaysWhenClearShowsAsFrosted
+  Test: SidebarSlideTests.onlyLowPowerModeFrostsTheGlass
 - Pick a preset with a finish (Stone's linen, Smoke's or Coral's grain) → the finish comes with it; a plain preset takes it off.
   Test: SpacePaletteTests.aPresetBringsItsFinishAndAPlainOneTakesItOff
 

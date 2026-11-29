@@ -1429,12 +1429,6 @@
         "value": "웹 사이트가 이 Mac의 앱에 접근하도록 허용"
       }
     },
-    "On battery, Clear shows as Frosted to save power.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "배터리 사용 중에는 전력을 절약하기 위해 투명이 젖빛으로 표시됩니다."
-      }
-    },
     "localhost loopback local server app fetch websocket xmlhttprequest": {
       "stringUnit": {
         "state": "translated",

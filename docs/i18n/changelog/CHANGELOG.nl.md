@@ -22,6 +22,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Gewijzigd
 - De space-editor staat stil: het kleurenwiel en Diepte zijn er altijd, onder Effecten klapt niets meer weg en wat nog niet van toepassing is, wordt gedimd in plaats van verborgen. De schuifknoppen zijn Diepte, Transparantie en Textuur, de afbeelding van de lege pagina heeft een eigen rij Achtergrond en Gebruik standaardkleuren is een knop onderaan.
+- Helder glas blijft helder op de batterij, net als de doorschijnende navigatiekolommen van macOS zelf. Alleen de energiebesparingsmodus toont het als Mat, en de space-editor zegt dat onder Glas.
 - Aan de slag ziet eruit als de rest van Zigzag: de kaart gebruikt de gewone letters en toetsen en blijft helemaal op het scherm, en de ring om wat je moet klikken houdt overal dezelfde afstand en dezelfde hoeken, met een zachte gloed in plaats van in- en uitfaden.
 - Website-instellingen zijn korter en rustiger. Zoom, advertentieblokkering, donkere pagina, waar de website om vroeg, zoals de camera, en compatibiliteitsmodus staan direct na de acties, en de verbinding is een rij onder de naam van de website. Houd tabbladen actief, User-agent, Houd schermvullende weergave in het venster, Apps op deze Mac en Openen in staan nu onder Meer voor deze website, een pagina van het paneel. Je extensies komen als laatste, vastgezette eerst, en de rijen zijn hoger als je het paneel met een vinger opent. ([#384](https://github.com/ZigaoWang/zigzag/issues/384))
 

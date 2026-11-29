@@ -22,6 +22,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Geändert
 - Der Space-Editor bleibt ruhig: Farbrad und Tönung sind immer da, unter Effekte wird nichts mehr eingeklappt, und was gerade nicht gilt, ist abgeblendet statt versteckt. Seine Regler heißen Tönung, Transparenz und Textur, das Bild der leeren Seite hat eine eigene Zeile Hintergrund, und Standardfarben verwenden ist eine Taste ganz unten.
+- Glas Klar bleibt auch im Akkubetrieb klar, wie die durchsichtigen Seitenleisten von macOS selbst. Nur der Stromsparmodus zeigt es als Milchglas, und der Space-Editor sagt das unter Glas.
 - Erste Schritte sieht aus wie der Rest von Zigzag: Die Karte nutzt die übliche Schrift und Tastenkappen und bleibt ganz auf dem Bildschirm, und der Ring um das, was du klicken sollst, hält überall den gleichen Abstand und dieselben Ecken, mit einem sanften Leuchten statt Ein- und Ausblenden.
 - Die Website-Einstellungen sind kürzer und ruhiger. Zoom, Werbeblocker, dunkle Seite, was die Website angefragt hat, etwa die Kamera, und der Kompatibilitätsmodus kommen direkt nach den Aktionen, und die Verbindung ist eine Zeile unter dem Namen der Website. „Tabs wach halten“, User-Agent, „Vollbild im Fenster lassen“, „Apps auf diesem Mac“ und „Öffnen in“ sind nach „Mehr für diese Website“ umgezogen, eine eigene Seite im Bereich. Deine Erweiterungen kommen zuletzt, angeheftete zuerst, und die Zeilen sind höher, wenn du den Bereich mit dem Finger öffnest. ([#384](https://github.com/ZigaoWang/zigzag/issues/384))
 

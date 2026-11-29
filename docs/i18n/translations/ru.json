@@ -8060,12 +8060,6 @@
         "value": "На выбранных сайтах"
       }
     },
-    "On battery, Clear shows as Frosted to save power.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "При работе от аккумулятора «Прозрачное» отображается как «Матовое» для экономии энергии."
-      }
-    },
     "On by default in Zigzag.": {
       "stringUnit": {
         "state": "translated",

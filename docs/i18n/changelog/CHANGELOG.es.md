@@ -22,6 +22,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Cambios
 - El editor de espacios ya no se mueve: la rueda de color e Intensidad están siempre ahí, ya no se pliega nada bajo Efectos y lo que aún no se aplica aparece atenuado en vez de ocultarse. Sus reguladores son Intensidad, Transparencia y Textura, la imagen de la página vacía tiene su propia fila Fondo y Usar colores predeterminados es un botón al final.
+- El cristal Transparente sigue transparente con batería, como las barras laterales translúcidas del propio macOS. Solo el modo de bajo consumo lo muestra Esmerilado, y el editor de espacios lo indica bajo Cristal.
 - Primeros pasos se ve como el resto de Zigzag: su tarjeta usa la tipografía y las teclas de siempre y se queda entera en la pantalla, y el anillo alrededor de lo que hay que pulsar mantiene la misma separación y las mismas esquinas, con un brillo suave en lugar de aparecer y desaparecer.
 - Los ajustes del sitio son más cortos y tranquilos. El zoom, el bloqueo de anuncios, la página oscura, lo que ha pedido el sitio, como la cámara, y el modo de compatibilidad aparecen justo después de las acciones, y la conexión es una fila bajo el nombre del sitio. Mantener pestañas activas, Agente de usuario, Mantener la pantalla completa en la ventana, Apps de este Mac y Abrir en pasan a Más para este sitio, una página del panel. Tus extensiones van al final, las fijadas primero, y las filas son más altas si abres el panel con el dedo. ([#384](https://github.com/ZigaoWang/zigzag/issues/384))
 

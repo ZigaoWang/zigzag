@@ -22,6 +22,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Zmieniono
 - Edytor przestrzeni już nie skacze: koło kolorów i Przyciemnienie są zawsze widoczne, pod Efektami nic się już nie zwija, a to, co jeszcze nie działa, jest przygaszone zamiast ukryte. Jego suwaki to Przyciemnienie, Przezroczystość i Tekstura, obraz pustej strony ma własny wiersz Tło, a Użyj kolorów domyślnych to przycisk na samym dole.
+- Szkło Przezroczyste pozostaje przezroczyste na baterii, tak jak półprzezroczyste paski boczne samego macOS. Tylko tryb niskiego zużycia energii pokazuje je jako Matowe, a edytor przestrzeni mówi o tym pod Szkłem.
 - Pierwsze kroki wyglądają jak reszta Zigzaga: karta używa zwykłych czcionek i klawiszy i mieści się cała na ekranie, a pierścień wokół tego, co trzeba kliknąć, ma wszędzie równy odstęp i te same narożniki, z łagodną poświatą zamiast znikania i pojawiania się.
 - Ustawienia witryny są krótsze i spokojniejsze. Powiększenie, blokowanie reklam, ciemna strona, to, o co prosiła witryna, na przykład kamera, oraz tryb zgodności są zaraz po akcjach, a połączenie to wiersz pod nazwą witryny. Nie usypiaj kart, Agent użytkownika, Pełny ekran w oknie, Aplikacje na tym Macu i Otwórz w trafiły do strony Więcej dla tej witryny w panelu. Rozszerzenia są na końcu, przypięte najpierw, a wiersze są wyższe, gdy otworzysz panel palcem. ([#384](https://github.com/ZigaoWang/zigzag/issues/384))
 

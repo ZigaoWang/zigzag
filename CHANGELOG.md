@@ -23,6 +23,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Changed
 - The space editor holds still: the color wheel and Shade are always there, nothing folds away under Effects, and a control that doesn't apply yet is dimmed instead of hidden. Its sliders are Shade, Transparency and Texture, the empty page's picture has its own Background row, and Use Default Colors is a button at the bottom.
+- Clear glass stays clear on battery, as macOS's own see-through sidebars do. Only Low Power Mode shows it as Frosted, and the space editor says so under Glass.
 - Getting Started looks like the rest of Zigzag: its card uses the usual type and keycaps and stays whole on screen, and the ring around what to click keeps an even gap and the same corners, with a soft glow instead of fading in and out.
 - Site Controls is shorter and calmer. Zoom, ad blocking, dark page, what the site asked for, like the camera, and Compatibility mode come right after the actions, and the connection is a row under the site's name. Keep tabs awake, User agent, Keep full screen in the window, Apps on this Mac and Open in moved to More for This Site, a page of the panel. Your extensions come last, pinned ones first, and the rows are taller when you open the panel with a finger. ([#384](https://github.com/ZigaoWang/zigzag/issues/384))
 
