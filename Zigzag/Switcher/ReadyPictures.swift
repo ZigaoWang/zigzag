@@ -77,9 +77,45 @@ enum ReadyPictures {
         return true
     }
 
+    /// A page's picture as WebKit gives it (read back from the GPU, in the screen's colors) drawn once into a plain
+    /// bitmap off the main thread, then handed to `completion` on the main thread: as an NSImage of the same size
+    /// whose bitmap is that one, and the bitmap itself. Nil when it couldn't be drawn.
+    static func settle(_ image: NSImage, in window: NSWindow?, completion: @escaping @MainActor (NSImage?, CGImage?) -> Void) {
+        let size = image.size
+        guard size.width > 0, size.height > 0 else { completion(nil, nil); return }
+        let widest = image.representations.map(\.pixelsWide).max() ?? 0
+        let scale = widest > 0 ? CGFloat(widest) / size.width : (window?.backingScaleFactor ?? 2)
+        let pixels = (width: max(1, Int((size.width * scale).rounded())), height: max(1, Int((size.height * scale).rounded())))
+        let space = colorSpace(of: window)
+        nonisolated(unsafe) let source = image
+        nonisolated(unsafe) let done = completion
+        DispatchQueue.global(qos: .userInitiated).async {
+            let made = draw(source, width: pixels.width, height: pixels.height, in: space)
+            nonisolated(unsafe) let result = made
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { done(result.map { NSImage(cgImage: $0, size: size) }, result) }
+            }
+        }
+    }
+
+    /// `image` drawn whole into a bitmap `width` by `height` pixels in `space`. Off the main thread.
+    nonisolated static func draw(_ image: NSImage, width: Int, height: Int, in space: CGColorSpace) -> CGImage? {
+        let info = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: info)
+            ?? CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                         space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info) else { return nil }
+        context.interpolationQuality = .medium
+        let graphics = NSGraphicsContext(cgContext: context, flipped: false)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = graphics
+        image.draw(in: NSRect(x: 0, y: 0, width: width, height: height), from: .zero, operation: .copy, fraction: 1)
+        NSGraphicsContext.restoreGraphicsState()
+        return context.makeImage()
+    }
+
     /// The colors the window is drawn in, so Core Animation has nothing to convert; plain sRGB when it's another
     /// kind of space a bitmap can't be drawn in.
-    private static func colorSpace(of window: NSWindow?) -> CGColorSpace {
+    static func colorSpace(of window: NSWindow?) -> CGColorSpace {
         let space = (window?.colorSpace ?? window?.screen?.colorSpace ?? NSScreen.main?.colorSpace)?.cgColorSpace
         if let space, space.model == .rgb { return space }
         return CGColorSpace(name: CGColorSpace.sRGB)!

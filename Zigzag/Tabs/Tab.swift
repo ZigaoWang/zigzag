@@ -171,6 +171,8 @@ final class Tab: NSObject {
     private(set) var hasLoadedOnce = false
     private(set) var snapshot: NSImage? {
         didSet {
+            readySnapshot = nil
+            pictureTurn += 1
             snapshotIsDark = snapshot == nil ? nil : webView?.effectiveAppearance.isDark
             // Its card in the tab overview gets the new picture ready ahead of the next open.
             ReadyPictures.renew(snapshot, replacing: oldValue, in: webView?.window)
@@ -179,6 +181,11 @@ final class Tab: NSObject {
     /// Whether the app was dark when the snapshot was taken; nil when unknown (read from disk). A mismatch makes it
     /// stale.
     private(set) var snapshotIsDark: Bool?
+    /// `snapshot` as a bitmap drawn off the main thread, ready to show at once (a swipe back to this tab); nil until
+    /// it's made.
+    private(set) var readySnapshot: CGImage?
+    /// Counts new pictures, so a picture still being drawn when a newer one came is dropped.
+    private var pictureTurn = 0
     var lastActivated: Date
     let createdAt: Date
     /// True for a tab opened by a search from the command bar, until the user leaves the results page.
@@ -1505,16 +1512,43 @@ final class Tab: NSObject {
         let config = WKSnapshotConfiguration()
         config.afterScreenUpdates = false
         config.snapshotWidth = NSNumber(value: Double(min(shown.bounds.width, 1280)))
-        shown.takeSnapshot(with: config) { [weak self] image, _ in
-            guard let self else { return }
-            if let image {
-                self.snapshot = image
-                if keep, !self.isPrivate { SnapshotStore.save(image, for: self.id) }
+        shown.takeSnapshot(with: config) { [weak self, weak shown] image, _ in
+            guard let self, let image else { completion?(); return }
+            // WebKit's picture is read back and converted the first time it's drawn: done here, off the main thread.
+            self.settlePicture(image, in: shown?.window) { picture in
+                self.snapshot = picture.image
+                self.readySnapshot = picture.ready
+                if keep, !self.isPrivate { SnapshotStore.save(picture.image, for: self.id) }
                 self.changed.send(.snapshot)
-            }
-            completion?()
+                completion?()
+            } dropped: { completion?() }
         }
     }
+
+    /// `image` drawn into a plain bitmap off the main thread, then `use`d, unless a newer picture came meanwhile.
+    private func settlePicture(_ image: NSImage, in window: NSWindow?, use: @escaping @MainActor ((image: NSImage, ready: CGImage)) -> Void,
+                               dropped: @escaping @MainActor () -> Void) {
+        pictureTurn += 1
+        let turn = pictureTurn
+        ReadyPictures.settle(image, in: window) { [weak self] picture, ready in
+            guard let self, self.pictureTurn == turn, let picture, let ready else { dropped(); return }
+            use((picture, ready))
+        }
+    }
+
+    /// Makes `readySnapshot` in the background if it isn't ready (a picture read from disk, or of a PDF or Settings).
+    func prepareReadySnapshot() {
+        guard readySnapshot == nil, let snapshot else { return }
+        ReadyPictures.settle(snapshot, in: webView?.window) { [weak self] _, ready in
+            guard let self, self.snapshot === snapshot, self.readySnapshot == nil else { return }
+            self.readySnapshot = ready
+        }
+    }
+
+    #if DEBUG
+    /// Gives the tab `image` as its picture, as one read from disk is: not ready until it's prepared.
+    func debugUseSnapshot(_ image: NSImage?) { snapshot = image }
+    #endif
 
     /// A page that has only ever loaded out of sight (opened in the background) has no picture: WebKit draws it
     /// only in a window. Its holder is put in `host` for a moment, at `size`, under everything else, to be drawn and
@@ -1556,15 +1590,19 @@ final class Tab: NSObject {
             guard let self, let webView, webView.window != nil else { letGo(); completion(); return }
             // Read while still in the window: the page's own appearance (Dark Pages sets one) or the window's.
             let dark = webView.effectiveAppearance.isDark
-            webView.takeSnapshot(with: config) { [weak self] image, _ in
+            webView.takeSnapshot(with: config) { [weak self, weak host] image, _ in
                 letGo()
-                if let self, let image, !TabThumbnailView.isBlank(image) {
-                    self.snapshot = image
-                    self.snapshotIsDark = dark
-                    if !self.isPrivate { SnapshotStore.save(image, for: self.id) }
-                    self.changed.send(.snapshot)
-                }
-                completion()
+                guard let self, let image else { completion(); return }
+                self.settlePicture(image, in: host?.window) { picture in
+                    if !TabThumbnailView.isBlank(picture.image) {
+                        self.snapshot = picture.image
+                        self.readySnapshot = picture.ready
+                        self.snapshotIsDark = dark
+                        if !self.isPrivate { SnapshotStore.save(picture.image, for: self.id) }
+                        self.changed.send(.snapshot)
+                    }
+                    completion()
+                } dropped: { completion() }
             }
         }
     }
