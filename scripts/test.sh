@@ -1,17 +1,24 @@
 #!/bin/bash
-# Builds and runs the tests, the suites split across several test processes: scripts/test.sh [-j workers] [--only Suite]...
+# Builds and runs the tests, the suites split across several test processes:
+# scripts/test.sh [-j workers] [--shard i/n] [--only Suite]...
+# --only runs its suites in one process, unless -j is given too. --shard runs every n-th suite by name, from the i-th.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
 workers=6
+split_only=0
+shard_of=""
 only=()
+usage="usage: scripts/test.sh [-j workers] [--shard i/n] [--only Suite]..."
 while [ $# -gt 0 ]; do
   case "$1" in
-    -j) workers="$2"; shift 2 ;;
+    -j) workers="$2"; split_only=1; shift 2 ;;
+    --shard) shard_of="$2"; shift 2 ;;
     --only) only+=("$2"); shift 2 ;;
-    *) echo "usage: scripts/test.sh [-j workers] [--only Suite]..." >&2; exit 2 ;;
+    *) echo "$usage" >&2; exit 2 ;;
   esac
 done
+[ -z "$shard_of" ] || [[ "$shard_of" =~ ^[0-9]+/[1-9][0-9]*$ ]] || { echo "$usage" >&2; exit 2; }
 
 dd=build/dd
 logs=build/test-logs
@@ -29,7 +36,26 @@ if ! "${xcb[@]}" build-for-testing -allowProvisioningUpdates > "$logs/build.log"
 fi
 
 # One list of -only-testing suites per worker, the slowest suites (by the last run's times) shared out first.
-if [ ${#only[@]} -gt 0 ]; then
+if [ ${#only[@]} -gt 0 ] && [ $split_only = 1 ]; then
+  python3 -I - build/test-times "$workers" "$logs" "${pseudo[*]}" "${only[@]}" <<'EOF'
+import os, sys
+times_file, workers, logs, pseudo, suites = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4].split(), sys.argv[5:]
+times = {}
+if os.path.exists(times_file):
+    for line in open(times_file):
+        seconds, suite = line.split()
+        times[suite] = float(seconds)
+shards = [[0.0, []] for _ in range(workers)]
+for suite in sorted(set(suites) - set(pseudo), key=lambda s: (-times.get(s, 1.0), s)):
+    shard = min(shards, key=lambda s: s[0])
+    shard[0] += times.get(suite, 1.0)
+    shard[1].append(suite)
+for i, (_, names) in enumerate(shards):
+    if names: open(f"{logs}/shard-{i}", "w").write(" ".join(f"-only-testing:ZigzagTests/{s}" for s in names))
+named = [s for s in suites if s in pseudo]
+if named: open(f"{logs}/shard-pseudo", "w").write(" ".join(f"-only-testing:ZigzagTests/{s}" for s in named))
+EOF
+elif [ ${#only[@]} -gt 0 ]; then
   for suite in "${only[@]}"; do
     if printf '%s\n' "${pseudo[@]}" | grep -qx "$suite"; then shard=shard-pseudo; else shard=shard-0; fi
     printf -- '-only-testing:ZigzagTests/%s ' "$suite" >> "$logs/$shard"
@@ -37,10 +63,10 @@ if [ ${#only[@]} -gt 0 ]; then
 else
   "${xcb[@]}" test-without-building -enumerate-tests -test-enumeration-style flat -test-enumeration-format json \
     -test-enumeration-output-path "$logs/tests.json" > "$logs/enumerate.log" 2>&1 || { echo "couldn't list the tests"; exit 1; }
-  python3 -I - "$logs/tests.json" build/test-times "$workers" "$logs" "${pseudo[@]}" <<'EOF'
+  python3 -I - "$logs/tests.json" build/test-times "$workers" "$logs" "$shard_of" "${pseudo[@]}" <<'EOF'
 import json, os, sys
-tests, times_file, workers, logs = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
-pseudo = sys.argv[5:]
+tests, times_file, workers, logs, shard_of = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5]
+pseudo = sys.argv[6:]
 # Suites this machine can't run (ZZ_SKIP_SUITES, e.g. keychain suites in the test VM) are left out.
 skipped = os.environ.get("ZZ_SKIP_SUITES", "").split()
 counts = {}
@@ -48,6 +74,15 @@ for value in json.load(open(tests))["values"]:
     for test in value["enabledTests"]:
         suite = test["identifier"].split("/")[1]
         if suite not in pseudo and suite not in skipped: counts[suite] = counts.get(suite, 0) + 1
+# --shard i/n keeps every n-th suite by name, from the i-th; the pseudo-localized suites run in shard 0 only.
+if shard_of:
+    index, total = map(int, shard_of.split("/"))
+    names = sorted(counts)
+    skipped += [s for k, s in enumerate(names) if k % total != index]
+    counts = {s: counts[s] for k, s in enumerate(names) if k % total == index}
+    if index != 0:
+        skipped += pseudo
+        pseudo = []
 times = {}
 if os.path.exists(times_file):
     for line in open(times_file):
@@ -61,7 +96,7 @@ for suite in sorted(counts, key=lambda s: -times.get(s, 0.1 * counts[s])):
 # The first worker runs everything the others don't, so a test -only-testing can't name still runs.
 others = [s for _, suites in shards[1:] for s in suites] + pseudo + skipped
 open(f"{logs}/shard-0", "w").write(" ".join(f"-skip-testing:ZigzagTests/{s}" for s in others))
-open(f"{logs}/shard-pseudo", "w").write(" ".join(f"-only-testing:ZigzagTests/{s}" for s in pseudo))
+if pseudo: open(f"{logs}/shard-pseudo", "w").write(" ".join(f"-only-testing:ZigzagTests/{s}" for s in pseudo))
 for i, (_, suites) in enumerate(shards[1:], 1):
     if suites: open(f"{logs}/shard-{i}", "w").write(" ".join(f"-only-testing:ZigzagTests/{s}" for s in suites))
 EOF
