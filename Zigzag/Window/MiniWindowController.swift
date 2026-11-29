@@ -2207,22 +2207,30 @@ final class MiniRootView: SpaceFrameView {
         }
         chromeRevealed = revealed
         let height = Tokens.Metric.miniStripHeight
-        let target = NSRect(x: bounds.minX, y: revealed ? 0 : -height, width: bounds.width, height: height)
-        for view in chromeViews { view.isHidden = false }
-        let duration = animated && !Tokens.Motion.reduceMotion ? Tokens.Motion.state : 0
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = duration * Tokens.Motion.debugSlowdown
-            context.timingFunction = Tokens.Motion.easeOut
-            for view in chromeViews {
-                view.animator().frame = target
-                view.animator().alphaValue = revealed ? 1 : 0
+        let shown = NSRect(x: bounds.minX, y: 0, width: bounds.width, height: height)
+        // Put away: hidden above the page, where layout keeps it.
+        let away = { [weak self] in
+            guard let self, !self.chromeRevealed else { return }
+            for view in self.chromeViews {
+                view.isHidden = true
+                Tokens.Motion.settle(view)
+                view.frame = NSRect(x: self.bounds.minX, y: -height, width: self.bounds.width, height: height)
             }
-        }, completionHandler: { [weak self] in
-            MainActor.assumeIsolated {
-                guard let self, !self.chromeRevealed else { return }
-                for view in self.chromeViews { view.isHidden = true }
-            }
-        })
+        }
+        for view in chromeViews {
+            view.isHidden = false
+            view.alphaValue = 1
+            view.frame = shown
+        }
+        guard animated else {
+            chromeViews.forEach(Tokens.Motion.settle)
+            away()
+            return
+        }
+        // A bar hung from the Mini's top edge: it drops in those few points and lifts back the same way.
+        for (i, view) in chromeViews.enumerated() {
+            Tokens.Motion.present(view, from: .edge(.minY), entering: revealed, completion: i == 0 ? away : nil)
+        }
     }
 
     private func scheduleChromeHide() {
