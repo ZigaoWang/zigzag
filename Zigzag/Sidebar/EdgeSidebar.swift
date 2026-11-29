@@ -261,6 +261,9 @@ final class EdgeSidebar {
     /// over a page or in the panel is its window's.
     static func front(appIsActive: Bool, window: NSWindow?) -> EdgeSidebarLayout.Front {
         guard appIsActive else { return .anotherApp }
+        // A Mini parked in the panel is a bare window with no window controller, so the switch below never sees it: it is
+        // named here, by its class, or the edge stayed dead over exactly the Mini #613 was about (#613).
+        if window is MiniPlayerPanel { return .miniOrInstalledApp }
         switch window?.windowController {
         case let mini as MiniWindowController where !mini.isDockedInPage: return .miniOrInstalledApp
         case is WebAppWindowController: return .miniOrInstalledApp

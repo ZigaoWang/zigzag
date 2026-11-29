@@ -71,6 +71,11 @@ struct EdgeSidebarTests {
     @Test func itComesOutOverAMiniOrAnInstalledApp() {
         #expect(EdgeSidebarLayout.canShow(front: .miniOrInstalledApp, buttonsPressed: false))
         #expect(!EdgeSidebarLayout.canShow(front: .miniOrInstalledApp, buttonsPressed: true))
+        // A Mini parked in the panel is a bare window with no window controller, so it names itself by its class: with
+        // only the controller checked, the panel read as an ordinary Zigzag window and the edge never came out over it.
+        let mini = MiniPlayerPanel(card: MiniPlayerView())
+        #expect(mini.windowController == nil)
+        #expect(EdgeSidebar.front(appIsActive: true, window: mini) == .miniOrInstalledApp)
         // Another app in front, whatever window of Zigzag's was last key.
         #expect(EdgeSidebar.front(appIsActive: false, window: nil) == .anotherApp)
         // Zigzag in front on a window that is neither, like a browser window, keeps the edge still.
