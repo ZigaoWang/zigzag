@@ -1350,7 +1350,8 @@ final class Tab: NSObject {
         self.navigatedSinceSave = true
         // Same-document URL changes (YouTube, GitHub, Gmail) go in history but don't count as visits, so a page can't
         // boost its own ranking.
-        if changedPage, !wv.isLoading { self.recordHistory(url, title: nil, countsVisit: false) }
+        // With the title it shows: a route that keeps it (a search's address filling in) is never left untitled.
+        if changedPage, !wv.isLoading { self.recordHistory(url, title: wv.title, countsVisit: false) }
         // Its language too, once the new page has drawn: it never finishes loading to be read then (#218).
         if changedPage, !wv.isLoading { self.checkLanguage(of: wv, after: 1.5) }
         // Another site: never the last site's icon. Its own if it's known, otherwise none until the page offers one.
