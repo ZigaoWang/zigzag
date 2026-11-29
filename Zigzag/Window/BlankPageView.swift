@@ -20,6 +20,8 @@ final class BlankPageView: NSView {
     /// What the card asks the page to show, and what the page was last served with (`page` nil until first shown).
     private var asked: Look?
     private var served: Look?
+    /// When the page's process last ended, so one that keeps ending is left to the native mark.
+    private var lastStop: TimeInterval?
 
     private struct Look: Equatable {
         var space: UUID
@@ -140,6 +142,20 @@ extension BlankPageView: WKNavigationDelegate {
         // waiting for another load.
         hasDrawn = true
         setCovered(true)
+    }
+
+    /// The page's process ended (memory pressure, a crash): the native mark shows again and the page is served anew,
+    /// now if the card is empty, else when it next is.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard webView === page else { return }
+        hasDrawn = false
+        served = nil
+        setCovered(false)
+        let now = ProcessInfo.processInfo.systemUptime
+        defer { lastStop = now }
+        // Ended again within moments: left to the native mark until the card next shows.
+        if let lastStop, now - lastStop < 10 { return }
+        sync()
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {

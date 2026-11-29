@@ -140,4 +140,38 @@ struct ViewportPageTests {
         #expect(ViewportPage.pictureName(in: URL(string: "zigzag://\(ViewportPage.pictureHost)")!) == nil)
         #expect(ViewportPage.pictureName(in: URL(string: "zigzag://icon?name=\(name)")!) == nil)
     }
+    /// The blank page's web process ending (memory pressure, a crash) shows the native mark again and serves the page
+    /// anew, rather than leaving the card told it is covered by a page that is gone.
+    @Test func aBlankPageWhosePageStoppedShowsTheMarkAndIsServedAgain() async throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.borderless], backing: .buffered, defer: true)
+        let view = BlankPageView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+        window.contentView?.addSubview(view)
+        var told: [Bool] = []
+        view.onCover = { told.append($0) }
+        view.request(space: SpaceInfo(name: "Sky", color: .sky), isPrivate: false, ground: .white)
+        view.setActive(true)
+        #expect(await until(10) { view.isCovering }, "the page is drawn over the card")
+        let page = try #require(view.page)
+        told = []
+        // Ended as macOS ends it; where this process may not signal WebKit's, WebKit's word that it ended stands in.
+        let pid = (page.value(forKey: "_webProcessIdentifier") as? NSNumber)?.int32Value ?? 0
+        let killed = pid > 0 && kill(pid, SIGKILL) == 0
+        let ended = killed ? await until(3) { !told.isEmpty } : false
+        if !ended { view.webViewWebContentProcessDidTerminate(page) }
+        #expect(await until(10) { told.first == false }, "the native mark shows once the page is gone: \(told)")
+        #expect(await until(10) { view.isCovering && told.last == true }, "the page is served again: \(told)")
+        // Shown again later, it covers the card as it did.
+        view.setActive(false)
+        view.setActive(true)
+        #expect(view.isCovering)
+    }
+
+    private func until(_ seconds: Double, _ check: () -> Bool) async -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if check() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return check()
+    }
 }
