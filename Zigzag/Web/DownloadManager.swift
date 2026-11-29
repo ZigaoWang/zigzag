@@ -286,7 +286,7 @@ final class DownloadManager: NSObject {
 @discardableResult
     func track(_ download: WKDownload, window: NSWindow?, saveTo destination: URL? = nil,
                openedByRule: Bool = false, rulesAlreadyDeclined: Bool = false,
-               addonsFile: ExtensionStore.PublishedAddonsFile? = nil) -> DownloadItem {
+               addonsFile: ExtensionStore.PublishedAddonsFile? = nil, profile: UUID? = nil) -> DownloadItem {
         let identifier = ObjectIdentifier(download)
         if let addonsFile { addonsFiles[identifier] = addonsFile } else { addonsFiles.removeValue(forKey: identifier) }
         if openedByRule { ruleOpenedDownloads.insert(identifier) } else { ruleOpenedDownloads.remove(identifier) }
@@ -298,7 +298,7 @@ final class DownloadManager: NSObject {
         origins[ObjectIdentifier(download)] = SiteOrigin.of(referrer) ?? SiteOrigin.of(download.webView?.url)
         let isPrivate = download.webView.map { !$0.configuration.websiteDataStore.isPersistent } ?? false
         let item = DownloadItem(filename: download.originalRequest?.url?.lastPathComponent ?? "Download", sourceURL: download.originalRequest?.url,
-                                isPrivate: isPrivate, profile: Profiles.shared.profile(ofPage: download.webView).id)
+                                isPrivate: isPrivate, profile: profile ?? Profiles.shared.profile(ofPage: download.webView).id)
         item.dataStore = download.webView?.configuration.websiteDataStore
         attach(download, to: item)
         items.insert(item, at: 0)

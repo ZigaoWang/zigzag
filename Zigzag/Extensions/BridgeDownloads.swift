@@ -121,7 +121,7 @@ final class BridgeDownloads: BridgeNamespace {
         let webView = try await downloadView(for: url, extensionID: extensionID)
         let window = WindowManager.shared.keyController?.window
         let download: WKDownload = await withCheckedContinuation { done in webView.startDownload(using: request) { done.resume(returning: $0) } }
-        let item = manager.track(download, window: window, saveTo: destination)
+        let item = manager.track(download, window: window, saveTo: destination, profile: host.profile.id)
         return number(for: item)
     }
 
