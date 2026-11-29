@@ -193,6 +193,16 @@ struct AppBundledExtensionsTests {
         #expect(ExtensionKind.chromium.installedDetail == nil)
     }
 
+    /// A Safari extension is recorded at its .appex, read where it is, with its files inside its Resources.
+    @MainActor
+    @Test func anAppexIsRecordedWhereItIs() {
+        let appex = URL(fileURLWithPath: "/Applications/Madness.app/Contents/PlugIns/Web.appex")
+        let package = ExtensionStore.unpackedPackage(for: appex)
+        #expect(package.unpackedPath == appex.standardizedFileURL.path)
+        #expect(package.kind == ExtensionKind.safari.rawValue)
+        #expect(ExtensionLoader.manifestFolder(for: appex).path == appex.path + "/Contents/Resources")
+    }
+
     /// Installed from an app, its ID comes from the folder's path, so the same folder is the same extension.
     @MainActor
     @Test func theSameFolderIsTheSameExtension() {
