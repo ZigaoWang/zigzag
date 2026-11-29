@@ -788,8 +788,9 @@ final class PageCardView: NSView {
     /// `swipeMoving` as the swipe started, so its steps make no list of their own.
     private var swipeStepLayers: [CALayer] = []
 
-    /// A swipe going `direction` (-1 back, 1 forward) starts, uncovering `target`.
-    func beginSwipe(direction: Int, target: SwipeTarget) {
+    /// A swipe going `direction` (-1 back, 1 forward) starts, uncovering `target`; `point`: the moving edge's offset
+    /// at the go-back point.
+    func beginSwipe(direction: Int, target: SwipeTarget, point: CGFloat = 0) {
         dropSwipe()
         swipeSettles += 1
         swipeDirection = direction
@@ -805,7 +806,7 @@ final class PageCardView: NSView {
             } else {
                 clip.addSubview(swipeStage, positioned: .below, relativeTo: clip.subviews.first { $0 !== swipeStage })
             }
-            swipeStage.prepare(direction: direction, target: target)
+            swipeStage.prepare(direction: direction, target: target, point: point)
             // Clip to the page: WebKit can draw past it (a header color extended sideways) into the gap.
             holder?.layer?.masksToBounds = true
             swipeStepLayers = swipeMoving
@@ -882,6 +883,8 @@ final class PageCardView: NSView {
         swipeArrivedWhileSnapping = false
         if Tokens.Motion.reduceMotion {
             swipeSettles += 1
+            swipeStage.endCue()
+            swipeStage.revealName()
             swipeStage.fade(to: 1)
             return
         }

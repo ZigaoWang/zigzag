@@ -721,7 +721,7 @@ final class SwipeNavigator {
         guard webView?.window != nil else { return }
         showing = true
         cueShown = false
-        card?.beginSwipe(direction: direction, target: slideTarget())
+        card?.beginSwipe(direction: direction, target: slideTarget(), point: threshold)
     }
 
     /// What the swipe uncovers: the page it goes to as it was left, or its color, icon and title.
@@ -788,8 +788,8 @@ final class SwipeNavigator {
             if arming.step(progress: progress, speed: fingers, going: going, touch: byTouch), !byTouch { tap() }
             watchFlick()
         }
-        // The look says so at the same moment as the tap: armed, and back under the line.
-        if (state == .tracking && arming.armed) != cueShown {
+        // The look changes only at the go-back point, whatever the speed; a flick still goes on letting go.
+        if (state == .tracking && arming.armed && arming.byDistance) != cueShown {
             cueShown.toggle()
             card?.setSwipeArmed(cueShown)
         }
@@ -1321,13 +1321,11 @@ enum SwipeSlide {
     static let detentBounce: CGFloat = 0.25
     /// How long the armed cue takes to come or go.
     static let cue: TimeInterval = Tokens.Motion.state
-    /// The badge with the page gone to's icon and name: its height, icon, and the room its name may take.
+    /// The badge with the page gone to's icon and name: its height, icon, its one width, and the least room for a name.
     static let badgeHeight: CGFloat = 30
     static let badgeIcon: CGFloat = 16
+    static let badgeWidth: CGFloat = 180
     static let badgeTextMin: CGFloat = 40
-    static let badgeTextMax: CGFloat = 220
-    /// The badge grows from this as it comes.
-    static let badgeGrowth: CGFloat = 0.94
 
     /// How long the page that arrived is given to draw before its picture fades into it.
     static let handover: TimeInterval = 0.06
@@ -1362,8 +1360,9 @@ enum SwipeSlide {
     static func layout(offset: CGFloat, width: CGFloat, direction: Int) -> Layout {
         guard width > 0 else { return Layout() }
         if direction < 0 {
+            // The page before stays fully dimmed until the cue or the finish brightens it.
             let x = min(max(offset, 0), width), shown = x / width
-            return Layout(page: x, target: -(1 - shown) * width * parallax, shade: x, dim: 1 - shown)
+            return Layout(page: x, target: -(1 - shown) * width * parallax, shade: x, dim: x < width ? 1 : 0)
         }
         let x = min(max(-offset, 0), width), shown = x / width
         return Layout(page: -shown * width * parallax, target: width - x, shade: width - x, dim: shown)
@@ -1566,7 +1565,7 @@ final class SwipeStageView: NSView {
     /// The page gone to: its picture, or its color with its icon and title.
     private let target = CALayer()
     private let picture = CALayer()
-    /// The placeholder's icon and title, moved to stay centered in the part uncovered.
+    /// The placeholder's icon and title: hidden while the badge carries the name, shown once the page covers the card.
     private let content = CALayer()
     private let icon = CALayer()
     private let title = CATextLayer()
@@ -1574,7 +1573,7 @@ final class SwipeStageView: NSView {
     private var titleWidth: CGFloat = 0
     private let dim = CALayer()
     private let shade = CALayer()
-    /// At the point letting go would go: the page gone to's icon and name on a small panel, in the part uncovered.
+    /// At the go-back point: the page gone to's icon and name on a small panel at the edge swiped from.
     private let badge = CALayer()
     private let badgeIcon = CALayer()
     private let badgeTitle = CATextLayer()
@@ -1584,8 +1583,10 @@ final class SwipeStageView: NSView {
     private(set) var armed = false
     /// The layout the fingers put everything at, before the armed cue is added.
     private var placed = SwipeSlide.Layout()
-    /// The badge's whole width with the name in full.
-    private var badgeWidth: CGFloat = 0
+    /// The page gone to has a name or address for the badge.
+    private var badgeHasName = false
+    /// Where the moving edge is at the go-back point, which sizes the badge.
+    private var point: CGFloat = 0
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -1630,9 +1631,10 @@ final class SwipeStageView: NSView {
     override func scrollWheel(with event: NSEvent) {}
 
     /// Set up as a swipe going `direction` starts, showing `info`.
-    func prepare(direction: Int, target info: SwipeTarget) {
+    func prepare(direction: Int, target info: SwipeTarget, point: CGFloat = 0) {
         self.direction = direction
         self.info = info
+        self.point = point
         Tokens.Motion.withoutAnimation {
             layer?.removeAllAnimations()
             layer?.opacity = 1
@@ -1642,6 +1644,7 @@ final class SwipeStageView: NSView {
             }
             content.removeAllAnimations()
             content.setAffineTransform(.identity)
+            content.opacity = 0
             armed = false
             badge.opacity = 0
             shade.shadowRadius = Tokens.Shadow.panelRadius
@@ -1689,7 +1692,7 @@ final class SwipeStageView: NSView {
         dim.opacity = Tokens.Motion.reduceMotion ? 0 : Float(shown.dim)
         shade.shadowRadius = armed ? Tokens.Shadow.panelRadius / 2 : Tokens.Shadow.panelRadius
         badge.opacity = armed ? 1 : 0
-        placeBadge(for: placed)
+        placeBadge()
         content.removeAnimation(forKey: "swipe.settle")
         placeContent(for: placed, fits: true)
     }
@@ -1718,12 +1721,10 @@ final class SwipeStageView: NSView {
         // What shows now, mid-way through the last crossing's change if it's still under way.
         let faded = layer?.presentation()?.opacity ?? layer?.opacity ?? 1
         let badgeShown = badge.presentation()?.opacity ?? badge.opacity
-        let badgeScale = (badge.presentation()?.value(forKeyPath: "transform.scale") as? CGFloat) ?? 1
         let radius = shade.presentation()?.shadowRadius ?? shade.shadowRadius
         armed = on
         Tokens.Motion.withoutAnimation {
             if reduced { layer?.opacity = on ? 1 : Float(fadedShown) }
-            badge.setAffineTransform(.identity)
             showCue()
         }
         guard animated else { return }
@@ -1746,7 +1747,6 @@ final class SwipeStageView: NSView {
         }
         if before.dim != after.dim { add(dim, "opacity", from: Float(before.dim - after.dim), additive: true, key: "swipe.arm.\(cueMoves)") }
         add(shade, "shadowRadius", from: radius)
-        if on { add(badge, "transform.scale", from: badgeShown < 0.05 ? SwipeSlide.badgeGrowth : badgeScale) }
     }
 
     /// Gone back or forward, or let go: the cue goes with the slide, the badge fading.
@@ -1770,17 +1770,17 @@ final class SwipeStageView: NSView {
         layer.add(change, forKey: key ?? "swipe.arm.\(keyPath)")
     }
 
-    /// The badge in the middle of the part uncovered at `layout`: left of the page going back, on the next page going
-    /// forward, the whole stage under Reduce Motion. Too narrow for its name, it shows the icon alone; for that, none.
-    private func placeBadge(for layout: SwipeSlide.Layout) {
-        let region = uncovered(layout)
-        let room = region.upperBound - region.lowerBound - 2 * Tokens.Space.x3
-        let h = SwipeSlide.badgeHeight, iconOnly = h
-        let w = min(badgeWidth, room)
+    /// The badge at the edge swiped from, the middle of the page's height, one size for the whole swipe: as wide as
+    /// the part uncovered at the go-back point allows, up to `badgeWidth`, the icon alone where a name won't fit.
+    private func placeBadge() {
+        let margin = Tokens.Space.x3, h = SwipeSlide.badgeHeight, iconOnly = h
+        let room = floor(min(point > 0 ? point : bounds.width, bounds.width) - 2 * margin)
+        let w = badgeHasName ? min(SwipeSlide.badgeWidth, room) : iconOnly
         badge.isHidden = room < iconOnly
         let shownWidth = w < iconOnly + SwipeSlide.badgeTextMin ? iconOnly : w
         badge.bounds = CGRect(x: 0, y: 0, width: shownWidth, height: h)
-        badge.position = CGPoint(x: round((region.lowerBound + region.upperBound) / 2), y: round(bounds.height / 2))
+        let x = direction < 0 ? margin + shownWidth / 2 : bounds.width - margin - shownWidth / 2
+        badge.position = CGPoint(x: round(x), y: round(bounds.height / 2))
         let inset = (h - SwipeSlide.badgeIcon) / 2
         badgeIcon.frame = CGRect(x: shownWidth == iconOnly ? inset : Tokens.Space.x3, y: inset, width: SwipeSlide.badgeIcon, height: SwipeSlide.badgeIcon)
         let textX = badgeIcon.frame.maxX + Tokens.Space.x2
@@ -1806,6 +1806,7 @@ final class SwipeStageView: NSView {
 
     /// Finishing a swipe that goes: everything eased to `layout` in exactly `SwipeSlide.finish`.
     func ease(to layout: SwipeSlide.Layout, timing: CAMediaTimingFunction) {
+        revealName(over: SwipeSlide.finish, timing: timing)
         SwipeSlide.ease(target, to: layout.target, timing: timing)
         SwipeSlide.ease(shade, to: layout.shade, timing: timing)
         placeContent(for: layout, fits: false)
@@ -1824,6 +1825,19 @@ final class SwipeStageView: NSView {
         dim.add(fade, forKey: "swipe.dim")
     }
 
+    /// Gone back or forward: the placeholder's icon and title come as the badge goes, over `duration`.
+    func revealName(over duration: TimeInterval = Tokens.Motion.crossfade, timing: CAMediaTimingFunction = Tokens.Motion.easeOut) {
+        let from = content.presentation()?.opacity ?? content.opacity
+        Tokens.Motion.withoutAnimation { content.opacity = 1 }
+        guard from != 1 else { return }
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = from
+        fade.toValue = Float(1)
+        fade.duration = duration * Tokens.Motion.debugSlowdown
+        fade.timingFunction = timing
+        content.add(fade, forKey: "swipe.name")
+    }
+
     /// Reduce Motion: the page gone to only fades in over the page, `shown` of the way, and fully while armed.
     func fadeIn(_ shown: CGFloat) {
         fadedShown = min(max(shown, 0), 1)
@@ -1833,7 +1847,7 @@ final class SwipeStageView: NSView {
             target.setAffineTransform(.identity)
             layer?.removeAnimation(forKey: "swipe.fade")
             layer?.opacity = armed ? 1 : Float(fadedShown)
-            placeBadge(for: placed)
+            placeBadge()
             placeContent(for: placed, fits: true)
         }
     }
@@ -1866,6 +1880,7 @@ final class SwipeStageView: NSView {
             [target, shade, dim, badge, content].forEach { $0.removeAllAnimations() }
             target.setAffineTransform(.identity)
             content.setAffineTransform(.identity)
+            content.opacity = 1
             shade.isHidden = true
             dim.opacity = 0
             badge.opacity = 0
@@ -1889,11 +1904,10 @@ final class SwipeStageView: NSView {
         let side = Self.iconSide, gap = Tokens.Space.x3
         let titleHeight = ceil(Tokens.Font.voice(Self.titleSize).boundingRectForFont.height)
         let block = side + gap + titleHeight
-        // Above the badge, which comes in the middle of the part uncovered as letting go would go.
-        let top = size.height / 2 + SwipeSlide.badgeHeight / 2 + gap + block
+        let top = round(size.height / 2 + block / 2)
         icon.frame = CGRect(x: round(size.width / 2 - side / 2), y: round(top - side), width: side, height: side)
         title.frame = CGRect(x: 0, y: round(top - block), width: 0, height: titleHeight)
-        placeBadge(for: placed)
+        placeBadge()
         placeContent(for: placed, fits: true)
     }
 
@@ -1971,6 +1985,10 @@ final class SwipeStageView: NSView {
             layer.font = font
             layer.fontSize = font.pointSize
         }
+        // The "…" of a cut name is drawn in the layer's own color, white by default.
+        if text.length > 0, let color = text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor {
+            layer.foregroundColor = color.cgColor
+        }
         layer.string = text
     }
 
@@ -1990,9 +2008,7 @@ final class SwipeStageView: NSView {
         }
         let text = NSAttributedString(string: words, attributes: [.font: Tokens.Font.body(.medium), .foregroundColor: ink])
         setText(badgeTitle, text)
-        let textWidth = min(ceil(text.size().width), SwipeSlide.badgeTextMax)
-        badgeWidth = words.isEmpty ? SwipeSlide.badgeHeight
-            : Tokens.Space.x3 + SwipeSlide.badgeIcon + Tokens.Space.x2 + textWidth + Tokens.Space.x3
+        badgeHasName = !words.isEmpty
         badgeIcon.contents = Self.legible(info.icon, ink: Tokens.Color.textPrimary, in: effectiveAppearance)
             ?? Tokens.Symbol.image("globe", size: SwipeSlide.badgeIcon).withSymbolConfiguration(.init(paletteColors: [quiet]))
     }
@@ -2017,14 +2033,16 @@ final class SwipeStageView: NSView {
     /// Pixels with ink in the badge's name and the placeholder's title as drawn now: 0 when nothing shows.
     var debugBadgeTitleInk: Int { Self.ink(of: badgeTitle) }
     var debugTitleInk: Int { Self.ink(of: title) }
-    private static func ink(of layer: CATextLayer) -> Int {
-        let w = Int(layer.bounds.width * 2), h = Int(layer.bounds.height * 2)
+    /// Pixels with ink in the last 12 points of the badge's name, where a cut name's "…" is.
+    var debugBadgeTitleTailInk: Int { Self.ink(of: badgeTitle, from: badgeTitle.bounds.width - 12) }
+    private static func ink(of layer: CATextLayer, from: CGFloat = 0) -> Int {
+        let w = Int(layer.bounds.width * 2), h = Int(layer.bounds.height * 2), start = max(0, Int(from * 2))
         guard w > 0, h > 0, let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                                     space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
               let data = context.data?.bindMemory(to: UInt8.self, capacity: w * h * 4) else { return 0 }
         context.scaleBy(x: 2, y: 2)
         layer.render(in: context)
-        return (0..<(w * h)).filter { data[$0 * 4 + 3] > 40 }.count
+        return (0..<(w * h)).filter { $0 % w >= start && data[$0 * 4 + 3] > 40 }.count
     }
     var debugTitle: String { (title.string as? NSAttributedString)?.string ?? "" }
     /// The placeholder's icon and title as drawn now across the stage, and the part uncovered then (from the moving
@@ -2037,6 +2055,10 @@ final class SwipeStageView: NSView {
         return (icon.frame.offsetBy(dx: x, dy: 0), title.frame.offsetBy(dx: x, dy: 0), part)
     }
     var debugHasIcon: Bool { !icon.isHidden && icon.contents != nil }
+    /// How much of the placeholder's icon and title shows now, 0 to 1.
+    var debugPlaceholderShown: Float { (content.presentation() ?? content).opacity }
+    /// The badge's frame as drawn now.
+    var debugBadgeShown: CGRect { (badge.presentation() ?? badge).frame }
     /// The icons as drawn on the placeholder and the badge.
     var debugIcons: (placeholder: NSImage?, badge: NSImage?) { (icon.contents as? NSImage, badgeIcon.contents as? NSImage) }
     var debugGround: CGColor? { target.backgroundColor }

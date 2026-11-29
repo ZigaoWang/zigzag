@@ -443,20 +443,21 @@
   Test: SwipeSmoothnessTests.aBusyPageLeansWithinAFrame
 - The page is asked about the spot under the pointer as two fingers touch the trackpad, before they move.
   Test: BookmarkFolderTests.aTouchDownsProbeIsForTheGestureAtItsSpot
-- During a swipe back → the page slides right with the fingers off a picture of the page before, taken as it was left, which starts a quarter of the width behind, dimmed with the scrim, and comes the rest of the way and brightens as it shows; the page's moving edge casts the soft panel shadow onto it. Forward is the mirror: the next page slides in from the right over this one, which goes a quarter back and dims. Clipped to the card, in a tab, a split pane, Zigzag Mini and the edge preview; it never takes the pointer.
+- During a swipe back → the page slides right with the fingers off a picture of the page before, taken as it was left, which starts a quarter of the width behind, dimmed with the scrim at one level until the go-back point, and comes the rest of the way as it shows; the page's moving edge casts the soft panel shadow onto it. Forward is the mirror: the next page slides in from the right over this one, which goes a quarter back and dims. Clipped to the card, in a tab, a split pane, Zigzag Mini and the edge preview; it never takes the pointer.
   Test: BookmarkFolderTests.theSlidesLayoutBackAndForward
   Test: SwipeGestureTests.aBackSwipeSlidesThePageOffTheOneBefore
   Test: SwipeGestureTests.aForwardSwipeBringsTheNextPageOverThisOne
   Test: SwipeGestureTests.theSlideNeverTakesThePointer
-- The moment letting go would go back or forward, with the trackpad's tap → going back, the page before lifts its dim and settles 12 points nearer its place with a small detent; either way the moving edge's shadow firms up, and the page gone to's icon and name show on a small panel in the middle of the part uncovered (the icon alone where its name won't fit). Coming back under the line undoes it all, as it disarms. Reduce Motion: only opacity changes; the page gone to shows fully and the panel fades in.
+- The moment the fingers cross the go-back point, the same distance letting go goes at (a third of the page, at most 180 scrolled points), back and forward, whatever the speed → going back, the page before lifts its dim and settles 12 points nearer its place with a small detent; either way the moving edge's shadow firms up, and the page gone to's icon and name show on a small panel at the edge swiped from (left going back, right going forward), in the middle of the page's height, one size the whole swipe: as wide as the part uncovered at the point allows, up to 180 points, its name cut short with “…”, the icon alone where its name won't fit. A flick that arms sooner taps and goes on letting go, but shows none of this before the point. Coming back under the line undoes it all, as it disarms. Reduce Motion: only opacity changes; the page gone to shows fully and the panel fades in.
   Test: SwipeGestureTests.crossingThePointThatGoesShowsOnThePage
   Test: SwipeGestureTests.crossingThePointUnderReduceMotionOnlyFades
+  Test: SwipeGestureTests.thePanelAndTheGoBackPointAreTheSameEverySwipe
 - Once a swipe that goes has finished sliding → the page gone to covers the whole card, from its left edge to its right, and nothing of the page that left shows beside it, back or forward, with the sidebar shown, hidden or floating and in a see-through space.
   Test: SwipeExitTests.afterGoingThePageGoneToCoversTheWholeCard
 - No picture of the page gone to (the first visit after a relaunch) → its own color as it was left, else the card's, with its icon and title centered; never blank.
   Test: SwipeGestureTests.aBackSwipeSlidesThePageOffTheOneBefore
-- No picture of the page gone to → its icon and title stay in the middle of the part uncovered on every frame as it slides, above the panel with its name, and in the middle of the card once it covers it.
-  Test: SwipeGestureTests.thePlaceholderStaysInThePartUncoveredEveryFrame
+- No picture of the page gone to → only its color as it slides, the panel carrying its name; its icon and title fade in in the middle of the card as it goes.
+  Test: SwipeGestureTests.thePlaceholderShowsOnlyItsColorWhileThePanelHasTheName
 - A one-color site icon (GitHub's) on the swipe's panel or the page gone to → drawn in that surface's own ink, as in the sidebar, so it reads in light and dark.
   Test: SwipeGestureTests.aOneColorIconTakesTheInkOfWhatItsOn
 - A page that moves to its own routes (pushState, as GitHub does) → each route is pictured as it's left by a click, and once it has drawn, so a swipe back to it shows its picture on every frame.
@@ -486,6 +487,7 @@
   Test: BookmarkFolderTests.theCommitDistanceIsUnchangedAndThePageHoldsBackPastIt
 - While the fingers are down, the page moves with them point for point up to that distance, then holds back more the further they go, so a short swipe reads as complete.
   Test: BookmarkFolderTests.theCommitDistanceIsUnchangedAndThePageHoldsBackPastIt
+  Test: SwipeGestureTests.thePanelAndTheGoBackPointAreTheSameEverySwipe
 - While the fingers are down, the swipe arms the moment letting go would go back or forward: at the full distance, or while a flick is going fast enough a third of the way. Armed at the full distance, it stays armed while the fingers rest, and disarms only when they come back a little from the furthest they got. Armed by a flick, it stays armed while the flick keeps going and disarms as soon as the fingers slow right down or stop, so a swipe short of the distance, a pause, then letting go springs back. Letting go goes exactly when it's armed.
   Test: BookmarkFolderTests.aFlickFillsOnlyWhileTheFingersKeepGoing
   Test: BookmarkFolderTests.aFlickDisarmsOnlyPastTheMarginBack

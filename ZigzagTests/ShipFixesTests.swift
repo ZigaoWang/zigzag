@@ -227,13 +227,13 @@ struct BookmarkFolderTests {
 
     // MARK: Swiping back and forward
 
-    /// Back, the page slides right off the page before, which comes from a quarter of the width behind and brightens as
-    /// it shows; forward, the next page slides in from the right over this one, which goes a quarter back and dims.
+    /// Back, the page slides right off the page before, which comes from a quarter of the width behind, dimmed at one
+    /// level until it covers the card; forward, the next page slides in from the right over this one, which goes a quarter back and dims.
     /// The moving edge's shadow goes with it, and nothing ever goes past the page.
     @Test func theSlidesLayoutBackAndForward() {
         let back = { (offset: CGFloat) in SwipeSlide.layout(offset: offset, width: 800, direction: -1) }
         #expect(back(0) == SwipeSlide.Layout(page: 0, target: -200, shade: 0, dim: 1))
-        #expect(back(400) == SwipeSlide.Layout(page: 400, target: -100, shade: 400, dim: 0.5))
+        #expect(back(400) == SwipeSlide.Layout(page: 400, target: -100, shade: 400, dim: 1))
         #expect(back(800) == SwipeSlide.Layout(page: 800, target: 0, shade: 800, dim: 0))
         #expect(back(-30) == back(0) && back(1200) == back(800))
         let forward = { (offset: CGFloat) in SwipeSlide.layout(offset: offset, width: 800, direction: 1) }
@@ -2414,11 +2414,11 @@ struct SwipeGestureTests {
         let stage = try #require(card.debugSwipeStage)
         #expect(card.debugSwipeStageUnderPage)
         #expect(stage.debugTargetUnder)
-        #expect(abs(card.debugSwipePageX - 90) < 0.5)
-        let width = stage.bounds.width
-        #expect(abs(stage.debugTargetX - (-(1 - 90 / width) * width * SwipeSlide.parallax)) < 0.5)
-        #expect(abs(stage.debugShadeX - 90) < 0.5)
-        #expect(abs(CGFloat(stage.debugDim) - (1 - 90 / width)) < 0.01)
+        let width = stage.bounds.width, x: CGFloat = 90
+        #expect(abs(card.debugSwipePageX - x) < 0.5)
+        #expect(abs(stage.debugTargetX - (-(1 - x / width) * width * SwipeSlide.parallax)) < 0.5)
+        #expect(abs(stage.debugShadeX - x) < 0.5)
+        #expect(stage.debugDim == 1)
         let shadow = stage.debugShadow
         #expect(shadow.radius == Tokens.Shadow.panelRadius && shadow.opacity == 1)
         #expect(shadow.color == stage.cgColor(Tokens.Color.panelShadow))
@@ -2458,8 +2458,8 @@ struct SwipeGestureTests {
         #expect(stage.debugShadowRadius == Tokens.Shadow.panelRadius / 2)
         let badge = stage.debugBadge
         #expect(badge.opacity == 1 && !badge.hidden)
-        // In the part uncovered, left of the page's edge, never across it.
-        #expect(badge.frame.minX >= 0 && badge.frame.maxX <= card.debugSwipePageX)
+        // At the left edge, in the part uncovered, never across the page's edge.
+        #expect(badge.frame.minX == Tokens.Space.x3 && badge.frame.maxX <= card.debugSwipePageX)
         #expect(abs(badge.frame.midY - stage.bounds.midY) < 1)
         // Back under the line, past the margin: undone.
         _ = page.swipeNavigator.handle(try scroll(phase: 2, dx: -60, after: 0.05))
@@ -2469,9 +2469,9 @@ struct SwipeGestureTests {
         _ = host
     }
 
-    /// #625: with no picture of the page gone to, its icon and title sit in the middle of the part uncovered on every
-    /// frame, from the fingers going down to the slide settling, back and forward, going or called off.
-    @Test mutating func thePlaceholderStaysInThePartUncoveredEveryFrame() throws {
+    /// #625: with no picture of the page gone to, only its color shows as it slides, the panel carrying its name; once
+    /// it goes, its icon and title come in the middle of the card. Back and forward, going or called off.
+    @Test mutating func thePlaceholderShowsOnlyItsColorWhileThePanelHasTheName() throws {
         guard on else { return }
         for (direction, goes) in [(-1, true), (-1, false), (1, true)] {
             let (page, host) = try page(card: true)
@@ -2485,16 +2485,7 @@ struct SwipeGestureTests {
             var misses: [String] = []
             func check(_ label: String) {
                 guard let stage = card.debugSwipeStage else { return }
-                let shown = stage.debugPlaceholder, part = shown.uncovered
-                let room = part.upperBound - part.lowerBound
-                for (name, rect) in [("icon", shown.icon), ("title", shown.title)] where rect.width > 0 {
-                    // Room for it, detent and all: wholly inside. Less: its middle in the part's, as near as the detent.
-                    if room >= rect.width + 2 * SwipeSlide.detent {
-                        if rect.minX < part.lowerBound - 0.5 || rect.maxX > part.upperBound + 0.5 { misses.append("\(label) \(name) \(rect) outside \(part)") }
-                    } else if room > 0, abs(rect.midX - (part.lowerBound + part.upperBound) / 2) > SwipeSlide.detent + 1 {
-                        misses.append("\(label) \(name) \(rect) off the middle of \(part)")
-                    }
-                }
+                if stage.debugPlaceholderShown > 0.01 { misses.append("\(label): icon and title showing \(stage.debugPlaceholderShown)") }
             }
             _ = swipe.handle(try scroll(phase: 1, dx: dx))
             swipe.debugHeard(left: false, right: false)
@@ -2505,17 +2496,20 @@ struct SwipeGestureTests {
                 check("step \(step)")
             }
             #expect(card.debugSwipeStage?.debugHasIcon == true && card.debugSwipeStage?.debugTitle == "GitHub")
+            if goes { #expect(card.debugSwipeStage?.debugBadge.title == "GitHub" && card.debugSwipeStage?.armed == true) }
             _ = swipe.handle(try scroll(phase: 4, after: 0.2))
             #expect(swipe.isCarryingOn == goes)
             let lift = Date()
-            while Date().timeIntervalSince(lift) < SwipeSlide.snap * Tokens.Motion.debugSlowdown + 0.3 {
+            while !goes, Date().timeIntervalSince(lift) < SwipeSlide.snap * Tokens.Motion.debugSlowdown + 0.3 {
                 RunLoop.current.run(until: Date().addingTimeInterval(1.0 / 60))
                 check("after \(Int(Date().timeIntervalSince(lift) * 1000)) ms")
             }
             if goes {
-                let shown = try #require(card.debugSwipeStage).debugPlaceholder
-                let width = card.debugSwipeStage?.bounds.width ?? 0
-                #expect(abs(shown.icon.midX - width / 2) < 1, "settled in the middle of the card: \(shown.icon)")
+                RunLoop.current.run(until: Date().addingTimeInterval(SwipeSlide.finish * Tokens.Motion.debugSlowdown + 0.2))
+                let stage = try #require(card.debugSwipeStage)
+                let shown = stage.debugPlaceholder
+                #expect(stage.debugPlaceholderShown == 1 && stage.debugPresented.badge == 0, "the name moved to the page")
+                #expect(abs(shown.icon.midX - stage.bounds.width / 2) < 1, "settled in the middle of the card: \(shown.icon)")
                 swipe.pageArrived()
             }
             #expect(misses.isEmpty, "direction \(direction), goes \(goes): \(misses)")
@@ -2637,9 +2631,142 @@ struct SwipeGestureTests {
         #expect(stage.armed)
         #expect(stage.layer?.opacity == 1 && stage.debugBadge.opacity == 1)
         #expect(stage.debugTargetX == 0 && card.debugSwipePageX == 0)
-        #expect(stage.debugBadge.frame.midX == stage.bounds.midX)
+        #expect(stage.debugBadge.frame.minX == Tokens.Space.x3)
         _ = page.swipeNavigator.handle(try scroll(phase: 8))
         _ = host
+    }
+
+    /// The panel sits at the edge swiped from with one frame on every frame of a swipe, from the fingers going down to
+    /// the slide settled, slow or fast, and the cue (the panel, the page before brightening) comes exactly as the fingers
+    /// reach the distance letting go goes at, the page under them point for point, back and forward; until then the
+    /// page before stays at one dim. Resting there and letting go goes; resting just short springs back.
+    @Test mutating func thePanelAndTheGoBackPointAreTheSameEverySwipe() throws {
+        guard on else { return }
+        for direction in [-1, 1] {
+            var frames: [CGRect] = []
+            for (step, after) in [(Int32(6), 0.05), (Int32(30), 0.016)] {
+                let (page, host) = try page(card: true)
+                page.window?.orderFrontRegardless()
+                defer { page.window?.orderOut(nil) }
+                let card = try #require(cardOf(page))
+                let swipe = page.swipeNavigator
+                swipe.debugCanGo = direction < 0 ? (true, false) : (false, true)
+                swipe.debugTarget = SwipeTarget(color: .white, title: "A page with a long name that never fits the panel")
+                var misses: [String] = [], flickedEarly = false, cued = false
+                func look(_ label: String, fingers: Bool) {
+                    guard let stage = card.debugSwipeStage else { return }
+                    let width = stage.bounds.width, point = SwipeDecision.distance(forWidth: width)
+                    frames.append(stage.debugBadge.frame)
+                    if abs(stage.debugBadge.frame.midY - stage.bounds.midY) > 1 { misses.append("\(label): off the middle") }
+                    frames.append(stage.debugBadgeShown)
+                    guard fingers else { return }
+                    // How far the moving edge has come from the edge swiped from.
+                    let edge = direction < 0 ? card.debugSwipePageX : width - stage.debugTargetX
+                    if stage.armed != (edge >= point - 0.5) { misses.append("\(label): cue \(stage.armed) at \(edge) of \(point)") }
+                    if stage.armed != (swipe.isArmed && edge >= point - 0.5) { misses.append("\(label): cue \(stage.armed) but armed \(swipe.isArmed)") }
+                    if stage.armed { cued = true }
+                    if direction < 0, !stage.armed, stage.debugDim != 1 { misses.append("\(label): dim \(stage.debugDim) before the point") }
+                    if swipe.isArmed, !stage.armed { flickedEarly = true }
+                }
+                _ = swipe.handle(try scroll(phase: 1, dx: Int32(-direction) * step))
+                swipe.debugHeard(left: false, right: false)
+                look("down", fingers: true)
+                for index in 1...(360 / Int(step)) {
+                    _ = swipe.handle(try scroll(phase: 2, dx: Int32(-direction) * step, after: after))
+                    CATransaction.flush()
+                    look("step \(index)", fingers: true)
+                }
+                #expect(cued, "the cue came, direction \(direction) step \(step)")
+                if step > 10 { #expect(flickedEarly, "a fast swipe arms by a flick before the point and shows nothing then") }
+                _ = swipe.handle(try scroll(phase: 4, after: 0.2))
+                let lift = Date()
+                while Date().timeIntervalSince(lift) < SwipeSlide.finish * Tokens.Motion.debugSlowdown + 0.2 {
+                    RunLoop.current.run(until: Date().addingTimeInterval(1.0 / 60))
+                    look("settling", fingers: false)
+                }
+                #expect(swipe.isCarryingOn)
+                swipe.pageArrived()
+                #expect(misses.isEmpty, "direction \(direction) step \(step): \(misses)")
+                _ = host
+            }
+            let first = try #require(frames.first)
+            #expect(frames.allSatisfy { $0 == first }, "one frame every frame, direction \(direction): \(Set(frames.map { "\($0)" }))")
+            #expect(first.width == min(SwipeSlide.badgeWidth, SwipeDecision.distance(forWidth: 800) - 2 * Tokens.Space.x3))
+            if direction < 0 { #expect(first.minX == Tokens.Space.x3) } else { #expect(first.maxX == 800 - Tokens.Space.x3) }
+        }
+        // Slowly to just short of the point, no cue, and letting go springs back.
+        for direction in [-1, 1] {
+            let (page, host) = try page(card: true)
+            let card = try #require(cardOf(page))
+            let swipe = page.swipeNavigator
+            swipe.debugCanGo = direction < 0 ? (true, false) : (false, true)
+            _ = swipe.handle(try scroll(phase: 1, dx: Int32(-direction) * 6))
+            swipe.debugHeard(left: false, right: false)
+            for _ in 0..<28 { _ = swipe.handle(try scroll(phase: 2, dx: Int32(-direction) * 6, after: 0.05)) }
+            #expect(card.debugSwipeStage?.armed == false && !swipe.isArmed, "174 of 180: no cue")
+            _ = swipe.handle(try scroll(phase: 4, after: 0.2))
+            #expect(!swipe.isCarryingOn, "short of the point it springs back, direction \(direction)")
+            _ = host
+        }
+    }
+
+    /// Pictures of a swipe just short of the go-back point and just past it, back and forward, light and dark, with and
+    /// without a picture of the page gone to, drawn from the card's layers to build/test-logs/shots.
+    @Test mutating func shotsOfTheSwipeAroundTheGoBackPoint() throws {
+        guard on else { return }
+        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs/shots")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let size = NSSize(width: 1100, height: 700)
+        func picture(_ ground: NSColor, _ bar: NSColor, _ lines: NSColor) -> CGImage? {
+            let image = NSImage(size: size, flipped: true) { rect in
+                ground.setFill(); rect.fill()
+                bar.setFill(); NSRect(x: 0, y: 0, width: rect.width, height: 56).fill()
+                lines.setFill()
+                for i in 0..<14 { NSRect(x: 48, y: 100 + CGFloat(i) * 36, width: rect.width * (i % 3 == 2 ? 0.4 : 0.7), height: 14).fill() }
+                return true
+            }
+            return image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        }
+        for dark in [false, true] {
+            let ground = dark ? NSColor(white: 0.12, alpha: 1) : .white, ink = dark ? NSColor(white: 0.3, alpha: 1) : NSColor(white: 0.82, alpha: 1)
+            for (direction, name) in [(-1, "back"), (1, "forward"), (-1, "back-nopicture")] {
+                for (progress, when) in [(CGFloat(0.8), "before"), (1.15, "after")] {
+                    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: true)
+                    window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                    let tab = Tab(url: URL(string: "about:blank"), spaceID: UUID())
+                    let page = try #require(tab.ensureWebView() as? BrowserWebView)
+                    let card = PageCardView(frame: NSRect(origin: .zero, size: size))
+                    window.contentView?.addSubview(card)
+                    card.show(page)
+                    card.layoutSubtreeIfNeeded()
+                    // The page with the fingers, drawn in, since WebKit's own layers don't render here.
+                    let face = CALayer()
+                    face.frame = page.bounds
+                    face.contents = picture(ground, NSColor(srgbRed: 0.2, green: 0.4, blue: 0.85, alpha: 1), ink)
+                    page.layer?.addSublayer(face)
+                    let swipe = page.swipeNavigator
+                    swipe.debugCanGo = direction < 0 ? (true, false) : (false, true)
+                    let other = name.hasSuffix("nopicture") ? nil : picture(ground, NSColor(srgbRed: 0.85, green: 0.35, blue: 0.2, alpha: 1), ink)
+                    swipe.debugTarget = SwipeTarget(image: other, color: ground, title: "Example Domain, a page you were on before")
+                    swipe.debugHold(direction: direction, progress: progress)
+                    CATransaction.flush()
+                    if progress > 1 { #expect(try #require(card.debugSwipeStage).debugBadgeTitleTailInk > 0, "the cut name ends in …, \(name) \(dark)") }
+                    let layer = try #require(card.layer)
+                    let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
+                                                            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+                    let context = try #require(NSGraphicsContext(bitmapImageRep: rep)).cgContext
+                    context.scaleBy(x: 2, y: 2)
+                    if card.isFlipped { context.translateBy(x: 0, y: size.height); context.scaleBy(x: 1, y: -1) }
+                    layer.render(in: context)
+                    let png = try #require(rep.representation(using: .png, properties: [:]))
+                    try png.write(to: dir.appendingPathComponent("swipepill-\(name)-\(when)-\(dark ? "dark" : "light").png"))
+                    swipe.debugHold(direction: direction, progress: nil)
+                    face.removeFromSuperlayer()
+                    _ = tab
+                }
+            }
+        }
     }
 
     @Test mutating func aForwardSwipeBringsTheNextPageOverThisOne() throws {
@@ -2653,9 +2780,10 @@ struct SwipeGestureTests {
         let stage = try #require(card.debugSwipeStage)
         let width = stage.bounds.width
         #expect(!card.debugSwipeStageUnderPage && !stage.debugTargetUnder)
-        #expect(abs(stage.debugTargetX - (width - 90)) < 0.5)
-        #expect(abs(card.debugSwipePageX + 90 * SwipeSlide.parallax) < 0.5)
-        #expect(abs(CGFloat(stage.debugDim) - 90 / width) < 0.01)
+        let x: CGFloat = 90
+        #expect(abs(stage.debugTargetX - (width - x)) < 0.5)
+        #expect(abs(card.debugSwipePageX + x * SwipeSlide.parallax) < 0.5)
+        #expect(abs(CGFloat(stage.debugDim) - x / width) < 0.01)
         _ = page.swipeNavigator.handle(try scroll(phase: 8))
         _ = host
     }
