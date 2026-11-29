@@ -1,4 +1,4 @@
-// Firefox's runtime member WebKit has no counterpart for (firefox-polyfill.js): getBrowserInfo.
+// Firefox's members WebKit has no counterpart for (firefox-polyfill.js): runtime.getBrowserInfo and contentScripts.register.
 //
 // WebKit already gives a Firefox add-on a promise-based `browser`, so nothing here wraps or copies the API. A copy
 // would lose what WebKit keeps on a prototype (storage.local.get/set lives there), and answering runtime.id with a
@@ -27,6 +27,29 @@
     if (typeof globalThis.__zigzagSetMember === 'function') globalThis.__zigzagSetMember(['runtime'], key, value);
   };
 
+  // Firefox's contentScripts.register, which WebKit lacks: Zigzag runs the scripts (BridgeContentScripts.swift).
+  const contentScripts = (api) => {
+    const session = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const call = (fn, args) => Promise.resolve(api.runtime.sendNativeMessage('zigzag.bridge', { ns: 'contentScripts', fn, args }))
+      .then((reply) => { if (reply && typeof reply.error === 'string') throw new Error(reply.error); return reply ? reply.value : undefined; });
+    let background = false;
+    try { background = typeof api.extension.getBackgroundPage === 'function' && api.extension.getBackgroundPage() === globalThis; } catch (e) {}
+    // Registrations last while the page that made them does.
+    let registered = false;
+    if (background) call('started', [session]).catch(() => {});
+    else if (typeof globalThis.addEventListener === 'function') globalThis.addEventListener('pagehide', () => { if (registered) call('forget', [session]).catch(() => {}); });
+    const register = (options) => {
+      registered = true;
+      let plain;
+      try { plain = JSON.parse(JSON.stringify(options === undefined ? null : options)); } catch (e) { return Promise.reject(e); }
+      return call('register', [plain, session, background]).then((id) => {
+        let gone = null;
+        return Object.freeze({ unregister: () => gone || (gone = call('unregister', [id])) });
+      });
+    };
+    return Object.freeze({ register });
+  };
+
   let done = false;
   const start = () => {
     if (done) return true;
@@ -38,7 +61,13 @@
     // browser_specific_settings too, and WebKit tells no extension which store it came from.
     // WebKit's own `browser` is what a Firefox package uses, and it is the object these members go on: `chrome` is
     // left as it was, the surface's stand-ins included.
-    const addMembers = () => put((globalThis.browser && globalThis.browser.runtime) || api.runtime, 'getBrowserInfo', getBrowserInfo);
+    const addMembers = () => {
+      put((globalThis.browser && globalThis.browser.runtime) || api.runtime, 'getBrowserInfo', getBrowserInfo);
+      const root = globalThis.browser || api;
+      if (root.contentScripts === undefined && typeof api.runtime.sendNativeMessage === 'function') {
+        try { Object.defineProperty(root, 'contentScripts', { value: contentScripts(api), configurable: true, enumerable: true, writable: true }); } catch (e) {}
+      }
+    };
     done = true;
     if (globalThis.__zigzagFirefoxPackage === true) { addMembers(); return true; }
     // A Chrome package: nothing of Firefox's is added to it. The marker of a Firefox package installed after the

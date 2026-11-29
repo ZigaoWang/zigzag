@@ -350,7 +350,7 @@ struct ExtensionCompatibilityTests {
             #expect(universe.contains(namespace), "\(namespace) is not in chrome-api.json")
             #expect(overlay.claims[namespace] != nil, "\(namespace) is reachable but unclaimed")
         }
-        // Every bridge handler for an extension namespace has a claim. `contexts` is runtime.getContexts, `contextMenusKept` is contextMenus, `passwordSaving` is one privacy setting; favicon, fetch, toolbar appearance and native hosts are internal.
+        // Every bridge handler for an extension namespace has a claim. `contexts` is runtime.getContexts, `contextMenusKept` is contextMenus, `passwordSaving` is one privacy setting; favicon, fetch, toolbar appearance and native hosts are internal; `contentScripts` is Firefox's, not in Chrome's API.
         for handler in ExtensionBridge.handlerNames {
             switch handler {
             case "contexts":
@@ -359,7 +359,7 @@ struct ExtensionCompatibilityTests {
                 #expect(overlay.claims["contextMenus"] != nil)
             case "passwordSaving":
                 #expect(overlay.claims["privacy"] != nil)
-            case "favicons", "extensionFetch", "toolbarAppearance", "nativeHosts":
+            case "favicons", "extensionFetch", "toolbarAppearance", "nativeHosts", "contentScripts":
                 continue
             default:
                 #expect(overlay.claims[handler] != nil, "bridge handler \(handler) has no namespace claim")

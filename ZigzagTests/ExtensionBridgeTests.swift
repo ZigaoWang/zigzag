@@ -1831,4 +1831,11 @@ struct FirefoxBuildPageTests {
             """)
         #expect(title == "created")
     }
+
+    /// vapi-scripting.js calls browser.contentScripts.register as soon as a tab commits.
+    @Test func browserHasContentScriptsRegister() async throws {
+        let title = try await Self.page(#"{"manifest_version":2,"name":"F","version":"1.0","browser_specific_settings":{"gecko":{"id":"f@example.org"}}}"#,
+                                        script: "document.title = typeof browser.contentScripts.register;")
+        #expect(title == "function")
+    }
 }

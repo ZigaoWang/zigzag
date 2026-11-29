@@ -281,6 +281,9 @@ final class BridgeUserScripts: BridgeNamespace {
             guard let context = host.context(for: id), PrivateAccess.sees(isPrivate: isPrivate, allowed: context.hasAccessToPrivateData) else { continue }
             // Any extension's content-script world may report throttled connects (ConnectGuard).
             handlers.append((Self.contentScriptWorld(id), ConnectGuard.handlerName))
+            let firefox = firefoxScripts(id, context: context)
+            scripts += firefox.scripts
+            if firefox.usesPage { usesPage = true }
             guard ExtensionBridge.allows(Self.permission, for: context) else { continue }
             let registry = registry(for: id)
             handlers.append((Self.contentScriptWorld(id), Self.relayHandler))
@@ -323,6 +326,38 @@ final class BridgeUserScripts: BridgeNamespace {
         if usesPage, let gate = Self.pageGate { scripts.insert(gate, at: 0) }
         built[isPrivate] = (generation, scripts, handlers)
         return (scripts, handlers)
+    }
+
+    /// A Firefox package's contentScripts.register scripts (BridgeContentScripts).
+    private func firefoxScripts(_ id: String, context: WKWebExtensionContext) -> (scripts: [WKUserScript], usesPage: Bool) {
+        let registrations = host.bridge.contentScripts.registrations[id] ?? []
+        guard !registrations.isEmpty else { return ([], false) }
+        return Self.firefoxScripts(registrations.map(\.options), extensionID: id, access: Self.siteAccess(of: context)) { options, key in
+            (try? self.sources(of: options, key: key, extensionID: id)) ?? []
+        }
+    }
+
+    /// Each registration's CSS then JS, in the extension's content-script world or the page's for MAIN, behind a gate in its world.
+    static func firefoxScripts(_ registrations: [[String: Any]], extensionID id: String, access: (allowed: [String], denied: [String])?,
+                               sources: ([String: Any], String) -> [String]) -> (scripts: [WKUserScript], usesPage: Bool) {
+        let own = contentScriptWorld(id)
+        var made: [(runAt: Int, script: WKUserScript)] = [], usesPage = false
+        for options in registrations {
+            let main = options.string("world") == "MAIN"
+            let runAt = ["document_start": 0, "document_end": 1][options.string("runAt") ?? "document_idle"] ?? 2
+            let parts = sources(options, "css").map { (BridgeContentScripts.styleCode($0), own) } + sources(options, "js").map { ($0, main ? WKContentWorld.page : own) }
+            for (code, world) in parts {
+                guard let user = userScript(code: code, matches: options["matches"] as? [String] ?? [], excludeMatches: options["excludeMatches"] as? [String] ?? [],
+                                            includeGlobs: options["includeGlobs"] as? [String] ?? [], excludeGlobs: options["excludeGlobs"] as? [String] ?? [],
+                                            access: access, injectionTime: runAt == 0 ? .atDocumentStart : .atDocumentEnd,
+                                            mainFrameOnly: !(options["allFrames"] as? Bool ?? false), world: world) else { continue }
+                if world == .page { usesPage = true }
+                made.append((runAt, user))
+            }
+        }
+        let gate = nativeScript(source: mark + "\n" + gateSource(run: "globalThis.eval"), injectionTime: .atDocumentStart, mainFrameOnly: false, world: own)
+        let ordered = made.enumerated().sorted { ($0.element.runAt, $0.offset) < ($1.element.runAt, $1.offset) }.map(\.element.script)
+        return ((gate.map { [$0] } ?? []) + ordered, usesPage)
     }
 
     /// Where the extension may run, as patterns; nil when everywhere. Its scripts run only there, as in Chrome, where
@@ -542,11 +577,11 @@ final class BridgeUserScripts: BridgeNamespace {
     }
 
     /// A script's code, each source in turn: its own, or a file of the extension's package, never one outside it.
-    private func sources(of script: [String: Any], extensionID: String) throws -> [String] {
+    private func sources(of script: [String: Any], key: String = "js", extensionID: String) throws -> [String] {
         // A Safari web extension's files sit beside its manifest in Contents/Resources, inside its .appex.
         let package = host.profile.installs.overlayDirectory(for: extensionID) ?? ExtensionStore.packageDirectory(for: extensionID)
         let root = package.map(ExtensionLoader.manifestFolder(for:))?.standardizedFileURL
-        return try (script["js"] as? [[String: Any]] ?? []).map { source in
+        return try (script[key] as? [[String: Any]] ?? []).map { source in
             if let code = source.string("code") { return code }
             let file = source.string("file") ?? ""
             guard let root else { throw BridgeError("Could not load file: '\(file)'.") }

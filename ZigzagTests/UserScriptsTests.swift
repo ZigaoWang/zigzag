@@ -624,3 +624,59 @@ extension UserScriptsTests {
         #expect(BridgeUserScripts.fits(listeners: BridgeUserScripts.maxListenersPerPage - 1, all: BridgeUserScripts.maxListeners - 1))
     }
 }
+
+/// Firefox's contentScripts.register as uBlock Origin's Firefox build calls it (platform/firefox/vapi-scripting.js, #629).
+extension UserScriptsTests {
+    private static let firefoxID = "testfirefoxaaaaaaaaaaaaaaaaaaaaa"
+
+    private func firefoxPage(_ registrations: [[String: Any]], access: (allowed: [String], denied: [String])? = nil) async -> WKWebView {
+        let built = BridgeUserScripts.firefoxScripts(registrations, extensionID: Self.firefoxID, access: access) { options, key in
+            (options[key] as? [[String: Any]] ?? []).compactMap { $0["code"] as? String }
+        }
+        let gate = built.usesPage ? BridgeUserScripts.pageGate.map { [$0] } ?? [] : []
+        return await page(.init(), scripts: gate + built.scripts)
+    }
+
+    private func uBlock(_ hostname: String, code: String, world: String? = nil) -> [String: Any] {
+        var options: [String: Any] = ["allFrames": true, "js": [["code": code]], "matchOriginAsFallback": true,
+                                      "matches": ["http://\(hostname)/*", "https://\(hostname)/*"], "runAt": "document_start"]
+        if let world { options["world"] = world }
+        return options
+    }
+
+    @Test func registeredScriptsRunInTheExtensionsWorldAndThePagesForMain() async throws {
+        let webView = await firefoxPage([
+            uBlock("example.com", code: "document.documentElement.dataset.isolated = typeof globalThis.__mainMark;"),
+            uBlock("example.com", code: "globalThis.__mainMark = 1; document.documentElement.dataset.main = 'yes';", world: "MAIN"),
+            uBlock("example.org", code: "document.documentElement.dataset.elsewhere = 'yes';"),
+            ["matches": ["<all_urls>"], "excludeMatches": ["*://example.com/*"], "js": [["code": "document.documentElement.dataset.excluded = 'yes';"]]],
+            ["matches": ["https://example.com/*"], "css": [["code": "body { color: rgb(1, 2, 3); }"]]],
+        ])
+        let ran = try await run("return Object.entries(document.documentElement.dataset).sort().join()", in: webView, world: .page) as? String
+        // The isolated script doesn't see the page's globals: each ran in its own world.
+        #expect(ran == "isolated,undefined,main,yes")
+        #expect(try await run("return getComputedStyle(document.body).color", in: webView, world: .page) as? String == "rgb(1, 2, 3)")
+        #expect(try await run("return typeof globalThis.__mainMark", in: webView, world: BridgeUserScripts.contentScriptWorld(Self.firefoxID)) as? String == "undefined")
+    }
+
+    @Test func registeredScriptsRunOnlyWhereTheExtensionMay() async throws {
+        let webView = await firefoxPage([
+            uBlock("example.com", code: "document.documentElement.dataset.isolated = 'yes';"),
+            uBlock("example.com", code: "document.documentElement.dataset.main = 'yes';", world: "MAIN"),
+            ["matches": ["https://example.com:*/*"], "js": [["code": "document.documentElement.dataset.gated = 'yes';"]]],
+        ], access: (["https://example.org/*"], []))
+        #expect(try await run("return Object.keys(document.documentElement.dataset).join()", in: webView, world: .page) as? String == "")
+        let allowed = await firefoxPage([["matches": ["https://example.com:*/*"], "js": [["code": "document.documentElement.dataset.gated = 'yes';"]]]])
+        #expect(try await run("return Object.keys(document.documentElement.dataset).join()", in: allowed, world: .page) as? String == "gated")
+    }
+
+    @Test func registeringChecksAsFirefoxDoes() {
+        #expect(throws: (any Error).self) { try BridgeContentScripts.check([:]) }
+        #expect(throws: (any Error).self) { try BridgeContentScripts.check(["matches": []]) }
+        #expect(throws: (any Error).self) { try BridgeContentScripts.check(["matches": ["<all_urls>"], "js": [["code": "1", "file": "a.js"]]]) }
+        #expect(throws: (any Error).self) { try BridgeContentScripts.check(["matches": ["<all_urls>"], "css": [[:]]]) }
+        #expect(throws: (any Error).self) { try BridgeContentScripts.check(["matches": ["<all_urls>"], "world": "USER_SCRIPT"]) }
+        #expect(throws: Never.self) { try BridgeContentScripts.check(uBlock("example.com", code: "1", world: "MAIN")) }
+        #expect(throws: Never.self) { try BridgeContentScripts.check(["matches": ["<all_urls>"], "js": [["file": "a.js"]], "css": [["file": "a.css"]], "cookieStoreId": "firefox-default"]) }
+    }
+}

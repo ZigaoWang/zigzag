@@ -34,6 +34,8 @@ final class ExtensionBridge {
     let webRequest: BridgeWebRequest
     /// User scripts, which every web view of the profile runs (Tab attaches its own).
     let userScripts: BridgeUserScripts
+    /// Firefox's contentScripts.register, run with the user scripts.
+    let contentScripts: BridgeContentScripts
     /// Address bar keywords, which the command bar hands what's typed after them.
     let omnibox: BridgeOmnibox
     /// The browser's password saving, as password managers set it.
@@ -57,7 +59,7 @@ final class ExtensionBridge {
         BridgeFavicons.self, BridgeExtensionFetch.self, BridgeContextMenus.self,
         BridgeOffscreen.self, BridgeSidePanel.self, BridgeTabCapture.self, BridgeProxy.self,
         BridgeWebRequest.self, BridgeUserScripts.self, BridgeOmnibox.self, BridgePasswordSaving.self, BridgePageCapture.self,
-        BridgeToolbarAppearance.self, BridgeNativeHosts.self,
+        BridgeToolbarAppearance.self, BridgeNativeHosts.self, BridgeContentScripts.self,
     ]
 
     init(host: ExtensionHost) {
@@ -68,10 +70,11 @@ final class ExtensionBridge {
         proxy = BridgeProxy(host: host)
         webRequest = BridgeWebRequest(host: host)
         userScripts = BridgeUserScripts(host: host)
+        contentScripts = BridgeContentScripts(host: host)
         omnibox = BridgeOmnibox(host: host)
         passwordSaving = BridgePasswordSaving(host: host)
         toolbarAppearance = BridgeToolbarAppearance(host: host)
-        let direct: [any BridgeNamespace] = [offscreen, sidePanel, tabCapture, proxy, webRequest, userScripts, omnibox, passwordSaving, toolbarAppearance]
+        let direct: [any BridgeNamespace] = [offscreen, sidePanel, tabCapture, proxy, webRequest, userScripts, contentScripts, omnibox, passwordSaving, toolbarAppearance]
         let directNames = Set(direct.map { type(of: $0).name })
         let others = Self.handlerTypes.filter { !directNames.contains($0.name) }.map { $0.init(host: host) }
         let all: [any BridgeNamespace] = others + direct

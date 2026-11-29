@@ -171,6 +171,16 @@
   Test: FirefoxBuildPageTests.aCopyTakenAsThePageLoadsAnswersTheRoot
 - A Firefox add-on's `menus.create` or `menus.update` with a URL pattern WebKit can't read, like `abp:*` → the item is still made with the patterns it can; one left with none matches no link.
   Test: FirefoxBuildPageTests.aMenuItemWithAnAbpPatternIsCreated
+- A Firefox add-on → has `browser.contentScripts.register`; a Chrome extension doesn't.
+  Test: FirefoxBuildPageTests.browserHasContentScriptsRegister
+  Test: FirefoxSurfaceTests.aBackgroundsRegistrationsAreItsOwn
+- `contentScripts.register` → its scripts run from the next page load on the sites they name and the extension may run on, in the extension's own content-script world, or the page's for `world: 'MAIN'`; CSS too; its handle's `unregister()` removes them.
+  Test: UserScriptsTests.registeredScriptsRunInTheExtensionsWorldAndThePagesForMain
+  Test: UserScriptsTests.registeredScriptsRunOnlyWhereTheExtensionMay
+  Test: FirefoxSurfaceTests.contentScriptsRegisterReachesZigzagAndItsHandleUnregisters
+- What it registered → lasts while the page that registered it does; the background starting again or the extension turned off removes it; options Firefox refuses are refused.
+  Test: FirefoxSurfaceTests.aBackgroundsRegistrationsAreItsOwn
+  Test: UserScriptsTests.registeringChecksAsFirefoxDoes
 
 ## Windows
 - An extension's `windows.create` with `state: 'minimized'` → the window goes straight to the Dock, never shown in front or focused, as in Chrome.

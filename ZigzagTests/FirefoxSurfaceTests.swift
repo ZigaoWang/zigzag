@@ -196,4 +196,58 @@ struct FirefoxSurfaceTests {
         #expect(context.evaluateScript("__seen")?.toBool() == true)
         #expect(context.evaluateScript("__gone")?.toBool() == true)
     }
+
+    // MARK: contentScripts
+
+    /// What Zigzag is sent: each contentScripts call, and an answer for it.
+    private static let recordsContentScripts = """
+    var __sent = [];
+    for (const api of [chrome, browser]) {
+      const native = api.runtime.sendNativeMessage;
+      api.runtime.sendNativeMessage = (host, message) => {
+        if (message.ns !== 'contentScripts') return native(host, message);
+        __sent.push(JSON.stringify([message.fn, ...message.args]));
+        return Promise.resolve({ value: message.fn === 'register' ? 'id-' + __sent.length : null });
+      };
+    }
+    """
+
+    /// platform/firefox/vapi-scripting.js registers each site's scriptlets and unregisters them through the handle.
+    @Test func contentScriptsRegisterReachesZigzagAndItsHandleUnregisters() {
+        let context = Self.firefoxWorld(manifest: Self.firefoxManifest, extra: Self.recordsContentScripts)
+        #expect(context.evaluateScript("typeof browser.contentScripts.register")?.toString() == "function")
+        context.evaluateScript("""
+        var entry = {};
+        entry.mainHandle = browser.contentScripts.register({
+          allFrames: true, js: [ { code: 'main()' } ], matchOriginAsFallback: true,
+          matches: [ 'http://example.com/*', 'https://example.com/*' ], runAt: 'document_start', world: 'MAIN',
+        }).then(handle => { entry.mainHandle = handle; });
+        """)
+        context.evaluateScript("__flush();")
+        #expect(context.evaluateScript("typeof entry.mainHandle.unregister")?.toString() == "function")
+        context.evaluateScript("entry.mainHandle.unregister(); entry.mainHandle.unregister();")
+        let sent = context.evaluateScript("__sent.map((s) => JSON.parse(s))")?.toArray() as? [[Any]] ?? []
+        #expect(sent.count == 2)
+        #expect(sent.first?.first as? String == "register")
+        let options = sent.first?[1] as? [String: Any]
+        #expect(options?["world"] as? String == "MAIN")
+        #expect((options?["js"] as? [[String: Any]])?.first?["code"] as? String == "main()")
+        #expect(sent.first?[3] as? Bool == false)
+        #expect(sent.last?.first as? String == "unregister")
+        #expect(sent.last?[1] as? String == "id-1")
+    }
+
+    /// The background says it started, so what an earlier background registered goes; a Chrome package has no contentScripts.
+    @Test func aBackgroundsRegistrationsAreItsOwn() {
+        let context = Self.firefoxWorld(manifest: Self.firefoxManifest, extra: Self.recordsContentScripts
+            + "chrome.extension = { getBackgroundPage: () => globalThis };")
+        context.evaluateScript("browser.contentScripts.register({ matches: ['<all_urls>'], js: [{ file: '/a.js' }] });")
+        context.evaluateScript("__flush();")
+        let sent = context.evaluateScript("__sent.map((s) => JSON.parse(s))")?.toArray() as? [[Any]] ?? []
+        #expect(sent.map { $0.first as? String } == ["started", "register"])
+        #expect(sent.first?[1] as? String == sent.last?[2] as? String)
+        #expect(sent.last?[3] as? Bool == true)
+        let chrome = Self.firefoxWorld(manifest: Self.firefoxManifest, firefoxPackage: false)
+        #expect(chrome.evaluateScript("typeof browser.contentScripts")?.toString() == "undefined")
+    }
 }
