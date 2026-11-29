@@ -7,6 +7,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Alterado
 - Com “Vídeos em tela cheia preenchem” em “A tela inteira”, o ponteiro no topo não traz mais a barra por cima do vídeo, como no Safari e no Chrome. Esc continua saindo, ⌘L e ⌘T trazem a barra enquanto você digita, e ⌘F continua buscando na página. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
+### Corrigido
+- Deslizar para voltar ou avançar mostra de novo uma imagem da página para onde você vai, e não da página em que você estava. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+
 ## [0.10.0] - 2026-11-25
 
 Sincronizar com o iCloud mantém seus espaços, abas fixadas, favoritos e ajustes iguais em todos os seus Macs, e a barra lateral a partir da borda da tela mostra prévias das páginas ao lado dela. O Zigzag também está em mais onze idiomas, o modo de compatibilidade desativa com um único interruptor o que pode quebrar um site, e as regras de download podem entregar o arquivo salvo.

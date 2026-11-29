@@ -7,6 +7,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Gewijzigd
 - Met ‘Schermvullende video’s vullen’ op ‘Het hele scherm’ haalt de aanwijzer bovenaan de balk niet meer over de video, zoals in Safari en Chrome. Esc beëindigt het nog steeds, ⌘L en ⌘T halen de balk omlaag zolang je erin typt, en ⌘F zoekt nog steeds op de pagina. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
+### Opgelost
+- Bij terug of vooruit vegen schuift de pagina weer weg van een afbeelding van de pagina waar je heen gaat, niet van de pagina waar je was. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+
 ## [0.10.0] - 2026-11-25
 
 Synchroniseer met iCloud houdt je spaces, vastgezette tabbladen, favorieten en instellingen gelijk op elke Mac, en de navigatiekolom vanaf de schermrand toont voorbeelden van pagina’s ernaast. Zigzag is ook in elf extra talen, de compatibiliteitsmodus zet met één schakelaar uit wat een website kan breken, en downloadregels kunnen het bewaarde bestand doorgeven.

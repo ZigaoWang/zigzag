@@ -7,6 +7,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Modifiche
 - Con «I video a schermo intero riempiono» impostato su «L’intero schermo», il puntatore in alto non fa più scendere la barra sopra il video, come in Safari e Chrome. Esc continua a uscire, ⌘L e ⌘T fanno scendere la barra mentre scrivi, e ⌘F continua a cercare nella pagina. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
+### Correzioni
+- Scorrendo indietro o avanti, la pagina scorre di nuovo su un’immagine della pagina in cui vai, non di quella in cui eri. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+
 ## [0.10.0] - 2026-11-25
 
 Sincronizza con iCloud mantiene uguali su ogni Mac i tuoi spazi, i pannelli fissati, i preferiti e le impostazioni, e la barra laterale dal bordo dello schermo mostra le pagine in anteprima accanto a sé. Zigzag è anche in altre undici lingue, la modalità compatibilità disattiva con un solo interruttore ciò che potrebbe guastare un sito, e le regole di download possono trasferire il file salvato.

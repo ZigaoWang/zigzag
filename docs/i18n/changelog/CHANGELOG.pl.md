@@ -7,6 +7,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Zmieniono
 - Gdy „Wideo na pełnym ekranie wypełnia” ma wartość „Cały ekran”, wskaźnik u góry nie wysuwa już paska nad wideo, tak jak w Safari i Chrome. Esc nadal kończy tryb, ⌘L i ⌘T wysuwają pasek na czas pisania, a ⌘F nadal szuka na stronie. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
+### Naprawiono
+- Przesunięcie wstecz lub do przodu znowu odsuwa stronę znad obrazu strony, na którą przechodzisz, a nie tej, na której byłeś. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+
 ## [0.10.0] - 2026-11-25
 
 „Synchronizuj z iCloud” utrzymuje twoje przestrzenie, przypięte karty, ulubione i ustawienia takie same na każdym Macu, a pasek boczny wysuwany od krawędzi ekranu pokazuje podgląd stron obok siebie. Zigzag jest też w jedenastu kolejnych językach, tryb zgodności jednym przełącznikiem wyłącza to, co może psuć witrynę, a reguły pobierania mogą przekazać zachowany plik.

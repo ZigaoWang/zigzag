@@ -7,6 +7,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Geändert
 - Mit „Videos im Vollbild füllen“ auf „Den ganzen Bildschirm“ holt der Zeiger am oberen Rand die Leiste nicht mehr über das Video, wie in Safari und Chrome. Esc beendet es weiterhin, ⌘L und ⌘T holen die Leiste, solange du darin tippst, und ⌘F sucht weiterhin auf der Seite. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
+### Behoben
+- Beim Wischen zurück oder vorwärts gleitet die Seite wieder von einem Bild der Seite, zu der es geht, und nicht der Seite, auf der du warst. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+
 ## [0.10.0] - 2026-11-25
 
 „Mit iCloud synchronisieren“ hält deine Spaces, fixierten Tabs, Favoriten und Einstellungen auf jedem Mac gleich, und die Seitenleiste vom Bildschirmrand zeigt Seiten als Vorschau daneben. Außerdem gibt es Zigzag in elf weiteren Sprachen, der Kompatibilitätsmodus schaltet mit einem Schalter ab, was eine Website stören könnte, und Downloadregeln können die gesicherte Datei übergeben.

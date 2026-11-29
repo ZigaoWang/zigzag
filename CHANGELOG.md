@@ -8,6 +8,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Changed
 - With Full screen videos fill set to The Whole Screen, the pointer at the top no longer brings the bar down over the video, as in Safari and Chrome. Esc still ends it, ⌘L and ⌘T bring the bar down while you type in them, and ⌘F still finds on the page. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
+### Fixed
+- A swipe back or forward slides off a picture of the page it goes to again, not of the page you were on. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+
 ## [0.10.0] - 2026-11-25
 
 Sync with iCloud keeps your spaces, pinned tabs, favorites and settings the same on every Mac, and the sidebar from the screen edge previews pages beside it. Zigzag is also in eleven more languages, Compatibility mode turns off what might break a site with one switch, and download rules can hand off the saved file.
