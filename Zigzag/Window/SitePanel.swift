@@ -2074,6 +2074,12 @@ final class PanelRow: NSView {
     required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }
 
+    #if DEBUG
+    /// The line under its name while it shows, and its control.
+    var debugNote: String? { value?.isHidden == false ? value?.stringValue : nil }
+    var debugControl: NSView { control }
+    #endif
+
     /// A short name, a switch, and under the name what the switch means right now ("Allowed on this site").
     static func toggle(_ title: String, on: Bool, status: @escaping (Bool) -> String, changed: @escaping (Bool) -> Void) -> PanelRow {
         toggle(title, status: status, on: on, changed: changed)
