@@ -289,6 +289,8 @@ final class DownloadManager: NSObject {
         changed.send(item)
         if item.opensWhenFinished { openWhenFinished(item) }
     }
+    func debugInsert(_ item: DownloadItem) { items.insert(item, at: 0) }
+    func debugRemove(_ item: DownloadItem) { items.removeAll { $0 === item } }
     #endif
 
     /// The File handoff waiting for this download, matched by its address, before or after redirects. Never another
