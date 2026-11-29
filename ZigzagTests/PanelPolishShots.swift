@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// Pictures of Zigzag's floating panels and sheets, light and dark, with their margins measured: equal insets,
@@ -261,6 +262,194 @@ struct PanelPolishShots {
             let content = try #require(controller.window?.contentView)
             try Self.save(content, "command-bar", dark: dark)
             controller.commandBar.dismiss()
+        }
+    }
+
+    // MARK: - Space editor
+
+    @Test func spaceEditor() throws {
+        let space = Library.shared.spaces[0].id
+        for dark in [false, true] {
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 900))
+            defer { controller.window?.close() }
+            controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let panel = SpaceEditorPanel(spaceID: space, controller: controller)
+            let size = NSSize(width: SpaceEditorPanel.width, height: panel.contentHeight)
+            let (window, host) = Self.host(size, dark: dark)
+            defer { window.close() }
+            panel.frame = NSRect(x: 24, y: 24, width: size.width, height: size.height)
+            host.addSubview(panel)
+            panel.layoutSubtreeIfNeeded()
+            Self.pump(0.2)
+            try Self.save(host, "space-editor", dark: dark)
+            let editor = try #require(Self.all(panel).first { $0 is SpaceLookEditor })
+            func inPanel(_ view: NSView) -> NSRect { view.convert(view.bounds, to: panel) }
+            let e = inPanel(editor)
+            let pad = e.minX
+            #expect(abs(panel.bounds.maxX - e.maxX - pad) < 0.5)
+            // Every name's ink on the content's left edge, where the swatches and the name field start.
+            let labels = Self.all(panel).compactMap { $0 as? Label }.filter { !$0.isHidden && !$0.stringValue.isEmpty && ($0.superview === editor || $0.textColor == Tokens.Color.textSecondary) }
+            for label in labels where label.frame.minX < 10 || label.superview !== editor {
+                let f = inPanel(label)
+                if f.minX < pad + 10 { #expect(abs(f.minX + Label.inset - pad) < 0.5, "\(label.stringValue) \(f)") }
+            }
+            // Sliders and the swatch grid end on the same right edge; controls start on one line.
+            let sliders = Self.all(editor).compactMap { $0 as? LookSlider }
+            #expect(!sliders.isEmpty)
+            #expect(Set(sliders.map { inPanel($0).minX }).count == 1)
+            for slider in sliders { #expect(abs(inPanel(slider).maxX - e.maxX) < 0.5) }
+            let swatches = Self.all(editor).compactMap { $0 as? LookSwatch }
+            if let right = swatches.map({ inPanel($0).maxX }).max() { #expect(abs(right - e.maxX) < 0.5) }
+            // The profile menu ends on that edge, and the panel's foot is as far below it as the top is above the name.
+            let menu = try #require(Self.all(panel).compactMap { $0 as? DropdownButton }.last)
+            let m = inPanel(menu)
+            #expect(abs(m.maxX - e.maxX) < 0.5)
+            #expect(abs(panel.bounds.maxY - m.maxY - pad) < 0.5, "\(m) \(panel.bounds)")
+        }
+    }
+
+    // MARK: - Tab overview
+
+    @Test func tabOverview() throws {
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        for dark in [false, true] {
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            for i in 0..<5 { manager.select(manager.newTab(url: URL(string: "about:blank#\(i)"), spaceID: space)) }
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 720))
+            defer { controller.window?.close() }
+            controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            controller.root.layoutSubtreeIfNeeded()
+            controller.desk.show()
+            Self.pump(1.0)
+            let content = try #require(controller.window?.contentView)
+            content.layoutSubtreeIfNeeded()
+            try Self.save(content, "tab-overview", dark: dark)
+            let cards = Self.all(content).compactMap { $0 as? TabThumbnailView }.filter { !$0.isHidden && $0.window != nil }
+            #expect(cards.count >= 2)
+            for card in cards {
+                // The card's corner concentric with its picture's.
+                let clip = card.imageClip
+                #expect(abs((card.layer?.cornerRadius ?? 0) - (clip.layer?.cornerRadius ?? 0) - clip.frame.minX) < 0.5)
+                // The title's caps on the middle of its strip.
+                let title = card.title
+                guard !title.isHidden, title.superview === card else { continue }
+                let strip = card.isFlipped ? NSRect(x: 0, y: clip.frame.maxY, width: card.bounds.width, height: card.bounds.height - clip.frame.maxY)
+                    : NSRect(x: 0, y: clip.frame.maxY, width: card.bounds.width, height: card.bounds.height - clip.frame.maxY)
+                let caps = title.capsSpan
+                let mid = card.isFlipped ? title.frame.minY + (caps.top + caps.bottom) / 2 : title.frame.maxY - (caps.top + caps.bottom) / 2
+                #expect(abs(mid - strip.midY) < 0.5, "\(mid) \(strip)")
+            }
+            // Each space's name starts on its cards' pictures' edge.
+            if let header = Self.all(content).compactMap({ $0 as? DeskHeaderView }).first(where: { !$0.isHidden }),
+               let firstCard = cards.min(by: { $0.convert($0.bounds, to: content).minX < $1.convert($1.bounds, to: content).minX }) {
+                let ink = header.label.convert(header.label.bounds, to: content).minX + Label.inset
+                let picture = firstCard.imageClip.convert(firstCard.imageClip.bounds, to: content).minX
+                #expect(abs(ink - picture) < 0.5, "\(ink) \(picture)")
+            }
+            // Equal gaps between neighbors in a row.
+            let frames = cards.map { $0.convert($0.bounds, to: content) }.sorted { ($0.minY, $0.minX) < ($1.minY, $1.minX) }
+            var gaps: [CGFloat] = []
+            for (a, b) in zip(frames, frames.dropFirst()) where abs(a.minY - b.minY) < 0.5 { gaps.append(b.minX - a.maxX) }
+            #expect(Set(gaps.map { ($0 * 2).rounded() }).count <= 1, "\(gaps)")
+            controller.desk.hide(openingTab: nil)
+            Self.pump(0.4)
+        }
+    }
+
+    // MARK: - Empty window
+
+    @Test func emptyWindow() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.addSpace(name: "Empty").id
+        for dark in [false, true] {
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 720))
+            defer { controller.window?.close() }
+            controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let root = controller.root
+            root.layoutSubtreeIfNeeded()
+            Self.pump(1.5)
+            let content = try #require(controller.window?.contentView)
+            try Self.save(content, "empty-window", dark: dark)
+            #expect(root.isEmpty)
+            // The wordmark in the middle of the page card, not of the window.
+            let card = root.card.convert(root.card.bounds, to: root)
+            let mark = root.emptyHint.convert(root.emptyHint.bounds, to: root)
+            #expect(abs(mark.midX - card.midX) < 1 && abs(mark.midY - card.midY) < 1, "\(mark) \(card)")
+            if let page = Self.all(root).first(where: { $0 is BlankPageView }) {
+                let f = page.convert(page.bounds, to: root)
+                #expect(abs(f.midX - card.midX) < 1 && abs(f.midY - card.midY) < 1, "\(f) \(card)")
+            }
+        }
+    }
+
+    // MARK: - History and Archive
+
+    private final class Loading: NSObject, WKNavigationDelegate {
+        var done: CheckedContinuation<Void, Never>?
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { done?.resume(); done = nil }
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { done?.resume(); done = nil }
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { done?.resume(); done = nil }
+    }
+
+    @Test func historyAndArchiveHeaders() async throws {
+        for (name, url) in [("history", HistoryPage.url), ("archive", ArchivePage.url)] {
+            for dark in [false, true] {
+                let configuration = WKWebViewConfiguration()
+                configuration.websiteDataStore = .nonPersistent()
+                HistoryPage.attach(to: configuration)
+                let size = NSRect(x: 0, y: 0, width: 960, height: 560)
+                let webView = WKWebView(frame: size, configuration: configuration)
+                let window = NSWindow(contentRect: size, styleMask: [.borderless], backing: .buffered, defer: true)
+                window.isReleasedWhenClosed = false
+                defer { window.close() }
+                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                window.contentView = webView
+                let loading = Loading()
+                webView.navigationDelegate = loading
+                await withCheckedContinuation { done in
+                    loading.done = done
+                    webView.load(URLRequest(url: url))
+                }
+                withExtendedLifetime(loading) {}
+                try await Task.sleep(for: .milliseconds(600))
+                let read = """
+                const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; };
+                const kids = [...document.querySelectorAll('.page-header > .inner > *')].filter((e) => e.offsetParent);
+                const lb = kids[kids.length - 1].getBoundingClientRect(); const lastButton = kids[kids.length - 1].querySelector('.button');
+                const l = lastButton ? lastButton.getBoundingClientRect() : lb;
+                return { inner: r('.page-header > .inner'), search: r('.search'), title: r('.page-title h1'), last: [l.left, l.top, l.width, l.height], width: document.documentElement.clientWidth };
+                """
+                let rects = try #require(try await webView.callAsyncJavaScript(read, contentWorld: .page) as? [String: Any])
+                let inner = try #require(rects["inner"] as? [Double]), search = try #require(rects["search"] as? [Double])
+                let title = try #require(rects["title"] as? [Double])
+                let width = try #require(rects["width"] as? Double)
+                let page = Tokens.Page.self
+                // As tall as the native pages' header; the search a control tall, the gutter from the right edge.
+                #expect(abs(inner[3] - Double(page.headerHeight)) < 0.5, "\(name) header \(inner)")
+                #expect(abs(search[3] - Double(page.controlHeight)) < 0.5, "\(name) search \(search)")
+                let side = width <= Double(page.narrowWidth) ? Double(page.narrowGutter) : Double(page.gutter)
+                // The gutter, plus what's left either side of the widest the header runs, as the native pages center it.
+                let gutter = side + max(0, (width - Double(page.maxWidth) - side * 2) / 2)
+                // The title's ink at the gutter; the last control at the gutter from the right, History's Clear held
+                // in over its rows' × column (30px) so it ends on their times.
+                #expect(abs(title[0] - gutter) < 0.5, "\(name) title \(title)")
+                let last = try #require(rects["last"] as? [Double])
+                #expect(abs(width - (last[0] + last[2]) - gutter - (name == "history" ? 30 : 0)) < 0.5, "\(name) right \(last) \(width)")
+                // The title's capitals, 1px under its line's middle, on the search field's middle.
+                #expect(abs((title[1] + Double(page.controlHeight) / 2 + 1) - (search[1] + search[3] / 2)) < 0.5, "\(name) title \(title) \(search)")
+                let picture = try await webView.takeSnapshot(configuration: nil)
+                let png = try #require(picture.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:]))
+                try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
+                try png.write(to: Self.shots.appendingPathComponent("polish-\(name)-\(dark ? "dark" : "light").png"))
+            }
         }
     }
 
