@@ -39,6 +39,7 @@
 - 「全螢幕影片填滿」選取「整個螢幕」時，指標移到最上方不會再叫出網址列蓋住影片，和 Safari、Chrome 一樣。按 Esc 照樣會結束，⌘L 和 ⌘T 會在輸入時叫出網址列，⌘F 照樣在頁面中尋找。([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
 ### 修正
+- 開啟「從螢幕邊緣拉出側邊欄」後，前面是 Zigzag Mini 或已安裝的 App 時，推到螢幕邊緣也會拉出側邊欄，和在其他 App 上方一樣。以前這時沒有反應。感謝 [Lakeland97](https://github.com/Lakeland97)。([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - 在 Mac 上的 Markdown 檔案中，點按指向 Mac 上另一個檔案的連結會打開它，用「上一頁」和「下一頁」在兩者之間切換也都能再次顯示。以前點按沒有任何反應。([#594](https://github.com/ZigaoWang/zigzag/issues/594))
 - Dark Reader 的「使用系統顏色方案」會跟隨 Mac 了。延伸功能的彈出式視窗之前跟隨視窗所在空間的淺色或深色，而不是跟隨 Mac，導致 Dark Reader 把深色的 Mac 當成淺色；現在它和延伸功能在標籤頁中的頁面一樣跟隨 Mac。Dark Reader 傳給網頁框架的訊息也能送達了。([#593](https://github.com/ZigaoWang/zigzag/issues/593))
 - 網站再也無法透過網頁 window 上的名稱認出 Zigzag：Zigzag 用於通知、全螢幕、迷你播放器的「上一個」和「下一個」、密鑰和本機回送呼叫的指令碼，以前會在那裡留下 `__zigzagNotification` 之類的名稱和符號，現在一個也不留。([#591](https://github.com/ZigaoWang/zigzag/issues/591))

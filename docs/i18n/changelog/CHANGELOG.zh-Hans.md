@@ -42,6 +42,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - “全屏视频铺满”选“整个屏幕”时，指针移到顶部不再让顶栏滑下来盖住视频，和 Safari、Chrome 一样。按 Esc 照旧退出，⌘L 和 ⌘T 会在输入时让顶栏滑下来，⌘F 照旧在页面中查找。([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
 ### 修复
+- 打开“从屏幕边缘拉出边栏”后，前面是 Zigzag Mini 或已安装的应用时，推到屏幕边缘也会拉出边栏，和在其他应用上方一样。以前这时没有反应。感谢 [Lakeland97](https://github.com/Lakeland97)。([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - 在 Mac 上的 Markdown 文件中，点按指向 Mac 上另一个文件的链接会打开它，用“后退”和“前进”在两者之间切换也都能再次显示。以前点按没有任何反应。([#594](https://github.com/ZigaoWang/zigzag/issues/594))
 - Dark Reader 的“使用系统颜色方案”会跟随 Mac 了。扩展的弹出窗口之前跟随窗口所在空间的浅色或深色，而不是跟随 Mac，导致 Dark Reader 把深色的 Mac 当成浅色；现在它和扩展在标签页中的页面一样跟随 Mac。Dark Reader 发给网页框架的消息也能送达了。([#593](https://github.com/ZigaoWang/zigzag/issues/593))
 - 网站再也无法通过网页 window 上的名称认出 Zigzag：Zigzag 用于通知、全屏、迷你播放器的“上一个”和“下一个”、通行密钥和本机回环调用的脚本，以前会在那里留下 `__zigzagNotification` 之类的名称和符号，现在一个也不留。([#591](https://github.com/ZigaoWang/zigzag/issues/591))

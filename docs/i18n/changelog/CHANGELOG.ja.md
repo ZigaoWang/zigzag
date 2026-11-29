@@ -34,6 +34,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 「フルスクリーンのビデオの表示範囲」が「画面全体」のとき、ポインタを上端に移動してもビデオの上にバーが下りてこなくなりました。SafariやChromeと同じです。Escでこれまでどおり終了でき、⌘Lと⌘Tは入力中だけバーを下ろし、⌘Fはこれまでどおりページ内を検索します。([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
 ### 修正
+- 「画面の端からサイドバーを表示」がオンのとき、Zigzag Mini やインストールしたアプリが前面にあっても、ほかのアプリの上と同じように画面の端からサイドバーが出るようになりました。以前は何も起きませんでした。[Lakeland97](https://github.com/Lakeland97) さんに感謝します。([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Mac 上の Markdown ファイルで、Mac 上の別のファイルへのリンクをクリックするとそのファイルが開き、「戻る」と「進む」でどちらもまた表示されるようになりました。以前はクリックしても何も起きませんでした。([#594](https://github.com/ZigaoWang/zigzag/issues/594))
 - Dark Reader の「システムのカラースキームを使用」が Mac に合わせて切り替わるようになりました。拡張機能のポップアップは Mac ではなくウインドウのスペースに合わせてライトかダークになっていたため、Dark Reader はダークの Mac をライトだと判断していました。今はタブ内の拡張機能のページと同じく Mac に合わせます。Dark Reader からページのフレームへのメッセージも届くようになりました。([#593](https://github.com/ZigaoWang/zigzag/issues/593))
 - サイトがページの window にある名前から Zigzag を見分けることはできなくなりました。通知、フルスクリーン、ミニプレーヤーの「前へ」と「次へ」、パスキー、ループバック呼び出しのための Zigzag のスクリプトは、`__zigzagNotification` などの名前やシンボルをそこに残していましたが、今は何も残しません。([#591](https://github.com/ZigaoWang/zigzag/issues/591))

@@ -34,6 +34,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - ‘전체 화면 비디오 채우기’가 ‘전체 화면’일 때 포인터를 위쪽 끝으로 옮겨도 비디오 위로 막대가 내려오지 않습니다. Safari와 Chrome처럼요. Esc로 여전히 끝낼 수 있고, ⌘L과 ⌘T는 입력하는 동안 막대를 내리며, ⌘F는 여전히 페이지에서 찾습니다. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
 ### 수정 사항
+- 화면 가장자리에서 사이드바 표시가 켜져 있으면, Zigzag Mini나 설치한 앱이 앞에 있을 때도 다른 앱 위에서처럼 가장자리에서 사이드바가 나옵니다. 이전에는 아무 일도 일어나지 않았습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Mac에 있는 Markdown 파일에서 Mac의 다른 파일로 가는 링크를 클릭하면 그 파일이 열리고, 뒤로와 앞으로로 두 페이지를 다시 볼 수 있습니다. 이전에는 클릭해도 아무 일도 일어나지 않았습니다. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))
 - Dark Reader의 ‘시스템 색상 구성 사용’이 Mac을 따릅니다. 확장 프로그램의 팝업이 Mac 대신 윈도우의 스페이스에 따라 라이트나 다크로 표시되어, Dark Reader가 다크 모드인 Mac을 라이트로 판단했습니다. 이제 탭 안의 확장 프로그램 페이지처럼 Mac을 따릅니다. Dark Reader가 페이지의 프레임에 보내는 메시지도 이제 도착합니다. ([#593](https://github.com/ZigaoWang/zigzag/issues/593))
 - 이제 사이트가 페이지의 window에 있는 이름으로 Zigzag를 구별할 수 없습니다. 알림, 전체 화면, 미니 플레이어의 이전과 다음, 패스키, 루프백 호출을 위한 Zigzag 스크립트가 `__zigzagNotification` 같은 이름과 심볼을 그곳에 남겼지만, 이제는 아무것도 남기지 않습니다. ([#591](https://github.com/ZigaoWang/zigzag/issues/591))
