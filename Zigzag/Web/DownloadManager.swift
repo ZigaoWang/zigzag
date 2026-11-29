@@ -843,7 +843,8 @@ extension DownloadManager: WKDownloadDelegate {
             item.filename = shownName
             item.replaces = replacing
             item.destination = destination
-            item.opensWhenFinished = opensWhenFinished
+            // Keeps a click on the row made before the place was chosen.
+            item.opensWhenFinished = item.opensWhenFinished || opensWhenFinished
             item.fileHandoff = fileHandoff
             item.window = window
             changed.send(item)
