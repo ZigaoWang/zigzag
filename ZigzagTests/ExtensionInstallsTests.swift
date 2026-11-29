@@ -326,12 +326,15 @@ struct ExtensionSiteExclusionTests {
         try await withInstalls { installs in
             installs.setSiteAccess(id, .all)
             #expect(rows(installs).map(\.debugTitle) == ["Site access", "Excluded sites"])
-            #expect(rows(installs)[0].control.subviews.contains { $0 is PillButton })
+            // Add Site… is on the list it adds to, not beside On All Sites, where it would read as allowing a site.
+            #expect(rows(installs)[1].control is PillButton)
+            #expect(!rows(installs)[0].control.subviews.contains { $0 is PillButton })
             installs.addExcludedSite(id, "youtube.com")
             #expect(rows(installs).map(\.debugTitle) == ["Site access", "Excluded sites", "youtube.com"])
             installs.chooseSiteAccess(id, .sites)
             installs.addAccessSite(id, "github.com")
             #expect(rows(installs).map(\.debugTitle) == ["Site access", "github.com"])
+            #expect(rows(installs)[0].control.subviews.contains { $0 is PillButton })
         }
     }
 
