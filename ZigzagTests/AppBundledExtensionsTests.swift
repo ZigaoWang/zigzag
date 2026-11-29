@@ -151,7 +151,7 @@ struct AppBundledExtensionsTests {
     }
 
     /// The kind is the extension point's, never the manifest's keys: an .appex carrying Firefox's own keys is still
-    /// Safari's, where the same keys in a plain folder make that folder Firefox's.
+    /// Safari's.
     @Test func anAppexIsSafariWhateverItsManifestCarries() throws {
         let apps = try makeFolder()
         defer { try? FileManager.default.removeItem(at: apps) }
@@ -165,27 +165,32 @@ struct AppBundledExtensionsTests {
         #expect(found.first?.folder.lastPathComponent == "Madness.appex")
     }
 
-    /// Firefox's keys make a plain folder a Firefox extension; one without them is Chrome's, as a store package is.
-    /// An .appex is never Firefox: it's Safari's, whatever its manifest carries.
-    @Test func aFolderWithFirefoxKeysIsAFirefoxExtension() throws {
+    /// A folder is offered as Chrome's, as Install from Folder records it, even with Firefox's keys: many
+    /// cross-browser builds carry them, and only a .xpi install is Firefox's.
+    @Test func aFolderIsChromesWhateverItsManifestCarries() throws {
         let apps = try makeFolder()
         defer { try? FileManager.default.removeItem(at: apps) }
         let firefox = #"{"manifest_version": 3, "name": "Both", "version": "1.0", "browser_specific_settings": {"gecko": {"id": "both@example.com"}}}"#
-        try write(firefox, to: apps.appendingPathComponent("Helper.app/Contents/Resources/for-firefox/manifest.json"))
+        try write(firefox, to: apps.appendingPathComponent("Helper.app/Contents/Resources/cross-browser/manifest.json"))
         try write(manifest(), to: apps.appendingPathComponent("Helper.app/Contents/Resources/for-chrome/manifest.json"))
 
         let found = AppBundledExtensions.find(in: apps)
         #expect(found.count == 2)
-        let kinds = Dictionary(uniqueKeysWithValues: found.map { ($0.folder.lastPathComponent, $0.kind) })
-        #expect(kinds == ["for-firefox": .firefox, "for-chrome": .chromium])
+        #expect(found.allSatisfy { $0.kind == .chromium })
+        #expect(found.allSatisfy { ExtensionStore.unpackedPackage(for: $0.folder).kind == $0.kind.rawValue })
     }
 
-    /// A row from one app can be told from the other's before either is installed: each kind names its browser.
-    @Test func everyKindIsNamedInTheRowDetail() {
-        #expect(ExtensionKind.safari.rowDetail == "Safari extension")
-        #expect(ExtensionKind.chromium.rowDetail == "Chrome extension")
-        #expect(ExtensionKind.firefox.rowDetail == "Firefox extension")
-        #expect(Set([ExtensionKind.safari, .chromium, .firefox].map(\.rowDetail)).count == 3)
+    /// A row from one app can be told from the other's before either is installed: each names its browser and its
+    /// app in one line. Installed, a Safari one says Safari under its name, as a Firefox one says Firefox.
+    @Test func everyOfferNamesItsBrowserAndItsApp() {
+        let app = URL(fileURLWithPath: "/Applications/StopTheMadness Pro.app")
+        let safari = AppBundledExtensions.Found(app: app, folder: app.appendingPathComponent("Contents/PlugIns/Web.appex"), kind: .safari)
+        let chrome = AppBundledExtensions.Found(app: app, folder: app.appendingPathComponent("Contents/Resources/chromium"), kind: .chromium)
+        #expect(safari.detail == "Safari extension that comes with StopTheMadness Pro")
+        #expect(chrome.detail == "Chrome extension that comes with StopTheMadness Pro")
+        #expect(ExtensionKind.safari.installedDetail == "Safari")
+        #expect(ExtensionKind.firefox.installedDetail == "Firefox")
+        #expect(ExtensionKind.chromium.installedDetail == nil)
     }
 
     /// Installed from an app, its ID comes from the folder's path, so the same folder is the same extension.
