@@ -84,27 +84,28 @@ nonisolated enum SignInRequest {
 }
 
 /// When an app may ask: one card at a time per app, three asks a minute, and none for ten minutes for a site you
-/// didn't allow.
+/// didn't allow. An app's name is its own say and a new session is a new key, so the count and the cooldown are kept
+/// for all apps together.
 nonisolated struct SignInLimits: Equatable {
     enum Verdict: Equatable { case ask, sameCard, otherCard, coolingDown, tooMany }
 
     private(set) var pending: [String: String] = [:]
     private(set) var declined: [String: Date] = [:]
-    private(set) var asks: [String: [Date]] = [:]
+    private(set) var asks: [Date] = []
 
     mutating func check(client: String, site: String, now: Date) -> Verdict {
         if let waiting = pending[client] { return waiting == site ? .sameCard : .otherCard }
-        if let when = declined["\(client)|\(site)"], now.timeIntervalSince(when) < SignInRequest.cooldown { return .coolingDown }
-        let recent = (asks[client] ?? []).filter { now.timeIntervalSince($0) < 60 }
-        guard recent.count < SignInRequest.asksPerMinute else { asks[client] = recent; return .tooMany }
-        asks[client] = recent + [now]
+        if let when = declined[site], now.timeIntervalSince(when) < SignInRequest.cooldown { return .coolingDown }
+        let recent = asks.filter { now.timeIntervalSince($0) < 60 }
+        guard recent.count < SignInRequest.asksPerMinute else { asks = recent; return .tooMany }
+        asks = recent + [now]
         pending[client] = site
         return .ask
     }
 
     mutating func answered(client: String, site: String, allowed: Bool, now: Date) {
         if pending[client] == site { pending[client] = nil }
-        if !allowed { declined["\(client)|\(site)"] = now }
+        if !allowed { declined[site] = now }
     }
 }
 
