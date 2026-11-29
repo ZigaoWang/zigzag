@@ -481,6 +481,8 @@
 - Reduce Motion → nothing slides: the page gone to fades in over the page with the fingers, and away again if let go too soon.
   Test: SwipeExitTests.reduceMotionLeavesThePageWhereItIs
   Test: SwipeExitTests.reduceMotionFadesThePageGoneToInstead
+- Reduce Motion, let go of a swipe that goes → the picture of the page gone to takes clicks and scrolls until the page itself arrives, as it does after a slide.
+  Test: SwipeExitTests.reduceMotionThePageGoneToTakesThePointerUntilItArrives
 - Let go of a trackpad swipe a third of the page's width along, at most 180 scrolled points, or with a flick a third of that way → back or forward. Fingers on the screen: 100 points, or a third of a narrower pane.
   Test: SwipeGestureTests.swipeGoesAtAThirdCappedOrAFlick
   Test: SwipeGestureTests.aPlainPageGoesBackAndEndsClean

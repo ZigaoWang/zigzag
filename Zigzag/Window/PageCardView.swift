@@ -918,6 +918,8 @@ final class PageCardView: NSView {
             swipeStage.endCue()
             swipeStage.revealName()
             swipeStage.fade(to: 1)
+            // Over the page already: it takes the pointer until the page itself arrives, as after a slide.
+            swipeStage.holdsPointer = true
             return
         }
         let width = swipeStage.bounds.width

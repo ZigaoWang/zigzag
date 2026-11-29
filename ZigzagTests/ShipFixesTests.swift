@@ -1848,6 +1848,25 @@ struct SwipeExitTests {
         _ = (tab, window)
     }
 
+    /// tabs.md: the picture of the page gone to takes clicks and scrolls until the page itself commits, under Reduce
+    /// Motion too, where it fades in rather than slides.
+    @Test func reduceMotionThePageGoneToTakesThePointerUntilItArrives() async throws {
+        Tokens.Motion.debugReduceMotion = true
+        defer { Tokens.Motion.debugReduceMotion = false }
+        let (page, card, tab, window) = try swipingInACard(dx: 120)
+        page.swipeNavigator.touchMoved(dx: 130, at: 1.02)
+        page.swipeNavigator.touchEnded(at: 1.03, cancelled: false)
+        #expect(page.swipeNavigator.isCarryingOn)
+        let stage = try #require(card.debugSwipeStage)
+        #expect(stage.holdsPointer)
+        let middle = NSPoint(x: stage.frame.midX, y: stage.frame.midY)
+        #expect(stage.hitTest(middle) === stage, "a click lands on the picture, not the page that left")
+        page.swipeNavigator.pageArrived()
+        #expect(await until(2) { card.debugSwipeStage == nil })
+        #expect(!stage.holdsPointer)
+        _ = (tab, window)
+    }
+
     private func until(_ seconds: Double, _ check: () -> Bool) async -> Bool {
         let end = Date().addingTimeInterval(seconds)
         while Date() < end {
