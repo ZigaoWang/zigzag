@@ -124,6 +124,10 @@ struct SitePanelShots {
         let clearance = connection.minY - max(icon.maxY, name.maxY)
         log["connectionClearance"] = clearance
         #expect(clearance >= Tokens.Space.x1 - 0.5, "connection clearance \(clearance)")
+        // Its lock in the site icon's column, centered under the icon.
+        let lockMidX = try #require(g["lockMidX"] as? CGFloat)
+        log["lockMidX"] = lockMidX
+        #expect(close(lockMidX, icon.midX), "lock \(lockMidX) vs icon \(icon.midX)")
 
         // This Site: one pitch, caps-centered names, one left and one right edge.
         let rows = try #require(g["rows"] as? [[String: Any]])

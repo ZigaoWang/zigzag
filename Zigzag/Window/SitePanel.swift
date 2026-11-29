@@ -679,7 +679,7 @@ final class SitePanel: FloatingPanelView {
         let line = ConnectionLine(connection.value, warns: connection.warns, opens: opens) { [weak self] in self?.showCertificate() }
         guard line.debugText != old.debugText || (connection.reason ?? "") != (connectionNote.isHidden ? "" : connectionNote.stringValue) else { return }
         line.frame = old.frame
-        line.glyphX = old.glyphX
+        line.glyphCenterX = old.glyphCenterX
         line.textX = old.textX
         replaceSubview(old, with: line)
         connectionLine = line
@@ -792,7 +792,10 @@ final class SitePanel: FloatingPanelView {
                                     "icon": frame(icon), "name": caps(siteName), "pad": pad,
                                     "washes": debugWashRows.map { ["frame": frame($0), "radius": $0.layer?.cornerRadius ?? 0] }]
         if !rows.isEmpty { parts["heading"] = caps(siteLabel) }
-        if let connectionLine { parts["connection"] = frame(connectionLine) }
+        if let connectionLine {
+            parts["connection"] = frame(connectionLine)
+            parts["lockMidX"] = frame(connectionLine).minX + connectionLine.debugGlyphCenterX
+        }
         parts["rows"] = rows.map { row -> [String: Any] in ["frame": frame(row)].merging(row.debugGeometry.mapValues { $0.offsetBy(dx: frame(row).minX, dy: frame(row).minY) as Any }) { a, _ in a } }
         if let previous = actionTiles.last { parts["tiles"] = frame(previous) }
         return parts
@@ -1689,11 +1692,11 @@ final class SitePanel: FloatingPanelView {
         let headerBottom = max(middle + iconSide / 2, nameY + nameCaps.bottom)
         ended(headerBottom, next: Tokens.Space.x3)
         if let connectionLine {
-            // A row of its own under the name: its lock on the text column, its words under the name. Its wash clears
-            // the header by a step.
+            // A row of its own under the name: its lock under the site's icon, its words under the name. Its wash
+            // clears the header by a step.
             let h = ConnectionLine.height
             if !dryRun {
-                connectionLine.glyphX = PanelLinkRow.outset
+                connectionLine.glyphCenterX = PanelLinkRow.outset + iconSide / 2
                 connectionLine.textX = PanelLinkRow.outset + textX - pad
             }
             let probe = Label("E", font: Tokens.Font.body(), color: .clear)
@@ -2602,8 +2605,8 @@ final class ConnectionLine: InteractiveView {
     private let chevron = NSImageView()
     private let warns: Bool
     private let opens: Bool
-    /// Where the lock's ink and the words start, in the row's terms: on the text column and under the site's name.
-    var glyphX: CGFloat = PanelLinkRow.outset { didSet { needsLayout = true } }
+    /// The middle of the lock and the start of the words, in the row's terms: under the site's icon and name.
+    var glyphCenterX: CGFloat = PanelLinkRow.outset + Tokens.Space.x3 { didSet { needsLayout = true } }
     var textX: CGFloat = PanelLinkRow.outset + Tokens.Space.x6 + Tokens.Space.x3 { didSet { needsLayout = true } }
 
     init(_ text: String, warns: Bool, opens: Bool, run: @escaping () -> Void) {
@@ -2634,6 +2637,8 @@ final class ConnectionLine: InteractiveView {
     required init?(coder: NSCoder) { fatalError() }
 
     var debugText: String { label.stringValue + (warns ? " (warns)" : "") + (opens ? " >" : "") }
+    /// The middle of the lock's ink, in the row's terms.
+    var debugGlyphCenterX: CGFloat { glyph.frame.midX + Tokens.Symbol.inkOffset(warns ? SitePanel.notSecureSymbol : "lock", size: side).width }
 
     private var side: CGFloat { Tokens.Symbol.inline }
     /// The room above the caps of its words and below their baseline: the panel spaces by the ink.
@@ -2647,11 +2652,10 @@ final class ConnectionLine: InteractiveView {
 
     override func layout() {
         super.layout()
-        // The lock's ink starting at `glyphX`, on the words' cap-center line.
-        let symbol = warns ? SitePanel.notSecureSymbol : "lock"
-        let ink = Tokens.Symbol.inkOffset(symbol, size: side), inkWidth = Tokens.Symbol.inkSize(symbol, size: side).width
+        // The lock's ink in the middle of the site icon's column, on the words' cap-center line.
+        let ink = Tokens.Symbol.inkOffset(warns ? SitePanel.notSecureSymbol : "lock", size: side)
         let capsMid = label.centeredY(in: bounds.height) + (label.capsSpan.top + label.capsSpan.bottom) / 2
-        glyph.frame = NSRect(x: (glyphX + inkWidth / 2 - side / 2 - ink.width).rounded(), y: (capsMid - side / 2 + ink.height).rounded(), width: side, height: side)
+        glyph.frame = NSRect(x: (glyphCenterX - side / 2 - ink.width).rounded(), y: (capsMid - side / 2 + ink.height).rounded(), width: side, height: side)
         // The chevron's ink ends on the text column's edge, as a link row's does.
         let chevronInk = Tokens.Symbol.inkOffset("chevron.right", size: side).width + Tokens.Symbol.inkSize("chevron.right", size: side).width / 2
         chevron.frame = NSRect(x: (bounds.width - PanelLinkRow.outset - chevronInk - side / 2).rounded(), y: (bounds.height - side) / 2, width: side, height: side)
