@@ -145181,89 +145181,6 @@
         }
       }
     },
-    "Save writes files of this type to the folder; Open saves them where downloads go and opens them in your Mac’s app. The first file type that matches wins." : {
-      "comment" : "Under the fields of a per-extension destination's sheet: what each destination does, and that the first one that matches decides.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Sichern“ legt Dateien dieses Typs im Ordner ab. „Öffnen“ sichert sie dort, wo Downloads landen, und öffnet sie in der App deines Mac. Der erste passende Dateityp gewinnt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guardar escribe los archivos de este tipo en la carpeta; Abrir los guarda donde van las descargas y los abre en la app de tu Mac. Gana el primer tipo de archivo que coincide."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enregistrer place les fichiers de ce type dans le dossier ; Ouvrir les enregistre avec les autres téléchargements et les ouvre dans l’app de votre Mac. Le premier type de fichier correspondant l’emporte."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salva scrive i file di questo tipo nella cartella; Apri li salva dove vanno i download e li apre nell’app del tuo Mac. Vince il primo tipo di file che corrisponde."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「保存」はこの種類のファイルをフォルダに書き込みます。「開く」はダウンロード先に保存してからMacのAppで開きます。最初に一致したファイルの種類が適用されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "저장을 선택하면 이 유형의 파일을 해당 폴더에 저장하고, 열기를 선택하면 다운로드 위치에 저장한 다음 Mac의 앱에서 엽니다. 처음 일치하는 파일 유형이 적용됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Bewaar” schrijft bestanden van dit type naar de map; “Open” bewaart ze waar downloads naartoe gaan en opent ze in de app van je Mac. Het eerste bestandstype dat overeenkomt wint."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Zachowaj” umieszcza pliki tego typu w folderze; „Otwórz” zachowuje je tam, gdzie trafiają pobrane pliki, i otwiera w aplikacji na Macu. Obowiązuje pierwszy pasujący typ pliku."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salvar grava os arquivos deste tipo na pasta; Abrir os salva onde vão os downloads e os abre no app do seu Mac. Vale o primeiro tipo de arquivo que corresponder."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Сохранить» записывает файлы этого типа в папку; «Открыть» сохраняет их туда, куда сохраняются загрузки, и открывает в приложении вашего Mac. Действует первый подходящий тип файла."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Kaydet” bu türdeki dosyaları klasöre yazar; “Aç” onları indirmelerin kaydedildiği yere kaydeder ve Mac’inizin uygulamasında açar. Eşleşen ilk dosya türü geçerli olur."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“存储”会把此类型的文件写入文件夹；“打开”会把它们存储到下载位置，并在 Mac 上的 App 中打开。第一个匹配的文件类型生效。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「儲存」會把此類型的檔案寫入資料夾；「開啟」會把它們儲存到下載位置，並在 Mac 上的 App 中開啟。第一個符合的檔案類型生效。"
-          }
-        }
-      }
-    },
     "Saved" : {
       "comment" : "Toast after changes to a login are saved.",
       "localizations" : {
@@ -224951,92 +224868,500 @@
         }
       }
     },
-    "openPlace.default" : {
-      "comment" : "Choice of where an Open rule keeps its file until the Mac's app opens it: wherever Save downloads to already puts downloads. Not the first profile's name.",
-      "extractionState" : "extracted_with_value",
+    "Where Downloads Go" : {
+      "comment" : "Choice of where a file waits, in a download rule's sheet: the folder Save downloads to names, as for any download.",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Default"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Standard"
+            "value" : "Wohin Downloads gehen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Predeterminado"
+            "value" : "Donde van las descargas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Par défaut"
+            "value" : "Avec les téléchargements"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Predefinito"
+            "value" : "Dove vanno i download"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "デフォルト"
+            "value" : "ダウンロードと同じ場所"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "기본"
+            "value" : "다운로드와 같은 위치"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Standaard"
+            "value" : "Waar downloads heen gaan"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Domyślnie"
+            "value" : "Tam, gdzie pobrane pliki"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Padrão"
+            "value" : "Onde vão os downloads"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "По умолчанию"
+            "value" : "Туда же, куда загрузки"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Varsayılan"
+            "value" : "İndirmelerin gittiği yer"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "默认"
+            "value" : "下载内容所在位置"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "預設"
+            "value" : "下載項目所在位置"
+          }
+        }
+      }
+    },
+    "Other Folder" : {
+      "comment" : "Choice of where an Open rule keeps its file until the Mac's app opens it: a folder of the rule's own, named below.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anderer Ordner"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otra carpeta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre dossier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altra cartella"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他のフォルダ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 폴더"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere map"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inny folder"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outra pasta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другая папка"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başka klasör"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他文件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他資料夾"
+          }
+        }
+      }
+    },
+    "Files of this type are saved to the folder. The first file type that matches wins." : {
+      "comment" : "Under the fields of a per-extension destination's sheet set to Save: where the files go, and that the first file type that matches decides.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien dieses Typs werden im Ordner gesichert. Der erste passende Dateityp gewinnt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos de este tipo se guardan en la carpeta. Gana el primer tipo de archivo que coincide."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers de ce type sont enregistrés dans le dossier. Le premier type de fichier correspondant l’emporte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I file di questo tipo vengono salvati nella cartella. Vince il primo tipo di file che corrisponde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この種類のファイルはフォルダに保存されます。最初に一致したファイルの種類が適用されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 유형의 파일은 해당 폴더에 저장됩니다. 처음 일치하는 파일 유형이 적용됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestanden van dit type worden in de map bewaard. Het eerste bestandstype dat overeenkomt wint."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki tego typu są zachowywane w folderze. Obowiązuje pierwszy pasujący typ pliku."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os arquivos deste tipo são salvos na pasta. Vale o primeiro tipo de arquivo que corresponder."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы этого типа сохраняются в папку. Действует первый подходящий тип файла."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu türdeki dosyalar klasöre kaydedilir. Eşleşen ilk dosya türü geçerli olur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此类型的文件会存储到文件夹。第一个匹配的文件类型生效。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此類型的檔案會儲存到資料夾。第一個符合的檔案類型生效。"
+          }
+        }
+      }
+    },
+    "Files of this type are saved where downloads go, then open in your Mac’s app. The first file type that matches wins." : {
+      "comment" : "Under the fields of a per-extension destination's sheet set to Open, kept where downloads go: where the files go, and that the first file type that matches decides.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien dieses Typs werden dort gesichert, wo Downloads landen, und öffnen sich dann in der App deines Mac. Der erste passende Dateityp gewinnt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos de este tipo se guardan donde van las descargas y luego se abren en la app de tu Mac. Gana el primer tipo de archivo que coincide."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers de ce type sont enregistrés avec les autres téléchargements, puis s’ouvrent dans l’app de votre Mac. Le premier type de fichier correspondant l’emporte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I file di questo tipo vengono salvati dove vanno i download, poi si aprono nell’app del tuo Mac. Vince il primo tipo di file che corrisponde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この種類のファイルはダウンロード先に保存されてから、MacのAppで開きます。最初に一致したファイルの種類が適用されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 유형의 파일은 다운로드 위치에 저장된 다음 Mac의 앱에서 열립니다. 처음 일치하는 파일 유형이 적용됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestanden van dit type worden bewaard waar downloads naartoe gaan en openen daarna in de app van je Mac. Het eerste bestandstype dat overeenkomt wint."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki tego typu są zachowywane tam, gdzie trafiają pobrane pliki, a potem otwierają się w aplikacji na Macu. Obowiązuje pierwszy pasujący typ pliku."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os arquivos deste tipo são salvos onde vão os downloads e depois abrem no app do seu Mac. Vale o primeiro tipo de arquivo que corresponder."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы этого типа сохраняются туда, куда сохраняются загрузки, а затем открываются в приложении вашего Mac. Действует первый подходящий тип файла."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu türdeki dosyalar indirmelerin kaydedildiği yere kaydedilir, sonra Mac’inizin uygulamasında açılır. Eşleşen ilk dosya türü geçerli olur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此类型的文件会存储到下载位置，然后在 Mac 上的 App 中打开。第一个匹配的文件类型生效。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此類型的檔案會儲存到下載位置，然後在 Mac 上的 App 中開啟。第一個符合的檔案類型生效。"
+          }
+        }
+      }
+    },
+    "Files of this type wait in Temporary Files, which macOS clears, then open in your Mac’s app. The first file type that matches wins." : {
+      "comment" : "Under the fields of a per-extension destination's sheet set to Open, kept in Temporary Files: where the files go, and that the first file type that matches decides.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien dieses Typs warten in Temporären Dateien, die macOS leert, und öffnen sich dann in der App deines Mac. Der erste passende Dateityp gewinnt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos de este tipo esperan en Archivos temporales, que macOS vacía, y luego se abren en la app de tu Mac. Gana el primer tipo de archivo que coincide."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers de ce type attendent dans Fichiers temporaires, que macOS vide, puis s’ouvrent dans l’app de votre Mac. Le premier type de fichier correspondant l’emporte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I file di questo tipo restano in File temporanei, che macOS svuota, poi si aprono nell’app del tuo Mac. Vince il primo tipo di file che corrisponde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この種類のファイルはmacOSが消去する一時ファイルで待機してから、MacのAppで開きます。最初に一致したファイルの種類が適用されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 유형의 파일은 macOS가 비우는 임시 파일에서 기다린 다음 Mac의 앱에서 열립니다. 처음 일치하는 파일 유형이 적용됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestanden van dit type wachten in Tijdelijke bestanden, die macOS leegt, en openen daarna in de app van je Mac. Het eerste bestandstype dat overeenkomt wint."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki tego typu czekają w Plikach tymczasowych, które macOS czyści, a potem otwierają się w aplikacji na Macu. Obowiązuje pierwszy pasujący typ pliku."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os arquivos deste tipo aguardam em Arquivos temporários, que o macOS esvazia, e depois abrem no app do seu Mac. Vale o primeiro tipo de arquivo que corresponder."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы этого типа ждут во Временных файлах, которые очищает macOS, а затем открываются в приложении вашего Mac. Действует первый подходящий тип файла."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu türdeki dosyalar macOS’un temizlediği Geçici dosyalarda bekler, sonra Mac’inizin uygulamasında açılır. Eşleşen ilk dosya türü geçerli olur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此类型的文件会等待在 macOS 会清除的临时文件中，然后在 Mac 上的 App 中打开。第一个匹配的文件类型生效。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此類型的檔案會等待在 macOS 會清除的暫存檔案中，然後在 Mac 上的 App 中開啟。第一個符合的檔案類型生效。"
+          }
+        }
+      }
+    },
+    "Files of this type are saved to the folder, then open in your Mac’s app. The first file type that matches wins." : {
+      "comment" : "Under the fields of a per-extension destination's sheet set to Open, kept in another folder: where the files go, and that the first file type that matches decides.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien dieses Typs werden im Ordner gesichert und öffnen sich dann in der App deines Mac. Der erste passende Dateityp gewinnt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos de este tipo se guardan en la carpeta y luego se abren en la app de tu Mac. Gana el primer tipo de archivo que coincide."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers de ce type sont enregistrés dans le dossier, puis s’ouvrent dans l’app de votre Mac. Le premier type de fichier correspondant l’emporte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I file di questo tipo vengono salvati nella cartella, poi si aprono nell’app del tuo Mac. Vince il primo tipo di file che corrisponde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この種類のファイルはフォルダに保存されてから、MacのAppで開きます。最初に一致したファイルの種類が適用されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 유형의 파일은 해당 폴더에 저장된 다음 Mac의 앱에서 열립니다. 처음 일치하는 파일 유형이 적용됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestanden van dit type worden in de map bewaard en openen daarna in de app van je Mac. Het eerste bestandstype dat overeenkomt wint."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki tego typu są zachowywane w folderze, a potem otwierają się w aplikacji na Macu. Obowiązuje pierwszy pasujący typ pliku."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os arquivos deste tipo são salvos na pasta e depois abrem no app do seu Mac. Vale o primeiro tipo de arquivo que corresponder."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы этого типа сохраняются в папку, а затем открываются в приложении вашего Mac. Действует первый подходящий тип файла."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu türdeki dosyalar klasöre kaydedilir, sonra Mac’inizin uygulamasında açılır. Eşleşen ilk dosya türü geçerli olur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此类型的文件会存储到文件夹，然后在 Mac 上的 App 中打开。第一个匹配的文件类型生效。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此類型的檔案會儲存到資料夾，然後在 Mac 上的 App 中開啟。第一個符合的檔案類型生效。"
           }
         }
       }

@@ -320,9 +320,8 @@ enum DownloadRuleSheet {
         // Destinations add their action; address rules list tokens unless the path is literal (Open App).
         let trailingRows: [FormSheet.Row]
         if isDestination {
-            trailingRows = [
-                FormSheet.Row.note(String(localized: "Save writes files of this type to the folder; Open saves them where downloads go and opens them in your Mac’s app. The first file type that matches wins.",
-                                                     comment: "Under the fields of a per-extension destination's sheet: what each destination does, and that the first one that matches decides.")),
+            // One note per choice; only the one for what's picked shows.
+            trailingRows = Self.destinationNoteChoices.map { FormSheet.Row.note(Self.destinationNote(isOpen: $0.isOpen, place: $0.place)) } + [
                 FormSheet.Row.note(String(localized: "Allow in private windows affects only Open, not Save.",
                                           comment: "Under the fields of a per-extension destination's sheet: the private-windows switch only stops Open, not Save.")),
                 FormSheet.Row.note(String(localized: "Apps, scripts, installers, archives and .mobileconfig files are always saved, never opened.",
@@ -514,23 +513,54 @@ enum DownloadRuleSheet {
             sheetRef?.revalidate()
         }
         sheet.heldUpNote = { heldUpNote() }
-        // Keep in shows for Open; the folder for Save and for Open on Custom.
+        // Keep in shows for Open; the folder, and the tokens it can take, for Save and for Open on Other Folder. One note
+        // says where the file goes for what's picked.
         if let whereTo = destinationField, let folderActionRow {
             let folderRow = matchRows.count + folderActionRow
             let openRow = openPlaceActionRow.map { matchRows.count + $0 }
+            let notesRow = matchRows.count + actionRows.count
+            let tokensRow = rows.count - 1
             let keepIn = openPlaceField
             let refreshRows = { [weak sheet, weak whereTo] in
                 guard let sheet, let whereTo else { return }
                 let isOpen = destinationKinds.firstIndex(of: .openFile) == whereTo.selectedIndex
                 if let openRow { sheet.setHidden(!isOpen, forRow: openRow) }
                 let index = keepIn?.selectedIndex ?? -1
-                let custom = isOpen && openPlaceChoices.indices.contains(index) && openPlaceChoices[index] == .custom
-                sheet.setHidden(isOpen && !custom, forRow: folderRow)
+                let place = isOpen && openPlaceChoices.indices.contains(index) ? openPlaceChoices[index] : nil
+                let showsFolder = !isOpen || place == .custom
+                sheet.setHidden(!showsFolder, forRow: folderRow)
+                sheet.setHidden(!showsFolder, forRow: tokensRow)
+                for (offset, choice) in Self.destinationNoteChoices.enumerated() {
+                    sheet.setHidden(choice.isOpen != isOpen || choice.place != place, forRow: notesRow + offset)
+                }
                 sheet.revalidate()
             }
             whereTo.onSelect = { _ in refreshRows() }
             keepIn?.onSelect = { _ in refreshRows() }
             refreshRows()
+        }
+    }
+
+    /// The note's choices in row order: Save, then Open kept where downloads go, in Temporary Files, in another folder.
+    static let destinationNoteChoices: [(isOpen: Bool, place: DownloadRuleAction.OpenPlace?)] =
+        [(false, nil), (true, nil), (true, .temporary), (true, .custom)]
+
+    /// Where a file type's files go, for what the sheet has picked.
+    static func destinationNote(isOpen: Bool, place: DownloadRuleAction.OpenPlace?) -> String {
+        guard isOpen else {
+            return String(localized: "Files of this type are saved to the folder. The first file type that matches wins.",
+                                comment: "Under the fields of a per-extension destination's sheet set to Save: where the files go, and that the first file type that matches decides.")
+        }
+        switch place {
+        case nil:
+            return String(localized: "Files of this type are saved where downloads go, then open in your Mac’s app. The first file type that matches wins.",
+                                comment: "Under the fields of a per-extension destination's sheet set to Open, kept where downloads go: where the files go, and that the first file type that matches decides.")
+        case .temporary:
+            return String(localized: "Files of this type wait in Temporary Files, which macOS clears, then open in your Mac’s app. The first file type that matches wins.",
+                                comment: "Under the fields of a per-extension destination's sheet set to Open, kept in Temporary Files: where the files go, and that the first file type that matches decides.")
+        case .custom:
+            return String(localized: "Files of this type are saved to the folder, then open in your Mac’s app. The first file type that matches wins.",
+                                comment: "Under the fields of a per-extension destination's sheet set to Open, kept in another folder: where the files go, and that the first file type that matches decides.")
         }
     }
 

@@ -900,6 +900,18 @@ struct DownloadRuleTests {
         #expect(!DownloadRuleSheet.showsOpenPlace(for: .saveToFolder))
     }
 
+    /// Keep in names the place itself, and the sheet's note follows what's picked.
+    @Test func theKeepInChoicesAndNoteSayWhereTheFileGoes() {
+        #expect(DownloadRuleAction.OpenPlace.menuChoices.map(DownloadRuleAction.OpenPlace.title)
+                == ["Where Downloads Go", "Temporary Files", "Other Folder"])
+        let note = DownloadRuleSheet.destinationNote
+        #expect(note(false, nil).hasPrefix("Files of this type are saved to the folder."))
+        #expect(note(true, nil).contains("where downloads go, then open"))
+        #expect(note(true, .temporary).contains("Temporary Files"))
+        #expect(note(true, .custom).contains("saved to the folder, then open"))
+        #expect(DownloadRuleSheet.destinationNoteChoices.count == Set(DownloadRuleSheet.destinationNoteChoices.map { note($0.isOpen, $0.place) }).count)
+    }
+
     // MARK: Handing off the file
 
     /// Off unless asked for; rules saved before the choice keep handing off their address.

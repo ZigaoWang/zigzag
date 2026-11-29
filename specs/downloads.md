@@ -100,7 +100,8 @@
   Test: DownloadRuleTests.cookiesGoOnlyToThePagesOwnSiteOrAClick
 - A file type rule → saves those files to its folder, or saves them and opens them in the Mac's app.
   Test: DownloadRuleTests.aDestinationIsTheFirstThatMatches
-- An Open rule's Keep in → Default, the first choice and what older rules read, follows Save downloads to; Temporary Files uses Zigzag's own `0o700` folder inside the system temporary folder; Custom saves to the rule's own folder.
+- An Open rule's Keep in → Where Downloads Go, the first choice and what older rules read, follows Save downloads to; Temporary Files uses Zigzag's own `0o700` folder inside the system temporary folder; Other Folder saves to the rule's own folder. The note under the fields says where the file goes for what's picked.
+  Test: DownloadRuleTests.theKeepInChoicesAndNoteSayWhereTheFileGoes
   Test: DownloadRuleTests.aDestinationIsReadAsAPlaceToSave
   Test: DownloadRuleTests.anOlderOpenRuleIsDefaultEvenWithAFolderStored
   Test: DownloadRuleTests.theOpenPlaceChoiceIsOnlyForOpen
