@@ -433,10 +433,11 @@ enum FilePage {
     pre.html { color: var(--soft); }
     .source { margin: 0; padding: 0; background: none; border-radius: 0; font-size: 13px; line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-    table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 13px; line-height: 20px; }
-    th, td { padding: 6px 12px; border: 1px solid var(--rule); text-align: left; vertical-align: top; }
-    th { font-weight: 600; }
-    tr:nth-child(2n) td { background: color-mix(in srgb, var(--paper), var(--ink) 3%); }
+    /* As the CSV grid: a hairline under the header, rows in soft bands, no cell borders. */
+    table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 20px; }
+    th, td { padding: 4px 12px; border: 0; text-align: left; vertical-align: top; }
+    th { font-weight: 600; box-shadow: inset 0 -1px var(--rule); }
+    tbody tr:nth-child(2n) td { background: color-mix(in srgb, var(--paper), var(--ink) 4%); }
     .left { text-align: left; } .center { text-align: center; } .right { text-align: right; }
 
     ul, ol { padding-left: 1.6em; }
