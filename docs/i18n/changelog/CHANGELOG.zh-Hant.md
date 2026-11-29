@@ -24,6 +24,7 @@
 - PDF 可以像在「預覽程式」中一樣加上標示和附註：選取文字，在 PDF 的工具列中點按「標示」，有五種柔和的顏色可選，也可以從標示的右鍵選單中為它加入附註。Mac 上的 PDF 會隨時將它們儲存到檔案中，「預覽程式」和其他 App 也看得到，按下 ⌘Z 可以還原變更。來自網路的 PDF 上的標示會保留到你關閉它為止：「儲存副本…」可以保留它們，關閉分頁前也會先詢問。([#566](https://github.com/ZigaoWang/zigzag/issues/566))
 - 延伸功能可以在個別網站上關閉，在其他網站上照常開啟。選擇「在所有網站上」或「點一下時」時，「設定 › 延伸功能」會列出它的「排除的網站」，網址旁的「網站存取權限」選單也能把它在目前網站上關閉。網站包含它的子網域，所以 youtube.com 也包含 music.youtube.com；從高耗電提醒中關閉過的網站也會列在這裡。感謝 [Lakeland97](https://github.com/Lakeland97)。([#603](https://github.com/ZigaoWang/zigzag/issues/603), [#610](https://github.com/ZigaoWang/zigzag/pull/610))
 - 「設定 › 延伸功能」裡的「來自這台 Mac 上的 App」現在也會列出 App 自帶的 Safari 網頁延伸功能，例如 StopTheMadness Pro 裡的那個，和它們的 Chrome 延伸功能放在一起，每一項都寫明是給哪個瀏覽器用的、來自哪個 App。Safari 延伸功能直接在 App 裡讀取，從不複製，所以 App 更新時它也會跟著更新；需要 Safari 本身的部分可能無法使用。感謝 [Lakeland97](https://github.com/Lakeland97)。([#604](https://github.com/ZigaoWang/zigzag/issues/604), [#605](https://github.com/ZigaoWang/zigzag/pull/605))
+- AI App 在背景工作時，側邊欄底部的空間切換器末尾會出現它們空間的閃光按鍵。按一下它，或從你的最後一個空間繼續滑動，它們的視窗就會出現在你的視窗的位置。關閉它們的視窗只會隱藏它，現在也會這樣寫明：它的關閉按鈕和「檔案 › 關閉視窗」顯示為「隱藏」，它們的分頁會保留。 ([#607](https://github.com/ZigaoWang/zigzag/issues/607))
 
 ### 變更
 - 現在可以固定任意數量的延伸功能。網址列顯示三個：新固定的延伸功能會馬上出現在那裡，被擠出來的延伸功能仍然固定，排在網站設定的延伸功能最前面。固定對所有網站都有效，所以延伸功能選單裡的選項改為「固定到網址列」和「從網址列取消固定」。([#596](https://github.com/ZigaoWang/zigzag/issues/596))

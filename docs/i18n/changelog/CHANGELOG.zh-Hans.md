@@ -27,6 +27,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - PDF 可以像在“预览”中一样添加高亮和笔记：选择文本，在 PDF 的工具栏中点按“高亮”，有五种柔和的颜色可选，还可以从高亮的右键菜单中为它添加笔记。Mac 上的 PDF 会随时把它们存储到文件中，“预览”和其他 App 也能看到，按下 ⌘Z 可以撤销更改。来自网络的 PDF 上的高亮会保留到你关闭它为止：“存储副本…”可以保留它们，关闭标签页前也会先询问。([#566](https://github.com/ZigaoWang/zigzag/issues/566))
 - 扩展可以在个别网站上关闭，在其他网站上照常开启。选择“在所有网站上”或“点按时”时，“设置 › 扩展”会列出它的“排除的网站”，地址旁的“网站访问权限”菜单也能把它在当前网站上关闭。网站包括它的子域名，所以 youtube.com 也包括 music.youtube.com；从高耗电提醒里关闭过的网站也会列在这里。感谢 [Lakeland97](https://github.com/Lakeland97)。([#603](https://github.com/ZigaoWang/zigzag/issues/603), [#610](https://github.com/ZigaoWang/zigzag/pull/610))
 - “设置 › 扩展”里的“来自这台 Mac 上的 App”现在也会列出 App 自带的 Safari 网页扩展，比如 StopTheMadness Pro 里的那个，和它们的 Chrome 扩展放在一起，每一项都写明是给哪个浏览器用的、来自哪个 App。Safari 扩展直接在 App 里读取，从不复制，所以 App 更新时它也跟着更新；需要 Safari 本身的部分可能用不了。感谢 [Lakeland97](https://github.com/Lakeland97)。([#604](https://github.com/ZigaoWang/zigzag/issues/604), [#605](https://github.com/ZigaoWang/zigzag/pull/605))
+- AI 应用在后台工作时，边栏底部的空间切换器末尾会出现它们空间的闪光按键。点按它，或者从你的最后一个空间继续轻扫，它们的窗口就会出现在你的窗口的位置。关闭它们的窗口只会隐藏它，现在也会这样写明：它的关闭按钮和“文件 › 关闭窗口”显示为“隐藏”，它们的标签页会保留。 ([#607](https://github.com/ZigaoWang/zigzag/issues/607))
 
 ### 更改
 - 现在可以固定任意数量的扩展。地址栏显示三个：新固定的扩展会马上出现在那里，被挤出来的扩展仍然固定，排在网站设置的扩展最前面。固定对所有网站都有效，所以扩展菜单里的选项改为“固定到地址栏”和“从地址栏取消固定”。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
