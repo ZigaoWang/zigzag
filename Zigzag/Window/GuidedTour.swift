@@ -16,7 +16,7 @@ final class GuidedTour: NSView {
     private var caps: [(ColorView, Label)] = []
     private let skip = PillButton(title: String(localized: "Skip", comment: "Button in the getting-started guide, a card in the window: skips the step."), style: .quiet)
     /// Ends the guide for good; Help › Getting Started brings it back.
-    private let close = IconButton(symbol: "xmark", size: .compact, toolTip: String(localized: "End Getting Started", comment: "Tooltip of the close button of the getting-started guide, a card in the window."))
+    private let close = PillButton(title: String(localized: "End Tour", comment: "Button in the getting-started guide, a card in the window: ends the whole guide; Help › Getting Started brings it back."), style: .quiet)
     private let finish = PillButton(title: String(localized: "Start Browsing", comment: "Button that ends the getting-started guide, a card in the window, after its last step."), style: .prominent)
     // The last card: a note from the person who made Zigzag.
     private let wordmark = WordmarkView()
@@ -805,12 +805,11 @@ final class GuidedTour: NSView {
         }
         if !caps.isEmpty { x += Tokens.Space.x3 - Tokens.Tour.keyGap }
         let sw = skip.fittingWidth
-        let cs = IconButton.Size.compact.side
-        // The × itself as far in from the right as the keys are from the left.
-        let closeInset = Tokens.Space.x4 - (cs - IconButton.Size.compact.glyph) / 2
-        close.frame = NSRect(x: width - closeInset - cs, y: top + (height - cs) / 2, width: cs, height: cs)
-        let end = close.isHidden ? width - Tokens.Space.x2 : close.frame.minX - Tokens.Space.x1
         let sh = Tokens.Page.controlHeight
+        // End Tour's words as far in from the right as the keys are from the left.
+        let cw0 = close.fittingWidth
+        close.frame = NSRect(x: width - (Tokens.Space.x4 - close.textInset) - cw0, y: top + (height - sh) / 2, width: cw0, height: sh)
+        let end = close.isHidden ? width - Tokens.Space.x2 : close.frame.minX - Tokens.Space.x1
         skip.frame = NSRect(x: end - sw, y: top + (height - sh) / 2, width: sw, height: sh)
         let cw = step.textWidth + 2
         step.frame = NSRect(x: skip.frame.minX - Tokens.Space.x1 - cw, y: top + step.centeredY(in: height), width: cw, height: step.lineHeight)

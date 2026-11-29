@@ -84696,61 +84696,61 @@
         }
       }
     },
-    "End Getting Started" : {
-      "comment" : "Tooltip of the close button of the getting-started guide, a card in the window.",
+    "End Tour" : {
+      "comment" : "Button in the getting-started guide, a card in the window: ends the whole guide; Help › Getting Started brings it back.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erste Schritte beenden"
+            "value" : "Tour beenden"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Terminar primeros pasos"
+            "value" : "Terminar recorrido"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Terminer la prise en main"
+            "value" : "Terminer la visite"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Termina introduzione"
+            "value" : "Termina tour"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「はじめに」を終了"
+            "value" : "ツアーを終了"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "시작하기 끝내기"
+            "value" : "투어 끝내기"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sluit Aan de slag"
+            "value" : "Rondleiding beëindigen"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zakończ „Pierwsze kroki”"
+            "value" : "Zakończ przewodnik"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encerrar primeiros passos"
+            "value" : "Encerrar tour"
           }
         },
         "ru" : {
@@ -84762,19 +84762,19 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Başlangıç Rehberini Bitir"
+            "value" : "Turu Bitir"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "结束入门"
+            "value" : "结束导览"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "結束入門"
+            "value" : "結束導覽"
           }
         }
       }
