@@ -1167,6 +1167,8 @@ final class PageCardView: NSView {
         }
         let finish: (@MainActor () -> Void)? = arriving ? nil : gone
         guard animated, window != nil, duration > 0 else {
+            // With its page at once: a slide still under way stops where it ends.
+            (pageViews + [strip]).forEach { $0.layer?.removeAnimation(forKey: "aiStrip") }
             aiStripRoom = arriving ? room : 0
             if !arriving { gone() }
             needsLayout = true
