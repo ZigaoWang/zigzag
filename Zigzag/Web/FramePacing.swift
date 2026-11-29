@@ -9,6 +9,7 @@ import WebKit
 /// The page's pace is read from its animation frames, in Zigzag's own script world, only while it scrolls. WebKit reads
 /// the setting when a page is made or shown, so a held page is hidden and shown again once scrolling stops, or at its
 /// next page. Held sites are kept across launches; in Low Power Mode or on a hot Mac, pages start near 60 (#519).
+/// Held, a page is measured again: one that draws fewer frames near 60 than at the full rate goes back to it (#602).
 @MainActor
 enum FramePacing {
     static let messageName = "zigzagFramePacing"
@@ -24,6 +25,11 @@ enum FramePacing {
         static let slowNeeded = 2
         /// A gap this long is a pause or one long task, not the page's pace.
         static let pause = 100.0
+        /// Held, a window is slower when the page draws under this share of what it drew at the full rate, or of 60.
+        static let slowerShare = 0.9
+
+        /// What measuring a held page showed.
+        enum Verdict: Equatable { case helps, slower }
 
         private(set) var site: String?
         private(set) var held = false
@@ -31,6 +37,16 @@ enum FramePacing {
         private(set) var windows: [Double] = []
         /// Windows judged on this site.
         private(set) var judged = 0
+        /// Frames per second of the last windows at the full rate, oldest first.
+        private(set) var fullRates: [Double] = []
+        /// What the hold is measured against: the page's frames per second at the full rate, when it was measured.
+        private(set) var fullRate: Double?
+        /// Held: whether holding helps, once measured.
+        private(set) var verdict: Verdict?
+        /// Frames per second of the last windows held, oldest first.
+        private(set) var heldRates: [Double] = []
+        /// Held and then let go, as it scrolled slower held: not held again on this site.
+        private(set) var released = false
         private var pending: [Double] = []
 
         init(site: String? = nil) { self.site = site }
@@ -42,21 +58,58 @@ enum FramePacing {
             return true
         }
 
-        mutating func hold() {
+        /// Held before (a site held in an earlier launch), with what it drew at the full rate then, if known.
+        mutating func hold(fullRate: Double?) {
             held = true
+            self.fullRate = fullRate
             pending = []
+        }
+
+        /// Let go for good on this site: held, it scrolled slower than at the full rate.
+        mutating func release() {
+            self = Judge(site: site)
+            released = true
+        }
+
+        /// Whether a held page is still measured, to tell whether holding helps.
+        var measuresHeld: Bool { held && verdict == nil }
+
+        /// Adds the gaps between a held page's frames, in ms. The verdict once two of the last three windows agree:
+        /// slower when it draws under `slowerShare` of what it drew at the full rate or of 60, whichever is fewer.
+        /// Slower with nothing to compare, it's let go to be measured at the full rate again; slower against what it
+        /// drew there, it's let go for good.
+        mutating func addHeld(_ gaps: [Double]) -> Verdict? {
+            guard measuresHeld else { return nil }
+            pending += gaps.filter { $0 > 0 && $0 < Self.pause }
+            let spent = pending.reduce(0, +)
+            guard spent >= Self.window else { return nil }
+            heldRates = Array((heldRates + [Double(pending.count) * 1000 / spent]).suffix(Self.recent))
+            pending = []
+            let floor = Self.slowerShare * min(fullRate ?? 60, 60)
+            let slower = heldRates.filter { $0 < floor }.count
+            if slower >= Self.slowNeeded {
+                if fullRate == nil { self = Judge(site: site) } else { release() }
+                return .slower
+            }
+            if heldRates.count - slower >= Self.slowNeeded { verdict = .helps }
+            return verdict
         }
 
         /// Adds the gaps between a page's frames, in ms, on a display drawing every `interval` ms. True when this
         /// holds the page.
         mutating func add(_ gaps: [Double], interval: Double) -> Bool {
-            guard !held, interval > 0 else { return false }
+            guard !held, !released, interval > 0 else { return false }
             pending += gaps.filter { $0 > 0 && $0 < Self.pause }
-            guard pending.reduce(0, +) >= Self.window else { return false }
+            let spent = pending.reduce(0, +)
+            guard spent >= Self.window else { return false }
             windows = Array((windows + [Self.missed(pending, interval: interval)]).suffix(Self.recent))
+            fullRates = Array((fullRates + [Double(pending.count) * 1000 / spent]).suffix(Self.recent))
             judged += 1
             pending = []
-            if windows.filter({ $0 > Self.slowShare }).count >= Self.slowNeeded { held = true }
+            if windows.filter({ $0 > Self.slowShare }).count >= Self.slowNeeded {
+                held = true
+                fullRate = fullRates.reduce(0, +) / Double(fullRates.count)
+            }
             return held
         }
 
@@ -69,36 +122,89 @@ enum FramePacing {
     }
 
     /// Sites held near 60, so their pages start held after a relaunch too: the latest `maxSites`, each for `keptFor`
-    /// after it was last held. Never from a private window; cleared with History or the site's data.
+    /// after it was last held. Never from a private window; cleared with History or the site's data. The sites let go
+    /// because holding made them slower are kept the same way, so they aren't held again.
     struct HeldSites: Equatable, Codable {
         static let maxSites = 200
         static let keptFor: TimeInterval = 30 * 24 * 60 * 60
 
         /// When each was last held.
         private(set) var sites: [String: Date] = [:]
+        /// What each drew at the full rate, in frames per second, when it was held.
+        private(set) var fullRates: [String: Double] = [:]
+        /// When each was let go, as it scrolled slower held.
+        private(set) var released: [String: Date] = [:]
+
+        private enum CodingKeys: String, CodingKey { case sites, fullRates, released }
+
+        init() {}
+
+        /// A list from before #602 has only its sites.
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            sites = try values.decode([String: Date].self, forKey: .sites)
+            fullRates = try values.decodeIfPresent([String: Double].self, forKey: .fullRates) ?? [:]
+            released = try values.decodeIfPresent([String: Date].self, forKey: .released) ?? [:]
+        }
+
+        var isEmpty: Bool { sites.isEmpty && released.isEmpty }
 
         func contains(_ site: String, now: Date = Date()) -> Bool {
             guard let date = sites[site] else { return false }
             return now.timeIntervalSince(date) < Self.keptFor
         }
 
-        mutating func insert(_ site: String, now: Date = Date()) {
+        func isReleased(_ site: String, now: Date = Date()) -> Bool {
+            guard let date = released[site] else { return false }
+            return now.timeIntervalSince(date) < Self.keptFor
+        }
+
+        func fullRate(_ site: String) -> Double? { fullRates[site] }
+
+        mutating func insert(_ site: String, fullRate: Double? = nil, now: Date = Date()) {
             sites[site] = now
-            sites = sites.filter { now.timeIntervalSince($0.value) < Self.keptFor }
-            if sites.count > Self.maxSites {
-                for old in sites.sorted(by: { $0.value < $1.value }).prefix(sites.count - Self.maxSites) { sites[old.key] = nil }
+            fullRates[site] = fullRate
+            prune(now: now)
+        }
+
+        /// Holding made it slower: not held, and not held again.
+        mutating func release(_ site: String, now: Date = Date()) {
+            sites[site] = nil
+            fullRates[site] = nil
+            released[site] = now
+            prune(now: now)
+        }
+
+        /// Not held, to be measured at the full rate again.
+        mutating func remove(_ site: String) {
+            sites[site] = nil
+            fullRates[site] = nil
+        }
+
+        private mutating func prune(now: Date) {
+            for list: WritableKeyPath<HeldSites, [String: Date]> in [\.sites, \.released] {
+                self[keyPath: list] = self[keyPath: list].filter { now.timeIntervalSince($0.value) < Self.keptFor }
+                if self[keyPath: list].count > Self.maxSites {
+                    for old in self[keyPath: list].sorted(by: { $0.value < $1.value }).prefix(self[keyPath: list].count - Self.maxSites) {
+                        self[keyPath: list][old.key] = nil
+                    }
+                }
             }
+            fullRates = fullRates.filter { sites[$0.key] != nil }
         }
 
         /// Lets go of one site (covering its subdomains, and the site it's under), the ones held since a time, or all.
         mutating func forget(site: String? = nil, since: Date? = nil) {
-            if let site {
-                sites = sites.filter { key, _ in !(key == site || key.hasSuffix("." + site) || site.hasSuffix("." + key)) }
-            } else if let since {
-                sites = sites.filter { $0.value < since }
-            } else {
-                sites = [:]
+            for list: WritableKeyPath<HeldSites, [String: Date]> in [\.sites, \.released] {
+                if let site {
+                    self[keyPath: list] = self[keyPath: list].filter { key, _ in !(key == site || key.hasSuffix("." + site) || site.hasSuffix("." + key)) }
+                } else if let since {
+                    self[keyPath: list] = self[keyPath: list].filter { $0.value < since }
+                } else {
+                    self[keyPath: list] = [:]
+                }
             }
+            fullRates = fullRates.filter { sites[$0.key] != nil }
         }
     }
 
@@ -119,7 +225,7 @@ enum FramePacing {
             guard newValue != held else { return }
             loadedHeld = newValue
             let url = file
-            let data = newValue.sites.isEmpty ? nil : try? PropertyListEncoder().encode(newValue)
+            let data = newValue.isEmpty ? nil : try? PropertyListEncoder().encode(newValue)
             disk.async {
                 guard let data else { try? FileManager.default.removeItem(at: url); return }
                 try? data.write(to: url, options: .atomic)
@@ -138,7 +244,7 @@ enum FramePacing {
 
     /// Main frame only. Asks once whether to measure; then, from a scroll until 200 ms after the last one, sends the
     /// gaps between animation frames about once a second. Nothing runs between scrolls. Told to settle, it says when
-    /// scrolling has been still for `stillFor` ms and stops; told to stop, it stops.
+    /// scrolling has been still for `stillFor` ms and stops, or measures again if told to; told to stop, it stops.
     static let stillFor = 300
 
     static let script = WKUserScript(source: """
@@ -164,7 +270,14 @@ enum FramePacing {
           requestAnimationFrame(frame);
         };
         const stop = () => { done = true; clearTimeout(still); removeEventListener('scroll', scrolled, true); };
-        const stilled = () => { stop(); post({ still: true }).catch(() => {}); };
+        const stilled = () => {
+          stop();
+          post({ still: true }).then((more) => {
+            if (more !== true) return;
+            done = false; settling = false;
+            addEventListener('scroll', scrolled, { capture: true, passive: true });
+          }, () => {});
+        };
         const settle = () => { settling = true; gaps = []; clearTimeout(still); still = setTimeout(stilled, \(stillFor)); };
         const scrolled = () => {
           if (done || document.readyState !== 'complete') return;
@@ -244,20 +357,26 @@ enum FramePacing {
         let page = page(for: webView)
         if body["still"] != nil {
             apply(webView, page)
-            return .stop
+            return measures(page) ? .measure : .stop
         }
         guard let raw = body["gaps"] as? [Any] else {
-            // A page starting: another site starts over, and one held before starts held, before any scroll.
-            if page.judge.visit(site), held.contains(site) {
-                page.judge.hold()
-                debugLog("framepacing \(site) held near 60 fps: held before")
+            // A page starting: another site starts over, and one held before starts held, before any scroll; one let
+            // go before isn't held again.
+            if page.judge.visit(site) {
+                if held.isReleased(site) {
+                    page.judge.release()
+                } else if held.contains(site) {
+                    page.judge.hold(fullRate: held.fullRate(site))
+                    debugLog("framepacing \(site) held near 60 fps: held before")
+                }
             }
             apply(webView, page)
-            return page.judge.held ? .stop : .measure
+            return measures(page) ? .measure : .stop
         }
-        guard !page.judge.held else { return .stop }
+        guard measures(page) else { return .stop }
         let gaps = raw.compactMap { ($0 as? NSNumber)?.doubleValue }
         guard let fps = rate ?? webView.window?.screen?.maximumFramesPerSecond, fps > 60 else { return .measure }
+        if page.judge.held { return judgeHeld(gaps, site: site, webView: webView, page: page) }
         // Slowed by WebKit, the page is judged at the 60 it's held to.
         let interval = 1000 / Double(throttled() ? 60 : fps)
         let before = page.judge.judged
@@ -269,9 +388,32 @@ enum FramePacing {
         #if DEBUG
         if keepsRate { page.judge = Judge(site: site); return .measure }
         #endif
-        if webView.configuration.websiteDataStore.isPersistent { held.insert(site) }
+        if webView.configuration.websiteDataStore.isPersistent { held.insert(site, fullRate: page.judge.fullRate) }
         debugLog("framepacing \(site) held near 60 fps once scrolling stops: missed \(page.judge.windows.map { "\(Int(($0 * 100).rounded()))%" }.joined(separator: " "))")
         return .settle
+    }
+
+    /// Whether the page script goes on measuring: at the full rate until a page is held, and held until it's known
+    /// whether that helps. Not while WebKit slows pages, which holds them near 60 itself.
+    private static func measures(_ page: Page) -> Bool {
+        if page.judge.released { return false }
+        return page.judge.held ? page.judge.measuresHeld && !throttled() : true
+    }
+
+    /// A held page's frames: slower than at the full rate, it goes back there once scrolling stops.
+    private static func judgeHeld(_ gaps: [Double], site: String, webView: WKWebView, page: Page) -> Reply {
+        switch page.judge.addHeld(gaps) {
+        case nil: return .measure
+        case .helps:
+            debugLog("framepacing \(site) near 60 fps keeps up: \(page.judge.heldRates.map { "\(Int($0.rounded())) fps" }.joined(separator: " "))")
+            return .stop
+        case .slower:
+            if webView.configuration.websiteDataStore.isPersistent {
+                if page.judge.released { held.release(site) } else { held.remove(site) }
+            }
+            debugLog("framepacing \(site) slower near 60 fps, back to the full rate once scrolling stops")
+            return .settle
+        }
     }
 
     /// The page's setting brought in line: near 60 when held or while WebKit slows pages, the full rate otherwise.
