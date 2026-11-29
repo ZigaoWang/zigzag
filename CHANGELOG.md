@@ -42,6 +42,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Help › Report a Problem also lists the settings that change how pages scroll: dark pages, where the address bar is, swiping between pages, and the sites Zigzag holds near 60 frames a second.
 
 ### Fixed
+- The menu of where downloads go, in Settings, shows Finder's icon only on folders, as Safari does: Downloads, and the folder you picked if any, by their Finder names, then Ask Each Time with no icon, then Choose Folder… after a line. Before, Ask Each Time and Choose Folder… had a globe.
+- Cancel in the sheet after picking a language keeps the language Zigzag is in, and the menu shows it again. Later switches the next time you open Zigzag. Before, Cancel still switched at the next launch.
 - The History menu lists each page once a day by its title, with its icon, and leaves out redirects and sign-in pages, so a day no longer fills with the same untitled site. Each day ends with Show History, and the menu opens without waiting for History to be read. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 - Clicking a link for an app that isn't on your Mac, like a wemeet: link without Tencent Meeting, says so over the page, as Safari does, in a tab, Zigzag Mini or an installed app. Before, the click did nothing. A page's own redirect to such a link still shows nothing. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
 - An English page is no longer offered for translation from another language because of its menus and buttons, as on the CloudKit console, which said it was in Dutch. Like Safari and Chrome, Zigzag goes by the language the page says it's in, and reads its text only when there are enough sentences to tell by.
