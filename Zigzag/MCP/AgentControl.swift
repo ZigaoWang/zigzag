@@ -33,6 +33,21 @@ final class AgentControl {
     /// ends with Take Back, the tab closing, Stop, Reset Key, another choice in Settings, or quitting.
     private(set) var given: Set<UUID> = []
     private(set) var openedByApps: Set<UUID> = []
+
+    /// New tabs a minute, for all apps together: closing or releasing tabs doesn't make room for more.
+    struct OpenRate {
+        private(set) var times: [Date] = []
+
+        mutating func open(now: Date = Date()) -> Bool {
+            times = times.filter { now.timeIntervalSince($0) < 60 }
+            guard times.count < MCPTools.opensPerMinute else { return false }
+            times.append(now)
+            return true
+        }
+    }
+
+    /// Kept through Stop and Reset Key, like any rate.
+    var opens = OpenRate()
     /// The most tabs apps may have open of their own at once.
     static var openedCap: Int { MCPTools.openedCap }
 

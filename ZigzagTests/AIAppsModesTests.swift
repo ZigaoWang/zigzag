@@ -87,6 +87,7 @@ struct GivenTabsTests {
         defaults.set(true, forKey: AIAppsUse.accessKey)
         AIAppsUse.write(.givenTabs)
         AgentControl.shared.reset()
+        AgentControl.shared.opens = AgentControl.OpenRate()
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
         let space = Library.shared.spaces[0].id
@@ -202,6 +203,26 @@ struct GivenTabsTests {
             let count = manager.allTabs.count
             let refused = await MCPBrowser.run(.openTab(URL(string: "http://127.0.0.1:9/")!, background: true), client: app)
             #expect(refused.content.first?["text"]?.string == MCPSafety.tooManyTabs && manager.allTabs.count == count)
+        }
+    }
+
+    /// At most 10 new tabs a minute for all apps together, on top of 10 open at once.
+    @Test func newTabsPerMinute() async throws {
+        var rate = AgentControl.OpenRate()
+        let now = Date()
+        for i in 0..<MCPTools.opensPerMinute {
+            let opened = rate.open(now: now.addingTimeInterval(Double(i)))
+            #expect(opened)
+        }
+        let eleventh = rate.open(now: now.addingTimeInterval(30))
+        #expect(!eleventh)
+        let later = rate.open(now: now.addingTimeInterval(61))
+        #expect(later)
+        try await withWindow { controller, manager in
+            for _ in 0..<MCPTools.opensPerMinute { _ = AgentControl.shared.opens.open(now: Date()) }
+            let count = manager.allTabs.count
+            let refused = await MCPBrowser.run(.openTab(URL(string: "http://127.0.0.1:9/")!, background: true), client: app)
+            #expect(refused.content.first?["text"]?.string == MCPSafety.tooManyNewTabs && manager.allTabs.count == count)
         }
     }
 

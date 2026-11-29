@@ -91,6 +91,8 @@ nonisolated enum MCPTools {
 
     /// The most tabs apps may have open of their own at once, with only tabs you give them.
     static let openedCap = 10
+    /// The most new tabs apps may open in a minute, all together, with only tabs you give them.
+    static let opensPerMinute = 10
 
     /// Only tabs you give them (#607): the app hands a tab back without closing it.
     static let releaseTab = tool("release_tab", "Release Tab", "Gives a tab back to the person without closing it. Afterwards it's no longer listed or usable. Use it when you're done with a tab the person gave you, or to leave one you opened for them.",
@@ -115,7 +117,7 @@ nonisolated enum MCPTools {
 
     private static let givenWords: [String: String] = [
         "list_tabs": "Lists the tabs the person gave you, and the tabs you opened: id, title, url, its window and space. Their other tabs aren't listed and can't be used.",
-        "open_tab": "Opens a web page (http or https) in a new tab of the person's front window, in the background (never in front of them), and waits for it to load. You can have \(openedCap) of your own tabs open at once.",
+        "open_tab": "Opens a web page (http or https) in a new tab of the person's front window, in the background (never in front of them), and waits for it to load. You can have \(openedCap) of your own tabs open at once, and open \(opensPerMinute) a minute.",
         "activate_tab": "Not available while the person gives you tabs: their view is theirs. Use a tab by its id; screenshot works without switching to it.",
         "close_tab": "Closes a tab you opened. A tab the person gave you can't be closed: use release_tab to give it back.",
         "screenshot": "A PNG picture of the page, without switching the person's view to it.",
@@ -418,6 +420,7 @@ nonisolated enum MCPSafety {
     static let noGivenTab = "The person hasn't given you a tab. Ask them to give you one (Give to AI Apps, in the tab's menu in Zigzag's sidebar), or use open_tab."
     static let activateRefused = "The person's view is theirs while they give you tabs, so activate_tab isn't available. Use the tab by its id; screenshot works without switching to it."
     static let closeRefused = "This is the person's tab. Use release_tab to give it back."
+    static let tooManyNewTabs = "You've opened \(MCPTools.opensPerMinute) tabs in the last minute. Wait a minute before opening more."
     static let tooManyTabs = "You have \(MCPTools.openedCap) tabs of your own open. Close one (close_tab) or give one back (release_tab) first."
     static let releaseOnlyGiven = "release_tab is only for tabs the person gave you or you opened, while they give you tabs."
 
