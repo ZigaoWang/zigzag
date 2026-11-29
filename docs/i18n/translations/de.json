@@ -11760,10 +11760,10 @@
         "value": "Diese Seite verlinkt keinen Feed."
       }
     },
-    "This page is in %@": {
+    "Translate this page from %@?": {
       "stringUnit": {
         "state": "translated",
-        "value": "Diese Seite ist auf %@"
+        "value": "Diese Seite aus %@ übersetzen?"
       }
     },
     "This page isn’t available": {

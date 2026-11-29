@@ -12402,10 +12402,10 @@
         "value": "Эта страница не ссылается на ленту."
       }
     },
-    "This page is in %@": {
+    "Translate this page from %@?": {
       "stringUnit": {
         "state": "translated",
-        "value": "Язык страницы: %@"
+        "value": "Перевести страницу? Язык оригинала: %@"
       }
     },
     "This page isn’t available": {

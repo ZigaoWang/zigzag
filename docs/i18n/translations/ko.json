@@ -11603,10 +11603,10 @@
         "value": "이 페이지에는 읽을 글이 없음"
       }
     },
-    "This page is in %@": {
+    "Translate this page from %@?": {
       "stringUnit": {
         "state": "translated",
-        "value": "이 페이지는 %@입니다"
+        "value": "이 페이지를 %@에서 번역할까요?"
       }
     },
     "This page isn’t available": {

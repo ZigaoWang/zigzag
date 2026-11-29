@@ -22,6 +22,9 @@
   Test: PageTranslatorTests.aDutchPageWithNoLangIsDutch
 - An English page for a reader whose languages are Chinese only → offered, from English; with English in their languages too → no offer.
   Test: PageTranslatorTests.anEnglishPageIsOfferedToAChineseReaderOnly
+- The offer asks "Translate this page from Dutch?", with Translate, a … menu (Always Translate Dutch, Never Translate Dutch, Never Translate This Site, Translation Settings…) and ×, on one line at the top of the page.
+  Test: PageTranslatorTests.theOfferAsksToTranslateFromThePagesLanguage
+  Test: PageTranslatorTests.theOfferAndTheTranslatedNoteFitOnOneLine
 
 ## A page that changes
 - Text added or changed while a page shows translated (more of a feed, comments opened) → translated too, only what's new; code, fields, what you're editing and `translate="no"` stay as they are, and Zigzag's own translations never come back to be translated again.

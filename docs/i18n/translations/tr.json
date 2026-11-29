@@ -11837,10 +11837,10 @@
         "value": "Bu sayfada okunacak bir makale yok"
       }
     },
-    "This page is in %@": {
+    "Translate this page from %@?": {
       "stringUnit": {
         "state": "translated",
-        "value": "Bu sayfanın dili: %@"
+        "value": "Bu sayfa çevrilsin mi? Kaynak dil: %@"
       }
     },
     "This page isn’t available": {

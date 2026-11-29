@@ -12006,10 +12006,10 @@
         "value": "Esta página não tem link para um feed."
       }
     },
-    "This page is in %@": {
+    "Translate this page from %@?": {
       "stringUnit": {
         "state": "translated",
-        "value": "Esta página está em %@"
+        "value": "Traduzir esta página? Idioma original: %@"
       }
     },
     "This page isn’t available": {

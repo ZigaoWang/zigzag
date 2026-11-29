@@ -12317,10 +12317,10 @@
         "value": "Na tej stronie nie ma artykułu do przeczytania"
       }
     },
-    "This page is in %@": {
+    "Translate this page from %@?": {
       "stringUnit": {
         "state": "translated",
-        "value": "Ta strona jest w języku: %@"
+        "value": "Przetłumaczyć tę stronę? Język oryginału: %@"
       }
     },
     "This page isn’t available": {

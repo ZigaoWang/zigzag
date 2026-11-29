@@ -169690,85 +169690,85 @@
         }
       }
     },
-    "This page is in %@" : {
+    "Translate this page from %@?" : {
       "comment" : "Toast offering to translate a page. The language is its name, like French.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese Seite ist auf %@"
+            "value" : "Diese Seite aus %@ übersetzen?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta página está en %@"
+            "value" : "¿Traducir esta página del %@?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cette page est en %@"
+            "value" : "Traduire cette page ? Langue d’origine : %@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questa pagina è in %@"
+            "value" : "Tradurre questa pagina? Lingua originale: %@"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このページは%@です"
+            "value" : "このページを%@から翻訳しますか？"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 페이지는 %@입니다"
+            "value" : "이 페이지를 %@에서 번역할까요?"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deze pagina is in het %@"
+            "value" : "Deze pagina uit het %@ vertalen?"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ta strona jest w języku: %@"
+            "value" : "Przetłumaczyć tę stronę? Język oryginału: %@"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta página está em %@"
+            "value" : "Traduzir esta página? Idioma original: %@"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Язык страницы: %@"
+            "value" : "Перевести страницу? Язык оригинала: %@"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu sayfanın dili: %@"
+            "value" : "Bu sayfa çevrilsin mi? Kaynak dil: %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这个网页是%@"
+            "value" : "要从%@翻译这个网页吗？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這個網頁是%@"
+            "value" : "要從%@翻譯這個網頁嗎？"
           }
         }
       }

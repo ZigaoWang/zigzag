@@ -11843,10 +11843,10 @@
         "value": "Questa pagina non ha un articolo da leggere"
       }
     },
-    "This page is in %@": {
+    "Translate this page from %@?": {
       "stringUnit": {
         "state": "translated",
-        "value": "Questa pagina è in %@"
+        "value": "Tradurre questa pagina? Lingua originale: %@"
       }
     },
     "This page isn’t available": {

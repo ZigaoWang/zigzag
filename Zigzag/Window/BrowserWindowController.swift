@@ -2263,7 +2263,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
 
     private func showTranslationOffer(_ tab: Tab, language: Locale.Language) {
-        let text = String(localized: "This page is in \(PageTranslator.name(of: language))", comment: "Toast offering to translate a page. The language is its name, like French.")
+        let text = PageTranslator.offerTitle(language)
         let translate = (title: String(localized: "Translate", comment: "Button in the toast that offers to translate a page."), run: { [weak self, weak tab] in
             if let tab { self?.translatePage(tab: tab) }
         })

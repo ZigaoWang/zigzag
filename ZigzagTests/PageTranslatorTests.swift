@@ -480,6 +480,52 @@ struct PageTranslatorTests {
         #expect(PageTranslator.menuTitle(translated: true) == String(localized: "Show Original", comment: "Tooltip of the Original action in the site panel."))
     }
 
+    /// The offer asks, as Chrome's does, rather than stating the page's language.
+    @Test func theOfferAsksToTranslateFromThePagesLanguage() {
+        let dutch = Locale.Language(identifier: "nl")
+        let name = PageTranslator.name(of: dutch)
+        #expect(PageTranslator.offerTitle(dutch) == String(localized: "Translate this page from \(name)?", comment: "Toast offering to translate a page. The language is its name, like French."))
+    }
+
+    /// The offer and the translated note as drawn, light and dark: one line on a narrow page, its buttons inside.
+    /// With ZIGZAG_TRANSLATE_SHOTS set to a folder, each is saved there as a PNG.
+    @Test func theOfferAndTheTranslatedNoteFitOnOneLine() {
+        let dutch = Locale.Language(identifier: "nl")
+        let notes: [(String, String, String, Bool)] = [
+            ("offer", PageTranslator.offerTitle(dutch), String(localized: "Translate", comment: "Button in the toast that offers to translate a page."), true),
+            ("translated", String(localized: "Translated from \(PageTranslator.name(of: dutch))", comment: "Toast after a page is translated. The language is its name, like French."),
+             String(localized: "Show Original", comment: "Button in the toast after a page is translated: shows it untranslated again."), false),
+        ]
+        let folder = ProcessInfo.processInfo.environment["ZIGZAG_TRANSLATE_SHOTS"] ?? ""
+        for (name, text, action, offer) in notes {
+            for dark in [false, true] {
+                let page = FlippedView(frame: NSRect(x: 0, y: 0, width: 640, height: 120))
+                page.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                page.wantsLayer = true
+                page.layer?.backgroundColor = (dark ? NSColor(white: 0.12, alpha: 1) : NSColor.white).cgColor
+                let toast = ToastView()
+                toast.label.stringValue = text
+                toast.icon.image = Tokens.Symbol.image("translate")
+                toast.actionButton.isHidden = false
+                toast.actionButton.title = action
+                toast.optionsButton.isHidden = !offer
+                toast.closeButton.isHidden = false
+                let size = toast.size(maxWidth: page.bounds.width - Tokens.Space.x12)
+                toast.frame = NSRect(x: round((page.bounds.width - size.width) / 2), y: Tokens.Space.x3, width: size.width, height: size.height)
+                page.addSubview(toast)
+                toast.layoutSubtreeIfNeeded()
+                toast.needsLayout = true
+                toast.layout()
+                #expect(size.height == ToastView.height, "\(name) wraps")
+                #expect(toast.label.frame.maxX <= toast.actionButton.frame.minX + Label.inset + 1, "\(name) runs under its button")
+                guard !folder.isEmpty, let rep = page.bitmapImageRepForCachingDisplay(in: page.bounds) else { continue }
+                page.cacheDisplay(in: page.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?
+                    .write(to: URL(fileURLWithPath: folder).appendingPathComponent("translate-\(name)-\(dark ? "dark" : "light").png"))
+            }
+        }
+    }
+
     @Test func thePagesMenuHasTranslateUnderReload() throws {
         let tab = Tab(url: URL(string: "https://example.com/"), spaceID: UUID())
         func menu(_ identifiers: [String]) -> NSMenu {

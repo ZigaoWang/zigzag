@@ -11760,10 +11760,10 @@
         "value": "Cette page ne renvoie vers aucun flux."
       }
     },
-    "This page is in %@": {
+    "Translate this page from %@?": {
       "stringUnit": {
         "state": "translated",
-        "value": "Cette page est en %@"
+        "value": "Traduire cette page ? Langue d’origine : %@"
       }
     },
     "This page isn’t available": {

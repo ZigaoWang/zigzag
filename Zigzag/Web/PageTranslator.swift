@@ -168,6 +168,11 @@ enum PageTranslator {
         return !readers.contains { code(of: $0) == code(of: language) }
     }
 
+    /// The offer's question, naming the page's language.
+    static func offerTitle(_ language: Locale.Language) -> String {
+        String(localized: "Translate this page from \(name(of: language))?", comment: "Toast offering to translate a page. The language is its name, like French.")
+    }
+
     /// "Translate to English", for the page's right-click menu and a tab's in the sidebar; "Show Original" once
     /// it's translated, the same words as in the site controls (#218).
     static func menuTitle(translated: Bool) -> String {

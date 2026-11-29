@@ -887,7 +887,7 @@ final class ToastView: FloatingPanelView {
     let icon = NSImageView()
     let label = Label("", font: Tokens.Font.body(.medium), color: Tokens.Color.textPrimary)
     let actionButton = PillButton(style: .plain)
-    /// Puts an offer away before it goes on its own ("This page is in French"), as the other offers at the top of
+    /// Puts an offer away before it goes on its own ("Translate this page from French?"), as the other offers at the top of
     /// the page are put away.
     let closeButton = IconButton(symbol: "xmark", size: .compact, toolTip: String(localized: "Not Now", comment: "Tooltip of the close button on a toast that offers something, like translating the page."))
     /// More choices for an offer, in a menu: the translate offer's Always and Never.

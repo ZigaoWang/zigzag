@@ -11837,10 +11837,10 @@
         "value": "Deze pagina heeft geen artikel om te lezen"
       }
     },
-    "This page is in %@": {
+    "Translate this page from %@?": {
       "stringUnit": {
         "state": "translated",
-        "value": "Deze pagina is in het %@"
+        "value": "Deze pagina uit het %@ vertalen?"
       }
     },
     "This page isn’t available": {
