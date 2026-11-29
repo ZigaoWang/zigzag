@@ -61,10 +61,22 @@ struct EdgeSidebarTests {
     }
 
     @Test func itComesOutOnlyOverAnotherAppWithNoButtonDown() {
-        #expect(EdgeSidebarLayout.canShow(appIsActive: false, buttonsPressed: false))
-        #expect(!EdgeSidebarLayout.canShow(appIsActive: true, buttonsPressed: false))
+        #expect(EdgeSidebarLayout.canShow(front: .anotherApp, buttonsPressed: false))
+        #expect(!EdgeSidebarLayout.canShow(front: .zigzag, buttonsPressed: false))
         // A drag or a window's edge being pulled.
-        #expect(!EdgeSidebarLayout.canShow(appIsActive: false, buttonsPressed: true))
+        #expect(!EdgeSidebarLayout.canShow(front: .anotherApp, buttonsPressed: true))
+    }
+
+    /// A Mini or an installed app in front has no sidebar of its own, so the edge works over it as over another app (#613).
+    @Test func itComesOutOverAMiniOrAnInstalledApp() {
+        #expect(EdgeSidebarLayout.canShow(front: .miniOrInstalledApp, buttonsPressed: false))
+        #expect(!EdgeSidebarLayout.canShow(front: .miniOrInstalledApp, buttonsPressed: true))
+        // Another app in front, whatever window of Zigzag's was last key.
+        #expect(EdgeSidebar.front(appIsActive: false, window: nil) == .anotherApp)
+        // Zigzag in front on a window that is neither, like a browser window, keeps the edge still.
+        let plain = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.titled], backing: .buffered, defer: true)
+        #expect(EdgeSidebar.front(appIsActive: true, window: plain) == .zigzag)
+        #expect(EdgeSidebar.front(appIsActive: true, window: nil) == .zigzag)
     }
 
     @Test func thePanelRunsDownTheScreensEdgeAndStaysWhileThePointerIsOnIt() {

@@ -98,9 +98,18 @@ enum EdgeSidebarLayout {
         return !(stageManager && (dockSide == "left" ? "right" : "left") == side)
     }
 
-    /// Only while another app is in front, with no mouse button down.
-    static func canShow(appIsActive: Bool, buttonsPressed: Bool) -> Bool {
-        !appIsActive && !buttonsPressed
+    /// What is in front when the pointer reaches the edge.
+    enum Front: Equatable {
+        case anotherApp
+        /// A Zigzag Mini or an installed app: Zigzag's, with no sidebar of its own (#613).
+        case miniOrInstalledApp
+        /// Any other Zigzag window, like a browser window, whose own sidebar does the work.
+        case zigzag
+    }
+
+    /// Only over another app, a Mini or an installed app, with no mouse button down.
+    static func canShow(front: Front, buttonsPressed: Bool) -> Bool {
+        front != .zigzag && !buttonsPressed
     }
 
     /// How long an activation change settles before it may put the panel away.
@@ -167,6 +176,8 @@ final class EdgeSidebar {
     private var observers: [NSObjectProtocol] = []
     private var workspaceObservers: [NSObjectProtocol] = []
     private var dwellTimer: Timer?
+    /// Reads the pointer while a Mini or an installed app is in front.
+    private var ownWindowTimer: Timer?
     private var followTimer: Timer?
     /// When the pointer left the panel, while it's on its way back.
     private var leftAt: TimeInterval?
@@ -235,7 +246,50 @@ final class EdgeSidebar {
         workspaceObservers.append(workspace.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.systemPutsAway() }
         })
+        // Mouse moves go to Zigzag, not the global monitor, while a Mini or an installed app is in front.
+        for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification,
+                     NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.watchOwnWindow() }
+            })
+        }
         if let key = WindowManager.shared.keyController, Self.comesOut(for: key) { target = key }
+        watchOwnWindow()
+    }
+
+    /// What is in front: another app, a Mini or an installed app of Zigzag's, or another Zigzag window. A Mini docked
+    /// over a page or in the panel is its window's.
+    static func front(appIsActive: Bool, window: NSWindow?) -> EdgeSidebarLayout.Front {
+        guard appIsActive else { return .anotherApp }
+        switch window?.windowController {
+        case let mini as MiniWindowController where !mini.isDockedInPage: return .miniOrInstalledApp
+        case is WebAppWindowController: return .miniOrInstalledApp
+        default: return .zigzag
+        }
+    }
+
+    private var front: EdgeSidebarLayout.Front {
+        Self.front(appIsActive: NSApp.isActive, window: NSApp.keyWindow ?? NSApp.mainWindow)
+    }
+
+    /// Reads the pointer while a Mini or an installed app is in front, whose moves the global monitor never sees.
+    private func watchOwnWindow() {
+        // Key windows settle after the notification that names the change.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let watches = self.monitor != nil && self.front == .miniOrInstalledApp
+            if watches, self.ownWindowTimer == nil {
+                let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.moved() }
+                }
+                timer.tolerance = 0.05
+                RunLoop.main.add(timer, forMode: .common)
+                self.ownWindowTimer = timer
+            } else if !watches {
+                self.ownWindowTimer?.invalidate()
+                self.ownWindowTimer = nil
+            }
+        }
     }
 
     /// Whether a window's sidebar may come out at the edge: one of your windows, never a private one or the AI Apps
@@ -280,6 +334,8 @@ final class EdgeSidebar {
         workspaceObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         workspaceObservers = []
         cancelDwell()
+        ownWindowTimer?.invalidate()
+        ownWindowTimer = nil
         hide(animated: false)
         target?.discardEdgeSidebar()
         target = nil
@@ -306,7 +362,7 @@ final class EdgeSidebar {
     // MARK: The pointer
 
     private func moved() {
-        guard !isShowing, !NSApp.isActive else { return }
+        guard !isShowing, front != .zigzag else { return cancelDwell() }
         if target == nil, let key = WindowManager.shared.keyController, Self.comesOut(for: key) { target = key }
         guard let target, atEdge(target: target) else { return cancelDwell() }
         guard dwellTimer == nil else { return }
@@ -338,7 +394,7 @@ final class EdgeSidebar {
     private func dwelled() {
         dwellTimer = nil
         guard !isShowing, let target, atEdge(target: target),
-              EdgeSidebarLayout.canShow(appIsActive: NSApp.isActive, buttonsPressed: NSEvent.pressedMouseButtons != 0),
+              EdgeSidebarLayout.canShow(front: front, buttonsPressed: NSEvent.pressedMouseButtons != 0),
               let screen = NSScreen.screens.first(where: { NSMouseInRect(pointer, $0.frame, false) })
         else { return }
         show(on: screen.visibleFrame, for: target)

@@ -11,7 +11,9 @@ Settings › Appearance › Sidebar from the screen edge (#363).
   Test: EdgeSidebarTests.onlyThePointerPushedAgainstTheSidebarsEdgeOpensIt
 - The last window in front is a private window or the AI Apps window, shown or hidden → the sidebar that comes out is your last other window's.
   Test: EdgeSidebarTests.theAIAppsWindowNeverHasTheEdgesSidebar
-- Zigzag in front, or a mouse button held down → it doesn't come out.
+- A Zigzag Mini or an installed app in front → it comes out over it as over another app, with the last browser window's sidebar, and the Mini or app keeps the keyboard until the panel is clicked.
+  Test: EdgeSidebarTests.itComesOutOverAMiniOrAnInstalledApp
+- Any other Zigzag window in front, like a browser window, or a mouse button held down → it doesn't come out.
   Test: EdgeSidebarTests.itComesOutOnlyOverAnotherAppWithNoButtonDown
 - The pointer in a screen corner, over the menu bar or over a Dock at the bottom → it doesn't come out.
   Test: EdgeSidebarTests.theCornersMenuBarAndBottomDockAreLeftToMacOS
