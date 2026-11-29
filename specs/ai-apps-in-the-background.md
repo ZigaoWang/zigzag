@@ -37,7 +37,7 @@ then work in an unseen window of their own, on the AI Apps profile.
 ## Your windows
 - The AI Apps space → not in your sidebar (but for its key, below), command bar, space menus, Settings › Spaces or a space's Profile menu.
   Test: HeadlessWindowSpacesTests.yourWindowsLeaveTheirSpaceOut
-- AI apps working in the background → a sparkles key for the AI Apps space at the end of your space switcher, never in a private window; choosing it shows their window in your window's place.
+- AI apps working in the background → a key with AI apps' pointer glyph (#631; it was sparkles) for the AI Apps space at the end of your space switcher, never in a private window; choosing it shows their window in your window's place.
   Test: AgentSpaceTests.itsInYourSwitcherOnlyWhileAIAppsWorkInTheBackground
 - Swiping past your last space, while that key is there → their window, in your window's place; your window stays on its space.
   Test: AgentSpaceTests.swipingPastYourLastSpaceGoesThere

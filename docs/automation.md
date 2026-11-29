@@ -264,12 +264,13 @@ field.
 ### The strip on a tab, and Stop
 
 While an app uses a tab, a strip at the top of the page says so: the name the app gives (or "An AI app") and what it's
-doing, like Reading the page, Typing in "Search Wikipedia" or Clicking "Search", named as the page names the field or
-button. The page moves down under the strip rather than being covered, the page's edge turns your space's color, and
-the tab's row in the sidebar shows a small pointer after its title, so you can find the tab from anywhere.
-`list_tabs` puts the strip on the tab in front too. When the app has done nothing for ten seconds, its session ends or
-you press Stop, the strip says Done and goes; it comes back with the next tool. The tab still counts as in use until the app hasn't touched it for five
-minutes, or its connection ends.
+doing, in one sentence: "*App* is reading the page", "*App* is typing in "Search Wikipedia"" or "*App* is clicking
+"Search"", with the field or button named as the page names it. The page moves down under the strip rather than being
+covered, the page's edge turns your space's color, and the tab's row in the sidebar shows a small pointer after its
+title, so you can find the tab from anywhere. `list_tabs` puts the strip on the tab in front too. When the app has
+done nothing for ten seconds, its session ends or you press Stop, the strip says the app is done and goes; it comes
+back with the next tool. The tab still counts as in use until the app hasn't touched it for five minutes, or its
+connection ends.
 
 **Stop** on the strip cuts off every AI app at once, not only the one on that tab: every session ends, the key is
 replaced, and Let AI apps use Zigzag turns off, so nothing listens. A toast says where to turn it back on. When you
