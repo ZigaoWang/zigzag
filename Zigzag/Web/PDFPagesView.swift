@@ -1364,6 +1364,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         menu.addItem(withTitle: String(localized: "Zoom In", comment: "Context menu item in the PDF viewer."), action: #selector(zoomInItem), keyEquivalent: "").target = self
         menu.addItem(withTitle: String(localized: "Zoom Out", comment: "Context menu item in the PDF viewer."), action: #selector(zoomOutItem), keyEquivalent: "").target = self
         menu.addItem(withTitle: String(localized: "Fit Width", comment: "Context menu item in the PDF viewer: scales the pages to fit the window's width."), action: #selector(fitItem), keyEquivalent: "").target = self
+        menu.addItem(withTitle: String(localized: "Actual Size", comment: "Context menu item in the PDF viewer: shows the pages at their printed size."), action: #selector(actualSizeItem), keyEquivalent: "").target = self
         return menu
     }
 
@@ -1372,6 +1373,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     @objc private func zoomInItem() { zoomIn() }
     @objc private func zoomOutItem() { zoomOut() }
     @objc private func fitItem() { fitWidth() }
+    @objc private func actualSizeItem() { actualSize() }
 
     // MARK: Find
 

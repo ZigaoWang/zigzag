@@ -33867,7 +33867,7 @@
       }
     },
     "Actual Size" : {
-      "comment" : "Tooltip of the percentage on the Zoom row of the site panel: sets the page back to 100%.\nView menu item.",
+      "comment" : "Context menu item in the PDF viewer: shows the pages at their printed size.\nTooltip of the percentage on the Zoom row of the site panel: sets the page back to 100%.\nView menu item.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

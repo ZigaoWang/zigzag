@@ -100,6 +100,10 @@
   Test: FileViewerShots.everyFormatHasOneBarAndFillsTheTab
 - A file's tab → the file's icon as Finder shows it, a PDF's too; a file from the web, its site's icon.
   Test: FileViewerShots.aFileTabWearsItsFilesIcon
+- Pinch, ⌘+ or ⌘− on a Markdown, text, code, JSON or CSV file → it zooms as a page does, in the same steps, kept for the viewer as a site's zoom is; ⌘0 → back to the default page zoom.
+  Test: FileViewerShots.codeMarkdownAndPDFsZoomAsAPageDoes
+- ⌘0 on a PDF → its pages fit the width again, as it opened; Actual Size in its right-click menu shows them at their printed size.
+  Test: FileViewerShots.codeMarkdownAndPDFsZoomAsAPageDoes
 
 ## Office and Apple documents
 - Open a Word, Excel, PowerPoint, Pages, Numbers, Keynote or RTF file on your Mac → it shows read-only in the tab in macOS's own Quick Look view, and the address bar names the file.

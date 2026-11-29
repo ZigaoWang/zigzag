@@ -455,6 +455,8 @@ final class PDFViewerView: NSView {
     func zoomOut() { pdfView.zoomOut() }
     /// The pages at their printed size, as in Preview (it still opens fitting the window).
     func actualSize() { pdfView.actualSize() }
+    /// Back to fitting the window, as it opened: ⌘0.
+    func fitWidth() { pdfView.fitWidth() }
 
     /// Downloaded like any file: into Downloads (or where you choose, with that setting), with the usual flight into
     /// the Downloads button, which opens to show it. The tab stays on the web copy you were reading; opening the file

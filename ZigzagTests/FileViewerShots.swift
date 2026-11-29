@@ -310,6 +310,63 @@ struct FileViewerShots {
         #expect(!viewer.zooms)
     }
 
+    @Test func codeMarkdownAndPDFsZoomAsAPageDoes() async throws {
+        let folder = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let code = folder.appendingPathComponent("short.swift")
+        try "let a = 1\nlet b = 2\n".write(to: code, atomically: true, encoding: .utf8)
+        let markdown = folder.appendingPathComponent("short.md")
+        try "# Notes\n\nA short line.\n".write(to: markdown, atomically: true, encoding: .utf8)
+        let pdf = folder.appendingPathComponent("Paper.pdf")
+        try SafePDFTests.pdf(pages: 2).write(to: pdf)
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before); ZoomLevels.forget(host: "text"); ZoomLevels.forget(host: "markdown") }
+        let (controller, tab, manager) = try await window(dark: false)
+        defer { controller.window?.close(); manager.invalidate() }
+        for file in [code, markdown] {
+            tab.load(file)
+            let web = try await shown(in: tab, file: file)
+            try await Task.sleep(for: .seconds(0.3))
+            let small = try await ink(web)
+            // ⌘+ twice: the page's own zoom, its text drawn larger and sharp.
+            controller.zoomIn(nil)
+            controller.zoomIn(nil)
+            let zoom = ZoomLevels.step(ZoomLevels.step(ZoomLevels.defaultZoom, by: 1), by: 1)
+            #expect(web.pageZoom == zoom, "\(file.lastPathComponent)")
+            try await Task.sleep(for: .seconds(0.4))
+            let large = try await ink(web)
+            #expect(large.height > small.height * 1.1 && large.width > small.width * 1.1, "\(file.lastPathComponent): \(small) \(large)")
+            controller.actualSize(nil)
+            #expect(web.pageZoom == ZoomLevels.defaultZoom)
+        }
+        // The PDF viewer: ⌘+ zooms its pages, ⌘0 fits them to the width again, as they opened.
+        tab.load(pdf)
+        for _ in 0..<200 where tab.pdfViewer?.document == nil { try await Task.sleep(for: .milliseconds(50)) }
+        let viewer = try #require(tab.pdfViewer)
+        try await Task.sleep(for: .seconds(0.4))
+        let fit = viewer.pdfView.scale
+        #expect(viewer.pdfView.autoScales)
+        controller.zoomIn(nil)
+        #expect(viewer.pdfView.scale > fit && !viewer.pdfView.autoScales)
+        controller.actualSize(nil)
+        #expect(viewer.pdfView.autoScales && abs(viewer.pdfView.scale - fit) < 0.001)
+    }
+
+    /// The size of the page's dark ink in WebKit's own picture of it, in points.
+    private func ink(_ web: WKWebView) async throws -> CGSize {
+        let picture = try await web.takeSnapshot(configuration: nil)
+        let rep = try #require(picture.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
+        var minX = Int.max, maxX = 0, minY = Int.max, maxY = 0
+        for y in stride(from: 0, to: rep.pixelsHigh, by: 2) {
+            for x in stride(from: 0, to: rep.pixelsWide, by: 2) {
+                guard let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB), color.brightnessComponent < 0.6, color.alphaComponent > 0.5 else { continue }
+                minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+            }
+        }
+        let scale = CGFloat(rep.pixelsWide) / max(picture.size.width, 1)
+        return maxX >= minX ? CGSize(width: CGFloat(maxX - minX) / scale, height: CGFloat(maxY - minY) / scale) : .zero
+    }
+
     private static func scratch() throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("FileViewerShots-\(UUID().uuidString)", isDirectory: true)
             .resolvingSymlinksInPath()

@@ -267,10 +267,10 @@ extension BrowserWindowController: NSMenuItemValidation {
         setZoom(ZoomLevels.step(zoom, by: -1))
     }
 
-    /// Back to the default page zoom, or a document fitting the width.
+    /// Back to how the page or document opened: the default page zoom, or a document fitting the width.
     @objc func actualSize(_ sender: Any?) {
         if zoomReader(0) { return }
-        if let pdf = selectedTab?.pdfViewer { pdf.actualSize(); return }
+        if let pdf = selectedTab?.pdfViewer { pdf.fitWidth(); return }
         if selectedTab?.quickLookViewer != nil { setZoom(1); return }
         setZoom(ZoomLevels.defaultZoom)
         selectedWebView?.magnification = 1
