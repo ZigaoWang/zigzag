@@ -66,7 +66,9 @@ enum MCPBrowser {
                                            notGiven: notGiven(tab), needsPage: needsPage) {
             return .error(MCPSafety.message(refusal))
         }
-        AgentControl.shared.touch(tab, by: client)
+        // The strip on the tab says what the tool does while it runs.
+        AgentControl.shared.began(AIUseDoing(command), on: tab, by: client)
+        defer { AgentControl.shared.ended(on: tab.id) }
         let wasGivenOnly = givenOnly
         let result = await act(command, on: found, since: generation)
         // Taken back while it ran: nothing of where the tab is now.
@@ -152,6 +154,7 @@ enum MCPBrowser {
             }
         case .click(_, let target):
             return await page(tab, since: generation) { webView in
+                await name(target, in: webView, for: tab) { .clicking($0) }
                 let before = webView.backForwardList.currentItem
                 switch await MCPPageScript.run("click", target.args, in: webView) {
                 case .failure(let error): return .pageError(error.message)
@@ -165,6 +168,7 @@ enum MCPBrowser {
             }
         case .type(_, let target, let text, let clear, let submit):
             return await page(tab, since: generation) { webView in
+                await name(target, in: webView, for: tab) { .typing($0) }
                 let before = webView.backForwardList.currentItem
                 let args = target.args.merging(["text": text, "clear": clear, "submit": submit]) { $1 }
                 switch await MCPPageScript.run("type", args, in: webView) {
@@ -358,7 +362,8 @@ enum MCPBrowser {
             tab.keepsToAIApps = true
             AgentControl.shared.noteOpened(tab)
         }
-        AgentControl.shared.touch(tab, by: client)
+        AgentControl.shared.began(.opening, on: tab, by: client)
+        defer { AgentControl.shared.ended(on: tab.id) }
         tab.load(url)
         await waitForLoad(tab, from: nil, expectStart: true)
         if wasGivenOnly, !AgentControl.shared.isGiven(tab.id) { return .error(MCPSafety.message(.notGiven)) }
@@ -395,6 +400,15 @@ enum MCPBrowser {
     }
 
     // MARK: Pages
+
+    /// The element a click or typing is for, named on the tab's strip as the page names it.
+    private static func name(_ target: MCPTarget, in webView: WKWebView, for tab: Tab, _ doing: (String?) -> AIUseDoing) async {
+        var name = AIUseDoing.named(target)
+        if name == nil, case .success(let found) = await MCPPageScript.run("targetName", target.args, in: webView) {
+            name = AIUseDoing.name(found["name"] as? String)
+        }
+        if let name { AgentControl.shared.describe(doing(name), on: tab.id) }
+    }
 
     /// Runs `body` on the tab's page once it's awake and loaded, if it's still a page a tool may use by then.
     private static func page(_ tab: Tab, since generation: Int, _ body: @MainActor (WKWebView) async -> MCPToolResult) async -> MCPToolResult {

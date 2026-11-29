@@ -100,7 +100,6 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             NoticeCard.reposition(in: self)
             Toast.reposition(in: self)
             self.newTabNote.reposition()
-            AgentControl.shared.reposition(in: self)
             if self.floatingDownloads.superview != nil {
                 if self.root.chromeSidebarShown { self.hideFloatingDownloads() } else { self.showFloatingDownloads() }
             }
@@ -129,7 +128,6 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             NoticeCard.reposition(in: self, slide: duration, timing: timing)
             Toast.reposition(in: self, slide: duration, timing: timing)
             self.newTabNote.reposition()
-            AgentControl.shared.reposition(in: self)
             self.placeFloatingUpdate()
         }
         // A panel opened from the slid-out sidebar keeps it out until the panel closes, so it's never left floating alone.
@@ -1632,6 +1630,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         defer {
             refreshZoomEsc()
             sidebar.list.zoomedTabID = paneZoom.tabID
+            // An AI app's strip belongs to the page in each pane.
+            AgentControl.shared.refresh(self)
         }
         if let tab, let pair, pages.count == pair.count {
             root.setTiles(pair.shape, animated: true)

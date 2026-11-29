@@ -1,6 +1,6 @@
 import AppKit
 
-/// Which tabs an AI app is using, and the bar that says so over each one with Stop. A tab is in use from the app's
+/// Which tabs an AI app is using, and the strip that says so on each one with Stop (#631). A tab is in use from the app's
 /// first tool on it until the app goes quiet for a while, its connection ends, or you press Stop. Stop cuts off every
 /// AI app, not only that one (`MCPService.stopAccess`): the key is replaced and the setting goes off until you turn it
 /// back on.
@@ -24,8 +24,20 @@ final class AgentControl {
     private(set) var generation = 0
     /// Told when you press Stop: every AI app is cut off.
     var onStop: ((MCPClient) -> Void)?
-    private var banners: [ObjectIdentifier: ToastView] = [:]
     private var quietTimer: Timer?
+
+    /// What an app is doing in a tab now, for its strip and its sidebar row: from a tool's start until it has been
+    /// idle `idleAfter`, then Done for `doneFor`, then nothing.
+    struct Activity: Equatable {
+        var client: MCPClient
+        var doing: AIUseDoing?
+        var running = 0
+        var done = false
+    }
+    private(set) var activity: [UUID: Activity] = [:]
+    private var settling: [UUID: Timer] = [:]
+    var idleAfter: TimeInterval = 2
+    var doneFor: TimeInterval = 1.5
 
     // MARK: Tabs you give them (#607)
 
@@ -83,6 +95,7 @@ final class AgentControl {
         given.remove(id)
         openedByApps.remove(id)
         inUse[id] = nil
+        endActivity(id)
         generation += 1
         refresh()
     }
@@ -93,6 +106,7 @@ final class AgentControl {
         given = []
         openedByApps = []
         inUse = inUse.filter { !ids.contains($0.key) }
+        ids.forEach(endActivity)
         generation += 1
         refresh()
     }
@@ -102,23 +116,87 @@ final class AgentControl {
         given.remove(id)
         openedByApps.remove(id)
         inUse[id] = nil
+        endActivity(id)
         refresh()
     }
 
     /// The tab closed: its grant ends with it, so a tab reopened later isn't theirs again.
     func forget(_ id: UUID) {
-        guard isGiven(id) || inUse[id] != nil else { return }
+        guard isGiven(id) || inUse[id] != nil || activity[id] != nil else { return }
         given.remove(id)
         openedByApps.remove(id)
         inUse[id] = nil
+        endActivity(id)
         refresh()
     }
 
     /// The app just used this tab.
     func touch(_ tab: Tab, by client: MCPClient, now: Date = Date()) {
         inUse[tab.id] = Use(client: client, last: now)
+        var current = activity[tab.id] ?? Activity(client: client)
+        current.client = client
+        current.done = false
+        activity[tab.id] = current
+        if current.running == 0 { settle(tab.id) }
         refresh()
         scheduleQuiet()
+    }
+
+    /// A tool starts on the tab: the strip says what it does until it ends.
+    func began(_ doing: AIUseDoing?, on tab: Tab, by client: MCPClient) {
+        var current = activity[tab.id] ?? Activity(client: client)
+        current.doing = doing
+        current.running += 1
+        activity[tab.id] = current
+        settling.removeValue(forKey: tab.id)?.invalidate()
+        touch(tab, by: client)
+    }
+
+    /// The tool found the element it acts on: its name, for the strip.
+    func describe(_ doing: AIUseDoing, on id: UUID) {
+        guard var current = activity[id], current.running > 0, current.doing != doing else { return }
+        current.doing = doing
+        activity[id] = current
+        refresh()
+    }
+
+    func ended(on id: UUID) {
+        guard var current = activity[id] else { return }
+        current.running = max(0, current.running - 1)
+        activity[id] = current
+        if current.running == 0 { settle(id) }
+    }
+
+    /// An app at work in the tab: a tool runs, or one ran a moment ago.
+    func isWorking(_ id: UUID) -> Bool { activity[id].map { !$0.done } ?? false }
+
+    /// Idle for `idleAfter`: Done, then gone after `doneFor`.
+    private func settle(_ id: UUID) {
+        settling.removeValue(forKey: id)?.invalidate()
+        settling[id] = Timer.scheduledTimer(withTimeInterval: idleAfter, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.finishActivity(id) }
+        }
+    }
+
+    /// The next step for an idle tab: Done, or after Done, nothing.
+    func finishActivity(_ id: UUID) {
+        guard var current = activity[id], current.running == 0 else { return }
+        settling.removeValue(forKey: id)?.invalidate()
+        if current.done {
+            activity[id] = nil
+        } else {
+            current.done = true
+            activity[id] = current
+            settling[id] = Timer.scheduledTimer(withTimeInterval: doneFor, repeats: false) { [weak self] _ in
+                MainActor.assumeIsolated { self?.finishActivity(id) }
+            }
+        }
+        refresh()
+    }
+
+    private func endActivity(_ id: UUID) {
+        settling.removeValue(forKey: id)?.invalidate()
+        activity[id] = nil
     }
 
     func isStopped(_ id: UUID) -> Bool { stopped.contains(id) }
@@ -136,9 +214,11 @@ final class AgentControl {
         // Stop ends every grant too.
         given = []
         openedByApps = []
+        endActivity(id)
         if let client {
             // Every tab any app had is let go too: they're all disconnected.
             inUse = [:]
+            activity.keys.forEach(endActivity)
             onStop?(client)
         }
         refresh()
@@ -146,14 +226,16 @@ final class AgentControl {
 
     /// The app's connection ended: its tabs aren't in use any more.
     func release(_ client: MCPClient) {
-        let before = inUse.count
+        let before = inUse.count + activity.count
         inUse = inUse.filter { $0.value.client != client }
-        if inUse.count != before { refresh() }
+        activity.filter { $0.value.client == client }.keys.forEach(endActivity)
+        if inUse.count + activity.count != before { refresh() }
     }
 
     /// The setting was turned off: nothing is in use, and nothing stays stopped.
     func reset() {
         inUse = [:]
+        activity.keys.forEach(endActivity)
         stopped = []
         given = []
         openedByApps = []
@@ -192,13 +274,6 @@ final class AgentControl {
         return String(localized: "\(shown) is using this tab", comment: "On the bar over a tab an AI app is using through MCP. The placeholder is the app's name, as it gives it.")
     }
 
-    /// Of the window's tabs on screen (one, or two side by side), the one an app is using, else one you gave them.
-    private func usedTab(in controller: BrowserWindowController) -> Tab? {
-        guard let selected = controller.tabManager.selectedTab else { return nil }
-        let shown = controller.tabManager.panes(of: selected)
-        return shown.first { inUse[$0.id] != nil } ?? shown.first { isGiven($0.id) }
-    }
-
     /// What the bar over a tab you gave says while no app is at work in it.
     static var givenLine: String {
         String(localized: "You gave this tab to AI apps", comment: "On the bar over a tab you gave to AI apps, while no app is using it. Its button, Take Back, takes the tab back.")
@@ -208,89 +283,82 @@ final class AgentControl {
         String(localized: "Take Back", comment: "Button on the bar over a tab you gave to AI apps, and the glyph on its sidebar row: the tab is yours alone again.")
     }
 
-    /// Its pane: the page, or its part of a split or tile group.
-    private func area(of tab: Tab, in controller: BrowserWindowController) -> NSRect {
-        let frames = controller.root.tileFrames
-        if frames.count > 1, let index = controller.tabManager.split(for: tab)?.ids.firstIndex(of: tab.id), frames.indices.contains(index) {
-            return frames[index]
+    /// The tab each of the window's shown panes holds.
+    private func panes(in controller: BrowserWindowController) -> [(card: PageCardView, tab: Tab?)] {
+        controller.root.paneCards.enumerated().filter { $0.offset == 0 || !$0.element.isHidden }.map { _, card in
+            (card, (card.webView as? BrowserWebView)?.owner)
         }
-        return controller.root.cardFrame
     }
 
-    /// The room the bar takes at the top of the page, so a toast sits under it rather than over it.
-    func reservedHeight(in controller: BrowserWindowController) -> CGFloat {
-        guard let banner = banners[ObjectIdentifier(controller)], banner.superview != nil, !banner.dismissing else { return 0 }
-        return banner.frame.height + Tokens.Space.x2
+    /// What a tab's strip says, if it has one: never in a private window, nor on a file or Zigzag's own pages.
+    func strip(for tab: Tab, isPrivate: Bool) -> AIUseStripView.State? {
+        guard !isPrivate, !tab.isPrivate, MCPSafety.isShown(url: tab.url, isPrivate: false) else { return nil }
+        let given = isGiven(tab.id)
+        guard let now = activity[tab.id] else {
+            guard given else { return nil }
+            return AIUseStripView.State(app: nil, doing: Self.givenLine, stops: inUse[tab.id] != nil, takesBack: true, isGiven: true, spoken: Self.givenLine)
+        }
+        let doing = now.done ? AIUseWords.done : now.doing?.words ?? AIUseWords.using
+        return AIUseStripView.State(app: Self.shownName(now.client.name), doing: doing, stops: inUse[tab.id] != nil, takesBack: given,
+                                    isGiven: given, spoken: Self.line(for: now.client.name))
     }
+
+    /// The app's own name, cut short, or a plain stand-in.
+    static func shownName(_ name: String?) -> String {
+        let name = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !name.isEmpty else { return AIUseWords.unnamedApp }
+        return name.count > 40 ? String(name.prefix(40)) + "…" : name
+    }
+
+    /// The room the strip takes at the top of the page, so a toast sits under it.
+    func reservedHeight(in controller: BrowserWindowController) -> CGFloat { controller.root.card.aiStripRoom }
 
     func refresh() {
         changed.send()
-        // Their own background window too: when shown, it has the bar like any other.
-        let controllers = WindowManager.shared.everyController
-        let live = Set(controllers.map(ObjectIdentifier.init))
-        for (key, banner) in banners where !live.contains(key) {
-            banner.removeFromSuperview()
-            banners[key] = nil
-        }
+        // Their own background window too: when shown, it has the strip like any other. Only the app's own control
+        // puts strips on windows.
+        guard self === Self.shared else { return }
+        var controllers = WindowManager.shared.everyController
+        #if DEBUG
+        controllers += (MCPBrowser.testWindows ?? []).filter { window in !controllers.contains { $0 === window } }
+        #endif
         for controller in controllers { refresh(controller) }
     }
 
+    #if DEBUG
+    /// Every card a strip was put on, for the tests.
+    private let cards = NSHashTable<PageCardView>.weakObjects()
+    #endif
+
     func refresh(_ controller: BrowserWindowController) {
-        let key = ObjectIdentifier(controller)
-        guard let tab = usedTab(in: controller) else {
-            if let banner = banners.removeValue(forKey: key) { banner.dismiss() }
-            return
+        #if DEBUG
+        controller.root.paneCards.forEach(cards.add)
+        #endif
+        let isPrivate = controller.tabManager.isPrivate
+        for (card, tab) in panes(in: controller) {
+            guard let tab, let state = strip(for: tab, isPrivate: isPrivate) else {
+                card.showAIUse(nil, for: tab?.id)
+                card.isUsedByApp = false
+                continue
+            }
+            let id = tab.id
+            card.showAIUse(state, for: id, stop: { [weak self] in self?.stop(id) }, takeBack: { [weak self] in self?.takeBack(id) })
+            card.isUsedByApp = isWorking(id)
         }
-        let use = inUse[tab.id]
-        let banner: ToastView
-        if let existing = banners[key], existing.superview === controller.root.overlay, !existing.dismissing {
-            banner = existing
-        } else {
-            banners[key]?.removeFromSuperview()
-            banner = ToastView()
-            banner.actionButton.title = String(localized: "Stop", comment: "Button on the bar over a tab an AI app is using: stops it and disconnects the app.")
-            banner.secondaryButton.title = Self.takeBackTitle
-            banners[key] = banner
-            controller.root.overlay.addSubview(banner)
-            banner.slidesFromTop = true
-            place(banner, for: tab, in: controller)
-            banner.present()
+        for card in controller.root.paneCards.dropFirst() where card.isHidden {
+            card.showAIUse(nil)
+            card.isUsedByApp = false
         }
-        let tabID = tab.id
-        // Stop while an app is at work; Take Back on a tab you gave, beside it.
-        banner.actionButton.isHidden = use == nil
-        banner.secondaryButton.isHidden = !isGiven(tabID)
-        banner.actionButton.onClick = { _ in AgentControl.shared.stop(tabID) }
-        banner.secondaryButton.onClick = { _ in AgentControl.shared.takeBack(tabID) }
-        let line = use.map { Self.line(for: $0.client.name) } ?? Self.givenLine
-        if banner.label.stringValue != line {
-            banner.label.stringValue = line
-            Announcement.post(line, priority: .medium)
-        }
-        banner.setAccessibilityLabel(line)
-        banner.needsLayout = true
-        place(banner, for: tab, in: controller)
-    }
-
-    /// Keeps the bar over its page when the page moves: the sidebar shown or hidden, a split, a resize.
-    func reposition(in controller: BrowserWindowController) {
-        guard let banner = banners[ObjectIdentifier(controller)], banner.superview != nil, let tab = usedTab(in: controller) else { return }
-        place(banner, for: tab, in: controller)
-    }
-
-    private func place(_ banner: ToastView, for tab: Tab, in controller: BrowserWindowController) {
-        let area = area(of: tab, in: controller)
-        let size = banner.size(maxWidth: max(160, area.width - Tokens.Space.x12))
-        banner.frame = NSRect(x: round(area.midX - size.width / 2), y: area.minY + Tokens.Space.x3, width: size.width, height: size.height)
-        banner.needsLayout = true
     }
 
     #if DEBUG
-    var debugBannerLines: [String] { banners.values.filter { $0.superview != nil && !$0.dismissing }.map(\.label.stringValue) }
-    /// The shown bars' buttons, left to right.
+    private var shownStrips: [AIUseStripView] {
+        cards.allObjects.compactMap(\.aiStrip).filter { $0.superview != nil && !$0.isLeaving }
+    }
+    var debugBannerLines: [String] { shownStrips.compactMap { $0.state?.spoken } }
+    /// The shown strips' buttons, left to right.
     var debugBannerButtons: [String] {
-        banners.values.filter { $0.superview != nil && !$0.dismissing }
-            .flatMap { [$0.secondaryButton, $0.actionButton].filter { !$0.isHidden }.map(\.title) }
+        shownStrips.flatMap { [$0.takeBackButton, $0.stopButton].filter { !$0.isHidden }.map(\.title) }
     }
     #endif
 }

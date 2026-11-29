@@ -907,6 +907,14 @@ enum MCPPageScript {
       if (stop) stop();
       return { cancelled: !!stop };
     }
+    case 'targetName': {
+      // The element's name, for Zigzag's own strip over the page: nothing on the page changes.
+      const found = resolve(args);
+      if (found.error || !found.el) return { name: '' };
+      const name = nameOf(found.el).name || '';
+      names.clear();
+      return { name };
+    }
     case 'keyTarget': {
       // Where press_key's key will go: the element a selector finds, focused first, or the one with the focus.
       if (args.ref || args.selector) {

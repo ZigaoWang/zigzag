@@ -214,8 +214,10 @@ final class PageCardView: NSView {
         pageOutline.isHidden = false
     }
 
-    /// How far down the card the page starts: under the bar's band and a split pane's header.
-    private var contentTop: CGFloat { band + (headerOnCard ? PaneHeaderView.height - shownHeaderOffset : 0) }
+    /// How far down the card the page starts: under the bar's band, a split pane's header and an AI app's strip.
+    private var contentTop: CGFloat { band + headerRoom + aiStripRoom }
+    /// What the split pane's header takes of the card's top.
+    private var headerRoom: CGFloat { headerOnCard ? PaneHeaderView.height - shownHeaderOffset : 0 }
     /// How far down the card the page starts, for what lays out against it.
     var pageTop: CGFloat { contentTop }
     /// The page's own area as the card last laid it out, without what's docked beside it; whoever says the page's
@@ -588,6 +590,9 @@ final class PageCardView: NSView {
         placeholder.imageAlignment = .alignTop
         placeholder.isHidden = true
         clip.addSubview(placeholder)
+        stripHolder.wantsLayer = true
+        stripHolder.layer?.masksToBounds = true
+        clip.addSubview(stripHolder)
 
         edge.cornerRadius = Tokens.Radius.card
         edge.cornerCurve = .continuous
@@ -667,6 +672,9 @@ final class PageCardView: NSView {
                 place(holder, in: underFileHeader(content))
             }
             fileHeader?.frame = fileHeaderFrame(in: content)
+            let stripHeight = aiStrip == nil ? 0 : AIUseStripView.height
+            stripHolder.frame = NSRect(x: 0, y: bounds.height - band - headerRoom - stripHeight, width: bounds.width, height: stripHeight)
+            aiStrip?.frame = stripHolder.bounds
             placeOutline()
             placeHandles(in: content)
             if !glides(document) { document?.frame = content }
@@ -753,10 +761,11 @@ final class PageCardView: NSView {
         paintProgress()
         Tokens.Motion.withoutAnimation {
             surface.layer?.backgroundColor = cgColor(ground)
-            edge.borderColor = cgColor(Tokens.Color.cardEdge)
+            // An AI app at work in the page tints the edge in the space's accent (#631).
+            edge.borderColor = cgColor(isUsedByApp ? Brand.Theme.current.accent : Tokens.Color.cardEdge)
             // Meeting the window's edges, the page's own edge is its outline: a drawn one runs along the window's edge
             // and round the corners as an extra line.
-            edge.borderWidth = isAttached ? 0 : Tokens.Metric.hairline
+            edge.borderWidth = isAttached && !isUsedByApp ? 0 : Tokens.Metric.hairline
             header.alphaValue = headerAlpha
             layer?.shadowColor = cgColor(isAttached ? Tokens.Color.sheetContact : Tokens.Color.cardShadow)
             layer?.shadowOpacity = castsShadow ? 1 : 0
@@ -1074,6 +1083,127 @@ final class PageCardView: NSView {
         // The page that left has its own ground back, whoever shows it next; the one that came has this card's.
         Self.paintGround(of: old, nil)
         refreshGround()
+    }
+
+    // MARK: An AI app's strip (#631)
+
+    /// The strip of an AI app using the shown page, at the card's top under the band and the header.
+    private(set) var aiStrip: AIUseStripView?
+    /// Holds the strip, cut to its room, so it slides in from under the card's top edge.
+    private let stripHolder = NSView()
+    /// The room the strip takes: the page starts under it.
+    private(set) var aiStripRoom: CGFloat = 0
+    /// An AI app is at work in the shown page.
+    var isUsedByApp = false { didSet { if isUsedByApp != oldValue { refreshColors() } } }
+
+    /// Puts the strip at the card's top, or takes it away; the page slides down or up with it.
+    /// `tab`: whose strip it is; another tab's comes and goes at once, with its page.
+    func showAIUse(_ state: AIUseStripView.State?, for tab: UUID? = nil, stop: (() -> Void)? = nil, takeBack: (() -> Void)? = nil) {
+        let samePage = tab == stripTab
+        stripTab = tab
+        guard let state else { hideAIStrip(animated: samePage); return }
+        let strip: AIUseStripView
+        var arriving = false
+        if let current = aiStrip {
+            strip = current
+            if current.isLeaving {
+                current.isLeaving = false
+                current.layer?.removeAllAnimations()
+                current.alphaValue = 1
+                arriving = aiStripRoom == 0
+            }
+        } else {
+            strip = AIUseStripView()
+            aiStrip = strip
+            stripHolder.addSubview(strip)
+            arriving = true
+        }
+        strip.stopButton.onClick = { _ in stop?() }
+        strip.takeBackButton.onClick = { _ in takeBack?() }
+        let announces = arriving || strip.state?.spoken != state.spoken
+        strip.show(state)
+        if announces {
+            Announcement.post(state.spoken, priority: .medium)
+            #if DEBUG
+            Self.debugAnnouncements.append(state.spoken)
+            #endif
+        }
+        if arriving { moveStrip(in: true, animated: samePage) }
+    }
+
+    private func hideAIStrip(animated: Bool) {
+        guard let strip = aiStrip, !strip.isLeaving else { return }
+        strip.isLeaving = true
+        moveStrip(in: false, animated: animated)
+    }
+    private var stripTab: UUID?
+    #if DEBUG
+    static var debugAnnouncements: [String] = []
+    #endif
+
+    /// The page's own views in the clip, which move with the strip.
+    private var pageViews: [NSView] {
+        [holder, placeholder, elsewhere, overlay, fileHeader].compactMap { $0 }.filter { $0.superview === clip }
+    }
+
+    /// Slides the strip and the page together on the drawer's curve; with Reduce Motion the strip fades and the page
+    /// takes its place at once.
+    private func moveStrip(in arriving: Bool, animated: Bool) {
+        guard let strip = aiStrip else { return }
+        let room = AIUseStripView.height
+        let role = Tokens.Motion.Role.drawer
+        let duration = role.duration(entering: arriving)
+        let gone: @MainActor () -> Void = { [weak self, weak strip] in
+            guard let self, let strip, strip.isLeaving, strip === self.aiStrip else { return }
+            strip.removeFromSuperview()
+            self.aiStrip = nil
+            self.aiStripRoom = 0
+            self.needsLayout = true
+        }
+        let finish: (@MainActor () -> Void)? = arriving ? nil : gone
+        guard animated, window != nil, duration > 0 else {
+            aiStripRoom = arriving ? room : 0
+            if !arriving { gone() }
+            needsLayout = true
+            return
+        }
+        if Tokens.Motion.reduceMotion {
+            if arriving {
+                aiStripRoom = room
+                needsLayout = true
+                layoutSubtreeIfNeeded()
+                strip.alphaValue = 0
+            }
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = duration
+                context.timingFunction = Tokens.Motion.easeOut
+                strip.animator().alphaValue = arriving ? 1 : 0
+            }, completionHandler: Tokens.Motion.completion(finish))
+            return
+        }
+        aiStripRoom = arriving ? room : 0
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+        // The clip counts up from its bottom: up is +y. The page starts where it was and glides to its new place.
+        CATransaction.begin()
+        CATransaction.setCompletionBlock(Tokens.Motion.completion(finish))
+        for view in pageViews {
+            let animation = CABasicAnimation(keyPath: "transform.translation.y")
+            animation.fromValue = arriving ? room : -room
+            animation.toValue = 0
+            animation.duration = duration
+            animation.timingFunction = role.timing
+            view.layer?.add(animation, forKey: "aiStrip")
+        }
+        let slide = CABasicAnimation(keyPath: "transform.translation.y")
+        slide.fromValue = arriving ? room : 0
+        slide.toValue = arriving ? 0 : room
+        slide.duration = duration
+        slide.timingFunction = role.timing
+        slide.fillMode = .forwards
+        slide.isRemovedOnCompletion = arriving
+        strip.layer?.add(slide, forKey: "aiStrip")
+        CATransaction.commit()
     }
 
     /// A page's full screen ended: WebKit put it back in its holder. Left here behind the page now shown, that holder
