@@ -127,6 +127,8 @@
   Test: HandoffFolderTests.theFolderIsInsideTheSystemTemporaryFolder
   Test: HandoffFolderTests.askingForTheFolderMakesNothing
   Test: HandoffFolderTests.theFolderIsMadeOwnerOnly
+- A row clicked to open when it finished whose file waited in Temporary Files and wasn't handed off → it's moved to Downloads first and opens there.
+  Test: HandoffFolderTests.aFileNotHandedOffOpensWhereItWasMoved
 - A File handoff's templates → `{file}` is the saved file's path and `{file_url}` its file URL, while `{link}` stays the address.
   Test: DownloadRuleTests.fileTokensAreTheSavedFileAndNothingWithoutOne
 - `{file_raw}` → the saved file's own bytes, base64, for a service that loads the metafile itself; an XML-RPC body sends it as `<base64>` and a JSON-RPC body as base64 text.

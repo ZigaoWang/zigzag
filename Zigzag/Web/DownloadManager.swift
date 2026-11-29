@@ -288,7 +288,7 @@ final class DownloadManager: NSObject {
         item.state = .finished
         item.fractionCompleted = 1
         changed.send(item)
-        if item.opensWhenFinished { openWhenFinished(item) }
+        openAndHandOff(item)
     }
     func debugInsert(_ item: DownloadItem) { items.insert(item, at: 0) }
     func debugRemove(_ item: DownloadItem) { items.removeAll { $0 === item } }
@@ -990,9 +990,16 @@ extension DownloadManager: WKDownloadDelegate {
         // Before `changed`: where the panel opens on it, DockProgress's "Downloaded" toast stays away.
         if !item.isForAIApps { finished.send(item) }
         changed.send(item)
-        if item.opensWhenFinished { openWhenFinished(item) }
+        openAndHandOff(item)
+    }
+
+    /// A finished download opens if it was promised to and goes to its File handoff, each once the file is where it
+    /// stays: one in Temporary Files that isn't handed off moves to Downloads first.
+    private func openAndHandOff(_ item: DownloadItem) {
         // A retried download that lost its handoff doesn't stay in Temporary Files.
         if item.fileHandoff == nil { moveOutOfHandoffFolder(item) }
+        let opensAfterHandoff = item.fileHandoff != nil && Self.isInHandoffFolder(item.destination)
+        if item.opensWhenFinished, !opensAfterHandoff { openWhenFinished(item) }
         if let handoff = item.fileHandoff {
             item.fileHandoff = nil
             guard let file = item.destination else {
@@ -1010,14 +1017,18 @@ extension DownloadManager: WKDownloadDelegate {
                     // Not handed off: the file is kept in Downloads, not left for macOS to clear.
                     self.moveOutOfHandoffFolder(item)
                 }
+                if opensAfterHandoff, item.opensWhenFinished { self.openWhenFinished(item) }
             }
         }
-}
+    }
+
+    private static func isInHandoffFolder(_ file: URL?) -> Bool {
+        file?.deletingLastPathComponent().standardizedFileURL == handoffFolder.standardizedFileURL
+    }
 
     /// Moves a finished file out of Temporary Files into the downloads folder.
     private func moveOutOfHandoffFolder(_ item: DownloadItem) {
-        guard let file = item.destination,
-              file.deletingLastPathComponent().standardizedFileURL == Self.handoffFolder.standardizedFileURL else { return }
+        guard let file = item.destination, Self.isInHandoffFolder(file) else { return }
         let target = Self.uniqueDestination(for: file.lastPathComponent)
         guard (try? FileManager.default.moveItem(at: file, to: target)) != nil else { return }
         item.destination = target

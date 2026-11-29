@@ -185,6 +185,31 @@ struct HandoffPanelTests {
         #expect(permissions.intValue & 0o077 == 0, "only the owner may read the handoff folder")
     }
 
+    /// Clicked to open when it finished, a file not handed off is moved to Downloads first and opened there.
+    @MainActor @Test func aFileNotHandedOffOpensWhereItWasMoved() throws {
+        let downloads = FileManager.default.temporaryDirectory.appendingPathComponent("zz-handoff-open-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
+        let before = UserDefaults.standard.string(forKey: "DownloadFolder")
+        DownloadManager.folder = downloads
+        nonisolated final class Opened: @unchecked Sendable { var url: URL?; var existed = false }
+        let opened = Opened()
+        DownloadManager.debugOpened = { opened.url = $0; opened.existed = FileManager.default.fileExists(atPath: $0.path) }
+        defer {
+            DownloadManager.debugOpened = nil
+            UserDefaults.standard.set(before, forKey: "DownloadFolder")
+            try? FileManager.default.removeItem(at: downloads)
+        }
+        let name = "zz-\(UUID().uuidString).pdf"
+        let waiting = DownloadManager.ensureHandoffFolder().appendingPathComponent(name)
+        try Data("x".utf8).write(to: waiting)
+        let item = DownloadItem(filename: name, sourceURL: nil, isPrivate: false)
+        DownloadManager.shared.debugSetDestination(waiting, of: item)
+        DownloadManager.shared.debugPromiseOpen(true, on: item)
+        DownloadManager.shared.debugFinish(item)
+        #expect(opened.url?.standardizedFileURL == downloads.appendingPathComponent(name).standardizedFileURL)
+        #expect(opened.existed)
+    }
+
     /// A finished file not handed off leaves Temporary Files for the downloads folder.
     @MainActor @Test func aFileNotHandedOffMovesToDownloads() throws {
         let downloads = FileManager.default.temporaryDirectory.appendingPathComponent("zz-handoff-dl-\(UUID().uuidString)", isDirectory: true)
