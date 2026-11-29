@@ -849,6 +849,12 @@ final class DialogHeader: NSView {
 
     func height(for width: CGFloat) -> CGFloat { max(hasPicture ? Tokens.Dialog.iconSide : 0, textHeight(width)) }
 
+    /// From its top to the title's capitals when the title starts it, so a dialog measures its top margin to the ink.
+    func topSlack(for width: CGFloat) -> CGFloat {
+        guard !hasPicture || textHeight(width) > Tokens.Dialog.iconSide, let font = title.font else { return 0 }
+        return (max(0, font.ascender - font.capHeight) * 2).rounded() / 2
+    }
+
     override func layout() {
         super.layout()
         let side = Tokens.Dialog.iconSide

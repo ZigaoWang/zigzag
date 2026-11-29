@@ -369,7 +369,7 @@ final class FormSheet: NSView, NSTextFieldDelegate {
 
     private func height(for width: CGFloat) -> CGFloat {
         let pad = Tokens.Dialog.padding, inner = width - pad * 2
-        var height = pad + header.height(for: inner)
+        var height = pad - header.topSlack(for: inner) + header.height(for: inner)
         if let body { height += Tokens.Space.x2 + body.wrappedHeight(inner + Label.inset * 2) }
         height += Tokens.Dialog.gap
         height += rowsHeight(width: inner)
@@ -386,7 +386,8 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     private func layoutPanel() {
         let pad = Tokens.Dialog.padding
         let inner = panel.bounds.width - pad * 2
-        header.frame = NSRect(x: pad, y: pad, width: inner, height: header.height(for: inner))
+        // The title's caps, not its line, as far from the top as the buttons are from the foot.
+        header.frame = NSRect(x: pad, y: pad - header.topSlack(for: inner), width: inner, height: header.height(for: inner))
         var y = header.frame.maxY
         if let body {
             // Set out by the label inset, so its first letter lines up with the title's.
