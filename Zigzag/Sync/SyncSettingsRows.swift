@@ -166,12 +166,14 @@ final class SyncSettingsRows {
     }
 
     /// The status line and its button for what sync is doing now. Removals held come first, with what else is going on.
-    /// `tooBig`: what stays on this Mac because it's too big for iCloud, said under Last synced.
-    static func describe(_ status: ICloudSync.Status, hasCopy: Bool, now: Date = Date(), tooBig: SyncTooBig = SyncTooBig()) -> (text: String, detail: String, action: String?, second: String?) {
+    /// `tooBig`: what stays on this Mac because it's too big for iCloud, said under Last synced. `notYet`: record types
+    /// iCloud's schema doesn't have yet, said there too.
+    static func describe(_ status: ICloudSync.Status, hasCopy: Bool, now: Date = Date(), tooBig: SyncTooBig = SyncTooBig(),
+                         notYet: Set<String> = []) -> (text: String, detail: String, action: String?, second: String?) {
         guard case .removalsHeld(let counts, let other) = status else {
             let shown = describeOne(status, hasCopy: hasCopy, now: now)
             let syncing = switch status { case .synced, .syncing: true; default: false }
-            return (shown.text, syncing ? Words.sentences(shown.detail, describe(tooBig)) : shown.detail, shown.action, nil)
+            return (shown.text, syncing ? Words.sentences(Words.sentences(shown.detail, describe(tooBig)), describe(notYet: notYet)) : shown.detail, shown.action, nil)
         }
         let held = String(localized: "Removed on this Mac at once: \(SyncKind.list(counts))",
                           comment: "Status under Sync with iCloud in Settings › General, and a toast, when many spaces, pinned tabs or favorites went missing at once at launch or when sync was turned on (an old copy of the library put back, say). The placeholder lists them, like “16 pinned tabs and 1 space”.")
@@ -206,6 +208,25 @@ final class SyncSettingsRows {
         }
         return String(localized: "Too big for iCloud, so kept on this Mac only: \(list). Everything else syncs.",
                       comment: "Under “Last synced” in Settings › General › Sync with iCloud. The placeholder lists pinned tabs or favorites too big for an iCloud record (a very long data: address, say), like “1 pinned tab”.")
+    }
+
+    /// What can't sync yet because iCloud's schema doesn't have its record type, or nil when everything can.
+    static func describe(notYet types: Set<String>) -> String? {
+        guard !types.isEmpty else { return nil }
+        switch types {
+        case [SyncOpenTabs.type]:
+            return String(localized: "Open tabs can’t sync yet. The rest of sync is working.",
+                          comment: "Under “Last synced” in Settings › General › Sync with iCloud, when iCloud doesn't take open tabs yet (its records are new to iCloud); they're tried again later on their own, and everything else syncs.")
+        case [SyncExtensions.type]:
+            return String(localized: "Extensions can’t sync yet. The rest of sync is working.",
+                          comment: "Under “Last synced” in Settings › General › Sync with iCloud, when iCloud doesn't take the list of extensions yet (its record is new to iCloud); it's tried again later on its own, and everything else syncs.")
+        case [SyncOpenTabs.type, SyncExtensions.type]:
+            return String(localized: "Open tabs and extensions can’t sync yet. The rest of sync is working.",
+                          comment: "Under “Last synced” in Settings › General › Sync with iCloud, when iCloud doesn't take open tabs and the list of extensions yet (their records are new to iCloud); they're tried again later on their own, and everything else syncs.")
+        default:
+            return String(localized: "Some of what syncs can’t sync yet. The rest of sync is working.",
+                          comment: "Under “Last synced” in Settings › General › Sync with iCloud, when iCloud doesn't take a kind of record yet (new to iCloud); it's tried again later on its own, and everything else syncs.")
+        }
     }
 
     /// Asked before Remove Everywhere: how many of what.
@@ -267,7 +288,7 @@ final class SyncSettingsRows {
         }
     }
 
-    func refresh() { show(sync.status, isOn: sync.isOn, hasCopy: sync.hasCopy, tooBig: sync.tooBig, details: sync.details) }
+    func refresh() { show(sync.status, isOn: sync.isOn, hasCopy: sync.hasCopy, tooBig: sync.tooBig, details: sync.details, notYet: Set(sync.missingTypes.keys)) }
 
     /// Sync details: what's in iCloud by kind as the title, then when it last synced, what waits to be sent and what
     /// couldn't go up, a line each.
@@ -292,8 +313,9 @@ final class SyncSettingsRows {
     }
 
     /// The rows for a status: the switch, the line under it and its button.
-    func show(_ status: ICloudSync.Status, isOn: Bool, hasCopy: Bool, tooBig: SyncTooBig = SyncTooBig(), details: SyncDetails = SyncDetails()) {
-        let shown = Self.describe(status, hasCopy: hasCopy, tooBig: tooBig)
+    func show(_ status: ICloudSync.Status, isOn: Bool, hasCopy: Bool, tooBig: SyncTooBig = SyncTooBig(), details: SyncDetails = SyncDetails(),
+              notYet: Set<String> = []) {
+        let shown = Self.describe(status, hasCopy: hasCopy, tooBig: tooBig, notYet: notYet)
         toggle.isOn = isOn
         let choicesWere = choiceRows.map(\.isAvailable)
         for row in choiceRows { row.isAvailable = isOn }
@@ -345,6 +367,12 @@ final class SyncSettingsRows {
     static let everyTooBig: [(name: String, tooBig: SyncTooBig)] = [
         ("settings too big", SyncTooBig(settings: true)), ("rules too big", SyncTooBig(other: true)), ("pins too big", SyncTooBig(kinds: [.page: 1])),
         ("pins and settings too big", SyncTooBig(settings: true, kinds: [.page: 2, .favorite: 1])),
+    ]
+
+    /// What can't sync yet, as the line can say it, for the layout tests and pictures.
+    static let everyNotYet: [(name: String, types: Set<String>)] = [
+        ("open tabs not yet", [SyncOpenTabs.type]), ("extensions not yet", [SyncExtensions.type]),
+        ("both not yet", [SyncOpenTabs.type, SyncExtensions.type]), ("other not yet", ["Later"]),
     ]
     #endif
 }

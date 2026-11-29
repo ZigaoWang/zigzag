@@ -238,6 +238,10 @@
   Test: SyncTests.aThousandPinnedPagesSyncQuickly
 - Sync's own state (Sync/State.json, megabytes with a big library) → encoded and written off the main thread, so typing and scrolling never wait for it: one write at a time, in the order asked, none lost; before quitting and when sync turns off it's on disk before Zigzag goes on.
   Test: SyncTests.theStateIsWrittenOffTheMainThreadInOrder
+- A kind iCloud's schema doesn't have yet (open tabs or extensions before their record types are deployed to production: "Cannot create new type OpenTabs in production schema") → only that kind's records wait on this Mac; everything else keeps syncing and the status stays Last synced, never iCloud's error. Under Last synced, Settings says: Open tabs can't sync yet. The rest of sync is working. (Extensions, or both, the same way.) The switch stays on. That kind isn't sent again on every change: it's tried again on its own after 10 minutes, then a wait that doubles each time up to 6 hours, and goes up once iCloud takes it, when the line goes back to Last synced alone. The sync log notes it once, not each try. A first sync with such a kind still marks its claim complete, so other Macs can join.
+  Test: SyncTests.aKindICloudDoesntHaveYetWaitsWhileTheRestSyncs
+  Test: SyncTests.iCloudsMissingTypeErrorIsToldApart
+  Test: SyncEverythingTests.aKindICloudDoesntHaveYetLeavesTheRestSyncing
 - Records a newer Zigzag wrote → read, and their new fields and kinds are kept when this Mac edits or removes around them.
   Test: SyncTests.olderAndNewerRecordsStillRead
   Test: SyncTests.aNewerZigzagsFieldsSurviveAnEditHere

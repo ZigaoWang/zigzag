@@ -6,6 +6,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ### 修正
 - Firefox 版の uBlock Origin が最後まで起動するようになりました。アドオンがサイトにスクリプトを追加する Firefox の仕組みに Zigzag が対応し、uBlock はこれをサイトごとのフィルタに使います。また、Zigzag が照合できないリンクを指定したメニュー項目も拒否せずに残します。これまでは、バックグラウンドが途中で止まり、ポップアップとダッシュボードが空のままでした。[farfromrefug](https://github.com/farfromrefug) さん、ありがとうございます。([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- 「iCloudと同期」で「開いているタブ」または「機能拡張」をオンにしたとき、iCloudがまだ受け付けない間に「Cannot create new type」というiCloudのエラーが表示されなくなりました。設定にはまだ同期できないことが表示され、そのほかは引き続き同期され、iCloudが受け付けるようになると自動的に同期が始まります。([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 
 ## [1.0.0] - 2026-11-30
 

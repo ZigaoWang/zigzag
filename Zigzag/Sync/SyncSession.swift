@@ -82,6 +82,8 @@ enum SyncSaveFailure {
     case gone
     /// The zone isn't there (removed, or never made).
     case zoneMissing
+    /// iCloud's schema doesn't have its record type yet (a new kind not yet deployed to production).
+    case typeMissing
 }
 
 /// A favorite or a preference of a profile removed on another Mac, or a space moved off it, read just before the
@@ -248,6 +250,14 @@ final class SyncSession {
     }
     /// Called when what's too big for iCloud changed.
     var onTooBig: (() -> Void)?
+    /// Record types iCloud's schema doesn't have yet: their records wait here unsent until they're tried again.
+    var heldTypes: Set<String> = []
+    /// Called when a save found its record type missing from iCloud's schema, with that type.
+    var onTypeMissing: ((String) -> Void)?
+    /// Called when records went up, with their types.
+    var onTypesSaved: ((Set<String>) -> Void)?
+    /// Unsent records of a held type.
+    var heldNames: Set<String> { state.unsent.filter { state.base[$0].map { heldTypes.contains($0.type) } ?? false } }
     /// Called with each step sync takes and the records it touched, for the sync log: names only, never contents.
     var onEvent: ((String, [String]) -> Void)?
     /// True while it writes into the library, so the change that causes isn't read as one made here.
@@ -869,7 +879,7 @@ final class SyncSession {
     /// marked complete.
     private func renewClaim() {
         guard state.claimed, state.merged, let device = state.device else { return }
-        let done = state.unsent.subtracting([SyncName.claim]).isEmpty
+        let done = state.unsent.subtracting([SyncName.claim]).subtracting(heldNames).isEmpty
         if done { state.claimed = false }
         state.base[SyncName.claim] = Self.claimItem(SyncClaim(device: device, complete: done))
         state.unsent.insert(SyncName.claim)
@@ -928,6 +938,7 @@ final class SyncSession {
     func upload(_ name: String) -> SyncUpload? {
         guard let item = state.base[name] else { tooBigNames.remove(name); return nil }
         if case .unknown = item.body, item.type != Self.claimType { return nil }
+        if heldTypes.contains(item.type) { return nil }
         let payload = SyncBody.overlay(item.payload, on: state.serverPayloads[name], type: item.type)
         guard payload.count <= Self.largestPayload else { tooBigNames.insert(name); return nil }
         tooBigNames.remove(name)
@@ -952,6 +963,7 @@ final class SyncSession {
             if let item = state.base[record.name], item.modified == record.modified { state.unsent.remove(record.name) }
         }
         state.lastSynced = now()
+        if !records.isEmpty { onTypesSaved?(Set(records.map(\.type))) }
         onChange?()
         // This Mac's claim saved: it's the first; its library goes up, renewing the claim between parts, then the claim
         // says it's complete.
@@ -961,7 +973,7 @@ final class SyncSession {
             state.unsent.insert(SyncName.claim)
             queue(([SyncName.claim], []))
             mergeFirst()
-            if state.unsent.subtracting([SyncName.claim]).isEmpty { renewClaim() }
+            if state.unsent.subtracting([SyncName.claim]).subtracting(heldNames).isEmpty { renewClaim() }
             return
         }
         if records.contains(where: { $0.name != SyncName.claim }) { renewClaim() }
@@ -1013,9 +1025,16 @@ final class SyncSession {
         case .conflictUnread: "save met a newer version, fetching it"
         case .gone: "save found it removed"
         case .zoneMissing: "save found the zone gone"
+        case .typeMissing: ""
         }
-        onEvent?(why, [name])
+        // A missing type is noted once, by its owner.
+        if !why.isEmpty { onEvent?(why, [name]) }
         switch failure {
+        case .typeMissing:
+            // Stays unsent, and goes up once iCloud has the type.
+            guard let type = state.base[name]?.type else { break }
+            state.unsent.insert(name)
+            onTypeMissing?(type)
         case .conflict(let record):
             if name == SyncName.claim, state.merged, state.claimed {
                 lostClaim()

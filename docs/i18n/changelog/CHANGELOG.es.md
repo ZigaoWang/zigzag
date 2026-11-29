@@ -6,6 +6,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Correcciones
 - La versión de Firefox de uBlock Origin termina de iniciarse. Zigzag ahora tiene la forma de Firefox para que un complemento añada sus scripts a los sitios, que uBlock usa para sus filtros en cada sitio, y conserva un elemento de menú cuyos enlaces no puede reconocer en lugar de rechazarlo. Antes, su segundo plano se detenía a medias y su ventana emergente y su panel quedaban vacíos. Gracias a [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- Al activar Pestañas abiertas o Extensiones en Sincronizar con iCloud ya no aparece el error de iCloud “Cannot create new type” mientras iCloud aún no las acepta. Ajustes indica que aún no se pueden sincronizar, todo lo demás se sigue sincronizando y empiezan solas en cuanto iCloud las acepta. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 
 ## [1.0.0] - 2026-11-30
 

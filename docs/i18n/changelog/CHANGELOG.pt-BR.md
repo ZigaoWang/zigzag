@@ -6,6 +6,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Corrigido
 - A versão para Firefox do uBlock Origin termina de iniciar. O Zigzag agora tem a forma do Firefox de um complemento adicionar seus scripts aos sites, que o uBlock usa para seus filtros em cada site, e mantém um item de menu cujos links não consegue reconhecer em vez de recusá-lo. Antes, o segundo plano parava no meio do caminho e o pop-up e o painel ficavam vazios. Agradecimentos a [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- Ativar Abas abertas ou Extensões em Sincronizar com o iCloud não mostra mais o erro do iCloud “Cannot create new type” enquanto o iCloud ainda não as aceita. Os ajustes dizem que elas ainda não podem ser sincronizadas, todo o resto continua sincronizando, e elas começam sozinhas assim que o iCloud as aceitar. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 
 ## [1.0.0] - 2026-11-30
 

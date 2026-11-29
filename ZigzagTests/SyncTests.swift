@@ -35,6 +35,8 @@ import Testing
     /// Why the zone went, as the database's changes say.
     private(set) var deletion: CKDatabase.DatabaseChange.Deletion.Reason?
     private(set) var zoneRemoved = false
+    /// Record types the schema doesn't have, as a new kind not yet deployed to production.
+    var missingTypes: Set<String> = []
 
     /// The zone made again, by the first sync after a reset.
     func makeZoneAgain() {
@@ -46,6 +48,7 @@ import Testing
     @discardableResult
     func save(_ upload: SyncUpload, at: Date? = nil) -> Saved {
         if zoneRemoved { return .failed(.zoneMissing) }
+        if missingTypes.contains(upload.type) { return .failed(.typeMissing) }
         let tag = upload.systemFields.flatMap { Int(String(decoding: $0, as: UTF8.self)) }
         if let current = records[upload.name] {
             if tag != current.tag, let server = remote(upload.name) { return .failed(.conflict(server)) }
@@ -1394,9 +1397,10 @@ extension SyncLibrary {
             let settings = SettingsView(pane: .general)
             settings.frame = NSRect(x: 0, y: 0, width: 900, height: 700)
             window.contentView?.addSubview(settings)
-            let tooBig = SyncSettingsRows.everyTooBig.map { ($0.name, ICloudSync.Status.synced(Date()), true, true, $0.tooBig) }
-            for (name, status, isOn, hasCopy, big) in SyncSettingsRows.everyStatus.map({ ($0.name, $0.status, $0.isOn, $0.hasCopy, SyncTooBig()) }) + tooBig {
-                settings.syncRows.show(status, isOn: isOn, hasCopy: hasCopy, tooBig: big)
+            let tooBig = SyncSettingsRows.everyTooBig.map { ($0.name, ICloudSync.Status.synced(Date()), true, true, $0.tooBig, Set<String>()) }
+            let notYet = SyncSettingsRows.everyNotYet.map { ($0.name, ICloudSync.Status.synced(Date()), true, true, SyncTooBig(), $0.types) }
+            for (name, status, isOn, hasCopy, big, types) in SyncSettingsRows.everyStatus.map({ ($0.name, $0.status, $0.isOn, $0.hasCopy, SyncTooBig(), Set<String>()) }) + tooBig + notYet {
+                settings.syncRows.show(status, isOn: isOn, hasCopy: hasCopy, tooBig: big, notYet: types)
                 settings.needsLayout = true
                 settings.layoutSubtreeIfNeeded()
                 let rows = settings.syncRows
@@ -2979,6 +2983,55 @@ extension SyncTests {
         #expect(await settled { fake.host.library.urls(in: "Personal").contains("from the other Mac") })
         #expect(await settled { sync.details.inICloud[.page] == 3 })
         #expect(SyncSettingsRows.describe(SyncDetails(waiting: 2, refused: 1)).detail.split(separator: "\n").count == 2)
+    }
+
+    /// iCloud's schema without the OpenTabs type yet (#646): the rest syncs, Settings says so plainly instead of iCloud's
+    /// error, the log notes it once, and open tabs are tried again after a growing wait, going up once the type is there.
+    @Test func aKindICloudDoesntHaveYetWaitsWhileTheRestSyncs() async throws {
+        let cloud = FakeCloud()
+        cloud.missingTypes = [SyncOpenTabs.type]
+        var library = Sample.library([Sample.space("Personal", [Sample.page("a")])])
+        library.choices.openTabs = true
+        let space = library.contents.spaces[0].id
+        library.openTabs = SyncTabsHere(spaces: [space: [SyncTab(id: UUID(), url: URL(string: "https://example.com/tab")!, title: "tab", modified: Date())]],
+                                        ordered: [space: Date()])
+        let fake = FakeICloud(cloud, library: library)
+        let (sync, done) = makeSync(fake)
+        defer { done() }
+        var retries: [(delay: TimeInterval, run: @MainActor () -> Void)] = []
+        sync.scheduleTypeRetry = { delay, work in retries.append((delay, work)); return {} }
+        func noted() -> Int { sync.log.all.filter { $0.event.contains("not in iCloud's schema yet") }.count }
+        func tabsInICloud() -> Bool { cloud.records.values.contains { $0.type == SyncOpenTabs.type } }
+        sync.turnOn()
+        #expect(await settled { isSynced(sync) && sync.missingTypes[SyncOpenTabs.type] != nil }, "\(sync.status)")
+        #expect(pages(cloud) == ["a"] && !tabsInICloud())
+        let line = SyncSettingsRows.describe(sync.status, hasCopy: true, notYet: Set(sync.missingTypes.keys))
+        #expect(line.detail == SyncSettingsRows.describe(notYet: [SyncOpenTabs.type]))
+        #expect(sync.details.refused == 0 && sync.details.waiting == 0)
+        #expect(retries.map(\.delay) == [600] && noted() == 1)
+        // Syncing again before the wait is over doesn't ask iCloud for open tabs again; the rest still goes up.
+        let engine = try #require(fake.engines.last)
+        let sentBefore = engine.sent
+        sync.syncNow()
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(engine.sent == sentBefore && retries.count == 1 && noted() == 1)
+        // Still missing when tried again: a longer wait, nothing noted twice.
+        retries[0].run()
+        #expect(await settled { retries.count == 2 })
+        #expect(retries[1].delay == 1200 && noted() == 1 && isSynced(sync))
+        // The type deployed: open tabs go up on their own and the line says nothing more.
+        cloud.missingTypes = []
+        retries[1].run()
+        #expect(await settled { tabsInICloud() && sync.missingTypes.isEmpty })
+        #expect(SyncSettingsRows.describe(sync.status, hasCopy: true, notYet: Set(sync.missingTypes.keys)).detail.isEmpty)
+        #expect(ICloudSync.typeRetryDelay(afterFailures: 20) == 6 * 3600)
+    }
+
+    @Test func iCloudsMissingTypeErrorIsToldApart() {
+        let missing = CKError(.invalidArguments, userInfo: [NSLocalizedDescriptionKey: "Error saving record to server: Cannot create new type OpenTabs in production schema"])
+        #expect(ICloudSync.isTypeMissing(missing))
+        #expect(!ICloudSync.isTypeMissing(CKError(.invalidArguments)))
+        #expect(!ICloudSync.isTypeMissing(CKError(.quotaExceeded, userInfo: [NSLocalizedDescriptionKey: "Cannot create new type"])))
     }
 
     @Test func theSyncLogKeepsTwoHundredStepsByKindNeverAddresses() async throws {

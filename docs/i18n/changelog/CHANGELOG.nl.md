@@ -6,6 +6,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - De Firefox-versie van uBlock Origin start helemaal op. Zigzag heeft nu de manier van Firefox waarmee een add-on zijn scripts aan sites toevoegt, die uBlock gebruikt voor zijn filters op elke site, en houdt een menu-onderdeel waarvan het de links niet kan herkennen, in plaats van het te weigeren. Eerder stopte de achtergrond halverwege en bleven de pop-up en het dashboard leeg. Met dank aan [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- Als je Open tabbladen of Extensies aanzet onder Synchroniseer met iCloud, toont Zigzag niet meer de iCloud-fout ‘Cannot create new type’ zolang iCloud ze nog niet aanneemt. De instellingen zeggen dat ze nog niet kunnen worden gesynchroniseerd, de rest wordt gewoon gesynchroniseerd, en ze beginnen vanzelf zodra iCloud ze aanneemt. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 
 ## [1.0.0] - 2026-11-30
 

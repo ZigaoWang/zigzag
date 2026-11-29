@@ -11,6 +11,7 @@
 
 ### 修正
 - Firefox 版 uBlock Origin 現在能完整啟動。Zigzag 支援了 Firefox 讓附加元件向網站加入指令碼的方式，uBlock 用它來為每個網站套用過濾規則；對於 Zigzag 無法比對其連結的選單項目，也會保留而不是拒絕。先前，它的背景會在啟動途中停下，彈出視窗和控制面板一直是空的。感謝 [farfromrefug](https://github.com/farfromrefug)。([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- 在「與 iCloud 同步」下開啟「開啟的分頁」或「延伸功能」時，iCloud 還不接受它們期間不再顯示 iCloud 的「Cannot create new type」錯誤。設定會說明它們暫時還無法同步，其餘內容照常同步，等 iCloud 接受後會自動開始同步。([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 
 ## [1.0.0] - 2026-11-30
 

@@ -6,6 +6,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Behoben
 - Die Firefox-Version von uBlock Origin startet vollständig. Zigzag hat jetzt Firefox' Weg, mit dem ein Add-on seine Skripte zu Websites hinzufügt und den uBlock für seine Filter auf jeder Website nutzt, und behält einen Menüeintrag, dessen Links es nicht zuordnen kann, statt ihn abzulehnen. Bisher hielt sein Hintergrund mittendrin an, und Pop-up und Dashboard blieben leer. Danke an [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- Wenn Offene Tabs oder Erweiterungen unter „Mit iCloud synchronisieren“ eingeschaltet werden, zeigt Zigzag nicht mehr den iCloud-Fehler „Cannot create new type“, solange iCloud sie noch nicht annimmt. Die Einstellungen sagen, dass sie noch nicht synchronisiert werden können, alles andere wird weiter synchronisiert, und sie starten von selbst, sobald iCloud sie annimmt. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 
 ## [1.0.0] - 2026-11-30
 

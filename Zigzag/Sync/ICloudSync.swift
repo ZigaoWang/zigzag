@@ -83,13 +83,27 @@ final class ICloudSync {
     /// Records iCloud refused for a reason other than a conflict, by name, with its error code. They stay unsent and
     /// go up again with the next sync.
     private(set) var refused: [String: Int] = [:]
+    /// Record types iCloud's schema doesn't have yet (a new kind not yet deployed to production), with how many tries
+    /// in a row it refused them. Their records wait here and are tried again later; the rest keeps syncing.
+    private(set) var missingTypes: [String: Int] = [:]
+    private var typeRetries: [String: () -> Void] = [:]
+    /// Runs a missing type's retry after the delay and returns what cancels it; tests run it by hand.
+    var scheduleTypeRetry: (TimeInterval, @escaping @MainActor () -> Void) -> () -> Void = { delay, work in
+        let item = DispatchWorkItem { MainActor.assumeIsolated { work() } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
+        return { item.cancel() }
+    }
+    /// 10 minutes after the first refusal, doubling each time, at most 6 hours.
+    static func typeRetryDelay(afterFailures failures: Int) -> TimeInterval {
+        min(600 * pow(2, Double(max(failures, 1) - 1)), 6 * 3600)
+    }
 
     /// For Sync details in Settings.
     var details: SyncDetails {
         guard let session else { return SyncDetails() }
         let state = session.state
         return SyncDetails(lastSynced: state.lastSynced, inICloud: SyncKind.count(Set(state.serverPayloads.keys)),
-                           waiting: state.unsent.subtracting([SyncName.claim]).subtracting(session.tooBigNames).count,
+                           waiting: state.unsent.subtracting([SyncName.claim]).subtracting(session.tooBigNames).subtracting(session.heldNames).count,
                            refused: refused.count, tooBig: session.tooBig)
     }
 
@@ -116,6 +130,7 @@ final class ICloudSync {
                 lines.append("Too big for iCloud: \(tooBig.kinds.map { "\($0.value) \($0.key.rawValue)" }.sorted().joined(separator: ", "))"
                              + (tooBig.settings ? " settings" : "") + (tooBig.other ? " other" : ""))
             }
+            if !missingTypes.isEmpty { lines.append("Not in iCloud's schema yet: \(missingTypes.keys.sorted().joined(separator: ", "))") }
         }
         let log = log.lines
         lines += ["", "Sync log, latest last"] + (log.isEmpty ? ["Nothing yet"] : log)
@@ -154,6 +169,47 @@ final class ICloudSync {
         refused.merge(new) { $1 }
         for code in Set(new.values).sorted() { log.note("refused (CKError \(code))", new.filter { $0.value == code }.keys) }
         if refused != before { changed.send() }
+    }
+
+    /// A save found its record type missing from iCloud's schema: that type's records wait here, noted once, and are
+    /// tried again after a wait that grows. The switch stays on and the rest keeps syncing.
+    private func typeMissing(_ type: String) {
+        guard let session, !session.heldTypes.contains(type) else { return }
+        let failures = (missingTypes[type] ?? 0) + 1
+        if failures == 1 { log.note("not in iCloud's schema yet, kept here: \(type)") }
+        missingTypes[type] = failures
+        session.heldTypes.insert(type)
+        typeRetries[type]?()
+        typeRetries[type] = scheduleTypeRetry(Self.typeRetryDelay(afterFailures: failures)) { [weak self] in self?.retryType(type, in: session) }
+        changed.send()
+    }
+
+    private func retryType(_ type: String, in session: SyncSession) {
+        typeRetries[type] = nil
+        guard isOn, self.session === session else { return }
+        session.heldTypes.remove(type)
+        tryAgain()
+    }
+
+    /// Records of a type iCloud didn't have went up: it has it now.
+    private func typesSaved(_ types: Set<String>) {
+        let back = types.intersection(missingTypes.keys)
+        guard !back.isEmpty else { return }
+        for type in back {
+            missingTypes[type] = nil
+            typeRetries.removeValue(forKey: type)?()
+            session?.heldTypes.remove(type)
+        }
+        log.note("in iCloud's schema now: \(back.sorted().joined(separator: ", "))")
+        changed.send()
+    }
+
+    /// A save iCloud refused because its schema has no such record type, as for a new kind not yet in production:
+    /// "Cannot create new type OpenTabs in production schema".
+    static func isTypeMissing(_ error: Error) -> Bool {
+        guard let error = error as? CKError, error.code == .invalidArguments || error.code == .serverRejectedRequest else { return false }
+        let text = ([error.localizedDescription] + error.userInfo.values.compactMap { $0 as? String }).joined(separator: " ")
+        return text.range(of: "create new type", options: .caseInsensitive) != nil
     }
 
     /// iCloud has a copy from this Mac, so Remove from iCloud… still means something while sync is off.
@@ -441,6 +497,8 @@ final class ICloudSync {
         session.onTookICloud = { [weak self] in self?.tellTookICloud() }
         session.onTakingICloud = { [weak self] in self?.backupBeforeICloud = self?.backUp() }
         session.onTooBig = { [weak self] in self?.changed.send() }
+        session.onTypeMissing = { [weak self] type in self?.typeMissing(type) }
+        session.onTypesSaved = { [weak self] types in self?.typesSaved(types) }
         session.onEvent = { [weak self] event, names in self?.log.note(event, names) }
         session.onHeld = { [weak self] in
             self?.changed.send()
@@ -481,6 +539,9 @@ final class ICloudSync {
         network = nil
         retry.reset()
         refused = [:]
+        typeRetries.values.forEach { $0() }
+        typeRetries = [:]
+        missingTypes = [:]
         log.saveNow()
     }
 
@@ -1537,6 +1598,11 @@ final class CloudEngine: SyncEngine, CKSyncEngineDelegate {
             }
             for failure in sent.failedRecordSaves {
                 let name = failure.record.recordID.recordName
+                // A kind iCloud's schema doesn't have yet: only its records wait; the rest keeps syncing.
+                if ICloudSync.isTypeMissing(failure.error) {
+                    session.saveFailed(name, .typeMissing)
+                    continue
+                }
                 switch failure.error.code {
                 case .serverRecordChanged:
                     if let server = failure.error.serverRecord { session.saveFailed(name, .conflict(Self.remote(server))) } else { session.saveFailed(name, .conflictUnread) }

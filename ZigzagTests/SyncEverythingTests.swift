@@ -57,6 +57,29 @@ import Testing
         #expect(cloud.records.keys.contains { $0.hasPrefix("page.") })
     }
 
+    /// iCloud without the OpenTabs type yet (#646): pins and spaces still go up and the other Mac joins; the first
+    /// Mac's claim is marked complete with its open tabs still waiting.
+    @Test func aKindICloudDoesntHaveYetLeavesTheRestSyncing() throws {
+        let cloud = FakeCloud()
+        cloud.missingTypes = [SyncOpenTabs.type]
+        let a = FakeMac(cloud, library(tabs: ["a", "b"]))
+        a.session.onTypeMissing = { a.session.heldTypes.insert($0) }
+        a.sync()
+        #expect(a.session.heldTypes == [SyncOpenTabs.type] && !a.session.heldNames.isEmpty)
+        #expect(!cloud.records.values.contains { $0.type == SyncOpenTabs.type })
+        let claim = try #require(cloud.records[SyncName.claim])
+        #expect(try SyncBody.decoder().decode(SyncSession.SyncClaim.self, from: claim.payload).complete)
+        let b = FakeMac(cloud, library(), clock: a.clock)
+        b.sync()
+        #expect(b.library.titles(in: "Personal") == ["pinned"])
+        // The type deployed: what waited goes up with the next sync.
+        cloud.missingTypes = []
+        a.session.heldTypes = []
+        a.session.requeue()
+        a.sync(); b.sync()
+        #expect(b.tabs("Personal").map(\.title) == ["a", "b"])
+    }
+
     @Test func openTabsArriveOnTheOtherMacInTheirOrder() {
         let (_, a, b) = twoMacs(library(tabs: ["a", "b", "c"]))
         let tabs = b.tabs("Personal")

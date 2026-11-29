@@ -2717,6 +2717,89 @@
         }
       }
     },
+    "Extensions can’t sync yet. The rest of sync is working." : {
+      "comment" : "Under “Last synced” in Settings › General › Sync with iCloud, when iCloud doesn't take the list of extensions yet (its record is new to iCloud); it's tried again later on its own, and everything else syncs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erweiterungen können noch nicht synchronisiert werden. Der Rest der Synchronisierung funktioniert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las extensiones aún no se pueden sincronizar. El resto de la sincronización funciona."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les extensions ne peuvent pas encore être synchronisées. Le reste de la synchronisation fonctionne."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le estensioni non possono ancora essere sincronizzate. Il resto della sincronizzazione funziona."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機能拡張はまだ同期できません。そのほかの同期は動作しています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "확장 프로그램은 아직 동기화할 수 없습니다. 나머지 동기화는 정상적으로 작동합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extensies kunnen nog niet worden gesynchroniseerd. De rest van de synchronisatie werkt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozszerzeń nie można jeszcze synchronizować. Reszta synchronizacji działa."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As extensões ainda não podem ser sincronizadas. O restante da sincronização está funcionando."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Расширения пока нельзя синхронизировать. Остальная синхронизация работает."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genişletmeler henüz eşzamanlanamıyor. Eşzamanlamanın geri kalanı çalışıyor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扩展暂时还无法同步。其余同步正常。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "延伸功能暫時還無法同步。其餘同步正常。"
+          }
+        }
+      }
+    },
     "File extensions" : {
       "comment" : "Label of the extensions field in a download rule's sheet, where the types of file are listed.",
       "localizations" : {
@@ -3626,6 +3709,172 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所在磁碟未連接"
+          }
+        }
+      }
+    },
+    "Open tabs and extensions can’t sync yet. The rest of sync is working." : {
+      "comment" : "Under “Last synced” in Settings › General › Sync with iCloud, when iCloud doesn't take open tabs and the list of extensions yet (their records are new to iCloud); they're tried again later on their own, and everything else syncs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offene Tabs und Erweiterungen können noch nicht synchronisiert werden. Der Rest der Synchronisierung funktioniert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las pestañas abiertas y las extensiones aún no se pueden sincronizar. El resto de la sincronización funciona."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les onglets ouverts et les extensions ne peuvent pas encore être synchronisés. Le reste de la synchronisation fonctionne."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I pannelli aperti e le estensioni non possono ancora essere sincronizzati. Il resto della sincronizzazione funziona."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開いているタブと機能拡張はまだ同期できません。そのほかの同期は動作しています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "열린 탭과 확장 프로그램은 아직 동기화할 수 없습니다. 나머지 동기화는 정상적으로 작동합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open tabbladen en extensies kunnen nog niet worden gesynchroniseerd. De rest van de synchronisatie werkt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwartych kart i rozszerzeń nie można jeszcze synchronizować. Reszta synchronizacji działa."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As abas abertas e as extensões ainda não podem ser sincronizadas. O restante da sincronização está funcionando."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открытые вкладки и расширения пока нельзя синхронизировать. Остальная синхронизация работает."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açık sekmeler ve genişletmeler henüz eşzamanlanamıyor. Eşzamanlamanın geri kalanı çalışıyor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开的标签页和扩展暂时还无法同步。其余同步正常。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟的分頁和延伸功能暫時還無法同步。其餘同步正常。"
+          }
+        }
+      }
+    },
+    "Open tabs can’t sync yet. The rest of sync is working." : {
+      "comment" : "Under “Last synced” in Settings › General › Sync with iCloud, when iCloud doesn't take open tabs yet (its records are new to iCloud); they're tried again later on their own, and everything else syncs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offene Tabs können noch nicht synchronisiert werden. Der Rest der Synchronisierung funktioniert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las pestañas abiertas aún no se pueden sincronizar. El resto de la sincronización funciona."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les onglets ouverts ne peuvent pas encore être synchronisés. Le reste de la synchronisation fonctionne."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I pannelli aperti non possono ancora essere sincronizzati. Il resto della sincronizzazione funziona."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開いているタブはまだ同期できません。そのほかの同期は動作しています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "열린 탭은 아직 동기화할 수 없습니다. 나머지 동기화는 정상적으로 작동합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open tabbladen kunnen nog niet worden gesynchroniseerd. De rest van de synchronisatie werkt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwartych kart nie można jeszcze synchronizować. Reszta synchronizacji działa."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As abas abertas ainda não podem ser sincronizadas. O restante da sincronização está funcionando."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открытые вкладки пока нельзя синхронизировать. Остальная синхронизация работает."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açık sekmeler henüz eşzamanlanamıyor. Eşzamanlamanın geri kalanı çalışıyor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开的标签页暂时还无法同步。其余同步正常。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟的分頁暫時還無法同步。其餘同步正常。"
           }
         }
       }
@@ -5618,6 +5867,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "大小"
+          }
+        }
+      }
+    },
+    "Some of what syncs can’t sync yet. The rest of sync is working." : {
+      "comment" : "Under “Last synced” in Settings › General › Sync with iCloud, when iCloud doesn't take a kind of record yet (new to iCloud); it's tried again later on its own, and everything else syncs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einiges kann noch nicht synchronisiert werden. Der Rest der Synchronisierung funktioniert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos elementos aún no se pueden sincronizar. El resto de la sincronización funciona."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains éléments ne peuvent pas encore être synchronisés. Le reste de la synchronisation fonctionne."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni elementi non possono ancora essere sincronizzati. Il resto della sincronizzazione funziona."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期する内容の一部はまだ同期できません。そのほかの同期は動作しています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동기화할 항목 중 일부는 아직 동기화할 수 없습니다. 나머지 동기화는 정상적으로 작동합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sommige onderdelen kunnen nog niet worden gesynchroniseerd. De rest van de synchronisatie werkt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Części danych nie można jeszcze synchronizować. Reszta synchronizacji działa."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguns itens ainda não podem ser sincronizados. O restante da sincronização está funcionando."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Часть данных пока нельзя синхронизировать. Остальная синхронизация работает."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eşzamanlananların bir kısmı henüz eşzamanlanamıyor. Eşzamanlamanın geri kalanı çalışıyor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分同步内容暂时还无法同步。其余同步正常。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分同步內容暫時還無法同步。其餘同步正常。"
           }
         }
       }
