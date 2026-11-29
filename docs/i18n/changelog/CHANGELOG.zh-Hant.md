@@ -74,6 +74,7 @@
 - 從螢幕邊緣叫出的側邊欄旁邊的網頁，只要指標還在面板上就會一直顯示，移向「下載」、+ 或空間名稱的途中也不會收起。切換空間時它的位置也會保留，顯示新空間的空白頁，直到你把指標停在新空間的某個分頁上。感謝 [Lakeland97](https://github.com/Lakeland97)。([#556](https://github.com/ZigaoWang/zigzag/issues/556), [#572](https://github.com/ZigaoWang/zigzag/pull/572))
 - 在 120 Hz 顯示器上被壓到 60 fps 左右的網頁，現在會在壓低後再測一次；像較重的 bilibili 首頁這樣壓低後捲動反而比滿速更慢的網頁，會在你停止捲動後回到滿速，之後也不會再被壓低。感謝 [Kronight](https://github.com/Kronight) 的回報。([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - 向後或向前滑動時，頁面滑開後露出的又是要前往的頁面的畫面，而不是你剛才所在的頁面。([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- 下載面板開啟時，檔案被移動或刪除也會被發現，無需重新開啟：該列會顯示「已移動或刪除」，按鈕則可以重新下載。
 
 ## [0.10.0] - 2026-11-25
 

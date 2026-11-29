@@ -69,6 +69,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - La página junto a la barra lateral desde el borde de la pantalla sigue ahí mientras el puntero está en cualquier parte del panel, también de camino a Descargas, al + o al nombre de un espacio. Al cambiar de espacio conserva su sitio y muestra la página vacía del nuevo espacio hasta que dejes el puntero sobre una de sus pestañas. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#556](https://github.com/ZigaoWang/zigzag/issues/556), [#572](https://github.com/ZigaoWang/zigzag/pull/572))
 - Una página que se mantiene cerca de 60 fps en una pantalla de 120 Hz se vuelve a medir ahí, y si así se desplaza más lento que a la frecuencia completa, como una página de inicio de bilibili pesada, vuelve a la frecuencia completa cuando dejas de desplazarte y no se vuelve a limitar. Gracias a [Kronight](https://github.com/Kronight) por avisarnos. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - Al deslizar hacia atrás o hacia adelante, la página vuelve a deslizarse sobre una imagen de la página a la que vas, no de la página en la que estabas. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- Un archivo que se mueve o se elimina mientras el panel de descargas está abierto se nota sin volver a abrirlo: su fila dice «Movido o eliminado» y su botón ofrece volver a descargarlo.
 
 ## [0.10.0] - 2026-11-25
 

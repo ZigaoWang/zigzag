@@ -77,6 +77,8 @@
   Test: ProgressThrottleTests.theFinishIsNeverHeldBack
 - A row → the file's icon, name and progress or size; Pause and Cancel while coming in, Show in Finder when done, Try Again when a failed one can be, Download Again when the file was moved or deleted.
   No test yet.
+- A file moved or deleted while the panel is open → its row says Moved or deleted without the panel being reopened, since any file can be moved or deleted while it's open.
+  Test: DownloadsPanelMissingFileTests.aDeletedFileIsNoticedWhileThePanelIsOpen
 
 ## Download rules
 - Rules in Settings › Downloads → the first one that matches, top to bottom, takes the download.

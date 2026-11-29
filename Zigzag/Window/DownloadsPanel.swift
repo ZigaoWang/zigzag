@@ -19,6 +19,10 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     /// The newest download, finished in the last few minutes: the one you're looking for. Its status says so, in
     /// the space's accent; nothing else about the row changes.
     var isNewest = false
+    #if DEBUG
+    /// The line under its name, as the row shows it.
+    var debugStatus: String { status.stringValue }
+    #endif
     private var isFresh: Bool {
         guard isNewest, let item, item.state == .finished, !item.fileIsMissing else { return false }
         return Date().timeIntervalSince(item.started) < 5 * 60
@@ -350,6 +354,9 @@ final class DownloadsPanelView: FloatingPanelView {
     private let more = IconButton(symbol: "ellipsis", toolTip: String(localized: "More", comment: "Tooltip of the … button in the downloads panel."))
     private var token: SignalToken?
     private var monitor: Any?
+    /// Hears the app come forward again: a file can be deleted or moved while the panel is open, and macOS clears the
+    /// temporary folder as it likes, so the rows ask again rather than waiting for the panel to be reopened.
+    private var activationObserver: NSObjectProtocol?
     private weak var anchor: NSView?
     /// In the edge panel: the view it sits in and the lane it takes there.
     private weak var host: NSView?
@@ -481,6 +488,11 @@ final class DownloadsPanelView: FloatingPanelView {
             controller.root.overlay.addSubview(self)
         }
         reload()
+        // A file can go while the panel is open; coming back to the app is when to look again, without a timer.
+        activationObserver = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification,
+                                                                  object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.reload() }
+        }
         // Out of its button: at the panel's bottom right from the stand-in in a right sidebar's corner.
         let standIn = !(controller.root.chromeSidebarShown || controller.root.isSidebarFloatingVisible)
         growsFrom = CGPoint(x: standIn && controller.root.sidebarOnRight ? 0.9 : 0.1, y: 1)
@@ -533,6 +545,8 @@ final class DownloadsPanelView: FloatingPanelView {
     func close() {
         if let monitor { TouchPress.removeMonitor(monitor) }
         monitor = nil
+        if let activationObserver { NotificationCenter.default.removeObserver(activationObserver) }
+        activationObserver = nil
         dismiss()
         // With the sidebar hidden, the Downloads button that stood in for it goes with the panel.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak controller] in controller?.hideFloatingDownloads() }

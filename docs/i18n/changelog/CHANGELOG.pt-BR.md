@@ -69,6 +69,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - A página ao lado da barra lateral a partir da borda da tela continua ali enquanto o ponteiro está em qualquer parte do painel, também a caminho de Downloads, do + ou do nome de um espaço. Ao trocar de espaço ela mantém o lugar e mostra a página vazia do novo espaço até você deixar o ponteiro sobre uma das abas dele. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#556](https://github.com/ZigaoWang/zigzag/issues/556), [#572](https://github.com/ZigaoWang/zigzag/pull/572))
 - Uma página mantida perto de 60 fps em uma tela de 120 Hz é medida de novo ali, e se assim ela rola mais devagar do que na taxa máxima, como uma página inicial pesada do bilibili, volta à taxa máxima quando você para de rolar e não é limitada de novo. Agradecimentos a [Kronight](https://github.com/Kronight) por relatar. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - Deslizar para voltar ou avançar mostra de novo uma imagem da página para onde você vai, e não da página em que você estava. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- Um arquivo movido ou excluído enquanto o painel de downloads está aberto é percebido sem reabri-lo: sua linha diz “Movido ou excluído” e seu botão oferece baixá-lo novamente.
 
 ## [0.10.0] - 2026-11-25
 

@@ -69,6 +69,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De pagina naast de navigatiekolom vanaf de schermrand blijft staan zolang de aanwijzer ergens op het paneel is, ook onderweg naar Downloads, de + of de naam van een space. Wissel je van space, dan blijft haar plek, met de lege pagina van de nieuwe space tot je de aanwijzer op een van de tabbladen laat rusten. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#556](https://github.com/ZigaoWang/zigzag/issues/556), [#572](https://github.com/ZigaoWang/zigzag/pull/572))
 - Een pagina die op een 120Hz-scherm rond 60 fps wordt gehouden, wordt daar opnieuw gemeten, en een die zo trager scrolt dan op de volle snelheid, zoals een zware startpagina van bilibili, gaat terug naar de volle snelheid zodra je stopt met scrollen en wordt niet opnieuw beperkt. Met dank aan [Kronight](https://github.com/Kronight) voor de melding. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - Bij terug of vooruit vegen schuift de pagina weer weg van een afbeelding van de pagina waar je heen gaat, niet van de pagina waar je was. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- Een bestand dat wordt verplaatst of verwijderd terwijl het downloadpaneel open is, wordt opgemerkt zonder het opnieuw te openen: de rij zegt 'Verplaatst of verwijderd' en de knop biedt aan om het opnieuw te downloaden.
 
 ## [0.10.0] - 2026-11-25
 
