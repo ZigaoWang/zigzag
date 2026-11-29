@@ -948,11 +948,16 @@ final class ToastView: FloatingPanelView {
     let optionsButton = IconButton(symbol: "ellipsis", size: .compact, toolTip: String(localized: "More", comment: "Tooltip of the … button in the site panel."))
     /// Something under way ("Writing report…"): the ribbon turns where the icon goes.
     let spinner = Spinner()
+    /// The symbol it shows, to tell a new message from an update of the one up.
+    var symbol: String?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
         icon.imageScaling = .scaleNone
         icon.contentTintColor = Tokens.Color.icon
+        // Layers of their own, for the cross-fade when another message replaces this one.
+        icon.wantsLayer = true
+        label.wantsLayer = true
         addSubview(icon)
         addSubview(spinner)
         addSubview(label)
@@ -1138,6 +1143,9 @@ enum Toast {
     }
 
     /// Top center of the page: where your eyes already are, clear of the content you're reading.
+    /// A toast's words without their numbers: 90% and 80% zoom are one message, Tab Closed and Link Copied are two.
+    static func wording(_ text: String) -> String { text.filter { !$0.isNumber } }
+
     private static func place(_ toast: ToastView, in area: NSRect) {
         let size = toast.size(maxWidth: max(160, area.width - Tokens.Space.x12))
         toast.frame = NSRect(x: round(area.midX - size.width / 2), y: area.minY + Tokens.Space.x3, width: size.width, height: size.height)
@@ -1191,7 +1199,11 @@ enum Toast {
             toast = ToastView()
             isNew = true
         }
+        // Another message over one still up ("Link Copied" over "Tab closed"), not just a new number in the same one.
+        let replaced = !isNew && !toast.dismissing && (Toast.wording(toast.label.stringValue) != Toast.wording(text) || toast.symbol != symbol)
+        let was = toast.frame
         toast.label.stringValue = text
+        toast.symbol = symbol
         // A progress update to a toast already up isn't read out again.
         if announces { Announcement.post(text, priority: action == nil ? .medium : .high) }
         // Busy: an empty picture keeps the icon's place for the spinner.
@@ -1240,6 +1252,19 @@ enum Toast {
             onClose?()
         }
         place(toast, in: area)
+        if replaced {
+            // The new message fades in as the toast takes its new width; a changed number stays instant.
+            let target = toast.frame
+            Tokens.Motion.withoutAnimation { toast.frame = was }
+            toast.glide(to: target, duration: Tokens.Motion.Role.state.duration(), timing: Tokens.Motion.easeOut)
+            for view in [toast.label, toast.icon] as [NSView] {
+                let fade = CATransition()
+                fade.type = .fade
+                fade.duration = Tokens.Motion.Role.state.duration() * Tokens.Motion.debugSlowdown
+                fade.timingFunction = Tokens.Motion.easeOut
+                view.layer?.add(fade, forKey: "replace")
+            }
+        }
         if isNew {
             host.addSubview(toast)
             // A confirmation of something you just did, often from a key: it drops the few points from the top of the
