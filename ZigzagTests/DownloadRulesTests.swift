@@ -1807,9 +1807,15 @@ struct DownloadsOpenWhenFinishedTests {
         for name in ["zz-\(UUID().uuidString).dmg", "zz-\(UUID().uuidString).mpkg", "zz-\(UUID().uuidString).zip"] {
             #expect(DownloadOpening.isRefused((name as NSString).pathExtension), "\(name) must be refused")
             let refused = item(name)
+            #expect(!DownloadManager.mayPromiseOpen(refused), "\(name) must show no glyph")
             #expect(!manager.queueToOpen(refused), "\(name) must not be promised an open")
             #expect(!refused.opensWhenFinished)
         }
+        // A link named like a PDF that's saved as an installer: refused once that's known.
+        let renamed = item("zz-\(UUID().uuidString).pdf")
+        #expect(DownloadManager.mayPromiseOpen(renamed))
+        manager.debugSetDestination(FileManager.default.temporaryDirectory.appendingPathComponent("zz-\(UUID().uuidString).dmg"), of: renamed)
+        #expect(!DownloadManager.mayPromiseOpen(renamed) && !manager.queueToOpen(renamed))
         // A promise made some other way still opens nothing once the type is refused.
         let dmg = item("zz-\(UUID().uuidString).dmg")
         manager.debugPromiseOpen(true, on: dmg)

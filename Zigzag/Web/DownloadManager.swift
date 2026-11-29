@@ -553,11 +553,17 @@ final class DownloadManager: NSObject {
         }
     }
 
+    /// Whether a click can have it open when it finishes: still coming in, and neither its name nor the file it's
+    /// saved as is a type Open refuses.
+    static func mayPromiseOpen(_ item: DownloadItem) -> Bool {
+        guard item.state == .downloading || item.state == .paused else { return false }
+        return !([item.filename] + [item.destination?.lastPathComponent].compactMap { $0 }).contains { DownloadOpening.isRefused(filename: $0) }
+    }
+
     /// Opens the file when it finishes. False for a refused type or a download not coming in.
     @discardableResult
     func queueToOpen(_ item: DownloadItem) -> Bool {
-        guard item.state == .downloading || item.state == .paused,
-              !DownloadOpening.isRefused(filename: item.filename) else { return false }
+        guard Self.mayPromiseOpen(item) else { return false }
         item.opensWhenFinished = true
         changed.send(item)
         return true

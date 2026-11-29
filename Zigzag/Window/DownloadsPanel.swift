@@ -212,11 +212,8 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     /// File icon column from the row edge; the folder row centers its glyph in it so names and title align.
     static let iconColumn: (x: CGFloat, width: CGFloat) = (CardRow.inset - 2, Tokens.Space.x8)
 
-    /// Only a download still coming in can be clicked to open when it finishes.
-    private var canPromise: Bool {
-        guard let item else { return false }
-        return item.state == .downloading || item.state == .paused
-    }
+    /// Only a download still coming in, of a type Open doesn't refuse, can be clicked to open when it finishes.
+    private var canPromise: Bool { item.map(DownloadManager.mayPromiseOpen) ?? false }
 
     /// The narrowest the row can be with its status whole. The name isn't counted: a long one shortens in the middle.
     var fittingWidth: CGFloat {
