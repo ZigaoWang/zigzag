@@ -29,6 +29,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - “设置 › 扩展”里的“来自这台 Mac 上的 App”现在也会列出 App 自带的 Safari 网页扩展，比如 StopTheMadness Pro 里的那个，和它们的 Chrome 扩展放在一起，每一项都写明是给哪个浏览器用的、来自哪个 App。Safari 扩展直接在 App 里读取，从不复制，所以 App 更新时它也跟着更新；需要 Safari 本身的部分可能用不了。感谢 [Lakeland97](https://github.com/Lakeland97)。([#604](https://github.com/ZigaoWang/zigzag/issues/604), [#605](https://github.com/ZigaoWang/zigzag/pull/605))
 
 ### 更改
+- 空间编辑器不再跳来跳去：色轮和“明暗”一直都在，“效果”下面不再折叠任何选项，暂时用不上的控件会变淡而不是藏起来。滑块现在是“明暗”“透明度”和“纹理”，空白页的图片有了单独的“背景”一行，“使用默认颜色”变成了最下面的按钮。
 - “入门”的样子和 Zigzag 其他地方一致了：卡片用平常的字号和按键样式，始终完整显示在屏幕上；圈住要点击之处的光圈四边间距一致、圆角相同，柔和发光，不再忽明忽暗。
 - 网站设置更短、更清爽了。缩放、广告拦截、深色网页、网站请求过的权限（比如摄像头）和兼容模式紧跟在操作之后，连接状态是网站名称下的一行。“标签页保持唤醒”“用户代理”“全屏时留在窗口内”“这台 Mac 上的 App”和“打开于”移到了面板里的“此网站的更多设置”页。扩展放在最后，已固定的排在前面；用手指打开面板时，行会更高。 ([#384](https://github.com/ZigaoWang/zigzag/issues/384))
 
@@ -44,6 +45,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 修复
 - 打开“从屏幕边缘拉出边栏”后，前面是 Zigzag Mini 或已安装的应用时，推到屏幕边缘也会拉出边栏，和在其他应用上方一样。以前这时没有反应。感谢 [Lakeland97](https://github.com/Lakeland97)。([#613](https://github.com/ZigaoWang/zigzag/issues/613))
+- “透明”玻璃下把“透明度”拉到最大，现在真的能透过窗口看到桌面了。之前玻璃带着一层灰雾，还把空间的颜色叠了两遍，边栏看起来就像不透明的。
 - 在 Mac 上的 Markdown 文件中，点按指向 Mac 上另一个文件的链接会打开它，用“后退”和“前进”在两者之间切换也都能再次显示。以前点按没有任何反应。([#594](https://github.com/ZigaoWang/zigzag/issues/594))
 - Dark Reader 的“使用系统颜色方案”会跟随 Mac 了。扩展的弹出窗口之前跟随窗口所在空间的浅色或深色，而不是跟随 Mac，导致 Dark Reader 把深色的 Mac 当成浅色；现在它和扩展在标签页中的页面一样跟随 Mac。Dark Reader 发给网页框架的消息也能送达了。([#593](https://github.com/ZigaoWang/zigzag/issues/593))
 - 网站再也无法通过网页 window 上的名称认出 Zigzag：Zigzag 用于通知、全屏、迷你播放器的“上一个”和“下一个”、通行密钥和本机回环调用的脚本，以前会在那里留下 `__zigzagNotification` 之类的名称和符号，现在一个也不留。([#591](https://github.com/ZigaoWang/zigzag/issues/591))

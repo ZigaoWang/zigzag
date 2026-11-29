@@ -26,6 +26,7 @@
 - 「設定 › 延伸功能」裡的「來自這台 Mac 上的 App」現在也會列出 App 自帶的 Safari 網頁延伸功能，例如 StopTheMadness Pro 裡的那個，和它們的 Chrome 延伸功能放在一起，每一項都寫明是給哪個瀏覽器用的、來自哪個 App。Safari 延伸功能直接在 App 裡讀取，從不複製，所以 App 更新時它也會跟著更新；需要 Safari 本身的部分可能無法使用。感謝 [Lakeland97](https://github.com/Lakeland97)。([#604](https://github.com/ZigaoWang/zigzag/issues/604), [#605](https://github.com/ZigaoWang/zigzag/pull/605))
 
 ### 變更
+- 空間編輯器不再跳來跳去：色輪和「明暗」一直都在，「效果」下面不再摺疊任何選項，暫時用不到的控制項會變淡而不是藏起來。滑桿現在是「明暗」「透明度」和「紋理」，空白頁的圖片有了獨立的「背景」一列，「使用預設顏色」變成最下面的按鈕。
 - 「入門」的樣子和 Zigzag 其他地方一致了：卡片用平常的字級和按鍵樣式，始終完整顯示在螢幕上；圈住要點擊之處的光圈四邊間距一致、圓角相同，柔和發光，不再忽明忽暗。
 - 網站設定更短、更清爽了。縮放、廣告阻擋、深色網頁、網站要求過的權限（例如相機）和相容模式緊接在操作之後，連線狀態是網站名稱下的一行。「分頁保持喚醒」「使用者代理」「全螢幕時保留在視窗內」「這台 Mac 上的 App」和「開啟於」移到了面板中的「此網站的更多設定」頁。延伸功能放在最後，已固定的排在前面；用手指開啟面板時，列會更高。 ([#384](https://github.com/ZigaoWang/zigzag/issues/384))
 
@@ -41,6 +42,7 @@
 
 ### 修正
 - 開啟「從螢幕邊緣拉出側邊欄」後，前面是 Zigzag Mini 或已安裝的 App 時，推到螢幕邊緣也會拉出側邊欄，和在其他 App 上方一樣。以前這時沒有反應。感謝 [Lakeland97](https://github.com/Lakeland97)。([#613](https://github.com/ZigaoWang/zigzag/issues/613))
+- 「透明」玻璃下把「透明度」拉到最大，現在真的能透過視窗看到桌面了。之前玻璃帶著一層灰霧，還把空間的顏色疊了兩次，側邊欄看起來就像不透明的。
 - 在 Mac 上的 Markdown 檔案中，點按指向 Mac 上另一個檔案的連結會打開它，用「上一頁」和「下一頁」在兩者之間切換也都能再次顯示。以前點按沒有任何反應。([#594](https://github.com/ZigaoWang/zigzag/issues/594))
 - Dark Reader 的「使用系統顏色方案」會跟隨 Mac 了。延伸功能的彈出式視窗之前跟隨視窗所在空間的淺色或深色，而不是跟隨 Mac，導致 Dark Reader 把深色的 Mac 當成淺色；現在它和延伸功能在標籤頁中的頁面一樣跟隨 Mac。Dark Reader 傳給網頁框架的訊息也能送達了。([#593](https://github.com/ZigaoWang/zigzag/issues/593))
 - 網站再也無法透過網頁 window 上的名稱認出 Zigzag：Zigzag 用於通知、全螢幕、迷你播放器的「上一個」和「下一個」、密鑰和本機回送呼叫的指令碼，以前會在那裡留下 `__zigzagNotification` 之類的名稱和符號，現在一個也不留。([#591](https://github.com/ZigaoWang/zigzag/issues/591))
