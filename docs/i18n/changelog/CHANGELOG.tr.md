@@ -88,6 +88,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Yapay zekâ uygulamaları artık sekme listenizde Zigzag'de açtığınız dosyaları ve Ayarlar ile Geçmiş gibi Zigzag'in kendi sayfalarını görmüyor: bir dosyanın adresi Mac'inizin kullanıcı adını ve klasörlerini gösteriyordu. Yalnızca web sitelerini görürler.
 - Boş bir alan, bellek azaldığında olabileceği gibi macOS onu çizen sayfayı kapattıktan sonra ZIGZAG logosunu yeniden gösterir.
 - Geri ve ileri kaydırma: bir sekme büyük bir ekranda da son altı sayfasının resimlerini tutar, web uygulamaları artık her tıklama ve kaydırmada sayfanın tamamının resmini almaz, Hızlı Bakış belgeleri ve dosya sayfaları dosyanın çubuğu dahil göründükleri gibi alınır, yüklenmesi 10 saniyeden uzun süren bir sayfa gelene kadar resmini korur, Hareketi Azalt açıkken tıklamalar artık ayrıldığınız sayfaya ulaşmaz ve kaydırma rozetindeki ad ortalanır.
+- reddit gibi sayfayı baştan yüklemeden değiştiren sitelerde geri ve ileri gitmek, gittiğiniz sayfayı gösterir: kaydırmadaki resim, site sayfayı çizene kadar en fazla bir saniye kalır ve kendi bağlantılarını ve geçmişini yöneten sitelerde adres çubuğu da takip eder. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [0.10.1] - 2026-11-29
 

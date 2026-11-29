@@ -89,6 +89,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - AI apps no longer see files you open in Zigzag, or Zigzag's own pages like Settings and History, in their list of your tabs: a file's address named your Mac's user name and folders. They only ever see websites.
 - An empty space shows its ZIGZAG wordmark again after macOS ends the page that draws it, as it can when memory runs low.
 - Swiping back and forward: a tab keeps the pictures of its last six pages on a large display too, web apps no longer picture the whole page on every click and scroll, Quick Look documents and file pages are pictured as they showed, the file's bar included, a page that takes longer than 10 seconds to load keeps its picture until it arrives, clicks with Reduce Motion on no longer reach the page you left, and the name on the swipe's badge is centered.
+- Going back and forward on sites that change pages without a full load, like reddit, shows the page you go to: a swipe's picture of it stays until the site has drawn it, at most a second, and the address bar follows on sites that handle their own links and history. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [0.10.1] - 2026-11-29
 

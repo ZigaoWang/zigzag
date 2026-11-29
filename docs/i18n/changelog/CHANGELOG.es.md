@@ -88,6 +88,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Las apps de IA ya no ven en su lista de tus pestañas los archivos que abres en Zigzag ni las páginas propias de Zigzag, como Ajustes e Historial: la dirección de un archivo mostraba el nombre de usuario y las carpetas de tu Mac. Solo ven sitios web.
 - Un espacio vacío vuelve a mostrar su logotipo de ZIGZAG después de que macOS cierre la página que lo dibuja, como puede pasar cuando queda poca memoria.
 - Al deslizar hacia atrás y adelante: una pestaña conserva las imágenes de sus últimas seis páginas también en una pantalla grande, las apps web ya no toman una imagen de toda la página en cada clic y desplazamiento, los documentos de Vista Rápida y las páginas de archivos se ven tal como estaban, con la barra del archivo, una página que tarda más de 10 segundos en cargar conserva su imagen hasta que llega, los clics con Reducir movimiento ya no llegan a la página que dejaste y el nombre en la etiqueta del deslizamiento está centrado.
+- Ir atrás y adelante en sitios que cambian de página sin cargarla entera, como reddit, muestra la página a la que vas: la imagen del deslizamiento se queda hasta que el sitio la ha dibujado, como mucho un segundo, y la barra de direcciones la sigue en sitios que gestionan sus propios enlaces e historial. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [0.10.1] - 2026-11-29
 

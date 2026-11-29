@@ -88,6 +88,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Aplikacje AI nie widzą już na liście Twoich kart plików otwartych w Zigzag ani własnych stron Zigzag, takich jak Ustawienia i Historia: adres pliku zdradzał nazwę użytkownika i foldery na Twoim Macu. Widzą tylko strony internetowe.
 - Pusta przestrzeń znów pokazuje logo ZIGZAG, gdy macOS zamknie rysującą je stronę, co może się zdarzyć przy małej ilości pamięci.
 - Przesuwanie wstecz i dalej: karta zachowuje obrazy ostatnich sześciu stron także na dużym ekranie, aplikacje webowe nie robią już obrazu całej strony przy każdym kliknięciu i przewinięciu, dokumenty Szybkiego przeglądu i strony plików są pokazane tak, jak wyglądały, razem z paskiem pliku, strona, która ładuje się dłużej niż 10 sekund, zachowuje swój obraz, aż się pojawi, kliknięcia przy włączonym Ograniczaniu ruchu nie trafiają już na opuszczoną stronę, a nazwa na plakietce przesunięcia jest wyśrodkowana.
+- Wstecz i Dalej na stronach, które zmieniają podstrony bez pełnego wczytania, jak reddit, pokazują stronę, na którą przechodzisz: obraz przesunięcia zostaje, aż strona ją narysuje, najwyżej sekundę, a pasek adresu podąża za nią na stronach, które same obsługują swoje linki i historię. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [0.10.1] - 2026-11-29
 
