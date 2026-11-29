@@ -251,7 +251,7 @@ enum AdBlockers {
             guard installs.isEnabled(id), installs.isInstalled(id),
                   PrivateAccess.sees(isPrivate: inPrivate, allowed: installs.allowsPrivate(id)) else { return false }
             return reachesYouTube(access: installs.siteAccess(id), approved: installs.state(id)?.grantedMatchPatterns,
-                                  sites: installs.accessSites(id), offSites: offSites)
+                                  sites: installs.accessSites(id), excluded: installs.excludedSites(id), offSites: offSites)
         })
     }
 
@@ -260,10 +260,13 @@ enum AdBlockers {
 
     /// Whether an extension may run on YouTube as its site access stands: everywhere it was approved for (nil until
     /// its first load records that, when it gets all it asks for), or only the sites listed; a click reaches one tab
-    /// only. A site where extensions are off is off for it too.
-    static func reachesYouTube(access: ExtensionInstalls.SiteAccess, approved: [String]?, sites: [String], offSites: Set<String>) -> Bool {
+    /// only. A site where extensions are off, or one the person excluded it from, is off for it too (On Specific Sites
+    /// ignores exclusions, as its own list says where it runs).
+    static func reachesYouTube(access: ExtensionInstalls.SiteAccess, approved: [String]?, sites: [String],
+                               excluded: [String] = [], offSites: Set<String>) -> Bool {
         let youTube: Set<String> = ["youtube.com", "www.youtube.com", "m.youtube.com"]
         if !offSites.isDisjoint(with: youTube) { return false }
+        if access != .sites, ExtensionInstalls.covers("youtube.com", in: excluded) { return false }
         switch access {
         case .all: return approved.map { $0.contains(where: coversYouTube) } ?? true
         case .click: return false
