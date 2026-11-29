@@ -19,7 +19,7 @@ final class FileHeaderView: NSView {
     private let icon = NSImageView()
     private let title: Label
     private let edge = ColorView(color: Tokens.Color.separator)
-    private(set) var wrapSwitch: SlidingSwitch?
+    private(set) var wrapBox: Checkbox?
     private(set) var viewSwitch: SlidingSwitch?
     private(set) var openButton: PillButton?
     private(set) var placeButton: PillButton?
@@ -47,10 +47,11 @@ final class FileHeaderView: NSView {
         [icon, title, edge].forEach { addSubview($0) }
 
         if wraps {
-            let wrap = SlidingSwitch([.text(FilePage.Labels.current.wrap)])
-            wrap.toggles = true
-            wrap.onChange = { [weak self] index in self?.onWrap?(index == 0) }
-            wrapSwitch = wrap
+            // A checkbox, so on and off never read as a third segment beside Preview and Raw.
+            let wrap = Checkbox(title: FilePage.Labels.current.wrap)
+            wrap.isOn = true
+            wrap.onChange = { [weak self] on in self?.onWrap?(on) }
+            wrapBox = wrap
             addSubview(wrap)
         }
         if let views {
@@ -115,10 +116,10 @@ final class FileHeaderView: NSView {
 
     /// The switches as the page's address has them, without telling anyone.
     func show(wrap: Bool, raw: Bool) {
-        wrapSwitch?.selectedIndex = wrap ? 0 : -1
+        wrapBox?.isOn = wrap
         viewSwitch?.selectedIndex = raw ? 1 : 0
         // Raw has no Wrap; its place stays, so nothing beside it moves.
-        wrapSwitch?.isHidden = raw
+        wrapBox?.isHidden = raw
     }
 
     private func open() {
@@ -136,7 +137,7 @@ final class FileHeaderView: NSView {
         let side = Tokens.Space.x4
         icon.frame = NSRect(x: pad, y: round((h - side) / 2), width: side, height: side)
         let nameStart = icon.frame.maxX + Tokens.Space.x2
-        let switches: [SlidingSwitch] = [viewSwitch, wrapSwitch].compactMap { $0 }
+        let switches: [SlidingSwitch] = [viewSwitch].compactMap { $0 }
         let buttons: [PillButton] = [placeButton, openButton].compactMap { $0 }
         // Short of room, Open in keeps only its app's icon.
         func width(full: Bool) -> CGFloat {
@@ -145,6 +146,7 @@ final class FileHeaderView: NSView {
             if openButton != nil { total += full ? openFullWidth : control }
             total += CGFloat(max(buttons.count - 1, 0)) * Tokens.Space.x2
             if !switches.isEmpty, !buttons.isEmpty { total += Tokens.Space.x4 }
+            if let wrapBox { total += wrapBox.fittingWidth + Tokens.Space.x4 }
             return total
         }
         let roomy = bounds.width - pad - nameStart - Tokens.Space.x12 * 2 >= width(full: true)
@@ -164,6 +166,13 @@ final class FileHeaderView: NSView {
             view.frame = NSRect(x: right - w, y: y, width: w, height: control)
             right = view.frame.minX - Tokens.Space.x2
         }
+        if let wrapBox {
+            // A group of its own before the switch; its words centered on the bar by their capitals, as the title's.
+            right -= Tokens.Space.x2
+            let w = wrapBox.fittingWidth, wh = wrapBox.height(for: w)
+            wrapBox.frame = NSRect(x: right - w, y: title.centeredY(in: h) + (title.lineHeight - wh) / 2, width: w, height: wh)
+            right = wrapBox.frame.minX - Tokens.Space.x2
+        }
         let x = nameStart - Label.inset
         title.frame = NSRect(x: x, y: title.centeredY(in: h), width: max(0, right - Tokens.Space.x2 - x), height: title.lineHeight)
     }
@@ -181,6 +190,6 @@ final class FileHeaderView: NSView {
     var debugTitles: [String] { [title.stringValue] + [openButton, placeButton].compactMap { $0 }.map(\.title) }
     var debugIconFrame: NSRect { icon.frame }
     var debugTitleFrame: NSRect { title.frame }
-    var debugControls: [NSView] { [wrapSwitch, viewSwitch, openButton, placeButton].compactMap { $0 } }
+    var debugControls: [NSView] { [viewSwitch, openButton, placeButton].compactMap { $0 } }
     #endif
 }

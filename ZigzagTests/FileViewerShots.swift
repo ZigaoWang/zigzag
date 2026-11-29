@@ -129,17 +129,17 @@ struct FileViewerShots {
             for _ in 0..<40 where tab.url?.fragment != FilePage.noWrapAnchor { try await Task.sleep(for: .milliseconds(50)) }
             #expect(tab.url?.fragment == FilePage.noWrapAnchor)
             #expect(try await web.evaluateJavaScript("getComputedStyle(document.querySelectorAll('.lines .l')[2]).whiteSpace") as? String == "pre")
-            #expect(header.wrapSwitch?.selectedIndex == -1)
+            #expect(header.wrapBox?.isOn == false)
             header.onRaw?(true)
             for _ in 0..<40 where tab.url?.fragment != FilePage.sourceAnchor { try await Task.sleep(for: .milliseconds(50)) }
             #expect(header.viewSwitch?.selectedIndex == 1)
-            #expect(header.wrapSwitch?.isHidden == true)
+            #expect(header.wrapBox?.isHidden == true)
             tab.goBack()
             for _ in 0..<40 where tab.url?.fragment != FilePage.noWrapAnchor { try await Task.sleep(for: .milliseconds(50)) }
             #expect(tab.url?.fragment == FilePage.noWrapAnchor, "\(String(describing: tab.url)) \(String(describing: web.url))")
             #expect(tab.fileHeader === header)
             #expect(header.viewSwitch?.selectedIndex == 0)
-            #expect(header.wrapSwitch?.isHidden == false)
+            #expect(header.wrapBox?.isHidden == false)
         }
         // One bar: the same height, insets and line for every format.
         let first = try #require(bars["docx"])
