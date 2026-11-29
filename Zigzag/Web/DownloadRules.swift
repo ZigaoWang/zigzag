@@ -95,6 +95,18 @@ nonisolated struct DownloadRule: Codable, Identifiable, Equatable, Sendable {
         }
     }
 
+    /// Where a File handoff's download waits before the action is given it (#589). Two values, one case: Default is
+    /// the absence of a value, never a case of its own, so a rule or an install that predates this says nothing and
+    /// follows the setting.
+    enum HandoffPlace: String, Codable, CaseIterable, Sendable {
+        /// The system's temporary folder, which macOS empties. The file stays to be found and opened until then.
+        case temporary
+
+        var title: String {
+            String(localized: "Temporary Files", comment: "Choice of where a File handoff's download waits, in Settings › Downloads and a download rule's sheet: the system's temporary folder, which macOS empties.")
+        }
+    }
+
     /// What a handoff is given. `url` is the address, as before; `file` downloads it in Zigzag first and hands off the
     /// saved file. Links always use `url`, since they have no file.
     enum HandoffType: String, Codable, CaseIterable, Sendable {
@@ -150,6 +162,9 @@ nonisolated struct DownloadRule: Codable, Identifiable, Equatable, Sendable {
     /// The rule's own answer for every site: "handOff", "browser" or "deny". Nil when answered only per site
     /// (`handoff:<id>` in `SitePermissions`) or not at all. Stored on the rule so it goes when the rule does.
     var handoffAnswer: String?
+    /// Where this rule's File handoffs wait (#589). Nil is Default: the rule stores nothing and follows
+    /// `HandoffPlace.setting` when it changes. Only a rule someone changed holds a value of its own.
+    var handoffPlace: HandoffPlace?
     var action: DownloadRuleAction
 
     /// A regex that doesn't compile never matches.
@@ -330,7 +345,7 @@ nonisolated struct DownloadRule: Codable, Identifiable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, isEnabled, applies, handoffType, match, pattern, isCaseSensitive, runsInPrivateWindows, handoffAnswer, action
+        case id, name, isEnabled, applies, handoffType, match, pattern, isCaseSensitive, runsInPrivateWindows, handoffAnswer, handoffPlace, action
     }
 
     /// Missing keys use defaults, and an unknown kind (e.g. from another branch) decodes as the nearest known one, so
@@ -359,6 +374,8 @@ nonisolated struct DownloadRule: Codable, Identifiable, Equatable, Sendable {
         isCaseSensitive = value(Bool.self, .isCaseSensitive) ?? false
         runsInPrivateWindows = value(Bool.self, .runsInPrivateWindows) ?? false
         handoffAnswer = value(String.self, .handoffAnswer)
+        // Absent in every rule that predates the choice, and in this one while it's left on Default: nil is Default.
+        handoffPlace = value(String.self, .handoffPlace).flatMap(HandoffPlace.init(rawValue:))
         action = value(DownloadRuleAction.self, .action) ?? DownloadRuleAction(kind: .openURL)
         // Kept but disabled when not an object, missing an action, or naming an unknown kind. Otherwise a `.contains`
         // rule with no action fields would match every address.
@@ -366,6 +383,49 @@ nonisolated struct DownloadRule: Codable, Identifiable, Equatable, Sendable {
             isEnabled = false
         }
         if action.wasDecodedFromUnknownKind { isEnabled = false }
+    }
+}
+
+// MARK: - The handoff place
+
+extension DownloadRule.HandoffPlace {
+    /// Where a File handoff's download waits, as the setting says. Absent from the defaults is Default, and nothing is
+    /// written for Default: an install that predates this, or one left as it is, has no key at all.
+    static var setting: DownloadRule.HandoffPlace? {
+        get { defaults.string(forKey: Self.defaultsKey).flatMap(DownloadRule.HandoffPlace.init(rawValue:)) }
+        set {
+            if let newValue { defaults.set(newValue.rawValue, forKey: Self.defaultsKey) }
+            else { defaults.removeObject(forKey: Self.defaultsKey) }
+        }
+    }
+
+    /// The defaults the setting lives in: the standard ones, or a test's own suite so no test writes the real setting.
+    private static var defaults: UserDefaults {
+        defaultsForTesting ?? .standard
+    }
+
+    #if DEBUG
+    nonisolated(unsafe) static var defaultsForTesting: UserDefaults?
+    #endif
+
+    /// The place this rule's File handoffs wait: its own when it has one, the setting's otherwise. A rule that was
+    /// never changed stores nothing and follows the setting as it changes.
+    static func resolved(for rule: DownloadRule) -> DownloadRule.HandoffPlace? {
+        rule.handoffPlace ?? setting
+    }
+
+    private static let defaultsKey = "HandoffPlace"
+
+    /// The setting changed: Settings and any rule sheet showing it hear this rather than polling.
+    @MainActor static let changed = Signal<Void>()
+
+    /// The menu's order: Default first, then the place. Settings' own menu uses the same list, minus nothing.
+    static var menuChoices: [DownloadRule.HandoffPlace?] { [nil] + allCases.map { $0 } }
+
+    /// What a choice reads in a menu. Default names the setting it follows on the row's detail line, not here. Keyed,
+    /// since "Default" is also the first profile's name, which is a different word to translate.
+    static func title(_ choice: DownloadRule.HandoffPlace?) -> String {
+        choice?.title ?? String(localized: "handoff.default", defaultValue: "Default", comment: "Choice of where a File handoff's download waits: wherever Save downloads to already puts downloads, including a file-type rule's folder and Ask Each Time. Not the first profile's name.")
     }
 }
 
