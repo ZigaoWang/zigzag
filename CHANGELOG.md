@@ -5,6 +5,11 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- Starting a swipe back to the tab that opened a page no longer freezes Zigzag for a moment: page pictures are drawn in the background when they're taken, and one that isn't ready yet shows as the page's color, icon and name. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
+- Swiping back and then forward no longer flashes the page you left before the next one shows: its picture stays until the page has drawn. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- The panel a swipe shows with the page's name is no longer empty when the name is long: it's cut short instead.
+
 ## [0.10.0] - 2026-11-29
 
 Sync with iCloud keeps your spaces, pinned tabs, favorites and settings the same on every Mac, and the sidebar from the screen edge previews pages beside it. Zigzag is also in eleven more languages, Compatibility mode turns off what might break a site with one switch, and download rules can hand off the saved file.

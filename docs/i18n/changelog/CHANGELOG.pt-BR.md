@@ -4,6 +4,11 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- Começar a deslizar de volta para a aba que abriu uma página não trava mais o Zigzag por um instante: as imagens das páginas são desenhadas em segundo plano quando são tiradas, e uma que ainda não está pronta aparece como a cor, o ícone e o nome da página. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
+- Deslizar para trás e depois para frente não pisca mais a página que você deixou antes da próxima aparecer: a imagem dela fica até a página ser desenhada. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- O painel com o nome da página que aparece ao deslizar não fica mais vazio quando o nome é longo: agora ele é encurtado.
+
 ## [0.10.0] - 2026-11-29
 
 Sincronizar com o iCloud mantém seus espaços, abas fixadas, favoritos e ajustes iguais em todos os seus Macs, e a barra lateral a partir da borda da tela mostra prévias das páginas ao lado dela. O Zigzag também está em mais onze idiomas, o modo de compatibilidade desativa com um único interruptor o que pode quebrar um site, e as regras de download podem entregar o arquivo salvo.

@@ -4,6 +4,11 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Rozpoczęcie przesunięcia wstecz do karty, która otworzyła stronę, nie zawiesza już na chwilę Zigzag: obrazy stron są rysowane w tle, gdy zostają zrobione, a obraz, który nie jest jeszcze gotowy, pokazuje kolor, ikonę i nazwę strony. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
+- Przesunięcie wstecz, a potem do przodu nie pokazuje już na moment opuszczonej strony, zanim pojawi się następna: jej obraz zostaje, aż strona się narysuje. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- Panel z nazwą strony pokazywany podczas przesuwania nie jest już pusty przy długiej nazwie: zamiast tego nazwa jest skracana.
+
 ## [0.10.0] - 2026-11-29
 
 „Synchronizuj z iCloud” utrzymuje twoje przestrzenie, przypięte karty, ulubione i ustawienia takie same na każdym Macu, a pasek boczny wysuwany od krawędzi ekranu pokazuje podgląd stron obok siebie. Zigzag jest też w jedenastu kolejnych językach, tryb zgodności jednym przełącznikiem wyłącza to, co może psuć witrynę, a reguły pobierania mogą przekazać zachowany plik.

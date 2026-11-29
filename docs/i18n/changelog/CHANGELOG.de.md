@@ -4,6 +4,11 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Eine Wischgeste zurück zum Tab, der eine Seite geöffnet hat, lässt Zigzag beim Start nicht mehr kurz hängen: Seitenbilder werden beim Aufnehmen im Hintergrund gezeichnet, und eines, das noch nicht bereit ist, erscheint als Farbe, Symbol und Name der Seite. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
+- Zurück- und dann Vorwärtswischen lässt die verlassene Seite nicht mehr kurz aufblitzen, bevor die nächste erscheint: Ihr Bild bleibt, bis die Seite gezeichnet ist. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- Das Feld mit dem Namen der Seite, das beim Wischen erscheint, ist bei langen Namen nicht mehr leer: Der Name wird stattdessen gekürzt.
+
 ## [0.10.0] - 2026-11-29
 
 „Mit iCloud synchronisieren“ hält deine Spaces, fixierten Tabs, Favoriten und Einstellungen auf jedem Mac gleich, und die Seitenleiste vom Bildschirmrand zeigt Seiten als Vorschau daneben. Außerdem gibt es Zigzag in elf weiteren Sprachen, der Kompatibilitätsmodus schaltet mit einem Schalter ab, was eine Website stören könnte, und Downloadregeln können die gesicherte Datei übergeben.

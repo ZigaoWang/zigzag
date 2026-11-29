@@ -4,6 +4,11 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Terugvegen naar het tabblad dat een pagina opende laat Zigzag bij het begin niet meer even vastlopen: paginabeelden worden op de achtergrond getekend zodra ze genomen zijn, en een beeld dat nog niet klaar is verschijnt als de kleur, het symbool en de naam van de pagina. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
+- Terug- en dan vooruitvegen laat de pagina die je verliet niet meer even oplichten voordat de volgende verschijnt: het beeld blijft staan tot de pagina getekend is. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- Het paneel met de naam van de pagina dat tijdens het vegen verschijnt, is bij een lange naam niet meer leeg: de naam wordt ingekort.
+
 ## [0.10.0] - 2026-11-29
 
 Synchroniseer met iCloud houdt je spaces, vastgezette tabbladen, favorieten en instellingen gelijk op elke Mac, en de navigatiekolom vanaf de schermrand toont voorbeelden van pagina’s ernaast. Zigzag is ook in elf extra talen, de compatibiliteitsmodus zet met één schakelaar uit wat een website kan breken, en downloadregels kunnen het bewaarde bestand doorgeven.

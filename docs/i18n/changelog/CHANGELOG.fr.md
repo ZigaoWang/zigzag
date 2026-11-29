@@ -4,6 +4,11 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Commencer à balayer vers l'onglet qui a ouvert une page ne fige plus Zigzag un instant : les images des pages sont dessinées en arrière-plan quand elles sont prises, et une image pas encore prête s'affiche comme la couleur, l'icône et le nom de la page. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
+- Balayer en arrière puis en avant ne fait plus clignoter la page quittée avant que la suivante s'affiche : son image reste jusqu'à ce que la page soit dessinée. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- Le panneau avec le nom de la page affiché pendant un balayage n'est plus vide quand le nom est long : il est raccourci à la place.
+
 ## [0.10.0] - 2026-11-29
 
 Synchroniser avec iCloud garde vos espaces, onglets épinglés, favoris et réglages identiques sur chaque Mac, et la barre latérale depuis le bord de l’écran affiche un aperçu des pages à côté d’elle. Zigzag est aussi disponible dans onze langues de plus, le mode de compatibilité désactive d’un seul interrupteur ce qui pourrait gêner un site, et les règles de téléchargement peuvent transférer le fichier enregistré.

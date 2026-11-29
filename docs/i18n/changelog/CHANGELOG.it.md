@@ -4,6 +4,11 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Correzioni
+- Iniziare a scorrere indietro verso il pannello che ha aperto una pagina non blocca più Zigzag per un attimo: le immagini delle pagine vengono disegnate in background quando sono acquisite, e una non ancora pronta appare come colore, icona e nome della pagina. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
+- Scorrere indietro e poi avanti non fa più lampeggiare la pagina lasciata prima che appaia la successiva: la sua immagine resta finché la pagina non è disegnata. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- Il pannello con il nome della pagina mostrato durante lo scorrimento non è più vuoto quando il nome è lungo: ora viene accorciato.
+
 ## [0.10.0] - 2026-11-29
 
 Sincronizza con iCloud mantiene uguali su ogni Mac i tuoi spazi, i pannelli fissati, i preferiti e le impostazioni, e la barra laterale dal bordo dello schermo mostra le pagine in anteprima accanto a sé. Zigzag è anche in altre undici lingue, la modalità compatibilità disattiva con un solo interruttore ciò che potrebbe guastare un sito, e le regole di download possono trasferire il file salvato.

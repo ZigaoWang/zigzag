@@ -4,6 +4,11 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- Bir sayfayı açan sekmeye geri kaydırmaya başlamak artık Zigzag'ı bir an dondurmuyor: sayfa resimleri alındıklarında arka planda çiziliyor, henüz hazır olmayan bir resim sayfanın rengi, simgesi ve adı olarak görünüyor. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
+- Geri ve ardından ileri kaydırmak, sonraki sayfa görünmeden önce ayrıldığınız sayfayı artık bir an göstermiyor: sayfa çizilene kadar resmi kalıyor. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- Kaydırırken görünen sayfa adı paneli, ad uzun olduğunda artık boş kalmıyor: bunun yerine kısaltılıyor.
+
 ## [0.10.0] - 2026-11-29
 
 “iCloud ile eşzamanla” ayarı Space’lerinizi, sabitlenmiş sekmelerinizi, favorilerinizi ve ayarlarınızı her Mac’te aynı tutar; ekranın kenarından açılan kenar çubuğu da sayfaları yanında önizler. Zigzag ayrıca on bir yeni dilde; uyumluluk modu bir siteyi bozabilecek şeyleri tek bir anahtarla kapatır ve indirme kuralları kaydedilen dosyayı devredebilir.

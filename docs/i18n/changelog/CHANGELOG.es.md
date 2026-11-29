@@ -4,6 +4,11 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Correcciones
+- Empezar a deslizar hacia atrás hasta la pestaña que abrió una página ya no congela Zigzag un momento: las imágenes de las páginas se dibujan en segundo plano al tomarlas, y una que aún no está lista se muestra como el color, el icono y el nombre de la página. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
+- Deslizar hacia atrás y luego hacia adelante ya no hace parpadear la página que dejaste antes de que aparezca la siguiente: su imagen se mantiene hasta que la página se ha dibujado. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- El panel con el nombre de la página que aparece al deslizar ya no sale vacío cuando el nombre es largo: ahora se acorta.
+
 ## [0.10.0] - 2026-11-29
 
 Sincronizar con iCloud mantiene iguales tus espacios, pestañas fijadas, favoritos y ajustes en todos tus Mac, y la barra lateral desde el borde de la pantalla muestra vistas previas de las páginas a su lado. Zigzag también está en once idiomas más, el modo de compatibilidad desactiva con un solo interruptor lo que puede romper un sitio y las reglas de descarga pueden enviar el archivo guardado.
