@@ -1081,7 +1081,7 @@ import WebKit
             };
             draw();
             window.go = () => { history.pushState({}, '', '/spa/b'); draw(); };
-            addEventListener('popstate', () => setTimeout(draw, 150));
+            addEventListener('popstate', draw);
             </script>
             """
             let server = try LocalPageServer { _, path in
@@ -1185,6 +1185,135 @@ import WebKit
                 #expect(forward.bad.isEmpty, "forward (\(kind)): \(forward.bad.prefix(3)) in \(forward.frames)")
                 #expect(near(forward.picture, "#00ccff"), "forward (\(kind)) uncovers B as last seen: \(forward.picture)")
                 #expect(await until(3) { card.debugSwipeStage == nil && web.url == b })
+                // By button: the page gone to shows where it was left from its first frame, and the page left never
+                // shows again once it has.
+                @MainActor func buttonAndWatch(_ direction: Int, leaving: String, going: String, at y: CGFloat) async -> (frames: [String], bad: [String]) {
+                    if direction < 0 { tab.goBack() } else { tab.goForward() }
+                    var frames: [String] = [], bad: [String] = [], arrived = false
+                    let start = Date()
+                    while Date().timeIntervalSince(start) < 6 {
+                        let screen = onScreen()
+                        let ms = Int(Date().timeIntervalSince(start) * 1000)
+                        let frame = "\(screen.mark ?? "-") y\(Int(screen.y ?? -1))"
+                        if frames.last.map({ !$0.hasSuffix(" " + frame) }) ?? true { frames.append("\(ms)ms \(frame)") }
+                        if screen.mark == going { arrived = true }
+                        if arrived, screen.mark == leaving { bad.append("\(ms)ms the page left shows again") }
+                        if screen.mark == going, let shownY = screen.y, abs(shownY - y) > 2 { bad.append("\(ms)ms at y\(Int(shownY)), not y\(Int(y))") }
+                        if arrived, !web.isLoading, Date().timeIntervalSince(start) > 0.5 { break }
+                        try? await Task.sleep(for: .milliseconds(3))
+                    }
+                    return (frames, bad)
+                }
+                try await Task.sleep(for: .milliseconds(300))
+                let buttonBack = await buttonAndWatch(-1, leaving: "b", going: "a", at: scrolls.a)
+                print("button back (\(kind)): \(buttonBack.frames)")
+                #expect(buttonBack.bad.isEmpty, "button back (\(kind)): \(buttonBack.bad.prefix(3)) in \(buttonBack.frames)")
+                try await Task.sleep(for: .milliseconds(300))
+                let buttonForward = await buttonAndWatch(1, leaving: "a", going: "b", at: scrolls.b)
+                print("button forward (\(kind)): \(buttonForward.frames)")
+                #expect(buttonForward.bad.isEmpty, "button forward (\(kind)): \(buttonForward.bad.prefix(3)) in \(buttonForward.frames)")
+            }
+        }
+    }
+
+    /// A link from a page scrolled down opens the next page at its top; Back comes back where the page was left, and
+    /// Forward to the top of the next one again: by button and by swipe, from the back-forward cache and not.
+    @Test func linksBackAndForwardKeepEachPagesOwnScroll() async throws {
+        let long = { (name: String) in "<title>\(name)</title><body style='margin:0'><div style='height:9000px'>\(name)</div>" }
+        let pages = ["/a": long("a"), "/b": long("b")]
+        let server = try LocalPageServer { _, path in
+            guard let html = pages[path] else { return LocalPageServer.Reply(status: "404 Not Found") }
+            return .html(html)
+        }
+        let base = try await server.start()
+        defer { server.stop() }
+        let a = base.appendingPathComponent("a"), b = base.appendingPathComponent("b")
+        for cached in [true, false] {
+            for bySwipe in [false, true] {
+                try await pageWindow(a) { _, tab in
+                    #expect(await settled(tab, at: a))
+                    let web = try #require(tab.webView as? BrowserWebView)
+                    if !cached {
+                        let prefs = web.configuration.preferences, noCache = NSSelectorFromString("_setUsesPageCache:")
+                        if prefs.responds(to: noCache) {
+                            typealias Set = @convention(c) (AnyObject, Selector, Bool) -> Void
+                            unsafeBitCast(prefs.method(for: noCache), to: Set.self)(prefs, noCache, false)
+                        }
+                    }
+                    let way = "\(cached ? "cached" : "not cached"), \(bySwipe ? "swipe" : "button")"
+                    // Every place the page is at over a second, as the page and as the screen show it.
+                    @MainActor func screenY() -> Int? {
+                        func find(_ layer: CALayer) -> CALayer? {
+                            if layer.name == "frame scrolled contents" { return layer }
+                            for sub in layer.sublayers ?? [] { if let found = find(sub) { return found } }
+                            return nil
+                        }
+                        return web.layer.flatMap(find).map { Int(-$0.position.y) }
+                    }
+                    final class Screen { var places: [String] = []; var watching = true }
+                    let screen = Screen()
+                    // The screen's scroll, from now on, as often as the main thread turns.
+                    Task { @MainActor in
+                        while screen.watching {
+                            let y = screenY().map(String.init) ?? "-"
+                            if screen.places.last != y { screen.places.append(y) }
+                            try? await Task.sleep(for: .milliseconds(2))
+                        }
+                    }
+                    defer { screen.watching = false }
+                    @MainActor func places(_ name: String) async -> [Int] {
+                        var seen: [Int] = []
+                        for _ in 0..<60 {
+                            let y = (try? await web.callAsyncJavaScript("return document.title === name ? Math.round(scrollY) : -1",
+                                                                     arguments: ["name": name], in: nil, contentWorld: .page)) as? Int ?? -1
+                            if y >= 0, seen.last != y { seen.append(y) }
+                            try? await Task.sleep(for: .milliseconds(16))
+                        }
+                        print("scrolls (\(way)) \(name): page \(seen) screen \(screen.places)")
+                        screen.places = Array(screen.places.suffix(1))
+                        return seen
+                    }
+                    @MainActor func go(_ direction: Int) {
+                        if bySwipe {
+                            let swipe = web.swipeNavigator, now = ProcessInfo.processInfo.systemUptime
+                            swipe.touchBegan(direction: direction)
+                            swipe.touchMoved(dx: CGFloat(-direction) * 60, at: now)
+                            swipe.touchMoved(dx: CGFloat(-direction) * 130, at: now + 0.03)
+                            swipe.touchEnded(at: now + 0.04, cancelled: false)
+                        } else if direction < 0 { tab.goBack() } else { tab.goForward() }
+                    }
+                    // Scrolled down 3000 points with two fingers, as by hand.
+                    let middle = web.window!.convertPoint(toScreen: web.convert(NSPoint(x: web.bounds.midX, y: web.bounds.midY), to: nil))
+                    let screenTop = NSScreen.screens.first?.frame.maxY ?? 0
+                    let start = ProcessInfo.processInfo.systemUptime
+                    for (i, phase) in ([1] + Array(repeating: 2, count: 15) + [4] as [Int64]).enumerated() {
+                        let cg = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: phase == 4 ? 0 : -200, wheel2: 0, wheel3: 0))
+                        cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+                        cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+                        cg.setIntegerValueField(.scrollWheelEventPointDeltaAxis1, value: phase == 4 ? 0 : -200)
+                        cg.location = CGPoint(x: middle.x, y: screenTop - middle.y)
+                        cg.timestamp = CGEventTimestamp((start + Double(i) * 0.016) * 1_000_000_000)
+                        web.scrollWheel(with: try #require(NSEvent(cgEvent: cg)))
+                        try await Task.sleep(for: .milliseconds(16))
+                    }
+                    try await Task.sleep(for: .milliseconds(1000))
+                    let left = (try await web.callAsyncJavaScript("return Math.round(scrollY)", arguments: [:], in: nil, contentWorld: .page)) as? Int ?? -1
+                    #expect(left > 2000, "scrolled down by hand (\(way)): \(left)")
+                    _ = try await web.callAsyncJavaScript("const l = document.createElement('a'); l.href = '/b'; document.body.append(l); l.click()",
+                                                          arguments: [:], in: nil, contentWorld: .page)
+                    #expect(await settled(tab, at: b))
+                    let opened = await places("b")
+                    #expect(opened == [0], "the link opens B at its top (\(way)): \(opened)")
+                    go(-1)
+                    #expect(await settled(tab, at: a))
+                    let back = await places("a")
+                    #expect(back == [left], "Back comes to A where it was left, \(left) (\(way)): \(back)")
+                    try await Task.sleep(for: .milliseconds(300))
+                    go(1)
+                    #expect(await settled(tab, at: b))
+                    let forward = await places("b")
+                    #expect(forward == [0], "Forward comes to B at its top (\(way)): \(forward)")
+                }
             }
         }
     }
