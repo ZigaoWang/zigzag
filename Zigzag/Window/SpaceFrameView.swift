@@ -104,8 +104,8 @@ class SpaceFrameView: ColorView {
 
     /// The frosting always covers all of what's behind: anything thinner lets it through sharp, and its text then
     /// reads under the sidebar's own. See-through spaces thin their color over the blur instead.
-    /// `clear`: Liquid Glass, really transparent and still blurred, tinted with `tint` (it draws over the frame's own
-    /// wash, so the color goes in the glass). Before macOS 26 the frosted glass stands in.
+    /// `clear`: Liquid Glass, really transparent and still blurred. The frame's wash, drawn over it, carries the color;
+    /// `tint` is only what the floating sidebar's glass matches. Before macOS 26 the frosted glass stands in.
     func setGlass(_ on: Bool, clear: Bool = false, tint: NSColor? = nil) {
         #if DEBUG
         let on = on && GlassVariant.now != .noGlass && GlassVariant.now != .seeThroughNoGlass
@@ -118,9 +118,9 @@ class SpaceFrameView: ColorView {
             glassView.isHidden = true
             let glass = clearGlass as? NSGlassEffectView ?? {
                 let made = NSGlassEffectView()
-                // Regular, not the clear style: still plainly see-through, but blurred enough that what's behind reads
-                // as color and shape, never as text under the sidebar's own.
-                made.style = .regular
+                // The clear style: it blurs as much as regular, so what's behind still reads as color and shape and never
+                // as text, without regular's gray haze, which made the most see-through space look solid.
+                made.style = .clear
                 made.cornerRadius = 0
                 made.wantsLayer = true
                 made.layer?.zPosition = -3
@@ -129,7 +129,8 @@ class SpaceFrameView: ColorView {
                 return made
             }()
             glass.isHidden = !on
-            glass.tintColor = tint
+            // Untinted: the wash over it is the space's color, and a tint here laid the color on twice.
+            glass.tintColor = nil
             if on { glass.frame = glassFrame }
             // The glass draws over the frame's own grain, so it carries its own, kept in step by `setGrain`.
             if glass.contentView == nil {
@@ -215,6 +216,15 @@ class SpaceFrameView: ColorView {
          "clearFrame": NSStringFromRect(clearGlass?.frame ?? .zero), "frostedFrame": NSStringFromRect(glassView.frame), "occlusionVisible": window?.occlusionState.contains(.visible) ?? false,
          "background": window?.backgroundColor.description ?? ""]
     }
+
+    /// The Liquid Glass shown now: whether it's the clear style and whether it carries a tint; nil while there's none.
+    var debugLiquidGlass: (clearStyle: Bool, tinted: Bool)? {
+        guard #available(macOS 26.0, *), let glass = clearGlass as? NSGlassEffectView, !glass.isHidden else { return nil }
+        return (glass.style == .clear, glass.tintColor != nil)
+    }
+
+    /// The colors of the wash over the glass, as drawn now.
+    var debugWash: [CGColor] { gradientLayer.opacity > 0 ? (gradientLayer.colors as? [CGColor]) ?? [] : [] }
     #endif
 
     /// The clear glass, once a clear space has asked for it.
