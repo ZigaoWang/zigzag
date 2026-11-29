@@ -1,0 +1,393 @@
+import AppKit
+import Foundation
+import Network
+import Testing
+import WebKit
+@testable import Zigzag
+
+/// The strip on a page an AI app is using (#631): what it says for each tool, where it sits on the card, Done and
+/// gone, Stop and Take Back from it, the card's edge and the sidebar row, with pictures to build/test-logs/shots.
+@MainActor
+@Suite(.serialized)
+struct AIUseStripShots {
+    private let app = MCPClient(key: "ai-strip-test", name: "Test App")
+
+    private static var shots: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs/shots")
+    }
+
+    private static let html = """
+    <title>Wikipedia</title>
+    <body style="margin:0;font:16px -apple-system;background:#fff">
+    <div style="padding:12px 16px;border-bottom:1px solid #ddd"><input id="q" aria-label="Search Wikipedia" placeholder="Search Wikipedia" style="font:inherit;width:240px"> <button id="go">Search</button></div>
+    <p style="margin:16px">The free encyclopedia.</p>
+    """
+
+    /// A window the tools see, AI apps on with `use`, one page from a local server in front; all put back after.
+    private func withWindow(_ use: AIAppsUse, dark: Bool = false,
+                            _ body: (BrowserWindowController, TabManager, Tab) async throws -> Void) async throws {
+        let defaults = UserDefaults.standard
+        let saved = [AIAppsUse.accessKey, AIAppsUse.backgroundKey, AIAppsUse.key].map { ($0, defaults.object(forKey: $0)) }
+        let control = AgentControl.shared
+        let timing = (control.idleAfter, control.doneFor)
+        defer {
+            for (key, value) in saved { defaults.set(value, forKey: key) }
+            MCPBrowser.testWindows = nil
+            control.idleAfter = timing.0
+            control.doneFor = timing.1
+            control.reset()
+        }
+        defaults.set(true, forKey: AIAppsUse.accessKey)
+        AIAppsUse.write(use)
+        control.reset()
+        let server = try PageServer(Self.html)
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let front = manager.newTab(url: address, spaceID: space, select: true)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 960, height: 560))
+        defer { controller.window?.close() }
+        controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        controller.window?.orderBack(nil)
+        MCPBrowser.testWindows = [controller]
+        try await waitUntil { front.webView?.isLoading == false && front.webView?.url != nil }
+        try await body(controller, manager, front)
+    }
+
+    private func waitUntil(_ seconds: Double = 10, _ done: () -> Bool) async throws {
+        let start = Date()
+        while !done() {
+            if Date().timeIntervalSince(start) > seconds { Issue.record("timed out"); return }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    private func strip(_ controller: BrowserWindowController, card index: Int = 0) -> AIUseStripView? {
+        let strip = controller.root.paneCards[index].aiStrip
+        return strip?.isLeaving == true ? nil : strip
+    }
+
+    private func click(_ button: PillButton) {
+        let event = NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+                                       context: nil, eventNumber: 0, clickCount: 1, pressure: 0)!
+        button.onClick?(event)
+    }
+
+    private func save(_ view: NSView, _ name: String, dark: Bool) throws {
+        view.layoutSubtreeIfNeeded()
+        let rep = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let png = try #require(rep.representation(using: .png, properties: [:]))
+        try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
+        try png.write(to: Self.shots.appendingPathComponent("631-\(name)-\(dark ? "dark" : "light").png"))
+    }
+
+    /// Strip, card and page measured against each other: inside the card at its top, the page under it, caps
+    /// centered, the same insets at both ends and the card's own corners.
+    private func checkGeometry(_ controller: BrowserWindowController, card index: Int = 0) throws {
+        let card = controller.root.paneCards[index]
+        card.layoutSubtreeIfNeeded()
+        let strip = try #require(strip(controller, card: index))
+        let frame = strip.convert(strip.bounds, to: card)
+        #expect(frame.minX == 0 && frame.width == card.bounds.width)
+        #expect(abs(frame.minY - (card.pageTop - card.aiStripRoom)) < 0.01)
+        #expect(frame.height == AIUseStripView.height && card.aiStripRoom == AIUseStripView.height)
+        #expect(card.bounds.contains(frame))
+        let page = try #require(card.webView)
+        let pageFrame = page.convert(page.bounds, to: card)
+        #expect(pageFrame.minY >= frame.maxY - 0.01, "page \(pageFrame) under strip \(frame)")
+        let h = strip.bounds.height
+        for label in strip.debugLabels {
+            let font = try #require(label.font)
+            let caps = label.frame.minY + label.frame.height / 2 + Label.capsBelowMiddle(of: font, lineHeight: label.frame.height)
+            #expect(abs(caps - h / 2) <= 0.5, "caps of \(label.stringValue) at \(caps) in \(h)")
+        }
+        let buttons = [strip.stopButton, strip.takeBackButton].filter { !$0.isHidden }
+        for button in buttons {
+            #expect(abs(button.frame.minY - (h - button.frame.maxY)) < 0.01)
+        }
+        if let last = buttons.first {
+            #expect(abs(strip.debugGlyphFrame.minX - (strip.bounds.width - last.frame.maxX)) < 0.01)
+        }
+        // No corners of its own: the card's rounded surface cuts it, so its top corners are the card's.
+        #expect((strip.layer?.cornerRadius ?? 0) == 0)
+        let surface = try #require(card.debugSurface.layer)
+        #expect(surface.masksToBounds && strip.isDescendant(of: card.debugSurface))
+        // The pills keep clear of the card's corner: their ends start inside where its curve ends.
+        if let last = buttons.first { #expect(strip.bounds.width - last.frame.maxX + last.frame.height / 2 >= surface.cornerRadius / 2) }
+    }
+
+    // MARK: Words
+
+    @Test func actionTextPerTool() throws {
+        let key = try MCPKeyPress.parse("Enter", modifiers: []).get()
+        let url = URL(string: "https://example.com/")!
+        let cases: [(MCPCommand, AIUseDoing)] = [
+            (.navigate(nil, url), .opening), (.goBack(nil), .opening), (.reload(nil), .opening),
+            (.read(nil, maxChars: 100), .reading), (.snapshot(nil, filter: .all, depth: nil, ref: nil, maxChars: 100), .reading),
+            (.links(nil, max: 5), .reading), (.type(nil, .selector("#q"), text: "x", clear: true, submit: false), .typing(nil)),
+            (.click(nil, .selector("#go")), .clicking(nil)), (.click(nil, .text("Search")), .clicking("Search")),
+            (.scroll(nil, dy: 100, nil), .scrolling), (.waitFor(nil, .load, timeoutMs: 100), .waiting),
+            (.screenshot(nil), .picturing), (.pressKey(nil, key, nil), .pressing),
+        ]
+        for (command, doing) in cases { #expect(AIUseDoing(command) == doing, "\(command)") }
+        #expect(AIUseDoing(.listTabs) == nil && AIUseDoing(.close(1)) == nil)
+        #expect(AIUseDoing.opening.words == "Opening a page")
+        #expect(AIUseDoing.reading.words == "Reading the page")
+        #expect(AIUseDoing.typing("Search Wikipedia").words == "Typing in “Search Wikipedia”")
+        #expect(AIUseDoing.clicking("Search").words == "Clicking “Search”")
+        #expect(AIUseDoing.scrolling.words == "Scrolling")
+        #expect(AIUseDoing.waiting.words == "Waiting for the page")
+        #expect(AIUseDoing.picturing.words == "Taking a picture of the page")
+        // A page's words for an element: one line, cut short, never empty.
+        #expect(AIUseDoing.name("  Sign\n\tin  ") == "Sign in")
+        #expect(AIUseDoing.name(String(repeating: "word ", count: 30))!.count <= 32)
+        #expect(AIUseDoing.name("   ") == nil && AIUseDoing.name(nil) == nil)
+        #expect(AgentControl.shownName(String(repeating: "a", count: 90)).count == 41)
+        #expect(AgentControl.shownName(" ") == AIUseWords.unnamedApp)
+    }
+
+    // MARK: On the card
+
+    /// Each tool says what it does on the strip, named by the page; the page moves down under it, and the card's
+    /// edge takes the accent.
+    @Test func theStripSaysWhatTheToolDoes() async throws {
+        for dark in [false, true] {
+            try await withWindow(.allTabs, dark: dark) { controller, _, front in
+                AgentControl.shared.idleAfter = 30
+                let card = controller.root.card
+                let topBefore = card.webView.map { $0.convert($0.bounds, to: card).minY } ?? -1
+                _ = await MCPBrowser.run(.type(nil, .selector("#q"), text: "Zigzag", clear: true, submit: false), client: app)
+                #expect(strip(controller)?.debugTexts == ["Test App", "Typing in “Search Wikipedia”"])
+                try checkGeometry(controller)
+                #expect(card.isUsedByApp)
+                let top = card.webView.map { $0.convert($0.bounds, to: card).minY } ?? -1
+                #expect(abs(top - topBefore - AIUseStripView.height) < 0.01)
+                try save(controller.root, "typing", dark: dark)
+                _ = await MCPBrowser.run(.click(nil, .selector("#go")), client: app)
+                #expect(strip(controller)?.debugTexts == ["Test App", "Clicking “Search”"])
+                _ = await MCPBrowser.run(.read(nil, maxChars: 200), client: app)
+                #expect(strip(controller)?.debugTexts.last == "Reading the page")
+                // A selector is never shown, only the page's name for the element.
+                #expect(strip(controller)?.debugTexts.contains { $0.contains("#") } == false)
+                #expect(AgentControl.shared.isWorking(front.id))
+                #expect(strip(controller)?.stopButton.isHidden == false && strip(controller)?.takeBackButton.isHidden == true)
+                #expect(strip(controller)?.accessibilityRole() == .toolbar)
+                #expect(strip(controller)?.accessibilityLabel() == AgentControl.line(for: "Test App"))
+                #expect((strip(controller)?.accessibilityChildren() as? [NSView])?.contains { $0 === strip(controller)?.stopButton } == true)
+                // A toast and the find bar sit under it.
+                #expect(AgentControl.shared.reservedHeight(in: controller) == AIUseStripView.height)
+                #expect(controller.findBarHeaderHeight >= AIUseStripView.height)
+            }
+        }
+    }
+
+    /// Idle a moment: Done, then the strip goes, the page takes the room back and the edge its own color.
+    @Test func doneThenGone() async throws {
+        for dark in [false, true] {
+            try await withWindow(.allTabs, dark: dark) { controller, _, front in
+                AgentControl.shared.idleAfter = 0.3
+                AgentControl.shared.doneFor = 0.6
+                let card = controller.root.card
+                _ = await MCPBrowser.run(.scroll(nil, dy: 200, nil), client: app)
+                #expect(strip(controller)?.debugTexts.last == "Scrolling")
+                try await waitUntil(3) { strip(controller)?.debugTexts.last == AIUseWords.done }
+                #expect(!card.isUsedByApp && !AgentControl.shared.isWorking(front.id))
+                // Stop stays while it says Done.
+                #expect(strip(controller)?.stopButton.isHidden == false)
+                try checkGeometry(controller)
+                try save(controller.root, "done", dark: dark)
+                try await waitUntil(3) { card.aiStrip == nil }
+                #expect(card.aiStripRoom == 0)
+                let top = card.webView.map { $0.convert($0.bounds, to: card).minY } ?? -1
+                #expect(abs(top - card.pageTop) < 0.01)
+                // Still in use, so nothing puts the tab away under the app.
+                #expect(AgentControl.shared.isUsing(front.id))
+            }
+        }
+    }
+
+    /// Stop on the strip cuts every app off; Take Back gives the tab back. Both at any moment, Done included.
+    @Test func stopAndTakeBackFromTheStrip() async throws {
+        try await withWindow(.allTabs) { controller, _, front in
+            AgentControl.shared.idleAfter = 30
+            let onStop = AgentControl.shared.onStop
+            defer { AgentControl.shared.onStop = onStop }
+            var stopped: [MCPClient] = []
+            AgentControl.shared.onStop = { stopped.append($0) }
+            _ = await MCPBrowser.run(.screenshot(nil), client: app)
+            #expect(strip(controller)?.debugTexts.last == "Taking a picture of the page")
+            click(try #require(strip(controller)?.stopButton))
+            #expect(stopped == [app] && AgentControl.shared.isStopped(front.id))
+            #expect(strip(controller) == nil && !controller.root.card.isUsedByApp)
+        }
+        for dark in [false, true] {
+            try await withWindow(.givenTabs, dark: dark) { controller, _, front in
+                AgentControl.shared.idleAfter = 30
+                AgentControl.shared.give(front, isPrivate: false)
+                AgentControl.shared.refresh(controller)
+                #expect(strip(controller)?.debugTexts == [AgentControl.givenLine])
+                try checkGeometry(controller)
+                try save(controller.root, "given", dark: dark)
+                _ = await MCPBrowser.run(.waitFor(nil, .load, timeoutMs: 200), client: app)
+                AgentControl.shared.refresh(controller)
+                #expect(strip(controller)?.debugTexts == ["Test App", "Waiting for the page"])
+                #expect(strip(controller)?.takeBackButton.isHidden == false && strip(controller)?.stopButton.isHidden == false)
+                try checkGeometry(controller)
+                try save(controller.root, "given-working", dark: dark)
+                AgentControl.shared.finishActivity(front.id)
+                AgentControl.shared.refresh(controller)
+                #expect(strip(controller)?.debugTexts.last == AIUseWords.done)
+                click(try #require(strip(controller)?.takeBackButton))
+                #expect(!AgentControl.shared.isGiven(front.id))
+                #expect(strip(controller) == nil)
+            }
+        }
+    }
+
+    /// Sidebar on the right, hidden, and a split, where the strip is on the pane being used.
+    @Test func sidebarSidesAndSplit() async throws {
+        for dark in [false, true] {
+            try await withWindow(.allTabs, dark: dark) { controller, manager, front in
+                AgentControl.shared.idleAfter = 30
+                _ = await MCPBrowser.run(.read(nil, maxChars: 100), client: app)
+                controller.root.setSidebarOnRight(true, animated: false)
+                controller.root.layoutSubtreeIfNeeded()
+                try checkGeometry(controller)
+                try save(controller.root, "sidebar-right", dark: dark)
+                controller.root.setSidebarOnRight(false, animated: false)
+                controller.root.setSidebarVisible(false, animated: false)
+                controller.root.layoutSubtreeIfNeeded()
+                try checkGeometry(controller)
+                try save(controller.root, "sidebar-hidden", dark: dark)
+                controller.root.setSidebarVisible(true, animated: false)
+
+                let other = manager.newTab(url: front.url, select: false)
+                manager.makeSplit(front, with: other)
+                manager.select(front)
+                try await waitUntil { other.webView?.isLoading == false && other.webView?.url != nil }
+                AgentControl.shared.reset()
+                _ = await MCPBrowser.run(.read(Scripting.id(for: other.id), maxChars: 100), client: app)
+                AgentControl.shared.refresh(controller)
+                let index = try #require(controller.root.paneCards.firstIndex { ($0.webView as? BrowserWebView)?.owner === other })
+                #expect(index != 0)
+                #expect(strip(controller, card: 0) == nil && !controller.root.card.isUsedByApp)
+                #expect(strip(controller, card: index)?.debugTexts.last == "Reading the page")
+                #expect(controller.root.paneCards[index].isUsedByApp)
+                try checkGeometry(controller, card: index)
+                try await waitUntil(3) { controller.root.card.aiStrip == nil }
+                try save(controller.root, "split", dark: dark)
+            }
+        }
+    }
+
+    /// Never in a private window, nor on Zigzag's own pages or files.
+    @Test func neverPrivateOrOwnPages() {
+        let control = AgentControl()
+        let space = Library.shared.spaces[0].id
+        let page = Tab(url: URL(string: "https://example.com/"), spaceID: space)
+        let own = Tab(url: URL(string: "zigzag://settings"), spaceID: space)
+        let file = Tab(url: URL(fileURLWithPath: "/tmp/a.pdf"), spaceID: space)
+        for tab in [page, own, file] { control.touch(tab, by: app) }
+        #expect(control.strip(for: page, isPrivate: false) != nil)
+        #expect(control.strip(for: page, isPrivate: true) == nil)
+        #expect(control.strip(for: own, isPrivate: false) == nil)
+        #expect(control.strip(for: file, isPrivate: false) == nil)
+        control.reset()
+    }
+
+    /// Reduce Motion: the strip fades, nothing slides.
+    @Test func reduceMotionFades() async throws {
+        try await withWindow(.allTabs) { controller, _, _ in
+            AgentControl.shared.idleAfter = 30
+            Tokens.Motion.debugReduceMotion = true
+            defer { Tokens.Motion.debugReduceMotion = false }
+            _ = await MCPBrowser.run(.read(nil, maxChars: 100), client: app)
+            let strip = try #require(strip(controller))
+            #expect(strip.layer?.animation(forKey: "aiStrip") == nil)
+            #expect(controller.root.card.webView?.superview?.layer?.animation(forKey: "aiStrip") == nil)
+            #expect(controller.root.card.aiStripRoom == AIUseStripView.height)
+        }
+    }
+
+    /// VoiceOver hears the strip once as it comes, not again for each step.
+    @Test func announcedOnce() async throws {
+        try await withWindow(.allTabs) { controller, _, _ in
+            AgentControl.shared.idleAfter = 30
+            PageCardView.debugAnnouncements = []
+            _ = await MCPBrowser.run(.read(nil, maxChars: 100), client: app)
+            _ = await MCPBrowser.run(.scroll(nil, dy: 100, nil), client: app)
+            #expect(PageCardView.debugAnnouncements == [AgentControl.line(for: "Test App")])
+        }
+    }
+
+    /// The tab's sidebar row: the app's pointer after the title while it works, gone when it's done.
+    @Test func theRowShowsItWhileItWorks() throws {
+        let control = AgentControl.shared
+        control.reset()
+        defer { control.reset() }
+        let space = Library.shared.spaces[0].id
+        let tab = Tab(url: URL(string: "https://en.wikipedia.org/"), title: "Wikipedia, the free encyclopedia", spaceID: space)
+        for dark in [false, true] {
+            let row = TabRowView(frame: NSRect(x: 0, y: 0, width: 260, height: Tokens.Sidebar.rowHeight))
+            let holder = NSView(frame: NSRect(x: 0, y: 0, width: 276, height: Tokens.Sidebar.rowHeight + 16))
+            let window = NSWindow(contentRect: holder.frame, styleMask: [.borderless], backing: .buffered, defer: true)
+            window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            window.contentView = holder
+            row.frame.origin = NSPoint(x: 8, y: 8)
+            holder.addSubview(row)
+            row.configure(tab: tab)
+            #expect(row.givenButton.isHidden)
+            control.began(.reading, on: tab, by: app)
+            #expect(!row.givenButton.isHidden && row.showsWorking)
+            #expect(row.givenButton.accessibilityLabel() == AIUseWords.glyphLabel)
+            #expect((row.accessibilityValue() as? String)?.contains(AIUseWords.rowState) == true)
+            row.layoutSubtreeIfNeeded()
+            #expect(row.givenButton.frame.minX >= row.title.frame.minX)
+            try save(holder, "row", dark: dark)
+            control.ended(on: tab.id)
+            control.finishActivity(tab.id)
+            #expect(row.givenButton.isHidden)
+            control.finishActivity(tab.id)
+            #expect(row.givenButton.isHidden)
+        }
+    }
+}
+
+/// Serves one page to every request.
+nonisolated private final class PageServer: @unchecked Sendable {
+    let listener: NWListener
+    private let queue = DispatchQueue(label: "zigzag.tests.page-server")
+
+    init(_ html: String) throws {
+        listener = try NWListener(using: .tcp, on: .any)
+        listener.newConnectionHandler = { [queue] connection in
+            connection.start(queue: queue)
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { _, _, _, _ in
+                let reply = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(html.utf8.count)\r\nConnection: close\r\n\r\n\(html)"
+                connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
+            }
+        }
+    }
+
+    func start() async throws -> URL {
+        try await withCheckedThrowingContinuation { done in
+            listener.stateUpdateHandler = { [listener] state in
+                switch state {
+                case .ready:
+                    listener.stateUpdateHandler = nil
+                    done.resume(returning: URL(string: "http://127.0.0.1:\(listener.port!.rawValue)/")!)
+                case .failed(let error):
+                    listener.stateUpdateHandler = nil
+                    done.resume(throwing: error)
+                default: break
+                }
+            }
+            listener.start(queue: queue)
+        }
+    }
+}
