@@ -463,6 +463,8 @@ final class AddressView: InteractiveView {
         translateButton.isHidden = true
         addSubview(translateButton)
         saveButton.tint = Tokens.Color.icon
+        // Two points smaller: the star's ink then matches Site Controls' beside it.
+        saveButton.symbolSize = Tokens.Sidebar.addressGlyph - 2
         saveButton.isHidden = true
         addSubview(saveButton)
         addSubview(siteControlsButton)
