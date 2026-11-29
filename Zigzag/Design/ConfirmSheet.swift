@@ -183,6 +183,7 @@ final class ConfirmSheet: NSView {
     #if DEBUG
     func debugCancel() { finish(.cancel) }
     func debugConfirm() { finish(.confirm) }
+    func debugAlternate() { finish(.alternate) }
     #endif
 
     private func finish(_ choice: Choice) {

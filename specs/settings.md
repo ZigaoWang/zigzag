@@ -34,6 +34,10 @@
 - One of Zigzag's own sites switched off → its keyword and name are no longer offered for Tab; switched on again, they are.
   Test: SiteSearchTests.aBuiltInTurnedOffIsNotOffered
 
+## Language
+- A language picked in Settings › General → a sheet asks to restart in it: Restart Now (Return) switches at once, Later switches the next time Zigzag opens, Cancel keeps the language Zigzag is in and the menu shows it again.
+  Test: LanguageChoiceTests.cancelKeepsTheLanguageAndLaterSavesItForNextTime
+
 ## Appearance
 - Show link address on hover, on by default → pointing at a link shows where it goes in the page's bottom-left corner: in browser windows, Zigzag Mini, web apps and the tab overview.
   Test: AppearanceSwitchesTests.theLinkAddressShowsUntilTurnedOff

@@ -3132,6 +3132,89 @@
         }
       }
     },
+    "Later" : {
+      "comment" : "Button of the sheet after picking a language in Settings › General: switches the next time Zigzag opens.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Später"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más tarde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più tardi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あとで"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나중에"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Później"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mais tarde"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Позже"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonra"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以后"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稍後"
+          }
+        }
+      }
+    },
     "Not suggested, as set in System Settings › Privacy & Security. A site that asks for a passkey still can." : {
       "comment" : "Explanation under “Passkeys” in Settings › Passwords, with Zigzag not allowed to list the passkeys saved on this Mac. System Settings › Privacy & Security are names macOS uses; match them.",
       "localizations" : {
@@ -42173,7 +42256,7 @@
       }
     },
     "Ask Each Time" : {
-      "comment" : "Choice in the menu of where downloads go, in Settings and the downloads panel.\nItem in the downloads panel's … menu: asks where to save each download.",
+      "comment" : "Choice in the menu of where downloads go, in Settings and the downloads panel.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -57189,7 +57272,7 @@
       }
     },
     "Choose Folder…" : {
-      "comment" : "Choice in the menu of where downloads go, in Settings and the downloads panel.\nItem in the downloads panel's … menu: picks the folder downloads are saved to.",
+      "comment" : "Choice in the menu of where downloads go, in Settings and the downloads panel.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -179032,6 +179115,89 @@
         }
       }
     },
+    "Zigzag restarts to switch. Your windows and tabs come back as they are." : {
+      "comment" : "Message of the sheet after picking a language in Settings › General.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag startet neu, um zu wechseln. Deine Fenster und Tabs kommen so zurück, wie sie sind."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag se reinicia para cambiar. Tus ventanas y pestañas vuelven tal como están."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag redémarre pour changer de langue. Vos fenêtres et vos onglets reviennent tels quels."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag si riavvia per cambiare lingua. Finestre e pannelli tornano come sono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切り替えるにはZigzagを再起動します。ウインドウとタブはそのままの状態で戻ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "언어를 바꾸려면 Zigzag를 다시 시작합니다. 윈도우와 탭이 그대로 다시 열립니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag start opnieuw om te wisselen. Je vensters en tabbladen komen terug zoals ze waren."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag uruchomi się ponownie, aby zmienić język. Okna i karty wrócą w niezmienionej postaci."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag reinicia para trocar. Suas janelas e abas voltam como estão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag перезапустится, чтобы сменить язык. Ваши окна и вкладки вернутся как были."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag dili değiştirmek için yeniden başlar. Pencereleriniz ve sekmeleriniz olduğu gibi geri gelir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 会重新启动来切换。你的窗口和标签页会原样回来。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 會重新啟動來切換。你的視窗和分頁會原樣回來。"
+          }
+        }
+      }
+    },
     "Zigzag would download %@ and restart now." : {
       "comment" : "Debug builds only: toast after Update on a pretend update. The placeholder is its version.",
       "localizations" : {
@@ -188625,89 +188791,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下次開啟時，你的分頁和空間都會在這裡。"
-          }
-        }
-      }
-    },
-    "Your windows and tabs come back as they are. Or it switches the next time you open Zigzag." : {
-      "comment" : "Message of the sheet after picking a language in Settings › General.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Fenster und Tabs kommen so zurück, wie sie sind. Oder die Sprache wechselt beim nächsten Öffnen von Zigzag."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus ventanas y pestañas vuelven tal como están. Si no, el idioma cambiará la próxima vez que abras Zigzag."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos fenêtres et vos onglets reviennent tels quels. Sinon, la langue changera à la prochaine ouverture de Zigzag."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finestre e pannelli tornano come sono. Oppure la lingua cambierà alla prossima apertura di Zigzag."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ウインドウとタブはそのままの状態で戻ります。次にZigzagを開いたときに切り替えることもできます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "윈도우와 탭이 그대로 다시 열립니다. 또는 다음에 Zigzag를 열 때 언어가 변경됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je vensters en tabbladen komen terug zoals ze waren. Of de taal verandert de volgende keer dat je Zigzag opent."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Okna i karty wrócą w niezmienionej postaci. Możesz też poczekać: zmiana nastąpi przy następnym otwarciu Zigzag."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suas janelas e abas voltam como estão. Ou muda na próxima vez que você abrir o Zigzag."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ваши окна и вкладки вернутся как были. Или язык сменится при следующем открытии Zigzag."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pencereleriniz ve sekmeleriniz olduğu gibi geri gelir. Ya da dil, Zigzag’i bir sonraki açışınızda değişir."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的窗口和标签页会原样回来。也可以等下次打开 Zigzag 时再切换。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的視窗和分頁會原樣回來。也可以等下次開啟 Zigzag 時再切換。"
           }
         }
       }

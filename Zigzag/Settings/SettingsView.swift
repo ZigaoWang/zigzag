@@ -5238,17 +5238,31 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// A new language takes a fresh start: macOS gives an app its language as it launches. Asked once, with Later
     /// leaving it for the next time Zigzag opens.
     private func chooseLanguage(_ code: String?) {
-        guard code != AppLanguage.chosen else { return }
-        AppLanguage.chosen = code
-        guard let host = window?.contentView else { return }
+        let current = AppLanguage.chosen
+        guard code != current else { return }
+        guard let host = window?.contentView else { AppLanguage.chosen = code; return }
         let name = AppLanguage.choices.first { $0.code == code }.map { code == nil ? AppLanguage.systemName : $0.title } ?? ""
-        ConfirmSheet.show(in: host, title: String(localized: "Restart Zigzag in \(name)?", comment: "Title of the sheet after picking a language in Settings › General. The placeholder is the language’s name."),
-                          message: String(localized: "Your windows and tabs come back as they are. Or it switches the next time you open Zigzag.",
-                                          comment: "Message of the sheet after picking a language in Settings › General."),
-                          confirmTitle: String(localized: "Restart Now", comment: "Button of the sheet after picking a language in Settings › General.")) { confirmed in
-            if confirmed { UpdateBackup.relaunch() }
+        // Cancel keeps the language Zigzag is in; Later switches the next time it opens.
+        ConfirmSheet.choose(in: host, title: String(localized: "Restart Zigzag in \(name)?", comment: "Title of the sheet after picking a language in Settings › General. The placeholder is the language’s name."),
+                            message: String(localized: "Zigzag restarts to switch. Your windows and tabs come back as they are.",
+                                            comment: "Message of the sheet after picking a language in Settings › General."),
+                            confirmTitle: String(localized: "Restart Now", comment: "Button of the sheet after picking a language in Settings › General."),
+                            alternateTitle: String(localized: "Later", comment: "Button of the sheet after picking a language in Settings › General: switches the next time Zigzag opens.")) { [weak self] choice in
+            switch choice {
+            case .confirm:
+                AppLanguage.chosen = code
+                UpdateBackup.relaunch()
+            case .alternate:
+                AppLanguage.chosen = code
+            case .cancel:
+                self?.languagePicker.selectedIndex = AppLanguage.choices.firstIndex { $0.code == current } ?? 0
+            }
         }
     }
+
+    #if DEBUG
+    var debugLanguagePicker: DropdownButton { languagePicker }
+    #endif
 
     private func makeDefault() {
         DefaultBrowser.make { [weak self] in

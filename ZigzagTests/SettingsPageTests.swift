@@ -875,3 +875,40 @@ struct SettingsUnlistedTests {
         _ = window
     }
 }
+
+/// The sheet after picking a language: Cancel keeps the language Zigzag is in, Later saves the pick for next time.
+@MainActor
+struct LanguageChoiceTests {
+    @Test func cancelKeepsTheLanguageAndLaterSavesItForNextTime() throws {
+        let id = try #require(Bundle.main.bundleIdentifier)
+        let kept = UserDefaults.standard.persistentDomain(forName: id)?["AppleLanguages"]
+        defer { UserDefaults.standard.set(kept, forKey: "AppleLanguages") }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let settings = SettingsView(pane: .general)
+        settings.frame = window.contentView?.bounds ?? .zero
+        window.contentView?.addSubview(settings)
+        func sheet() -> ConfirmSheet? { window.contentView?.subviews.compactMap { $0 as? ConfirmSheet }.last }
+        let picker = settings.debugLanguagePicker
+        let before = AppLanguage.chosen
+        let stored = UserDefaults.standard.stringArray(forKey: "AppleLanguages")
+        let shown = picker.selectedIndex
+        let other = try #require(AppLanguage.choices.firstIndex { $0.code != before && $0.code != nil })
+        let code = try #require(AppLanguage.choices[other].code)
+
+        picker.selectedIndex = other
+        picker.onSelect?(other)
+        try #require(sheet()).debugCancel()
+        #expect(AppLanguage.chosen == before)
+        #expect(UserDefaults.standard.stringArray(forKey: "AppleLanguages") == stored)
+        #expect(picker.selectedIndex == shown)
+
+        picker.selectedIndex = other
+        picker.onSelect?(other)
+        try #require(sheet()).debugAlternate()
+        // Saved where macOS reads it at the next launch.
+        #expect(UserDefaults.standard.stringArray(forKey: "AppleLanguages") == [code])
+        #expect(picker.selectedIndex == other)
+    }
+}
