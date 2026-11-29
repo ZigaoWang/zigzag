@@ -190,4 +190,60 @@ struct SidebarPolishShots {
             }
         }
     }
+
+    /// More pins than the bar shows (#596): the overflow button after the pins, the same square a gap apart, with the
+    /// attention dot from a pin behind it, light and dark, in the sidebar, the floating sidebar and the bar above the page.
+    @Test func theOverflowButtonInTheAddress() throws {
+        let space = Library.shared.spaces[0].id
+        let place = BrowserRootView.addressBarPlace, onRight = BrowserRootView.sidebarOnRight
+        defer { BrowserRootView.addressBarPlace = place; BrowserRootView.sidebarOnRight = onRight }
+        BrowserRootView.sidebarOnRight = false
+        let site = try #require(URL(string: "https://hub.com/zigzag"))
+        func pin(_ id: String, _ symbol: String, badge: String = "", attention: Bool = false) -> AddressView.Pin {
+            AddressView.Pin(id: id, image: Tokens.Symbol.image(symbol, size: Tokens.Sidebar.addressIcon), label: id, badge: badge,
+                            needsAttention: attention, action: { _ in }, menu: { nil })
+        }
+        for layout in ["sidebar", "floating", "topbar"] {
+            BrowserRootView.addressBarPlace = layout == "topbar" ? .always : .off
+            for dark in [false, true] {
+                let manager = TabManager(spaceID: space)
+                defer { manager.invalidate() }
+                manager.select(manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "GitHub"))
+                let controller = window(dark: dark, manager: manager)
+                defer { controller.window?.close() }
+                if layout == "floating" {
+                    controller.toggleBrowserSidebar(nil)
+                    controller.root.holdReveal = true
+                    controller.root.reveal(true)
+                }
+                pump(0.6)
+                let address = controller.sidebar.address
+                address.show(url: site, notSecure: false)
+                address.setSaved(false, canSave: true)
+                if layout == "topbar" { controller.root.topBar.showPage(url: site, notSecure: false); controller.root.topBar.showPin(true) }
+                let pins = [pin("c", "bolt.fill", badge: "3"), pin("d", "shield.fill"), pin("e", "key.fill")]
+                let hidden = [pin("a", "leaf.fill", attention: true), pin("b", "star.fill")]
+                address.setPins(pins, hidden: hidden, animated: false)
+                // Their arrival settled, and set again in case the window refreshed its own (none here) meanwhile.
+                pump(0.6)
+                address.setPins(pins, hidden: hidden, animated: false)
+                let content = try #require(controller.window?.contentView)
+                let rep = try render(content)
+                let name = "overflow-\(layout)-\(dark ? "dark" : "light")"
+                try save(rep, name)
+                #expect(!address.overflowButton.isHidden && address.overflowNeedsAttention, "\(name)")
+                #expect(Array(address.hiddenPinIDs.prefix(2)) == ["a", "b"], "\(name): \(address.hiddenPinIDs)")
+                // The pins, the overflow button and the buttons after it: one square size, the same gap apart.
+                let ends = [address.saveButton, address.siteControlsButton].filter { !$0.isHidden && $0.superview === address }
+                let row = (address.visiblePinIDs.compactMap { address.pinButton(for: $0) } + [address.overflowButton] + ends).map(\.frame)
+                print("SidebarPolishShots \(name) row=\(row)")
+                #expect(Set(row.map(\.size)).count == 1 && row.allSatisfy { $0.width == $0.height }, "\(name): \(row.map(\.size))")
+                let gaps = zip(row, row.dropFirst()).map { $1.minX - $0.maxX }
+                #expect(gaps.allSatisfy { $0 == AddressView.fieldGap }, "\(name): \(gaps) apart")
+                // Its glyph drawn; measured in light, where the test window's bars give the glyphs contrast.
+                let frame = address.overflowButton.convert(address.overflowButton.bounds, to: content)
+                if !dark { #expect(ink(in: rep, rect: frame.insetBy(dx: 3, dy: 3), in: content) != nil, "\(name): no glyph") }
+            }
+        }
+    }
 }

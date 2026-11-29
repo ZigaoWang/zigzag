@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Modifiche
+- Le estensioni fissate oltre le tre della barra degli indirizzi ora stanno dietro un pulsante » alla fine di quelle fissate, così ognuna è a un clic: le elenca con icone e badge, ne apre una come fa il suo pulsante e mostra il punto di avviso quando una di quelle ha bisogno di te. Le estensioni non fissate restano in Controlli del sito. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+
 ### Correzioni
 - La versione per Firefox di uBlock Origin completa l’avvio. Zigzag ora ha il modo di Firefox con cui un componente aggiuntivo aggiunge i suoi script ai siti, che uBlock usa per i filtri di ogni sito, e mantiene una voce di menu i cui link non sa riconoscere invece di rifiutarla. Prima il suo processo in background si fermava a metà, e il popup e la dashboard restavano vuoti. Grazie a [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 - Attivare Pannelli aperti o Estensioni in Sincronizza con iCloud non mostra più l’errore di iCloud “Cannot create new type” finché iCloud non li accetta. Le impostazioni dicono che non possono ancora essere sincronizzati, tutto il resto continua a sincronizzarsi e partono da soli appena iCloud li accetta. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))

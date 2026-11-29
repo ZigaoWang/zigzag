@@ -12,6 +12,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
+### 更改
+- 超出地址栏三个之外固定的扩展，现在会收进固定按钮末尾的 » 按钮里，每个固定的扩展都只需点一下：它会列出这些扩展及其图标和标记，点一个就像点它自己的按钮一样打开，其中有扩展需要你处理时还会显示提醒圆点。未固定的扩展仍在网站设置里。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+
 ### 修复
 - Firefox 版 uBlock Origin 现在能完整启动。Zigzag 支持了 Firefox 让附加组件向网站添加脚本的方式，uBlock 用它来为每个网站应用过滤规则；对于 Zigzag 无法匹配其链接的菜单项，也会保留而不是拒绝。此前，它的后台会在启动途中停下，弹出窗口和控制面板一直是空的。感谢 [farfromrefug](https://github.com/farfromrefug)。([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 - 在“与 iCloud 同步”下打开“打开的标签页”或“扩展”时，iCloud 还不接受它们期间不再显示 iCloud 的“Cannot create new type”错误。设置会说明它们暂时还无法同步，其余内容照常同步，等 iCloud 接受后会自动开始同步。([#646](https://github.com/ZigaoWang/zigzag/issues/646))

@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Zmieniono
+- Rozszerzenia przypięte ponad trzy w pasku adresu trafiają teraz pod przycisk » na końcu przypiętych, więc każde przypięte jest o jedno kliknięcie: pokazuje je z ikonami i plakietkami, otwiera każde tak jak jego własny przycisk i pokazuje kropkę uwagi, gdy któreś z nich czeka na ciebie. Nieprzypięte rozszerzenia zostają w Ustawieniach witryny. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+
 ### Naprawiono
 - Wersja uBlock Origin dla Firefoksa uruchamia się do końca. Zigzag ma teraz sposób Firefoksa, w jaki dodatek dodaje swoje skrypty do witryn, którego uBlock używa do filtrów na każdej witrynie, i zachowuje element menu z linkami, których nie umie dopasować, zamiast go odrzucać. Wcześniej jego tło zatrzymywało się w połowie, a okienko i panel pozostawały puste. Dziękujemy [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 - Włączenie Otwartych kart lub Rozszerzeń w Synchronizuj z iCloud nie pokazuje już błędu iCloud „Cannot create new type”, dopóki iCloud ich jeszcze nie przyjmuje. Ustawienia mówią, że nie można ich jeszcze synchronizować, reszta synchronizuje się dalej, a one ruszą same, gdy iCloud je przyjmie. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))

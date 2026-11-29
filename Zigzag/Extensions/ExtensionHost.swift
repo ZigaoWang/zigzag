@@ -1110,6 +1110,13 @@ final class ExtensionHost: NSObject {
         }
     }
 
+    /// The pins past the address bar's three, left to right, for its overflow menu (#596).
+    func hiddenPinnedActions(for tab: Tab?) -> [ActionItem] {
+        profile.installs.pins.notShown(among: Set(running(in: tab).map(\.uniqueIdentifier))).reversed().compactMap { id in
+            context(for: id).flatMap { actionItem($0, for: tab) }
+        }
+    }
+
     /// Whether an extension with a button here can't work until the person does something.
     func needsAttention(for tab: Tab?) -> Bool {
         running(in: tab).contains { attention[$0.uniqueIdentifier] != nil && $0.action(for: tab) != nil }

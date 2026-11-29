@@ -4,6 +4,9 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ## [Unreleased]
 
+### 変更
+- アドレスバーの3つを超えて固定した機能拡張は、固定ボタンの最後にある » ボタンの中に入るようになり、固定したものすべてにワンクリックで届きます。アイコンとバッジ付きで一覧になり、選ぶと固定ボタンと同じように開き、中のどれかが操作を必要とするときは注意のドットが付きます。固定していない機能拡張は、これまでどおりサイトコントロールにあります。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+
 ### 修正
 - Firefox 版の uBlock Origin が最後まで起動するようになりました。アドオンがサイトにスクリプトを追加する Firefox の仕組みに Zigzag が対応し、uBlock はこれをサイトごとのフィルタに使います。また、Zigzag が照合できないリンクを指定したメニュー項目も拒否せずに残します。これまでは、バックグラウンドが途中で止まり、ポップアップとダッシュボードが空のままでした。[farfromrefug](https://github.com/farfromrefug) さん、ありがとうございます。([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 - 「iCloudと同期」で「開いているタブ」または「機能拡張」をオンにしたとき、iCloudがまだ受け付けない間に「Cannot create new type」というiCloudのエラーが表示されなくなりました。設定にはまだ同期できないことが表示され、そのほかは引き続き同期され、iCloudが受け付けるようになると自動的に同期が始まります。([#646](https://github.com/ZigaoWang/zigzag/issues/646))

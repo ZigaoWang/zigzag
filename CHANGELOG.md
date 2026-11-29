@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Changed
+- Extensions pinned past the address bar's three now go behind a » button at the end of its pins, so every pinned extension is one click away: it lists them with their icons and badges, opens one as its own button does, and shows the attention dot when one behind it needs you. Unpinned extensions stay in Site Controls. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+
 ### Fixed
 - The Firefox version of uBlock Origin gets through its start. Zigzag now has Firefox's way for an add-on to add its scripts to sites, which uBlock uses for its filters on each site, and keeps a menu item whose links it can't match instead of refusing it. Before, its background stopped partway and its popup and dashboard stayed empty. Thanks to [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 - Turning on Open tabs or Extensions under Sync with iCloud no longer shows iCloud's “Cannot create new type” error while iCloud doesn't take them yet. Settings says they can't sync yet, everything else keeps syncing, and they start on their own once iCloud takes them. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))

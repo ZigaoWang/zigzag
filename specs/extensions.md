@@ -118,6 +118,15 @@
 - Pinning with three already in the bar → the new pin shows at once, in the bar's leftmost spot; the pin that was there falls out, still pinned, and is first in Site Controls' extensions with the pin mark.
   Test: AddressTests.anyNumberArePinnedAndThreeShow
   Test: SiteExtensionsTests.pinsOutOfTheBarComeFirst
+- More than three pinned → a » button after the address bar's pins, the same square as the field's other buttons and the same small gap apart. It opens a menu of the pins not in the bar, left to right, with their icons and badges, then Manage Extensions… after a line. Choosing one opens its popup (under the » button) or does its action, as clicking its pinned button does. Unpinned extensions stay in Site Controls only. The same in the sidebar, the floating sidebar and the bar above the page.
+  Test: AddressTests.theOverflowButtonShowsOnlyWithPinsPastTheThree
+  Test: AddressTests.theOverflowMenuListsExactlyTheHiddenPinsInOrder
+  Test: AddressTests.choosingAHiddenPinDoesWhatItsButtonDoes
+  Test: SidebarPolishShots.theOverflowButtonInTheAddress
+- With » showing, a field too narrow for the pins left → the pin furthest from Site Controls joins the menu, after the others. Three or fewer pinned give way in a narrow field as before, with no ».
+  Test: AddressTests.theOverflowMenuListsExactlyTheHiddenPinsInOrder
+- A pin behind » that needs attention → » wears the attention dot, as a pin's button does, and its row in the menu has it too.
+  Test: AddressTests.aHiddenPinNeedingAttentionDotsTheOverflowButton
 - A chrome-extension://<id>/… address, typed or given by an extension → opens that extension's page; an extension that isn't installed → "This extension isn't here".
   Test: ChromeExtensionAddressTests.chromesAddressBecomesZigzagsOwn
 - A website's link to a chrome-extension:// address → goes nowhere; only Zigzag and the extension's own pages open them.

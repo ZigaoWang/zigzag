@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Alterado
+- Extensões fixadas além das três da barra de endereço agora ficam atrás de um botão » no fim das fixadas, então todas ficam a um clique: ele as lista com ícones e selos, abre cada uma como o próprio botão dela e mostra o ponto de atenção quando alguma precisa de você. Extensões não fixadas continuam em Ajustes do site. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+
 ### Corrigido
 - A versão para Firefox do uBlock Origin termina de iniciar. O Zigzag agora tem a forma do Firefox de um complemento adicionar seus scripts aos sites, que o uBlock usa para seus filtros em cada site, e mantém um item de menu cujos links não consegue reconhecer em vez de recusá-lo. Antes, o segundo plano parava no meio do caminho e o pop-up e o painel ficavam vazios. Agradecimentos a [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 - Ativar Abas abertas ou Extensões em Sincronizar com o iCloud não mostra mais o erro do iCloud “Cannot create new type” enquanto o iCloud ainda não as aceita. Os ajustes dizem que elas ainda não podem ser sincronizadas, todo o resto continua sincronizando, e elas começam sozinhas assim que o iCloud as aceitar. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))

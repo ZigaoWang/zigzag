@@ -231,6 +231,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             if #available(macOS 15.4, *) { ExtensionCenter.closePopups(in: self?.window) }
         }
         sidebar.address.onPinsReordered = { [weak self] in self?.installs.reorderPins(visible: $0) }
+        sidebar.address.onManageExtensions = { [weak self] in
+            if let self { SettingsPage.open(.extensions, in: self) }
+        }
         // Extensions with an icon for light bars and one for dark ones show the one for this bar (1Password).
         sidebar.address.onAppearanceChanged = {
             if #available(macOS 15.4, *) { ExtensionCenter.toolbarAppearanceChanged() }
@@ -1929,12 +1932,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         return (root.overlay, NSRect(x: card.minX + Tokens.Space.x3, y: card.minY + Tokens.Space.x2, width: 1, height: 1))
     }
 
-    /// Where a popup opens from: under its pinned button when it was opened from one still showing, otherwise
-    /// `addressAnchor`. `id` nil for any other popup.
+    /// Where a popup opens from: under its pinned button when it was opened from one still showing, under the
+    /// overflow button for a pin behind it, otherwise `addressAnchor`. `id` nil for any other popup.
     func popupAnchor(forPin id: String?) -> (view: NSView, rect: NSRect) {
-        guard let id, root.chromeSidebarShown || root.isSidebarFloatingVisible, sidebar.address.visiblePinIDs.contains(id),
-              let button = sidebar.address.pinButton(for: id) else { return addressAnchor }
-        return (sidebar.address, button.frame)
+        let address = sidebar.address
+        guard let id, root.chromeSidebarShown || root.isSidebarFloatingVisible else { return addressAnchor }
+        if address.visiblePinIDs.contains(id), let button = address.pinButton(for: id) { return (address, button.frame) }
+        if address.hiddenPinIDs.contains(id), !address.overflowButton.isHidden { return (address, address.overflowButton.frame) }
+        return addressAnchor
     }
 
     private var popupHoldsSidebar: Bool {
@@ -2081,15 +2086,17 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         _ = tab?.url
         var attention = false
         var pins: [AddressView.Pin] = []
+        var hidden: [AddressView.Pin] = []
         var animated = false
         // In a private window, only extensions allowed there (ExtensionHost.pinnedActions).
         if #available(macOS 15.4, *), let host = tab?.extensionHost ?? tabManager.extensionHost {
             attention = host.needsAttention(for: tab)
             pins = host.pinnedActions(for: tab).map { addressPin(for: $0, host: host) }
+            hidden = host.hiddenPinnedActions(for: tab).map { addressPin(for: $0, host: host) }
             animated = host.finishedLoading
         }
         sidebar.address.setSiteControls(needsAttention: attention)
-        sidebar.address.setPins(pins, animated: animated)
+        sidebar.address.setPins(pins, hidden: hidden, animated: animated)
     }
 
     @available(macOS 15.4, *)

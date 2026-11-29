@@ -2091,12 +2091,16 @@ final class MenuPanel: FloatingPanelView {
         var submenu: [Entry]?
         /// Done in the screen edge's sidebar itself, rather than in the browser window brought forward.
         var staysInEdgePanel = false
+        /// An extension's badge at the trailing end, as its button shows it: a count, or the attention dot.
+        var badge: (text: String, attention: Bool)?
         var action: () -> Void
 
         init(title: String, image: NSImage? = nil, symbol: String? = nil, isChecked: Bool = false, isDestructive: Bool = false,
-             isEnabled: Bool = true, shortcut: String = "", submenu: [Entry]? = nil, action: @escaping () -> Void) {
+             isEnabled: Bool = true, shortcut: String = "", submenu: [Entry]? = nil, badge: (text: String, attention: Bool)? = nil,
+             action: @escaping () -> Void) {
             self.title = title; self.image = image; self.symbol = symbol; self.isChecked = isChecked
             self.isDestructive = isDestructive; self.isEnabled = isEnabled; self.shortcut = shortcut; self.submenu = submenu
+            self.badge = badge
             self.action = action
         }
     }
@@ -2299,7 +2303,9 @@ final class MenuPanel: FloatingPanelView {
         let widest = rows.map { ceil(($0.item.title as NSString).size(withAttributes: [.font: font]).width) }.max() ?? 0
         let icon: CGFloat = rows.first?.reservesIcon == true ? DropdownButton.iconSide + Tokens.Space.x2 : 0
         // The shortcuts share one column at the trailing end, where a check would be.
-        let keys = rows.map { $0.item.shortcut.isEmpty ? 0 : ceil(($0.item.shortcut as NSString).size(withAttributes: [.font: font]).width) }.max() ?? 0
+        let keys = rows.map { row in
+            row.item.badge.map { Row.badgeSize($0).width } ?? (row.item.shortcut.isEmpty ? 0 : ceil((row.item.shortcut as NSString).size(withAttributes: [.font: font]).width))
+        }.max() ?? 0
         return Self.pad * 2 + Self.rowInset + icon + widest + Tokens.Space.x6 + max(Row.checkSide, keys) + Self.rowInset
     }
 
@@ -2998,7 +3004,12 @@ final class MenuPanel: FloatingPanelView {
         private let label: Label
         private let check = NSImageView()
         private let keys: Label
+        /// Holds the badge at the badge's own size, so it sits in the trailing column.
+        private let badgeHolder = NSView()
         static let checkSide: CGFloat = 12
+        static func badgeSize(_ badge: (text: String, attention: Bool)) -> NSSize {
+            badge.attention ? NSSize(width: BadgeView.dot, height: BadgeView.dot) : BadgeView.size(for: String(badge.text.prefix(BadgeView.maxLength)))
+        }
         var isHighlighted = false { didSet { if oldValue != isHighlighted { stateDidChange(animated: false) } } }
 
         init(_ item: Item, reservesIcon: Bool) {
@@ -3028,7 +3039,13 @@ final class MenuPanel: FloatingPanelView {
             // Its trailing edge on the shortcuts' trailing edge.
             if item.submenu != nil { check.imageAlignment = .alignRight }
             check.isHidden = !item.isChecked && item.submenu == nil
-            [icon, label, keys, check].forEach { addSubview($0) }
+            if let badge = item.badge {
+                let view = BadgeView(text: badge.text, attention: badge.attention)
+                view.inset = 0
+                badgeHolder.addSubview(view)
+            }
+            badgeHolder.isHidden = item.badge == nil
+            [icon, label, keys, check, badgeHolder].forEach { addSubview($0) }
             isEnabled = item.isEnabled
             setAccessibilityRole(item.submenu == nil ? .menuItem : .menuButton)
             setAccessibilityLabel(item.title)
@@ -3061,7 +3078,12 @@ final class MenuPanel: FloatingPanelView {
             let side = Self.checkSide + 4
             check.frame = NSRect(x: bounds.width - MenuPanel.rowInset - side, y: (bounds.height - side) / 2, width: side, height: side)
             var end = check.frame.minX
-            if !keys.isHidden {
+            if let badge = item.badge {
+                let size = Self.badgeSize(badge)
+                badgeHolder.frame = NSRect(x: bounds.width - MenuPanel.rowInset - size.width, y: (bounds.height - size.height) / 2, width: size.width, height: size.height)
+                end = min(end, badgeHolder.frame.minX)
+                badgeHolder.subviews.first?.needsLayout = true
+            } else if !keys.isHidden {
                 let width = keys.inkWidth + 2
                 keys.frame = NSRect(x: bounds.width - MenuPanel.rowInset - width - Label.inset, y: keys.centeredY(in: bounds.height),
                                     width: width + Label.inset * 2, height: keys.lineHeight)

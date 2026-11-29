@@ -182,6 +182,74 @@ struct AddressTests {
         #expect(address.pinButton(for: "a")?.isHidden == true)
     }
 
+    // MARK: The overflow button (#596)
+
+    @Test func theOverflowButtonShowsOnlyWithPinsPastTheThree() {
+        let address = field()
+        address.setPins([pin("a"), pin("b"), pin("c")], animated: false)
+        #expect(address.overflowButton.isHidden && address.hiddenPinIDs.isEmpty)
+        // Three or fewer in a narrow field: they give way as before, with no overflow button.
+        let narrow = AddressView(frame: NSRect(x: 0, y: 0, width: 200 + AddressView.buttonSide + 2, height: 30))
+        narrow.setSaved(false, canSave: true)
+        narrow.setPins([pin("a"), pin("b"), pin("c")], animated: false)
+        #expect(narrow.visiblePinIDs == ["b", "c"] && narrow.overflowButton.isHidden)
+        address.setPins([pin("c"), pin("d"), pin("e")], hidden: [pin("a"), pin("b")], animated: false)
+        #expect(!address.overflowButton.isHidden)
+        address.setPins([pin("c"), pin("d"), pin("e")], animated: false)
+        #expect(address.overflowButton.isHidden && address.hiddenPinIDs.isEmpty)
+    }
+
+    @Test func theOverflowMenuListsExactlyTheHiddenPinsInOrder() throws {
+        let address = field()
+        address.setPins([pin("c"), pin("d"), pin("e")], hidden: [pin("a"), pin("b")], animated: false)
+        // The overflow button takes a button's room: the pin furthest from Site Controls joins the menu, after the rest.
+        #expect(address.visiblePinIDs == ["d", "e"])
+        #expect(address.hiddenPinIDs == ["a", "b", "c"])
+        let titles = address.overflowEntries().compactMap { entry -> String? in if case .item(let item) = entry { item.title } else { nil } }
+        #expect(titles == ["a", "b", "c", String(localized: "Manage Extensions…", comment: "Item at the bottom of the extensions menu: opens Settings › Extensions.")])
+        let entries = address.overflowEntries()
+        guard case .separator = entries[entries.count - 2] else { Issue.record("no separator before Manage Extensions"); return }
+        // After the pins, before the star and Site Controls, a gap apart, the same square.
+        let last = try #require(address.pinButton(for: "e")?.frame)
+        let more = address.overflowButton.frame
+        #expect(more.minX - last.maxX == AddressView.fieldGap && address.saveButton.frame.minX - more.maxX == AddressView.fieldGap)
+        #expect(more.size == address.siteControlsButton.frame.size && more.width == more.height)
+    }
+
+    @Test func choosingAHiddenPinDoesWhatItsButtonDoes() throws {
+        let address = field()
+        var clicked: [String] = []
+        var managed = false
+        func acting(_ id: String, badge: String = "") -> AddressView.Pin {
+            AddressView.Pin(id: id, image: nil, label: id, badge: badge, action: { _ in clicked.append(id) }, menu: { nil })
+        }
+        address.onManageExtensions = { managed = true }
+        address.setPins([acting("c"), acting("d"), acting("e")], hidden: [acting("a", badge: "4"), acting("b")], animated: false)
+        let items = address.overflowEntries().compactMap { entry -> MenuPanel.Item? in if case .item(let item) = entry { item } else { nil } }
+        items[1].action()
+        #expect(clicked == ["b"])
+        #expect(items[0].badge?.text == "4" && items[0].badge?.attention == false && items[1].badge == nil)
+        items.last?.action()
+        #expect(managed)
+    }
+
+    @Test func aHiddenPinNeedingAttentionDotsTheOverflowButton() {
+        let address = field()
+        var waiting = pin("a")
+        waiting.needsAttention = true
+        address.setPins([pin("c"), pin("d"), pin("e")], hidden: [pin("b")], animated: false)
+        #expect(!address.overflowNeedsAttention)
+        address.setPins([pin("c"), pin("d"), pin("e")], hidden: [waiting, pin("b")], animated: false)
+        #expect(address.overflowNeedsAttention)
+        let item = address.overflowEntries().compactMap { entry -> MenuPanel.Item? in if case .item(let item) = entry { item } else { nil } }.first
+        #expect(item?.badge?.attention == true)
+        // One showing in the bar wears its own dot, not the overflow button's.
+        var showing = pin("e")
+        showing.needsAttention = true
+        address.setPins([pin("c"), pin("d"), showing], hidden: [pin("b")], animated: false)
+        #expect(!address.overflowNeedsAttention)
+    }
+
     @Test func theStarSitsBetweenThePinsAndSiteControls() throws {
         let address = field()
         address.setPins([pin("a"), pin("b")], animated: false)

@@ -149,8 +149,20 @@ final class AddressView: InteractiveView {
         }
     }
     private var pinEntries: [PinEntry] = []
-    /// The pins showing now, left to right. Those that don't fit wait in Site Controls.
+    /// The pins showing now, left to right. Past the three, the rest wait behind the overflow button.
     private(set) var visiblePinIDs: [String] = []
+    /// Pins past the bar's three, left to right, as the store gives them.
+    private var overflowPins: [Pin] = []
+    /// Every pin behind the overflow button now, left to right: past the three, and with them those with no room.
+    private(set) var hiddenPins: [Pin] = []
+    var hiddenPinIDs: [String] { hiddenPins.map(\.id) }
+    /// After the pins while more are pinned than the bar shows (#596): opens a menu of the rest.
+    let overflowButton = AddressView.button("chevron.right.2", toolTip: String(localized: "More Extensions", comment: "Tooltip and VoiceOver name of the address bar's » button, shown when more extensions are pinned than fit there: opens a menu of the rest."))
+    private var overflowBadge: BadgeView?
+    /// Whether the overflow button wears the attention dot: a pin behind it can't work until you do something.
+    var overflowNeedsAttention: Bool { overflowBadge != nil }
+    /// Manage Extensions… at the bottom of the overflow menu.
+    var onManageExtensions: (() -> Void)?
 
     /// Pinned buttons moved, or some started or stopped showing.
     var onPinsMoved: (() -> Void)?
@@ -164,16 +176,17 @@ final class AddressView: InteractiveView {
 
     func pinButton(for id: String) -> IconButton? { pinEntries.first { $0.pin.id == id }?.button }
 
-    /// The pins as they are now, left to right.
-    func setPins(_ pins: [Pin], animated: Bool) {
+    /// The pins as they are now, left to right; `hidden`: those past the bar's three, also left to right.
+    func setPins(_ pins: [Pin], hidden: [Pin] = [], animated: Bool) {
         // Mid-drag, what a button says still changes at once; which buttons there are waits for the drop.
         if pinDrag != nil {
             for pin in pins { if let entry = pinEntries.first(where: { $0.pin.id == pin.id }) { update(entry, to: pin) } }
-            pendingPins = (pins, animated)
+            pendingPins = (pins, hidden, animated)
             return
         }
         // No extension pinned, before or after: nothing moves.
-        if pins.isEmpty, pinEntries.isEmpty { return }
+        if pins.isEmpty, pinEntries.isEmpty, hidden.isEmpty, overflowPins.isEmpty { return }
+        overflowPins = hidden
         let kept = Set(pins.map(\.id))
         for gone in pinEntries where !kept.contains(gone.pin.id) { takeAway(gone.button, animated: animated, removing: true) }
         let existing = Dictionary(uniqueKeysWithValues: pinEntries.map { ($0.pin.id, $0) })
@@ -250,7 +263,7 @@ final class AddressView: InteractiveView {
         var slot: Int?
     }
     private var pinDrag: PinDrag?
-    private var pendingPins: (pins: [Pin], animated: Bool)?
+    private var pendingPins: (pins: [Pin], hidden: [Pin], animated: Bool)?
     /// Where a carried pin would go, between two others: the space icons' line, at the field's buttons' size.
     private let pinDropLine: ColorView = {
         let line = ColorView(color: Tokens.Color.accent)
@@ -347,7 +360,7 @@ final class AddressView: InteractiveView {
         if let pending = pendingPins {
             pendingPins = nil
             let ids = ExtensionPins(ids: pending.pins.map(\.id)).reordered(visible: dropped).ids
-            setPins(ids.compactMap { id in pending.pins.first { $0.id == id } }, animated: pending.animated)
+            setPins(ids.compactMap { id in pending.pins.first { $0.id == id } }, hidden: pending.hidden, animated: pending.animated)
         }
         if to != nil { onPinsReordered?(dropped) }
         reflow(animated: true)
@@ -424,6 +437,40 @@ final class AddressView: InteractiveView {
         }
     }
 
+    /// The pins with no button in the bar, each opening as its button does, then Manage Extensions.
+    func overflowEntries() -> [MenuPanel.Entry] {
+        var entries: [MenuPanel.Entry] = hiddenPins.map { pin in
+            let badge: (text: String, attention: Bool)? = pin.needsAttention ? ("!", true) : pin.badge.isEmpty ? nil : (pin.badge, false)
+            return .item(MenuPanel.Item(title: pin.label, image: pin.image, symbol: pin.image == nil ? "puzzlepiece.extension" : nil, badge: badge) { [weak self] in
+                guard let self else { return }
+                pin.action(self.overflowButton)
+            })
+        }
+        entries.append(.separator)
+        entries.append(.item(MenuPanel.Item(title: String(localized: "Manage Extensions…", comment: "Item at the bottom of the extensions menu: opens Settings › Extensions."),
+                                            symbol: "puzzlepiece.extension") { [weak self] in self?.onManageExtensions?() }))
+        return entries
+    }
+
+    /// Opens the overflow menu under its button; clicked again while it's open, closes it.
+    func showOverflowMenu() {
+        if let open = MenuPanel.current, open.anchor === overflowButton { open.close(); return }
+        guard !hiddenPins.isEmpty else { return }
+        overflowButton.isSelected = true
+        MenuPanel.show(overflowEntries(), from: overflowButton) { [weak self] in self?.overflowButton.isSelected = false }
+    }
+
+    /// The attention dot on the overflow button, as on a pin's.
+    private func setOverflow(needsAttention: Bool) {
+        guard needsAttention != (overflowBadge != nil) else { return }
+        overflowBadge?.removeFromSuperview()
+        overflowBadge = nil
+        guard needsAttention else { return }
+        let badge = BadgeView(text: "!", attention: true)
+        overflowButton.addSubview(badge)
+        overflowBadge = badge
+    }
+
     /// The same words as the space icons' actions.
     static let moveLeftTitle = String(localized: "Move Left", comment: "Item in the menu of an extension pinned to the address bar, and VoiceOver action on its button there: moves it one place to the left.")
     static let moveRightTitle = String(localized: "Move Right", comment: "Item in the menu of an extension pinned to the address bar, and VoiceOver action on its button there: moves it one place to the right.")
@@ -460,6 +507,9 @@ final class AddressView: InteractiveView {
         saveButton.symbolSize = Tokens.Sidebar.addressGlyph - 2
         saveButton.isHidden = true
         addSubview(saveButton)
+        overflowButton.isHidden = true
+        overflowButton.onClick = { [weak self] _ in self?.showOverflowMenu() }
+        addSubview(overflowButton)
         addSubview(siteControlsButton)
         _ = drop
         setAccessibilityRole(.button)
@@ -570,7 +620,8 @@ final class AddressView: InteractiveView {
 
     /// Width of the unframed buttons with every pin showing (`buttonsOnly`).
     var buttonsWidth: CGFloat {
-        let count = (wantsTranslate ? 1 : 0) + (wantsReader ? 1 : 0) + (wantsCamera ? 1 : 0) + (wantsMicrophone ? 1 : 0) + pinEntries.count + endButtons.count
+        let count = (wantsTranslate ? 1 : 0) + (wantsReader ? 1 : 0) + (wantsCamera ? 1 : 0) + (wantsMicrophone ? 1 : 0) + pinEntries.count
+            + (overflowPins.isEmpty ? 0 : 1) + endButtons.count
         return CGFloat(count) * Self.pinStep - 2
     }
 
@@ -642,16 +693,21 @@ final class AddressView: InteractiveView {
         let room = buttonsOnly ? bounds.width + 2 : bounds.width - x - end - Tokens.Space.x1
         // Pins make room for the site.
         let text = (label.stringValue as NSString).size(withAttributes: [.font: label.font ?? Tokens.Font.sidebarRow()]).width
-        let fit = Self.pinsThatFit(count: pinEntries.count, otherButtons: others.count + endButtons.count, room: room, text: buttonsOnly ? nil : text)
+        // With pins past the three, the overflow button takes a button's room, and pins with no room join it there.
+        let overflow = overflowPins.isEmpty ? [] : [overflowButton]
+        let fit = Self.pinsThatFit(count: pinEntries.count, otherButtons: others.count + overflow.count + endButtons.count, room: room, text: buttonsOnly ? nil : text)
         // The one furthest from Site Controls gives way first.
         let showing = pinEntries.suffix(fit)
         for entry in pinEntries.dropLast(fit) { takeAway(entry.button, animated: animated, removing: false) }
+        hiddenPins = overflow.isEmpty ? [] : overflowPins + pinEntries.dropLast(fit).map(\.pin)
+        if overflow.isEmpty { takeAway(overflowButton, animated: animated, removing: false) }
+        setOverflow(needsAttention: hiddenPins.contains { $0.needsAttention })
         let showingChanged = visiblePinIDs != showing.map(\.pin.id)
         visiblePinIDs = showing.map(\.pin.id)
         let pinFramesBefore = showing.map(\.button.frame)
         if showingChanged { updatePinControls(Array(showing)) }
 
-        let trailing = others + showing.map(\.button) + endButtons
+        let trailing = others + showing.map(\.button) + overflow + endButtons
         var right = bounds.width - end
         for (index, button) in trailing.enumerated().reversed() {
             let square = bounds.height - end * 2
@@ -740,7 +796,7 @@ final class AddressView: InteractiveView {
     /// rather than opening the command bar.
     override func hitTest(_ point: NSPoint) -> NSView? {
         let local = convert(point, from: superview)
-        for button in [translateButton, readerButton, cameraButton, microphoneButton, saveButton, siteControlsButton] + pinEntries.map(\.button) where !button.isHidden {
+        for button in [translateButton, readerButton, cameraButton, microphoneButton, saveButton, overflowButton, siteControlsButton] + pinEntries.map(\.button) where !button.isHidden {
             if button.pressArea.contains(button.convert(local, from: self)) { return button }
         }
         // Buttons alone: the gaps belong to the bar and drag the window.
