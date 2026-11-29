@@ -24,7 +24,8 @@ struct ExtensionActionIconTests {
 
     /// `setIcon` with ImageData at 19 and 38 pixels, as 1Password draws on an OffscreenCanvas: at 1x and 2x the icon
     /// fills the pin's slot edge to edge, centered, its badge in the corner and its colors kept.
-    @Test func setIconImageDataDrawsWholeAndCentered() async throws {
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func setIconImageDataDrawsWholeAndCentered() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }

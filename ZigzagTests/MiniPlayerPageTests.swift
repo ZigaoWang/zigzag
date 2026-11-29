@@ -14,6 +14,27 @@ struct MiniPlayerPageTests {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { done?.resume(); done = nil }
     }
 
+    /// Whether a page's 2D canvas can be drawn and read back here. On the CI runner (macOS 27.0 in a VM) every canvas
+    /// context throws InvalidStateError, so nothing drawn on one, or streamed from one, ever shows.
+    static func canvasDraws() async -> Bool {
+        if let known = canvasChecked { return known }
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 100, height: 100))
+        let loading = Loading()
+        webView.navigationDelegate = loading
+        await withCheckedContinuation { done in
+            loading.done = done
+            webView.loadHTMLString("<html><body></body></html>", baseURL: nil)
+        }
+        let result = try? await webView.callAsyncJavaScript("""
+            const g = document.createElement('canvas').getContext('2d');
+            g.fillRect(0, 0, 4, 4);
+            return g.getImageData(0, 0, 1, 1).data[3] === 255;
+            """, arguments: [:], in: nil, contentWorld: .page) as? Bool
+        canvasChecked = result == true
+        return result == true
+    }
+    private static var canvasChecked: Bool?
+
     /// A page laid out as YouTube's watch page is: the video in a player with its own control bar, title and end card
     /// over it, an article beside it.
     private static let page = """
@@ -455,7 +476,8 @@ struct MiniPlayerPageTests {
 
     /// A feed whose clips autoplay muted as you scroll (x.com): a press on the page as you go doesn't make any of them
     /// one you started, and none follows you out.
-    @Test func aMutedAutoplayFeedNeverFollows() async throws {
+    @Test(.enabled("Needs a page canvas that draws") { await canvasDraws() })
+    func aMutedAutoplayFeedNeverFollows() async throws {
         let (webView, window) = await open(Self.playing((0..<3).map { _ in
             "<article style='height:420px'><video data-autoplay muted playsinline style='width:516px;height:290px'></video></article>"
         }.joined()))
@@ -468,7 +490,8 @@ struct MiniPlayerPageTests {
 
     /// A shop's product video beside its pictures, playing with its sound on by itself (Taobao): it's heard, but it's
     /// small and no one started it, so it never follows.
-    @Test func aSmallProductVideoNeverFollows() async throws {
+    @Test(.enabled("Needs a page canvas that draws") { await canvasDraws() })
+    func aSmallProductVideoNeverFollows() async throws {
         let (webView, window) = await open(Self.playing("""
         <div style='display:flex;gap:12px;padding:40px'><video data-autoplay playsinline style='width:300px;height:170px'></video>
         <img style='width:300px;height:300px;background:#ddd'></div>
@@ -484,7 +507,8 @@ struct MiniPlayerPageTests {
 
     /// A video you press play on yourself (YouTube, Bilibili): it's yours, and it follows you out at once. A press
     /// somewhere else on the page before another one starts doesn't count for that one.
-    @Test func aVideoYouStartedFollows() async throws {
+    @Test(.enabled("Needs a page canvas that draws") { await canvasDraws() })
+    func aVideoYouStartedFollows() async throws {
         let (webView, window) = await open(Self.playing("""
         <video id='main' data-click playsinline style='width:640px;height:360px'></video>
         <p id='text' style='height:200px'>About this video</p>
