@@ -220,7 +220,7 @@ enum ProfileSheets {
             guard let host else { return }
             // AI apps' profile is held while they work in it.
             let message = profile.isHeadless
-                ? String(localized: "AI apps are using it in the background. Stop them first with Stop AI Apps, under the sparkles in the menu bar.", comment: "Message of the sheet shown instead of the one that deletes the profile AI apps use in the background, while they work in it. Stop AI Apps is the item's name in the menu of Zigzag's sparkles icon in the menu bar.")
+                ? String(localized: "AI apps are using it in the background. Stop them first with Stop AI Apps, under the pointer in the menu bar.", comment: "Message of the sheet shown instead of the one that deletes the profile AI apps use in the background, while they work in it. Stop AI Apps is the item's name in the menu of Zigzag's pointer icon in the menu bar.")
                 : String(localized: "Something is still being added to it, such as an import or an extension. Try again when that’s done.", comment: "Message of the sheet shown instead of the one that deletes a profile, while an import or an extension is still going into that profile.")
             ConfirmSheet.notice(in: host, title: String(localized: "\(name) can’t be deleted yet", comment: "Title of the sheet shown instead of the one that deletes a profile, while an import or an extension is still going into that profile. The placeholder is the profile's name."),
                                 message: message)

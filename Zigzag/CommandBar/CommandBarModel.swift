@@ -324,7 +324,7 @@ enum CommandRanker {
             list.append(Action(id: "take-back-all-ai", title: GivenTabsWords.takeBackAllCommand, keywords: ["take", "back", "all", "ai", "agent", "apps", "tabs"], symbol: GivenTabsWords.symbol))
         }
         if c.aiAppsInBackground {
-            list.append(Action(id: "show-headless", title: Headless.showTitle, keywords: ["show", "headless", "background", "ai", "agent", "window"], symbol: "sparkles"))
+            list.append(Action(id: "show-headless", title: Headless.showTitle, keywords: ["show", "headless", "background", "ai", "agent", "window"], symbol: Headless.spaceSymbol))
         }
         for space in c.spaces where space.id != c.currentSpaceID {
             let name = space.name.lowercased().split(separator: " ").map(String.init)

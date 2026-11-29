@@ -195,7 +195,7 @@ enum Headless {
 
     /// Stands for their space at the end of your space switcher: it isn't one your windows show (`TabManager.keepsTo`).
     static let spaceID = UUID(uuidString: "A1A99500-0607-4000-8000-000000000607")!
-    static let spaceSymbol = "sparkles"
+    static let spaceSymbol = "cursorarrow"
     static var spaceTitle: String {
         String(localized: "AI Apps: the space AI apps work in", comment: "Tooltip and VoiceOver name of the last button in the space switcher at the bottom of the sidebar, shown while AI apps work in the background. AI Apps is the name of their profile.")
     }
@@ -391,7 +391,7 @@ enum Headless {
             guard item == nil else { return }
             let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
             let title = String(localized: "Zigzag: AI apps in the background", comment: "Tooltip and VoiceOver name of the menu bar item shown while AI apps use Zigzag in the background.")
-            item.button?.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: title)
+            item.button?.image = NSImage(systemSymbolName: Headless.spaceSymbol, accessibilityDescription: title)
             item.button?.toolTip = title
             self.item = item
             refresh()
