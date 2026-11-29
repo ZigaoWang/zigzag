@@ -34,6 +34,8 @@ then reach only tabs you give them and the tabs they open.
   Test: GivenTabsTests.openTabIsBackgroundAndGivenWithACap
 - open_tab → at most 10 new tabs a minute, for all apps together.
   Test: GivenTabsTests.newTabsPerMinute
+- open_tab with no window of yours open → refused, asking the person to open one; no window comes in front of them.
+  Test: GivenTabsTests.openTabNeedsAWindowOfYours
 - A tab an app opened → on the AI Apps profile, wherever it moves: signed in only to sites you allowed with request_sign_in, never as you; it doesn't come back after quitting or with Reopen Closed Tab. A tab you gave stays in your profile.
   Test: GivenTabsTests.appTabsAreNotSignedInAsYou
 

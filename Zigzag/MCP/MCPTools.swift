@@ -421,6 +421,7 @@ nonisolated enum MCPSafety {
     static func noTab(_ id: Int) -> String { "No open tab has id \(id). Use list_tabs for the tabs there are now." }
 
     static let sayWhichTab = "Say which tab, by its id from list_tabs."
+    static let noWindowForTab = "The person has no Zigzag window open, and Zigzag won't open one in front of them. Ask them to open a window first."
     static let noGivenTab = "The person hasn't given you a tab. Ask them to give you one (Give to AI Apps, in the tab's menu in Zigzag's sidebar), or use open_tab."
     static let activateRefused = "The person's view is theirs while they give you tabs, so activate_tab isn't available. Use the tab by its id; screenshot works without switching to it."
     static let closeRefused = "This is the person's tab. Use release_tab to give it back."

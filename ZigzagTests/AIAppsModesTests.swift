@@ -162,6 +162,17 @@ struct GivenTabsTests {
         }
     }
 
+    /// With no window of yours, open_tab is refused rather than opening one in front of you.
+    @Test func openTabNeedsAWindowOfYours() async throws {
+        try await withWindow { controller, manager in
+            MCPBrowser.testWindows = []
+            let count = WindowManager.shared.controllers.count
+            let result = await MCPBrowser.run(.openTab(URL(string: "http://127.0.0.1:9/")!, background: true), client: app)
+            #expect(result.isError && result.content.first?["text"]?.string == MCPSafety.noWindowForTab)
+            #expect(WindowManager.shared.controllers.count == count && AgentControl.shared.openedByApps.isEmpty)
+        }
+    }
+
     @Test func activateRefusedAndCloseOnlyOwn() async throws {
         try await withWindow { controller, manager in
             let given = manager.newTab(url: URL(string: "https://given.example/"), select: false)

@@ -355,7 +355,16 @@ enum MCPBrowser {
             if !AgentControl.shared.opens.open() { return .error(MCPSafety.tooManyNewTabs) }
         }
         // While AI apps work in the background, in their own window, never one of yours.
-        let controller = Headless.isActive ? Headless.openWindow() : windows.first ?? WindowManager.shared.newWindow(showCommandBar: false)
+        let controller: BrowserWindowController
+        if Headless.isActive {
+            controller = Headless.openWindow()
+        } else if let front = windows.first {
+            controller = front
+        } else {
+            // A new window would come in front of you.
+            if wasGivenOnly { return .error(MCPSafety.noWindowForTab) }
+            controller = WindowManager.shared.newWindow(showCommandBar: false)
+        }
         let tab = controller.tabManager.newTab(url: nil, select: !background && !wasGivenOnly)
         if wasGivenOnly {
             // In your window, but on the AI Apps profile: signed in only where you allowed it, never as you.
