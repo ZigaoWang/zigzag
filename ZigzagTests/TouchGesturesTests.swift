@@ -1093,8 +1093,10 @@ struct TouchMovesTests {
         // decided; the page's scrolling still waits for it (#581).
         #expect(delegate.gestureRecognizer(swipe, shouldRecognizeSimultaneouslyWith: pan))
         #expect(!delegate.gestureRecognizer(swipe, shouldRecognizeSimultaneouslyWith: elsewhere))
-        // The pinch does too, so the page still zooms.
+        // The pinch does too, so the page still zooms. An older WebKit (the CI runner's macOS 27.0) handles the mouse
+        // and pinch without recognizers of its own, so there's no pinch of WebKit's to run beside.
         let pinch = try #require(holder.overviewPinch)
+        guard page.gestureRecognizers.contains(where: { String(describing: type(of: $0)) == "WKMouseTrackingGestureRecognizer" }) else { return }
         let magnification = try #require(page.gestureRecognizers.first { $0 is NSMagnificationGestureRecognizer })
         #expect(try #require(pinch.delegate as? TouchOnly).gestureRecognizer(pinch, shouldRecognizeSimultaneouslyWith: magnification))
     }
