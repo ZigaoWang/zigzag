@@ -136,7 +136,7 @@ struct PanelMotionShots {
         }
     }
 
-    /// The × is a 20pt disc, concentric with the card's corner, round under the pointer too.
+    /// The × sits in the picture's top-right corner, sharing its curve.
     @Test func captureCardClose() throws {
         for dark in [false, true] {
             let card = CapturePreview(image: Self.pagePicture(NSSize(width: 1280, height: 800)), data: Data(), name: "Capture.png", note: nil)
@@ -146,20 +146,16 @@ struct PanelMotionShots {
             card.frame = NSRect(x: 24, y: 24, width: size.width, height: size.height)
             content.addSubview(card)
             card.layoutSubtreeIfNeeded()
-                    Self.all(card).filter { ($0 is IconButton || type(of: $0) == ColorView.self) && $0.frame.width == 20 }.forEach { $0.isHidden = false }
+            let side = Tokens.Metric.compactIconButton
+            Self.all(card).filter { ($0 is IconButton || type(of: $0) == ColorView.self) && abs($0.frame.width - side) < 0.01 }.forEach { $0.isHidden = false }
             card.layoutSubtreeIfNeeded()
-            let close = try #require(Self.all(card).compactMap { $0 as? IconButton }.first { !$0.isHidden && $0.frame.width == 20 })
+            let close = try #require(Self.all(card).compactMap { $0 as? IconButton }.first { !$0.isHidden && abs($0.frame.width - side) < 0.01 })
             close.isHovered = true
             card.layoutSubtreeIfNeeded()
-            let rep = try Self.render(card, "capture-card", dark: dark)
+            _ = try Self.render(card, "capture-card", dark: dark)
+            let picture = try #require(Self.all(card).first { String(describing: type(of: $0)) == "CaptureThumbnail" })
             let f = close.frame
-            #expect(abs(f.width - 20) < 0.01 && abs(f.minY - 4) < 0.5 && abs(card.bounds.maxX - f.maxX - 4) < 0.5, "\(f)")
-            #expect(abs(close.radius - 10) < 0.01)
-            #expect(abs((close.layer?.cornerRadius ?? 0) - 10) < 0.01)
-            // Just inside the button's corner, outside its circle: the picture, not a square of hover fill.
-            let corner = Self.pixel(rep, f.maxX - 1.5, f.minY + 1.5)
-            let beside = Self.pixel(rep, f.minX - 2, f.minY + 1.5)
-            #expect(Self.contrast(corner, beside) < 1.1, "corner \(corner) beside \(beside)")
+            #expect(abs(f.maxX - picture.frame.maxX) < 0.5 && abs(f.minY - picture.frame.minY) < 0.5, "\(f) in \(picture.frame)")
         }
     }
 

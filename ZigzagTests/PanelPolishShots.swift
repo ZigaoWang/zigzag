@@ -438,11 +438,11 @@ struct PanelPolishShots {
                 let side = width <= Double(page.narrowWidth) ? Double(page.narrowGutter) : Double(page.gutter)
                 // The gutter, plus what's left either side of the widest the header runs, as the native pages center it.
                 let gutter = side + max(0, (width - Double(page.maxWidth) - side * 2) / 2)
-                // The title's ink at the gutter; the last control at the gutter from the right, History's Clear held
-                // in over its rows' × column (30px) so it ends on their times.
+                // The title's ink at the gutter; the last control at the gutter from the right (an empty History has
+                // no rows' × column to hold its Clear in over).
                 #expect(abs(title[0] - gutter) < 0.5, "\(name) title \(title)")
                 let last = try #require(rects["last"] as? [Double])
-                #expect(abs(width - (last[0] + last[2]) - gutter - (name == "history" ? 30 : 0)) < 0.5, "\(name) right \(last) \(width)")
+                #expect(abs(width - (last[0] + last[2]) - gutter) < 0.5, "\(name) right \(last) \(width)")
                 // The title's capitals, 1px under its line's middle, on the search field's middle.
                 #expect(abs((title[1] + Double(page.controlHeight) / 2 + 1) - (search[1] + search[3] / 2)) < 0.5, "\(name) title \(title) \(search)")
                 let picture = try await webView.takeSnapshot(configuration: nil)

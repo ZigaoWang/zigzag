@@ -141,8 +141,6 @@ final class CapturePreview: FloatingPanelView {
         }
         let side = Tokens.Metric.compactIconButton
         closeButton.frame = NSRect(x: thumbnail.frame.maxX - side, y: thumbnail.frame.minY, width: side, height: side)
-        // Its hover and press washes stay inside its corner.
-        closeButton.layer?.masksToBounds = true
         closeDisc.frame = closeButton.frame
         closeDisc.layer?.cornerRadius = Self.innerRadius
     }
