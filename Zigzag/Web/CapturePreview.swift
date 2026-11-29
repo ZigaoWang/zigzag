@@ -19,9 +19,9 @@ final class CapturePreview: FloatingPanelView {
     private let copyTile: PanelTile
     private let saveTile: PanelTile
     private let shareTile: PanelTile
-    /// An × in the corner while the pointer is on the card, white on a dark disc so it reads over any picture; at 13pt
-    /// its ink sits on the disc's middle.
-    private let closeButton = IconButton(symbol: "xmark", size: CapturePreview.closeSide, symbolSize: 13,
+    /// An × in the picture's corner while the pointer is on the card, white on a dark square that shares that corner,
+    /// so it reads over any picture.
+    private let closeButton = IconButton(symbol: "xmark", size: .compact,
                                          toolTip: String(localized: "Close", comment: "Tooltip of the × on the card a capture leaves in the page's corner: puts the card away."))
     private let closeDisc = ColorView(color: NSColor(white: 0, alpha: 0.62))
     private var tracking: NSTrackingArea?
@@ -56,10 +56,7 @@ final class CapturePreview: FloatingPanelView {
         closeButton.isHidden = true
         closeDisc.wantsLayer = true
         closeDisc.isHidden = true
-        closeDisc.layer?.shadowColor = NSColor.black.cgColor
-        closeDisc.layer?.shadowOpacity = 0.25
-        closeDisc.layer?.shadowRadius = 3
-        closeDisc.layer?.shadowOffset = .zero
+        closeDisc.layer?.cornerCurve = .continuous
         closeButton.onClick = { [weak self] _ in self?.close() }
         if let note {
             note.usesSingleLineMode = false
@@ -107,11 +104,11 @@ final class CapturePreview: FloatingPanelView {
 
     override var replacesExtensionPopup: Bool { true }
 
-    private static let pad = Tokens.Space.x3
-    private static let rowInset = Tokens.Space.x1
-    /// The ×'s disc, concentric with the card's corner.
-    private static let closeSide: CGFloat = 20
-    private static var closeInset: CGFloat { Tokens.Radius.panel - closeSide / 2 }
+    /// From the card's edges to the picture, the tiles and the ×, on every side.
+    private static let pad = Tokens.Space.x2
+    /// The picture's, the tiles' and the ×'s corners, concentric with the card's.
+    private static let innerRadius = Tokens.Radius.panel - pad
+    private static let tileGap = Tokens.Space.x1
     private var pictureWidth: CGFloat { Tokens.Metric.capturePreviewWidth - Self.pad * 2 }
     private var pictureSize: NSSize {
         CaptureGeometry.thumbnailSize(for: image.size, width: pictureWidth, maxHeight: Tokens.Metric.capturePreviewMaxImage)
@@ -124,27 +121,28 @@ final class CapturePreview: FloatingPanelView {
 
     override var fittingSize: NSSize {
         NSSize(width: Tokens.Metric.capturePreviewWidth,
-               height: Self.pad + pictureSize.height + noteHeight + Tokens.Space.x2 + PanelTile.captionedHeight + Self.rowInset)
+               height: Self.pad + pictureSize.height + noteHeight + Self.pad + PanelTile.captionedHeight + Self.pad)
     }
 
     private func layoutContent() {
-        let picture = pictureSize
-        thumbnail.frame = NSRect(x: round((bounds.width - picture.width) / 2), y: Self.pad, width: picture.width, height: picture.height)
-        var y = thumbnail.frame.maxY + Tokens.Space.x2
+        // The card's full width, a narrower picture centered in it on the backdrop.
+        thumbnail.frame = NSRect(x: Self.pad, y: Self.pad, width: pictureWidth, height: pictureSize.height)
+        thumbnail.layer?.cornerRadius = Self.innerRadius
+        var y = thumbnail.frame.maxY + Self.pad
         if let note {
             note.frame = NSRect(x: Self.pad - Label.inset, y: y, width: pictureWidth + Label.inset * 2, height: noteHeight - Tokens.Space.x2)
             y += noteHeight
         }
         let tiles = [copyTile, saveTile, shareTile]
-        let width = (bounds.width - Self.rowInset * 2 - Tokens.Space.x1 * CGFloat(tiles.count - 1)) / CGFloat(tiles.count)
+        let width = (bounds.width - Self.pad * 2 - Self.tileGap * CGFloat(tiles.count - 1)) / CGFloat(tiles.count)
         for (i, tile) in tiles.enumerated() {
-            tile.frame = NSRect(x: Self.rowInset + CGFloat(i) * (width + Tokens.Space.x1), y: y, width: width, height: PanelTile.captionedHeight)
+            tile.frame = NSRect(x: Self.pad + CGFloat(i) * (width + Self.tileGap), y: y, width: width, height: PanelTile.captionedHeight)
+            tile.layer?.cornerRadius = Self.innerRadius
         }
-        let side = Self.closeSide, inset = Self.closeInset
-        closeButton.frame = NSRect(x: bounds.width - inset - side, y: inset, width: side, height: side)
-        closeButton.radius = side / 2
+        let side = Tokens.Metric.compactIconButton
+        closeButton.frame = NSRect(x: thumbnail.frame.maxX - side, y: thumbnail.frame.minY, width: side, height: side)
         closeDisc.frame = closeButton.frame
-        closeDisc.layer?.cornerRadius = side / 2
+        closeDisc.layer?.cornerRadius = Self.innerRadius
     }
 
     override func updateTrackingAreas() {
@@ -158,7 +156,7 @@ final class CapturePreview: FloatingPanelView {
     override func mouseEntered(with event: NSEvent) { showClose(true) }
     override func mouseExited(with event: NSEvent) { showClose(false) }
 
-    private func showClose(_ shown: Bool) {
+    func showClose(_ shown: Bool) {
         closeButton.isHidden = !shown
         closeDisc.isHidden = !shown
     }
@@ -316,6 +314,9 @@ final class CaptureThumbnail: InteractiveView, NSDraggingSource {
     override func draw(_ dirtyRect: NSRect) {
         guard image.size.width > 0, image.size.height > 0, bounds.width > 0 else { return }
         let rect = picture
+        let radius = layer?.cornerRadius ?? Tokens.Radius.small
+        // Clipped to the frame's corners however it is drawn (a drag image, a picture of the card).
+        NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius).addClip()
         // A strip thinner than the frame sits on a quiet backdrop.
         if rect.width < bounds.width - 0.5 || rect.height < bounds.height - 0.5 {
             Tokens.Color.fieldFill.setFill()
@@ -328,11 +329,11 @@ final class CaptureThumbnail: InteractiveView, NSDraggingSource {
         }
         let hairline = Tokens.Metric.hairline
         context.saveGState()
-        NSBezierPath(roundedRect: bounds, xRadius: Tokens.Radius.small, yRadius: Tokens.Radius.small).addClip()
+        NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius).addClip()
         // Drawn as one group, so the fade clears only the picture and its edge.
         context.beginTransparencyLayer(auxiliaryInfo: nil)
         image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: hints)
-        let edge = NSBezierPath(roundedRect: bounds.insetBy(dx: hairline / 2, dy: hairline / 2), xRadius: Tokens.Radius.small, yRadius: Tokens.Radius.small)
+        let edge = NSBezierPath(roundedRect: bounds.insetBy(dx: hairline / 2, dy: hairline / 2), xRadius: radius, yRadius: radius)
         edge.lineWidth = hairline
         Tokens.Color.cardEdge.setStroke()
         edge.stroke()
