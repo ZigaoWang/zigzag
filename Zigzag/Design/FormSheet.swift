@@ -323,11 +323,8 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     private func height(of row: Row, width: CGFloat) -> CGFloat {
         if row.height > 0 { return row.height }
         if let sized = row.view as? FormSheetSizing { return sized.height(for: width) }
-        return (row.view as? NSTextField)?.wrappedHeight(width + Label.inset * 2) ?? Tokens.Metric.controlHeight
+        return (row.view as? NSTextField)?.wrappedHeight(width + Label.inset) ?? Tokens.Metric.controlHeight
     }
-
-    /// Words drawn `Label.inset` in from their frame: set out by that much so their ink starts at the column's edge.
-    private func textOutset(_ view: NSView) -> CGFloat { view is NSTextField ? Label.inset : 0 }
 
     /// Rows only: no heading, message or buttons.
     private func rowsHeight(width: CGFloat) -> CGFloat {
@@ -343,8 +340,8 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     /// The labels' column, as wide as the widest label, so the controls after them line up.
     private var labelColumn: CGFloat { labels.compactMap { $0?.intrinsicContentSize.width }.max().map { ceil($0) + Tokens.Space.x3 } ?? 0 }
 
-    /// A control that keeps its own width at the row's end, as in Settings; other views fill the row. Switches too,
-    /// or they'd stretch.
+    /// A control that keeps its own width from the controls' edge; other views fill the row. Switches too, or they'd
+    /// stretch.
     private func ownWidth(of row: Row) -> CGFloat? {
         row.fills ? nil : (row.view as? DropdownButton)?.intrinsicContentSize.width ?? (row.view is Toggle ? row.view.intrinsicContentSize.width : nil)
     }
@@ -369,6 +366,11 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     private static let minimumDropdown: CGFloat = 120
     /// Between a label and the control under it.
     private static let labelGap = Tokens.Space.x1
+    /// The width a vertical scroller of `style` leaves its clip view in a scroll view `inner` wide.
+    static func clipWidth(inner: CGFloat, height: CGFloat, style: NSScroller.Style) -> CGFloat {
+        NSScrollView.contentSize(forFrameSize: NSSize(width: inner, height: height), horizontalScrollerClass: nil,
+                                 verticalScrollerClass: NSScroller.self, borderType: .noBorder, controlSize: .regular, scrollerStyle: style).width
+    }
 
     private func height(for width: CGFloat) -> CGFloat {
         let pad = Tokens.Dialog.padding, inner = width - pad * 2
@@ -400,29 +402,46 @@ final class FormSheet: NSView, NSTextFieldDelegate {
         y += Tokens.Dialog.gap
         let buttonsTop = panel.bounds.height - pad - DialogButtons.height
         let viewport = max(0, buttonsTop - Tokens.Dialog.gap - y)
-        let rowsHeight = self.rowsHeight(width: inner)
+        // Rows that scroll end where the clip view does, so a scroller that takes room never cuts a control or a note.
+        let scrolls = self.rowsHeight(width: inner) > viewport
+        let rowsWidth = scrolls ? Self.clipWidth(inner: inner, height: viewport, style: scroll.scrollerStyle) : inner
+        let rowsHeight = self.rowsHeight(width: rowsWidth)
         scroll.frame = NSRect(x: pad, y: y, width: inner, height: viewport)
-        content.frame = NSRect(x: 0, y: 0, width: inner, height: max(rowsHeight, viewport))
-        // Labels share a column, so the controls after them line up.
+        content.frame = NSRect(x: 0, y: 0, width: rowsWidth, height: max(rowsHeight, viewport))
+        // Labels share a column, and every control starts on its edge; switches sit at the row's end. Whether labels
+        // go above is decided at the full width, so a scroller showing never moves them.
         let labelWidth = labelColumn
         let above = labelsAbove(inner)
         var rowY: CGFloat = 0
         for (row, label) in zip(rows, labels) {
             if row.isHidden { continue }
-            let height = self.height(of: row, width: inner)
+            let height = self.height(of: row, width: rowsWidth)
+            let toggle = row.view is Toggle ? row.view.intrinsicContentSize : nil
             if let label, above {
                 let lh = ceil(label.intrinsicContentSize.height)
-                label.frame = NSRect(x: -Label.inset, y: rowY, width: inner + Label.inset * 2, height: lh)
+                label.frame = NSRect(x: -Label.inset, y: rowY, width: rowsWidth + Label.inset, height: lh)
                 rowY += lh + Self.labelGap
-                row.view.frame = NSRect(x: 0, y: rowY, width: min(ownWidth(of: row) ?? inner, inner), height: height)
+                if let toggle {
+                    row.view.frame = NSRect(x: 0, y: rowY + round((height - toggle.height) / 2), width: toggle.width, height: toggle.height)
+                } else {
+                    row.view.frame = NSRect(x: 0, y: rowY, width: min(ownWidth(of: row) ?? rowsWidth, rowsWidth), height: height)
+                }
             } else if let label {
-                // Caps on the control's middle, ink on the column's edge.
-                label.frame = NSRect(x: -Label.inset, y: rowY + label.centeredY(in: height), width: labelWidth + Label.inset, height: label.lineHeight)
-                let width = min(ownWidth(of: row) ?? inner - labelWidth, inner - labelWidth)
-                row.view.frame = NSRect(x: inner - width, y: rowY, width: width, height: height)
+                let lh = ceil(label.intrinsicContentSize.height)
+                // Beside a tall field, the label lines up with its first line.
+                let labelY = height > Tokens.Metric.controlHeight ? label.centeredY(in: Tokens.Metric.controlHeight) : round((height - lh) / 2)
+                label.frame = NSRect(x: -Label.inset, y: rowY + labelY, width: labelWidth + Label.inset, height: lh)
+                if let toggle {
+                    row.view.frame = NSRect(x: rowsWidth - toggle.width, y: rowY + round((height - toggle.height) / 2), width: toggle.width, height: toggle.height)
+                } else {
+                    let width = min(ownWidth(of: row) ?? rowsWidth - labelWidth, rowsWidth - labelWidth)
+                    row.view.frame = NSRect(x: labelWidth, y: rowY, width: width, height: height)
+                }
+            } else if row.view is NSTextField {
+                // Set out by the label inset, so a note's first letter lines up with the labels' and the message's.
+                row.view.frame = NSRect(x: -Label.inset, y: rowY, width: rowsWidth + Label.inset, height: height)
             } else {
-                let outset = textOutset(row.view)
-                row.view.frame = NSRect(x: -outset, y: rowY, width: inner + outset * 2, height: height)
+                row.view.frame = NSRect(x: 0, y: rowY, width: rowsWidth, height: height)
             }
             rowY += height + rowGap
         }
