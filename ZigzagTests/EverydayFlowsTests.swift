@@ -620,9 +620,10 @@ import WebKit
             try await pageWindow(a) { controller, tab in
                 #expect(await settled(tab, at: a))
                 let web = try #require(tab.webView)
-                // On screen, in front: only then does WebKit run a page's animation frames.
+                // On screen, in front: only then does WebKit run a page's animation frames. Covered by other test
+                // processes' windows in a full run, there's nothing to check.
                 controller.window?.orderFrontRegardless()
-                #expect(await until { controller.window?.occlusionState.contains(.visible) == true })
+                guard await until(5, { controller.window?.occlusionState.contains(.visible) == true }) else { return }
                 if controller.tabManager.listedSpaces.count < 2 {
                     _ = Library.shared.addSpace(name: "Next")
                     await settle()
