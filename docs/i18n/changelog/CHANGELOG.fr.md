@@ -4,6 +4,10 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-29
+
+Corrections pour 0.10.0 : balayer pour reculer et avancer redevient fluide, sans blocage, flash ni nom vide, et le menu Historique affiche chaque page une seule fois.
+
 ### Corrections
 - Commencer à balayer vers l'onglet qui a ouvert une page ne fige plus Zigzag un instant : les images des pages sont dessinées en arrière-plan quand elles sont prises, et une image pas encore prête s'affiche comme la couleur, l'icône et le nom de la page. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
 - Balayer en arrière puis en avant ne fait plus clignoter la page quittée avant que la suivante s'affiche : son image reste jusqu'à ce que la page soit dessinée. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))

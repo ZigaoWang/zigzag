@@ -4,6 +4,10 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-29
+
+Poprawki do 0.10.0: przesuwanie wstecz i dalej znów jest płynne, bez zacięć, mignięć i pustych nazw, a menu Historia pokazuje każdą stronę raz.
+
 ### Naprawiono
 - Rozpoczęcie przesunięcia wstecz do karty, która otworzyła stronę, nie zawiesza już na chwilę Zigzag: obrazy stron są rysowane w tle, gdy zostają zrobione, a obraz, który nie jest jeszcze gotowy, pokazuje kolor, ikonę i nazwę strony. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
 - Przesunięcie wstecz, a potem do przodu nie pokazuje już na moment opuszczonej strony, zanim pojawi się następna: jej obraz zostaje, aż strona się narysuje. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))

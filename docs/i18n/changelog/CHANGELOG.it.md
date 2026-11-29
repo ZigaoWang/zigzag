@@ -4,6 +4,10 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-29
+
+Correzioni per 0.10.0: scorrere avanti e indietro torna fluido, senza blocchi, lampi o nomi vuoti, e il menu Cronologia mostra ogni pagina una sola volta.
+
 ### Correzioni
 - Iniziare a scorrere indietro verso il pannello che ha aperto una pagina non blocca più Zigzag per un attimo: le immagini delle pagine vengono disegnate in background quando sono acquisite, e una non ancora pronta appare come colore, icona e nome della pagina. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
 - Scorrere indietro e poi avanti non fa più lampeggiare la pagina lasciata prima che appaia la successiva: la sua immagine resta finché la pagina non è disegnata. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))

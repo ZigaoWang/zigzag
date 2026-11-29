@@ -4,6 +4,10 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-29
+
+0.10.0 için düzeltmeler: geri ve ileri kaydırma yeniden akıcı; donma, yanıp sönme veya boş ad yok. Geçmiş menüsü her sayfayı bir kez gösteriyor.
+
 ### Düzeltmeler
 - Bir sayfayı açan sekmeye geri kaydırmaya başlamak artık Zigzag'ı bir an dondurmuyor: sayfa resimleri alındıklarında arka planda çiziliyor, henüz hazır olmayan bir resim sayfanın rengi, simgesi ve adı olarak görünüyor. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
 - Geri ve ardından ileri kaydırmak, sonraki sayfa görünmeden önce ayrıldığınız sayfayı artık bir an göstermiyor: sayfa çizilene kadar resmi kalıyor. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))

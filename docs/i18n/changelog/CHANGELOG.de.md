@@ -4,6 +4,10 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-29
+
+Korrekturen für 0.10.0: Vor- und Zurückwischen läuft wieder flüssig, ohne Hänger, Aufblitzen oder leeren Namen, und das Menü „Verlauf“ zeigt jede Seite nur einmal.
+
 ### Behoben
 - Eine Wischgeste zurück zum Tab, der eine Seite geöffnet hat, lässt Zigzag beim Start nicht mehr kurz hängen: Seitenbilder werden beim Aufnehmen im Hintergrund gezeichnet, und eines, das noch nicht bereit ist, erscheint als Farbe, Symbol und Name der Seite. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
 - Zurück- und dann Vorwärtswischen lässt die verlassene Seite nicht mehr kurz aufblitzen, bevor die nächste erscheint: Ihr Bild bleibt, bis die Seite gezeichnet ist. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))

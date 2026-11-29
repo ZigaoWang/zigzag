@@ -5,6 +5,10 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-29
+
+Fixes for 0.10.0: swiping back and forward is smooth again, with no freeze, flash or empty name, and the History menu lists each page once.
+
 ### Fixed
 - Starting a swipe back to the tab that opened a page no longer freezes Zigzag for a moment: page pictures are drawn in the background when they're taken, and one that isn't ready yet shows as the page's color, icon and name. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
 - Swiping back and then forward no longer flashes the page you left before the next one shows: its picture stays until the page has drawn. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))

@@ -4,6 +4,10 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-29
+
+Correcciones para 0.10.0: deslizar para retroceder y avanzar vuelve a ser fluido, sin bloqueos, destellos ni nombres vacíos, y el menú Historial muestra cada página una vez.
+
 ### Correcciones
 - Empezar a deslizar hacia atrás hasta la pestaña que abrió una página ya no congela Zigzag un momento: las imágenes de las páginas se dibujan en segundo plano al tomarlas, y una que aún no está lista se muestra como el color, el icono y el nombre de la página. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
 - Deslizar hacia atrás y luego hacia adelante ya no hace parpadear la página que dejaste antes de que aparezca la siguiente: su imagen se mantiene hasta que la página se ha dibujado. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))

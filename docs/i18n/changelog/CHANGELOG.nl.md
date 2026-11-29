@@ -4,6 +4,10 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-29
+
+Oplossingen voor 0.10.0: terug- en vooruitvegen loopt weer soepel, zonder haperen, flitsen of lege naam, en het menu Geschiedenis toont elke pagina één keer.
+
 ### Opgelost
 - Terugvegen naar het tabblad dat een pagina opende laat Zigzag bij het begin niet meer even vastlopen: paginabeelden worden op de achtergrond getekend zodra ze genomen zijn, en een beeld dat nog niet klaar is verschijnt als de kleur, het symbool en de naam van de pagina. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
 - Terug- en dan vooruitvegen laat de pagina die je verliet niet meer even oplichten voordat de volgende verschijnt: het beeld blijft staan tot de pagina getekend is. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
