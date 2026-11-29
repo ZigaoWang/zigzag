@@ -150,6 +150,11 @@ struct SettingsLayoutTests {
 
     /// Rows size controls by their own width; fields have none, so a row with one (the download rules test address) drew no field.
     @Test func aFieldInARowIsGivenRoomToDraw() async throws {
+        // The test address shows once there's a rule.
+        let store = DownloadRulesStore.shared
+        let kept = store.rules
+        defer { store.replace(kept) }
+        store.replace([DownloadRule(name: "Videos", pattern: "example.com/videos/", action: DownloadRuleAction(kind: .openURL))])
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 776), styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView?.wantsLayer = true
         let settings = SettingsView(pane: .downloads)
