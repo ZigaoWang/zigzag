@@ -3126,6 +3126,14 @@ final class SlidingSwitch: NSView {
     enum Item { case text(String), styled(String, NSFont), symbol(String, toolTip: String) }
     var selectedIndex = 0 { didSet { if oldValue != selectedIndex { layoutPill(animated: window != nil) } } }
     var onChange: ((Int) -> Void)?
+    /// One choice that's on or off (a file's Wrap): a click turns it off, -1, and on again; the pill shows while on.
+    var toggles = false {
+        didSet {
+            setAccessibilityRole(toggles ? .checkBox : .radioGroup)
+            setAccessibilityChildren(toggles ? [] : segments)
+            if toggles, case .text(let title) = items.first { setAccessibilityLabel(title) }
+        }
+    }
     /// Off: faded, and clicks and VoiceOver presses do nothing; it keeps showing what's chosen.
     var isEnabled = true {
         didSet {
@@ -3187,7 +3195,13 @@ final class SlidingSwitch: NSView {
     private var segments: [SegmentElement] = []
 
     private func choose(_ index: Int) {
-        guard isEnabled, index != selectedIndex else { return }
+        guard isEnabled else { return }
+        if toggles {
+            selectedIndex = selectedIndex == index ? -1 : index
+            onChange?(selectedIndex)
+            return
+        }
+        guard index != selectedIndex else { return }
         selectedIndex = index
         onChange?(index)
     }
@@ -3199,6 +3213,19 @@ final class SlidingSwitch: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     private var segmentWidth: CGFloat { (bounds.width - inset * 2) / CGFloat(max(items.count, 1)) }
+
+    /// Each segment as wide as the longest title needs, with room either side.
+    var fittingWidth: CGFloat {
+        let widest = max(labels.map(\.inkWidth).max() ?? 0, icons.isEmpty ? 0 : Tokens.Space.x4)
+        return ceil(inset * 2 + CGFloat(items.count) * max(widest + Tokens.Space.x3 * 2, Tokens.Space.x12))
+    }
+
+    override func accessibilityValue() -> Any? { toggles ? (selectedIndex == 0 ? 1 : 0) : super.accessibilityValue() }
+    override func accessibilityPerformPress() -> Bool {
+        guard toggles else { return super.accessibilityPerformPress() }
+        choose(0)
+        return true
+    }
 
     private func segment(_ i: Int) -> NSRect {
         NSRect(x: inset + CGFloat(i) * segmentWidth, y: inset, width: segmentWidth, height: bounds.height - inset * 2)
@@ -3223,7 +3250,8 @@ final class SlidingSwitch: NSView {
     }
 
     private func layoutPill(animated: Bool) {
-        let target = segment(selectedIndex)
+        let target = segment(max(selectedIndex, 0))
+        pill.isHidden = selectedIndex < 0
         // Concentric with the track: the pill's corners follow the track's at the same inset.
         pill.layer?.cornerRadius = max((track.layer?.cornerRadius ?? 0) - inset, 0)
         // The same glide as every moving selection: from where it's drawn, eased out; from the keyboard or with

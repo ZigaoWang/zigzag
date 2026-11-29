@@ -282,6 +282,15 @@ final class PillButton: InteractiveView {
             invalidateIntrinsicContentSize(); needsLayout = true; superview?.needsLayout = true
         }
     }
+    /// A picture in its own colors in place of a symbol: an app's icon (Open in Pages).
+    var image: NSImage? {
+        didSet {
+            iconView.image = image ?? symbol.map { Tokens.Symbol.image($0, size: Tokens.TypeSize.body) }
+            iconView.imageScaling = image == nil ? .scaleNone : .scaleProportionallyUpOrDown
+            iconView.isHidden = iconView.image == nil
+            invalidateIntrinsicContentSize(); needsLayout = true; superview?.needsLayout = true
+        }
+    }
     /// A fill for `.prominent` in place of the dark one (a red for what can't be undone); nil is the primary's.
     var tint: NSColor? { didSet { stateDidChange(animated: false) } }
     /// For an action that can't be undone (Delete): `.prominent` turns red, the others take red ink.
