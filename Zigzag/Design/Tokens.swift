@@ -58,6 +58,10 @@ enum Tokens {
 
     enum Metric {
         static let cardInset: CGFloat = Space.x2
+        /// From a floating panel's edge to a row's wash that meets it, on every side: concentric at `Radius.row`.
+        static let panelInset: CGFloat = Radius.panel - Radius.row
+        /// From a floating panel's edge to an icon button in its corner: concentric at `Radius.control`.
+        static let panelButtonInset: CGFloat = Radius.panel - Radius.control
         /// The gap between split panes whose page meets the window's edges (borderless beside the sidebar).
         static let paneGutter: CGFloat = Space.x1
         static let sidebarWidth: CGFloat = 240

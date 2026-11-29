@@ -389,9 +389,9 @@ final class DownloadsPanelView: FloatingPanelView {
     private var hostLane: NSRect?
     private let rowHeight = Tokens.Space.x12 + Tokens.Space.x2
     private let rowGap = Tokens.Metric.rowGap
-    /// The title's strip, the rows inset `Space.x1` from the panel's sides so their corners run with its corners.
+    /// The title's strip, the rows inset `Metric.panelInset` from the panel's sides so their corners run with its corners.
     private let header = Tokens.Space.x10 + Tokens.Space.x1
-    private let inset = Tokens.Space.x1
+    private let inset = Tokens.Metric.panelInset
     private var footer: CGFloat { Tokens.Space.x1 + Tokens.Metric.rowHeight + inset }
     private let emptyHeight = Tokens.Space.x10
     /// Where the title and the empty line start: lined up with the rows' icons.
@@ -684,7 +684,7 @@ final class DownloadsPanelView: FloatingPanelView {
     private func layoutContent() {
         let control = Tokens.Page.controlHeight, b = Tokens.Metric.iconButton
         // More sits as far from the top as from the side, so its corner runs with the panel's.
-        let edge = Tokens.Space.x2
+        let edge = Tokens.Metric.panelButtonInset
         more.frame = NSRect(x: bounds.width - edge - b, y: edge, width: b, height: b)
         let cw = clearButton.fittingWidth
         clearButton.frame = NSRect(x: more.frame.minX - Tokens.Space.x1 - cw, y: more.frame.midY - control / 2, width: cw, height: control)

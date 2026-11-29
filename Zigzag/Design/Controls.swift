@@ -2170,7 +2170,7 @@ final class MenuPanel: FloatingPanelView {
     private static let submenuDelay: TimeInterval = 0.2
     private var root: MenuPanel { parentMenu?.root ?? self }
 
-    private static let pad = Tokens.Space.x1
+    private static let pad = Tokens.Metric.panelInset
     private static let standardRowHeight = Tokens.Page.controlHeight
     /// A row's height opened by a finger, as Apple's touch guidelines have a target.
     static let touchRowHeight = TouchTargets.size
