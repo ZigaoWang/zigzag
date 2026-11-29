@@ -1082,6 +1082,28 @@ import WebKit
         }
     }
 
+    /// A file page's picture has its bar at the top, as the swipe's stage covers the bar's room too: the page's lines
+    /// never sit where the bar was.
+    @Test func aFilePageIsPicturedWithItsBar() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("everyday-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.resolvingSymlinksInPath().appendingPathComponent("notes.md")
+        try "# Notes\n\nSome words.\n".write(to: file, atomically: true, encoding: .utf8)
+        try await pageWindow(file) { controller, tab in
+            let page = try #require(tab.webView as? BrowserWebView)
+            #expect(await until(10) { tab.fileHeader?.window != nil && !page.isLoading && page.backForwardList.currentItem != nil })
+            let item = try #require(page.backForwardList.currentItem)
+            try await Task.sleep(for: .milliseconds(500))
+            tab.keepPictureForSwipes()
+            #expect(await until { page.snapshots.entry(for: item)?.image != nil })
+            let image = try #require(page.snapshots.entry(for: item)?.image)
+            let room = CGSize(width: page.bounds.width, height: page.bounds.height + FileHeaderView.height)
+            let ratio = CGFloat(image.height) / CGFloat(image.width)
+            #expect(abs(ratio - room.height / room.width) < 0.01, "the picture is the bar and the page: \(image.width)x\(image.height) for \(room)")
+        }
+    }
+
     /// tabs.md: the picture of the page gone to holds however long it takes to load: a page still loading past the
     /// wait for one that never says it arrived keeps its picture, and the page that left never shows again between.
     @Test(.animationsOn) func aSlowPageKeepsItsPicturePastTheWait() async throws {

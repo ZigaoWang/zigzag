@@ -1687,7 +1687,8 @@ final class Tab: NSObject {
             ?? quickLookViewer.flatMap { $0.window != nil ? $0.snapshot() : nil }
             ?? settingsView.flatMap { $0.window != nil ? $0.snapshot() : nil }
         let shown = readerWebView.flatMap { $0.window != nil && $0.bounds.width > 0 ? $0 : nil } ?? webView
-        webView.snapshots.capture(shown, of: item, at: webView.url, color: pageColor, cover: cover, unlessWithin: unlessWithin)
+        let bar = cover == nil && shown === webView ? fileHeader.flatMap { $0.window != nil ? $0.snapshot() : nil } : nil
+        webView.snapshots.capture(shown, of: item, at: webView.url, color: pageColor, cover: cover, header: bar, unlessWithin: unlessWithin)
     }
 
     /// A scroll: pictured where it stops, at most once every `SwipeSnapshots.retake` at one address.

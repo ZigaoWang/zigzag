@@ -1513,10 +1513,11 @@ final class SwipeSnapshots {
     }
 
     /// Pictures `shown` (the page, or Reader over it) as the page `item` it is now, at `route`, with its `color`.
-    /// `cover`: what covers the page with its own picture (a PDF, Settings). Twice within a moment for one page takes
-    /// one picture; within `unlessWithin` of the last picture at the same address, none.
+    /// `cover`: what covers the page with its own picture (a PDF, Settings). `header`: the bar over the page, drawn at
+    /// the picture's top. Twice within a moment for one page takes one picture; within `unlessWithin` of the last
+    /// picture at the same address, none.
     func capture(_ shown: NSView, of item: WKBackForwardListItem, at route: URL? = nil, color: NSColor?, cover: NSImage? = nil,
-                 unlessWithin: TimeInterval? = nil, now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+                 header: NSImage? = nil, unlessWithin: TimeInterval? = nil, now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         let key = ObjectIdentifier(item)
         let kept = entries[key].flatMap { $0.item === item ? $0 : nil }
         if let kept, now - kept.taken < 0.25 { return }
@@ -1525,34 +1526,37 @@ final class SwipeSnapshots {
         entries[key] = Entry(item: item, image: kept?.image, packed: kept?.packed, color: color, taken: now, used: now,
                              route: route, ticket: ticket)
         trim()
-        let points = shown.bounds.size, scale = shown.window?.backingScaleFactor ?? 2
-        guard let window = shown.window, points.width > 0, points.height > 0 else { return }
+        let page = shown.bounds.size, scale = shown.window?.backingScaleFactor ?? 2
+        guard let window = shown.window, page.width > 0, page.height > 0 else { return }
         if let cover {
-            shrink(cover, points: points, scale: scale, in: window, for: item, ticket: ticket)
+            shrink(cover, header: nil, points: page, scale: scale, in: window, for: item, ticket: ticket)
             return
         }
-        guard let page = shown as? WKWebView else { return }
+        guard let web = shown as? WKWebView else { return }
+        let points = CGSize(width: page.width, height: page.height + (header?.size.height ?? 0))
         let config = WKSnapshotConfiguration()
         config.afterScreenUpdates = false
-        config.snapshotWidth = NSNumber(value: Double(points.width))
+        config.snapshotWidth = NSNumber(value: Double(page.width))
         #if DEBUG
         debugTaken += 1
         #endif
-        page.takeSnapshot(with: config) { [weak self, weak item, weak window] image, _ in
+        web.takeSnapshot(with: config) { [weak self, weak item, weak window] image, _ in
             guard let self, let item, let image else { return }
-            self.shrink(image, points: points, scale: scale, in: window, for: item, ticket: ticket)
+            self.shrink(image, header: header, points: points, scale: scale, in: window, for: item, ticket: ticket)
         }
     }
 
-    /// Draws `image` at `scale` pixels a point in the window's colors off the main thread, compresses it there too,
-    /// then keeps it for `item`. WebKit's picture is read back and converted as it's first drawn: never on the main
-    /// thread, nor as a swipe starts.
-    private func shrink(_ image: NSImage, points: CGSize, scale: CGFloat, in window: NSWindow?, for item: WKBackForwardListItem, ticket: Int) {
+    /// Draws `image` (under `header`) at `scale` pixels a point in the window's colors off the main thread, compresses
+    /// it there too, then keeps it for `item`. WebKit's picture is read back and converted as it's first drawn: never
+    /// on the main thread, nor as a swipe starts.
+    private func shrink(_ image: NSImage, header: NSImage?, points: CGSize, scale: CGFloat, in window: NSWindow?,
+                        for item: WKBackForwardListItem, ticket: Int) {
         let size = Self.pixelSize(points: points, scale: scale)
         let space = ReadyPictures.colorSpace(of: window)
+        let bar = header.map { (image: Unchecked($0), share: $0.size.height / points.height) }
         let box = Unchecked(image)
         DispatchQueue.global(qos: .userInitiated).async {
-            let drawn = ReadyPictures.draw(box.value, width: size.width, height: size.height, in: space)
+            let drawn = Self.draw(box.value, under: bar.map { ($0.image.value, $0.share) }, size: size, in: space)
             let packed = drawn.flatMap(Self.pack)
             let made = Unchecked(drawn)
             DispatchQueue.main.async { [weak self, weak item] in
@@ -1649,6 +1653,25 @@ final class SwipeSnapshots {
         else { return nil }
         context.interpolationQuality = .medium
         context.draw(image, in: CGRect(x: 0, y: 0, width: size.width, height: size.height))
+        return context.makeImage()
+    }
+
+    /// `page` drawn into a bitmap `size` pixels in `space`, with `bar` (an image and the share of the height it takes)
+    /// across its top. Off the main thread.
+    nonisolated private static func draw(_ page: NSImage, under bar: (image: NSImage, share: CGFloat)?, size: (width: Int, height: Int),
+                                         in space: CGColorSpace) -> CGImage? {
+        guard let bar else { return ReadyPictures.draw(page, width: size.width, height: size.height, in: space) }
+        let info = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        guard let context = CGContext(data: nil, width: size.width, height: size.height, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: info)
+            ?? CGContext(data: nil, width: size.width, height: size.height, bitsPerComponent: 8, bytesPerRow: 0,
+                         space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info) else { return nil }
+        context.interpolationQuality = .medium
+        let w = CGFloat(size.width), h = CGFloat(size.height), top = (h * bar.share).rounded()
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+        page.draw(in: NSRect(x: 0, y: 0, width: w, height: h - top), from: .zero, operation: .copy, fraction: 1)
+        bar.image.draw(in: NSRect(x: 0, y: h - top, width: w, height: top), from: .zero, operation: .copy, fraction: 1)
+        NSGraphicsContext.restoreGraphicsState()
         return context.makeImage()
     }
 

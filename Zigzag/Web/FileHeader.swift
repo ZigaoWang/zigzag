@@ -168,6 +168,15 @@ final class FileHeaderView: NSView {
         title.frame = NSRect(x: x, y: title.centeredY(in: h), width: max(0, right - Tokens.Space.x2 - x), height: title.lineHeight)
     }
 
+    /// The bar as it shows, for the top of the page's swipe picture.
+    func snapshot() -> NSImage? {
+        guard bounds.width > 0, bounds.height > 0, let rep = bitmapImageRepForCachingDisplay(in: bounds) else { return nil }
+        cacheDisplay(in: bounds, to: rep)
+        let image = NSImage(size: bounds.size)
+        image.addRepresentation(rep)
+        return image
+    }
+
     #if DEBUG
     var debugTitles: [String] { [title.stringValue] + [openButton, placeButton].compactMap { $0 }.map(\.title) }
     var debugIconFrame: NSRect { icon.frame }
