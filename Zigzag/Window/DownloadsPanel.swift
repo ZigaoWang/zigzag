@@ -13,9 +13,16 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     let actionButton = IconButton(symbol: "magnifyingglass", size: .compact, toolTip: String(localized: "Show in Finder", comment: "Tooltip of a download's button in the downloads panel: shows the file in Finder."))
     /// Pause or resume, beside Cancel, while a download is under way or paused.
     let pauseButton = IconButton(symbol: "pause", size: .compact, toolTip: String(localized: "Pause", comment: "Tooltip of a download's button in the downloads panel: pauses the download."))
-    /// Says a click on this row opens the file when it finishes; it forwards to the row's own click.
-    private let promiseButton = IconButton(symbol: "arrow.up.forward.app", size: .compact,
-                                           toolTip: String(localized: "Opens When It Finishes", comment: "Tooltip of a download's button in the downloads panel, while the row can be clicked to open the file when it finishes."))
+    /// Says a click on this row opens the file when it finishes: a quiet mark, not a button; the click is the row's.
+    private let promiseMark: NSImageView = {
+        let mark = NSImageView(image: Tokens.Symbol.image("arrow.up.forward.app", size: Tokens.Symbol.compactGlyph))
+        mark.imageScaling = .scaleNone
+        mark.contentTintColor = Tokens.Color.textTertiary
+        mark.frame.size = NSSize(width: Tokens.Metric.compactIconButton, height: Tokens.Metric.compactIconButton)
+        mark.toolTip = String(localized: "Opens When It Finishes", comment: "Tooltip of a download's button in the downloads panel, while the row can be clicked to open the file when it finishes.")
+        mark.setAccessibilityElement(false)
+        return mark
+    }()
     /// What the trailing button does for this download: Show in Finder, Cancel, Try Again…
     var onAction: (() -> Void)?
     private(set) var item: DownloadItem?
@@ -46,14 +53,11 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         fill.wantsLayer = true
         fill.layer?.cornerRadius = Self.barHeight / 2
         bar.addSubview(fill)
-        [icon, name, status, bar, actionButton, pauseButton, promiseButton].forEach { addSubview($0) }
+        [icon, name, status, bar, actionButton, pauseButton, promiseMark].forEach { addSubview($0) }
         // Tabbing onto the row brings its button out, so the keyboard reaches it as the pointer does.
         keyboardFocusChanged = { [weak self] _ in self?.refreshAction() }
         actionButton.onClick = { [weak self] _ in self?.onAction?() }
         actionButton.keyboardFocusChanged = { [weak self] _ in self?.refreshAction() }
-        promiseButton.keyboardFocusChanged = { [weak self] _ in self?.refreshAction() }
-        // A click on the glyph is the row's click.
-        promiseButton.onClick = { [weak self] event in self?.onClick?(event) }
         // A finished file drags out of the list, into Finder, Mail or any app, like a file in Finder.
         onDragStart = { [weak self] event in
             guard let self, let item = self.item, item.state == .finished, let url = item.destination,
@@ -220,7 +224,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         let x = Self.iconColumn.x + Self.iconColumn.width + CardRow.inset - Label.inset
         // The glyph's slot counts only where it can show.
         let buttons = actionButton.frame.width + (pauseButton.isHidden ? 0 : pauseButton.frame.width)
-            + (canPromise ? promiseButton.frame.width : 0)
+            + (canPromise ? promiseMark.frame.width : 0)
         return ceil(x + status.inkWidth + Label.inset * 2 + Tokens.Space.x2 + buttons + Self.iconColumn.x)
     }
 
@@ -233,10 +237,10 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         let b = actionButton.frame.size
         actionButton.frame.origin = NSPoint(x: bounds.width - pad - b.width, y: (bounds.height - b.height) / 2)
         pauseButton.frame.origin = NSPoint(x: actionButton.frame.minX - pauseButton.frame.width, y: actionButton.frame.minY)
-        promiseButton.frame.origin = NSPoint(x: pauseButton.frame.minX - promiseButton.frame.width, y: actionButton.frame.minY)
+        promiseMark.frame.origin = NSPoint(x: pauseButton.frame.minX - promiseMark.frame.width, y: actionButton.frame.minY)
         let x = icon.frame.maxX + CardRow.inset - Label.inset
         // The glyph's slot is reserved so the name doesn't shorten when it appears.
-        let right = canPromise ? promiseButton.frame.minX
+        let right = canPromise ? promiseMark.frame.minX
             : (!pauseButton.isHidden ? pauseButton.frame.minX : actionButton.frame.minX)
         let width = max(0, right - Tokens.Space.x2 - x)
         let nameH = name.lineHeight, statusH = status.lineHeight
@@ -259,7 +263,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         actionButton.isHidden = quiet && !isHovered && !hasKeyboardFocus && !actionButton.hasKeyboardFocus
         // Once clicked, the glyph stays, so the click shows it was taken.
         let promised = item?.opensWhenFinished == true
-        promiseButton.isHidden = !canPromise || (!promised && !isHovered && !hasKeyboardFocus && !promiseButton.hasKeyboardFocus)
+        promiseMark.isHidden = !canPromise || (!promised && !isHovered && !hasKeyboardFocus)
     }
 
     override func stateDidChange(animated: Bool) {
