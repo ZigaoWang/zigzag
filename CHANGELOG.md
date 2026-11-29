@@ -52,6 +52,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Settings › Downloads says an empty list in one quiet line, and Test an address shows once there's a file type or rule to test. In the space editor, the labels read like the rest of Zigzag's forms, Background's circle is the size of the Colors circles, and Use Default Colors is quiet words rather than a faded button while there's nothing to put back.
 - Getting Started's card sits in the middle of the page and keeps one width from step to step. Every step shows its count and Skip, the × is now End Tour so ending the guide can't be mistaken for skipping a step, and the ring around what to click no longer glows.
 - Start Browsing and the other buttons in a space's color turn a clearly lighter shade under the pointer.
+- Site Controls is quieter: each switch takes one line, Dark page's choice is a small menu that says Automatic instead of Follow Setting, and Get Extensions has an Extensions heading of its own. A switch that's off shows more clearly in light mode, and a capture's card has a round × and its full-page picture fades fully into the card.
+- The downloads panel grows and shrinks over its button as downloads come and go, a toast replaced by another fades to the new message, and Zigzag Mini's bar drops in from its top edge. Reduce motion in Settings › Appearance now reaches History and Zigzag's other pages too.
 
 ### Fixed
 - The menu of where downloads go, in Settings, shows Finder's icon only on folders, as Safari does: Downloads, and the folder you picked if any, by their Finder names, then Ask Each Time with no icon, then Choose Folder… after a line. Before, Ask Each Time and Choose Folder… had a globe.
