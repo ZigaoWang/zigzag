@@ -699,7 +699,8 @@ final class DownloadManager: NSObject {
 
     /// Makes a site's filename safe: no "/" or ":", no control characters, and no invisible characters that reorder
     /// or hide text (a right-to-left override makes "invoice\u{202E}fdp.exe" read as "invoiceexe.pdf"; zero-width
-    /// spaces hide between letters). Never a leading dot, never empty.
+    /// spaces hide between letters). One leading dot stays, since it is the file's own name (.env); a name of only
+    /// dots never does. Never empty.
     nonisolated static func safeFilename(_ filename: String) -> String {
         let name = DownloadTokens.safeName(filename)
         return name.isEmpty ? "Download" : name
@@ -724,14 +725,61 @@ final class DownloadManager: NSObject {
         let safe = safeFilename(filename)
         let base = (safe as NSString).deletingPathExtension
         let ext = (safe as NSString).pathExtension
-        var candidate = folder.appendingPathComponent(safe)
+        // The volume decides: on one that ignores case, "Report.pdf" and "report.pdf" are one name. Files on disk
+        // already answer that way; downloads still coming in have no file to ask, so their paths are folded here.
+        let ignoringCase = ignoresCase(folder)
+        func key(_ path: String) -> String { ignoringCase ? path.folding(options: .caseInsensitive, locale: nil) : path }
+        let inProgress = Set(taken.map(key))
+        var candidate = folder.appendingPathComponent(fitting(base, extension: ext))
         var n = 2
-        while FileManager.default.fileExists(atPath: candidate.path) || taken.contains(candidate.path) {
-            let name = ext.isEmpty ? "\(base) \(n)" : "\(base) \(n).\(ext)"
-            candidate = folder.appendingPathComponent(name)
+        while FileManager.default.fileExists(atPath: candidate.path) || inProgress.contains(key(candidate.path)) {
+            candidate = folder.appendingPathComponent(fitting(base, counter: n, extension: ext))
             n += 1
         }
         return candidate
+    }
+
+    /// The longest file name APFS and HFS+ keep, in UTF-8 bytes.
+    private static let nameLimit = 255
+
+    /// `base`, its extension whole and the counter if any, cut down to `nameLimit` bytes without splitting a
+    /// character: a name at the limit plus " 2" would otherwise be handed to WebKit, whose write then fails.
+    private static func fitting(_ base: String, counter: Int? = nil, extension ext: String) -> String {
+        let suffix = counter.map { " \($0)" } ?? ""
+        let extPart = ext.isEmpty ? "" : "." + ext
+        let room = nameLimit - suffix.utf8.count - extPart.utf8.count
+        guard room > 0 else { return shortened(base + extPart, to: nameLimit - suffix.utf8.count) + suffix }
+        return shortened(base, to: room) + suffix + extPart
+    }
+
+    /// The longest prefix of `name` that fits `bytes`, never cutting a character in half or ending in a space.
+    private static func shortened(_ name: String, to bytes: Int) -> String {
+        var prefix = ""
+        var used = 0
+        for character in name {
+            let size = String(character).utf8.count
+            if used + size > bytes { break }
+            used += size
+            prefix.append(character)
+        }
+        let trimmed = prefix.trimmingCharacters(in: .whitespaces)
+        if !trimmed.isEmpty { return trimmed }
+        // Nothing of the name fits: a name still has to be a name.
+        return bytes > 0 ? String("Download".prefix(bytes)) : ""
+    }
+
+    /// Whether the folder's volume ignores case, so two names that differ only in case are one name there. A folder
+    /// that isn't there yet is looked at on the volume of the nearest folder that is; one with nothing above it is
+    /// the default, case-insensitive APFS.
+    private static func ignoresCase(_ folder: URL) -> Bool {
+        var url = folder.standardizedFileURL
+        while !FileManager.default.fileExists(atPath: url.path) {
+            let parent = url.deletingLastPathComponent()
+            if parent.path == url.path { return true }
+            url = parent
+        }
+        let values = try? url.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey])
+        return values?.volumeSupportsCaseSensitiveNames != true
     }
 
     /// Temporary Files for an Open rule: Zigzag's own 0700 folder in the system temporary directory, which macOS clears.
@@ -895,7 +943,9 @@ extension DownloadManager: WKDownloadDelegate {
             // never a folder or a link: anything else there keeps its place and the download takes a new name.
             if FileManager.default.fileExists(atPath: chosen.path) {
                 if Self.isPlainFile(chosen) { replacing = chosen } else {
-                    destination = Self.uniqueDestination(for: chosen.lastPathComponent, avoiding: inProgress)
+                    // Beside the file the extension chose, never in Downloads instead.
+                    destination = Self.uniqueDestination(for: chosen.lastPathComponent, in: chosen.deletingLastPathComponent(),
+                                                         avoiding: inProgress)
                 }
             }
         } else if let handoff = fileHandoff, let folder = Self.handoffDestinationFolder(for: handoff.rule, ensuringFolder: true) {

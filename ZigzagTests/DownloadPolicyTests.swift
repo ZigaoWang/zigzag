@@ -14,7 +14,11 @@ struct DownloadNameTests {
         // Separators, hiding leading dots, empty names.
         #expect(DownloadManager.safeFilename("../etc/passwd") == "-etc-passwd")
         #expect(DownloadManager.safeFilename("a:b.txt") == "a-b.txt")
-        #expect(DownloadManager.safeFilename(".hidden") == "hidden")
+        // One leading dot is the file's own name; more than one still hides it.
+        #expect(DownloadManager.safeFilename(".hidden") == ".hidden")
+        #expect(DownloadManager.safeFilename("..hidden") == "hidden")
+        #expect(DownloadManager.safeFilename(".") == "Download")
+        #expect(DownloadManager.safeFilename("..") == "Download")
         #expect(DownloadManager.safeFilename("\u{202E}") == "Download")
         // Non-Latin names are kept.
         #expect(DownloadManager.safeFilename("报告 2026.pdf") == "报告 2026.pdf")

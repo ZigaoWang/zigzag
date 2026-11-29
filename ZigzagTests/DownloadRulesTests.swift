@@ -89,7 +89,8 @@ struct DownloadRuleTests {
         #expect(DownloadTokens.filename(for: file, suggested: "") == "report.pdf")
         #expect(DownloadTokens.filename(for: file, suggested: "../evil/name") == "_-evil-name")
         #expect(DownloadTokens.filename(for: file, suggested: "-rf") == "_-rf")
-        #expect(DownloadTokens.filename(for: file, suggested: ".hidden") == "hidden")
+        // One leading dot is the file's own name.
+        #expect(DownloadTokens.filename(for: file, suggested: ".hidden") == ".hidden")
         #expect(!DownloadTokens.filename(for: file, suggested: "a\u{0}b").contains("\u{0}"))
         // A bidi override is a format character, so it's stripped.
         #expect(DownloadTokens.filename(for: file, suggested: "invoice\u{202E}fdp.exe") == "invoicefdp.exe")
@@ -674,6 +675,79 @@ struct DownloadRuleTests {
         #expect(inPrivate?.openWhenFinished == false)
         let noApp = DownloadManager.place(for: .open(temporary: true), folder: "", filename: "zz-temp-\(UUID().uuidString).zzqxnoapp")
         #expect(noApp?.destination.deletingLastPathComponent().standardizedFileURL == DownloadManager.folder.standardizedFileURL)
+    }
+
+    /// Two downloads whose names differ only in case are one name on a volume that ignores case, so the second gets a
+    /// name of its own; on a volume that tells case apart they stay distinct.
+    @Test func aCaseOnlyCollisionFollowsTheVolume() throws {
+        let folder = try FileManager.default.scratchFolder("zz-case")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let ignoresCase = (try? folder.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]))
+            .flatMap(\.volumeSupportsCaseSensitiveNames) == false
+        let first = folder.appendingPathComponent("Report.pdf")
+        let second = DownloadManager.uniqueDestination(for: "report.pdf", in: folder, avoiding: [first.path])
+        #expect(second == folder.appendingPathComponent(ignoresCase ? "report 2.pdf" : "report.pdf"),
+                "this volume \(ignoresCase ? "ignores case" : "tells case apart")")
+    }
+
+    /// A name at the file system's limit is shortened to fit with its extension whole, counter included, instead of
+    /// being handed to WebKit to fail on.
+    @Test func aNameAtTheLimitIsShortenedToFit() throws {
+        let folder = try FileManager.default.scratchFolder("zz-long")
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        // 255 bytes: the longest name APFS keeps.
+        let name = String(repeating: "a", count: 251) + ".pdf"
+        #expect(name.utf8.count == 255)
+        try Data("x".utf8).write(to: folder.appendingPathComponent(name))
+        let second = DownloadManager.uniqueDestination(for: name, in: folder).lastPathComponent
+        #expect(second != name)
+        #expect(second.utf8.count <= 255)
+        #expect(second.hasSuffix(".pdf"))
+
+        // No extension: the name itself is shortened.
+        let plain = String(repeating: "b", count: 255)
+        try Data("y".utf8).write(to: folder.appendingPathComponent(plain))
+        let next = DownloadManager.uniqueDestination(for: plain, in: folder).lastPathComponent
+        #expect(next != plain)
+        #expect(next.utf8.count <= 255)
+        #expect(next.hasPrefix("bbb"))
+
+        // Characters that take more than one byte aren't cut in half: 125 "é" are 250 bytes, and the counter's two
+        // bytes come out of them whole characters at a time.
+        let accents = String(repeating: "é", count: 125) + ".txt"
+        #expect(accents.utf8.count == 254)
+        try Data("z".utf8).write(to: folder.appendingPathComponent(accents))
+        let shortened = DownloadManager.uniqueDestination(for: accents, in: folder).lastPathComponent
+        // A file URL's path comes back decomposed, so the bytes are counted as the name reads.
+        #expect(shortened.precomposedStringWithCanonicalMapping.utf8.count <= 255)
+        #expect(shortened.hasSuffix(" 2.txt"))
+        #expect(shortened.dropLast(" 2.txt".count).allSatisfy { $0 == "é" })
+        #expect(!shortened.unicodeScalars.contains { $0.value == 0xFFFD })
+    }
+
+    /// A single leading dot is the file's own name: .env stays .env, a second is ".env 2", a third ".env 3". A name of
+    /// only dots never comes through.
+    @Test func aLeadingDotIsKeptAndOnlyDotsAreNot() throws {
+        let folder = try FileManager.default.scratchFolder("zz-dot")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(DownloadManager.safeFilename(".env") == ".env")
+        let first = DownloadManager.uniqueDestination(for: ".env", in: folder)
+        #expect(first == folder.appendingPathComponent(".env"))
+        try Data("a".utf8).write(to: first)
+        let second = DownloadManager.uniqueDestination(for: ".env", in: folder)
+        #expect(second == folder.appendingPathComponent(".env 2"))
+        try Data("b".utf8).write(to: second)
+        #expect(DownloadManager.uniqueDestination(for: ".env", in: folder) == folder.appendingPathComponent(".env 3"))
+
+        // A name of only dots is never made.
+        for name in [".", "..", "..."] {
+            #expect(DownloadManager.safeFilename(name) != "." && DownloadManager.safeFilename(name) != "..")
+            let made = DownloadManager.uniqueDestination(for: name, in: folder).lastPathComponent
+            #expect(made != "." && made != ".." && !made.isEmpty)
+        }
+        // More than one dot still hides the name, as before.
+        #expect(DownloadManager.safeFilename("..env") == "env")
     }
 
     /// Destinations need a folder to save into; Open needs nothing.

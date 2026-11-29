@@ -792,7 +792,8 @@ nonisolated enum DownloadTokens {
     static func encoded(_ url: URL) -> String { queryValue(url.absoluteString) }
 
     /// Strips control, format (incl. bidi), line/paragraph separators, surrogates, unassigned scalars, folder
-    /// separators and colons. Shared with the download manager.
+    /// separators and colons. One leading dot is kept, since it is the file's own name (.env); two or more hide it, and
+    /// a name of only dots is nothing. Shared with the download manager.
     static func safeName(_ name: String) -> String {
         var scalars = String.UnicodeScalarView()
         for scalar in name.unicodeScalars {
@@ -803,7 +804,11 @@ nonisolated enum DownloadTokens {
             scalars.append(scalar == "/" || scalar == "\\" || scalar == ":" ? "-" : scalar)
         }
         var trimmed = String(scalars).trimmingCharacters(in: .whitespacesAndNewlines)
-        while trimmed.hasPrefix(".") { trimmed.removeFirst() }
+        if trimmed.hasPrefix(".") && !trimmed.dropFirst().hasPrefix(".") {
+            if trimmed == "." { trimmed = "" }
+        } else {
+            while trimmed.hasPrefix(".") { trimmed.removeFirst() }
+        }
         return trimmed.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 

@@ -15,6 +15,14 @@
   Test: DownloadFolderTests.theRowSaysTheFolderAndWhy
 - Two files with one name, even started together → the second gets a name of its own, like "report 2.pdf"; nothing is overwritten.
   Test: DownloadRuleTests.aDestinationIsReadAsAPlaceToSave
+- Two names that differ only in case → one name on a volume that ignores case, so the second gets " 2" as any collision would; on a volume that tells case apart, both keep their names.
+  Test: DownloadRuleTests.aCaseOnlyCollisionFollowsTheVolume
+- A name at the file system's limit → shortened to fit with its extension whole and the counter included, never cutting a character in half.
+  Test: DownloadRuleTests.aNameAtTheLimitIsShortenedToFit
+- A name with one leading dot → kept as it is, so .env stays .env and a second is ".env 2"; a name of only dots is never made.
+  Test: DownloadRuleTests.aLeadingDotIsKeptAndOnlyDotsAreNot
+- An extension's "overwrite" that can't replace what's there (a folder, a package, a link) → saved under a new name beside the file the extension chose, not in Downloads.
+  Test: DownloadBesideTests.anOverwriteBlockedByAFolderSavesBesideIt
 
 ## What a page may save
 - A file sent as an attachment, or one Zigzag can't show → saved; web pages and anything else it can show open as pages.
