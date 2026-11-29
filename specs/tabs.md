@@ -220,6 +220,10 @@
   Test: FramePacingTests.aPageThatCantKeepUpIsHeldNear60
   Test: FramePacingTests.aPageKeepingUpStaysAtTheFullRate
   Test: FramePacingTests.anotherSiteStartsOver
+- Held near 60, a page that scrolls with fewer frames than it had at the full rate, and fewer than 60 → back at the full rate once scrolling stops, and its site isn't held again; one that keeps up near 60 stays held.
+  Test: FramePacingTests.aHoldThatSlowsThePageIsLetGo
+  Test: FramePacingTests.aHoldThatHelpsStays
+  Test: FramePacingTests.aPageSlowerHeldGoesBackToTheFullRate
 
 ## Mini player
 - Leave a tab while a video you pressed play on (or turned the sound of up) plays with its sound on, at least 320 by 180 and half of it in view → it follows you into the mini player.
