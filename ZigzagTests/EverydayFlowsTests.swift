@@ -1061,6 +1061,27 @@ import WebKit
         }
     }
 
+    /// A file in Quick Look is pictured for a swipe back to it as the viewer shows it, not as the blank page under it.
+    @Test func aQuickLookFileIsPicturedAsItsViewerShowsIt() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("everyday-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let text = NSAttributedString(string: "Quarterly report\n\nEverything is on track.", attributes: [.font: NSFont.systemFont(ofSize: 14)])
+        let docx = folder.resolvingSymlinksInPath().appendingPathComponent("Report.docx")
+        try text.data(from: NSRange(location: 0, length: text.length), documentAttributes: [.documentType: NSAttributedString.DocumentType.officeOpenXML]).write(to: docx)
+        try await pageWindow(docx) { controller, tab in
+            #expect(await until(15) { tab.quickLookViewer?.preview != nil && tab.quickLookViewer?.window != nil })
+            let page = try #require(tab.webView as? BrowserWebView)
+            #expect(await until { page.backForwardList.currentItem != nil && !page.isLoading })
+            let item = try #require(page.backForwardList.currentItem)
+            try await Task.sleep(for: .milliseconds(500))
+            tab.keepPictureForSwipes()
+            #expect(await until { page.snapshots.entry(for: item)?.image != nil })
+            let image = try #require(page.snapshots.entry(for: item)?.image)
+            #expect(!TabThumbnailView.isBlank(image), "the viewer, not the empty page under it")
+        }
+    }
+
     /// tabs.md: the picture of the page gone to holds however long it takes to load: a page still loading past the
     /// wait for one that never says it arrived keeps its picture, and the page that left never shows again between.
     @Test(.animationsOn) func aSlowPageKeepsItsPicturePastTheWait() async throws {

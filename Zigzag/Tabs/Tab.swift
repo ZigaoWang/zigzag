@@ -1678,11 +1678,13 @@ final class Tab: NSObject {
         refreshPictureForSwipes(after: 0.3, 1.2)
     }
 
-    /// Pictures the page showing now for a swipe back or forward to it later (`SwipeSnapshots`): Reader, a PDF or
-    /// Settings as they cover it.
+    /// Pictures the page showing now for a swipe back or forward to it later (`SwipeSnapshots`): Reader, a PDF, a
+    /// Quick Look document or Settings as they cover it.
     func keepPictureForSwipes() {
         guard let webView, let item = webView.backForwardList.currentItem, hasLoadedOnce else { return }
-        let cover = pdfViewer.flatMap { $0.window != nil ? $0.snapshot() : nil } ?? settingsView.flatMap { $0.window != nil ? $0.snapshot() : nil }
+        let cover = pdfViewer.flatMap { $0.window != nil ? $0.snapshot() : nil }
+            ?? quickLookViewer.flatMap { $0.window != nil ? $0.snapshot() : nil }
+            ?? settingsView.flatMap { $0.window != nil ? $0.snapshot() : nil }
         let shown = readerWebView.flatMap { $0.window != nil && $0.bounds.width > 0 ? $0 : nil } ?? webView
         webView.snapshots.capture(shown, of: item, color: pageColor, cover: cover)
     }

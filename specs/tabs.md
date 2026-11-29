@@ -469,6 +469,8 @@
 - A tab keeps pictures of its last six pages, as sharp as the screen up to 3000 pixels a side, all tabs together under 96 MB, in memory only; taking one never holds up leaving the page, and they go with the tab.
   Test: BookmarkFolderTests.picturesAreAsSharpAsTheScreenWithinTheirSize
   Test: EverydayFlowsTests.swipingBackSlidesOffThePictureOfThePageBeforeAndGoesBack
+- A Quick Look document is pictured as its viewer shows it, never as the empty page under it.
+  Test: EverydayFlowsTests.aQuickLookFileIsPicturedAsItsViewerShowsIt
 - Let go of a swipe that goes back or forward → the page slides the rest of the way off in 0.18 seconds, starting at the fingers' speed, and the page gone to fills the card, however long it takes to load: never a page left half across or a gap beside it. Its address, name and loading line show at once; its picture holds, and takes clicks and scrolls so none reaches the page that left, until the page itself commits, then fades into it. A load that fails puts the page that was there back under its own name. Trackpad or fingers on the screen, in a split pane and in Zigzag Mini.
   Test: SwipeExitTests.goingSnapsTheRestOfTheWayAndThePageTakesOver
   Test: EverydayFlowsTests.lettingGoNeverWaitsForThePageToLoad
