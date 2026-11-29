@@ -82,7 +82,8 @@ final class GuidedTour: NSView {
         card.appearance = NSAppearance(named: .darkAqua)
         card.radius = Tokens.Radius.large
         [step, check, title, note, skip, close, finish, wordmark, letter, signature].forEach { card.addSubview($0) }
-        [title, note].forEach { $0.lineBreakMode = .byTruncatingTail }
+        // Layers of their own, for the cross-fade when a step's words change in place.
+        [title, note].forEach { $0.lineBreakMode = .byTruncatingTail; $0.wantsLayer = true }
         wordmark.color = .white
         letter.isSelectable = false
         letter.font = Tokens.Font.body()
@@ -494,6 +495,16 @@ final class GuidedTour: NSView {
             caps.append((cap, label))
         }
         shownStep = d.step
+        // New words in the same card (the bar's typing hints) cross-fade in rather than swapping in one frame.
+        if animated, title.stringValue != d.title || note.stringValue != d.note {
+            for label in [title, note] {
+                let fade = CATransition()
+                fade.type = .fade
+                fade.duration = Tokens.Motion.Role.state.duration() * Tokens.Motion.debugSlowdown
+                fade.timingFunction = Tokens.Motion.easeOut
+                label.layer?.add(fade, forKey: "words")
+            }
+        }
         title.stringValue = d.title
         note.stringValue = d.note
         step.stringValue = d.count
@@ -672,12 +683,13 @@ final class GuidedTour: NSView {
         frame.origin.x = min(max(room.minX, frame.origin.x), room.maxX - size.width)
         frame.origin.y = min(max(room.minY, frame.origin.y), room.maxY - size.height)
         // With Reduce Motion the card simply appears in its new place.
-        if animated, card.frame != frame, !Tokens.Motion.reduceMotion {
-            Tokens.Motion.animate(motion, evenFromKeyboard: true, moves: true) { self.card.animator().frame = frame }
-        } else if card.frame != frame {
-            card.frame = frame
+        if animated, card.frame != frame {
+            // What's in it is laid out for the new size at once and glides along, so nothing sticks out on the way.
+            card.glide(to: frame, duration: motion.duration, timing: motion.timing) { self.layoutPill(d, in: frame.size) }
+        } else {
+            if card.frame != frame { card.frame = frame }
+            layoutPill(d, in: frame.size)
         }
-        layoutPill(d, in: frame.size)
     }
 
     /// What's over the page while a step is under way, here: a Zigzag Mini from this window and the space editor.
