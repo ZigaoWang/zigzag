@@ -225291,7 +225291,7 @@
       }
     },
     "Save handoffs to" : {
-      "comment" : "A setting in Settings › Downloads: where a File handoff's file waits before it's handed on.",
+      "comment" : "Label of the choice of where a File handoff's file waits, in a download rule's sheet: Default saves it as before, Temporary Files is the system's temporary folder.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "zh-Hans" : {
@@ -225380,98 +225380,8 @@
         }
       }
     },
-    "Default follows Save downloads to; Temporary Files uses the temporary folder, which macOS clears." : {
-      "comment" : "Under Save handoffs to in Settings › Downloads: Default saves a File handoff's file wherever downloads already go, and Temporary Files the system's temporary folder, which macOS empties.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“默认”跟随“下载内容存储到”；“临时文件”使用 macOS 会清除的临时文件夹。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「預設」跟隨「下載內容儲存到」；「暫存檔案」使用 macOS 會清除的暫存檔案夾。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Default follows Save downloads to; Temporary Files uses the temporary folder, which macOS clears."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Standard“ folgt „Downloads sichern in“; „Temporäre Dateien“ nutzt den temporären Ordner, den macOS leert."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Predeterminado» sigue a «Guardar descargas en»; «Archivos temporales» usa la carpeta temporal, que macOS vacía."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« Par défaut » suit « Enregistrer les téléchargements dans » ; « Fichiers temporaires » utilise le dossier temporaire, que macOS vide."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Predefinito» segue «Salva i download in»; «File temporanei» usa la cartella temporanea, che macOS svuota."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「デフォルト」は「ダウンロードの保存先」に従います。「一時ファイル」はmacOSが消去する一時フォルダを使います。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‘기본’은 ‘다운로드 저장 위치’를 따르고, ‘임시 파일’은 macOS가 비우는 임시 폴더를 사용합니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‘Standaard’ volgt ‘Bewaar downloads in’; ‘Tijdelijke bestanden’ gebruikt de tijdelijke map, die macOS leegt."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Domyślnie” stosuje „Zachowuj pobrane pliki w”; „Pliki tymczasowe” używa folderu tymczasowego, który macOS czyści."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Padrão” segue “Salvar downloads em”; “Arquivos temporários” usa a pasta temporária, que o macOS esvazia."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«По умолчанию» следует «Сохранять загрузки в»; «Временные файлы» используют временную папку, которую очищает macOS."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Varsayılan” “İndirmeleri şuraya kaydet” ayarını izler; “Geçici dosyalar” macOS’un temizlediği geçici klasörü kullanır."
-          }
-        }
-      }
-    },
     "handoff.default" : {
-      "comment" : "Choice of where a File handoff's download waits: wherever Save downloads to already puts downloads. Not the first profile's name.",
+      "comment" : "Choice of where a File handoff's download waits, in a download rule's sheet: wherever Save downloads to already puts downloads. Not the first profile's name.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "zh-Hans" : {
@@ -225559,96 +225469,6 @@
           }
         }
       }
-    },
-    "handoff hand off file temporary downloads folder" : {
-      "comment" : "Words that find the Save handoffs to setting with Find a setting. Not shown.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "handoff hand off file temporary downloads folder"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "übergabe übergeben datei temporär downloads ordner"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "envío enviar archivo temporal descargas carpeta"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "transfert transférer fichier temporaire téléchargements dossier"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "trasferimento trasferisci file temporaneo download cartella"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "転送 渡す ファイル 一時 ダウンロード フォルダ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "전달 파일 임시 다운로드 폴더"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "doorgeven bestand tijdelijk downloads map"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "przekazanie przekaż plik tymczasowy pobrane folder"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "entrega entregar arquivo temporário downloads pasta"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "передача передать файл временный загрузки папка"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "devir devret dosya geçici indirilenler klasör"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "转交 移交 文件 临时 下载 文件夹"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "轉交 移交 檔案 暫存 下載 檔案夾"
-          }
-        }
-      },
-      "extractionState" : "extracted_with_value"
     },
     "Temporary Files, so its file is saved in the temporary folder, which macOS clears." : {
       "comment" : "Under a download rule in Settings › Downloads set to save its File handoff in Temporary Files: the system's temporary folder, which macOS empties.",
