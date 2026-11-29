@@ -52,6 +52,10 @@
   Test: ExtensionSiteExclusionTests.switchingModesKeepsTheExclusionList
 - An excluded site → covers its subdomains too (`youtube.com` covers `music.youtube.com`).
   Test: ExtensionSiteExclusionTests.anExclusionCoversItsSubdomains
+- An extension excluded from the site → its tile in Site Controls says it's turned off on this site.
+  Test: SiteExtensionsTests.accessFromWhatTheExtensionWants
+- Turn Off on a site from the high energy notice → adds the site to the extension's Excluded sites, where Settings lists it and its × turns it back on; under On Specific Sites it's off there as before.
+  Test: ExtensionSiteExclusionTests.theEnergyNoticesSitesAreTheExcludedSites
 - On Click → a click gives that tab the site until it leaves the site or closes; other tabs on the site don't get it.
   Test: SiteAccessContentScriptTests.contentScriptsFollowSiteAccess
 - Extensions off for a site in Site Controls → their scripts stay out there at once, no restart, and the extension keeps running elsewhere.
