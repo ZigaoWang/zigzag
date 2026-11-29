@@ -143265,6 +143265,50 @@
         }
       }
     },
+    "Chrome extension" : {
+      "comment" : "Under an extension in Settings › Extensions › From Apps on This Mac: it is a Chrome extension, alongside the Safari or Firefox kind.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chrome 扩展"
+          }
+        }
+      }
+    },
+    "Firefox extension" : {
+      "comment" : "Under an extension in Settings › Extensions › From Apps on This Mac: it is a Firefox extension (.xpi), alongside the Safari or Chrome kind.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firefox 扩展"
+          }
+        }
+      }
+    },
+    "Safari extension" : {
+      "comment" : "Under an extension in Settings › Extensions › From Apps on This Mac: it is a Safari web extension (.appex), alongside the Chrome or Firefox kind.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safari 扩展"
+          }
+        }
+      }
+    },
+    "Safari-only parts of this extension may not work in Zigzag." : {
+      "comment" : "In the sheet that asks before adding a Safari web extension found inside an app: a limit, that Safari's own scripting calls may be missing.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此扩展中仅限 Safari 的部分可能无法在 Zigzag 中正常使用。"
+          }
+        }
+      }
+    },
     "Safari on iPad" : {
       "comment" : "Choice under User Agent in the developer tools' menus: the page is told it's in Safari on an iPad.",
       "localizations" : {

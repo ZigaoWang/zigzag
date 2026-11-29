@@ -23,6 +23,9 @@ final class ExtensionSheet: FloatingPanelView {
         var report: ExtensionReport
         var confirm: String
         var cancel: String
+        /// A sentence of its own under the list, for what the list can't say: a Safari extension's parts that need
+        /// Safari itself.
+        var note: String?
         /// Where it's going, when there's a choice (which profile an extension is added to): a label, the places,
         /// and the one chosen to begin with.
         var destination: Destination?
@@ -49,6 +52,7 @@ final class ExtensionSheet: FloatingPanelView {
     private let limitsBox = ColorView(color: Tokens.Color.fieldFill)
     private let limitsIcon = NSImageView()
     private let limitsText = NSTextField(wrappingLabelWithString: "")
+    private let noteText = NSTextField(wrappingLabelWithString: "")
     private let buttons = DialogButtons()
     private let confirmButton: PillButton
     private let cancelButton: PillButton
@@ -101,6 +105,13 @@ final class ExtensionSheet: FloatingPanelView {
             addSubview(limitsBox)
             limitsBox.addSubview(limitsIcon)
             limitsBox.addSubview(limitsText)
+        }
+        if let note = content.note {
+            noteText.stringValue = note
+            noteText.font = Tokens.Font.small()
+            noteText.textColor = Tokens.Color.textSecondary
+            noteText.isSelectable = false
+            addSubview(noteText)
         }
         if let destination = content.destination {
             destinationLabel.stringValue = destination.label
@@ -224,6 +235,12 @@ final class ExtensionSheet: FloatingPanelView {
             y += boxHeight + Tokens.Space.x4
         } else {
             y += Tokens.Space.x2
+        }
+        if noteText.superview != nil {
+            noteText.preferredMaxLayoutWidth = inner
+            let h = ceil(noteText.sizeThatFits(NSSize(width: inner, height: .greatestFiniteMagnitude)).height)
+            place(noteText, NSRect(x: pad, y: y, width: inner, height: h))
+            y += h + Tokens.Space.x4
         }
         if destinationButton.superview != nil {
             let h = Tokens.Page.controlHeight

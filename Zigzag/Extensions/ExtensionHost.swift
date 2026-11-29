@@ -301,7 +301,7 @@ final class ExtensionHost: NSObject {
             if profile.installs.isEnabled(id) {
                 await load(id)
             } else if installed[id] == nil, let dir = ExtensionStore.packageDirectory(for: id),
-                      let ext = try? await WKWebExtension(resourceBaseURL: dir), !isGone {
+                      let ext = try? await ExtensionLoader.load(dir), !isGone {
                 installed[id] = ext
                 changed.send()
             }
@@ -613,7 +613,8 @@ final class ExtensionHost: NSObject {
         if let existing = context(for: id) { return existing }
         guard !isGone, profile.installs.isEnabled(id), let directory = await profile.installs.loadDirectory(for: id) else { return nil }
         do {
-            let ext = try await WKWebExtension(resourceBaseURL: directory)
+            // A Safari web extension is loaded from its .appex bundle, everything else from its folder.
+            let ext = try await ExtensionLoader.load(directory)
             // Removed or freed while it was being read.
             guard !isGone else { return nil }
             // Asked for twice at once (the profile's extensions starting as one is added): the first to finish stands.

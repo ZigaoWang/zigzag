@@ -670,7 +670,9 @@ enum PasswordManagers {
         if #available(macOS 15.4, *), let name = profile.startedExtensions?.installed[id]?.displayName ?? profile.startedExtensions?.context(for: id)?.webExtension.displayName {
             return name
         }
-        if #available(macOS 15.4, *), let manifest = ExtensionStore.manifest(for: id), let name = ChromiumExtensions.name(manifest, in: ExtensionStore.packageDirectory(for: id)) {
+        if #available(macOS 15.4, *), let manifest = ExtensionStore.manifest(for: id),
+           let folder = ExtensionStore.packageDirectory(for: id).map(ExtensionLoader.manifestFolder(for:)),
+           let name = ChromiumExtensions.name(manifest, in: folder) {
             return name
         }
         return id

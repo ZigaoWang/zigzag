@@ -3042,7 +3042,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             otherProfilesTask = Task { @MainActor [weak self] in
                 var rows: [FormRow] = []
                 for id in offered {
-                    guard let folder = ExtensionStore.packageDirectory(for: id), let ext = try? await WKWebExtension(resourceBaseURL: folder) else { continue }
+                    guard let folder = ExtensionStore.packageDirectory(for: id),
+                          let ext = try? await ExtensionLoader.load(folder) else { continue }
                     let add = PillButton(title: String(localized: "Add", comment: "Button on an extension another profile has, in Settings › Extensions: adds it to the profile shown."))
                     add.onClick = { [weak self] _ in Task { await ExtensionStore.add(id, to: here); self?.reloadExtensions() } }
                     rows.append(FormRow(title: ext.displayName ?? id,
@@ -3122,11 +3123,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         Task { @MainActor [weak self] in
             var rows: [FormRow] = []
             for found in offered {
-                guard let ext = try? await WKWebExtension(resourceBaseURL: found.folder) else { continue }
+                guard let ext = try? await ExtensionLoader.load(found) else { continue }
                 let install = PillButton(title: String(localized: "Install", comment: "Button on an extension that comes inside an app, in Settings › Extensions › From Apps on This Mac."))
                 install.onClick = { [weak self] _ in self?.install(found) }
+                // The kind under the app it comes with, so two from one app can be told apart before installing either.
                 rows.append(FormRow(title: ext.displayName ?? found.appName,
-                                    detail: String(localized: "Comes with \(found.appName)", comment: "Under an extension in Settings › Extensions › From Apps on This Mac: the app on this Mac it comes inside, like StopTheMadness Pro."),
+                                    detail: String(localized: "Comes with \(found.appName)", comment: "Under an extension in Settings › Extensions › From Apps on This Mac: the app on this Mac it comes inside, like StopTheMadness Pro.") + "\n" + found.kind.rowDetail,
                                     icon: ext.icon(for: NSSize(width: 24, height: 24)), control: install))
             }
             guard let self, self.appExtensionsListing.arrived(key) else { return }
@@ -3151,6 +3153,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     }
 
     /// Confirms an unpacked extension: its permissions, Add or Cancel. Unreadable ones go straight to the load error.
+    /// An .appex's sheet adds one honest line: Safari's own scripting calls may not be here.
     private func confirmUnpacked(_ folder: URL, from appName: String?, install: @escaping @MainActor () async -> Void) {
         // Only on Settings' own window, never another (private, another profile's).
         guard #available(macOS 15.4, *), let window, let host = window.contentView else { return }
@@ -3165,7 +3168,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 heading: String(localized: "It will be able to", comment: "Heading over the list of what an extension can do, in the sheet that asks before adding it."),
                 report: report,
                 confirm: String(localized: "Add Extension", comment: "Button that adds the extension, in the sheet that asks first."),
-                cancel: String(localized: "Cancel", comment: "Button that closes a sheet without doing anything."))
+                cancel: String(localized: "Cancel", comment: "Button that closes a sheet without doing anything."),
+                note: ExtensionLoader.isAppex(folder)
+                    ? String(localized: "Safari-only parts of this extension may not work in Zigzag.", comment: "In the sheet that asks before adding a Safari web extension found inside an app: a limit, that Safari's own scripting calls may be missing.")
+                    : nil)
             guard let window = self.window else { return }
             window.makeKeyAndOrderFront(nil)
             let confirmed = { Task { @MainActor in await install() } }
@@ -3177,12 +3183,17 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
     }
 
-    /// What a package's record says about where it came from, beyond its version: a Firefox package says it is one.
-    /// Its gecko ID and its signature file tell the person nothing they can act on, and a signature file's presence
-    /// isn't a verification, so neither is said. A Chrome package adds nothing.
+    /// What a package's record says about where it came from, beyond its version: a Firefox package says it is one, and
+    /// so does a Safari web extension, whose Safari-only parts don't run here. Its gecko ID and its signature file tell
+    /// the person nothing they can act on, and a signature file's presence isn't a verification, so neither is said. A
+    /// Chrome package adds nothing, as it always has.
     static func packageKindDetail(_ id: String) -> [String] {
-        guard ExtensionStore.kind(of: id) == .firefox, ExtensionStore.package(id) != nil else { return [] }
-        return [String(localized: "Firefox", comment: "Under an extension's name in Settings › Extensions: it is a Firefox extension (.xpi).")]
+        guard ExtensionStore.package(id) != nil else { return [] }
+        switch ExtensionStore.kind(of: id) {
+        case .firefox: return [String(localized: "Firefox", comment: "Under an extension's name in Settings › Extensions: it is a Firefox extension (.xpi).")]
+        case .safari: return [ExtensionKind.safari.rowDetail]
+        case .chromium: return []
+        }
     }
 
     @available(macOS 15.4, *)

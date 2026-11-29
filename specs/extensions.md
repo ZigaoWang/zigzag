@@ -25,6 +25,8 @@
 ## Settings › Extensions
 - Each extension → a box headed by its name, version and switch, with Apps on This Mac, Site access and Allow in private windows inside; folded when more than three are installed.
   Test: SettingsFoldingTests.eachExtensionIsABoxWithItsSettingsInside
+- From Apps on This Mac → an app's Safari web extensions (.appex, Safari's web-extension point only) are offered beside its Chrome and Firefox ones, each row saying which browser, and the Safari one's sheet says Safari-only parts may not work.
+  Test: AppBundledExtensionsTests.oneAppOffersItsSafariAndChromeExtensionsSeparately
 
 ## Updates
 - Extensions from the Chrome Web Store → checked once a day; ones from a .xpi or a folder aren't.
