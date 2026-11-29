@@ -267,8 +267,8 @@ While an app uses a tab, a strip at the top of the page says so: the name the ap
 doing, like Reading the page, Typing in "Search Wikipedia" or Clicking "Search", named as the page names the field or
 button. The page moves down under the strip rather than being covered, the page's edge turns your space's color, and
 the tab's row in the sidebar shows a small pointer after its title, so you can find the tab from anywhere.
-`list_tabs` puts the strip on the tab in front too. When the app has done nothing for two seconds, the strip says Done
-and goes; it comes back with the next tool. The tab still counts as in use until the app hasn't touched it for five
+`list_tabs` puts the strip on the tab in front too. When the app has done nothing for ten seconds, its session ends or
+you press Stop, the strip says Done and goes; it comes back with the next tool. The tab still counts as in use until the app hasn't touched it for five
 minutes, or its connection ends.
 
 **Stop** on the strip cuts off every AI app at once, not only the one on that tab: every session ends, the key is

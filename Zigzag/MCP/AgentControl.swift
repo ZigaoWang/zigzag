@@ -36,7 +36,7 @@ final class AgentControl {
     }
     private(set) var activity: [UUID: Activity] = [:]
     private var settling: [UUID: Timer] = [:]
-    var idleAfter: TimeInterval = 2
+    var idleAfter: TimeInterval = 10
     var doneFor: TimeInterval = 1.5
 
     // MARK: Tabs you give them (#607)
@@ -164,7 +164,7 @@ final class AgentControl {
         guard var current = activity[id] else { return }
         current.running = max(0, current.running - 1)
         activity[id] = current
-        if current.running == 0 { settle(id) }
+        if current.running == 0, !current.done { settle(id) }
     }
 
     /// An app at work in the tab: a tool runs, or one ran a moment ago.
@@ -194,6 +194,18 @@ final class AgentControl {
         refresh()
     }
 
+    /// Done now, whatever still runs, and gone after `doneFor`.
+    private func markDone(_ id: UUID) {
+        guard var current = activity[id], !current.done else { return }
+        current.running = 0
+        current.done = true
+        activity[id] = current
+        settling.removeValue(forKey: id)?.invalidate()
+        settling[id] = Timer.scheduledTimer(withTimeInterval: doneFor, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.finishActivity(id) }
+        }
+    }
+
     private func endActivity(_ id: UUID) {
         settling.removeValue(forKey: id)?.invalidate()
         activity[id] = nil
@@ -214,22 +226,26 @@ final class AgentControl {
         // Stop ends every grant too.
         given = []
         openedByApps = []
-        endActivity(id)
+        // The strip says Done at once, then goes.
         if let client {
             // Every tab any app had is let go too: they're all disconnected.
             inUse = [:]
-            activity.keys.forEach(endActivity)
+            activity.keys.forEach(markDone)
             onStop?(client)
+        } else {
+            markDone(id)
         }
         refresh()
     }
 
     /// The app's connection ended: its tabs aren't in use any more.
     func release(_ client: MCPClient) {
-        let before = inUse.count + activity.count
+        let before = inUse.count
         inUse = inUse.filter { $0.value.client != client }
-        activity.filter { $0.value.client == client }.keys.forEach(endActivity)
-        if inUse.count + activity.count != before { refresh() }
+        let ending = activity.filter { $0.value.client == client && !$0.value.done }.keys
+        // Its session ended: Done at once rather than after the idle wait.
+        ending.forEach(markDone)
+        if inUse.count != before || !ending.isEmpty { refresh() }
     }
 
     /// The setting was turned off: nothing is in use, and nothing stays stopped.

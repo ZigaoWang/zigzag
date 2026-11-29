@@ -59,7 +59,7 @@ In every choice. It replaces the bar that floated over the page.
   Test: AIUseStripShots.theStripSaysWhatTheToolDoes
 - While an app works in a tab → its card's edge is a thin line in the space's accent, and its sidebar row shows a pointer glyph after the title in the title's quieter ink, no stock tooltip, in every sidebar; on a tab you gave, clicking it takes the tab back.
   Test: AIUseStripShots.theRowShowsItWhileItWorks
-- No tool for 2 seconds → the strip says Done, the edge and the row's pointer go, and a moment later the strip slides away and the page takes its room back; the tab stays in use for the five minutes, so nothing puts it away.
+- No tool for 10 seconds, the app's session ending, or Stop → the strip says Done, the edge and the row's pointer go, and a moment later the strip slides away and the page takes its room back; after the 10 seconds the tab stays in use for the five minutes, so nothing puts it away.
   Test: AIUseStripShots.doneThenGone
 - Stop, and Take Back on a tab you gave → on the strip whenever it shows, Done included.
   Test: AIUseStripShots.stopAndTakeBackFromTheStrip

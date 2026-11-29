@@ -207,6 +207,13 @@ struct AIUseStripShots {
                 #expect(abs(top - card.pageTop) < 0.01)
                 // Still in use, so nothing puts the tab away under the app.
                 #expect(AgentControl.shared.isUsing(front.id))
+                // The app's session ending says Done at once, without the idle wait.
+                AgentControl.shared.idleAfter = 30
+                _ = await MCPBrowser.run(.read(nil, maxChars: 100), client: app)
+                #expect(strip(controller)?.debugTexts.last == "Reading the page")
+                AgentControl.shared.release(app)
+                #expect(strip(controller)?.debugTexts.last == AIUseWords.done && !card.isUsedByApp)
+                try await waitUntil(3) { card.aiStrip == nil }
             }
         }
     }
@@ -223,7 +230,10 @@ struct AIUseStripShots {
             #expect(strip(controller)?.debugTexts.last == "Taking a picture of the page")
             click(try #require(strip(controller)?.stopButton))
             #expect(stopped == [app] && AgentControl.shared.isStopped(front.id))
-            #expect(strip(controller) == nil && !controller.root.card.isUsedByApp)
+            // Done at once, then gone.
+            #expect(strip(controller)?.debugTexts.last == AIUseWords.done && !controller.root.card.isUsedByApp)
+            AgentControl.shared.finishActivity(front.id)
+            #expect(strip(controller) == nil)
         }
         for dark in [false, true] {
             try await withWindow(.givenTabs, dark: dark) { controller, _, front in
