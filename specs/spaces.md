@@ -15,8 +15,9 @@
 - Mid-swipe, each space's list keeps its own light or dark and colors and sits on its own space's color, so its titles always read, from the first frame to the one it lands on.
   Test: SpaceSwitchLookTests.aSwipeDrawsEachSpaceInItsOwnColors
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
-- Mid-swipe, the next space's page slides in beside the page with the fingers: its selected tab's picture, or its empty page when it has no tab. Letting go shows the live page once it has drawn.
+- Mid-swipe, the next space's page slides in beside the page with the fingers: its selected tab's picture, or its empty page when it has no tab. Letting go shows the live page once it has drawn, and the page stays live, landed or called off.
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
+  Test: EverydayFlowsTests.aSpaceSwipeLeavesThePageLive
 - While a switch slides the lists under a pointer that isn't moving, no row lights up or opens a preview, until the pointer moves.
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
 - Switch spaces → the window takes the new space's color before its page shows.
