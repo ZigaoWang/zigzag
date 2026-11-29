@@ -5655,12 +5655,6 @@
         "value": "Düzenle…"
       }
     },
-    "Effects": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Efektler"
-      }
-    },
     "Element": {
       "stringUnit": {
         "state": "translated",
@@ -6331,22 +6325,10 @@
         "value": "Anladım"
       }
     },
-    "Gradient": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Gradyan"
-      }
-    },
     "Gradient Direction": {
       "stringUnit": {
         "state": "translated",
         "value": "Gradyan Yönü"
-      }
-    },
-    "Grain": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Gren"
       }
     },
     "Graphite": {
@@ -10365,12 +10347,6 @@
       "stringUnit": {
         "state": "translated",
         "value": "Görün, düzenleyin, içe ve dışa aktarın."
-      }
-    },
-    "See-through": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Saydamlık"
       }
     },
     "Select All": {
@@ -15379,6 +15355,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "“%@” salt okunur"
+      }
+    },
+    "Transparency": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Saydamlık"
+      }
+    },
+    "Texture": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Doku"
+      }
+    },
+    "space.colors": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Renkler"
       }
     }
   },

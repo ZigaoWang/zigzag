@@ -5469,12 +5469,6 @@
         "value": "편집…"
       }
     },
-    "Effects": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "효과"
-      }
-    },
     "Element": {
       "stringUnit": {
         "state": "translated",
@@ -6127,22 +6121,10 @@
         "value": "확인"
       }
     },
-    "Gradient": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "그레이디언트"
-      }
-    },
     "Gradient Direction": {
       "stringUnit": {
         "state": "translated",
         "value": "그레이디언트 방향"
-      }
-    },
-    "Grain": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "그레인"
       }
     },
     "Graphite": {
@@ -10131,12 +10113,6 @@
       "stringUnit": {
         "state": "translated",
         "value": "암호를 보고, 편집하고, 가져오고, 내보낼 수 있습니다."
-      }
-    },
-    "See-through": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "투명도"
       }
     },
     "Select All": {
@@ -15037,6 +15013,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "‘%@’ 폴더가 읽기 전용임"
+      }
+    },
+    "Transparency": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "투명도"
+      }
+    },
+    "Texture": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "텍스처"
+      }
+    },
+    "space.colors": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "색상"
       }
     }
   },

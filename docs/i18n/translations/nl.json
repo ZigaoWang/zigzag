@@ -5655,12 +5655,6 @@
         "value": "Wijzig…"
       }
     },
-    "Effects": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Effecten"
-      }
-    },
     "Element": {
       "stringUnit": {
         "state": "translated",
@@ -6331,22 +6325,10 @@
         "value": "Begrepen"
       }
     },
-    "Gradient": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Kleurverloop"
-      }
-    },
     "Gradient Direction": {
       "stringUnit": {
         "state": "translated",
         "value": "Richting van kleurverloop"
-      }
-    },
-    "Grain": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Korrel"
       }
     },
     "Graphite": {
@@ -10365,12 +10347,6 @@
       "stringUnit": {
         "state": "translated",
         "value": "Bekijk, wijzig, importeer en exporteer ze."
-      }
-    },
-    "See-through": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Doorzichtig"
       }
     },
     "Select All": {
@@ -15379,6 +15355,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "“%@” is alleen-lezen"
+      }
+    },
+    "Transparency": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Transparantie"
+      }
+    },
+    "Texture": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Textuur"
+      }
+    },
+    "space.colors": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Kleuren"
       }
     }
   },

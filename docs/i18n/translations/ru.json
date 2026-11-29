@@ -4960,12 +4960,6 @@
         "value": "Изменить…"
       }
     },
-    "Effects": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Эффекты"
-      }
-    },
     "Element": {
       "stringUnit": {
         "state": "translated",
@@ -5864,22 +5858,10 @@
         "value": "Понятно"
       }
     },
-    "Gradient": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Градиент"
-      }
-    },
     "Gradient Direction": {
       "stringUnit": {
         "state": "translated",
         "value": "Направление градиента"
-      }
-    },
-    "Grain": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Зернистость"
       }
     },
     "Graphite": {
@@ -10624,12 +10606,6 @@
       "stringUnit": {
         "state": "translated",
         "value": "Просмотр, изменение, импорт и экспорт."
-      }
-    },
-    "See-through": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Прозрачность"
       }
     },
     "Select All": {
@@ -16112,6 +16088,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "«%@» только для чтения"
+      }
+    },
+    "Transparency": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Прозрачность"
+      }
+    },
+    "Texture": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Текстура"
+      }
+    },
+    "space.colors": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Цвета"
       }
     }
   },

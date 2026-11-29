@@ -4426,12 +4426,6 @@
         "value": "Modifier…"
       }
     },
-    "Effects": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Effets"
-      }
-    },
     "Element": {
       "stringUnit": {
         "state": "translated",
@@ -5294,22 +5288,10 @@
         "value": "J’ai compris"
       }
     },
-    "Gradient": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Dégradé"
-      }
-    },
     "Gradient Direction": {
       "stringUnit": {
         "state": "translated",
         "value": "Direction du dégradé"
-      }
-    },
-    "Grain": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Grain"
       }
     },
     "Graphite": {
@@ -9994,12 +9976,6 @@
       "stringUnit": {
         "state": "translated",
         "value": "Consultez-les, modifiez-les, importez-les et exportez-les."
-      }
-    },
-    "See-through": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Transparence"
       }
     },
     "Select All": {
@@ -15428,6 +15404,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "« %@ » est en lecture seule"
+      }
+    },
+    "Transparency": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Transparence"
+      }
+    },
+    "Texture": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Texture"
+      }
+    },
+    "space.colors": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Couleurs"
       }
     }
   },
