@@ -309,8 +309,7 @@ enum DownloadHandoff {
         host.promptToast(line, symbol: rule.action.kind.symbol, duration: 4)
     }
 
-    /// What a successful handoff did, in the same words `HandoffNotice` shows over the page, for the downloads panel's
-    /// row later. Nil when the handoff shows itself (a tab or Mini) or has no destination to name.
+    /// What a successful handoff did, in `HandoffNotice`'s words, for the downloads panel's row.
     static func noticeLine(_ rule: DownloadRule, request: Request, file: URL?) -> String? {
         var values = HandoffValues(link: request.url, file: file, referrer: request.referrer, filename: request.filename,
                                    mime: request.mime, space: request.space)

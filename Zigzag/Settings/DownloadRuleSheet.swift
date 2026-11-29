@@ -393,7 +393,7 @@ enum DownloadRuleSheet {
             rule.handoffType = DownloadRule.HandoffType.allCases.indices.contains(handoff.selectedIndex)
                 ? DownloadRule.HandoffType.allCases[handoff.selectedIndex]
                 : source.handoffType
-            // Default is the absence of a value, stored as nothing; only a rule someone changed holds its own.
+            // Default stores nothing.
             rule.handoffPlace = DownloadRule.HandoffPlace.menuChoices.indices.contains(handoffPlace.selectedIndex)
                 ? DownloadRule.HandoffPlace.menuChoices[handoffPlace.selectedIndex]
                 : source.handoffPlace
@@ -535,7 +535,7 @@ enum DownloadRuleSheet {
             sheetRef?.revalidate()
         }
         sheet.heldUpNote = { heldUpNote() }
-        // The handoff place only applies to a File handoff: hide the row for URL, and restore it with its value.
+        // The handoff place shows only for a File handoff.
         if let handoffPlaceRow {
             sheet.setHidden(handoff.selectedIndex != DownloadRule.HandoffType.allCases.firstIndex(of: .file), forRow: handoffPlaceRow)
         }

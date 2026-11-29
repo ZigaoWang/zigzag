@@ -158,8 +158,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         case .finished where item.fileIsMissing:
             // Deleted or moved since: say so, and offer to fetch it again when that's possible.
             let canFetch = ["http", "https"].contains(item.sourceURL?.scheme?.lowercased() ?? "")
-            // A temporary file macOS cleared is gone from the panel's point of view, but where it went still stands:
-            // the handoff's own words come first, then that the file is no longer there.
+            // A handed-off file macOS cleared keeps its handoff sentence first.
             let gone = String(localized: "Moved or deleted", comment: "Under a download's name in the downloads panel: the downloaded file is no longer where it was saved.")
             status.stringValue = Words.sentences(item.handoffLine ?? "", gone)
             actionButton.symbol = canFetch ? "arrow.down" : "xmark"
@@ -168,8 +167,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
             let size = formatter.string(fromByteCount: max(item.totalBytes, item.completedBytes))
             let site = item.sourceURL.flatMap { ["http", "https"].contains($0.scheme ?? "") ? $0.host() : nil }
                 .map { $0.withoutWWW }
-            // A handed-off file says where it went, in the same words the notice over the page uses; the size alone
-            // would read as if it had simply been kept.
+            // A handed-off file says where it went instead of its size.
             if let line = item.handoffLine {
                 status.stringValue = line
             } else {
