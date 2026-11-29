@@ -1358,11 +1358,13 @@ final class Tab: NSObject {
 
     func goBack() {
         if canGoBack {
+            keepPictureForSwipes()
             ownHistoryTarget = webView?.backForwardList.backItem?.url
             webView?.goBack()
         } else if returnsToOpener { host?.tabWantsToReturnToOpener(self) }
     }
     func goForward() {
+        keepPictureForSwipes()
         ownHistoryTarget = webView?.backForwardList.forwardItem?.url
         webView?.goForward()
     }
@@ -1378,6 +1380,7 @@ final class Tab: NSObject {
 
     /// A page from the Back or Forward button's menu.
     func go(to item: WKBackForwardListItem) {
+        keepPictureForSwipes()
         ownHistoryTarget = item.url
         webView?.go(to: item)
     }
@@ -1899,8 +1902,9 @@ extension Tab: WKNavigationDelegate {
     nonisolated static func skipsDownloadQuestion(kept: Bool?) -> Bool { kept != false }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, preferences: WKWebpagePreferences) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
-        // The page about to be left is pictured as it is now, before anything of the next one shows.
-        if navigationAction.targetFrame?.isMainFrame == true { keepPictureForSwipes() }
+        // The page about to be left is pictured as it is now, before anything of the next one shows. Back and Forward
+        // picture it before going: by now WebKit's history is already at the page gone to (#611).
+        if navigationAction.targetFrame?.isMainFrame == true, navigationAction.navigationType != .backForward { keepPictureForSwipes() }
         // The last session's session cookies go back in before its first request, and those an ended network process took.
         let dataStore = webView.configuration.websiteDataStore
         NetworkProcessCookies.check(dataStore)
