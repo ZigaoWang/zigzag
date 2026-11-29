@@ -1611,12 +1611,12 @@ extension SyncLibrary {
 
     @Test func aThousandPinnedPagesSyncQuickly() {
         let pages = (0..<1000).map { Sample.page("p\($0)") }
-        let start = Date()
+        // CPU time on this thread, where both syncs run, so other processes sharing the Mac don't count.
+        let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
         let (_, a, b) = twoMacs(Sample.library([Sample.space("Personal", pages)]))
         #expect(b.library.space(named: "Personal")?.bookmarks.count == 1000)
-        let firstSync = Date().timeIntervalSince(start)
+        let firstSync = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start) / 1e9
         let sent = a.sent
-        // CPU time on this thread, where the whole round trip runs, so other processes sharing the Mac don't count.
         let edited = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
         a.edit { $0.editSpace("Personal") { $0.bookmarks[500].title = "Changed" } }
         a.sync()
