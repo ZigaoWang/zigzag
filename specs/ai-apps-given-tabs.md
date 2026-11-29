@@ -28,6 +28,8 @@ then reach only tabs you give them and the tabs they open.
   Test: GivenTabsTests.everyToolRefusesOtherTabs
 - A tool with no id → the only tab there is; with none or several, refused, asking which.
   Test: GivenTabsTests.noImplicitFrontTab
+- A tool with no id → counts only the tabs list_tabs shows, never a given tab now on a file or one of Zigzag's own pages.
+  Test: GivenTabsTests.noIdCountsOnlyListedTabs
 - activate_tab → refused; close_tab → only on tabs the app opened.
   Test: GivenTabsTests.activateRefusedAndCloseOnlyOwn
 - release_tab → the tab is yours again, still open.

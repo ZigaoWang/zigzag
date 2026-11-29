@@ -173,6 +173,20 @@ struct GivenTabsTests {
         }
     }
 
+    /// A tab list_tabs hides (one of Zigzag's own pages) isn't counted: with no id, the one listed tab is used.
+    @Test func noIdCountsOnlyListedTabs() async throws {
+        try await withWindow { controller, manager in
+            let shown = manager.newTab(url: URL(string: "https://one.example/"), select: false)
+            AgentControl.shared.give(shown, isPrivate: false)
+            let hidden = manager.newTab(url: URL(string: "zigzag://settings"), select: false)
+            AgentControl.shared.noteOpened(hidden)
+            #expect(listed() == [id(shown)])
+            #expect((try? MCPBrowser.locate(nil).get())?.tab === shown)
+            AgentControl.shared.takeBack(shown.id)
+            if case .failure(let error) = MCPBrowser.locate(nil) { #expect(error.message == MCPSafety.noGivenTab) } else { Issue.record("only a hidden one") }
+        }
+    }
+
     @Test func activateRefusedAndCloseOnlyOwn() async throws {
         try await withWindow { controller, manager in
             let given = manager.newTab(url: URL(string: "https://given.example/"), select: false)

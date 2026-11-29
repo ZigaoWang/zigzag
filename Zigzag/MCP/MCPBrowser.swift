@@ -285,10 +285,12 @@ enum MCPBrowser {
         return all
     }
 
-    /// A tab by its id, or with none, the one in front (with only tabs you give them, the only one there is).
+    /// A tab by its id, or with none, the one in front (with only tabs you give them, the only one list_tabs shows).
     static func locate(_ id: Int?) -> Result<Found, MCPArgumentError> {
         if id == nil, givenOnly {
-            let reachable = windows.flatMap { controller in tabs(of: controller).map { Found(tab: $0, controller: controller) } }
+            let reachable = windows.flatMap { controller in
+                tabs(of: controller).filter { MCPSafety.isShown(url: $0.url, isPrivate: $0.isPrivate) }.map { Found(tab: $0, controller: controller) }
+            }
             if reachable.count == 1, let only = reachable.first { return .success(only) }
             return .failure(.init(reachable.isEmpty ? MCPSafety.noGivenTab : MCPSafety.sayWhichTab))
         }
