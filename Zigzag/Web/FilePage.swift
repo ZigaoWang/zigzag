@@ -63,12 +63,14 @@ enum FilePage {
         }
     }
 
-    /// Which viewer shows a page's response: a local file by its name, a web one by its type. Never one sent as a
-    /// download, past `maxBytes`, anything but a whole reply, or a local file that isn't text after all.
+    /// Which viewer shows a page's response: a local file by its name, else as text when it's sent as plain text, a
+    /// web one by its type. Never one sent as a download, past `maxBytes`, anything but a whole reply, or a local
+    /// file that isn't text after all.
     nonisolated static func kind(for response: URLResponse, isGet: Bool) -> Kind? {
         guard isGet, let url = response.url else { return nil }
         if url.isFileURL {
-            guard let kind = kind(ofName: url), response.expectedContentLength <= Int64(maxBytes) else { return nil }
+            let plain = response.mimeType?.lowercased() == "text/plain"
+            guard let kind = kind(ofName: url) ?? (plain ? .text : nil), response.expectedContentLength <= Int64(maxBytes) else { return nil }
             return kind == .markdown || looksLikeText(url) ? kind : nil
         }
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return nil }
