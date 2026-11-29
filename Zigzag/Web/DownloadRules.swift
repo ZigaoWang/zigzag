@@ -46,6 +46,13 @@ nonisolated enum DownloadOpening {
     private static let refusedTypes: [UTType] = [.executable, .application, .unixExecutable, .script, .shellScript,
                                                 .archive, .diskImage, .internetLocation, .html]
 
+    /// Whether a file by this name may not open. The name is never treated as a type: only its extension is checked,
+    /// so a name such as `README` is not mistaken for a refused extension. A name with no extension is refused,
+    /// because there is no type to vouch for.
+    static func isRefused(filename: String) -> Bool {
+        isRefused((filename as NSString).pathExtension)
+    }
+
     static func isRefused(_ type: String) -> Bool {
         let trimmed = type.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         // No extension means no type to vouch for (could be a script or binary), so refused.
@@ -961,7 +968,7 @@ final class DownloadRulesStore {
                 guard rule.applies == .downloads else { continue }
                 // Save still applies in private windows; Open needs the rule's private-window switch.
                 if isPrivate, !rule.runsInPrivateWindows, destination == .open { continue }
-                if destination == .open, DownloadOpening.isRefused((filename as NSString).pathExtension) { continue }
+                if destination == .open, DownloadOpening.isRefused(filename: filename) { continue }
                 return nil
             }
             guard !isPrivate || rule.runsInPrivateWindows else { continue }
@@ -985,7 +992,7 @@ final class DownloadRulesStore {
                   rule.matches(url, filename: filename) else { continue }
             // A refused Open (app, script, installer, archive) is skipped, even from an older build, so a later Save
             // rule can still take the file.
-            if destination == .open, DownloadOpening.isRefused((filename as NSString).pathExtension) { continue }
+            if destination == .open, DownloadOpening.isRefused(filename: filename) { continue }
             return (rule, destination)
         }
         return nil

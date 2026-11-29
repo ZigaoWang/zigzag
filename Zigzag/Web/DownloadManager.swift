@@ -640,7 +640,7 @@ final class DownloadManager: NSObject {
             return (uniqueDestination(for: filename, in: URL(fileURLWithPath: path, isDirectory: true), avoiding: taken), false)
         case .open:
             // Final check: apps, scripts, installers and archives are saved, never opened.
-            let mayOpen = canOpen && !DownloadOpening.isRefused((filename as NSString).pathExtension)
+            let mayOpen = canOpen && !DownloadOpening.isRefused(filename: filename)
             return (uniqueDestination(for: filename, avoiding: taken), mayOpen)
         }
     }
@@ -663,7 +663,7 @@ final class DownloadManager: NSObject {
     /// Opens in the default app, as a Finder double-click would. Without one, the file stays in the downloads list.
     private func openWhenFinished(_ item: DownloadItem) {
         item.opensWhenFinished = false
-        guard let url = item.destination, !DownloadOpening.isRefused(url.pathExtension) else { return }
+        guard let url = item.destination, !DownloadOpening.isRefused(filename: url.lastPathComponent) else { return }
         NSWorkspace.shared.open(url)
     }
 }
