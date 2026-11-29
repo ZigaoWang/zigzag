@@ -84,6 +84,12 @@ final class SwipeNavigator {
     private var arrival: DispatchWorkItem?
     /// The card that carried the page on, if it moved in one.
     private weak var carried: PageCardView?
+    /// Counts arrivals waited for, so a wait for the page to draw that's overtaken does nothing.
+    private var drawWaits = 0
+    /// The page gone to committed and the picture waits for it to draw.
+    private var waitingToDraw = false
+    /// The longest the picture waits for a page that committed to draw.
+    static let drawWait: TimeInterval = 0.5
 
     /// How far to swipe before letting go navigates: a third of the page, as in Safari (#377).
     private var threshold: CGFloat {
@@ -355,10 +361,14 @@ final class SwipeNavigator {
     private(set) var debugWatchdogTimers = 0
     /// Gone, with the page carried on and waiting for the next one.
     var isCarryingOn: Bool { arrival != nil }
+    /// The last page gone to was waited for to draw before its picture faded.
+    var debugWaitedToDraw = false
     #endif
 
     /// The page gone to has arrived (or failed to): the web view is back in place, and the picture of it fades.
     func pageArrived() {
+        drawWaits += 1
+        waitingToDraw = false
         arrivalCheck?.invalidate()
         arrivalCheck = nil
         goingTo = nil
@@ -367,6 +377,29 @@ final class SwipeNavigator {
         self.arrival = nil
         if let carried { carried.endSwipe() } else if let layer = webView?.layer { SwipeExit.rest(layer) }
         carried = nil
+    }
+
+    /// The page gone to committed: until it has drawn, the web view still shows the page that left, so the picture
+    /// fades only once WebKit has put the new page on screen, or after `drawWait`.
+    func pageCommitted() {
+        guard arrival != nil, let webView, webView.window != nil else { pageArrived(); return }
+        guard !waitingToDraw else { return }
+        waitingToDraw = true
+        drawWaits += 1
+        let wait = drawWaits
+        let config = WKSnapshotConfiguration()
+        config.afterScreenUpdates = true
+        config.rect = CGRect(x: 0, y: 0, width: 1, height: 1)
+        webView.takeSnapshot(with: config) { [weak self] _, _ in self?.drawn(wait) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.drawWait) { [weak self] in self?.drawn(wait) }
+    }
+
+    private func drawn(_ wait: Int) {
+        guard wait == drawWaits else { return }
+        #if DEBUG
+        debugWaitedToDraw = true
+        #endif
+        pageArrived()
     }
 
     private var canGo: (back: Bool, forward: Bool) {
@@ -771,7 +804,7 @@ final class SwipeNavigator {
             MainActor.assumeIsolated {
                 guard let self, let goingTo = self.goingTo else { return }
                 guard let page = self.webView, page.backForwardList.currentItem === goingTo, !page.isLoading else { return }
-                self.pageArrived()
+                self.pageCommitted()
             }
         }
     }

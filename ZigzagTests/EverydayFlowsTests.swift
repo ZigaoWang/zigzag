@@ -969,6 +969,72 @@ import WebKit
         }
     }
 
+    /// #621: swiped back then forward, to a page from the back-forward cache and to one that loads slowly, the picture
+    /// of the page gone to holds past its commit until WebKit has drawn it: the page that left never shows between.
+    @Test func swipingForwardHoldsThePictureUntilThePageHasDrawn() async throws {
+        for slow in [false, true] {
+            nonisolated final class Count: @unchecked Sendable { var second = 0 }
+            let count = Count()
+            let server = try LocalPageServer { _, path in
+                if path.hasPrefix("/first") { return .html("<title>First</title><body style='background:#ff0000'><p>first") }
+                if path.hasPrefix("/second") {
+                    count.second += 1
+                    if slow, count.second == 2 { Thread.sleep(forTimeInterval: 1) }
+                    var reply = LocalPageServer.Reply.html("<title>Second</title><body style='background:#00ff00'><p>second")
+                    if slow { reply.headers["Cache-Control"] = "no-store" }
+                    return reply
+                }
+                return LocalPageServer.Reply(status: "404 Not Found")
+            }
+            let base = try await server.start()
+            defer { server.stop() }
+            let first = base.appendingPathComponent("first"), second = base.appendingPathComponent("second")
+            try await pageWindow(first) { controller, tab in
+                #expect(await settled(tab, at: first))
+                let page = try #require(tab.webView as? BrowserWebView)
+                if slow {
+                    let prefs = page.configuration.preferences, noCache = NSSelectorFromString("_setUsesPageCache:")
+                    if prefs.responds(to: noCache) {
+                        typealias Set = @convention(c) (AnyObject, Selector, Bool) -> Void
+                        unsafeBitCast(prefs.method(for: noCache), to: Set.self)(prefs, noCache, false)
+                    }
+                }
+                tab.load(second, by: .you)
+                #expect(await settled(tab, at: second))
+                let card = controller.root.card
+                let swipe = page.swipeNavigator
+                @MainActor func swipeAndWatch(_ direction: Int, to url: URL) async -> [String] {
+                    swipe.debugWaitedToDraw = false
+                    let now = ProcessInfo.processInfo.systemUptime
+                    swipe.touchBegan(direction: direction)
+                    swipe.touchMoved(dx: CGFloat(-direction) * 60, at: now)
+                    swipe.touchMoved(dx: CGFloat(-direction) * 130, at: now + 0.03)
+                    swipe.touchEnded(at: now + 0.04, cancelled: false)
+                    var steps: [String] = []
+                    let start = Date()
+                    // Each turn: whether the page gone to committed, and whether its picture still covers the card.
+                    while Date().timeIntervalSince(start) < 4 {
+                        let committed = page.url == url
+                        let covers = card.debugSwipeStage.map { ($0.layer?.presentation()?.opacity ?? $0.layer?.opacity ?? 0) > 0.99 } ?? false
+                        let step = "\(committed ? "committed" : "loading") \(covers ? "covered" : "uncovered")"
+                        if steps.last != step { steps.append(step) }
+                        if committed, card.debugSwipeStage == nil, !page.isLoading { break }
+                        try? await Task.sleep(for: .milliseconds(5))
+                    }
+                    return steps
+                }
+                let back = await swipeAndWatch(-1, to: first)
+                #expect(await settled(tab, at: first), "back: \(back)")
+                #expect(await until(2) { card.debugSwipeStage == nil })
+                let forward = await swipeAndWatch(1, to: second)
+                print("swipe forward (\(slow ? "slow" : "cached")): \(forward)")
+                #expect(await settled(tab, at: second))
+                #expect(swipe.debugWaitedToDraw, "the picture waited for the page to draw (\(slow ? "slow" : "cached")): \(forward)")
+                #expect(!forward.contains("loading uncovered"), "never uncovered before the page arrived: \(forward)")
+            }
+        }
+    }
+
     /// #611: Back, Forward and swipes, through pages that change their own address (pushState, as Reddit does) and
     /// pages from the back-forward cache, always show the page the history is at, never the one just left; and the
     /// picture a swipe uncovers for a page is of that page.
