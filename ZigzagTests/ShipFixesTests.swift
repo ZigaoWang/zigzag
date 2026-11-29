@@ -2469,6 +2469,95 @@ struct SwipeGestureTests {
         _ = host
     }
 
+    /// #625: with no picture of the page gone to, its icon and title sit in the middle of the part uncovered on every
+    /// frame, from the fingers going down to the slide settling, back and forward, going or called off.
+    @Test mutating func thePlaceholderStaysInThePartUncoveredEveryFrame() throws {
+        guard on else { return }
+        for (direction, goes) in [(-1, true), (-1, false), (1, true)] {
+            let (page, host) = try page(card: true)
+            page.window?.orderFrontRegardless()
+            defer { page.window?.orderOut(nil) }
+            let card = try #require(cardOf(page))
+            let swipe = page.swipeNavigator
+            swipe.debugCanGo = direction < 0 ? (true, false) : (false, true)
+            swipe.debugTarget = SwipeTarget(color: .black, title: "GitHub")
+            let dx = Int32(-direction * 9)
+            var misses: [String] = []
+            func check(_ label: String) {
+                guard let stage = card.debugSwipeStage else { return }
+                let shown = stage.debugPlaceholder, part = shown.uncovered
+                let room = part.upperBound - part.lowerBound
+                for (name, rect) in [("icon", shown.icon), ("title", shown.title)] where rect.width > 0 {
+                    // Room for it, detent and all: wholly inside. Less: its middle in the part's, as near as the detent.
+                    if room >= rect.width + 2 * SwipeSlide.detent {
+                        if rect.minX < part.lowerBound - 0.5 || rect.maxX > part.upperBound + 0.5 { misses.append("\(label) \(name) \(rect) outside \(part)") }
+                    } else if room > 0, abs(rect.midX - (part.lowerBound + part.upperBound) / 2) > SwipeSlide.detent + 1 {
+                        misses.append("\(label) \(name) \(rect) off the middle of \(part)")
+                    }
+                }
+            }
+            _ = swipe.handle(try scroll(phase: 1, dx: dx))
+            swipe.debugHeard(left: false, right: false)
+            check("down")
+            for step in 1...(goes ? 26 : 6) {
+                _ = swipe.handle(try scroll(phase: 2, dx: dx, after: 0.05))
+                CATransaction.flush()
+                check("step \(step)")
+            }
+            #expect(card.debugSwipeStage?.debugHasIcon == true && card.debugSwipeStage?.debugTitle == "GitHub")
+            _ = swipe.handle(try scroll(phase: 4, after: 0.2))
+            #expect(swipe.isCarryingOn == goes)
+            let lift = Date()
+            while Date().timeIntervalSince(lift) < SwipeSlide.snap * Tokens.Motion.debugSlowdown + 0.3 {
+                RunLoop.current.run(until: Date().addingTimeInterval(1.0 / 60))
+                check("after \(Int(Date().timeIntervalSince(lift) * 1000)) ms")
+            }
+            if goes {
+                let shown = try #require(card.debugSwipeStage).debugPlaceholder
+                let width = card.debugSwipeStage?.bounds.width ?? 0
+                #expect(abs(shown.icon.midX - width / 2) < 1, "settled in the middle of the card: \(shown.icon)")
+                swipe.pageArrived()
+            }
+            #expect(misses.isEmpty, "direction \(direction), goes \(goes): \(misses)")
+            _ = host
+        }
+    }
+
+    /// #625: a one-color site icon (GitHub's black mark) takes the surface's own ink on the badge and the placeholder,
+    /// as the sidebar draws it, so it reads on a dark panel and a dark page.
+    @Test mutating func aOneColorIconTakesTheInkOfWhatItsOn() throws {
+        guard on else { return }
+        let (page, host) = try page(card: true)
+        page.window?.appearance = NSAppearance(named: .darkAqua)
+        page.window?.orderFrontRegardless()
+        defer { page.window?.orderOut(nil) }
+        let card = try #require(cardOf(page))
+        let mark = NSImage(size: NSSize(width: 32, height: 32), flipped: false) { rect in
+            NSColor.black.setFill()
+            NSBezierPath(ovalIn: rect.insetBy(dx: 4, dy: 4)).fill()
+            return true
+        }
+        let swipe = page.swipeNavigator
+        swipe.debugTarget = SwipeTarget(color: .black, title: "GitHub", icon: mark)
+        _ = swipe.handle(try scroll(phase: 1, dx: 9))
+        swipe.debugHeard(left: false, right: false)
+        for _ in 0..<26 { _ = swipe.handle(try scroll(phase: 2, dx: 9, after: 0.05)) }
+        let icons = try #require(card.debugSwipeStage).debugIcons
+        /// How bright the middle of `image` is, 0 to 255.
+        func middle(_ image: NSImage?) -> Int {
+            guard let cg = image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
+                  let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return -1 }
+            context.draw(cg, in: CGRect(x: -CGFloat(cg.width) / 2 + 0.5, y: -CGFloat(cg.height) / 2 + 0.5, width: CGFloat(cg.width), height: CGFloat(cg.height)))
+            guard let data = context.data?.assumingMemoryBound(to: UInt8.self) else { return -1 }
+            return (Int(data[0]) + Int(data[1]) + Int(data[2])) / 3
+        }
+        #expect(middle(icons.badge) > 160, "light on the dark panel: \(middle(icons.badge))")
+        #expect(middle(icons.placeholder) > 160, "light on the dark page: \(middle(icons.placeholder))")
+        _ = swipe.handle(try scroll(phase: 8))
+        _ = host
+    }
+
     /// One gesture crossing the line again and again: each time in, the same cue (the tap, the badge with the name, the
     /// page gone to bright and settled, the firmer shadow); each time back under, all of it undone, on screen too.
     @Test mutating func crossingThePointAgainAndAgainShowsTheSameCueEachTime() throws {

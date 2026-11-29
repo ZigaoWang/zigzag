@@ -402,7 +402,7 @@ final class FaviconView: NSView {
 
     /// The icon's shape filled with one color, resolved for the view's light or dark look. Done in a bitmap of its
     /// own (the icon, then the color kept only where it is), so it never depends on where it's later drawn.
-    private static func inked(_ image: NSImage, _ color: NSColor, appearance: NSAppearance) -> NSImage {
+    static func inked(_ image: NSImage, _ color: NSColor, appearance: NSAppearance) -> NSImage {
         var ink = color.cgColor
         appearance.performAsCurrentDrawingAppearance { ink = color.cgColor }
         guard let source = image.cgImage(forProposedRect: nil, context: nil, hints: nil),

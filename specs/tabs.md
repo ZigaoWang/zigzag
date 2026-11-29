@@ -455,6 +455,10 @@
   Test: SwipeExitTests.afterGoingThePageGoneToCoversTheWholeCard
 - No picture of the page gone to (the first visit after a relaunch) → its own color as it was left, else the card's, with its icon and title centered; never blank.
   Test: SwipeGestureTests.aBackSwipeSlidesThePageOffTheOneBefore
+- No picture of the page gone to → its icon and title stay in the middle of the part uncovered on every frame as it slides, above the panel with its name, and in the middle of the card once it covers it.
+  Test: SwipeGestureTests.thePlaceholderStaysInThePartUncoveredEveryFrame
+- A one-color site icon (GitHub's) on the swipe's panel or the page gone to → drawn in that surface's own ink, as in the sidebar, so it reads in light and dark.
+  Test: SwipeGestureTests.aOneColorIconTakesTheInkOfWhatItsOn
 - A page that moves to its own routes (pushState, as GitHub does) → each route is pictured as it's left by a click, and once it has drawn, so a swipe back to it shows its picture on every frame.
   Test: EverydayFlowsTests.swipingBackToAPushStateRouteShowsItsPictureEveryFrame
 - A tab keeps pictures of its last six pages, as sharp as the screen up to 3000 pixels a side, all tabs together under 96 MB, in memory only; taking one never holds up leaving the page, and they go with the tab.
