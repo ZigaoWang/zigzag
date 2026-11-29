@@ -250,13 +250,10 @@
     // threw, left `vAPI.messaging` undefined, and stopped the rest of its background — context menus, commands, alarms and
     // admin storage never attached, and its popup stayed empty (#629, #636). Bound, so a copy still answers the root.
     // It must stay WebKit's `webkit-extension://<id>/`: the extension's own pages are recognised by it below.
+    // Set through setMemberIn so the runtime it's set on is kept, like every other fix here.
     for (const root of roots) {
-      const runtime = root && root.runtime;
-      if (!runtime || typeof runtime.getURL !== 'function') continue;
-      const bound = runtime.getURL.bind(runtime);
-      if (runtime.getURL === bound) continue;
-      try { Object.defineProperty(runtime, 'getURL', { value: bound, configurable: true, writable: true, enumerable: true }); } catch (e) {}
-      if (runtime.getURL !== bound) setMember(['runtime'], 'getURL', bound);
+      const runtime = root.runtime;
+      if (runtime && typeof runtime.getURL === 'function') setMemberIn(root, ['runtime'], 'getURL', runtime.getURL.bind(runtime));
     }
     // Removes a member from chrome and browser where Chrome has none. A property that can't be deleted is hidden behind a
     // proxy of its holder: absent to `in`, `typeof` and reads; everything else passes through.
