@@ -699,6 +699,7 @@ final class Tab: NSObject {
         webView.uiDelegate = self
         // Back and forward by swiping is ours (SwipeNavigator): quicker than WebKit's sliding page.
         webView.allowsBackForwardNavigationGestures = false
+        Self.observePaints(of: webView)
         webView.bouncesSidewaysOnlyWhenWide()
         webView.allowsMagnification = true
         webView.isInspectable = true
@@ -1403,6 +1404,8 @@ final class Tab: NSObject {
         if changedPage, !wv.isLoading { self.recordHistory(url, title: wv.title, countsVisit: false) }
         // Its language too, once the new page has drawn: it never finishes loading to be read then (#218).
         if changedPage, !wv.isLoading { self.checkLanguage(of: wv, after: 1.5) }
+        // A route of the same page, once it has drawn: a swipe back to it shows it as you last saw it.
+        if changedPage, !wv.isLoading { self.refreshPictureForSwipes(after: 1) }
         // Another site: never the last site's icon. Its own if it's known, otherwise none until the page offers one.
         if siteChanged {
             self.favicon = FaviconStore.shared.cachedIcon(for: url)
@@ -1613,6 +1616,39 @@ final class Tab: NSObject {
 
     /// Pictures the page showing now for a swipe back or forward to it later (`SwipeSnapshots`): Reader, a PDF or
     /// Settings as they cover it.
+    /// Pictures the page as it is in `delay`, unless a swipe is under way or the page is loading then.
+    func refreshPictureForSwipes(after delay: TimeInterval) {
+        pictureRefresh?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, let webView = self.webView as? BrowserWebView, webView.window != nil, !webView.isLoading,
+                  !webView.swipeNavigator.isBusy else { return }
+            self.keepPictureForSwipes()
+        }
+        pictureRefresh = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+    private var pictureRefresh: DispatchWorkItem?
+
+    /// WebKit says when a page has drawn enough to show (`_webView:renderingProgressDidChange:`), for a swipe's
+    /// picture to wait for. Private API, set only where WebKit has it.
+    private static func observePaints(of webView: WKWebView) {
+        let setter = NSSelectorFromString("_setObservedRenderingProgressEvents:")
+        guard webView.responds(to: setter), let method = class_getInstanceMethod(type(of: webView), setter) else { return }
+        typealias Set = @convention(c) (AnyObject, Selector, UInt) -> Void
+        unsafeBitCast(method_getImplementation(method), to: Set.self)(webView, setter, SwipeNavigator.paintEvents)
+    }
+
+    @objc(_webView:renderingProgressDidChange:)
+    func webView(_ webView: WKWebView, renderingProgressDidChange events: UInt) {
+        (webView as? BrowserWebView)?.swipeNavigator.renderingProgress(events)
+    }
+
+    /// Back or Forward to a page of the same document (`_WKSameDocumentNavigationType`, 0 is anchor, 3 pop state).
+    @objc(_webView:navigation:didSameDocumentNavigation:)
+    func webView(_ webView: WKWebView, navigation: WKNavigation?, didSameDocumentNavigation type: Int) {
+        (webView as? BrowserWebView)?.swipeNavigator.sameDocumentArrived()
+    }
+
     func keepPictureForSwipes() {
         guard let webView, let item = webView.backForwardList.currentItem, hasLoadedOnce else { return }
         let cover = pdfViewer.flatMap { $0.window != nil ? $0.snapshot() : nil } ?? settingsView.flatMap { $0.window != nil ? $0.snapshot() : nil }
@@ -2861,6 +2897,9 @@ extension Tab: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         Freezes.mark("page loaded")
         loadTimings.finished(navigation)
+        (webView as? BrowserWebView)?.swipeNavigator.pageLoaded()
+        // Pictured as it now is, so a swipe back to it shows the page as you last saw it.
+        refreshPictureForSwipes(after: 0.3)
         // Back, Forward and reload end here too, even where the address stays the same.
         navigatedSinceSave = true
         // The page is all here now: what the developer tools put into it is too.

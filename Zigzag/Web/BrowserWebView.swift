@@ -188,6 +188,8 @@ final class BrowserWebView: WKWebView {
         // A sideways swipe to go back or forward is taken here; everything else scrolls the page.
         if TouchSwipeRecognizer.claims(event) || swipe.handle(event) { return }
         owner?.scrolledSinceSave = true
+        // Pictured where it stops, so a swipe back to it shows it as you left it, even after an address change.
+        owner?.refreshPictureForSwipes(after: 0.6)
         super.scrollWheel(with: swipe.forPage(touchLocked(event)))
     }
 

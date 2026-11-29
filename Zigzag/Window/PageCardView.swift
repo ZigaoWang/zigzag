@@ -916,6 +916,16 @@ final class PageCardView: NSView {
         CATransaction.commit()
     }
 
+    /// The page gone to committed: the page that left stays out of sight, the picture over it, until the new one has
+    /// drawn (`endSwipe`). Still snapping, it slides off first, and is hidden as the slide ends.
+    func hideLeavingPage() {
+        guard swipeStage.superview === clip, !swipeSnapping else { return }
+        Tokens.Motion.withoutAnimation {
+            if clip.subviews.last !== swipeStage { clip.addSubview(swipeStage, positioned: .above, relativeTo: nil) }
+            for layer in swipeMoving { layer.opacity = 0 }
+        }
+    }
+
     /// The page gone to has arrived: it takes over from its picture, which fades (`fades`) or goes at once.
     func endSwipe(fades: Bool = true) {
         guard swipeStage.superview === clip else { return }
