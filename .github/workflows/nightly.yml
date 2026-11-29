@@ -1,0 +1,53 @@
+# The full suite every night, over four runners, on main. A safety net only: pull requests don't wait for it.
+name: Nightly full suite
+
+on:
+  schedule:
+    # 03:30 in Shanghai.
+    - cron: "30 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Full suite ${{ matrix.shard }} of 4
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+
+      - name: Sign ad hoc, without a team or profile
+        run: scripts/ci-prepare.sh
+
+      - name: Restore Swift packages
+        uses: actions/cache@v6
+        with:
+          path: build/dd/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('Zigzag.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      # GitHub's runners are slower than our Macs: tests skip their timing limits there (ZIGZAG_CI).
+      - name: Build and run this runner's share of the suites
+        env:
+          TEST_RUNNER_ZIGZAG_CI: "1"
+        run: scripts/test.sh -j 2 --shard ${{ matrix.shard }}/4
+
+      - name: Upload the test logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-logs-${{ matrix.shard }}
+          path: build/test-logs
+          retention-days: 14
