@@ -992,9 +992,10 @@ enum ExtensionSiteAccessRows {
             installs.chooseSiteAccess(id, choices[index])
             changed(nil)
         }
-        let addButton = PillButton(title: String(localized: "Add Site…", comment: "Button beside Site access in Settings › Extensions: opens the sheet that adds a site the extension may use, with On Specific Sites chosen, or a site it's off on, with On All Sites or On Click chosen."))
+        // Add Site… goes on the list it adds to: beside the menu for On Specific Sites, on Excluded sites otherwise.
+        let addButton = PillButton(title: String(localized: "Add Site…", comment: "Button in Settings › Extensions: opens the sheet that adds a site the extension may use, beside Site access with On Specific Sites chosen, or a site it's off on, beside Excluded sites with On All Sites or On Click chosen."))
         addButton.onClick = { _ in add(access == .sites ? .sites : .excluded) }
-        let stack = NSStackView(views: [addButton, menu])
+        let stack = NSStackView(views: listsExclusions(access) ? [menu] : [addButton, menu])
         stack.spacing = Tokens.Space.x2
         let note = access == .sites && sites.isEmpty
             ? String(localized: "It runs on no site until you add one.", comment: "Under Site access in Settings › Extensions, when On Specific Sites is chosen and no site is listed yet.") : nil
@@ -1004,7 +1005,7 @@ enum ExtensionSiteAccessRows {
         row.keywords = name
         if listsExclusions(access) {
             row.keywords = "\(name) \(String(localized: "excluded sites", comment: "Words that find an extension's Excluded sites setting with Find a setting in Settings. Not shown."))"
-            let heading = FormRow(title: String(localized: "Excluded sites", comment: "Heading over the sites an extension is off on, under Site access in Settings › Extensions, when On All Sites or On Click is chosen."), control: NSView())
+            let heading = FormRow(title: String(localized: "Excluded sites", comment: "Heading over the sites an extension is off on, under Site access in Settings › Extensions, when On All Sites or On Click is chosen."), control: addButton)
             heading.isIndented = true
             heading.keywords = row.keywords
             return [row, heading] + siteRows(excluded, id: id, installs: installs, name: name, list: .excluded, changed: changed)
@@ -1034,7 +1035,10 @@ enum ExtensionSiteAccessRows {
     static func addSite(id: String, name: String, installs: ExtensionInstalls, in host: NSView, added: @escaping (String) -> Void,
                         list: List) -> FormSheet {
         let field = FilledField(placeholder: "github.com")
-        return FormSheet.show(in: host, title: String(localized: "Add a Site for \(name)", comment: "Title of the sheet that adds a site an extension may use, or is excluded from, from Settings › Extensions. The placeholder is the extension's name."), symbol: "globe",
+        let title = list == .excluded
+            ? String(localized: "Turn Off \(name) on a Site", comment: "Title of the sheet that adds a site to an extension's Excluded sites, from Settings › Extensions. The placeholder is the extension's name.")
+            : String(localized: "Add a Site for \(name)", comment: "Title of the sheet that adds a site an extension may use, from Settings › Extensions. The placeholder is the extension's name.")
+        return FormSheet.show(in: host, title: title, symbol: "globe",
                               message: list == .excluded
                                   ? String(localized: "It won’t read or change pages on this site and its subdomains.", comment: "Under the title of the sheet that adds a site an extension is off on, from Settings › Extensions.")
                                   : String(localized: "It can read and change pages on this site and its subdomains.", comment: "Under the title of the sheet that adds a site an extension may use, from Settings › Extensions."),
