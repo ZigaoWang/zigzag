@@ -249,6 +249,8 @@ extension InteractiveView {
     /// The faint shadow's shape, set once the control has its size so it isn't worked out from its contents.
     func updateButtonShadowPath() {
         let radius = layer?.cornerRadius ?? 0
+        // A capsule's ends are half circles: a continuous curve there pulls the edge off the shadow's round ends.
+        layer?.cornerCurve = radius >= min(bounds.width, bounds.height) / 2 - 0.5 ? .circular : .continuous
         layer?.shadowPath = CGPath(roundedRect: bounds, cornerWidth: radius, cornerHeight: radius, transform: nil)
     }
 }
@@ -361,6 +363,14 @@ final class PillButton: InteractiveView {
     }
 
     override var intrinsicContentSize: NSSize { NSSize(width: fittingWidth, height: Tokens.Page.controlHeight) }
+
+    // Sized by hand (a toast's action): the ends and shadow follow at once, not at the next layout.
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        layer?.cornerRadius = bounds.height / 2
+        updateButtonShadowPath()
+        needsLayout = true
+    }
 
     override func layout() {
         super.layout()
