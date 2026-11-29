@@ -645,8 +645,8 @@ struct PageLanguageChoiceTests {
     ]
 
     @Test func anEnglishPageQuotingChineseStaysEnglish() {
-        // By character weight alone the Chinese names dominate.
-        #expect(PageTranslator.pageLanguage(blocks: Self.englishWithChineseNames, declared: nil)?.languageCode == .chinese)
+        // By character weight alone the Chinese names dominate, but the mix isn't read as Chinese with confidence.
+        #expect(PageTranslator.pageLanguage(blocks: Self.englishWithChineseNames, declared: nil)?.languageCode != .chinese)
         // Declared English with enough English text: English.
         #expect(PageTranslator.pageLanguage(blocks: Self.englishWithChineseNames, declared: "en")?.languageCode == .english)
         #expect(PageTranslator.pageLanguage(blocks: Self.englishWithChineseNames, declared: "en-GB")?.languageCode == .english)
@@ -658,8 +658,9 @@ struct PageLanguageChoiceTests {
                        "La próxima vez queremos quedarnos más tiempo y visitar los pueblos de la costa, que todos nos recomendaron."]
         #expect(PageTranslator.pageLanguage(blocks: spanish, declared: "en")?.languageCode == .spanish)
         #expect(PageTranslator.pageLanguage(blocks: spanish, declared: "es")?.languageCode == .spanish)
-        // Too little text: nil regardless of lang, so it's checked again after drawing.
-        #expect(PageTranslator.pageLanguage(blocks: ["Inicio", "Contacto"], declared: "es") == nil)
+        // Too little text: what the page says, marked as not enough, so it's checked again after drawing.
+        #expect(PageTranslator.reading(blocks: ["Inicio", "Contacto"], declared: "es") == .init(language: Locale.Language(identifier: "es"), enough: false))
+        #expect(PageTranslator.reading(blocks: ["Inicio", "Contacto"], declared: nil) == .init(language: nil, enough: false))
     }
 
     @Test func aLangThatNamesNoLanguageIsIgnored() {
