@@ -91,9 +91,9 @@
 ## Pinned tabs
 - ⌘W on a pinned tab → it unloads and stays pinned.
   Test: EverydayFlowsTests.aClosedPinnedTabStaysWhereItShows
-- A pinned tab, pinned tile or favorite whose page isn't loaded → its icon wears the sleeping ring an unloaded tab has, in the sidebar, the floating sidebar and the sidebar from the screen edge; loaded, it has none. Icons and names are at full strength either way.
-  Test: PinnedGroupTests.anUnloadedPinsRowWearsTheRingAndALoadedOneIsnt
-  Test: FavoriteTileStateTests.aTileIconWearsTheRingOnlyWhileItsPageIsntLoaded
+- A pinned tab, pinned tile or favorite whose page is loaded → a pinned row sits on a soft fill and a favorite's tile is a step brighter than a closed one, neither with an edge, plain on any space's color by day and at night, a step stronger under the pointer and quieter than the tab you're on; not loaded, it sits flat with no mark on its icon, in the sidebar, the floating sidebar and the sidebar from the screen edge. Icons and names are at full strength either way.
+  Test: PinnedGroupTests.onlyALoadedPinsRowHasTheOpenCard
+  Test: FavoriteTileStateTests.aTileHasTheOpenCardOnlyWhileItsPageIsLoaded
 - A pinned tab that wandered off its address → its menu leads with Back to Pinned Page, Set Current Page as Pinned and Separate from Pinned Tab.
   Test: SidebarRowMenuTests.aPinnedPageThatWanderedOffLeadsWithGoingBackOrKeepingIt
 - The × on a pinned tab that wandered off → it says Back to Pinned Page and goes back; a middle-click still unloads.

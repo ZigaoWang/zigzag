@@ -161,8 +161,8 @@
   Test: PageReleaseTests.aSleepingTabLetsGoOfItsPage
 - A tab closes or sleeps and macOS's Screen Time fails as its page goes → Zigzag keeps running, the pages closing after it still go, and Help › Report a Problem notes it.
   Test: PageRetirementTests.aThrowWhileStoppingScreenTimeIsCaughtAndNoted
-- A sleeping tab in the tab list → its icon wears a dashed ring.
-  Test: UnloadedTabTests.inTheTabsListATabNotRunningWearsTheRing
+- A sleeping tab in the tab list → it looks like any other tab, with no ring or mark on its icon.
+  Test: UnloadedTabTests.inTheTabsListATabNotRunningHasNoRing
 - Click a sleeping tab → it loads again where it was.
   Test: UnloadedTabTests.aSleepingTabClickedLoadsAgainWhereItWas
 - A sleeping tab woken → its page has its sessionStorage back, and only that first page.
