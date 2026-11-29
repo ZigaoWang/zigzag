@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Testing
+import Network
 import WebKit
 @testable import Zigzag
 
@@ -289,18 +290,21 @@ struct GivenTabsTests {
 
     /// Taken back while a tool waits for a load: the answer says nothing of where the tab went.
     @Test func takenBackDuringAWaitTellsNothing() async throws {
+        let server = try SlowServer()
+        let base = try await server.start()
+        defer { server.stop() }
         try await withWindow { controller, manager in
             let given = manager.newTab(url: URL(string: "https://given.example/"), select: false)
             AgentControl.shared.give(given, isPrivate: false)
-            let call = Task { await MCPBrowser.run(.navigate(id(given), URL(string: "http://127.0.0.1:9/after")!), client: app) }
+            let call = Task { await MCPBrowser.run(.navigate(id(given), base.appendingPathComponent("after")), client: app) }
             try await Task.sleep(for: .milliseconds(300))
             AgentControl.shared.takeBack(given.id)
             let result = await call.value
             let text = result.content.compactMap { $0["text"]?.string }.joined() + (result.structured?.text ?? "")
             #expect(result.isError)
-            #expect(!text.contains("127.0.0.1") && !text.contains("given.example"))
+            #expect(!text.contains("127.0.0.1") && !text.contains("given.example") && !text.contains("Later"))
             // A tab the app opened, taken back while it loads.
-            let opening = Task { await MCPBrowser.run(.openTab(URL(string: "http://127.0.0.1:9/opened")!, background: true), client: app) }
+            let opening = Task { await MCPBrowser.run(.openTab(base.appendingPathComponent("opened"), background: true), client: app) }
             try await Task.sleep(for: .milliseconds(300))
             AgentControl.shared.takeBackAll()
             let opened = await opening.value
@@ -585,4 +589,44 @@ struct AIAppsShots {
 
 private final class FlippedTestView: NSView {
     override var isFlipped: Bool { true }
+}
+
+/// Answers each page a second late, so a tool is still waiting when the test takes its tab back.
+nonisolated private final class SlowServer: @unchecked Sendable {
+    let listener: NWListener
+    private let queue = DispatchQueue(label: "zigzag.tests.slow-server")
+
+    init() throws {
+        listener = try NWListener(using: .tcp, on: .any)
+        let queue = queue
+        listener.newConnectionHandler = { connection in
+            connection.start(queue: queue)
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { _, _, _, _ in
+                queue.asyncAfter(deadline: .now() + 1) {
+                    let body = "<title>Later</title>"
+                    let reply = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
+                    connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
+                }
+            }
+        }
+    }
+
+    func start() async throws -> URL {
+        try await withCheckedThrowingContinuation { done in
+            listener.stateUpdateHandler = { [listener] state in
+                switch state {
+                case .ready:
+                    listener.stateUpdateHandler = nil
+                    done.resume(returning: URL(string: "http://127.0.0.1:\(listener.port!.rawValue)/")!)
+                case .failed(let error):
+                    listener.stateUpdateHandler = nil
+                    done.resume(throwing: error)
+                default: break
+                }
+            }
+            listener.start(queue: queue)
+        }
+    }
+
+    func stop() { listener.cancel() }
 }
