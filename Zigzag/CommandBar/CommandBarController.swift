@@ -962,18 +962,17 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     /// slides it back. Nothing jumps.
     private func animateScope(entering: Bool, fieldFrom before: NSRect) {
         guard !Tokens.Motion.reduceMotion else { return }
-        let curve = Tokens.Motion.snappy
         panel.layoutSubtreeIfNeeded()
         let after = field.frame
         if before != after, before != .zero {
-            field.frame = before
-            // Tab is how you get here, so it moves even from the keyboard.
-            Tokens.Motion.animate(curve, evenFromKeyboard: true, moves: true) { self.field.animator().frame = after }
+            // On the render server, so what you type next lands in the field where it ends up; the chip's clock.
+            Tokens.Motion.withoutAnimation { field.frame = before }
+            Tokens.Motion.glide(field, to: after, duration: Tokens.Motion.state, timing: Tokens.Motion.easeOut)
         }
         // The words you typed fade as the field empties, rather than vanishing.
         let fade = CATransition()
         fade.type = .fade
-        fade.duration = Tokens.Motion.change.duration
+        fade.duration = Tokens.Motion.change.duration * Tokens.Motion.debugSlowdown
         fade.timingFunction = Tokens.Motion.change.timing
         field.layer?.add(fade, forKey: "scope")
         guard entering, let layer = chip.layer else { return }
@@ -984,13 +983,13 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         let pop = CABasicAnimation(keyPath: "transform")
         pop.fromValue = NSValue(caTransform3D: small)
         pop.toValue = NSValue(caTransform3D: CATransform3DIdentity)
-        pop.duration = Tokens.Motion.change.duration
+        pop.duration = Tokens.Motion.change.duration * Tokens.Motion.debugSlowdown
         pop.timingFunction = Tokens.Motion.change.timing
         let show = CABasicAnimation(keyPath: "opacity")
         show.fromValue = 0
         show.toValue = 1
-        show.duration = Tokens.Motion.snap.duration
-        show.timingFunction = Tokens.Motion.snap.timing
+        show.duration = Tokens.Motion.change.duration * Tokens.Motion.debugSlowdown
+        show.timingFunction = Tokens.Motion.change.timing
         layer.add(pop, forKey: "pop")
         layer.add(show, forKey: "show")
     }
