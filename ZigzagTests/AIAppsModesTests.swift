@@ -608,6 +608,16 @@ struct SignInGrantTests {
         #expect(SignInGrants.signedIn(to: "github.com", aiProfile: UUID(), among: [onIt, elsewhere]).isEmpty)
     }
 
+    /// Google's country sites carry the same account sign-in as google.com.
+    @Test func googlesCountrySitesWarnToo() {
+        for site in ["google.de", "google.co.uk", "google.com.au", "google.co.jp", "google.fr"] {
+            #expect(SignInRequest.account(for: site) == .google, "\(site)")
+        }
+        for site in ["google.github.io", "notgoogle.de", "googlesearch.com", "google.example.com"] {
+            #expect(SignInRequest.account(for: site) == nil, "\(site)")
+        }
+    }
+
     /// Allow takes no click in its first second; neither answer is the default.
     @Test func allowWaitsASecond() throws {
         let card = SignInCard(frame: .zero)

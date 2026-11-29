@@ -62,12 +62,25 @@ nonisolated enum SignInRequest {
     enum Account: Equatable { case google, apple, microsoft, facebook }
 
     static func account(for site: String) -> Account? {
-        switch site {
+        if isGoogleCountrySite(site) { return .google }
+        return switch site {
         case "google.com", "youtube.com", "gmail.com": .google
         case "apple.com", "icloud.com": .apple
         case "microsoft.com", "live.com", "outlook.com", "office.com", "microsoftonline.com": .microsoft
         case "facebook.com", "instagram.com": .facebook
         default: nil
+        }
+    }
+
+    /// google.de, google.co.uk, google.com.au: one of Google's country sites, which share its account sign-in.
+    private static func isGoogleCountrySite(_ site: String) -> Bool {
+        guard site.hasPrefix("google.") else { return false }
+        let labels = site.dropFirst("google.".count).split(separator: ".", omittingEmptySubsequences: false)
+        let country = labels.last.map { $0.count == 2 && $0.allSatisfy(\.isLetter) } ?? false
+        switch labels.count {
+        case 1: return country
+        case 2: return country && ["co", "com"].contains(labels[0])
+        default: return false
         }
     }
 

@@ -83,6 +83,8 @@ then work in an unseen window of their own, on the AI Apps profile.
   Test: SignInGrantTests.rateLimited
 - Google, Apple, Microsoft or Facebook → one more line saying what else that sign-in opens.
   Test: SignInGrantTests.theAppsWordsStayOnOneLine
+- Google's country sites (google.de, google.co.uk, google.com.au) → the same line as google.com.
+  Test: SignInGrantTests.googlesCountrySitesWarnToo
 - The tool's answers and what Settings keeps → never a cookie's name or value; the answer says how many.
   Test: SignInGrantTests.noValuesAnywhere
 - Settings › Automation › Sign-ins You Gave AI Apps → each site, from which profile and when, with Take Back, which removes the site's cookies and website data from the AI Apps profile; deleting the profile forgets them all.
