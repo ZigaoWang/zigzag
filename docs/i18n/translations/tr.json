@@ -289,12 +289,6 @@
         "value": "Yapay zekâ uygulamaları bunu arka planda kullanıyor. Önce menü çubuğunda ışıltı simgesinin altındaki Yapay Zekâ Uygulamalarını Durdur ile onları durdurun."
       }
     },
-    "AI apps are using this window. Closing it hides it again while they work.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Bu pencereyi yapay zekâ uygulamaları kullanıyor. Kapatırsanız, onlar çalışırken yeniden gizlenir."
-      }
-    },
     "AI Apps in the Background": {
       "stringUnit": {
         "state": "translated",
@@ -15361,6 +15355,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "Renkler"
+      }
+    },
+    "AI apps work in this space. Hiding it keeps their tabs and lets them go on working.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bu Space’te yapay zekâ uygulamaları çalışıyor. Gizlerseniz sekmeleri kalır ve çalışmaya devam ederler."
+      }
+    },
+    "AI Apps: the space AI apps work in": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yapay Zekâ Uygulamaları: yapay zekâ uygulamalarının çalıştığı Space"
+      }
+    },
+    "Hide AI Apps Window": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yapay Zekâ Uygulamaları Penceresini Gizle"
       }
     }
   },

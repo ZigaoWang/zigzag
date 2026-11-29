@@ -1686,12 +1686,6 @@
         "value": "ИИ-приложения используют его в фоновом режиме. Сначала остановите их командой «Остановить ИИ-приложения» в меню со значком искр в строке меню."
       }
     },
-    "AI apps are using this window. Closing it hides it again while they work.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "ИИ-приложения используют это окно. Если закрыть его, оно снова скроется, пока они работают."
-      }
-    },
     "AI apps can’t use Zigzag now. Turn them back on in Settings › Automation.": {
       "stringUnit": {
         "state": "translated",
@@ -16094,6 +16088,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "Цвета"
+      }
+    },
+    "AI apps work in this space. Hiding it keeps their tabs and lets them go on working.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "В этом пространстве работают ИИ-приложения. Если скрыть его, их вкладки останутся, и они продолжат работу."
+      }
+    },
+    "AI Apps: the space AI apps work in": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "ИИ-приложения: пространство, в котором работают ИИ-приложения"
+      }
+    },
+    "Hide AI Apps Window": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Скрыть окно ИИ-приложений"
       }
     }
   },

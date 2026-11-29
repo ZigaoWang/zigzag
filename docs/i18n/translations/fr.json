@@ -1284,12 +1284,6 @@
         "value": "Des apps d’IA l’utilisent en arrière-plan. Arrêtez-les d’abord avec Arrêter les apps d’IA, sous les étincelles dans la barre des menus."
       }
     },
-    "AI apps are using this window. Closing it hides it again while they work.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Des apps d’IA utilisent cette fenêtre. La fermer la masque à nouveau pendant qu’elles travaillent."
-      }
-    },
     "AI apps can’t use Zigzag now. Turn them back on in Settings › Automation.": {
       "stringUnit": {
         "state": "translated",
@@ -15410,6 +15404,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "Couleurs"
+      }
+    },
+    "AI apps work in this space. Hiding it keeps their tabs and lets them go on working.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Des apps d’IA travaillent dans cet espace. Le masquer garde leurs onglets, et elles continuent de travailler."
+      }
+    },
+    "AI Apps: the space AI apps work in": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Apps d’IA : l’espace où travaillent les apps d’IA"
+      }
+    },
+    "Hide AI Apps Window": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Masquer la fenêtre des apps d’IA"
       }
     }
   },

@@ -289,12 +289,6 @@
         "value": "Aplikacje AI używają go w tle. Najpierw zatrzymaj je poleceniem „Zatrzymaj aplikacje AI” pod ikoną iskier na pasku menu."
       }
     },
-    "AI apps are using this window. Closing it hides it again while they work.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Aplikacje AI używają tego okna. Zamknięcie ukrywa je ponownie na czas ich pracy."
-      }
-    },
     "AI Apps in the Background": {
       "stringUnit": {
         "state": "translated",
@@ -16045,6 +16039,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "Kolory"
+      }
+    },
+    "AI apps work in this space. Hiding it keeps their tabs and lets them go on working.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Aplikacje AI pracują w tej przestrzeni. Po jej ukryciu ich karty zostają, a one pracują dalej."
+      }
+    },
+    "AI Apps: the space AI apps work in": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Aplikacje AI: przestrzeń, w której pracują aplikacje AI"
+      }
+    },
+    "Hide AI Apps Window": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ukryj okno aplikacji AI"
       }
     }
   },

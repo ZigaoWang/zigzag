@@ -289,12 +289,6 @@
         "value": "Las apps de IA lo están usando en segundo plano. Deténlas primero con Detener apps de IA, bajo el icono de destellos de la barra de menús."
       }
     },
-    "AI apps are using this window. Closing it hides it again while they work.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Las apps de IA están usando esta ventana. Al cerrarla, se vuelve a ocultar mientras trabajan."
-      }
-    },
     "AI Apps in the Background": {
       "stringUnit": {
         "state": "translated",
@@ -15703,6 +15697,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "Colores"
+      }
+    },
+    "AI apps work in this space. Hiding it keeps their tabs and lets them go on working.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Las apps de IA trabajan en este espacio. Si lo ocultas, sus pestañas se quedan y siguen trabajando."
+      }
+    },
+    "AI Apps: the space AI apps work in": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Apps de IA: el espacio donde trabajan las apps de IA"
+      }
+    },
+    "Hide AI Apps Window": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ocultar ventana de apps de IA"
       }
     }
   },

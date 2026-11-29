@@ -1284,12 +1284,6 @@
         "value": "KI-Apps verwenden es im Hintergrund. Stoppe sie zuerst mit „KI-Apps stoppen“ unter dem Funkelsymbol in der Menüleiste."
       }
     },
-    "AI apps are using this window. Closing it hides it again while they work.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "KI-Apps verwenden dieses Fenster. Wenn du es schließt, wird es wieder ausgeblendet, während sie arbeiten."
-      }
-    },
     "AI apps can’t use Zigzag now. Turn them back on in Settings › Automation.": {
       "stringUnit": {
         "state": "translated",
@@ -15410,6 +15404,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "Farben"
+      }
+    },
+    "AI apps work in this space. Hiding it keeps their tabs and lets them go on working.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "KI-Apps arbeiten in diesem Space. Wenn du ihn ausblendest, bleiben ihre Tabs, und sie arbeiten weiter."
+      }
+    },
+    "AI Apps: the space AI apps work in": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "KI-Apps: der Space, in dem KI-Apps arbeiten"
+      }
+    },
+    "Hide AI Apps Window": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Fenster der KI-Apps ausblenden"
       }
     }
   },

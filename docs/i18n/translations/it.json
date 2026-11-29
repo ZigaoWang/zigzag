@@ -289,12 +289,6 @@
         "value": "Le app IA lo stanno usando in background. Fermale prima con Ferma app IA, sotto le scintille nella barra dei menu."
       }
     },
-    "AI apps are using this window. Closing it hides it again while they work.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Le app IA stanno usando questa finestra. Se la chiudi, viene nascosta di nuovo mentre lavorano."
-      }
-    },
     "AI Apps in the Background": {
       "stringUnit": {
         "state": "translated",
@@ -15361,6 +15355,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "Colori"
+      }
+    },
+    "AI apps work in this space. Hiding it keeps their tabs and lets them go on working.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Le app IA lavorano in questo spazio. Se lo nascondi, le loro schede restano e continuano a lavorare."
+      }
+    },
+    "AI Apps: the space AI apps work in": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "App IA: lo spazio in cui lavorano le app IA"
+      }
+    },
+    "Hide AI Apps Window": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Nascondi finestra App IA"
       }
     }
   },

@@ -1306,6 +1306,172 @@
         }
       }
     },
+    "AI apps work in this space. Hiding it keeps their tabs and lets them go on working." : {
+      "comment" : "Toast in the window AI apps use in the background, when you show it. Its button, Hide, puts the window away again.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KI-Apps arbeiten in diesem Space. Wenn du ihn ausblendest, bleiben ihre Tabs, und sie arbeiten weiter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las apps de IA trabajan en este espacio. Si lo ocultas, sus pestañas se quedan y siguen trabajando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des apps d’IA travaillent dans cet espace. Le masquer garde leurs onglets, et elles continuent de travailler."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le app IA lavorano in questo spazio. Se lo nascondi, le loro schede restano e continuano a lavorare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Appはこのスペースで作業しています。非表示にしてもタブはそのまま残り、作業を続けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 앱이 이 스페이스에서 작업합니다. 가려도 탭은 그대로 남고 작업을 계속합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI-apps werken in deze space. Als je hem verbergt, blijven hun tabbladen en werken ze door."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacje AI pracują w tej przestrzeni. Po jej ukryciu ich karty zostają, a one pracują dalej."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps de IA trabalham neste espaço. Ao ocultá-lo, as abas deles ficam e eles continuam trabalhando."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом пространстве работают ИИ-приложения. Если скрыть его, их вкладки останутся, и они продолжат работу."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Space’te yapay zekâ uygulamaları çalışıyor. Gizlerseniz sekmeleri kalır ve çalışmaya devam ederler."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 应用在这个空间里工作。隐藏后，它们的标签页会保留，并继续工作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI App 在這個空間裡工作。隱藏後，它們的分頁會保留，並繼續工作。"
+          }
+        }
+      }
+    },
+    "AI Apps: the space AI apps work in" : {
+      "comment" : "Tooltip and VoiceOver name of the last button in the space switcher at the bottom of the sidebar, shown while AI apps work in the background. AI Apps is the name of their profile.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KI-Apps: der Space, in dem KI-Apps arbeiten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps de IA: el espacio donde trabajan las apps de IA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps d’IA : l’espace où travaillent les apps d’IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App IA: lo spazio in cui lavorano le app IA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI App：AI Appが作業するスペース"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 앱: AI 앱이 작업하는 스페이스"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI-apps: de space waarin AI-apps werken"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacje AI: przestrzeń, w której pracują aplikacje AI"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps de IA: o espaço onde os apps de IA trabalham"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ-приложения: пространство, в котором работают ИИ-приложения"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yapay Zekâ Uygulamaları: yapay zekâ uygulamalarının çalıştığı Space"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 应用：AI 应用工作的空间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI App：AI App 工作的空間"
+          }
+        }
+      }
+    },
     "Allow…" : {
       "comment" : "Button beside “Passkeys” in Settings › Passwords: shows macOS's prompt asking whether Zigzag may list the passkeys saved on this Mac.",
       "localizations" : {
@@ -2630,6 +2796,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "轉交"
+          }
+        }
+      }
+    },
+    "Hide AI Apps Window" : {
+      "comment" : "File menu item in place of Close Window while the window AI apps use in the background is in front: closing it only hides it, and they keep working.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster der KI-Apps ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar ventana de apps de IA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer la fenêtre des apps d’IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi finestra App IA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Appのウインドウを非表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 앱 윈도우 가리기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verberg venster van AI-apps"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukryj okno aplikacji AI"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar janela dos apps de IA"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть окно ИИ-приложений"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yapay Zekâ Uygulamaları Penceresini Gizle"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏 AI 应用窗口"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏 AI App 視窗"
           }
         }
       }
@@ -7963,89 +8212,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AI App 正在背景使用它。請先用選單列閃光圖像下的「停止 AI App」停止它們。"
-          }
-        }
-      }
-    },
-    "AI apps are using this window. Closing it hides it again while they work." : {
-      "comment" : "Toast in the window AI apps use in the background, when you show it (Show AI Apps Window).",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KI-Apps verwenden dieses Fenster. Wenn du es schließt, wird es wieder ausgeblendet, während sie arbeiten."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las apps de IA están usando esta ventana. Al cerrarla, se vuelve a ocultar mientras trabajan."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des apps d’IA utilisent cette fenêtre. La fermer la masque à nouveau pendant qu’elles travaillent."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le app IA stanno usando questa finestra. Se la chiudi, viene nascosta di nuovo mentre lavorano."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI Appがこのウインドウを使用中です。閉じると、作業中は再び非表示になります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI 앱이 이 윈도우를 사용하고 있습니다. 닫으면 AI 앱이 작업하는 동안 다시 가려집니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI-apps gebruiken dit venster. Als je het sluit, wordt het weer verborgen terwijl ze werken."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplikacje AI używają tego okna. Zamknięcie ukrywa je ponownie na czas ich pracy."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apps de IA estão usando esta janela. Ao fechá-la, ela volta a ficar oculta enquanto eles trabalham."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ИИ-приложения используют это окно. Если закрыть его, оно снова скроется, пока они работают."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu pencereyi yapay zekâ uygulamaları kullanıyor. Kapatırsanız, onlar çalışırken yeniden gizlenir."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI 应用正在使用此窗口。在它们工作期间，关闭它只会再次隐藏它。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI App 正在使用這個視窗。它們工作期間，關閉它只會再次隱藏它。"
           }
         }
       }

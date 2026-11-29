@@ -289,12 +289,6 @@
         "value": "AI 앱이 백그라운드에서 사용 중입니다. 먼저 메뉴 막대의 반짝이 아이콘에서 ‘AI 앱 중지’를 선택해 중지하세요."
       }
     },
-    "AI apps are using this window. Closing it hides it again while they work.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "AI 앱이 이 윈도우를 사용하고 있습니다. 닫으면 AI 앱이 작업하는 동안 다시 가려집니다."
-      }
-    },
     "AI Apps in the Background": {
       "stringUnit": {
         "state": "translated",
@@ -15019,6 +15013,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "색상"
+      }
+    },
+    "AI apps work in this space. Hiding it keeps their tabs and lets them go on working.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "AI 앱이 이 스페이스에서 작업합니다. 가려도 탭은 그대로 남고 작업을 계속합니다."
+      }
+    },
+    "AI Apps: the space AI apps work in": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "AI 앱: AI 앱이 작업하는 스페이스"
+      }
+    },
+    "Hide AI Apps Window": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "AI 앱 윈도우 가리기"
       }
     }
   },

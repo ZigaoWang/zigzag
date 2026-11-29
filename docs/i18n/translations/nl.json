@@ -289,12 +289,6 @@
         "value": "AI-apps gebruiken het op de achtergrond. Stop ze eerst met “Stop AI-apps”, onder het sterretjessymbool in de menubalk."
       }
     },
-    "AI apps are using this window. Closing it hides it again while they work.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "AI-apps gebruiken dit venster. Als je het sluit, wordt het weer verborgen terwijl ze werken."
-      }
-    },
     "AI Apps in the Background": {
       "stringUnit": {
         "state": "translated",
@@ -15361,6 +15355,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "Kleuren"
+      }
+    },
+    "AI apps work in this space. Hiding it keeps their tabs and lets them go on working.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "AI-apps werken in deze space. Als je hem verbergt, blijven hun tabbladen en werken ze door."
+      }
+    },
+    "AI Apps: the space AI apps work in": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "AI-apps: de space waarin AI-apps werken"
+      }
+    },
+    "Hide AI Apps Window": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Verberg venster van AI-apps"
       }
     }
   },
