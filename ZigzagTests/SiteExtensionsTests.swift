@@ -222,6 +222,10 @@ struct SiteExtensionsTests {
         #expect(A.of(offHere: false, hasAccess: false, wantsSite: true, clickAccess: false) == .blocked)
         #expect(A.of(offHere: true, hasAccess: true, wantsSite: true, clickAccess: false) == .offHere)
         #expect(!A.runs.isDimmed && A.blocked.isDimmed && A.runs.note == nil)
+        // Excluded from this site (#603): off here, even under On Click, where a click gives it nothing.
+        #expect(A.of(offHere: false, excludedHere: true, hasAccess: false, wantsSite: true, clickAccess: true) == .excludedHere)
+        #expect(A.of(offHere: true, excludedHere: true, hasAccess: false, wantsSite: true, clickAccess: false) == .offHere)
+        #expect(A.excludedHere.isDimmed && A.excludedHere.note == "Turned off on this site")
     }
 
     // MARK: Pinning
