@@ -1,0 +1,220 @@
+import AppKit
+import Testing
+@testable import Zigzag
+
+/// Site Controls, a drawn menu and the downloads panel, light and dark, with a hovered top button and last row:
+/// pictures drawn from their layers to build/test-logs/shots, and their spacing measured. A wash that meets the
+/// panel's edges sits the same distance from each, its corner concentric with the panel's; This Site's rows keep one
+/// pitch, one left edge and one right edge.
+@MainActor @Suite(.serialized)
+struct SitePanelShots {
+    private static var shots: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs/shots")
+    }
+
+    private func save(_ view: NSView, _ name: String) throws {
+        view.layoutSubtreeIfNeeded()
+        view.displayIfNeeded()
+        let layer = try #require(view.layer)
+        let scale: CGFloat = 2
+        let size = view.bounds.size
+        let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
+                                                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        let context = try #require(NSGraphicsContext(bitmapImageRep: rep)).cgContext
+        context.scaleBy(x: scale, y: scale)
+        if layer.contentsAreFlipped() || view.isFlipped {
+            context.translateBy(x: 0, y: size.height)
+            context.scaleBy(x: 1, y: -1)
+        }
+        layer.render(in: context)
+        let png = try #require(rep.representation(using: .png, properties: [:]))
+        try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
+        try png.write(to: Self.shots.appendingPathComponent("\(name).png"))
+    }
+
+    private func host(_ dark: Bool, size: NSSize = NSSize(width: 800, height: 900)) -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -6000, y: 200), size: size), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        window.contentView = NSView(frame: NSRect(origin: .zero, size: size))
+        return window
+    }
+
+    private func pump() { RunLoop.main.run(until: Date().addingTimeInterval(0.3)) }
+
+    /// The wash's distances to the panel's edges.
+    private func insets(_ r: NSRect, in panel: NSRect) -> (top: CGFloat, left: CGFloat, bottom: CGFloat, right: CGFloat) {
+        (r.minY - panel.minY, r.minX - panel.minX, panel.maxY - r.maxY, panel.maxX - r.maxX)
+    }
+
+    private func close(_ a: CGFloat, _ b: CGFloat, _ tolerance: CGFloat = 0.5) -> Bool { abs(a - b) <= tolerance }
+
+    @Test func siteControls() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 700))
+        defer { controller.window?.close() }
+        // A page that shows github.com without loading it.
+        let tab = Tab(url: try #require(URL(string: "about:blank")), title: "GitHub", spaceID: space)
+        tab.ensureWebView()
+        tab.debugShow(try #require(URL(string: "https://github.com/")))
+        var light: SitePanel?
+        for dark in [false, true] {
+            let window = host(dark)
+            defer { window.close() }
+            let panel = try #require(SitePanel.forTesting(tab: tab, controller: controller))
+            defer { if dark { panel.close() } }
+            window.contentView?.addSubview(panel)
+            panel.frame.origin = NSPoint(x: 40, y: 20)
+            panel.layoutSubtreeIfNeeded()
+            pump()
+            let look = dark ? "dark" : "light"
+            panel.debugHover("more")
+            try save(panel, "sitepanel-more-\(look)")
+            panel.debugHover("last")
+            try save(panel, "sitepanel-last-\(look)")
+            panel.debugHover("none")
+            if !dark { light = panel }
+        }
+        let panel = try #require(light)
+        defer { panel.close() }
+        try checkSiteControls(panel)
+    }
+
+    private func checkSiteControls(_ panel: SitePanel) throws {
+        let g = panel.debugGeometry
+        let bounds = try #require(g["panel"] as? NSRect)
+        let radius = try #require(g["radius"] as? CGFloat)
+        let pad = try #require(g["pad"] as? CGFloat)
+        var log: [String: Any] = [:]
+
+        // The last row's wash: as far from the bottom as from the sides, its corner the panel's less that.
+        let washes = try #require(g["washes"] as? [[String: Any]])
+        let last = try #require(washes.last)
+        let lastFrame = try #require(last["frame"] as? NSRect), lastRadius = try #require(last["radius"] as? CGFloat)
+        let li = insets(lastFrame, in: bounds)
+        log["lastRow"] = ["left": li.left, "right": li.right, "bottom": li.bottom, "radius": lastRadius]
+        #expect(close(li.bottom, li.left) && close(li.left, li.right), "last row insets \(li)")
+        #expect(close(lastRadius + li.left, radius), "last row radius \(lastRadius) + \(li.left) vs \(radius)")
+        // Every wash on the same side insets as the last.
+        for wash in washes {
+            let f = try #require(wash["frame"] as? NSRect)
+            #expect(close(f.minX, lastFrame.minX) && close(f.maxX, lastFrame.maxX), "wash \(f)")
+            #expect(close(try #require(wash["radius"] as? CGFloat), lastRadius))
+        }
+
+        // ⋯: as far from the top as from the right, concentric.
+        let more = try #require(g["more"] as? NSRect), moreRadius = try #require(g["moreRadius"] as? CGFloat)
+        let mi = insets(more, in: bounds)
+        log["more"] = ["top": mi.top, "right": mi.right, "radius": moreRadius]
+        #expect(close(mi.top, mi.right), "more insets \(mi)")
+        #expect(close(moreRadius + mi.top, radius), "more radius \(moreRadius) + \(mi.top) vs \(radius)")
+
+        // The header: the icon on the text column, on the name's caps' center line.
+        let icon = try #require(g["icon"] as? NSRect), name = try #require(g["name"] as? NSRect)
+        log["header"] = ["iconX": icon.minX, "iconMidY": icon.midY, "nameCapsMidY": name.midY, "moreMidY": more.midY]
+        #expect(close(icon.minX, pad))
+        #expect(close(icon.midY, name.midY, 1))
+        #expect(close(more.midY, name.midY, 1))
+
+        // The connection row's wash clears the header by a step.
+        let connection = try #require(g["connection"] as? NSRect)
+        let clearance = connection.minY - max(icon.maxY, name.maxY)
+        log["connectionClearance"] = clearance
+        #expect(clearance >= Tokens.Space.x1 - 0.5, "connection clearance \(clearance)")
+
+        // This Site: one pitch, caps-centered names, one left and one right edge.
+        let rows = try #require(g["rows"] as? [[String: Any]])
+        let heading = try #require(g["heading"] as? NSRect)
+        let tiles = try #require(g["tiles"] as? NSRect)
+        var rowLog: [[String: Any]] = []
+        var pitches: Set<CGFloat> = []
+        var previous: NSRect?
+        var rights: [CGFloat] = []
+        for row in rows {
+            let frame = try #require(row["frame"] as? NSRect), caps = try #require(row["caps"] as? NSRect)
+            let control = try #require(row["control"] as? NSRect)
+            let right = (row["ink"] as? NSRect)?.maxX ?? control.maxX
+            rights.append(right)
+            rowLog.append(["y": frame.minY, "height": frame.height, "capsX": caps.minX, "textMidY": ((row["text"] as? NSRect)?.midY ?? 0) - frame.minY, "right": right])
+            if let previous { pitches.insert((frame.minY - previous.minY).rounded()) }
+            previous = frame
+            #expect(close(caps.minX, pad), "row caps x \(caps.minX)")
+            #expect(close(right, bounds.width - pad), "row right \(right)")
+            #expect(close(control.midY, frame.midY, 0.5), "control centered")
+            let text = try #require(row["text"] as? NSRect)
+            #expect(close(text.midY, frame.midY, 0.5), "text centered \(text.midY - frame.minY) in \(frame.height)")
+        }
+        log["rows"] = rowLog
+        #expect(pitches.count <= 1, "pitches \(pitches)")
+        #expect(close(heading.minX, pad))
+        // The heading sits nearer the rows it names than the section above.
+        let first = try #require(rows.first)
+        let firstFrame = try #require(first["frame"] as? NSRect)
+        let below = firstFrame.minY - heading.maxY, above = heading.minY - tiles.maxY
+        log["heading"] = ["above": above, "belowToRowTop": below, "belowToCaps": (try #require(first["caps"] as? NSRect)).minY - heading.maxY]
+        #expect(below >= Tokens.Space.x1 - 0.5, "heading to first row \(below)")
+        #expect(below < above, "heading \(below) vs section gap \(above)")
+
+        // The stepper: −, the percentage and + evenly apart.
+        if let stepper = rows.compactMap({ $0["ink"] as? NSRect }).first, let parts = panel.debugStepperParts {
+            let left = parts[1].minX - parts[0].maxX, right = parts[2].minX - parts[1].maxX
+            log["stepper"] = ["left": left, "right": right, "inkMaxX": stepper.maxX]
+            #expect(close(left, right), "stepper gaps \(left) \(right)")
+        }
+        let data = try JSONSerialization.data(withJSONObject: log, options: [.prettyPrinted, .sortedKeys])
+        try data.write(to: Self.shots.appendingPathComponent("sitepanel-geometry.json"))
+    }
+
+    @Test func menuLastItem() throws {
+        for dark in [false, true] {
+            let window = host(dark, size: NSSize(width: 800, height: 600))
+            defer { window.close() }
+            let anchor = NSView(frame: NSRect(x: 200, y: 400, width: 26, height: 26))
+            window.contentView?.addSubview(anchor)
+            let entries: [MenuPanel.Entry] = ["New Tab", "New Folder", "New Space"].map { .item(MenuPanel.Item(title: $0, symbol: "plus") {}) }
+            let menu = try #require(MenuPanel.show(entries, from: anchor, placement: .below))
+            defer { menu.close(animated: false) }
+            menu.debugHighlight(entries.count - 1)
+            pump()
+            try save(menu, "menu-last-\(dark ? "dark" : "light")")
+            let g = menu.debugGeometry
+            let bounds = try #require(g["panel"] as? NSRect), radius = try #require(g["radius"] as? CGFloat)
+            let pill = try #require(g["highlight"] as? NSRect), pillRadius = try #require(g["highlightRadius"] as? CGFloat)
+            let i = insets(pill, in: bounds)
+            #expect(close(i.bottom, i.left) && close(i.left, i.right), "menu insets \(i)")
+            #expect(close(pillRadius + i.left, radius))
+            menu.debugHighlight(0)
+            pump()
+            try save(menu, "menu-first-\(dark ? "dark" : "light")")
+            let top = insets(try #require(menu.debugGeometry["highlight"] as? NSRect), in: bounds)
+            #expect(close(top.top, i.left), "menu first item \(top)")
+        }
+    }
+
+    @Test func downloadsPanel() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 700))
+        defer { controller.window?.close() }
+        controller.root.layoutSubtreeIfNeeded()
+        let panel = DownloadsPanelView(controller: controller)
+        panel.show(from: controller.sidebar.downloadsAnchor)
+        defer { panel.close() }
+        panel.layoutSubtreeIfNeeded()
+        let g = panel.debugGeometry(hover: true)
+        pump()
+        try save(panel, "downloads-last-light")
+        let bounds = try #require(g["panel"] as? NSRect), radius = try #require(g["radius"] as? CGFloat)
+        let last = insets(try #require(g["last"] as? NSRect), in: bounds), lastRadius = try #require(g["lastRadius"] as? CGFloat)
+        #expect(close(last.bottom, last.left) && close(last.left, last.right), "downloads insets \(last)")
+        #expect(close(lastRadius + last.left, radius))
+        let more = insets(try #require(g["more"] as? NSRect), in: bounds), moreRadius = try #require(g["moreRadius"] as? CGFloat)
+        #expect(close(more.top, more.right))
+        #expect(close(moreRadius + more.top, radius))
+        _ = panel.debugGeometry(hover: false)
+    }
+}

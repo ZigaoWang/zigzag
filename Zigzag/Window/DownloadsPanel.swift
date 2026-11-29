@@ -467,6 +467,14 @@ final class DownloadsPanelView: FloatingPanelView {
         layoutSubtreeIfNeeded()
     }
 
+    /// For tests: More and the last row, hovered or not, with their radii and the panel's.
+    func debugGeometry(hover: Bool) -> [String: Any] {
+        more.isHovered = false
+        folderButton.isHovered = hover
+        return ["panel": bounds, "radius": radius, "more": more.frame, "moreRadius": more.radius,
+                "last": folderButton.frame, "lastRadius": folderButton.layer?.cornerRadius ?? 0]
+    }
+
     /// For tests: each label with the width it was given and the width it needs to show whole.
     var debugLabels: [(name: String, given: CGFloat, needs: CGFloat)] {
         var labels: [(Label, String)] = [(title, "title"), (folderButton.title, "folder")]

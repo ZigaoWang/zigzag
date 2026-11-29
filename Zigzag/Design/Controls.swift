@@ -2893,6 +2893,15 @@ final class MenuPanel: FloatingPanelView {
         return row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
     }
 
+    /// Lights item `index`, as the pointer would.
+    func debugHighlight(_ index: Int) { highlighted = index }
+
+    /// The highlight's frame and radius, and the panel's, in the panel's terms.
+    var debugGeometry: [String: Any] {
+        ["panel": bounds, "radius": radius, "highlight": pill.convert(pill.bounds, to: self), "highlightRadius": pill.layer?.cornerRadius ?? 0,
+         "rows": rows.map { $0.convert($0.bounds, to: self) }]
+    }
+
     /// Whether the item with this title can be chosen; nil when there's none.
     func debugIsEnabled(_ title: String) -> Bool? { rows.first { $0.item.title == title }?.item.isEnabled }
 

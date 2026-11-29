@@ -760,6 +760,44 @@ final class SitePanel: FloatingPanelView {
         if next == .connection { showCertificate() } else { show(next) }
     }
 
+    /// The panel's rows with a hover wash, top to bottom, for shots and geometry tests.
+    var debugWashRows: [InteractiveView] {
+        func walk(_ view: NSView) -> [InteractiveView] {
+            view.subviews.filter { !$0.isHidden }.flatMap { sub -> [InteractiveView] in
+                if sub is PanelLinkRow || sub is ConnectionLine || sub is SiteExtensionRow, let row = sub as? InteractiveView { return [row] }
+                return walk(sub)
+            }
+        }
+        return walk(self).sorted { $0.convert($0.bounds, to: self).minY < $1.convert($1.bounds, to: self).minY }
+    }
+
+    /// sitehover more|last|none: shows ⋯'s or the last row's hover, as the pointer would.
+    func debugHover(_ part: String) {
+        moreButton.isHovered = part == "more"
+        let rows = debugWashRows
+        for row in rows { row.isHovered = part == "last" && row === rows.last }
+    }
+
+    /// The ink of the zoom stepper's −, percentage and +, in the panel's terms.
+    var debugStepperParts: [NSRect]? { zoomStepper.map { stepper in stepper.debugParts.map { stepper.convert($0, to: self) } } }
+
+    /// Where the parts are, in the panel's terms, for geometry tests.
+    var debugGeometry: [String: Any] {
+        func frame(_ view: NSView) -> NSRect { view.convert(view.bounds, to: self) }
+        func caps(_ label: Label) -> NSRect {
+            let f = frame(label), span = label.capsSpan
+            return NSRect(x: f.minX + Label.inset, y: f.minY + span.top, width: label.inkWidth, height: span.bottom - span.top)
+        }
+        var parts: [String: Any] = ["panel": bounds, "radius": radius, "more": frame(moreButton), "moreRadius": moreButton.radius,
+                                    "icon": frame(icon), "name": caps(siteName), "pad": pad,
+                                    "washes": debugWashRows.map { ["frame": frame($0), "radius": $0.layer?.cornerRadius ?? 0] }]
+        if !rows.isEmpty { parts["heading"] = caps(siteLabel) }
+        if let connectionLine { parts["connection"] = frame(connectionLine) }
+        parts["rows"] = rows.map { row -> [String: Any] in ["frame": frame(row)].merging(row.debugGeometry.mapValues { $0.offsetBy(dx: frame(row).minX, dy: frame(row).minY) as Any }) { a, _ in a } }
+        if let previous = actionTiles.last { parts["tiles"] = frame(previous) }
+        return parts
+    }
+
     /// sitecert <index>: a certificate of the chain chosen on the certificate page, as a click on its row.
     func debugCertificate(_ index: Int) { certificatePage?.debugChoose(index) }
 
@@ -2121,6 +2159,17 @@ final class PanelRow: NSView {
     }
 
     var debugDropdown: DropdownButton? { control as? DropdownButton }
+    /// The name's caps and the control's visible ink, in the row's terms.
+    var debugGeometry: [String: NSRect] {
+        let span = title.capsSpan
+        var parts = ["caps": NSRect(x: title.frame.minX + Label.inset, y: title.frame.minY + span.top, width: title.inkWidth, height: span.bottom - span.top),
+                     "control": control.frame]
+        if let stepper = control as? ZoomStepper { parts["ink"] = stepper.debugInk.offsetBy(dx: control.frame.minX, dy: control.frame.minY) }
+        let bottom = value.flatMap { $0.isHidden ? nil : $0.frame.minY + $0.capsSpan.bottom } ?? title.frame.minY + span.bottom
+        parts["text"] = NSRect(x: title.frame.minX + Label.inset, y: title.frame.minY + span.top, width: title.inkWidth, height: bottom - title.frame.minY - span.top)
+        return parts
+    }
+
 
     /// choose <index>: picks that choice in the row's dropdown, as its menu would.
     func debugChoose(_ index: Int) {
@@ -2358,6 +2407,17 @@ final class ZoomStepper: NSView, NSTextFieldDelegate {
     override var fittingSize: NSSize { intrinsicContentSize }
 
     #if DEBUG
+    /// The ink of −, the percentage and +, left to right, in the stepper's terms.
+    var debugParts: [NSRect] {
+        func glyph(_ button: IconButton) -> NSRect {
+            let size = Tokens.Symbol.inkSize(button.symbol, size: button.symbolSize)
+            return NSRect(x: button.frame.midX - size.width / 2, y: button.frame.midY - size.height / 2, width: size.width, height: size.height)
+        }
+        let text = (percent.title as NSString).size(withAttributes: [.font: percent.font ?? Tokens.Font.control()])
+        return [glyph(minus), NSRect(x: percent.frame.midX - text.width / 2, y: percent.frame.minY, width: text.width, height: percent.frame.height), glyph(plus)]
+    }
+    var debugInk: NSRect { debugParts[0].union(debugParts[2]) }
+
     func debugPress(_ which: String) {
         switch which {
         case "in": go(1)

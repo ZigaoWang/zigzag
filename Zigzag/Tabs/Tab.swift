@@ -637,6 +637,11 @@ final class Tab: NSObject {
 
     // MARK: Web view lifecycle
 
+    #if DEBUG
+    /// For tests: says it shows `url` without loading it.
+    func debugShow(_ url: URL) { self.url = url }
+    #endif
+
     /// Returns the live web view, creating or restoring it if needed.
     @discardableResult
     func ensureWebView() -> BrowserWebView {
