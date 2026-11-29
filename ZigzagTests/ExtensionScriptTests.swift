@@ -2068,6 +2068,69 @@ extension ExtensionScriptTests {
         #expect(context.evaluateScript("__two").toString() == "undefined")
     }
 
+    @Test func aMessageReachesTheSendersOwnListeners() {
+        // Chrome delivers runtime.sendMessage to every context of the extension, the sender's own included
+        // (ExtensionMessagePort::CreateForExtension registers every frame and running worker), so Bitwarden's
+        // background hears the commands it sends itself. WebKit leaves the sender's frame out, so nothing here
+        // heard it, and Zigzag reported "Receiving end does not exist" for a send Chrome would have delivered.
+        let context = JSContext()!
+        context.exceptionHandler = { _, exception in Issue.record("\(exception?.toString() ?? "")") }
+        context.evaluateScript("var __background = true, __page = null, __backgroundPort = null; var __toBackground = () => {}, __connectToBackground = () => {};")
+        context.evaluateScript(Self.fakeWorld)
+        context.evaluateScript(ExtensionBridgeScript.differences)
+        context.evaluateScript("""
+        var __heard = [];
+        chrome.runtime.onMessage.addListener((m, s, reply) => { __heard.push([m.n, s.id, s.url]); reply('own ' + m.n); });
+        chrome.runtime.sendMessage({ n: 1 }).then((v) => { globalThis.__one = v; }, (e) => { globalThis.__oneError = e.message; });
+        """)
+        Self.settle(context)
+        #expect(context.evaluateScript("__heard.length").toInt32() == 1)
+        #expect(context.evaluateScript("__heard[0][1]").toString() == "x")
+        #expect(context.evaluateScript("__heard[0][2]").toString() == "webkit-extension://x/background.js")
+        #expect(context.evaluateScript("__one").toString() == "own 1")
+        #expect(context.evaluateScript("typeof __oneError").toString() == "undefined")
+
+        // A listener that answers nothing still means a receiver was there: undefined, as Chrome's answer is.
+        let quiet = JSContext()!
+        quiet.exceptionHandler = { _, exception in Issue.record("\(exception?.toString() ?? "")") }
+        quiet.evaluateScript("var __background = true, __page = null, __backgroundPort = null; var __toBackground = () => {}, __connectToBackground = () => {};")
+        quiet.evaluateScript(Self.fakeWorld)
+        quiet.evaluateScript(ExtensionBridgeScript.differences)
+        quiet.evaluateScript("""
+        var __quiet = 0;
+        chrome.runtime.onMessage.addListener(() => { __quiet++; });
+        chrome.runtime.sendMessage({ n: 2 }).then((v) => { globalThis.__two = v === undefined ? 'undefined' : v; }, (e) => { globalThis.__two = e.message; });
+        """)
+        Self.settle(quiet)
+        #expect(quiet.evaluateScript("__quiet").toInt32() == 1)
+        #expect(quiet.evaluateScript("__two").toString() == "undefined")
+
+        // An extension page's message reaches its own listeners too, as Chrome delivers it there.
+        let page = JSContext()!
+        page.exceptionHandler = { _, exception in Issue.record("\(exception?.toString() ?? "")") }
+        page.evaluateScript("var __background = false, __page = null, __backgroundPort = null; var __toBackground = () => {}, __connectToBackground = () => {};")
+        page.evaluateScript(Self.fakeWorld)
+        page.evaluateScript(ExtensionBridgeScript.differences)
+        page.evaluateScript("""
+        var __itself = 0;
+        chrome.runtime.onMessage.addListener((m, s, reply) => { __itself++; reply('page ' + m.n); });
+        chrome.runtime.sendMessage({ n: 3 }).then((v) => { globalThis.__four = v; }, (e) => { globalThis.__four = e.message; });
+        """)
+        Self.settle(page)
+        #expect(page.evaluateScript("__itself").toInt32() == 1)
+        #expect(page.evaluateScript("__four").toString() == "page 3")
+
+        // With nothing listening anywhere, Chrome's error stands.
+        let empty = JSContext()!
+        empty.exceptionHandler = { _, exception in Issue.record("\(exception?.toString() ?? "")") }
+        empty.evaluateScript("var __background = true, __page = null, __backgroundPort = null; var __toBackground = () => {}, __connectToBackground = () => {};")
+        empty.evaluateScript(Self.fakeWorld)
+        empty.evaluateScript(ExtensionBridgeScript.differences)
+        empty.evaluateScript("chrome.runtime.sendMessage({}).catch((e) => { globalThis.__three = e.message; });")
+        Self.settle(empty)
+        #expect(empty.evaluateScript("__three").toString() == ExtensionBridgeScript.noReceiver)
+    }
+
     @Test func aCallbackHearsTheErrorWhereLastErrorCantBeDefinedOver() {
         // In a background WebKit's runtime keeps its own lastError: the global chrome stands in while the callback runs.
         let context = JSContext()!

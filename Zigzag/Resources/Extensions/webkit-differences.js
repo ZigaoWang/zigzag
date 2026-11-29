@@ -627,6 +627,7 @@
     // own pages and background (both run this), such an answer travels as JSON, which writes NUL as text, and is
     // read back on arrival. Content scripts don't run this, so what they're sent stays as WebKit carries it.
     const ownPages = (() => { try { return api.runtime.getURL(''); } catch (e) { return null; } })();
+    const ownOrigin = ownPages ? (ownPages.endsWith('/') ? ownPages.slice(0, -1) : ownPages) : null;
     const NUL_KEY = '__zigzagWithNul';
     const withNul = (value) => {
       if (value == null || (typeof value !== 'object' && typeof value !== 'string')) return value;
@@ -681,10 +682,41 @@
     if (ownPages && typeof api.runtime.sendMessage === 'function') {
       const sendMessage = api.runtime.sendMessage.bind(api.runtime);
       // runtime.sendMessage that nothing listens for: Chrome fails it with "Receiving end does not exist", WebKit
-      // answers undefined, as when a listener gives no answer. An undefined answer is checked with the extension's
-      // other pages (above), and with none listening it fails as in Chrome. Content scripts do the same
-      // (ExtensionBridgeScript.receivers). A listener found is trusted for a few seconds.
+      // answers undefined, as when a listener gives no answer. An undefined answer is checked with this context's
+      // own listeners (below) and then with the extension's other pages (above), and with none listening it fails as
+      // in Chrome. Content scripts do the same (ExtensionBridgeScript.receivers). A listener found is trusted for a
+      // few seconds.
       let foundAt = -Infinity;
+      // Chrome delivers a message to every context of the extension, the sender's own included: a background's
+      // runtime.sendMessage reaches its own runtime.onMessage listeners, and Bitwarden's background sends itself the
+      // commands it handles. WebKit leaves the sender's frame out, so those listeners never hear it and the answer is
+      // undefined, the same as when nothing listens anywhere; Zigzag read that as "no receiver" and reported
+      // Bitwarden's working messages as errors. The message is handed to this context's listeners here, as Chrome
+      // hands it to them: an answer one gives is the answer, and with listeners but no answer the result is
+      // undefined, as Chrome's is. `null` means nothing listens here, and the pages are asked instead.
+      const deliverHere = (message) => {
+        if (!heard.size) return Promise.resolve(null);
+        // Transport between Zigzag's own stand-ins, never the extension's to see.
+        if (message && typeof message === 'object' && (message[WORKER_PORT] || message[RECEIVER_PROBE])) return Promise.resolve(null);
+        // The sender of a message from this context, as Chrome describes it: the extension, this page or worker's
+        // address, and no tab or frame (it is not in one).
+        const sender = { id: api.runtime.id, origin: ownOrigin };
+        try { if (typeof location !== 'undefined' && typeof location.href === 'string' && location.href.startsWith(ownPages)) sender.url = location.href; } catch (e) {}
+        if (!sender.url) sender.url = ownPages;
+        return new Promise((resolve) => {
+          let answered = false;
+          let waits = false;
+          const answer = (value) => { if (answered) return; answered = true; resolve({ value }); };
+          for (const listener of [...heard]) {
+            let result;
+            try { result = listener(message, sender, answer); } catch (e) { continue; }
+            if (result === true) waits = true;
+            else if (result && typeof result.then === 'function') { waits = true; result.then(answer, () => {}); }
+          }
+          // Chrome keeps the channel open while a listener says it will answer.
+          if (!answered && !waits) resolve({ value: undefined });
+        });
+      };
       const listening = () => {
         if (Date.now() - foundAt < 10000) return Promise.resolve(true);
         return Promise.resolve().then(() => sendMessage({ [RECEIVER_PROBE]: true }))
@@ -711,9 +743,16 @@
           const sent = sendMessage(...args);
           return sent && typeof sent.then === 'function' ? sent.then(unwrapNul) : sent;
         }
+        // The message, when the first argument is this extension's own id: sendMessage(id, message, options).
+        const selfMessage = args.length >= 2 && typeof args[0] === 'string' ? args[1] : args[0];
         const result = Promise.resolve(sendMessage(...args)).then(unwrapNul).then((value) => {
           if (value !== undefined) { foundAt = Date.now(); return value; }
-          return listening().then((yes) => { if (yes === false) throw new Error(NO_RECEIVER); return undefined; });
+          // Nothing answered elsewhere: this context's own listeners are next, as Chrome would have delivered to
+          // them already, and only then the pages asked whether anything listens.
+          return deliverHere(selfMessage).then((here) => {
+            if (here) { foundAt = Date.now(); return here.value; }
+            return listening().then((yes) => { if (yes === false) throw new Error(NO_RECEIVER); return undefined; });
+          });
         });
         if (!callback) return result;
         result.then((value) => callback(value), (error) => withError(callback, error));
