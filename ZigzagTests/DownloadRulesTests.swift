@@ -682,9 +682,16 @@ struct DownloadRuleTests {
     @Test func aCaseOnlyCollisionFollowsTheVolume() throws {
         let folder = try FileManager.default.scratchFolder("zz-case")
         defer { try? FileManager.default.removeItem(at: folder) }
+        let first = folder.appendingPathComponent("Report.pdf")
+        // Both sides of the rule, whichever volume this machine runs on: the volume is asked once, and a machine that
+        // ignores case would otherwise never exercise the case-sensitive half.
+        #expect(DownloadManager.uniqueDestination(for: "report.pdf", in: folder, avoiding: [first.path], foldingCase: true)
+                == folder.appendingPathComponent("report 2.pdf"))
+        #expect(DownloadManager.uniqueDestination(for: "report.pdf", in: folder, avoiding: [first.path], foldingCase: false)
+                == folder.appendingPathComponent("report.pdf"))
+        // And the volume's own answer, as the manager takes it.
         let ignoresCase = (try? folder.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]))
             .flatMap(\.volumeSupportsCaseSensitiveNames) == false
-        let first = folder.appendingPathComponent("Report.pdf")
         let second = DownloadManager.uniqueDestination(for: "report.pdf", in: folder, avoiding: [first.path])
         #expect(second == folder.appendingPathComponent(ignoresCase ? "report 2.pdf" : "report.pdf"),
                 "this volume \(ignoresCase ? "ignores case" : "tells case apart")")

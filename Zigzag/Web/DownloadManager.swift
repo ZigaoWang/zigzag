@@ -721,13 +721,16 @@ final class DownloadManager: NSObject {
     }
 
     /// Same, in the rule's folder.
-    static func uniqueDestination(for filename: String, in folder: URL, avoiding taken: Set<String> = []) -> URL {
+    /// `foldingCase` overrides what the folder's volume answers, so both sides of the case rule can be tested anywhere;
+    /// in production it is left out and the volume decides.
+    static func uniqueDestination(for filename: String, in folder: URL, avoiding taken: Set<String> = [],
+                                  foldingCase: Bool? = nil) -> URL {
         let safe = safeFilename(filename)
         let base = (safe as NSString).deletingPathExtension
         let ext = (safe as NSString).pathExtension
         // The volume decides: on one that ignores case, "Report.pdf" and "report.pdf" are one name. Files on disk
         // already answer that way; downloads still coming in have no file to ask, so their paths are folded here.
-        let ignoringCase = ignoresCase(folder)
+        let ignoringCase = foldingCase ?? ignoresCase(folder)
         func key(_ path: String) -> String { ignoringCase ? path.folding(options: .caseInsensitive, locale: nil) : path }
         let inProgress = Set(taken.map(key))
         var candidate = folder.appendingPathComponent(fitting(base, extension: ext))
