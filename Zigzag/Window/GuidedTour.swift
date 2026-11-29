@@ -11,7 +11,7 @@ final class GuidedTour: NSView {
     private let card = FloatingPanelView()
     private let step = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
     private let check = NSImageView()
-    private let title = Label("", font: .systemFont(ofSize: Tokens.TypeSize.display, weight: .semibold), color: Tokens.Color.textPrimary)
+    private let title = Label("", font: Tokens.Font.title(), color: Tokens.Color.textPrimary)
     private let note = Label("", font: Tokens.Font.body(), color: Tokens.Color.textSecondary)
     private var caps: [(ColorView, Label)] = []
     private let skip = PillButton(title: String(localized: "Skip", comment: "Button in the getting-started guide, a card in the window: skips the step."), style: .quiet)
@@ -442,12 +442,14 @@ final class GuidedTour: NSView {
         caps.forEach { $0.0.removeFromSuperview() }
         caps = []
         for key in d.keys {
-            // The keys in the space's accent, white on it: what to press stands out first.
-            let cap = ColorView(color: Brand.Theme.for(self).accent)
+            // Drawn as Zigzag's other keycaps are: a faint fill with a hairline edge, the key in the card's ink.
+            let cap = ColorView(color: Tokens.Color.keyCapFill)
             cap.wantsLayer = true
             cap.layer?.cornerRadius = Tokens.Radius.control
             cap.layer?.cornerCurve = .continuous
-            let label = Label(key, font: .systemFont(ofSize: 18, weight: .semibold), color: Brand.Theme.for(self).onAccent)
+            cap.layer?.borderWidth = Tokens.Metric.hairline
+            card.effectiveAppearance.performAsCurrentDrawingAppearance { cap.layer?.borderColor = Tokens.Color.keyCapEdge.cgColor }
+            let label = Label(key, font: Tokens.Font.heading(.medium), color: Tokens.Color.textPrimary)
             label.alignment = .center
             cap.addSubview(label)
             card.addSubview(cap)
@@ -467,7 +469,7 @@ final class GuidedTour: NSView {
         note.isHidden = d.isFinal || d.note.isEmpty
         [wordmark, letter, signature].forEach { $0.isHidden = !d.isFinal }
         title.alignment = d.isFinal ? .center : .left
-        title.font = d.isFinal ? Brand.displayFont(Tokens.TypeSize.display) : .systemFont(ofSize: Tokens.TypeSize.display, weight: .semibold)
+        title.font = d.isFinal ? Brand.displayFont(Tokens.TypeSize.display) : Tokens.Font.title()
         if animated {
             let fade = CATransition()
             fade.type = .fade
@@ -745,23 +747,25 @@ final class GuidedTour: NSView {
             let side = Tokens.Tour.keySide
             let w = max(side, label.inkWidth + Tokens.Space.x4)
             cap.frame = NSRect(x: x, y: top + (height - side) / 2, width: w, height: side)
-            label.frame = NSRect(x: 0, y: (side - label.lineHeight) / 2, width: w, height: label.lineHeight)
+            label.frame = NSRect(x: 0, y: label.centeredY(in: side), width: w, height: label.lineHeight)
             x += w + Tokens.Tour.keyGap
         }
         if !caps.isEmpty { x += Tokens.Space.x3 - Tokens.Tour.keyGap }
         let sw = skip.fittingWidth
         let cs = IconButton.Size.compact.side
-        close.frame = NSRect(x: width - Tokens.Space.x3 - cs, y: top + (height - cs) / 2, width: cs, height: cs)
+        // The × itself as far in from the right as the keys are from the left.
+        let closeInset = Tokens.Space.x4 - (cs - IconButton.Size.compact.glyph) / 2
+        close.frame = NSRect(x: width - closeInset - cs, y: top + (height - cs) / 2, width: cs, height: cs)
         let end = close.isHidden ? width - Tokens.Space.x2 : close.frame.minX - Tokens.Space.x1
         let sh = Tokens.Page.controlHeight
         skip.frame = NSRect(x: end - sw, y: top + (height - sh) / 2, width: sw, height: sh)
         let cw = step.textWidth + 2
-        step.frame = NSRect(x: skip.frame.minX - Tokens.Space.x1 - cw, y: top + (height - step.lineHeight) / 2, width: cw, height: step.lineHeight)
+        step.frame = NSRect(x: skip.frame.minX - Tokens.Space.x1 - cw, y: top + step.centeredY(in: height), width: cw, height: step.lineHeight)
         // The words take what's left, ending in "…" when the card is as narrow as the page.
         let right = !step.isHidden ? step.frame.minX : !skip.isHidden ? skip.frame.minX : !close.isHidden ? close.frame.minX : width
         let room = max(0, right - x)
         if note.isHidden {
-            title.frame = NSRect(x: x, y: top + (height - title.lineHeight) / 2, width: min(title.textWidth + 4, room), height: title.lineHeight)
+            title.frame = NSRect(x: x, y: top + title.centeredY(in: height), width: min(title.textWidth + 4, room), height: title.lineHeight)
         } else {
             // Title, and the why beneath it, as one block in the middle.
             let block = title.lineHeight + 2 + note.lineHeight

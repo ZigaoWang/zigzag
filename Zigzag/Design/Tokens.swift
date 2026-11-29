@@ -431,11 +431,12 @@ enum Tokens {
         static let cardWidth: CGFloat = 440
         /// As narrow as a step's card gets, in a narrow window.
         static let minCardWidth: CGFloat = 280
-        /// A step's row: one line, or the line and its why.
-        static let rowHeight: CGFloat = Space.x16
-        static let rowWithNoteHeight: CGFloat = Space.x16 + Space.x6
-        /// A key to press: at least this wide and tall, `Space.x1` from the next.
-        static let keySide: CGFloat = 44
+        /// A step's card: one height with or without the line under the title, so it never jumps; a key's padding
+        /// all round.
+        static let rowHeight: CGFloat = keySide + Space.x4 * 2
+        static let rowWithNoteHeight: CGFloat = rowHeight
+        /// A key to press, drawn as `KeyCap` draws one, larger: at least this wide and tall, `Space.x1` from the next.
+        static let keySide: CGFloat = Space.x8
         static let keyGap: CGFloat = Space.x1
         /// The done mark in place of the keys.
         static let checkSide: CGFloat = Space.x5
