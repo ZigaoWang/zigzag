@@ -86,7 +86,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 向后或向前轻扫时，页面滑开后露出的又是要去的页面的画面，而不是你刚才所在的页面。([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 - 下载面板打开时，文件被移动或删除也会被发现，无需重新打开：该行会显示“已移动或删除”，按钮则可以重新下载。感谢 [Lakeland97](https://github.com/Lakeland97)。([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - 开始轻扫返回打开页面的标签页时，Zigzag 不再卡顿片刻：页面图片在拍下时就在后台绘制好，还没准备好时显示页面的颜色、图标和名称。([#619](https://github.com/ZigaoWang/zigzag/issues/619))
-- 先向后再向前轻扫时，不再在下一页出现前闪现刚离开的页面：页面绘制完成前一直显示它的图片。([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- 向后或向前轻扫时，不再闪现刚离开的页面，也不再显示要去页面的旧图片：图片是你上次看到的样子，并一直显示到那一页在你离开的位置绘制完成。([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - 轻扫时显示页面名称的面板在名称较长时不再是空的，而是截短显示。
 
 ## [0.10.0] - 2026-11-25

@@ -79,7 +79,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A swipe back or forward slides off a picture of the page it goes to again, not of the page you were on. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 - A file moved or deleted while the downloads panel is open is noticed without reopening it: its row says Moved or deleted, and its button offers to download it again. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - Starting a swipe back to the tab that opened a page no longer freezes Zigzag for a moment: page pictures are drawn in the background when they're taken, and one that isn't ready yet shows as the page's color, icon and name. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
-- Swiping back and then forward no longer flashes the page you left before the next one shows: its picture stays until the page has drawn. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- Swiping back or forward no longer flashes the page you left or shows an older picture of the page you go to: the picture is the page as you last saw it, and it stays until that page has drawn, scrolled to where you left it. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - The panel a swipe shows with the page's name is no longer empty when the name is long: it's cut short instead.
 
 ## [0.10.0] - 2026-11-25

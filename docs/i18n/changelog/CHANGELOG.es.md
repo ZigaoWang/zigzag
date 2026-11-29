@@ -78,7 +78,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Al deslizar hacia atrás o hacia adelante, la página vuelve a deslizarse sobre una imagen de la página a la que vas, no de la página en la que estabas. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 - Un archivo que se mueve o se elimina mientras el panel de descargas está abierto se nota sin volver a abrirlo: su fila dice «Movido o eliminado» y su botón ofrece volver a descargarlo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - Empezar a deslizar hacia atrás hasta la pestaña que abrió una página ya no congela Zigzag un momento: las imágenes de las páginas se dibujan en segundo plano al tomarlas, y una que aún no está lista se muestra como el color, el icono y el nombre de la página. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
-- Deslizar hacia atrás y luego hacia adelante ya no hace parpadear la página que dejaste antes de que aparezca la siguiente: su imagen se mantiene hasta que la página se ha dibujado. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- Deslizar hacia atrás o hacia adelante ya no hace parpadear la página que dejaste ni muestra una imagen antigua de la página a la que vas: la imagen es la página tal como la viste por última vez y se mantiene hasta que se ha dibujado en el punto donde la dejaste. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - El panel con el nombre de la página que aparece al deslizar ya no sale vacío cuando el nombre es largo: ahora se acorta.
 
 ## [0.10.0] - 2026-11-25

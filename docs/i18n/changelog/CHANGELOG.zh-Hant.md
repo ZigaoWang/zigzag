@@ -83,7 +83,7 @@
 - 向後或向前滑動時，頁面滑開後露出的又是要前往的頁面的畫面，而不是你剛才所在的頁面。([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 - 下載面板開啟時，檔案被移動或刪除也會被發現，無需重新開啟：該列會顯示「已移動或刪除」，按鈕則可以重新下載。感謝 [Lakeland97](https://github.com/Lakeland97)。([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - 開始滑動返回開啟頁面的標籤頁時，Zigzag 不再卡頓片刻：頁面圖片在拍下時就在背景繪製好，尚未準備好時顯示頁面的顏色、圖像和名稱。([#619](https://github.com/ZigaoWang/zigzag/issues/619))
-- 先向後再向前滑動時，不再在下一頁出現前閃現剛離開的頁面：頁面繪製完成前會一直顯示它的圖片。([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- 向後或向前滑動時，不再閃現剛離開的頁面，也不再顯示要前往頁面的舊圖片：圖片是你上次看到的樣子，並會一直顯示到那一頁在你離開的位置繪製完成。([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - 滑動時顯示頁面名稱的面板在名稱較長時不再是空的，而是截短顯示。
 
 ## [0.10.0] - 2026-11-25

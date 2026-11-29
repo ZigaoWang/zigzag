@@ -78,7 +78,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Beim Wischen zurück oder vorwärts gleitet die Seite wieder von einem Bild der Seite, zu der es geht, und nicht der Seite, auf der du warst. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 - Eine Datei, die verschoben oder gelöscht wird, während die Download-Leiste offen ist, wird ohne erneutes Öffnen bemerkt: Ihre Zeile sagt „Bewegt oder gelöscht“, und ihre Taste bietet an, sie erneut zu laden. Danke an [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - Eine Wischgeste zurück zum Tab, der eine Seite geöffnet hat, lässt Zigzag beim Start nicht mehr kurz hängen: Seitenbilder werden beim Aufnehmen im Hintergrund gezeichnet, und eines, das noch nicht bereit ist, erscheint als Farbe, Symbol und Name der Seite. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
-- Zurück- und dann Vorwärtswischen lässt die verlassene Seite nicht mehr kurz aufblitzen, bevor die nächste erscheint: Ihr Bild bleibt, bis die Seite gezeichnet ist. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- Zurück- oder Vorwärtswischen lässt die verlassene Seite nicht mehr aufblitzen und zeigt kein älteres Bild der nächsten Seite mehr: Das Bild zeigt die Seite, wie du sie zuletzt gesehen hast, und bleibt, bis sie an der Stelle gezeichnet ist, an der du sie verlassen hast. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - Das Feld mit dem Namen der Seite, das beim Wischen erscheint, ist bei langen Namen nicht mehr leer: Der Name wird stattdessen gekürzt.
 
 ## [0.10.0] - 2026-11-25

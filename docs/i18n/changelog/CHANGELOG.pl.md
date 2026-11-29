@@ -78,7 +78,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Przesunięcie wstecz lub do przodu znowu odsuwa stronę znad obrazu strony, na którą przechodzisz, a nie tej, na której byłeś. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 - Plik przeniesiony lub usunięty, gdy panel pobierania jest otwarty, jest zauważany bez ponownego otwierania: jego wiersz mówi „Przeniesiono lub usunięto”, a przycisk proponuje pobranie go ponownie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - Rozpoczęcie przesunięcia wstecz do karty, która otworzyła stronę, nie zawiesza już na chwilę Zigzag: obrazy stron są rysowane w tle, gdy zostają zrobione, a obraz, który nie jest jeszcze gotowy, pokazuje kolor, ikonę i nazwę strony. ([#619](https://github.com/ZigaoWang/zigzag/issues/619))
-- Przesunięcie wstecz, a potem do przodu nie pokazuje już na moment opuszczonej strony, zanim pojawi się następna: jej obraz zostaje, aż strona się narysuje. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
+- Przesunięcie wstecz lub do przodu nie pokazuje już na moment opuszczonej strony ani starszego obrazu strony docelowej: obraz pokazuje stronę taką, jaką ostatnio widziałeś, i zostaje, aż strona narysuje się w miejscu, w którym ją zostawiłeś. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - Panel z nazwą strony pokazywany podczas przesuwania nie jest już pusty przy długiej nazwie: zamiast tego nazwa jest skracana.
 
 ## [0.10.0] - 2026-11-25
