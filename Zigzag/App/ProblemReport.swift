@@ -90,6 +90,7 @@ enum ProblemReport {
         let filters = AdEngine.shared.status
         lines.append("Ad filter lists: " + (filters.ready ? "\(filters.filters) filters, checked \(AdEngine.shared.listsChecked?.formatted(date: .abbreviated, time: .shortened) ?? "never")" : "not downloaded yet"))
         lines.append("Reduce motion \(Tokens.Motion.reduceMotion ? "on" : "off")")
+        lines += scrollSettings(dark: DarkPages.mode, bar: BrowserRootView.addressBarPlace, swipes: SwipeNavigator.isOn, held: FramePacing.held)
 
         lines += ["", "Extensions"]
         let profile = Profiles.shared.default
@@ -102,6 +103,20 @@ enum ProblemReport {
         }
 
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// The settings that change how pages scroll and draw: dark pages, where the address bar is, swiping, and the
+    /// sites held near 60 fps, newest first.
+    static func scrollSettings(dark: DarkPages.Mode, bar: AddressBarPlace, swipes: Bool, held: FramePacing.HeldSites) -> [String] {
+        let place = switch bar {
+        case .off: "in the sidebar"
+        case .autohide: "above the page, Autohide"
+        case .always: "above the page"
+        }
+        let sites = held.sites.filter { held.contains($0.key) }.sorted { $0.value > $1.value }.map(\.key)
+        let shown = sites.prefix(20).joined(separator: ", ") + (sites.count > 20 ? " and \(sites.count - 20) more" : "")
+        return ["Dark pages \(dark.rawValue)", "Address bar \(place)", "Swipe between pages \(swipes ? "on" : "off")",
+                "Held near 60 fps: \(sites.isEmpty ? "none" : shown)"]
     }
 
     /// What went wrong lately, newest last: the heart of the report.
