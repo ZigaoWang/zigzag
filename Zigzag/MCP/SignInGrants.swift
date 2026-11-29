@@ -162,17 +162,23 @@ enum SignInGrants {
     }
 
     /// Take Back: the site's cookies and everything else it stored go from the AI Apps profile, and its tabs there
-    /// load again, signed out.
-    static func takeBack(site: String, in store: WKWebsiteDataStore, defaults: UserDefaults = .standard, aiProfile: UUID?) async {
+    /// load again, signed out: in the AI Apps window and in yours (tabs apps opened with only tabs you give them).
+    static func takeBack(site: String, in store: WKWebsiteDataStore, defaults: UserDefaults = .standard, aiProfile: UUID?,
+                         tabs: @autoclosure () -> [Tab] = WindowManager.shared.controllers.flatMap(\.tabManager.allTabs)) async {
         let cookies = await store.httpCookieStore.allCookies().filter { SignInRequest.covers(domain: $0.domain, site: site) }
         for cookie in cookies { await store.httpCookieStore.deleteCookie(cookie) }
         let types = WKWebsiteDataStore.allWebsiteDataTypes()
         let records = await store.dataRecords(ofTypes: types).filter { SignInRequest.covers(domain: $0.displayName, site: site) }
         if !records.isEmpty { await store.removeData(ofTypes: types, for: records) }
-        if let aiProfile { save(all(defaults, aiProfile: aiProfile).filter { $0.site != site }, defaults) }
-        for tab in Headless.window?.tabManager.allTabs ?? [] where tab.url?.host().map({ SignInRequest.covers(domain: $0, site: site) }) == true {
-            tab.reload()
-        }
+        guard let aiProfile else { return }
+        save(all(defaults, aiProfile: aiProfile).filter { $0.site != site }, defaults)
+        // One not loaded loads signed out when it's next shown.
+        for tab in signedIn(to: site, aiProfile: aiProfile, among: tabs()) where tab.webView != nil { tab.reload() }
+    }
+
+    /// The tabs on the AI Apps profile showing the site, in any window.
+    static func signedIn(to site: String, aiProfile: UUID, among tabs: [Tab]) -> [Tab] {
+        tabs.filter { !$0.isPrivate && $0.profile.id == aiProfile && $0.url?.host().map { SignInRequest.covers(domain: $0, site: site) } == true }
     }
 
     /// The AI Apps profile's store, made with the profile on first need.

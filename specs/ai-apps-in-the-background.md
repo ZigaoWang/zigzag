@@ -87,6 +87,8 @@ then work in an unseen window of their own, on the AI Apps profile.
   Test: SignInGrantTests.noValuesAnywhere
 - Settings › Automation › Sign-ins You Gave AI Apps → each site, from which profile and when, with Take Back, which removes the site's cookies and website data from the AI Apps profile; deleting the profile forgets them all.
   Test: SignInGrantTests.takeBackRemovesTheSitesCookies
+- Take Back → the site's open tabs on the AI Apps profile load again, signed out, in the AI Apps window and in your windows alike.
+  Test: SignInGrantTests.takeBackFindsAppTabsInYourWindows
 
 ## The profile
 - Settings › Profiles → AI Apps is listed; its name can't be changed.

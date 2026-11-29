@@ -587,6 +587,16 @@ struct SignInGrantTests {
         #expect(await destination.httpCookieStore.allCookies().map(\.name) == ["earlier"])
     }
 
+    /// Take Back reloads the site's tabs on the AI Apps profile in any window, not tabs of other profiles.
+    @Test func takeBackFindsAppTabsInYourWindows() {
+        let space = Library.shared.spaces[0].id
+        let onIt = Tab(url: URL(string: "https://gist.github.com/x"), spaceID: space)
+        let elsewhere = Tab(url: URL(string: "https://example.com/"), spaceID: space)
+        let profile = onIt.profile.id
+        #expect(SignInGrants.signedIn(to: "github.com", aiProfile: profile, among: [onIt, elsewhere]) == [onIt])
+        #expect(SignInGrants.signedIn(to: "github.com", aiProfile: UUID(), among: [onIt, elsewhere]).isEmpty)
+    }
+
     /// Allow takes no click in its first second; neither answer is the default.
     @Test func allowWaitsASecond() throws {
         let card = SignInCard(frame: .zero)
