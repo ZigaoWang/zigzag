@@ -507,9 +507,9 @@ struct PageTranslatorTests {
     }
 
     @Test func theDominantLanguageNeedsEnoughText() {
-        #expect(PageTranslator.dominantLanguage(of: "Bonjour") == nil)
-        let french = String(repeating: "Nous avons passé la semaine à marcher le long de la rivière. ", count: 3)
-        #expect(PageTranslator.dominantLanguage(of: french)?.languageCode == .french)
+        #expect(PageTranslator.pageLanguage(blocks: ["Bonjour"], declared: nil) == nil)
+        let french = String(repeating: "Nous avons passé la semaine à marcher le long de la rivière. ", count: 4)
+        #expect(PageTranslator.pageLanguage(blocks: [french], declared: nil)?.languageCode == .french)
     }
 
     private final class Run {}
@@ -913,8 +913,8 @@ extension PageTranslatorTests {
         let picker = "हिंदी मराठी বাংলা தமிழ் తెలుగు ಕನ್ನಡ മലയാളം ગુજરાતી ਪੰਜਾਬੀ ଓଡ଼ିଆ অসমীয়া नेपाली संस्कृतम्"
         #expect(PageTranslator.pageLanguage(blocks: [picker, picker], declared: nil) == nil)
         let english = "Use your account to keep reading the articles you saved and the newsletters you follow, on any device."
-        #expect(PageTranslator.pageLanguage(blocks: [picker, picker, english], declared: nil)?.languageCode == .english)
-        #expect(PageTranslator.dominantLanguage(of: String(repeating: picker + " ", count: 3)) == nil)
+        #expect(PageTranslator.pageLanguage(blocks: [picker, picker, english, english], declared: nil)?.languageCode == .english)
+        #expect(PageTranslator.pageLanguage(blocks: [String(repeating: picker + " ", count: 3)], declared: nil) == nil)
     }
 
     @Test func shortLinesTheRecognizerGuessesAtDontDecide() {
@@ -935,6 +935,62 @@ extension PageTranslatorTests {
         #expect(PageTranslator.isForeign(Locale.Language(identifier: "en"), readers: [Locale.Language(identifier: "zh-Hans")], always: []))
         // Always Translate English still translates it.
         #expect(PageTranslator.isForeign(Locale.Language(identifier: "en"), readers: readers, always: ["en"]))
+    }
+
+    /// A web app's console: a sidebar, toolbars and buttons of short English labels and one short line, no prose.
+    /// Each toolbar's labels run together into one line the recognizer reads as Slovak or Dutch.
+    private static let consoleApp = """
+    <div class="toolbar"><span>Schema</span> <span>Overview</span> <span>Reset</span> <span>Settings</span></div>
+    <div class="toolbar"><span>Telemetry</span> <span>Overview</span> <span>Query</span> <span>Operations</span> <span>Zones</span></div>
+    <div class="toolbar"><span>Zones</span> <span>Telemetry</span> <span>Data</span> <span>Overview</span></div>
+    <div class="toolbar"><span>Zones</span> <span>Delete</span> <span>Alerts</span> <span>Security Roles</span></div>
+    <div class="app"><div class="sidebar"><div>CloudKit Database</div><div>iCloud.com.example.notes</div>
+    <div>Development</div><div>Production</div><div>Data</div><div>Records</div><div>Zones</div><div>Indexes</div>
+    <div>Schema</div><div>Record Types</div><div>Subscription Types</div><div>Security Roles</div><div>Telemetry</div>
+    <div>Usage</div><div>Logs</div><div>Alerts</div><div>Tokens &amp; Keys</div><div>Sharing Fallbacks</div></div>
+    <div class="main"><div>Records</div><div>Database</div><div>Private Database</div><div>Zone</div><div>_defaultZone</div>
+    <div>Record Type</div><div>Users</div><div>Query Records</div><div>Query records to get started.</div>
+    <div>Filter</div><div>Sort</div><div>Add Record</div><div>Edit Indexes</div><div>Act as iCloud</div></div></div>
+    """
+
+    private static let dutchArticle = """
+    <h1>Een wandeling door de oude binnenstad</h1>
+    <p>We hebben de hele week door de smalle straatjes van het centrum gelopen, op de markten gegeten en met de mensen uit de buurt gepraat.</p>
+    <p>De volgende keer willen we langer blijven en de dorpen aan de kust bezoeken, die iedereen ons had aangeraden.</p>
+    """
+
+    @Test func aWebAppWithShortEnglishLabelsIsntAnotherLanguage() async {
+        for open in ["<html>", "<html lang=\"en-US\">"] {
+            let seen = await language("\(open)<body>\(Self.consoleApp)</body></html>")
+            #expect(seen == nil || seen?.languageCode == .english, "\(open) \(String(describing: seen))")
+        }
+    }
+
+    @Test func aDutchPageMarkedNlIsDutch() async {
+        #expect(await language("<html lang=\"nl\"><body>\(Self.dutchArticle)</body></html>")?.languageCode?.identifier == "nl")
+        // Too little text to tell by: what the page says it's in stands.
+        #expect(await language("<html lang=\"nl-NL\"><body><p>Inloggen</p><p>Zoeken</p></body></html>")?.languageCode?.identifier == "nl")
+    }
+
+    @Test func aDutchPageWithNoLangIsDutch() async {
+        #expect(await language("<html><body>\(Self.dutchArticle)</body></html>")?.languageCode?.identifier == "nl")
+    }
+
+    @Test func aLanguageSaidOutsideLangCounts() async {
+        let meta = "<html><head><meta http-equiv=\"content-language\" content=\"nl\"></head><body><p>Inloggen</p></body></html>"
+        #expect(await language(meta)?.languageCode?.identifier == "nl")
+        // The server's Content-Language, used when the page itself says nothing; a list of several names none.
+        let (webView, loading) = await page("<html><body><p>Inloggen</p></body></html>")
+        defer { _ = loading }
+        #expect(await PageTranslator.pageLanguage(of: webView, header: "nl")?.languageCode?.identifier == "nl")
+        #expect(await PageTranslator.pageLanguage(of: webView, header: "nl, en") == nil)
+    }
+
+    @Test func anEnglishPageIsOfferedToAChineseReaderOnly() async throws {
+        let seen = try #require(await language("<html lang=\"en\"><body>\(Self.article)</body></html>"))
+        #expect(seen.languageCode == .english)
+        #expect(PageTranslator.isForeign(seen, readers: [Locale.Language(identifier: "zh-Hans")], always: []))
+        #expect(!PageTranslator.isForeign(seen, readers: ["zh-Hans", "en-US"].map { Locale.Language(identifier: $0) }, always: []))
     }
 
     @Test func aLanguageMustBeWrittenInTheTextsScript() {

@@ -1120,6 +1120,8 @@ final class Tab: NSObject {
     private(set) var isArticle = false
     /// The page's language, when it isn't the reader's and can be translated.
     private(set) var foreignLanguage: Locale.Language?
+    /// The page's Content-Language header, what it's in when the page itself doesn't say.
+    private(set) var headerLanguage: String?
     /// Which language check is the current one: one for a page since left changes nothing.
     fileprivate var languageCheck = 0
     /// The page's text is shown translated.
@@ -2431,7 +2433,10 @@ extension Tab: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
         let response = navigationResponse.response
-        if navigationResponse.isForMainFrame { loadTimings.responded() }
+        if navigationResponse.isForMainFrame {
+            loadTimings.responded()
+            headerLanguage = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Language")
+        }
         // A redirect may land on another origin: the door follows the address that is really going to be shown.
         if navigationResponse.isForMainFrame, navigationResponse.canShowMIMEType, let landed = response.url {
             localReceivers = LocalReceiverShim.sync(webView, tab: self, origin: SiteOrigin.of(landed),
@@ -2864,12 +2869,12 @@ extension Tab: WKNavigationDelegate {
         Task { [weak self] in
             if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
             guard let self, self.languageCheck == check, self.webView === webView, webView.url == url, !self.isTranslated else { return }
-            let seen = await PageTranslator.pageLanguage(of: webView)
-            let language = await PageTranslator.foreign(seen)
+            let seen = await PageTranslator.reading(of: webView, header: self.headerLanguage)
+            let language = await PageTranslator.foreign(seen.language)
             guard self.languageCheck == check, self.webView === webView, webView.url == url, !self.isTranslated else { return }
             self.foreignLanguage = language
             self.changed.send(.language)
-            if seen == nil, retries > 0 { self.checkLanguage(of: webView, after: 2, retries: retries - 1) }
+            if !seen.enough, retries > 0 { self.checkLanguage(of: webView, after: 2, retries: retries - 1) }
         }
     }
 

@@ -199,47 +199,95 @@ enum PageTranslator {
     static let fakesTranslation = ProcessInfo.processInfo.environment["ZIGZAG_FAKE_TRANSLATION"] == "1"
     #endif
 
-    /// The page's main language, or nil when there's too little text. Each visible paragraph is detected separately
-    /// and weighted by length, combined with the page's `lang`. A few foreign words on an English page don't change
-    /// it; only clearly dominant text overrides `lang` (a Spanish page with lang="en" is Spanish, #218). Menu-only
-    /// pages use all their text.
-    static func pageLanguage(of webView: WKWebView) async -> Locale.Language? {
+    /// The page's language for the offer, like Safari and Chrome: what the page says it's in (`lang`, then a
+    /// Content-Language meta, then the server's `header`), checked against its prose. Text overrides it only when
+    /// there's enough prose read with confidence (a Spanish page with lang="en" is Spanish, #218); with nothing
+    /// declared, only that prose counts, so a web app of short labels is never taken for another language.
+    static func pageLanguage(of webView: WKWebView, header: String? = nil) async -> Locale.Language? {
+        await reading(of: webView, header: header).language
+    }
+
+    /// The page's language, and whether it had enough prose to read: a page that draws its text later is read again.
+    static func reading(of webView: WKWebView, header: String? = nil) async -> Reading {
         guard let json = try? await webView.runOwnScript(script("sample()")) as? String,
-              let sample = try? JSONDecoder().decode(Sample.self, from: Data(json.utf8)) else { return nil }
+              let sample = try? JSONDecoder().decode(Sample.self, from: Data(json.utf8)) else { return Reading(language: nil, enough: false) }
+        let declared = [sample.lang, sample.meta, header].compactMap { $0 }.first { language(declared: $0) != nil }
         // Off the main thread: reading a long page's language takes tens of milliseconds.
-        return await Task.detached(priority: .utility) {
-            pageLanguage(blocks: sample.blocks, declared: sample.lang) ?? dominantLanguage(of: sample.all)
-        }.value
+        return await Task.detached(priority: .utility) { reading(blocks: sample.blocks, declared: declared) }.value
+    }
+
+    nonisolated struct Reading: Sendable, Equatable {
+        var language: Locale.Language?
+        /// Enough prose to tell by; without it, `language` is only what the page says.
+        var enough: Bool
     }
 
     private nonisolated struct Sample: Decodable, Sendable {
         var blocks: [String]
-        var all: String
         var lang: String?
+        var meta: String?
     }
 
     /// The language most of these blocks are in, by how much text each has; nil when too few can be told, or no
-    /// one language has most of it.
+    /// one language has most of it. What a translation you asked for goes by.
     nonisolated static func dominantLanguage(ofBlocks blocks: [String]) -> Locale.Language? {
-        pageLanguage(blocks: blocks, declared: nil)
+        let (amounts, total, _) = tally(blocks, weigh: { measure($0).amount })
+        guard total >= 80, let top = top(amounts), Double(top.amount) / Double(total) > 0.5 else { return nil }
+        return top.language
     }
 
-    /// Without `declared`, the language with most text. With it, `declared` wins if there's enough text and at least
-    /// a quarter is in it; three quarters in another language overrides it.
     nonisolated static func pageLanguage(blocks: [String], declared: String?) -> Locale.Language? {
-        let (amounts, total) = tally(blocks)
-        guard total >= 80 else { return nil }
-        let top = amounts.max { $0.value != $1.value ? $0.value < $1.value : $0.key.rawValue > $1.key.rawValue }
-        let topLanguage = top.map { Locale.Language(identifier: $0.key.rawValue) }
-        let topShare = top.map { Double($0.value) / Double(total) } ?? 0
-        if let said = declared.flatMap(language(declared:)) {
-            if let topLanguage, topLanguage.languageCode == said.languageCode { return topLanguage }
-            if let topLanguage, topShare >= 0.75 { return topLanguage }
+        reading(blocks: blocks, declared: declared).language
+    }
+
+    /// Prose needed to tell a page's language by, in characters (an ideograph, kana or hangul syllable counts three).
+    nonisolated static let proseNeeded = 200
+
+    /// With too little prose, what the page says it's in, or nothing. With enough, the declared language when the
+    /// text agrees or a quarter of it is in it; otherwise the language three quarters of it is in, read with
+    /// confidence. With nothing declared, the language most of it is in, read with confidence.
+    nonisolated static func reading(blocks: [String], declared: String?) -> Reading {
+        let said = declared.flatMap(language(declared:))
+        let prose = blocks.filter(isProse)
+        let (amounts, total, counted) = tally(prose, weigh: characters)
+        guard total >= proseNeeded, let top = top(amounts) else { return Reading(language: said, enough: false) }
+        let topShare = Double(top.amount) / Double(total)
+        if let said {
+            if top.language.languageCode == said.languageCode { return Reading(language: top.language, enough: true) }
             let saidAmount = amounts.filter { Locale.Language(identifier: $0.key.rawValue).languageCode == said.languageCode }.values.reduce(0, +)
-            if Double(saidAmount) / Double(total) >= 0.25 { return said }
+            let overrides = topShare >= 0.75 && Double(saidAmount) / Double(total) < 0.25 && confident(top.language, counted)
+            return Reading(language: overrides ? top.language : said, enough: true)
         }
-        guard let topLanguage, topShare > 0.5 else { return nil }
-        return topLanguage
+        guard topShare > 0.5, confident(top.language, counted) else { return Reading(language: nil, enough: true) }
+        return Reading(language: top.language, enough: true)
+    }
+
+    private nonisolated static func top(_ amounts: [NLLanguage: Int]) -> (language: Locale.Language, amount: Int)? {
+        amounts.max { $0.value != $1.value ? $0.value < $1.value : $0.key.rawValue > $1.key.rawValue }
+            .map { (Locale.Language(identifier: $0.key.rawValue), $0.value) }
+    }
+
+    /// The recognizer reads the prose that told a language as `language` at 0.8 or more, well ahead of the next guess.
+    private nonisolated static func confident(_ language: Locale.Language, _ prose: [String]) -> Bool {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(String(prose.joined(separator: "\n").prefix(2000)))
+        let hypotheses = recognizer.languageHypotheses(withMaximum: 2).sorted { $0.value > $1.value }
+        guard let first = hypotheses.first, first.value >= 0.8,
+              Locale.Language(identifier: first.key.rawValue).languageCode == language.languageCode else { return false }
+        return hypotheses.count < 2 || hypotheses[1].value * 4 <= first.value
+    }
+
+    /// Sentence text rather than a label: in a script written with spaces, four words or more.
+    nonisolated static func isProse(_ block: String) -> Bool {
+        guard measure(block).long else { return false }
+        let letters = block.unicodeScalars.filter(\.properties.isAlphabetic)
+        let spaced = letters.filter { !isWordLike($0) && !["Thai", "Laoo", "Khmr", "Mymr", "Tibt"].contains(scriptName(of: $0) ?? "") }
+        guard spaced.count * 2 > letters.count else { return true }
+        return block.split(whereSeparator: \.isWhitespace).filter { $0.contains(where: \.isLetter) }.count >= 4
+    }
+
+    private nonisolated static func characters(_ text: String) -> Int {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.reduce(0) { $0 + (isWordLike($1) ? 3 : 1) }
     }
 
     /// From the first subtag ("zh" of "zh-Hans-CN"); nil for none, "und", "mul", "zxx" or a private "x-" tag.
@@ -256,21 +304,22 @@ enum PageTranslator {
 
     /// Text amount per language, and in total; blocks too short, too uncertain or not in the language's script are
     /// skipped.
-    private nonisolated static func tally(_ blocks: [String]) -> (amounts: [NLLanguage: Int], total: Int) {
+    private nonisolated static func tally(_ blocks: [String], weigh: (String) -> Int) -> (amounts: [NLLanguage: Int], total: Int, counted: [String]) {
         var amounts: [NLLanguage: Int] = [:]
-        var total = 0
+        var total = 0, counted: [String] = []
         let recognizer = NLLanguageRecognizer()
         for block in blocks {
-            let (amount, long) = measure(block)
-            guard long else { continue }
+            guard measure(block).long else { continue }
+            let amount = weigh(block)
             recognizer.reset()
             recognizer.processString(String(block.prefix(600)))
             guard let (code, confidence) = recognizer.languageHypotheses(withMaximum: 1).first, code != .undetermined,
                   confidence >= neededConfidence(block), fits(Locale.Language(identifier: code.rawValue), block) else { continue }
             amounts[code, default: 0] += amount
             total += amount
+            counted.append(block)
         }
-        return (amounts, total)
+        return (amounts, total, counted)
     }
 
     /// A short line of Latin letters (names, a menu) is often guessed at about half confidence, so it needs more.
@@ -329,15 +378,6 @@ enum PageTranslator {
         case 0x3040...0x30FF, 0xAC00...0xD7AF: return true
         default: return false
         }
-    }
-
-    nonisolated static func dominantLanguage(of sample: String) -> Locale.Language? {
-        guard sample.count > 80 else { return nil }
-        let recognizer = NLLanguageRecognizer()
-        recognizer.processString(sample)
-        guard let (code, confidence) = recognizer.languageHypotheses(withMaximum: 1).first, confidence > 0.8,
-              code != .undetermined, fits(Locale.Language(identifier: code.rawValue), sample) else { return nil }
-        return Locale.Language(identifier: code.rawValue)
     }
 
     /// The page's text as it's translated: each piece (a run of text in one place), and the block it's in (a
@@ -778,11 +818,11 @@ enum PageTranslator {
         return JSON.stringify({ pieces, blocks, blockTexts, shown, more: queue.size });
       };
       return {
-        // The text of the paragraphs showing, a block each, leaving out the site's menus, header and footer; and the
-        // start of all of it, for a page that's nothing but those.
+        // The text of the paragraphs showing, a block each, leaving out the site's menus, header and footer, and the
+        // language the page says it's in.
         sample: () => {
           const root = document.body;
-          if (!root) return JSON.stringify({ blocks: [], all: '' });
+          if (!root) return JSON.stringify({ blocks: [] });
           const chrome = 'nav, header, footer, aside, [role=navigation], [role=banner], [role=contentinfo], [aria-hidden=true]';
           const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
           const blocks = [], places = new Map();
@@ -806,7 +846,8 @@ enum PageTranslator {
             total += text.length;
           }
           const lang = document.documentElement.getAttribute('lang') || root.getAttribute('lang') || '';
-          return JSON.stringify({ blocks, all: (root.innerText || '').slice(0, 2000), lang });
+          const meta = [...document.querySelectorAll('meta[http-equiv]')].find((m) => m.httpEquiv.toLowerCase() === 'content-language');
+          return JSON.stringify({ blocks, lang, meta: meta ? meta.content : null });
         },
         // The page's text from the start. `watch`: its new and changed text is kept for `more` until `restore`.
         collect: (watch, limit) => {

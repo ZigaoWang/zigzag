@@ -2401,7 +2401,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             }
             let target = PageTranslator.readerLanguage
             let kept = site.flatMap { self?.translatedSites[$0] }
-            let seen = await PageTranslator.pageLanguage(of: webView) ?? (webView.isLoading ? tab.foreignLanguage : nil)
+            let seen = await PageTranslator.pageLanguage(of: webView, header: tab.headerLanguage) ?? (webView.isLoading ? tab.foreignLanguage : nil)
             // Watched from here, so nothing the page adds while it's translated is missed.
             let text = await PageTranslator.text(in: webView, watching: true)
             let planned = await Task.detached(priority: .userInitiated) {

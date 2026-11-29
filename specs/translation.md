@@ -13,6 +13,15 @@
   Test: PageTranslatorTests.aChinesePageOfEnglishPostsIsEnglish
 - A list of language names in their own scripts (हिंदी, मराठी, বাংলা and more) → never read as one of them.
   Test: PageTranslatorTests.aLanguagePickerOnAShortEnglishPageIsNotHindi
+- A web app of short labels and buttons, with `lang="en"` or none (the CloudKit console) → no offer: only sentences, about 200 characters of them, are read for a language, and with nothing declared only text the recognizer is sure of (0.8 or more, well ahead of the next guess).
+  Test: PageTranslatorTests.aWebAppWithShortEnglishLabelsIsntAnotherLanguage
+- A page that says it's in a language (`lang`, else a Content-Language meta, else the server's Content-Language) → read as that language when it has too little prose to tell by.
+  Test: PageTranslatorTests.aDutchPageMarkedNlIsDutch
+  Test: PageTranslatorTests.aLanguageSaidOutsideLangCounts
+- A page with no `lang` and paragraphs of Dutch → Dutch, offered to a reader who doesn't read Dutch.
+  Test: PageTranslatorTests.aDutchPageWithNoLangIsDutch
+- An English page for a reader whose languages are Chinese only → offered, from English; with English in their languages too → no offer.
+  Test: PageTranslatorTests.anEnglishPageIsOfferedToAChineseReaderOnly
 
 ## A page that changes
 - Text added or changed while a page shows translated (more of a feed, comments opened) → translated too, only what's new; code, fields, what you're editing and `translate="no"` stay as they are, and Zigzag's own translations never come back to be translated again.
