@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Correcciones
+- La versión de Firefox de uBlock Origin termina de iniciarse. Zigzag ahora tiene la forma de Firefox para que un complemento añada sus scripts a los sitios, que uBlock usa para sus filtros en cada sitio, y conserva un elemento de menú cuyos enlaces no puede reconocer en lugar de rechazarlo. Antes, su segundo plano se detenía a medias y su ventana emergente y su panel quedaban vacíos. Gracias a [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; los PDF admiten resaltados y notas; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.

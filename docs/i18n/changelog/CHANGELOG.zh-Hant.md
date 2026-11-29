@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+### 修正
+- Firefox 版 uBlock Origin 現在能完整啟動。Zigzag 支援了 Firefox 讓附加元件向網站加入指令碼的方式，uBlock 用它來為每個網站套用過濾規則；對於 Zigzag 無法比對其連結的選單項目，也會保留而不是拒絕。先前，它的背景會在啟動途中停下，彈出視窗和控制面板一直是空的。感謝 [farfromrefug](https://github.com/farfromrefug)。([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+
 ## [1.0.0] - 2026-11-30
 
 檔案可在分頁中打開，從 Markdown 和程式碼到 Word 和 Pages 文件；PDF 可加上螢光標示和附註；密碼鑰匙會顯示在登入欄位下方；AI 應用程式可以只取得你交給它們的分頁。滑動、網站控制、側邊欄和 Zigzag 的各個面板更沉穩，處處對齊。

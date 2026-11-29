@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- The Firefox version of uBlock Origin gets through its start. Zigzag now has Firefox's way for an add-on to add its scripts to sites, which uBlock uses for its filters on each site, and keeps a menu item whose links it can't match instead of refusing it. Before, its background stopped partway and its popup and dashboard stayed empty. Thanks to [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; PDFs take highlights and notes; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.

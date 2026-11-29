@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- De Firefox-versie van uBlock Origin start helemaal op. Zigzag heeft nu de manier van Firefox waarmee een add-on zijn scripts aan sites toevoegt, die uBlock gebruikt voor zijn filters op elke site, en houdt een menu-onderdeel waarvan het de links niet kan herkennen, in plaats van het te weigeren. Eerder stopte de achtergrond halverwege en bleven de pop-up en het dashboard leeg. Met dank aan [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; pdf’s krijgen markeringen en notities; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

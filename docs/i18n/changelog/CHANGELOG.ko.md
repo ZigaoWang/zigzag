@@ -4,6 +4,9 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
+### 수정 사항
+- Firefox 버전의 uBlock Origin이 끝까지 시작됩니다. 이제 Zigzag가 부가 기능이 사이트에 스크립트를 추가하는 Firefox의 방식을 지원하며, uBlock은 이를 사이트별 필터에 사용합니다. 또 Zigzag가 일치시킬 수 없는 링크를 지정한 메뉴 항목도 거부하지 않고 유지합니다. 이전에는 백그라운드가 중간에 멈춰 팝업과 대시보드가 비어 있었습니다. [farfromrefug](https://github.com/farfromrefug) 님께 감사드립니다. ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown과 코드부터 Word와 Pages 문서까지 파일이 탭에서 열립니다. PDF에 하이라이트와 메모를 추가할 수 있고, 패스키가 로그인 필드 아래에 표시되며, AI 앱에는 사용자가 건넨 탭만 허용할 수 있습니다. 쓸어넘기기, 사이트 제어, 사이드바와 Zigzag의 패널이 더 차분해지고 어디서나 가지런히 정렬됩니다.

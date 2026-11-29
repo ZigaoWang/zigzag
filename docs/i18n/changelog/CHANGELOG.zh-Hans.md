@@ -12,6 +12,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
+### 修复
+- Firefox 版 uBlock Origin 现在能完整启动。Zigzag 支持了 Firefox 让附加组件向网站添加脚本的方式，uBlock 用它来为每个网站应用过滤规则；对于 Zigzag 无法匹配其链接的菜单项，也会保留而不是拒绝。此前，它的后台会在启动途中停下，弹出窗口和控制面板一直是空的。感谢 [farfromrefug](https://github.com/farfromrefug)。([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+
 ## [1.0.0] - 2026-11-30
 
 文件可在标签页中打开，从 Markdown 和代码到 Word 和 Pages 文稿；PDF 可添加高亮和备注；通行密钥显示在登录栏下方；AI 应用可以只获得你交给它们的标签页。轻扫、网站控制、边栏和 Zigzag 的各个面板更加沉稳，处处对齐。

@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- A versão para Firefox do uBlock Origin termina de iniciar. O Zigzag agora tem a forma do Firefox de um complemento adicionar seus scripts aos sites, que o uBlock usa para seus filtros em cada site, e mantém um item de menu cujos links não consegue reconhecer em vez de recusá-lo. Antes, o segundo plano parava no meio do caminho e o pop-up e o painel ficavam vazios. Agradecimentos a [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; PDFs aceitam destaques e notas; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.

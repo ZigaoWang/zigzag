@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Die Firefox-Version von uBlock Origin startet vollständig. Zigzag hat jetzt Firefox' Weg, mit dem ein Add-on seine Skripte zu Websites hinzufügt und den uBlock für seine Filter auf jeder Website nutzt, und behält einen Menüeintrag, dessen Links es nicht zuordnen kann, statt ihn abzulehnen. Bisher hielt sein Hintergrund mittendrin an, und Pop-up und Dashboard blieben leer. Danke an [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; PDFs nehmen Markierungen und Notizen an; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.

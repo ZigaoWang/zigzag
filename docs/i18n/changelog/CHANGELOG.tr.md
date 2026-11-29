@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- uBlock Origin'in Firefox sürümü başlangıcını tamamlıyor. Zigzag artık bir eklentinin sitelere betiklerini eklemesi için Firefox'un yolunu destekliyor; uBlock bunu her sitedeki filtreleri için kullanıyor. Ayrıca bağlantılarını eşleştiremediği bir menü öğesini reddetmek yerine tutuyor. Önceden arka planı yarıda duruyor, açılır penceresi ve panosu boş kalıyordu. [farfromrefug](https://github.com/farfromrefug) kullanıcısına teşekkürler. ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; PDF’lere vurgu ve not eklenebilir; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.

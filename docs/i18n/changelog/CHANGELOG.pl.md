@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Wersja uBlock Origin dla Firefoksa uruchamia się do końca. Zigzag ma teraz sposób Firefoksa, w jaki dodatek dodaje swoje skrypty do witryn, którego uBlock używa do filtrów na każdej witrynie, i zachowuje element menu z linkami, których nie umie dopasować, zamiast go odrzucać. Wcześniej jego tło zatrzymywało się w połowie, a okienko i panel pozostawały puste. Dziękujemy [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; w plikach PDF można dodawać wyróżnienia i notatki; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.
