@@ -957,7 +957,8 @@ enum SettingsIcon {
 }
 
 /// Settings › Extensions: where an extension may read and change pages, Chrome's three choices, in rows under its own
-/// (#324). The same answers as Site Access in its menu by the address.
+/// (#324). The same answers as Site Access in its menu by the address. On All Sites and On Click also list the sites
+/// it's excluded from, kept apart from On Specific Sites' own list (#603).
 enum ExtensionSiteAccessRows {
     static let choices: [ExtensionInstalls.SiteAccess] = [.all, .click, .sites]
 
@@ -969,10 +970,19 @@ enum ExtensionSiteAccessRows {
         }
     }
 
-    /// The Site access row, then each listed site with its ×. `changed` hears the site that changed, nil for all.
-    static func make(id: String, name: String, installs: ExtensionInstalls, add: @escaping () -> Void, changed: @escaping (String?) -> Void) -> [FormRow] {
+    /// Which list a site goes on, or comes off.
+    enum List { case sites, excluded }
+
+    /// Whether this choice has an Excluded sites list: On All Sites and On Click do, On Specific Sites doesn't, because
+    /// its Sites list already says where the extension runs.
+    static func listsExclusions(_ access: ExtensionInstalls.SiteAccess) -> Bool { access != .sites }
+
+    /// The Site access row, then its list or lists, each listed site with its ×. `changed` hears the site that
+    /// changed, nil for all.
+    static func make(id: String, name: String, installs: ExtensionInstalls, add: @escaping (List) -> Void, changed: @escaping (String?) -> Void) -> [FormRow] {
         let access = installs.siteAccess(id)
         let sites = access == .sites ? installs.accessSites(id) : []
+        let excluded = listsExclusions(access) ? installs.excludedSites(id) : []
         let menu = DropdownButton()
         menu.options = choices.map { DropdownButton.Option(title: title($0)) }
         menu.selectedIndex = choices.firstIndex(of: access) ?? 0
@@ -982,13 +992,9 @@ enum ExtensionSiteAccessRows {
             installs.chooseSiteAccess(id, choices[index])
             changed(nil)
         }
-        var controls: [NSView] = [menu]
-        if access == .sites {
-            let addButton = PillButton(title: String(localized: "Add Site…", comment: "Button beside Site access in Settings › Extensions, with On Specific Sites chosen: opens the sheet that adds a site the extension may use."))
-            addButton.onClick = { _ in add() }
-            controls.insert(addButton, at: 0)
-        }
-        let stack = NSStackView(views: controls)
+        let addButton = PillButton(title: String(localized: "Add Site…", comment: "Button beside Site access in Settings › Extensions: opens the sheet that adds a site the extension may use, with On Specific Sites chosen, or a site it's off on, with On All Sites or On Click chosen."))
+        addButton.onClick = { _ in add(access == .sites ? .sites : .excluded) }
+        let stack = NSStackView(views: [addButton, menu])
         stack.spacing = Tokens.Space.x2
         let note = access == .sites && sites.isEmpty
             ? String(localized: "It runs on no site until you add one.", comment: "Under Site access in Settings › Extensions, when On Specific Sites is chosen and no site is listed yet.") : nil
@@ -996,11 +1002,24 @@ enum ExtensionSiteAccessRows {
                           detail: note, control: stack)
         row.isIndented = true
         row.keywords = name
-        return [row] + sites.map { site in
+        if listsExclusions(access) {
+            row.keywords = "\(name) \(String(localized: "excluded sites", comment: "Words that find an extension's Excluded sites setting with Find a setting in Settings. Not shown."))"
+            let heading = FormRow(title: String(localized: "Excluded sites", comment: "Heading over the sites an extension is off on, under Site access in Settings › Extensions, when On All Sites or On Click is chosen."), control: NSView())
+            heading.isIndented = true
+            heading.keywords = row.keywords
+            return [row, heading] + siteRows(excluded, id: id, installs: installs, name: name, list: .excluded, changed: changed)
+        }
+        return [row] + siteRows(sites, id: id, installs: installs, name: name, list: .sites, changed: changed)
+    }
+
+    /// One list's sites, each with its ×.
+    private static func siteRows(_ sites: [String], id: String, installs: ExtensionInstalls, name: String,
+                                 list: List, changed: @escaping (String?) -> Void) -> [FormRow] {
+        sites.map { site in
             let remove = IconButton(symbol: "xmark", size: .compact,
                                     toolTip: String(localized: "Remove \(site)", comment: "VoiceOver name of the Remove button on a row in Settings › Developer: a site, like localhost, or a page size, like iPhone."))
             remove.onClick = { _ in
-                installs.removeAccessSite(id, site)
+                if list == .excluded { installs.removeExcludedSite(id, site) } else { installs.removeAccessSite(id, site) }
                 changed(site)
             }
             let row = FormRow(title: site, control: remove)
@@ -1010,17 +1029,20 @@ enum ExtensionSiteAccessRows {
         }
     }
 
-    /// Asks for a site the extension may use, and adds it.
+    /// Asks for a site the extension may use, or is excluded from, and adds it.
     @discardableResult
-    static func addSite(id: String, name: String, installs: ExtensionInstalls, in host: NSView, added: @escaping (String) -> Void) -> FormSheet {
+    static func addSite(id: String, name: String, installs: ExtensionInstalls, in host: NSView, added: @escaping (String) -> Void,
+                        list: List) -> FormSheet {
         let field = FilledField(placeholder: "github.com")
-        return FormSheet.show(in: host, title: String(localized: "Add a Site for \(name)", comment: "Title of the sheet that adds a site an extension may use, from Settings › Extensions. The placeholder is the extension's name."), symbol: "globe",
-                              message: String(localized: "It can read and change pages on this site and its subdomains.", comment: "Under the title of the sheet that adds a site an extension may use, from Settings › Extensions."),
+        return FormSheet.show(in: host, title: String(localized: "Add a Site for \(name)", comment: "Title of the sheet that adds a site an extension may use, or is excluded from, from Settings › Extensions. The placeholder is the extension's name."), symbol: "globe",
+                              message: list == .excluded
+                                  ? String(localized: "It won’t read or change pages on this site and its subdomains.", comment: "Under the title of the sheet that adds a site an extension is off on, from Settings › Extensions.")
+                                  : String(localized: "It can read and change pages on this site and its subdomains.", comment: "Under the title of the sheet that adds a site an extension may use, from Settings › Extensions."),
                               rows: [FormSheet.Row(label: nil, view: field)],
                               confirmTitle: String(localized: "Add", comment: "Button that adds the site, in the sheet that adds a site an extension may use."),
                               canConfirm: { [weak field] in SiteRoutes.entry(from: field?.stringValue ?? "") != nil }) { confirmed in
             guard confirmed, let site = SiteRoutes.entry(from: field.stringValue) else { return }
-            installs.addAccessSite(id, site)
+            if list == .excluded { installs.addExcludedSite(id, site) } else { installs.addAccessSite(id, site) }
             added(site)
         }
     }
@@ -3072,7 +3094,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         // Only for one that asks to read and change sites.
         if !ext.allRequestedMatchPatterns.isEmpty {
             rows += ExtensionSiteAccessRows.make(id: id, name: name, installs: profile.installs,
-                                                 add: { [weak self] in if let self { ExtensionSiteAccessRows.addSite(id: id, name: name, installs: self.profile.installs, in: self) { self.siteAccessChanged($0) } } },
+                                                 add: { [weak self] list in
+                                                     guard let self else { return }
+                                                     ExtensionSiteAccessRows.addSite(id: id, name: name, installs: self.profile.installs, in: self,
+                                                                                      added: { self.siteAccessChanged($0) }, list: list)
+                                                 },
                                                  changed: { [weak self] in self?.siteAccessChanged($0) })
         }
         rows.append(ExtensionPrivateRow.make(id: id, name: name, installs: profile.installs))
