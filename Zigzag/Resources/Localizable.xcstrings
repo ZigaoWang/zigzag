@@ -8631,89 +8631,6 @@
         }
       }
     },
-    "headless background hidden window" : {
-      "comment" : "Words that find the Run AI apps in the background setting with Find a setting in Settings. Not shown.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "headless background hintergrund hidden ausgeblendet window fenster"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "headless sin interfaz segundo plano oculta ventana"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "headless arrière-plan masquée fenêtre"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "headless background hidden window senza interfaccia sfondo nascosta finestra"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ヘッドレス バックグラウンド 非表示 ウインドウ headless background hidden window"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "headless background hidden window 헤드리스 백그라운드 숨김 윈도우 숨겨진"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "headless achtergrond verborgen venster"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bez interfejsu tło ukryte okno headless"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "headless segundo plano background janela oculta"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "фон фоновый режим скрытое окно без окна headless"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "başsız arka plan gizli pencere headless"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "headless 后台 隐藏 窗口"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "headless 背景 隱藏 視窗"
-          }
-        }
-      }
-    },
     "Its spaces go with it. Zigzag makes a new AI Apps profile the next time AI apps run in the background." : {
       "comment" : "Added to the message of the sheet that deletes the profile AI apps use in the background (AI Apps).",
       "localizations" : {
@@ -9295,89 +9212,6 @@
         }
       }
     },
-    "Run AI apps in the background" : {
-      "comment" : "A setting in Settings › Automation: AI apps get a hidden window of their own, on a profile of their own (AI Apps), instead of your windows.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KI-Apps im Hintergrund ausführen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ejecutar apps de IA en segundo plano"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exécuter les apps d’IA en arrière-plan"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esegui le app IA in background"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI Appをバックグラウンドで実行"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "백그라운드에서 AI 앱 실행"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI-apps op de achtergrond uitvoeren"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uruchamiaj aplikacje AI w tle"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Executar apps de IA em segundo plano"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Запускать ИИ-приложения в фоновом режиме"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yapay zekâ uygulamalarını arka planda çalıştır"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "让 AI 应用在后台运行"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "讓 AI App 在背景執行"
-          }
-        }
-      }
-    },
     "Show AI Apps Window" : {
       "comment" : "Menu item and command bar command: brings the window AI apps use in the background on screen, to watch them work. AI Apps is the name of their profile.",
       "localizations" : {
@@ -9545,7 +9379,7 @@
       }
     },
     "They get a hidden window of their own, on the AI Apps profile, and can’t see your windows or tabs. With this on, opening Zigzag with --headless runs it for them alone." : {
-      "comment" : "Explanation under “Run AI apps in the background” in Settings › Automation. --headless is how Zigzag is opened from Terminal for it: not translated.",
+      "comment" : "Explanation under “AI apps can use” in Settings › Automation, with Their own window chosen. --headless is how Zigzag is opened from Terminal for it: not translated.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -150832,7 +150666,7 @@
       }
     },
     "Settings" : {
-      "comment" : "Item in an extension's menu: opens the extension's own settings page.\nThe address bar's name for Zigzag's Settings page.\nThe name of the tab showing Zigzag's Settings.\nTitle of the Settings page, also its tab's name.",
+      "comment" : "Button on the toast after you let an AI app use your sign-in: opens Settings › Automation.\nItem in an extension's menu: opens the extension's own settings page.\nThe address bar's name for Zigzag's Settings page.\nThe name of the tab showing Zigzag's Settings.\nTitle of the Settings page, also its tab's name.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -221508,6 +221342,3113 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此 PDF 上的標示和附註尚未儲存在任何地方。儲存一份副本即可保留它們。"
+          }
+        }
+      }
+    },
+    "AI apps can use" : {
+      "comment" : "A setting in Settings › Automation: which tabs AI apps reach. Its choices: All your tabs, Only tabs you give them, Their own window, in the background.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KI-Apps dürfen verwenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las apps de IA pueden usar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les apps d’IA peuvent utiliser"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le app IA possono usare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Appが使用できるもの"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 앱 사용 범위"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI-apps mogen gebruiken"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacje AI mogą używać"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os apps de IA podem usar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ-приложениям доступны"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yapay zekâ uygulamalarının kullanabileceği"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 应用可以使用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI App 可以使用"
+          }
+        }
+      }
+    },
+    "All your tabs" : {
+      "comment" : "A choice for “AI apps can use” in Settings › Automation: AI apps can use every tab of your windows but private ones.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle deine Tabs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas tus pestañas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous vos onglets"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutti i tuoi pannelli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのタブ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 탭"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al je tabbladen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wszystkie Twoje karty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas as suas abas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все ваши вкладки"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm sekmeleriniz"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的所有标签页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的所有分頁"
+          }
+        }
+      }
+    },
+    "Only tabs you give them" : {
+      "comment" : "A choice for “AI apps can use” in Settings › Automation: AI apps see only tabs you give them from the tab's menu, and the tabs they open.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Tabs, die du ihnen gibst"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo las pestañas que les des"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seulement les onglets que vous leur confiez"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo i pannelli che dai loro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "渡したタブのみ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내가 넘겨준 탭만"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen tabbladen die je ze geeft"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tylko karty, które im przekażesz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só as abas que você der a eles"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только вкладки, которые вы им дадите"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca onlara verdiğiniz sekmeler"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅限你交给它们的标签页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅限你交給它們的分頁"
+          }
+        }
+      }
+    },
+    "Their own window, in the background" : {
+      "comment" : "A choice for “AI apps can use” in Settings › Automation: AI apps get a hidden window of their own, on the AI Apps profile, and can't see your windows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein eigenes Fenster, im Hintergrund"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su propia ventana, en segundo plano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leur propre fenêtre, en arrière-plan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una finestra tutta loro, in background"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "専用のウインドウ（バックグラウンド）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전용 윈도우(백그라운드)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een eigen venster, op de achtergrond"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Własne okno, w tle"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma janela própria, em segundo plano"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Собственное окно в фоновом режиме"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kendi pencereleri, arka planda"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它们自己的窗口，在后台运行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它們自己的視窗，在背景執行"
+          }
+        }
+      }
+    },
+    "They can list and use every tab in your windows. Never private windows." : {
+      "comment" : "Explanation under “AI apps can use” in Settings › Automation, with All your tabs chosen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie können jeden Tab in deinen Fenstern auflisten und verwenden. Nie private Fenster."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pueden ver y usar todas las pestañas de tus ventanas. Nunca las ventanas privadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elles peuvent lister et utiliser tous les onglets de vos fenêtres. Jamais les fenêtres privées."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Possono elencare e usare ogni pannello delle tue finestre. Mai le finestre private."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウインドウ内のすべてのタブを一覧表示して使用できます。プライベートウインドウは対象外です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "윈도우의 모든 탭을 나열하고 사용할 수 있습니다. 개인 정보 보호 윈도우는 제외됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ze kunnen elk tabblad in je vensters zien en gebruiken. Nooit privévensters."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mogą wyświetlać i używać każdej karty w Twoich oknach. Nigdy okien prywatnych."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eles podem listar e usar todas as abas das suas janelas. Nunca janelas privadas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Они могут видеть и использовать все вкладки в ваших окнах. Но не частные окна."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pencerelerinizdeki her sekmeyi listeleyip kullanabilirler. Özel pencereleri asla."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它们可以列出并使用你窗口中的所有标签页。无痕浏览窗口除外。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它們可以列出並使用你視窗中的所有分頁。私密瀏覽視窗除外。"
+          }
+        }
+      }
+    },
+    "Give a tab from its menu in the sidebar. They see only tabs you gave them and tabs they opened, and you take one back with a click." : {
+      "comment" : "Explanation under “AI apps can use” in Settings › Automation, with Only tabs you give them chosen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib einen Tab über sein Menü in der Seitenleiste. Sie sehen nur Tabs, die du ihnen gegeben hast, und Tabs, die sie geöffnet haben. Mit einem Klick nimmst du einen zurück."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da una pestaña desde su menú en la barra lateral. Solo ven las pestañas que les diste y las que abrieron, y recuperas una con un clic."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confiez un onglet depuis son menu dans la barre latérale. Elles ne voient que les onglets que vous leur avez confiés et ceux qu’elles ont ouverts, et vous en reprenez un d’un clic."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai un pannello dal suo menu nella barra laterale. Vedono solo i pannelli che hai dato loro e quelli che hanno aperto, e ne riprendi uno con un clic."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイドバーのタブのメニューから渡します。AI Appに見えるのは渡したタブと自分で開いたタブだけで、クリック1回で取り戻せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사이드바에서 탭의 메뉴로 넘겨줍니다. 넘겨준 탭과 직접 연 탭만 보이며, 클릭 한 번으로 되찾을 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geef een tabblad via het menu ervan in de navigatiekolom. Ze zien alleen tabbladen die je ze gaf en tabbladen die ze openden, en je neemt er een terug met één klik."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przekaż kartę z jej menu na pasku bocznym. Widzą tylko przekazane im karty i te, które same otworzyły, a jedną możesz odebrać jednym kliknięciem."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dê uma aba pelo menu dela na barra lateral. Eles veem só as abas que você deu e as que abriram, e você pega uma de volta com um clique."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дайте вкладку через её меню в боковом меню. Они видят только вкладки, которые вы дали, и те, что открыли сами; забрать вкладку можно одним щелчком."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir sekmeyi kenar çubuğundaki menüsünden verin. Yalnızca verdiğiniz sekmeleri ve kendi açtıklarını görürler; birini tek tıkla geri alırsınız."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从边栏中标签页的菜单交给它们。它们只能看到你交给的标签页和它们自己打开的标签页，点按一下即可收回。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從側邊欄中分頁的選單交給它們。它們只能看到你交給的分頁和它們自己開啟的分頁，按一下即可收回。"
+          }
+        }
+      }
+    },
+    "Give to AI Apps" : {
+      "comment" : "Item in a tab's context menu in the sidebar, while AI apps may use only tabs you give them: lets AI apps you connected use this tab.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An KI-Apps geben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dar a apps de IA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confier aux apps d’IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai alle app IA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Appに渡す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 앱에 넘겨주기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geef aan AI-apps"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przekaż aplikacjom AI"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dar aos apps de IA"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дать ИИ-приложениям"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yapay Zekâ Uygulamalarına Ver"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交给 AI 应用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交給 AI App"
+          }
+        }
+      }
+    },
+    "Take Back from AI Apps" : {
+      "comment" : "Item in a tab's context menu in the sidebar, for a tab you gave to AI apps: the tab is yours alone again.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von KI-Apps zurücknehmen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recuperar de apps de IA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre aux apps d’IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprendi dalle app IA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Appから取り戻す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 앱에서 되찾기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terugnemen van AI-apps"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odbierz aplikacjom AI"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pegar de volta dos apps de IA"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Забрать у ИИ-приложений"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yapay Zekâ Uygulamalarından Geri Al"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 AI 应用收回"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從 AI App 收回"
+          }
+        }
+      }
+    },
+    "Give This Tab to AI Apps" : {
+      "comment" : "A command in the command bar, while AI apps may use only tabs you give them: lets AI apps use the tab you're on.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Tab an KI-Apps geben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dar esta pestaña a apps de IA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confier cet onglet aux apps d’IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai questo pannello alle app IA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このタブをAI Appに渡す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 탭을 AI 앱에 넘겨주기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geef dit tabblad aan AI-apps"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przekaż tę kartę aplikacjom AI"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dar esta aba aos apps de IA"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дать эту вкладку ИИ-приложениям"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Sekmeyi Yapay Zekâ Uygulamalarına Ver"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将此标签页交给 AI 应用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將此分頁交給 AI App"
+          }
+        }
+      }
+    },
+    "Take This Tab Back from AI Apps" : {
+      "comment" : "A command in the command bar, for the tab you're on when you gave it to AI apps.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Tab von KI-Apps zurücknehmen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recuperar esta pestaña de apps de IA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre cet onglet aux apps d’IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprendi questo pannello dalle app IA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このタブをAI Appから取り戻す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 탭을 AI 앱에서 되찾기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neem dit tabblad terug van AI-apps"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odbierz tę kartę aplikacjom AI"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pegar esta aba de volta dos apps de IA"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Забрать эту вкладку у ИИ-приложений"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Sekmeyi Yapay Zekâ Uygulamalarından Geri Al"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 AI 应用收回此标签页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從 AI App 收回此分頁"
+          }
+        }
+      }
+    },
+    "Take Back All Tabs from AI Apps" : {
+      "comment" : "A command in the command bar: every tab you gave to AI apps, and every tab they opened, is yours alone again.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Tabs von KI-Apps zurücknehmen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recuperar todas las pestañas de apps de IA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre tous les onglets aux apps d’IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprendi tutti i pannelli dalle app IA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのタブをAI Appから取り戻す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 탭을 AI 앱에서 되찾기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neem alle tabbladen terug van AI-apps"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odbierz wszystkie karty aplikacjom AI"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pegar todas as abas de volta dos apps de IA"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Забрать все вкладки у ИИ-приложений"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm Sekmeleri Yapay Zekâ Uygulamalarından Geri Al"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 AI 应用收回所有标签页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從 AI App 收回所有分頁"
+          }
+        }
+      }
+    },
+    "Give this tab to AI apps?" : {
+      "comment" : "Title of the sheet shown the first time you give a tab to AI apps.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Tab an KI-Apps geben?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dar esta pestaña a las apps de IA?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confier cet onglet aux apps d’IA ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dare questo pannello alle app IA?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このタブをAI Appに渡しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 탭을 AI 앱에 넘겨줄까요?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit tabblad aan AI-apps geven?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przekazać tę kartę aplikacjom AI?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dar esta aba aos apps de IA?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дать эту вкладку ИИ-приложениям?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu sekme yapay zekâ uygulamalarına verilsin mi?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要将此标签页交给 AI 应用吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要將此分頁交給 AI App 嗎？"
+          }
+        }
+      }
+    },
+    "Apps you connected can read and use this tab, and take it to other sites. It stays signed in as you, so on any site it goes to, the app can do what you can. Your other tabs stay out of their reach." : {
+      "comment" : "Message of the sheet shown the first time you give a tab to AI apps.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps, die du verbunden hast, können diesen Tab lesen und verwenden und mit ihm andere Websites öffnen. Er bleibt mit deinen Anmeldungen angemeldet, also kann die App auf jeder Website, die er öffnet, tun, was du tun kannst. Deine anderen Tabs bleiben außer ihrer Reichweite."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las apps que conectaste pueden leer y usar esta pestaña, y llevarla a otros sitios. Sigue con tu sesión iniciada, así que en cualquier sitio al que vaya, la app puede hacer lo que tú puedes. Tus otras pestañas quedan fuera de su alcance."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les apps que vous avez connectées peuvent lire et utiliser cet onglet, et l’emmener sur d’autres sites. Il reste connecté à votre nom : sur chaque site où il va, l’app peut faire ce que vous pouvez faire. Vos autres onglets restent hors de leur portée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le app che hai collegato possono leggere e usare questo pannello e portarlo su altri siti. Resta connesso come te, quindi su qualsiasi sito vada l’app può fare ciò che puoi fare tu. Gli altri pannelli restano fuori dalla loro portata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続したAppはこのタブを読み取って使用し、ほかのサイトに移動することもできます。ログイン状態はそのままなので、移動先のどのサイトでもAppは自分と同じ操作ができます。ほかのタブには手が届きません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결한 앱이 이 탭을 읽고 사용하며 다른 사이트로 이동할 수 있습니다. 탭은 내 계정으로 로그인된 상태이므로, 어느 사이트로 가든 앱이 내가 할 수 있는 일을 할 수 있습니다. 다른 탭에는 접근할 수 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps die je hebt verbonden kunnen dit tabblad lezen en gebruiken, en ermee naar andere sites gaan. Het blijft als jou aangemeld, dus op elke site waar het komt kan de app doen wat jij kunt. Je andere tabbladen blijven buiten hun bereik."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Połączone aplikacje mogą czytać i używać tej karty oraz przechodzić w niej do innych witryn. Pozostaje ona zalogowana jako Ty, więc na każdej witrynie aplikacja może zrobić to, co Ty. Pozostałe karty są poza ich zasięgiem."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os apps que você conectou podem ler e usar esta aba e levá-la a outros sites. Ela continua com o seu login, então em qualquer site a que for, o app pode fazer o que você pode. Suas outras abas ficam fora do alcance deles."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключённые приложения смогут читать и использовать эту вкладку и переходить в ней на другие сайты. Вход в ней выполнен от вашего имени, поэтому на любом сайте приложение сможет делать то же, что и вы. Остальные вкладки останутся им недоступны."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağladığınız uygulamalar bu sekmeyi okuyup kullanabilir ve başka sitelere götürebilir. Sekmede sizin adınıza oturum açık kalır; gittiği her sitede uygulama sizin yapabildiğinizi yapabilir. Diğer sekmeleriniz erişimlerinin dışında kalır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你连接的应用可以读取和使用此标签页，也能用它前往其他网站。它会保持你的登录，因此在它前往的任何网站上，应用都能做你能做的事。你的其他标签页不在它们的范围内。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你連接的 App 可以讀取和使用此分頁，也能用它前往其他網站。它會保持你的登入，因此在它前往的任何網站上，App 都能做你能做的事。你的其他分頁不在它們的範圍內。"
+          }
+        }
+      }
+    },
+    "Give Tab" : {
+      "comment" : "Button of the sheet shown the first time you give a tab to AI apps.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab geben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dar pestaña"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confier l’onglet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai pannello"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タブを渡す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭 넘겨주기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geef tabblad"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przekaż kartę"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dar aba"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дать вкладку"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sekmeyi Ver"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交给它们"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交給它們"
+          }
+        }
+      }
+    },
+    "Given to AI apps, Take Back" : {
+      "comment" : "VoiceOver label of the small glyph on the sidebar row of a tab you gave to AI apps. Clicking it takes the tab back.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An KI-Apps gegeben, zurücknehmen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dada a apps de IA, recuperar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confié aux apps d’IA, reprendre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dato alle app IA, riprendi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Appに渡し済み、取り戻す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 앱에 넘겨줌, 되찾기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gegeven aan AI-apps, terugnemen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przekazana aplikacjom AI, odbierz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dada aos apps de IA, pegar de volta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Передана ИИ-приложениям, забрать"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yapay zekâ uygulamalarına verildi, geri al"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已交给 AI 应用，收回"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已交給 AI App，收回"
+          }
+        }
+      }
+    },
+    "given to AI apps" : {
+      "comment" : "Spoken by VoiceOver after a tab row's name: you gave the tab to AI apps.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "an KI-Apps gegeben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dada a apps de IA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "confié aux apps d’IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dato alle app IA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Appに渡し済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 앱에 넘겨줌"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gegeven aan AI-apps"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "przekazana aplikacjom AI"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dada aos apps de IA"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "передана ИИ-приложениям"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yapay zekâ uygulamalarına verildi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已交给 AI 应用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已交給 AI App"
+          }
+        }
+      }
+    },
+    "You gave this tab to AI apps" : {
+      "comment" : "On the bar over a tab you gave to AI apps, while no app is using it. Its button, Take Back, takes the tab back.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast diesen Tab an KI-Apps gegeben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diste esta pestaña a las apps de IA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez confié cet onglet aux apps d’IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai dato questo pannello alle app IA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このタブをAI Appに渡しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 탭을 AI 앱에 넘겨주었습니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je hebt dit tabblad aan AI-apps gegeven"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta karta została przekazana aplikacjom AI"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você deu esta aba aos apps de IA"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы дали эту вкладку ИИ-приложениям"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu sekmeyi yapay zekâ uygulamalarına verdiniz"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已将此标签页交给 AI 应用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已將此分頁交給 AI App"
+          }
+        }
+      }
+    },
+    "Take Back" : {
+      "comment" : "Button on the bar over a tab you gave to AI apps, and the glyph on its sidebar row: the tab is yours alone again.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurücknehmen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recuperar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprendi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取り戻す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "되찾기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terugnemen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odbierz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pegar de volta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Забрать"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri Al"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收回"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收回"
+          }
+        }
+      }
+    },
+    "Sign-ins You Gave AI Apps" : {
+      "comment" : "A heading in Settings › Automation, over the sites whose sign-in you let AI apps use in the background, each with Take Back.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldungen, die du KI-Apps gegeben hast"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicios de sesión que diste a apps de IA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexions confiées aux apps d’IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessi dati alle app IA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Appに渡したログイン状態"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 앱에 넘겨준 로그인 상태"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aanmeldingen die je aan AI-apps gaf"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logowania przekazane aplikacjom AI"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logins que você deu aos apps de IA"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Входы, переданные ИИ-приложениям"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yapay Zekâ Uygulamalarına Verdiğiniz Oturumlar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交给 AI 应用的登录状态"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交給 AI App 的登入狀態"
+          }
+        }
+      }
+    },
+    "Take back your sign-in to %@" : {
+      "comment" : "VoiceOver label of Take Back on a row in Settings › Automation › Sign-ins You Gave AI Apps. The placeholder is the site.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Anmeldung bei %@ zurücknehmen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recuperar tu sesión en %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre votre connexion à %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprendi il tuo accesso a %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のログイン状態を取り戻す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 로그인 상태 되찾기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je aanmelding bij %@ terugnemen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odbierz swoje logowanie do %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pegar de volta seu login em %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Забрать вход на %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ oturumunuzu geri alın"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收回你在 %@ 的登录状态"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收回你在 %@ 的登入狀態"
+          }
+        }
+      }
+    },
+    "From %@, %@." : {
+      "comment" : "Under a site in Settings › Automation › Sign-ins You Gave AI Apps: the profile the sign-in was copied from, then the day, like “From Personal, Nov 29.”",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus dem Profil %1$@, %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "From %1$@, %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Del perfil %1$@, %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du profil %1$@, le %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dal profilo %1$@, %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロファイル「%1$@」から、%2$@。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 프로필에서, %2$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uit profiel %1$@, %2$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z profilu %1$@, %2$@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do perfil %1$@, %2$@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из профиля «%1$@», %2$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ profilinden, %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自个人资料“%1$@”，%2$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來自個人資料「%1$@」，%2$@。"
+          }
+        }
+      }
+    },
+    "Taking it back signs AI apps out here. %@ may still count the session as yours until you sign out of it in your own space." : {
+      "comment" : "Under a site in Settings › Automation › Sign-ins You Gave AI Apps: what Take Back can't do. The placeholder is the site.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurücknehmen meldet KI-Apps hier ab. %@ kann die Sitzung trotzdem als deine zählen, bis du dich in deinem eigenen Space abmeldest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al recuperarla, las apps de IA cierran sesión aquí. %@ puede seguir contando la sesión como tuya hasta que cierres sesión en tu propio espacio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La reprendre déconnecte les apps d’IA ici. %@ peut encore considérer la session comme la vôtre jusqu’à ce que vous vous déconnectiez dans votre propre espace."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprenderlo disconnette le app IA qui. %@ potrebbe considerare la sessione ancora tua finché non esci nel tuo spazio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取り戻すと、ここでAI Appがログアウトします。自分のスペースでログアウトするまで、%@ではセッションが有効なままの場合があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "되찾으면 여기에서 AI 앱이 로그아웃됩니다. 내 스페이스에서 로그아웃할 때까지 %@에서는 세션이 계속 유효할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terugnemen meldt AI-apps hier af. %@ kan de sessie nog als de jouwe zien tot je je in je eigen space afmeldt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odebranie wylogowuje tu aplikacje AI. %@ może nadal uznawać sesję za Twoją, dopóki nie wylogujesz się we własnej przestrzeni."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pegar de volta desconecta os apps de IA aqui. %@ ainda pode considerar a sessão sua até você sair dela no seu próprio espaço."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если забрать вход, ИИ-приложения выйдут здесь. %@ может считать сеанс вашим, пока вы не выйдете из него в своём пространстве."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri almak, yapay zekâ uygulamalarının burada oturumunu kapatır. Kendi Space’inizde çıkış yapana kadar %@ oturumu sizin saymaya devam edebilir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收回后，AI 应用会在这里退出登录。在你自己的空间里退出登录之前，%@ 可能仍会将该会话视为你的。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收回後，AI App 會在這裡登出。在你自己的空間裡登出之前，%@ 可能仍會將該工作階段視為你的。"
+          }
+        }
+      }
+    },
+    "Open Zigzag to answer." : {
+      "comment" : "Body of the notification when an AI app asks for your sign-in to a site while Zigzag isn't in front. Clicking it shows the card with Allow and Don't Allow.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne Zigzag, um zu antworten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Zigzag para responder."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez Zigzag pour répondre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Zigzag per rispondere."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzagを開いて応答してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag를 열어 응답하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Zigzag om te antwoorden."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz Zigzag, aby odpowiedzieć."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o Zigzag para responder."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте Zigzag, чтобы ответить."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yanıtlamak için Zigzag’i açın."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Zigzag 以回应。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 Zigzag 以回應。"
+          }
+        }
+      }
+    },
+    "%@ is signed in to %@. Take it back in Settings › Automation." : {
+      "comment" : "Toast after you let an AI app use your sign-in to a site. The first placeholder is the app's name as it gives it, the second the site, like github.com.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ist bei %2$@ angemeldet. Nimm es unter „Einstellungen“ › „Automation“ zurück."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is signed in to %2$@. Take it back in Settings › Automation."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tiene tu sesión iniciada en %2$@. Recupérala en Ajustes › Automatización."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est connecté à %2$@. Reprenez cette connexion dans Réglages › Automatisation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ha accesso a %2$@. Puoi riprenderlo in Impostazioni › Automazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@は%2$@にログインしています。「設定 › オートメーション」で取り戻せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@이(가) %2$@에 로그인되었습니다. 설정 › 자동화에서 되찾을 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is aangemeld bij %2$@. Neem het terug in Instellingen › Automatisering."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ jest zalogowana w %2$@. Możesz to odebrać w „Ustawienia” › „Automatyzacja”."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ está com seu login em %2$@. Pegue de volta em Ajustes › Automação."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ выполнило вход на %2$@. Забрать вход можно в разделе «Настройки» › «Автоматизация»."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ sitesinde oturum açtı. Ayarlar › Otomasyon bölümünden geri alabilirsiniz."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 已登录 %2$@。可在“设置 › 自动化”中收回。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 已登入 %2$@。可在「設定 › 自動化」中收回。"
+          }
+        }
+      }
+    },
+    "AI apps are signed in to %@. Take it back in Settings › Automation." : {
+      "comment" : "Toast after you let an AI app that gave no name use your sign-in to a site. The placeholder is the site, like github.com.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KI-Apps sind bei %@ angemeldet. Nimm es unter „Einstellungen“ › „Automation“ zurück."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las apps de IA tienen tu sesión iniciada en %@. Recupérala en Ajustes › Automatización."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les apps d’IA sont connectées à %@. Reprenez cette connexion dans Réglages › Automatisation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le app IA hanno accesso a %@. Puoi riprenderlo in Impostazioni › Automazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Appは%@にログインしています。「設定 › オートメーション」で取り戻せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 앱이 %@에 로그인되었습니다. 설정 › 자동화에서 되찾을 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI-apps zijn aangemeld bij %@. Neem het terug in Instellingen › Automatisering."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacje AI są zalogowane w %@. Możesz to odebrać w „Ustawienia” › „Automatyzacja”."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os apps de IA estão com seu login em %@. Pegue de volta em Ajustes › Automação."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ИИ-приложения выполнили вход на %@. Забрать вход можно в разделе «Настройки» › «Автоматизация»."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yapay zekâ uygulamaları %@ sitesinde oturum açtı. Ayarlar › Otomasyon bölümünden geri alabilirsiniz."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 应用已登录 %@。可在“设置 › 自动化”中收回。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI App 已登入 %@。可在「設定 › 自動化」中收回。"
+          }
+        }
+      }
+    },
+    "Let %@ use your sign-in to %@?" : {
+      "comment" : "Question on the card when an AI app asks for your sign-in to a site. The first placeholder is the app's name as it gives it, the second the site, like github.com.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ deine Anmeldung bei %2$@ verwenden lassen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Let %1$@ use your sign-in to %2$@?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Permitir que %1$@ use tu sesión en %2$@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser %1$@ à utiliser votre connexion à %2$@ ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consentire a %1$@ di usare il tuo accesso a %2$@?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@に%2$@のログイン状態の使用を許可しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@이(가) %2$@ 로그인 상태를 사용하도록 허용할까요?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ je aanmelding bij %2$@ laten gebruiken?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pozwolić %1$@ używać Twojego logowania do %2$@?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir que %1$@ use seu login em %2$@?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить %1$@ использовать ваш вход на %2$@?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ oturumunuzu kullansın mı?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许 %1$@ 使用你在 %2$@ 的登录吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許 %1$@ 使用你在 %2$@ 的登入嗎？"
+          }
+        }
+      }
+    },
+    "Let an AI app use your sign-in to %@?" : {
+      "comment" : "Question on the card when an AI app that gave no name asks for your sign-in to a site. The placeholder is the site, like github.com.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine KI-App deine Anmeldung bei %@ verwenden lassen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Permitir que una app de IA use tu sesión en %@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser une app d’IA à utiliser votre connexion à %@ ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consentire a un’app IA di usare il tuo accesso a %@?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Appに%@のログイン状態の使用を許可しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 앱이 %@ 로그인 상태를 사용하도록 허용할까요?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een AI-app je aanmelding bij %@ laten gebruiken?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pozwolić aplikacji AI używać Twojego logowania do %@?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir que um app de IA use seu login em %@?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить ИИ-приложению использовать ваш вход на %@?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir yapay zekâ uygulaması %@ oturumunuzu kullansın mı?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许 AI 应用使用你在 %@ 的登录吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許 AI App 使用你在 %@ 的登入嗎？"
+          }
+        }
+      }
+    },
+    "Zigzag copies %@’s cookies from your %@ profile into the AI Apps profile, so %@ is signed in to %@ as you and can do there what you can. Your passwords, passkeys and other sites stay out of it." : {
+      "comment" : "On the card when an AI app asks for your sign-in. Placeholders: the site, your profile's name, the app's name, the site again. AI Apps is the name of the profile AI apps use.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kopiert die Cookies von %1$@ aus deinem Profil %2$@ in das Profil AI Apps, damit %3$@ bei %4$@ als du angemeldet ist und dort tun kann, was du kannst. Deine Passwörter, Passkeys und anderen Websites bleiben außen vor."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Zigzag copies %1$@’s cookies from your %2$@ profile into the AI Apps profile, so %3$@ is signed in to %4$@ as you and can do there what you can. Your passwords, passkeys and other sites stay out of it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag copia las cookies de %1$@ de tu perfil %2$@ al perfil AI Apps, para que %3$@ tenga tu sesión iniciada en %4$@ y pueda hacer allí lo que tú puedes. Tus contraseñas, llaves de acceso y otros sitios quedan fuera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag copie les cookies de %1$@ de votre profil %2$@ dans le profil AI Apps : %3$@ est alors connecté à %4$@ à votre nom et peut y faire ce que vous pouvez faire. Vos mots de passe, clés d’identification et autres sites restent à l’écart."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag copia i cookie di %1$@ dal tuo profilo %2$@ al profilo AI Apps, così %3$@ accede a %4$@ come te e può fare lì ciò che puoi fare tu. Password, passkey e altri siti restano fuori."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzagは%1$@のCookieをプロファイル「%2$@」からAI Appsプロファイルにコピーします。これにより%3$@は%4$@にログインした状態になり、そこで同じ操作ができます。パスワード、パスキー、ほかのサイトは含まれません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag가 %2$@ 프로필에서 %1$@의 쿠키를 AI Apps 프로필로 복사하므로, %3$@이(가) 내 계정으로 %4$@에 로그인되어 내가 할 수 있는 일을 할 수 있습니다. 암호, 패스키 및 다른 사이트는 포함되지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kopieert de cookies van %1$@ uit je profiel %2$@ naar het profiel AI Apps, zodat %3$@ als jou bij %4$@ is aangemeld en daar kan doen wat jij kunt. Je wachtwoorden, toegangssleutels en andere sites blijven erbuiten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kopiuje pliki cookie witryny %1$@ z Twojego profilu %2$@ do profilu AI Apps, więc %3$@ jest zalogowana w %4$@ jako Ty i może tam robić to, co Ty. Hasła, klucze dostępu i inne witryny pozostają poza tym."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag copia os cookies de %1$@ do seu perfil %2$@ para o perfil AI Apps, para que %3$@ fique com seu login em %4$@ e possa fazer lá o que você pode. Suas senhas, chaves-senha e outros sites ficam de fora."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag копирует файлы cookie сайта %1$@ из вашего профиля «%2$@» в профиль AI Apps, чтобы %3$@ вошло на %4$@ от вашего имени и могло делать там то же, что и вы. Пароли, ключи входа и другие сайты не затрагиваются."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag, %1$@ çerezlerini %2$@ profilinizden AI Apps profiline kopyalar; böylece %3$@, %4$@ sitesinde sizin adınıza oturum açmış olur ve orada sizin yapabildiğinizi yapabilir. Parolalarınız, geçiş anahtarlarınız ve diğer siteler bunun dışında kalır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 会把 %1$@ 的 Cookie 从你的“%2$@”个人资料复制到 AI Apps 个人资料，让 %3$@ 以你的身份登录 %4$@，并能在那里做你能做的事。你的密码、通行密钥和其他网站都不在其中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 會把 %1$@ 的 Cookie 從你的「%2$@」個人資料複製到 AI Apps 個人資料，讓 %3$@ 以你的身分登入 %4$@，並能在那裡做你能做的事。你的密碼、通行金鑰和其他網站都不在其中。"
+          }
+        }
+      }
+    },
+    "Zigzag copies %@’s cookies from your %@ profile into the AI Apps profile, so AI apps are signed in to %@ as you and can do there what you can. Your passwords, passkeys and other sites stay out of it." : {
+      "comment" : "On the card when an AI app that gave no name asks for your sign-in. Placeholders: the site, your profile's name, the site again. AI Apps is the name of the profile AI apps use.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kopiert die Cookies von %1$@ aus deinem Profil %2$@ in das Profil AI Apps, damit KI-Apps bei %3$@ als du angemeldet sind und dort tun können, was du kannst. Deine Passwörter, Passkeys und anderen Websites bleiben außen vor."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Zigzag copies %1$@’s cookies from your %2$@ profile into the AI Apps profile, so AI apps are signed in to %3$@ as you and can do there what you can. Your passwords, passkeys and other sites stay out of it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag copia las cookies de %1$@ de tu perfil %2$@ al perfil AI Apps, para que las apps de IA tengan tu sesión iniciada en %3$@ y puedan hacer allí lo que tú puedes. Tus contraseñas, llaves de acceso y otros sitios quedan fuera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag copie les cookies de %1$@ de votre profil %2$@ dans le profil AI Apps : les apps d’IA sont alors connectées à %3$@ à votre nom et peuvent y faire ce que vous pouvez faire. Vos mots de passe, clés d’identification et autres sites restent à l’écart."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag copia i cookie di %1$@ dal tuo profilo %2$@ al profilo AI Apps, così le app IA accedono a %3$@ come te e possono fare lì ciò che puoi fare tu. Password, passkey e altri siti restano fuori."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzagは%1$@のCookieをプロファイル「%2$@」からAI Appsプロファイルにコピーします。これによりAI Appは%3$@にログインした状態になり、そこで同じ操作ができます。パスワード、パスキー、ほかのサイトは含まれません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag가 %2$@ 프로필에서 %1$@의 쿠키를 AI Apps 프로필로 복사하므로, AI 앱이 내 계정으로 %3$@에 로그인되어 내가 할 수 있는 일을 할 수 있습니다. 암호, 패스키 및 다른 사이트는 포함되지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kopieert de cookies van %1$@ uit je profiel %2$@ naar het profiel AI Apps, zodat AI-apps als jou bij %3$@ zijn aangemeld en daar kunnen doen wat jij kunt. Je wachtwoorden, toegangssleutels en andere sites blijven erbuiten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kopiuje pliki cookie witryny %1$@ z Twojego profilu %2$@ do profilu AI Apps, więc aplikacje AI są zalogowane w %3$@ jako Ty i mogą tam robić to, co Ty. Hasła, klucze dostępu i inne witryny pozostają poza tym."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag copia os cookies de %1$@ do seu perfil %2$@ para o perfil AI Apps, para que os apps de IA fiquem com seu login em %3$@ e possam fazer lá o que você pode. Suas senhas, chaves-senha e outros sites ficam de fora."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag копирует файлы cookie сайта %1$@ из вашего профиля «%2$@» в профиль AI Apps, чтобы ИИ-приложения вошли на %3$@ от вашего имени и могли делать там то же, что и вы. Пароли, ключи входа и другие сайты не затрагиваются."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag, %1$@ çerezlerini %2$@ profilinizden AI Apps profiline kopyalar; böylece yapay zekâ uygulamaları %3$@ sitesinde sizin adınıza oturum açmış olur ve orada sizin yapabildiğinizi yapabilir. Parolalarınız, geçiş anahtarlarınız ve diğer siteler bunun dışında kalır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 会把 %1$@ 的 Cookie 从你的“%2$@”个人资料复制到 AI Apps 个人资料，让 AI 应用以你的身份登录 %3$@，并能在那里做你能做的事。你的密码、通行密钥和其他网站都不在其中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 會把 %1$@ 的 Cookie 從你的「%2$@」個人資料複製到 AI Apps 個人資料，讓 AI App 以你的身分登入 %3$@，並能在那裡做你能做的事。你的密碼、通行金鑰和其他網站都不在其中。"
+          }
+        }
+      }
+    },
+    "A Google sign-in also opens your Gmail, Drive and YouTube." : {
+      "comment" : "Extra line on the card when an AI app asks for your sign-in to google.com.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Google-Anmeldung öffnet auch dein Gmail, Drive und YouTube."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sesión de Google también abre tu Gmail, Drive y YouTube."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une connexion Google ouvre aussi votre Gmail, Drive et YouTube."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un accesso a Google apre anche Gmail, Drive e YouTube."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GoogleのログインではGmail、ドライブ、YouTubeも開けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 로그인으로 Gmail, Drive, YouTube도 열 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een Google-aanmelding opent ook je Gmail, Drive en YouTube."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logowanie do Google otwiera też Gmaila, Dysk i YouTube."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um login do Google também abre seu Gmail, Drive e YouTube."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вход в Google открывает и вашу почту Gmail, Диск и YouTube."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google oturumu Gmail, Drive ve YouTube’u da açar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 登录也能打开你的 Gmail、Drive 和 YouTube。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 登入也能開啟你的 Gmail、Drive 和 YouTube。"
+          }
+        }
+      }
+    },
+    "An Apple Account sign-in also opens your iCloud data." : {
+      "comment" : "Extra line on the card when an AI app asks for your sign-in to apple.com or icloud.com.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Anmeldung mit deinem Apple Account öffnet auch deine iCloud-Daten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sesión de la cuenta de Apple también abre tus datos de iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une connexion au compte Apple ouvre aussi vos données iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un accesso all’Account Apple apre anche i tuoi dati di iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AppleアカウントのログインではiCloudのデータも開けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 계정 로그인으로 iCloud 데이터도 열 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een aanmelding met je Apple Account opent ook je iCloud-gegevens."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logowanie do Konta Apple otwiera też Twoje dane w iCloud."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um login da Conta Apple também abre seus dados do iCloud."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вход в Аккаунт Apple открывает и ваши данные iCloud."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Hesabı oturumu iCloud verilerinizi de açar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 账户登录也能打开你的 iCloud 数据。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 帳號登入也能開啟你的 iCloud 資料。"
+          }
+        }
+      }
+    },
+    "A Microsoft sign-in also opens your Outlook, OneDrive and Office files." : {
+      "comment" : "Extra line on the card when an AI app asks for your sign-in to a Microsoft site.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Microsoft-Anmeldung öffnet auch dein Outlook, OneDrive und deine Office-Dateien."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sesión de Microsoft también abre tu Outlook, OneDrive y tus archivos de Office."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une connexion Microsoft ouvre aussi votre Outlook, OneDrive et vos fichiers Office."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un accesso a Microsoft apre anche Outlook, OneDrive e i tuoi file di Office."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MicrosoftのログインではOutlook、OneDrive、Officeのファイルも開けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft 로그인으로 Outlook, OneDrive, Office 파일도 열 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een Microsoft-aanmelding opent ook je Outlook, OneDrive en Office-bestanden."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logowanie do Microsoft otwiera też Outlooka, OneDrive i pliki Office."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um login da Microsoft também abre seu Outlook, OneDrive e arquivos do Office."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вход в Microsoft открывает и ваши Outlook, OneDrive и файлы Office."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft oturumu Outlook, OneDrive ve Office dosyalarınızı da açar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft 登录也能打开你的 Outlook、OneDrive 和 Office 文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft 登入也能開啟你的 Outlook、OneDrive 和 Office 檔案。"
+          }
+        }
+      }
+    },
+    "A Facebook sign-in also opens Messenger and the sites you sign in to with Facebook." : {
+      "comment" : "Extra line on the card when an AI app asks for your sign-in to facebook.com or instagram.com.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Facebook-Anmeldung öffnet auch den Messenger und die Websites, bei denen du dich mit Facebook anmeldest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sesión de Facebook también abre Messenger y los sitios en los que inicias sesión con Facebook."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une connexion Facebook ouvre aussi Messenger et les sites où vous vous connectez avec Facebook."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un accesso a Facebook apre anche Messenger e i siti in cui accedi con Facebook."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FacebookのログインではMessengerや、Facebookでログインしているサイトも開けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facebook 로그인으로 Messenger와 Facebook으로 로그인하는 사이트도 열 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een Facebook-aanmelding opent ook Messenger en de sites waar je je met Facebook aanmeldt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logowanie do Facebooka otwiera też Messengera i witryny, do których logujesz się przez Facebooka."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um login do Facebook também abre o Messenger e os sites em que você entra com o Facebook."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вход в Facebook открывает и Messenger, и сайты, на которые вы входите через Facebook."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facebook oturumu Messenger’ı ve Facebook ile oturum açtığınız siteleri de açar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facebook 登录也能打开 Messenger，以及你用 Facebook 登录的网站。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facebook 登入也能開啟 Messenger，以及你用 Facebook 登入的網站。"
+          }
+        }
+      }
+    },
+    "%@ says: “%@”" : {
+      "comment" : "On the card where an AI app asks for your sign-in: the app's name, then the reason it gave, in its own words, in quotes.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sagt: „%2$@“"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ says: “%2$@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ dice: «%2$@»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ dit : « %2$@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ dice: «%2$@»"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@のメッセージ：「%2$@」"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: “%2$@”"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ zegt: ‘%2$@’"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ pisze: „%2$@”"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ diz: “%2$@”"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ пишет: «%2$@»"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ diyor ki: “%2$@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 说：“%2$@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 說：「%2$@」"
+          }
+        }
+      }
+    },
+    "The app says: “%@”" : {
+      "comment" : "On the card where an AI app that gave no name asks for your sign-in: the reason it gave, in its own words, in quotes.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die App sagt: „%@“"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La app dice: «%@»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app dit : « %@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app dice: «%@»"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appのメッセージ：「%@」"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱: “%@”"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De app zegt: ‘%@’"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacja pisze: „%@”"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O app diz: “%@”"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложение пишет: «%@»"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uygulama diyor ki: “%@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用说：“%@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 說：「%@」"
+          }
+        }
+      }
+    },
+    "From" : {
+      "comment" : "Beside the profile menu on the card where an AI app asks for your sign-in to a site: which of your profiles the sign-in is copied from.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depuis"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピー元"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가져올 곳"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Van"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откуда"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaynak"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來源"
+          }
+        }
+      }
+    },
+    "headless background hidden window give share tabs" : {
+      "comment" : "Words that find the AI apps can use setting with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "headless background hintergrund hidden ausgeblendet window fenster geben teilen tabs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "headless sin interfaz segundo plano oculta ventana dar compartir pestañas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "headless arrière-plan masquée fenêtre confier partager onglets"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "headless background hidden window senza interfaccia sfondo nascosta finestra dare condividere pannelli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ヘッドレス バックグラウンド 非表示 ウインドウ headless background hidden window 渡す 共有 タブ give share tabs"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "headless background hidden window 헤드리스 백그라운드 숨김 윈도우 숨겨진 give share tabs 넘겨주기 공유 탭"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "headless achtergrond verborgen venster geven delen tabbladen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bez interfejsu tło ukryte okno headless przekazać udostępnić karty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "headless segundo plano background janela oculta dar compartilhar abas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "фон фоновый режим скрытое окно без окна headless дать поделиться вкладки"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "başsız arka plan gizli pencere headless ver paylaş sekmeler"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "headless 后台 隐藏 窗口 交给 共享 标签页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "headless 背景 隱藏 視窗 交給 共享 分頁"
           }
         }
       }
