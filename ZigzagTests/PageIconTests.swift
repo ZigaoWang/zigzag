@@ -130,6 +130,20 @@ struct PageIconTests {
         #expect(bookmark.displayIcon === IconChoice.pageIcon("🎧"))
     }
 
+    /// A file's icon kept in its colors is let go with its cache: nothing of it stays to match a later image.
+    @Test func fileIconsKeptInColorAreHeldWeakly() {
+        let before = IconChoice.debugColorsKept
+        weak var gone: NSImage?
+        autoreleasepool {
+            let image = NSImage(size: NSSize(width: 32, height: 32))
+            IconChoice.keepsColors(image)
+            #expect(IconChoice.isPageIcon(image))
+            gone = image
+        }
+        #expect(gone == nil)
+        #expect(IconChoice.debugColorsKept == before)
+    }
+
     @Test func chosenIconsAreMadeOnceAndKnownAsChosen() {
         let symbol = IconChoice.pageIcon("heart.fill"), emoji = IconChoice.pageIcon("🍋")
         #expect(IconChoice.pageIcon("heart.fill") === symbol)

@@ -57,11 +57,19 @@ enum IconChoice {
         return image
     }
 
+    /// Images drawn in their own colors, held weakly: one gone from its cache leaves nothing behind.
+    private static let colorsKept = NSHashTable<NSImage>(options: [.weakMemory, .objectPointerPersonality])
+
     /// Whether an image is one of `pageIcon`'s: drawn as chosen, never taken for a site's icon.
-    static func isPageIcon(_ image: NSImage) -> Bool { pageIconIDs.contains(ObjectIdentifier(image)) }
+    static func isPageIcon(_ image: NSImage) -> Bool { pageIconIDs.contains(ObjectIdentifier(image)) || colorsKept.contains(image) }
 
     /// Draws `image` as a chosen icon is drawn, in its own colors and uncut: a file's icon from Finder.
-    static func keepsColors(_ image: NSImage) { pageIconIDs.insert(ObjectIdentifier(image)) }
+    static func keepsColors(_ image: NSImage) { colorsKept.add(image) }
+
+    #if DEBUG
+    /// Tests: how many images `keepsColors` still holds.
+    static var debugColorsKept: Int { colorsKept.allObjects.count }
+    #endif
 
     /// Exactly `size` square, like a symbol of that size, so it lines up wherever a symbol would. An emoji's glyph
     /// runs wider than its font size, so it's set a little smaller and centered on its own ink.
