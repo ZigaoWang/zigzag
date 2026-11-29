@@ -162,6 +162,8 @@ final class SignInCard: FloatingPanelView {
         }
     }
 
+    func cameToFront() {}
+
     /// A click on Allow before its first second is over does nothing.
     func answer(allow: Bool) {
         guard let request, !allow || acceptsAllow else { return }
@@ -259,5 +261,6 @@ final class SignInCard: FloatingPanelView {
     var debugQuote: String? { quoteLabel.isHidden ? nil : quoteLabel.stringValue }
     var debugAllowEnabled: Bool { allowButton.isEnabled }
     func debugStartClock(_ date: Date) { shownAt = date }
+    var debugInFront: Bool?
     #endif
 }

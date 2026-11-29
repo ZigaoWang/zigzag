@@ -286,6 +286,29 @@ struct GivenTabsTests {
             #expect(!titles(page).contains(GivenTabsWords.give))
         }
     }
+
+    /// Taken back while a tool waits for a load: the answer says nothing of where the tab went.
+    @Test func takenBackDuringAWaitTellsNothing() async throws {
+        try await withWindow { controller, manager in
+            let given = manager.newTab(url: URL(string: "https://given.example/"), select: false)
+            AgentControl.shared.give(given, isPrivate: false)
+            let call = Task { await MCPBrowser.run(.navigate(id(given), URL(string: "http://127.0.0.1:9/after")!), client: app) }
+            try await Task.sleep(for: .milliseconds(300))
+            AgentControl.shared.takeBack(given.id)
+            let result = await call.value
+            let text = result.content.compactMap { $0["text"]?.string }.joined() + (result.structured?.text ?? "")
+            #expect(result.isError)
+            #expect(!text.contains("127.0.0.1") && !text.contains("given.example"))
+            // A tab the app opened, taken back while it loads.
+            let opening = Task { await MCPBrowser.run(.openTab(URL(string: "http://127.0.0.1:9/opened")!, background: true), client: app) }
+            try await Task.sleep(for: .milliseconds(300))
+            AgentControl.shared.takeBackAll()
+            let opened = await opening.value
+            #expect(opened.isError)
+            let openedText = opened.content.compactMap { $0["text"]?.string }.joined()
+            #expect(!openedText.contains("127.0.0.1"))
+        }
+    }
 }
 
 /// request_sign_in (#607): what may be asked, how often, and that only that site's cookies move, never their values.
@@ -332,8 +355,23 @@ struct SignInGrantTests {
         #expect(limits.check(client: "a", site: "bank.example", now: now) == .ask)
         limits.answered(client: "a", site: "bank.example", allowed: false, now: now)
         #expect(limits.check(client: "a", site: "bank.example", now: now.addingTimeInterval(9 * 60)) == .coolingDown)
-        #expect(limits.check(client: "b", site: "bank.example", now: now.addingTimeInterval(60)) == .ask)
         #expect(limits.check(client: "a", site: "bank.example", now: now.addingTimeInterval(10 * 60 + 1)) == .ask)
+    }
+
+    /// An app names itself, and a new session is a new key: neither starts the cooldown or the count over.
+    @Test func limitsHoldAcrossNames() {
+        var limits = SignInLimits()
+        let now = Date()
+        #expect(limits.check(client: "app:Helper", site: "bank.example", now: now) == .ask)
+        limits.answered(client: "app:Helper", site: "bank.example", allowed: false, now: now)
+        #expect(limits.check(client: "app:Helper 2", site: "bank.example", now: now.addingTimeInterval(60)) == .coolingDown)
+        #expect(limits.check(client: UUID().uuidString, site: "bank.example", now: now.addingTimeInterval(120)) == .coolingDown)
+        var counted = SignInLimits()
+        for i in 0..<SignInRequest.asksPerMinute {
+            #expect(counted.check(client: "app:\(i)", site: "s\(i).example", now: now) == .ask)
+            counted.answered(client: "app:\(i)", site: "s\(i).example", allowed: true, now: now)
+        }
+        #expect(counted.check(client: "app:new", site: "more.example", now: now.addingTimeInterval(10)) == .tooMany)
     }
 
     @Test func rateLimited() {
@@ -422,12 +460,41 @@ struct SignInGrantTests {
         let request = SignInRequests.Pending(client: MCPClient(key: "k", name: "Test"), site: "github.com", reason: nil,
                                              sources: [(Profiles.shared.default, 2)])
         card.fill(request, profile: 0)
+        card.debugInFront = true
         card.debugStartClock(Date())
         #expect(!card.acceptsAllow && !card.debugAllowEnabled)
         card.debugStartClock(Date().addingTimeInterval(-1.1))
         #expect(card.acceptsAllow)
         #expect(card.debugQuestion == "Let Test use your sign-in to github.com?")
         #expect(card.debugBody.contains("github.com") && card.debugQuote == nil)
+    }
+
+    /// Up in a window that isn't in front: the click that brings it forward can't be Allow, and its second starts
+    /// over once it's in front.
+    @Test func allowOnlyInFront() throws {
+        let card = SignInCard(frame: .zero)
+        let request = SignInRequests.Pending(client: MCPClient(key: "k", name: "Test"), site: "github.com", reason: nil,
+                                             sources: [(Profiles.shared.default, 2)])
+        card.fill(request, profile: 0)
+        card.debugStartClock(Date().addingTimeInterval(-30))
+        card.debugInFront = false
+        #expect(!card.acceptsAllow)
+        card.debugInFront = true
+        card.cameToFront()
+        #expect(!card.acceptsAllow && !card.debugAllowEnabled)
+        card.debugStartClock(Date().addingTimeInterval(-1.1))
+        #expect(card.acceptsAllow)
+    }
+
+    /// Reset Key cuts every app off: a card still up is answered Don't Allow.
+    @Test func resetKeyDeclinesACardStillUp() {
+        let request = SignInRequests.Pending(client: MCPClient(key: "k", name: "Test"), site: "github.com", reason: nil,
+                                             sources: [(Profiles.shared.default, 2)])
+        SignInRequests.shared.debugAdd(request)
+        defer { SignInRequests.shared.debugReset() }
+        MCPService.resetKey()
+        #expect(request.answer == .declined)
+        #expect(SignInRequests.shared.pending.isEmpty)
     }
 }
 

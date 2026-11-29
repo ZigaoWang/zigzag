@@ -355,6 +355,9 @@ final class SignInRequests {
     }
 
     #if DEBUG
+    /// Tests: an ask waiting, with no card.
+    func debugAdd(_ request: Pending) { pending.append(request) }
+
     /// Tests: starts over.
     func debugReset() {
         declineAll()
