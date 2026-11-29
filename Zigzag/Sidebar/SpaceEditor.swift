@@ -1798,11 +1798,12 @@ final class SpaceLookEditor: NSView {
     /// control's top goes.
     private func name(_ label: Label, y: CGFloat, height: CGFloat) -> CGFloat {
         let lh = ceil(label.intrinsicContentSize.height)
+        // Set out by the label inset, so the name's ink starts on the swatches' edge.
         if stacked {
-            label.frame = NSRect(x: 0, y: y, width: bounds.width, height: lh)
+            label.frame = NSRect(x: -Label.inset, y: y, width: bounds.width + Label.inset * 2, height: lh)
             return y + labelLine
         }
-        label.frame = NSRect(x: 0, y: y + label.centeredY(in: height), width: labelWidth, height: lh)
+        label.frame = NSRect(x: -Label.inset, y: y + label.centeredY(in: height), width: labelWidth + Label.inset, height: lh)
         return y
     }
 
@@ -1998,7 +1999,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         profileLine.frame = NSRect(x: pad, y: lineY, width: width, height: Tokens.Metric.hairline)
         let rowY = lineY + Tokens.Metric.hairline + Tokens.Space.x3, rowH = Tokens.Page.controlHeight
         let labelWidth = profileLabel.textWidth
-        profileLabel.frame = NSRect(x: pad, y: rowY + profileLabel.centeredY(in: rowH), width: labelWidth, height: profileLabel.lineHeight)
+        profileLabel.frame = NSRect(x: pad - Label.inset, y: rowY + profileLabel.centeredY(in: rowH), width: labelWidth, height: profileLabel.lineHeight)
         let menuWidth = min(profileButton.intrinsicContentSize.width, width - labelWidth)
         profileButton.frame = NSRect(x: pad + width - menuWidth, y: rowY, width: menuWidth, height: rowH)
     }
