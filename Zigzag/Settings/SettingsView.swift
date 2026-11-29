@@ -4912,7 +4912,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             return Tokens.Symbol.image("magnifyingglass", size: Tokens.Symbol.inline)
         }
         return FaviconStore.shared.cachedIcon(for: engine.homeURL).map(menuIcon)
-            ?? (engine == .custom ? Tokens.Symbol.image("magnifyingglass", size: Tokens.Symbol.inline) : nil)
+            ?? (engine == .custom ? Tokens.Symbol.image("magnifyingglass", size: Tokens.Symbol.inline) : MenuPanel.placeholder)
     }
 
     /// Zigzag's engines, then those extensions give, with the one you search with picked.
@@ -4922,7 +4922,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         engineProviders.forEach { if FaviconStore.shared.cachedIcon(for: $0.homeURL) == nil { FaviconStore.shared.prefetch(for: $0.homeURL) } }
         let builtIn = SearchEngine.builtIn
         engine.options = builtIn.map { DropdownButton.Option(title: $0.name, image: Self.engineIcon($0)) }
-            + engineProviders.map { DropdownButton.Option(title: $0.name, image: FaviconStore.shared.cachedIcon(for: $0.homeURL).map(Self.menuIcon)) }
+            + engineProviders.map { DropdownButton.Option(title: $0.name, image: FaviconStore.shared.cachedIcon(for: $0.homeURL).map(Self.menuIcon) ?? MenuPanel.placeholder) }
         let chosen = ExtensionSearchProvider.chosen.flatMap { engineProviders.firstIndex(of: $0) }.map { builtIn.count + $0 }
         engine.selectedIndex = chosen ?? builtIn.firstIndex(of: Library.shared.searchEngine) ?? 0
     }

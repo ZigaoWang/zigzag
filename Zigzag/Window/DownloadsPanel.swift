@@ -451,11 +451,13 @@ final class DownloadsPanelView: FloatingPanelView {
 
     private var isPrivate: Bool { controller?.tabManager.isPrivate ?? false }
 
-    /// One short menu, like the sidebar's: a "Save Downloads To" heading over the folder, Ask Each Time and
-    /// Choose Folder…, the one in use checked.
+    /// One short menu, like the sidebar's: a "Save Downloads To" heading over Downloads, the picked folder, Ask Each
+    /// Time and Choose Folder…, the one in use checked.
     private func showMoreMenu() {
-        let folder = DownloadManager.folder
-        let asks = DownloadManager.asksWhereToSave
+        let chosen = DownloadPlace.chosenIndex
+        let places: [MenuPanel.Entry] = DownloadPlace.choices.enumerated().map { index, choice in
+            .item(.init(title: DownloadPlace.title(choice), isChecked: index == chosen) { DownloadPlace.pick(index) })
+        }
         let all = DownloadManager.shared.items(isPrivate: isPrivate)
         let clearable = all.contains { ![.downloading, .paused].contains($0.state) }
         MenuPanel.show([
@@ -465,9 +467,8 @@ final class DownloadsPanelView: FloatingPanelView {
             }),
             .separator,
             .header(String(localized: "Save Downloads To", comment: "Heading in the downloads panel's … menu, over the folder choices.")),
-            .item(.init(title: DownloadPlace.shown(folder).name, isChecked: !asks) { DownloadPlace.pick(0) }),
-            .item(.init(title: String(localized: "Ask Each Time", comment: "Item in the downloads panel's … menu: asks where to save each download."), isChecked: asks) { DownloadPlace.pick(1) }),
-            .item(.init(title: String(localized: "Choose Folder…", comment: "Item in the downloads panel's … menu: picks the folder downloads are saved to.")) { DownloadPlace.pick(2) }),
+        ] + places + [
+            .item(.init(title: DownloadPlace.chooseTitle) { DownloadPlace.chooseFolder() }),
         ], from: more)
     }
 

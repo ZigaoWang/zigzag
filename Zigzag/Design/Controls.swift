@@ -1859,6 +1859,12 @@ final class DropdownButton: InteractiveView {
     required init?(coder: NSCoder) { fatalError() }
 
     private var current: Option? { options.indices.contains(selectedIndex) ? options[selectedIndex] : nil }
+    private var reservesIcon = false
+    #if DEBUG
+    /// The closed control's picture as shown, and where its title starts.
+    var debugShownImage: NSImage? { icon.isHidden ? nil : icon.image }
+    var debugTitleX: CGFloat { label.frame.minX }
+    #endif
 
     /// Where there's little room, only the choice's picture shows; its name is in the tooltip and for VoiceOver.
     /// For choices that each have a picture.
@@ -1869,9 +1875,9 @@ final class DropdownButton: InteractiveView {
         label.isHidden = showsPictureOnly
         if showsPictureOnly { toolTip = current?.title }
         else if isEnabled { toolTip = nil }
-        // A neutral globe where a site's icon is missing, so the column of pictures never has a gap.
-        let pictured = options.contains { $0.image != nil }
-        icon.image = current?.image ?? (pictured ? MenuPanel.placeholder : nil)
+        // A choice without a picture keeps the picture's space, so its title sits where the others' do.
+        reservesIcon = options.contains { $0.image != nil }
+        icon.image = current?.image
         icon.contentTintColor = Tokens.Color.icon
         icon.isHidden = icon.image == nil
         setAccessibilityValue(label.stringValue)
@@ -1901,7 +1907,7 @@ final class DropdownButton: InteractiveView {
         super.layout()
         updateButtonShadowPath()
         var x = Self.textInset
-        if !icon.isHidden {
+        if reservesIcon {
             icon.frame = NSRect(x: x, y: (bounds.height - Self.iconSide) / 2, width: Self.iconSide, height: Self.iconSide)
             x = icon.frame.maxX + Tokens.Space.x2
         }
@@ -2114,7 +2120,7 @@ final class MenuPanel: FloatingPanelView {
     /// Its items, straight under the menu for VoiceOver, without the scroll view they're drawn in between.
     override func accessibilityChildren() -> [Any]? { rows }
     override func accessibilitySelectedChildren() -> [Any]? { highlighted.map { [rows[$0]] } }
-    /// The neutral picture for an item whose own is missing (a site with no favicon yet).
+    /// The neutral picture to give an item whose site has no favicon yet.
     static var placeholder: NSImage { Tokens.Symbol.image("globe", size: Tokens.TypeSize.body) }
     private var monitor: Any?
     private var observers: [NSObjectProtocol] = []
@@ -2830,6 +2836,13 @@ final class MenuPanel: FloatingPanelView {
     var openSubmenu: MenuPanel? { child }
 
     #if DEBUG
+    /// Each item's picture as drawn, nil where it has none.
+    var debugItemImages: [NSImage?] { rows.map(\.icon.image) }
+    /// Its entries in order: "item", "separator" or "other".
+    var debugEntryKinds: [String] {
+        entries.map { if case .item = $0 { return "item" }; if case .separator = $0 { return "separator" }; return "other" }
+    }
+
     /// A key typed in the menu, as `handleKey` takes it from the keyboard.
     func debugKey(_ code: UInt16) {
         let chars = code == 36 ? "\r" : code == 53 ? "\u{1b}" : String(UnicodeScalar([123: NSLeftArrowFunctionKey, 124: NSRightArrowFunctionKey,
@@ -2934,7 +2947,7 @@ final class MenuPanel: FloatingPanelView {
     fileprivate final class Row: InteractiveView {
         private(set) var item: Item
         let reservesIcon: Bool
-        private let icon = NSImageView()
+        fileprivate let icon = NSImageView()
         private let label: Label
         private let check = NSImageView()
         private let keys: Label
@@ -2952,18 +2965,15 @@ final class MenuPanel: FloatingPanelView {
             super.init(frame: .zero)
             layer?.cornerRadius = Tokens.Radius.row
             layer?.cornerCurve = .continuous
+            // An item without a picture leaves its space empty, as the Mac's menus do, so the titles stay aligned.
             if let image = item.image {
                 icon.image = image
-                icon.imageScaling = .scaleProportionallyUpOrDown
+                icon.imageScaling = image.isTemplate ? .scaleNone : .scaleProportionallyUpOrDown
+                if image.isTemplate { icon.contentTintColor = Tokens.Color.icon }
             } else if let symbol = item.symbol {
                 icon.image = Tokens.Symbol.image(symbol, size: Tokens.TypeSize.body)
                 icon.imageScaling = .scaleNone
                 icon.contentTintColor = item.isDestructive ? Tokens.Color.destructive : Tokens.Color.icon
-            } else if reservesIcon {
-                // Every item has its picture: a neutral globe where one is missing, so the column stays aligned.
-                icon.image = MenuPanel.placeholder
-                icon.imageScaling = .scaleNone
-                icon.contentTintColor = Tokens.Color.icon
             }
             // A submenu's chevron takes the check's place, quiet like the shortcuts.
             check.image = Tokens.Symbol.image(item.submenu == nil ? "checkmark" : "chevron.right", size: Tokens.Symbol.inline)

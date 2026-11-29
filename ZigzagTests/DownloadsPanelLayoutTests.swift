@@ -56,6 +56,55 @@ import Testing
         #expect(DownloadPlace.shown(other).name == FileManager.default.displayName(atPath: other.path))
         #expect(DownloadPlace.lookups == asked + 1)
     }
+
+    /// As Safari's: Downloads and the picked folder with their Finder icons, Ask Each Time with none but lined up with
+    /// them, then Choose Folder… after a line with none; never a globe.
+    @Test func onlyFoldersHaveIconsInTheMenu() throws {
+        let defaults = UserDefaults.standard
+        let keptFolder = defaults.object(forKey: "DownloadFolder")
+        let keptAsks = DownloadManager.asksWhereToSave
+        defer {
+            defaults.set(keptFolder, forKey: "DownloadFolder")
+            DownloadManager.asksWhereToSave = keptAsks
+            MenuPanel.current?.close(animated: false)
+        }
+        let picked = FileManager.default.temporaryDirectory.appendingPathComponent("Picked \(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: picked, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: picked) }
+        DownloadManager.folder = picked
+        DownloadManager.asksWhereToSave = true
+
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let button = DropdownButton(frame: NSRect(x: 20, y: 80, width: 240, height: Tokens.Page.controlHeight))
+        window.contentView?.addSubview(button)
+        DownloadPlace.configure(button)
+        let downloads = DownloadPlace.shown(DownloadPlace.downloads)
+        let folder = DownloadPlace.shown(picked)
+        #expect(button.options.map(\.title) == [downloads.name, folder.name, DownloadPlace.title(.ask)])
+        #expect(button.options[0].image === downloads.icon && button.options[1].image === folder.icon)
+        #expect(button.options[2].image == nil)
+        #expect(button.selectedIndex == 2)
+
+        // Closed, Ask Each Time shows no picture, its title where a folder's is.
+        button.layoutSubtreeIfNeeded()
+        #expect(button.debugShownImage == nil)
+        let askX = button.debugTitleX
+        button.selectedIndex = 1
+        button.layoutSubtreeIfNeeded()
+        #expect(button.debugShownImage === folder.icon)
+        #expect(button.debugTitleX == askX)
+        button.selectedIndex = 2
+
+        button.openMenu()
+        let menu = try #require(MenuPanel.current)
+        #expect(menu.itemTitles == [downloads.name, folder.name, DownloadPlace.title(.ask), DownloadPlace.chooseTitle])
+        #expect(menu.debugEntryKinds == ["item", "item", "item", "separator", "item"])
+        let images = menu.debugItemImages
+        #expect(images[0] === downloads.icon && images[1] === folder.icon)
+        #expect(images[2] == nil && images[3] == nil)
+    }
 }
 
 /// The downloads panel lists the newest first and keeps earlier ones behind Show All Downloads (#586).
