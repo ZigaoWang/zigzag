@@ -120,8 +120,11 @@ final class BridgeDownloads: BridgeNamespace {
         }
         let webView = try await downloadView(for: url, extensionID: extensionID)
         let window = WindowManager.shared.keyController?.window
-        let download: WKDownload = await withCheckedContinuation { done in webView.startDownload(using: request) { done.resume(returning: $0) } }
-        let item = manager.track(download, window: window, saveTo: destination, profile: host.profile.id)
+        let manager = manager, profile = host.profile.id
+        // Tracked in the handler: a blob answers at once, and WebKit drops a download with no delegate yet.
+        let item: DownloadItem = await withCheckedContinuation { done in
+            webView.startDownload(using: request) { done.resume(returning: manager.track($0, window: window, saveTo: destination, profile: profile)) }
+        }
         return number(for: item)
     }
 
