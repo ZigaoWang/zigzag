@@ -35,7 +35,7 @@ TEST_RUNNER_ZIGZAG_TEST_VAULT=memory xcodebuild test -project Zigzag.xcodeproj -
 
 GitHub Actions runs the tests on every pull request and every push to `main` and the release branches
 (`.github/workflows/test.yml`): it builds Zigzag with Xcode 27 on GitHub's macOS runner, signed ad hoc, and runs
-`scripts/test.sh`, leaving out the few suites listed there that need a real development profile. If it fails,
+the quick suites in `scripts/ci-suites.txt`. The full suite runs on the maintainers' Macs before every landing. If it fails,
 the run's test logs are attached to it. A second job runs `scripts/check-strings.py` and
 `scripts/check-strings.py --notes Unreleased`; on a pull request it only warns, since the maintainers fill in
 translations. To check the same on your Mac:

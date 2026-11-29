@@ -1,4 +1,4 @@
-# Builds Zigzag and runs its tests on every pull request and on every push to main and the release branches.
+# Builds Zigzag and its tests, then runs the core suites, on every pull request and every push to main and the release branches.
 name: Tests
 
 on:
@@ -20,11 +20,7 @@ jobs:
     name: Build and test
     # GitHub's arm64 image with Xcode 27 on macOS 27: 3 cores, 7 GB of memory.
     runs-on: xcode-27
-    timeout-minutes: 60
-    env:
-      # Suites a CI machine can't run, separated by spaces:
-      # PasswordStoreTests needs the keychain access group, which only a real development profile gives.
-      ZZ_SKIP_SUITES: PasswordStoreTests
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,17 +40,9 @@ jobs:
           path: build/dd/SourcePackages
           key: spm-${{ runner.os }}-${{ hashFiles('Zigzag.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
 
-      # Each run's suite times, which test.sh uses to split the suites evenly across its test processes.
-      - name: Restore suite times
-        uses: actions/cache@v6
-        with:
-          path: build/test-times
-          key: test-times-${{ github.run_id }}
-          restore-keys: test-times-
-
-      # Two test processes plus the pseudo-localized one, which fits the runner's 3 cores.
-      - name: Build and run the tests
-        run: scripts/test.sh -j 2
+      # The quick suites in scripts/ci-suites.txt; the full suite runs on our Macs before each landing.
+      - name: Build and run the core tests
+        run: scripts/test.sh $(grep -v '^#' scripts/ci-suites.txt | sed 's/^/--only /')
 
       - name: Upload the test logs
         if: failure()
