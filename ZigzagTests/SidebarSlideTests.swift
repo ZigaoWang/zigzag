@@ -110,9 +110,9 @@ struct SidebarSlideTests {
         #expect(window.isOpaque)
     }
 
-    /// Transparency at the most on clear glass shows the desktop: the window is see-through, the glass is Liquid
-    /// Glass's clear style with no tint of its own, and the only color over it is the space's thin wash, a deep navy
-    /// at night included.
+    /// Transparency at the most on clear glass shows the desktop blurred: the window is see-through, the glass is
+    /// Liquid Glass's regular style, which blurs (the clear style left other windows' text sharp), with no tint of its
+    /// own, and the only color over it is the space's thin wash, a deep navy at night included.
     @Test func theMostTransparentClearSpaceShowsTheDesktop() throws {
         for (depth, appearance) in [(0.93, NSAppearance.Name.darkAqua), (0.1, .aqua)] {
             let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
@@ -130,7 +130,7 @@ struct SidebarSlideTests {
             guard SpaceFrameView.frameColors(of: space, isPrivate: false).clear, space.usesClearGlass else { continue }
             #expect(!window.isOpaque)
             let glass = try #require(frame.debugLiquidGlass)
-            #expect(glass.clearStyle && !glass.tinted)
+            #expect(glass.regularStyle && !glass.tinted)
             #expect(frame.layer?.backgroundColor.map { $0.alpha } ?? 0 == 0)
             let wash = frame.debugWash
             #expect(!wash.isEmpty)

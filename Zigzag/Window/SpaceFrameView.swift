@@ -111,9 +111,9 @@ class SpaceFrameView: ColorView {
             glassView.isHidden = true
             let glass = clearGlass as? NSGlassEffectView ?? {
                 let made = NSGlassEffectView()
-                // The clear style: it blurs as much as regular, so what's behind still reads as color and shape and never
-                // as text, without regular's gray haze, which made the most see-through space look solid.
-                made.style = .clear
+                // Regular, not the clear style: the clear style hardly blurs, so other windows' text read sharp under
+                // the sidebar's own. Regular keeps a real blur; how much color covers it is the wash's job.
+                made.style = .regular
                 made.cornerRadius = 0
                 made.wantsLayer = true
                 made.layer?.zPosition = -3
@@ -210,10 +210,10 @@ class SpaceFrameView: ColorView {
          "background": window?.backgroundColor.description ?? ""]
     }
 
-    /// The Liquid Glass shown now: whether it's the clear style and whether it carries a tint; nil while there's none.
-    var debugLiquidGlass: (clearStyle: Bool, tinted: Bool)? {
+    /// The Liquid Glass shown now: whether it's the blurring regular style and whether it carries a tint; nil while there's none.
+    var debugLiquidGlass: (regularStyle: Bool, tinted: Bool)? {
         guard #available(macOS 26.0, *), let glass = clearGlass as? NSGlassEffectView, !glass.isHidden else { return nil }
-        return (glass.style == .clear, glass.tintColor != nil)
+        return (glass.style == .regular, glass.tintColor != nil)
     }
 
     /// The colors of the wash over the glass, as drawn now.
