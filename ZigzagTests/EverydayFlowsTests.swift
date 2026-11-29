@@ -607,6 +607,80 @@ import WebKit
         }
     }
 
+    /// spaces.md: a swipe between spaces, landed or called off, leaves the page live: in its window and shown,
+    /// visible to its scripts, its animation frames running, and a script's scroll on a pushState visit taking effect
+    /// (GitHub scrolls to the top that way).
+    @Test func aSpaceSwipeLeavesThePageLive() async throws {
+        let spa = """
+        <title>A</title><body style='margin:0'><div style='height:6000px'></div>
+        <script>window.go = () => { history.pushState({}, '', '#b'); requestAnimationFrame(() => scrollTo(0, 0)); };</script>
+        """
+        try await pages(["a": spa]) { urls in
+            let a = try #require(urls["a"])
+            try await pageWindow(a) { controller, tab in
+                #expect(await settled(tab, at: a))
+                let web = try #require(tab.webView)
+                // On screen, in front: only then does WebKit run a page's animation frames.
+                controller.window?.orderFrontRegardless()
+                #expect(await until { controller.window?.occlusionState.contains(.visible) == true })
+                if controller.tabManager.listedSpaces.count < 2 {
+                    _ = Library.shared.addSpace(name: "Next")
+                    await settle()
+                }
+                let spaces = controller.tabManager.listedSpaces.map(\.id)
+                let here = try #require(spaces.firstIndex(of: space))
+                let next: CGFloat = spaces.indices.contains(here + 1) ? -1 : 1
+                let sidebar = controller.sidebar
+                let width = sidebar.bounds.width
+                var clock = ProcessInfo.processInfo.systemUptime
+                @MainActor func swipe(_ dx: CGFloat, cancelled: Bool = false) {
+                    sidebar.touchSwipeBegan()
+                    for _ in 1...6 { clock += 0.05; sidebar.touchSwipeMoved(by: dx / 6, at: clock) }
+                    sidebar.touchSwipeEnded(velocity: 0, cancelled: cancelled)
+                }
+                @MainActor func js(_ source: String) async throws -> Any? {
+                    try await web.callAsyncJavaScript(source, arguments: [:], in: nil, contentWorld: .page)
+                }
+                @MainActor func expectLive(_ when: String) async throws {
+                    #expect(web.window === controller.window && !web.isHiddenOrHasHiddenAncestor && web.alphaValue == 1, "\(when)")
+                    for view in controller.root.paneCards + [controller.root.emptyHint] {
+                        #expect(view.layer?.animation(forKey: "spaceSwipe") == nil && view.layer?.mask == nil, "\(when): a page still held")
+                    }
+                    #expect(controller.root.swipeIncoming.isHidden && controller.root.swipeLeaving.isHidden, "\(when): a picture over the page")
+                    let seen = try await js("""
+                    return await new Promise(done => {
+                      let frames = 0; const start = performance.now();
+                      const tick = () => { frames++; if (performance.now() - start < 500) requestAnimationFrame(tick); else done([document.visibilityState, frames]); };
+                      requestAnimationFrame(tick);
+                      setTimeout(() => done([document.visibilityState, frames]), 1500);
+                    });
+                    """) as? [Any]
+                    #expect(seen?.first as? String == "visible", "\(when): \(String(describing: seen))")
+                    #expect(((seen?.last as? NSNumber)?.intValue ?? 0) > 10, "\(when): \(String(describing: seen))")
+                    _ = try await js("scrollTo(0, 3000)")
+                    try await Task.sleep(for: .milliseconds(200))
+                    _ = try await js("go()")
+                    #expect(await untilAsync(2) { ((try? await js("return scrollY")) as? NSNumber)?.doubleValue == 0 }, "\(when): the script's scroll")
+                }
+
+                try await expectLive("before")
+                // Over and back, landing both times.
+                swipe(next * width * 0.7)
+                #expect(controller.tabManager.currentSpaceID != space)
+                try await Task.sleep(for: .seconds(1.5))
+                swipe(-next * width * 0.7)
+                #expect(controller.tabManager.currentSpaceID == space)
+                try await Task.sleep(for: .seconds(2.5))
+                try await expectLive("after landing")
+                // Pulled partway and called off.
+                swipe(next * width * 0.3, cancelled: true)
+                #expect(controller.tabManager.currentSpaceID == space)
+                try await Task.sleep(for: .seconds(1.5))
+                try await expectLive("after calling it off")
+            }
+        }
+    }
+
     // MARK: Split view (specs/splits.md)
 
     private func menuItem(_ title: String, in menu: NSMenu) -> NSMenuItem? {
