@@ -44,8 +44,9 @@ struct SpaceSwitchLookTests {
         key.isHovered = false
     }
 
-    /// Symbols and emoji alike: one square, one size, ink in the middle.
-    @Test func spaceIconsShareOneCenterAndSize() {
+    /// Symbols and emoji alike: one square, one size, ink in the middle. Measured at 2x, where a screen is Retina.
+    @Test(.enabled(if: NSScreen.screens.contains { $0.backingScaleFactor >= 2 }, "Needs a Retina screen: a 1x screen draws the marks at 1x"))
+    func spaceIconsShareOneCenterAndSize() {
         let side: CGFloat = 18
         for icon in ["flame.fill", "book.fill", "star.fill", "heart.fill", "music.note", "🔥", "🍎", "📚"] {
             let image = IconChoice.mark(icon, side: side)

@@ -280,7 +280,9 @@ struct SidebarSideTests {
     }
 
     /// The fold chevron's ink centers on the name's capitals, measured in a render, at both name sizes (#578).
-    @Test func theFoldChevronCentersOnTheNamesCaps() throws {
+    /// Layout snaps to the screen's pixels, so it's measured where a screen is Retina, as the drawing at 2x below is.
+    @Test(.enabled(if: NSScreen.screens.contains { $0.backingScaleFactor >= 2 }, "Needs a Retina screen: a 1x screen snaps the layout to whole points"))
+    func theFoldChevronCentersOnTheNamesCaps() throws {
         let large = SpaceHeaderView.isLarge
         defer { SpaceHeaderView.isLarge = large }
         for isLarge in [true, false] {
