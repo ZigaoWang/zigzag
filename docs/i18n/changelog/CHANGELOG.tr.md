@@ -53,6 +53,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Gezinmeye Başla ve bir alanın rengindeki diğer düğmeler, işaretçinin altında belirgin biçimde açılır.
 - Site ayarları daha sakin: her anahtar tek satır kaplıyor, Koyu sayfa seçimi Ayarı Takip Et yerine Otomatik yazan küçük bir menü oldu ve Genişletme Al’ın kendi Genişletmeler başlığı var. Kapalı bir anahtar açık modda daha net görünüyor; bir yakalamanın kartında yuvarlak bir × var ve tam sayfa görüntüsü karta tamamen kayboluyor.
 - İndirilenler paneli, indirmeler gelip gittikçe düğmesinin üzerinde büyüyüp küçülüyor; yerini başka bir bildirime bırakan bildirim yeni mesaja yumuşakça geçiyor ve Zigzag Mini’nin çubuğu üst kenarından iniyor. Ayarlar › Görünüm’deki Hareketi azalt artık Geçmiş’e ve Zigzag’in diğer sayfalarına da uygulanıyor.
+- Space’ler arasında kaydırırken iki Space’in renkleri şeritler yerine kenar çubuğunun tamamında yan yana görünür ve indirmeler düğmesi dairesini korur. Geri veya ileri kaydırırken hareket eden sayfanın ince bir kenarı olur, böylece beyaz bir sayfa beyaz bir sayfanın üzerinde seçilir.
 
 ### Düzeltmeler
 - Ayarlar’daki indirmelerin kaydedileceği yer menüsü, Safari’deki gibi Finder simgesini yalnızca klasörlerde gösteriyor: İndirilenler ve seçtiğiniz klasör Finder’daki adlarıyla, ardından simgesiz Her Seferinde Sor, bir çizginin altında da Klasör Seç…. Önceden Her Seferinde Sor ve Klasör Seç… bir dünya simgesiyle görünüyordu.

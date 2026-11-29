@@ -53,6 +53,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Begin met browsen en de andere knoppen in de kleur van een space worden duidelijk lichter onder de aanwijzer.
 - Website-instellingen zijn rustiger: elke schakelaar neemt één regel, de keuze bij Donkere pagina is een klein menu dat Automatisch zegt in plaats van Volg instelling, en Haal extensies op heeft een eigen kop Extensies. Een schakelaar die uit staat is in de lichte modus beter te zien, en de kaart van een opname heeft een rond × en de afbeelding van een hele pagina vervaagt helemaal in de kaart.
 - Het downloadpaneel groeit en krimpt boven zijn knop als er downloads bijkomen of verdwijnen, een melding die door een andere wordt vervangen vervaagt naar het nieuwe bericht, en de balk van Zigzag Mini zakt in vanaf de bovenrand. Verminder beweging in Instellingen › Uiterlijk geldt nu ook voor Geschiedenis en de andere pagina's van Zigzag.
+- Bij het vegen tussen spaces staan de kleuren van beide spaces naast elkaar over de hele navigatiekolom in plaats van in banden, en de downloadknop houdt zijn cirkel. Bij terug- of vooruitvegen heeft de pagina die beweegt een dunne rand, zodat een witte pagina afsteekt tegen een witte.
 
 ### Opgelost
 - Het menu voor waar downloads komen, in Instellingen, toont het Finder-symbool alleen bij mappen, zoals Safari: Downloads en de map die je koos, met hun Finder-naam, dan Vraag elke keer zonder symbool, en na een lijn Kies map…. Eerst hadden Vraag elke keer en Kies map… een wereldbol.

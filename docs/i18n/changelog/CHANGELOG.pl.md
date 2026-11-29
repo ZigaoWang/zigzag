@@ -53,6 +53,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Zacznij przeglądać i inne przyciski w kolorze przestrzeni wyraźnie jaśnieją pod wskaźnikiem.
 - Ustawienia witryny są spokojniejsze: każdy przełącznik zajmuje jeden wiersz, wybór przy Ciemnej stronie to małe menu z napisem Automatycznie zamiast Zgodnie z ustawieniem, a Pobierz rozszerzenia ma własny nagłówek Rozszerzenia. Wyłączony przełącznik jest lepiej widoczny w trybie jasnym, a karta zrzutu ma okrągły × i jej obraz całej strony w pełni przechodzi w kartę.
 - Panel pobranych rośnie i maleje nad swoim przyciskiem, gdy pobrania przybywają i znikają, komunikat zastąpiony innym płynnie przechodzi w nową treść, a pasek Zigzag Mini wsuwa się od górnej krawędzi. Ogranicz ruch w Ustawieniach › Wygląd działa teraz też w Historii i na innych stronach Zigzag.
+- Przy przesuwaniu palcami między przestrzeniami kolory obu przestrzeni są widoczne obok siebie na całej wysokości paska bocznego zamiast pasami, a przycisk pobrań zachowuje swoje kółko. Przy przesuwaniu wstecz lub naprzód przesuwana strona ma cienką krawędź, więc biała strona odróżnia się od białej.
 
 ### Naprawiono
 - Menu miejsca zapisu pobranych plików w Ustawieniach pokazuje ikonę Findera tylko przy folderach, jak Safari: Pobrane i wybrany przez Ciebie folder, pod nazwami z Findera, potem Pytaj za każdym razem bez ikony, a po linii Wybierz folder…. Wcześniej Pytaj za każdym razem i Wybierz folder… miały globus.

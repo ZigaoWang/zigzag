@@ -53,6 +53,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Inizia a navigare e gli altri pulsanti nel colore di uno spazio si schiariscono in modo netto sotto il puntatore.
 - I controlli del sito sono più tranquilli: ogni interruttore occupa una sola riga, la scelta di Pagina scura è un piccolo menu che dice Automatico invece di Segui impostazione, e Ottieni estensioni ha una propria intestazione Estensioni. Un interruttore spento si vede meglio in modalità chiara, e la scheda di una cattura ha una × rotonda e la sua immagine a pagina intera sfuma del tutto nella scheda.
 - Il pannello dei download si allarga e si restringe sopra il suo pulsante quando i download arrivano e se ne vanno, un avviso sostituito da un altro sfuma nel nuovo messaggio, e la barra di Zigzag Mini scende dal suo bordo superiore. Riduci movimento in Impostazioni › Aspetto ora vale anche per la Cronologia e le altre pagine di Zigzag.
+- Scorrendo tra gli spazi, i colori dei due spazi stanno affiancati su tutta la barra laterale invece che a fasce, e il pulsante dei download mantiene il suo cerchio. Scorrendo indietro o avanti, la pagina che si sposta ha un bordo sottile, così una pagina bianca si distingue su una bianca.
 
 ### Correzioni
 - Il menu di dove salvare i download, nelle Impostazioni, mostra l’icona del Finder solo sulle cartelle, come Safari: Download e la cartella che hai scelto, con i loro nomi del Finder, poi Chiedi ogni volta senza icona, poi Scegli cartella… dopo una linea. Prima, Chiedi ogni volta e Scegli cartella… avevano un globo.

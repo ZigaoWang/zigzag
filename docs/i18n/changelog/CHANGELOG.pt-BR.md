@@ -53,6 +53,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Começar a navegar e os outros botões na cor de um espaço ficam claramente mais claros sob o ponteiro.
 - Os ajustes do site estão mais calmos: cada chave ocupa uma linha, a escolha de Página escura é um menu pequeno que diz Automático em vez de Seguir ajuste, e Obter extensões tem seu próprio título Extensões. Uma chave desligada aparece melhor no modo claro, e o cartão de uma captura tem um × redondo e sua imagem de página inteira se dissolve por completo no cartão.
 - O painel de downloads cresce e encolhe sobre o botão conforme downloads chegam e saem, um aviso substituído por outro se dissolve na nova mensagem, e a barra do Zigzag Mini desce pela borda superior. Reduzir movimento em Ajustes › Aparência agora vale também para o Histórico e as outras páginas do Zigzag.
+- Ao deslizar entre espaços, as cores dos dois espaços aparecem lado a lado em toda a barra lateral em vez de em faixas, e o botão de downloads mantém seu círculo. Ao deslizar para voltar ou avançar, a página em movimento tem uma borda fina, para que uma página branca se destaque sobre outra branca.
 
 ### Corrigido
 - O menu de onde salvar os downloads, nos Ajustes, mostra o ícone do Finder só nas pastas, como o Safari: Downloads e a pasta que você escolheu, com os nomes do Finder, depois Perguntar sempre sem ícone e, após uma linha, Escolher pasta…. Antes, Perguntar sempre e Escolher pasta… tinham um globo.
