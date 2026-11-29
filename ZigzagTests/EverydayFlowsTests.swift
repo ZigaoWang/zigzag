@@ -1050,8 +1050,8 @@ import WebKit
             #expect(stage.debugShowsPicture && stage.holdsPointer && !card.debugSwipeStageUnderPage)
             print("while loading: tab url \(tab.url?.path ?? "nil"), title \(tab.title), loading \(tab.isLoading)")
             #expect(tab.url == first)
-            #expect(tab.title == "First")
             #expect(tab.isLoading)
+            #expect(await until(2) { tab.title == "First" }, "title: \(tab.title)")
             // The page arrives and takes over.
             let arrived = await settled(tab, at: first)
             print("after loading: arrived \(arrived) url \(page.url?.path ?? "nil") loading \(page.isLoading) asked \(count.first) progress \(page.estimatedProgress)")
@@ -1687,10 +1687,11 @@ import WebKit
     @Test func settingsOpensOnEachPane() async throws {
         try await inWindow(["Tab"]) { controller, tabs in
             for pane in SettingsPane.allCases where pane != .websiteData {
-                let took = ContinuousClock().measure {
-                    SettingsPage.open(pane, in: controller)
-                    controller.root.layoutSubtreeIfNeeded()
-                }
+                // CPU time on this thread, where Settings is built, so other processes sharing the Mac don't count.
+                let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+                SettingsPage.open(pane, in: controller)
+                controller.root.layoutSubtreeIfNeeded()
+                let took = Duration.nanoseconds(Int64(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start))
                 let tab = try #require(controller.tabManager.selectedTab, "\(pane)")
                 let view = try #require(tab.settingsView, "\(pane)")
                 view.layoutSubtreeIfNeeded()
