@@ -14,7 +14,7 @@ struct FileViewerTests {
     private func lines(_ text: String, _ language: CodeHTML.Language?) -> String {
         var out: [UInt8] = []
         CodeHTML.lines(text, language: language, into: &out)
-        return String(decoding: out, as: UTF8.self).replacingOccurrences(of: #" data-n="\d+""#, with: "", options: .regularExpression)
+        return String(decoding: out, as: UTF8.self).replacingOccurrences(of: #" data-n="\d+"( style="--i:\d+")?"#, with: "", options: .regularExpression)
     }
 
     private func page(_ text: String, _ kind: FilePage.Kind, name: String) -> String {

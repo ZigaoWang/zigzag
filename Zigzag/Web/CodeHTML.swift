@@ -92,6 +92,7 @@ nonisolated enum CodeHTML {
         private var starts = [Bool](repeating: false, count: 256)
 
         private static let lineOpen = Array("<span class=\"l\" data-n=\"".utf8), spanClose = Array("</span>".utf8)
+        private static let indentOpen = Array("\" style=\"--i:".utf8)
         private static let kindOpen = Array("<span class=\"".utf8), kindEnd = Array("\">".utf8)
         private static let added = Array("+++ ".utf8), removed = Array("--- ".utf8)
         private static let diffHeader = Array("diff ".utf8), indexHeader = Array("index ".utf8)
@@ -110,13 +111,13 @@ nonisolated enum CodeHTML {
             if language?.marksLines == true { return runDiff() }
             var i = 0
             let n = bytes.count
-            beginLine()
+            beginLine(at: 0)
             while i < n {
                 let c = bytes[i]
                 if c == 0x0A {
                     endLine()
                     i += 1
-                    if i < n { beginLine() }
+                    if i < n { beginLine(at: i) }
                     continue
                 }
                 if c == 0x0D, i + 1 < n, bytes[i + 1] == 0x0A { i += 1; continue }
@@ -212,7 +213,7 @@ nonisolated enum CodeHTML {
             var i = 0
             let n = bytes.count
             repeat {
-                openLine()
+                openLine(at: i)
                 let mark: UInt8? = switch i < n ? bytes[i] : 0 {
                 case UInt8(ascii: "+"): matches(Self.added, at: i) ? UInt8(ascii: "c") : UInt8(ascii: "i")
                 case UInt8(ascii: "-"): matches(Self.removed, at: i) ? UInt8(ascii: "c") : UInt8(ascii: "d")
@@ -229,20 +230,45 @@ nonisolated enum CodeHTML {
             } while i < n
         }
 
-        private mutating func beginLine() {
-            openLine()
+        private mutating func beginLine(at i: Int) {
+            openLine(at: i)
             if let (_, kind) = inside { open(kind) }
         }
 
         /// A line's span, its number in an attribute the page draws: WebKit stalls on a CSS counter over a few
         /// hundred thousand lines.
-        private mutating func openLine() {
+        private mutating func openLine(at i: Int) {
             count += 1
             out += Self.lineOpen
-            var digits = count
+            append(count)
+            // Its indent, so its wrapped rows hang under its start.
+            let columns = indent(at: i)
+            if columns > 0 {
+                out += Self.indentOpen
+                append(columns)
+            }
+            out += Self.kindEnd
+        }
+
+        private mutating func append(_ number: Int) {
+            var digits = number
             let start = out.count
             repeat { out.insert(UInt8(48 + digits % 10), at: start); digits /= 10 } while digits > 0
-            out += Self.kindEnd
+        }
+
+        /// The line's leading spaces and tabs in columns, a tab to the next stop of four; none for a blank line.
+        private func indent(at start: Int) -> Int {
+            var i = start, columns = 0
+            while i < bytes.count, columns < 40 {
+                switch bytes[i] {
+                case 0x20: columns += 1
+                case 0x09: columns += 4 - columns % 4
+                case 0x0A, 0x0D: return 0
+                default: return columns
+                }
+                i += 1
+            }
+            return i < bytes.count ? columns : 0
         }
 
         /// The line's end inside its span, so a copied line ends where the file's did; the last line has none
