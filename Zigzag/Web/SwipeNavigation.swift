@@ -1460,6 +1460,8 @@ final class SwipeSnapshots {
         var color: NSColor?
         var taken: TimeInterval
         var used: TimeInterval
+        /// The address it was pictured at: a page that changed its address in place is pictured again at once.
+        var route: URL?
         /// Counts the pictures asked for, so one that comes back after a newer one is dropped.
         var ticket = 0
         var drawnBytes: Int { image.map { $0.bytesPerRow * $0.height } ?? 0 }
@@ -1472,6 +1474,8 @@ final class SwipeSnapshots {
     static let budget = 96 << 20
     /// The longest side of a picture, in pixels.
     nonisolated static let longestSide = 3000
+    /// How soon a click or a scroll's pause pictures a page again: WebKit paints the whole page for each picture.
+    static let retake: TimeInterval = 3
 
     private static let all = NSHashTable<SwipeSnapshots>.weakObjects()
     private(set) var entries: [ObjectIdentifier: Entry] = [:]
@@ -1481,6 +1485,11 @@ final class SwipeSnapshots {
     private var unpacking: Set<ObjectIdentifier> = []
 
     init() { Self.all.add(self) }
+
+    #if DEBUG
+    /// Pictures asked of WebKit so far.
+    private(set) var debugTaken = 0
+    #endif
 
     var bytes: Int { entries.values.reduce(0) { $0 + $1.bytes } }
     static var totalBytes: Int { all.allObjects.reduce(0) { $0 + $1.bytes } }
@@ -1497,15 +1506,24 @@ final class SwipeSnapshots {
         return entry
     }
 
-    /// Pictures `shown` (the page, or Reader over it) as the page `item` it is now, with its `color`. `cover`: what
-    /// covers the page with its own picture (a PDF, Settings). Twice within a moment for one page takes one picture.
-    func capture(_ shown: NSView, of item: WKBackForwardListItem, color: NSColor?, cover: NSImage? = nil,
-                 now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+    /// Seconds since `item` was last pictured at `route`; nil if it never was there.
+    func age(of item: WKBackForwardListItem, at route: URL?, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> TimeInterval? {
+        guard let kept = entries[ObjectIdentifier(item)], kept.item === item, kept.route == route else { return nil }
+        return now - kept.taken
+    }
+
+    /// Pictures `shown` (the page, or Reader over it) as the page `item` it is now, at `route`, with its `color`.
+    /// `cover`: what covers the page with its own picture (a PDF, Settings). Twice within a moment for one page takes
+    /// one picture; within `unlessWithin` of the last picture at the same address, none.
+    func capture(_ shown: NSView, of item: WKBackForwardListItem, at route: URL? = nil, color: NSColor?, cover: NSImage? = nil,
+                 unlessWithin: TimeInterval? = nil, now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         let key = ObjectIdentifier(item)
         let kept = entries[key].flatMap { $0.item === item ? $0 : nil }
         if let kept, now - kept.taken < 0.25 { return }
+        if let kept, let unlessWithin, kept.route == route, now - kept.taken < unlessWithin { return }
         let ticket = (kept?.ticket ?? 0) + 1
-        entries[key] = Entry(item: item, image: kept?.image, packed: kept?.packed, color: color, taken: now, used: now, ticket: ticket)
+        entries[key] = Entry(item: item, image: kept?.image, packed: kept?.packed, color: color, taken: now, used: now,
+                             route: route, ticket: ticket)
         trim()
         let points = shown.bounds.size, scale = shown.window?.backingScaleFactor ?? 2
         guard let window = shown.window, points.width > 0, points.height > 0 else { return }
@@ -1517,6 +1535,9 @@ final class SwipeSnapshots {
         let config = WKSnapshotConfiguration()
         config.afterScreenUpdates = false
         config.snapshotWidth = NSNumber(value: Double(points.width))
+        #if DEBUG
+        debugTaken += 1
+        #endif
         page.takeSnapshot(with: config) { [weak self, weak item, weak window] image, _ in
             guard let self, let item, let image else { return }
             self.shrink(image, points: points, scale: scale, in: window, for: item, ticket: ticket)

@@ -471,6 +471,8 @@
   Test: EverydayFlowsTests.swipingBackSlidesOffThePictureOfThePageBeforeAndGoesBack
 - Pictures of pages more than one swipe from the one showing are kept compressed, and drawn again off the main thread once they are one swipe away, so a large display's six fit too; past the budget, other tabs give up theirs first.
   Test: BookmarkFolderTests.aTabKeepsItsSixPicturesWhileOthersTakeTheirs
+- A click or a scroll's pause on a page pictured at the same address less than 3 seconds before → no new picture; where it was left is pictured once that has passed.
+  Test: EverydayFlowsTests.clicksAndScrollsOnARouteJustPicturedTakeNoNewPictureEachTime
 - A Quick Look document is pictured as its viewer shows it, never as the empty page under it.
   Test: EverydayFlowsTests.aQuickLookFileIsPicturedAsItsViewerShowsIt
 - Let go of a swipe that goes back or forward → the page slides the rest of the way off in 0.18 seconds, starting at the fingers' speed, and the page gone to fills the card, however long it takes to load: never a page left half across or a gap beside it. Its address, name and loading line show at once; its picture holds, and takes clicks and scrolls so none reaches the page that left, until the page itself commits, then fades into it. A load that fails puts the page that was there back under its own name. Trackpad or fingers on the screen, in a split pane and in Zigzag Mini.

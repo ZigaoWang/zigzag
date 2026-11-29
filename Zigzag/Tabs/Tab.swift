@@ -1680,14 +1680,21 @@ final class Tab: NSObject {
     }
 
     /// Pictures the page showing now for a swipe back or forward to it later (`SwipeSnapshots`): Reader, a PDF, a
-    /// Quick Look document or Settings as they cover it.
-    func keepPictureForSwipes() {
+    /// Quick Look document or Settings as they cover it. None if it was pictured at this address within `unlessWithin`.
+    func keepPictureForSwipes(unlessWithin: TimeInterval? = nil) {
         guard let webView, let item = webView.backForwardList.currentItem, hasLoadedOnce else { return }
         let cover = pdfViewer.flatMap { $0.window != nil ? $0.snapshot() : nil }
             ?? quickLookViewer.flatMap { $0.window != nil ? $0.snapshot() : nil }
             ?? settingsView.flatMap { $0.window != nil ? $0.snapshot() : nil }
         let shown = readerWebView.flatMap { $0.window != nil && $0.bounds.width > 0 ? $0 : nil } ?? webView
-        webView.snapshots.capture(shown, of: item, color: pageColor, cover: cover)
+        webView.snapshots.capture(shown, of: item, at: webView.url, color: pageColor, cover: cover, unlessWithin: unlessWithin)
+    }
+
+    /// A scroll: pictured where it stops, at most once every `SwipeSnapshots.retake` at one address.
+    func refreshPictureAfterScroll() {
+        guard let webView, let item = webView.backForwardList.currentItem else { return }
+        let age = webView.snapshots.age(of: item, at: webView.url) ?? .infinity
+        refreshPictureForSwipes(after: max(0.6, SwipeSnapshots.retake - age))
     }
 
     /// Retakes the page's picture. `keep: false` only refreshes it in memory (a preview being watched, every second)

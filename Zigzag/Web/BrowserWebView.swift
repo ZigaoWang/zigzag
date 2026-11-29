@@ -198,7 +198,7 @@ final class BrowserWebView: WKWebView {
         if TouchSwipeRecognizer.claims(event) || swipe.handle(event) { return }
         owner?.scrolledSinceSave = true
         // Pictured where it stops, so a swipe back to it shows it as you left it, even after an address change.
-        owner?.refreshPictureForSwipes(after: 0.6)
+        owner?.refreshPictureAfterScroll()
         super.scrollWheel(with: swipe.forPage(touchLocked(event)))
     }
 
@@ -241,7 +241,7 @@ final class BrowserWebView: WKWebView {
     override func mouseDown(with event: NSEvent) {
         owner?.scrolledSinceSave = true
         // A page that moves itself may leave on this click: pictured first, as WebKit gets the click after.
-        if owner?.movesItself == true { owner?.keepPictureForSwipes() }
+        if owner?.movesItself == true { owner?.keepPictureForSwipes(unlessWithin: SwipeSnapshots.retake) }
         forgetComposition()
         if event.modifierFlags.contains(.control) { readSelectionForMenu() }
         super.mouseDown(with: event)

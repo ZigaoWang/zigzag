@@ -1661,6 +1661,52 @@ import WebKit
         }
     }
 
+    /// Clicks and scrolls on a route pictured a moment ago take no new picture each time: WebKit paints the whole
+    /// page for every one. What changes is still pictured once the moment has passed.
+    @Test func clicksAndScrollsOnARouteJustPicturedTakeNoNewPictureEachTime() async throws {
+        let app = """
+        <title>App</title><body style='margin:0;height:300vh;background:#ff0000'><script>
+        function go(path) { history.pushState({}, '', path); document.title = path }
+        </script>
+        """
+        let server = try LocalPageServer { _, path in path.hasPrefix("/app") ? .html(app) : LocalPageServer.Reply(status: "404 Not Found") }
+        let base = try await server.start()
+        defer { server.stop() }
+        let home = base.appendingPathComponent("app/home")
+        try await pageWindow(home) { controller, tab in
+            #expect(await settled(tab, at: home))
+            let page = try #require(tab.webView as? BrowserWebView)
+            let window = try #require(page.window)
+            _ = try await page.evaluateJavaScript("go('/app/one')")
+            #expect(await until { tab.title == "/app/one" })
+            // Pictured once the route has drawn.
+            try await Task.sleep(for: .milliseconds(1500))
+            let one = try #require(page.backForwardList.currentItem)
+            #expect(page.snapshots.entry(for: one)?.image != nil)
+            let before = page.snapshots.debugTaken
+            let spot = page.convert(NSPoint(x: page.bounds.midX, y: page.bounds.midY), to: nil)
+            for _ in 0..<4 {
+                for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                    let click = try #require(NSEvent.mouseEvent(with: type, location: spot, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+                    if type == .leftMouseDown { page.mouseDown(with: click) } else { page.mouseUp(with: click) }
+                }
+                try await Task.sleep(for: .milliseconds(300))
+            }
+            #expect(page.snapshots.debugTaken == before, "\(page.snapshots.debugTaken - before) pictures for four clicks")
+            // A short scroll and a pause.
+            let wheel = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -40, wheel2: 0, wheel3: 0))
+            page.scrollWheel(with: try #require(NSEvent(cgEvent: wheel)))
+            try await Task.sleep(for: .milliseconds(700))
+            #expect(page.snapshots.debugTaken == before, "\(page.snapshots.debugTaken - before) pictures for a short scroll")
+            // Where it was left is pictured once the moment has passed.
+            #expect(await until(5) { page.snapshots.debugTaken == before + 1 }, "\(page.snapshots.debugTaken - before) pictures")
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(page.snapshots.debugTaken == before + 1)
+            _ = controller
+        }
+    }
+
     /// tabs.md: "⇧-click or Open Link in Zigzag Mini → a Zigzag Mini centered over the window's page" and "⌘O in a
     /// Mini opened from a page → the same live page becomes a tab right after the one it came from".
     @Test func aLinkInMiniComesBackToTheWindowAsATab() async throws {
