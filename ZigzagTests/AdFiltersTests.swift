@@ -687,6 +687,12 @@ struct AdFiltersTests {
         #expect(!AdBlockers.reachesYouTube(access: .click, approved: ["<all_urls>"], sites: ["youtube.com"], offSites: []))
         // Extensions off on YouTube.
         #expect(!AdBlockers.reachesYouTube(access: .all, approved: ["<all_urls>"], sites: [], offSites: ["youtube.com"]))
+        // The person excluded it from YouTube: off there too, under the two choices that have an exclusion list.
+        #expect(!AdBlockers.reachesYouTube(access: .all, approved: ["<all_urls>"], sites: [], excluded: ["youtube.com"], offSites: []))
+        #expect(AdBlockers.reachesYouTube(access: .all, approved: ["<all_urls>"], sites: [], excluded: ["github.com"], offSites: []))
+        #expect(!AdBlockers.reachesYouTube(access: .click, approved: ["<all_urls>"], sites: [], excluded: ["youtube.com"], offSites: []))
+        // On Specific Sites has no exclusion list: its own sites say where it runs.
+        #expect(AdBlockers.reachesYouTube(access: .sites, approved: ["<all_urls>"], sites: ["youtube.com"], excluded: ["youtube.com"], offSites: []))
     }
 }
 

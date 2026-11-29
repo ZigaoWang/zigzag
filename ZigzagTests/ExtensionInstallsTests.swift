@@ -119,7 +119,7 @@ struct SettingsSiteAccessTests {
     }
 
     private func rows(_ installs: ExtensionInstalls, heard: @escaping (String?) -> Void = { _ in }) -> [FormRow] {
-        ExtensionSiteAccessRows.make(id: id, name: "Test", installs: installs, add: {}, changed: heard)
+        ExtensionSiteAccessRows.make(id: id, name: "Test", installs: installs, add: { _ in }, changed: heard)
     }
 
     private func menu(in row: FormRow) throws -> DropdownButton {
@@ -135,7 +135,8 @@ struct SettingsSiteAccessTests {
         try withInstalls { installs in
             var heard: [String?] = []
             let shown = rows(installs) { heard.append($0) }
-            #expect(shown.count == 1)
+            // The setting, and the Excluded sites list it keeps under On All Sites, empty here.
+            #expect(shown.map(\.debugTitle) == ["Site access", "Excluded sites"])
             let menu = try menu(in: shown[0])
             #expect(menu.selectedIndex == 0)
             menu.onSelect?(1)
@@ -175,12 +176,204 @@ struct SettingsSiteAccessTests {
         try withInstalls { installs in
             installs.setSiteAccess(id, .sites, sites: ["news.example"])
             #expect(rows(installs).map(\.debugTitle).last == "news.example")
-            // Sites clicked on with On Click aren't a list to edit.
+            // Sites clicked on with On Click aren't a list to edit, and its own list is empty.
             installs.setSiteAccess(id, .click, sites: ["bank.example"])
-            #expect(rows(installs).count == 1)
+            #expect(rows(installs).map(\.debugTitle) == ["Site access", "Excluded sites"])
             installs.addAccessSite(id, "github.com")
             #expect(installs.siteAccess(id) == .sites && installs.accessSites(id) == ["github.com"])
         }
+    }
+}
+
+/// An extension's Excluded sites (#603): off there and on everywhere else under On All Sites and On Click, not applied
+/// under On Specific Sites, kept when the choice changes, and never a restriction when empty. A record from before
+/// the list existed has none.
+@MainActor
+struct ExtensionSiteExclusionTests {
+    private let id = "site-exclusion-settings-test"
+
+    private func withInstalls(_ body: (ExtensionInstalls) async throws -> Void) async rethrows {
+        let library = Library.shared
+        let info = library.addProfile(name: "Site exclusion test")
+        let installs = Profiles.shared.profile(info.id).installs
+        defer {
+            installs.remove(id)
+            library.removeProfile(info.id)
+            library.finishedRemovingProfile(info.id)
+        }
+        installs.save(ExtensionInstalls.State(grantedPermissions: [], grantedMatchPatterns: ["<all_urls>"]), for: id)
+        try await body(installs)
+    }
+
+    private func rows(_ installs: ExtensionInstalls) -> [FormRow] {
+        ExtensionSiteAccessRows.make(id: id, name: "Test", installs: installs, add: { _ in }, changed: { _ in })
+    }
+
+    /// An exclusion under On All Sites: WebKit denies the site and its subdomains to this extension, and the other
+    /// sites stay granted.
+    @Test func anExclusionAppliesUnderAll() async throws {
+        try await withInstalls { installs in
+            installs.setSiteAccess(id, .all)
+            installs.addExcludedSite(id, "youtube.com")
+            #expect(installs.excludedSites(id) == ["youtube.com"])
+            let context = try await Self.context()
+            let approved = Array(context.webExtension.allRequestedMatchPatterns)
+            ExtensionHost.applySiteAccess(.all, approved: approved, sites: [], excludedSites: installs.excludedSites(id), offSites: [], approvesActiveTab: false, to: context)
+            // The motivating case: music.youtube.com is covered by youtube.com.
+            #expect(context.permissionStatus(for: try #require(URL(string: "https://music.youtube.com/watch"))) == .deniedExplicitly, "approved: \(approved.map(\.string))")
+            #expect(context.permissionStatus(for: try #require(URL(string: "https://youtube.com/"))) == .deniedExplicitly)
+            #expect(Self.isGranted(context.permissionStatus(for: try #require(URL(string: "https://github.com/")))), "approved: \(approved.map(\.string))")
+        }
+    }
+
+    /// An exclusion under On Click: the click doesn't give the extension the site either.
+    @Test func anExclusionRefusesClickAccessOnThatSite() {
+        let site = URL(string: "https://music.youtube.com/watch")
+        #expect(ExtensionHost.givesTabOnGesture(access: .click, excluded: [], url: site, asksFor: true, approvesActiveTab: false))
+        #expect(!ExtensionHost.givesTabOnGesture(access: .click, excluded: ["youtube.com"], url: site, asksFor: true, approvesActiveTab: false))
+        // An extension that holds activeTab is refused too, and the rest of the web is unaffected.
+        #expect(!ExtensionHost.givesTabOnGesture(access: .click, excluded: ["youtube.com"], url: site, asksFor: true, approvesActiveTab: true))
+        #expect(ExtensionHost.givesTabOnGesture(access: .click, excluded: ["youtube.com"], url: URL(string: "https://github.com/"), asksFor: true, approvesActiveTab: false))
+        // On All Sites and On Specific Sites are never narrowed by a click.
+        #expect(ExtensionHost.givesTabOnGesture(access: .all, excluded: ["youtube.com"], url: site, asksFor: true, approvesActiveTab: false))
+    }
+
+    /// On Specific Sites ignores the exclusion list: its own list says where the extension runs, so a site in both
+    /// still works, as the person decided (#603).
+    @Test func specificSitesIgnoreExclusions() async throws {
+        try await withInstalls { installs in
+            // Excluded while On All Sites, as a person would, then choosing On Specific Sites keeps that list unused.
+            installs.setSiteAccess(id, .all)
+            installs.addExcludedSite(id, "youtube.com")
+            installs.chooseSiteAccess(id, .sites)
+            installs.addAccessSite(id, "youtube.com")
+            #expect(installs.siteAccess(id) == .sites)
+            let context = try await Self.context()
+            let approved = Array(context.webExtension.allRequestedMatchPatterns)
+            ExtensionHost.applySiteAccess(.sites, approved: approved, sites: installs.accessSites(id), excludedSites: installs.excludedSites(id),
+                                          offSites: [], approvesActiveTab: false, to: context)
+            #expect(context.permissionStatus(for: try #require(URL(string: "https://youtube.com/"))) == .grantedExplicitly)
+            // The stored list is kept, so it applies again when the choice comes back to it.
+            #expect(installs.state(id)?.excludedSites == ["youtube.com"])
+            #expect(installs.excludedSites(id).isEmpty)
+        }
+    }
+
+    /// Switching between the choices keeps the Excluded sites list, so On All Sites and On Click apply it again.
+    @Test func switchingModesKeepsTheExclusionList() async throws {
+        try await withInstalls { installs in
+            installs.setSiteAccess(id, .all)
+            installs.addExcludedSite(id, "youtube.com")
+            installs.chooseSiteAccess(id, .sites)
+            #expect(installs.excludedSites(id).isEmpty)
+            #expect(installs.state(id)?.excludedSites == ["youtube.com"])
+            installs.chooseSiteAccess(id, .all)
+            #expect(installs.excludedSites(id) == ["youtube.com"])
+            installs.chooseSiteAccess(id, .click)
+            #expect(installs.excludedSites(id) == ["youtube.com"])
+        }
+    }
+
+    /// A record made before the list existed decodes with none, and On All Sites stays On All Sites.
+    @Test func aRecordFromBeforeHasNoExclusions() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-exclusions-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data(#"{"enabled":true,"siteAccess":"all","accessSites":["clicked.example"]}"#.utf8).write(to: file)
+        let state = try #require(ExtensionStore.read(ExtensionInstalls.State.self, from: file))
+        #expect(state.excludedSites == nil)
+        #expect(state.siteAccess == .all)
+        // And one written now keeps it, apart from the sites list.
+        ExtensionStore.write(ExtensionInstalls.State(siteAccess: .all, accessSites: ["kept.example"], excludedSites: ["youtube.com"]),
+                             keys: ExtensionInstalls.State.keys, to: file)
+        let next = try #require(ExtensionStore.read(ExtensionInstalls.State.self, from: file))
+        #expect(next.accessSites == ["kept.example"] && next.excludedSites == ["youtube.com"])
+    }
+
+    /// An empty list restricts nothing, and the stored denied patterns stay empty, so nothing is denied by accident.
+    @Test func anEmptyExclusionListRestrictsNothing() async throws {
+        try await withInstalls { installs in
+            installs.setSiteAccess(id, .all)
+            #expect(installs.excludedSites(id).isEmpty)
+            let context = try await Self.context()
+            let approved = Array(context.webExtension.allRequestedMatchPatterns)
+            ExtensionHost.applySiteAccess(.all, approved: approved, sites: [], excludedSites: installs.excludedSites(id), offSites: [], approvesActiveTab: false, to: context)
+            #expect(context.deniedPermissionMatchPatterns.isEmpty)
+            #expect(Self.isGranted(context.permissionStatus(for: try #require(URL(string: "https://music.youtube.com/watch")))), "approved: \(approved.map(\.string))")
+            // Adding one and taking it away again leaves none.
+            installs.addExcludedSite(id, "youtube.com")
+            installs.removeExcludedSite(id, "youtube.com")
+            #expect(installs.state(id)?.excludedSites?.isEmpty == true)
+        }
+    }
+
+    /// An entry covers its subdomains, as allowed sites do everywhere else: youtube.com covers music.youtube.com and
+    /// www.youtube.com, and a leading www. names the same site. Another site's name is never covered.
+    @Test func anExclusionCoversItsSubdomains() {
+        let listed = ["youtube.com"]
+        #expect(ExtensionInstalls.covers("youtube.com", in: listed))
+        #expect(ExtensionInstalls.covers("music.youtube.com", in: listed))
+        #expect(ExtensionInstalls.covers("www.youtube.com", in: listed))
+        #expect(ExtensionInstalls.covers("m.youtube.com", in: listed))
+        #expect(!ExtensionInstalls.covers("github.com", in: listed))
+        #expect(!ExtensionInstalls.covers("notyoutube.com", in: listed))
+        #expect(ExtensionInstalls.covers("www.youtube.com", in: ["www.youtube.com"]))
+        #expect(!ExtensionInstalls.covers("github.com", in: []))
+    }
+
+    /// Settings shows the list under On All Sites and On Click, with its heading and Add Site…, and not under On
+    /// Specific Sites, which has only its own list.
+    @Test func theSettingsRowsShowTheListOnlyWhereItApplies() async throws {
+        try await withInstalls { installs in
+            installs.setSiteAccess(id, .all)
+            #expect(rows(installs).map(\.debugTitle) == ["Site access", "Excluded sites"])
+            #expect(rows(installs)[0].control.subviews.contains { $0 is PillButton })
+            installs.addExcludedSite(id, "youtube.com")
+            #expect(rows(installs).map(\.debugTitle) == ["Site access", "Excluded sites", "youtube.com"])
+            installs.chooseSiteAccess(id, .sites)
+            installs.addAccessSite(id, "github.com")
+            #expect(rows(installs).map(\.debugTitle) == ["Site access", "github.com"])
+        }
+    }
+
+    /// Taking an excluded site away takes the entry that covers it, as taking back an allowed site covers its
+    /// subdomains: the address menu's toggle on music.youtube.com works when youtube.com is the entry.
+    @Test func removingACoveringEntryClearsTheSite() async throws {
+        try await withInstalls { installs in
+            installs.setSiteAccess(id, .all)
+            installs.addExcludedSite(id, "youtube.com")
+            // Adding the site a cover already covers changes nothing.
+            installs.addExcludedSite(id, "music.youtube.com")
+            #expect(installs.excludedSites(id) == ["youtube.com"])
+            installs.removeExcludedSite(id, "music.youtube.com")
+            #expect(installs.excludedSites(id).isEmpty)
+        }
+    }
+
+    /// Another profile that gets the extension keeps its exclusions, as it keeps where the extension may run: they're
+    /// answers about the extension, not places the other profile has been.
+    @Test func anotherProfileKeepsTheExclusions() {
+        let there = ExtensionInstalls.State(grantedPermissions: ["storage"], grantedMatchPatterns: ["<all_urls>"],
+                                            siteAccess: .all, excludedSites: ["youtube.com"])
+        let here = there.carried(enabled: true)
+        #expect(here.excludedSites == ["youtube.com"])
+        #expect(here.siteAccess == .all)
+    }
+
+    /// Whether WebKit grants a URL, explicitly or because a broader granted pattern covers it: what `permissionStatus`
+    /// reports for a page under `<all_urls>`.
+    private static func isGranted(_ status: WKWebExtensionContext.PermissionStatus) -> Bool {
+        status == .grantedExplicitly || status == .grantedImplicitly
+    }
+
+    /// An extension as the tests' probe: it asks for every site, so nothing else narrows it.
+    private static func context() async throws -> WKWebExtensionContext {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data(#"{"manifest_version":3,"name":"Probe","version":"1.0","host_permissions":["<all_urls>"]}"#.utf8)
+            .write(to: folder.appendingPathComponent("manifest.json"))
+        let ext = try await WKWebExtension(resourceBaseURL: folder)
+        return WKWebExtensionContext(for: ext)
     }
 }
 

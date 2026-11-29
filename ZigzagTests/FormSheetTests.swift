@@ -174,7 +174,7 @@ extension NSView {
         check("page size") { _ = PageSizeSheet.add(in: host) }
         check("new profile") { _ = ProfileSheets.new(in: host) }
         check("custom user agent") { _ = SiteUserAgents.showCustomSheet(for: url, in: host, tab: tab) }
-        check("extension site") { _ = ExtensionSiteAccessRows.addSite(id: "x", name: "Example", installs: Profiles.shared.default.installs, in: host) { _ in } }
+        check("extension site") { _ = ExtensionSiteAccessRows.addSite(id: "x", name: "Example", installs: Profiles.shared.default.installs, in: host, added: { _ in }, list: .sites) }
         check("save place") { _ = SavePlaceSheet.show(page: .init(url: url, title: "Example"), spaceID: space, in: host) { _ in } }
         #expect(stacked.isEmpty, "\(stacked.joined(separator: "\n"))")
     }
