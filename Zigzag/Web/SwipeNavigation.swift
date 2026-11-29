@@ -90,8 +90,6 @@ final class SwipeNavigator {
     private var waitingToDraw = false
     /// WebKit laid out enough of the page gone to to draw it (`renderingProgress`), since it committed.
     private var paintedSinceCommit = false
-    /// Its load finished since it committed.
-    private var loadedSinceCommit = false
     /// Looks in a row that found the page gone to current and nothing loading.
     private var arrivalLooks = 0
     /// The wait is for a page of the same document.
@@ -393,8 +391,9 @@ final class SwipeNavigator {
     }
 
     /// The page gone to committed (`sameDocument`: became the current one, as a page that changes its own address
-    /// does): until it has drawn its own content, the web view still shows the page that left. The picture fades only
-    /// once WebKit has put the new page on screen, scrolled where it was left, or after `drawWait`.
+    /// does): until it has drawn, the web view still shows the page that left, so that stays hidden under the picture.
+    /// The picture goes once WebKit has drawn the page and put it on screen: one from the back-forward cache, or of the
+    /// same document, at once; one that loads again, at its first visually non-empty layout; or after `drawWait`.
     func pageCommitted(sameDocument: Bool = false) {
         guard arrival != nil, let webView, webView.window != nil else { pageArrived(); return }
         // A wait for a page of the same document gives way to a page that commits after all.
@@ -402,29 +401,19 @@ final class SwipeNavigator {
         waitingToDraw = true
         waitsForSameDocument = sameDocument
         paintedSinceCommit = false
-        loadedSinceCommit = false
         drawWaits += 1
         let wait = drawWaits
-        // Nothing of the page that left shows from now on, even while the slide finishes.
         carried?.hideLeavingPage()
-        let saved = webView.backForwardList.currentItem.flatMap { webView.snapshots.entry(for: $0)?.scroll } ?? 0
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.drawWait) { [weak self] in self?.drawn(wait) }
-        if sameDocument {
-            // The page draws its other address itself, often a moment later: once it has changed and gone still.
-            webView.callAsyncJavaScript(Self.redrawn, arguments: [:], in: nil, in: .defaultClient) { [weak self] _ in
-                self?.presented(wait)
-            }
-            return
-        }
-        // From the back-forward cache, the page is whole as it commits; otherwise it's shown once WebKit has laid out
-        // enough of it to draw, or it has loaded.
+        if sameDocument { presented(wait); return }
+        // A page from the back-forward cache is whole as it commits; a new document is still loading then.
         webView.evaluateJavaScript("document.readyState", in: nil, in: .defaultClient) { [weak self] result in
             guard let self, wait == self.drawWaits else { return }
             let whole = (try? result.get()) as? String == "complete"
             self.paintCheck = { [weak self] in
-                guard let self, wait == self.drawWaits, whole || self.paintedSinceCommit || self.loadedSinceCommit else { return }
+                guard let self, wait == self.drawWaits, whole || self.paintedSinceCommit else { return }
                 self.paintCheck = nil
-                self.whenScrolled(to: saved, wait: wait)
+                self.presented(wait)
             }
             self.paintCheck?()
         }
@@ -445,36 +434,10 @@ final class SwipeNavigator {
         paintCheck?()
     }
 
-    /// The page gone to finished loading.
-    func pageLoaded() {
-        guard waitingToDraw else { return }
-        loadedSinceCommit = true
-        paintCheck?()
-    }
-
     /// First visually non-empty layout, first paint after suppressed incremental rendering, first meaningful paint.
     nonisolated static let paintEvents: UInt = 1 << 1 | 1 << 5 | 1 << 8
 
-    /// Waits for the page to be scrolled back to `y`, where it was left, as WebKit puts it there once there's enough
-    /// of it; one that can't go that far, once it has loaded.
-    private func whenScrolled(to y: CGFloat, wait: Int) {
-        guard wait == drawWaits, let webView else { return }
-        guard y > 1 else { presented(wait); return }
-        // A page that places itself (`history.scrollRestoration` manual) isn't waited for.
-        let script = "[scrollY, Math.max(0, document.documentElement.scrollHeight - innerHeight), history.scrollRestoration === 'manual' ? 1 : 0]"
-        webView.evaluateJavaScript(script, in: nil, in: .defaultClient) { [weak self] result in
-            guard let self, wait == self.drawWaits else { return }
-            let values = (try? result.get()) as? [Double] ?? []
-            guard values.count == 3 else { self.presented(wait); return }
-            if abs(CGFloat(values[0]) - y) < 2 || values[2] == 1 || (self.loadedSinceCommit && CGFloat(values[1]) < y) {
-                self.presented(wait)
-            } else {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in self?.whenScrolled(to: y, wait: wait) }
-            }
-        }
-    }
-
-    /// The page is ready to show: once WebKit has put what it drew on screen, the picture fades.
+    /// WebKit has drawn the page: once that's on screen, the picture goes.
     private func presented(_ wait: Int) {
         guard wait == drawWaits, let webView else { return }
         let next = NSSelectorFromString("_doAfterNextPresentationUpdate:")
@@ -488,17 +451,6 @@ final class SwipeNavigator {
         config.rect = CGRect(x: 0, y: 0, width: 1, height: 1)
         webView.takeSnapshot(with: config) { [weak self] _, _ in self?.drawn(wait) }
     }
-
-    /// Resolves once the page has changed and gone still for a moment, or stayed as it is for a while.
-    private static let redrawn = """
-    return await new Promise((done) => {
-      let quiet = 0;
-      const finish = () => { observer.disconnect(); clearTimeout(quiet); clearTimeout(still); done(true); };
-      const observer = new MutationObserver(() => { clearTimeout(quiet); quiet = setTimeout(finish, 60); });
-      observer.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-      const still = setTimeout(finish, 700);
-    });
-    """
 
     private func drawn(_ wait: Int) {
         guard wait == drawWaits else { return }
@@ -1480,8 +1432,6 @@ final class SwipeSnapshots {
         var color: NSColor?
         var taken: TimeInterval
         var used: TimeInterval
-        /// How far down the page was as it was left; nil until the page says.
-        var scroll: CGFloat?
         /// Counts the pictures asked for, so one that comes back after a newer one is dropped.
         var ticket = 0
         var bytes: Int { image.map { $0.bytesPerRow * $0.height } ?? 0 }
@@ -1520,17 +1470,8 @@ final class SwipeSnapshots {
         let kept = entries[key].flatMap { $0.item === item ? $0 : nil }
         if let kept, now - kept.taken < 0.25 { return }
         let ticket = (kept?.ticket ?? 0) + 1
-        entries[key] = Entry(item: item, image: kept?.image, color: color, taken: now, used: now, scroll: kept?.scroll, ticket: ticket)
+        entries[key] = Entry(item: item, image: kept?.image, color: color, taken: now, used: now, ticket: ticket)
         trim()
-        // Where the page was scrolled to, so a swipe back to it waits for it to be there again.
-        if let page = shown as? WKWebView, cover == nil {
-            page.evaluateJavaScript("scrollY", in: nil, in: .defaultClient) { [weak self, weak item] result in
-                guard let self, let item, case .success(let value) = result, let y = value as? Double,
-                      var entry = self.entries[key], entry.item === item, entry.ticket == ticket else { return }
-                entry.scroll = CGFloat(y)
-                self.entries[key] = entry
-            }
-        }
         let points = shown.bounds.size, scale = shown.window?.backingScaleFactor ?? 2
         guard let window = shown.window, points.width > 0, points.height > 0 else { return }
         if let cover {
