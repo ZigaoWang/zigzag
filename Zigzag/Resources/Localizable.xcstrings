@@ -47407,6 +47407,89 @@
         }
       }
     },
+    "Not put to sleep while its PDF has highlights that aren’t saved" : {
+      "comment" : "Toast after Suspend Page in a tab's menu: the page stays awake because its PDF, from the web, has highlights or notes not saved anywhere, which sleep would lose.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht im Ruhezustand, solange ihr PDF ungesicherte Markierungen hat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se suspende mientras su PDF tenga resaltados sin guardar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non mise en veille, car son PDF a des surlignages non enregistrés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non sospesa perché il suo PDF ha evidenziazioni non salvate"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF に保存されていないハイライトがあるためスリープしませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF에 저장되지 않은 하이라이트가 있어 잠자기 상태로 전환하지 않음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet in de slaapstand gezet omdat de pdf markeringen heeft die niet zijn bewaard"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie uśpiono, bo jej PDF ma niezachowane wyróżnienia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continua ativa porque o PDF tem destaques não salvos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страница не переведена в спящий режим: в её PDF есть несохранённые выделения"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF’sinde kaydedilmemiş vurgular varken uykuya alınmadı"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF 里有没保存的高亮，没有休眠"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF 裡有沒儲存的標示，沒有休眠"
+          }
+        }
+      }
+    },
     "Not put to sleep while it plays in the mini player" : {
       "comment" : "Toast after Suspend Page in a tab's menu: the page stays awake because its video plays in the window's mini player.",
       "localizations" : {

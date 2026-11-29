@@ -275,6 +275,10 @@ extension BrowserWindowController {
     func removeFavoriteWithUndo(_ id: UUID) {
         // A split favorite goes as one: both its pages.
         let ids = Library.shared.pinnedSplit(containing: id).map(\.ids) ?? [id]
+        keepingHighlights(of: ids.compactMap(tabManager.bookmarkTab(for:))) { [weak self] in self?.removeFavoriteNow(ids) }
+    }
+
+    private func removeFavoriteNow(_ ids: [UUID]) {
         libraryChange(String(localized: "Remove from Favorites", comment: "Undo action name, shown in the Edit menu as Undo Remove from Favorites.")) {
             for id in ids { if let live = tabManager.bookmarkTab(for: id) { tabManager.close(live) } }
             Library.shared.removeBookmarks(ids)
@@ -284,8 +288,16 @@ extension BrowserWindowController {
     // MARK: Tabs
 
     /// Closes several tabs; ⌘Z reopens them all, each where it was, with the tab you were on selected again.
-    /// `leavingSpaceEmpty`: if no tabs are left, the space shows empty instead of a pinned page from earlier.
-    func closeManyWithUndo(_ tabs: [Tab], leavingSpaceEmpty: Bool = false) {
+    /// `leavingSpaceEmpty`: if no tabs are left, the space shows empty instead of a pinned page from earlier. A PDF's
+    /// highlights not saved anywhere ask first, as ⌘W does; `done` runs once they've closed.
+    func closeManyWithUndo(_ tabs: [Tab], leavingSpaceEmpty: Bool = false, then done: (() -> Void)? = nil) {
+        keepingHighlights(of: tabs) { [weak self] in
+            self?.closeManyNow(tabs.filter { !$0.isClosed }, leavingSpaceEmpty: leavingSpaceEmpty)
+            done?()
+        }
+    }
+
+    private func closeManyNow(_ tabs: [Tab], leavingSpaceEmpty: Bool) {
         let selectedID = tabManager.selectedTab?.id
         let ids = leavingSpaceEmpty ? tabManager.closeLeavingSpaceEmpty(tabs) : tabManager.close(tabs)
         guard !ids.isEmpty else { return }
@@ -311,6 +323,11 @@ extension BrowserWindowController {
 
     /// Deletes a space; ⌘Z brings back the space, its bookmarks and its tabs, history and all.
     func removeSpaceWithUndo(_ id: UUID) {
+        guard Library.shared.yourSpaces.count > 1 else { return }
+        keepingHighlights(of: WindowManager.shared.controllers.flatMap { $0.tabManager.tabs(in: id) }) { [weak self] in self?.removeSpaceNow(id) }
+    }
+
+    private func removeSpaceNow(_ id: UUID) {
         guard Library.shared.yourSpaces.count > 1, let index = Library.shared.index(of: id), let space = Library.shared.space(id) else { return }
         struct Closed {
             weak var window: BrowserWindowController?

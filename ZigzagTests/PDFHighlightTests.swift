@@ -247,6 +247,65 @@ import WebKit
         #expect(!controller.root.overlay.subviews.contains { $0 is ConfirmSheet })
     }
 
+    /// Closing other tabs, a window or putting a tab to sleep keeps or asks about a web PDF's highlights as ⌘W does:
+    /// each PDF asks in turn, Cancel closes nothing, and the tab you were on is shown again once they close.
+    @Test func everyWayAWebPDFClosesAsksFirst() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let first = URL(string: "https://example.com/syllabus.pdf")!, second = URL(string: "https://example.com/reading.pdf")!
+        let tabs = [Tab(url: first, title: "Syllabus", spaceID: space), Tab(url: second, title: "Reading", spaceID: space),
+                    Tab(url: URL(string: "https://example.com/")!, title: "Revision", spaceID: space)]
+        manager.adopt(tabs, in: space)
+        manager.select(tabs[2])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        var windows: [NSWindow] = []
+        defer { windows.forEach { $0.close() } }
+        for (tab, url) in zip(tabs, [first, second]) {
+            let (viewer, window, _) = try await Self.viewer(url, data: SafePDFTests.pdf(pages: 1))
+            windows.append(window)
+            await Self.highlight(viewer)
+            tab.setPDFViewer(viewer)
+        }
+        func sheets() -> [ConfirmSheet] { controller.root.overlay.subviews.compactMap { $0 as? ConfirmSheet } }
+        func answer(_ pick: (ConfirmSheet) -> Void) throws {
+            let sheet = try #require(sheets().last)
+            sheets().forEach { $0.removeFromSuperview() }
+            pick(sheet)
+        }
+        func open(_ tab: Tab) -> Bool { manager.tab(with: tab.id) === tab }
+
+        // Sleep keeps them: the tab stays awake.
+        #expect(tabs[0].hasUnsavedPDFHighlights && tabs[0].staysAwake == .highlights)
+
+        // Close Other Tabs: the first PDF asks, then the second; Cancel there closes neither.
+        controller.closeManyWithUndo(Array(tabs[0...1]))
+        #expect(sheets().count == 1 && open(tabs[0]) && open(tabs[1]))
+        try answer { $0.debugAlternate() }
+        #expect(!tabs[0].hasUnsavedPDFHighlights)
+        #expect(sheets().count == 1 && open(tabs[0]) && open(tabs[1]))
+        try answer { $0.debugCancel() }
+        #expect(open(tabs[0]) && open(tabs[1]) && tabs[1].hasUnsavedPDFHighlights)
+
+        // Closing the window asks too, and doesn't close it until they're let go.
+        let window = try #require(controller.window)
+        #expect(!controller.windowShouldClose(window))
+        #expect(sheets().count == 1)
+        try answer { $0.debugCancel() }
+        #expect(!controller.windowClosed)
+
+        // Asked again, let go: both close, and the tab you were on is in front again.
+        manager.select(tabs[2])
+        controller.closeManyWithUndo(Array(tabs[0...1]))
+        try answer { $0.debugAlternate() }
+        #expect(!open(tabs[0]) && !open(tabs[1]))
+        #expect(manager.selectedTab === tabs[2])
+        #expect(controller.windowShouldClose(window))
+    }
+
     // MARK: Pictures
 
     /// With ZIGZAG_PDF_SHOTS set to a folder, pictures of the viewer with highlights, a note and its panel, light and

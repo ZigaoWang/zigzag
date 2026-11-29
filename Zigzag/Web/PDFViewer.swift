@@ -483,9 +483,9 @@ final class PDFViewerView: NSView {
 
     private var fileName: String { url.lastPathComponent.lowercased().hasSuffix(".pdf") ? url.lastPathComponent : "Document.pdf" }
 
-    /// Save As for a copy, with the highlights as they are now. `done` says whether it was saved.
-    func saveCopy(done: ((Bool) -> Void)? = nil) {
-        guard let window else { done?(false); return }
+    /// Save As for a copy, with the highlights as they are now, on `sheetWindow` when it isn't in one. `done` says whether it was saved.
+    func saveCopy(in sheetWindow: NSWindow? = nil, done: ((Bool) -> Void)? = nil) {
+        guard let window = window ?? sheetWindow else { done?(false); return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.pdf]
         panel.nameFieldStringValue = fileName

@@ -371,7 +371,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             guard let self else { return }
             let ids = Library.shared.pinnedSplit(containing: favorite.id).map(\.ids) ?? [favorite.id]
             let pages = ids.compactMap(self.tabManager.bookmarkTab(for:))
-            if !pages.isEmpty { self.tabManager.close(pages) }
+            if !pages.isEmpty { self.unloadPages(pages) }
         }
         sidebar.favorites.onMenu = { [weak self] favorite in
             guard let self else { return nil }
@@ -3393,7 +3393,24 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// Closing the AI apps' window while they work hides it again instead (Headless).
-    func windowShouldClose(_ sender: NSWindow) -> Bool { !Headless.parksInsteadOfClosing(self) }
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard !Headless.parksInsteadOfClosing(self) else { return false }
+        // Its tabs close with it unless another window shares them: a PDF's unsaved highlights ask first.
+        let closing = tabManager.isLastView ? tabManager.allTabs : []
+        guard closing.contains(where: \.hasUnsavedPDFHighlights) else { return true }
+        keepingHighlights(of: closing) { [weak self] in self?.window?.close() }
+        return false
+    }
+
+    /// Quitting: each PDF whose highlights aren't saved anywhere asks first, on its tab. False when none does.
+    static func keepingHighlightsBeforeQuitting(cancelled: @escaping () -> Void, then quit: @escaping () -> Void) -> Bool {
+        let controllers = WindowManager.shared.controllers.filter { !$0.isOutOfSight }
+        let tabs = controllers.flatMap(\.tabManager.allTabs)
+        guard let asking = controllers.first(where: { $0.tabManager.allTabs.contains(where: \.hasUnsavedPDFHighlights) }) else { return false }
+        asking.window?.makeKeyAndOrderFront(nil)
+        asking.keepingHighlights(of: tabs, cancelled: cancelled, then: quit)
+        return true
+    }
 
     func windowWillClose(_ notification: Notification) {
         EdgeSidebar.shared.windowClosed(self)
@@ -3726,20 +3743,47 @@ extension BrowserWindowController: SidebarDelegate {
 
     func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? { sidebarUndo }
 
-    /// Save a Copy… first, or close without them, or Cancel. `close` runs once they're saved or let go.
-    func askToKeepHighlights(_ viewer: PDFViewerView, close: @escaping () -> Void) {
+    /// Save a Copy… first, or close without them, or Cancel. `close` runs once they're saved or let go, `cancelled` if not.
+    func askToKeepHighlights(_ viewer: PDFViewerView, cancelled: (() -> Void)? = nil, close: @escaping () -> Void) {
         ConfirmSheet.choose(in: root.overlay, title: String(localized: "Keep your highlights?", comment: "Title of the sheet when closing a tab with a PDF whose highlights aren't saved anywhere, like one from the web."),
                             message: String(localized: "The highlights and notes on this PDF aren’t saved anywhere yet. Save a copy to keep them.", comment: "Message of the sheet when closing a tab with a PDF whose highlights aren't saved anywhere."),
                             confirmTitle: String(localized: "Save a Copy…", comment: "Toolbar button tooltip in the PDF viewer. For a PDF already on the Mac."),
-                            alternateTitle: String(localized: "Close Without Saving", comment: "Button of the sheet when closing a tab with a PDF whose highlights aren't saved: closes it and lets them go.")) { choice in
+                            alternateTitle: String(localized: "Close Without Saving", comment: "Button of the sheet when closing a tab with a PDF whose highlights aren't saved: closes it and lets them go.")) { [weak self] choice in
             switch choice {
-            case .confirm: viewer.saveCopy { saved in if saved { close() } }
+            case .confirm: viewer.saveCopy(in: self?.window) { saved in if saved { close() } else { cancelled?() } }
             case .alternate:
                 viewer.discardUnsavedHighlights()
                 close()
-            case .cancel: break
+            case .cancel: cancelled?()
             }
         }
+    }
+
+    /// Tabs about to close, in any window: each whose PDF has highlights not saved anywhere is shown and asked about
+    /// in turn. `close` runs once all are saved or let go, with the tab you were on shown again; Cancel closes nothing.
+    func keepingHighlights(of tabs: [Tab], cancelled: (() -> Void)? = nil, then close: @escaping () -> Void) {
+        let shown = tabManager.selectedTab
+        var moved = false
+        func next() {
+            let waiting = tabs.lazy.compactMap { tab -> (Tab, PDFViewerView, BrowserWindowController)? in
+                guard !tab.isClosed, tab.hasUnsavedPDFHighlights, let viewer = tab.pdfViewer,
+                      let owner = WindowManager.shared.controllers.first(where: { $0.tabManager.tab(with: tab.id) === tab }) ?? (self.tabManager.tab(with: tab.id) === tab ? self : nil),
+                      !owner.isOutOfSight else { return nil }
+                return (tab, viewer, owner)
+            }.first
+            guard let (tab, viewer, owner) = waiting else {
+                if moved, let shown, !shown.isClosed, tabManager.tab(with: shown.id) === shown { tabManager.select(shown) }
+                close()
+                return
+            }
+            if !(owner.tabManager.selectedTab.map(owner.tabManager.panes(of:))?.contains { $0 === tab } ?? false) {
+                owner.tabManager.select(tab)
+                if owner === self { moved = true }
+            }
+            if owner !== self { owner.window?.makeKeyAndOrderFront(nil) }
+            owner.askToKeepHighlights(viewer, cancelled: cancelled) { next() }
+        }
+        next()
     }
 
     /// Settings › Tabs: after closing a pinned tab that went to another page, offer to pin that page instead.
@@ -3750,12 +3794,18 @@ extension BrowserWindowController: SidebarDelegate {
 
     /// Closes a tab; ⌘Z brings it back with its history, ⇧⌘Z closes it again. With the tabs under it folded away they
     /// close with it, as one step, and a toast says how many (#155); `alone` closes just this one.
-    func closeWithUndo(_ tab: Tab, alone: Bool = false, asked: Bool = false) {
+    func closeWithUndo(_ tab: Tab, alone: Bool = false) {
         // A PDF's highlights that aren't saved anywhere would go with it: it asks first.
-        if !asked, let viewer = (alone ? [tab] : tabManager.closing(tab)).lazy.compactMap(\.pdfViewer).first(where: \.hasUnsavedHighlights) {
-            askToKeepHighlights(viewer) { [weak self] in self?.closeWithUndo(tab, alone: alone, asked: true) }
-            return
-        }
+        keepingHighlights(of: alone ? [tab] : tabManager.closing(tab)) { [weak self] in self?.closeNow(tab, alone: alone) }
+    }
+
+    /// Unload Page for pinned pages and favorites: they close, once a PDF's unsaved highlights are kept or let go.
+    func unloadPages(_ pages: [Tab]) {
+        keepingHighlights(of: pages) { [weak self] in self?.tabManager.close(pages.filter { !$0.isClosed }) }
+    }
+
+    private func closeNow(_ tab: Tab, alone: Bool) {
+        guard !tab.isClosed else { return }
         if !alone {
             let closing = tabManager.closing(tab)
             if closing.count > 1 { closeManyWithUndoToast(closing); return }
@@ -3906,8 +3956,7 @@ extension BrowserWindowController: SidebarDelegate {
         // The tabs you've drifted away from, else every tab but yours (TabManager.tabsToClear).
         let closing = tabManager.tabsToClear(in: tabManager.currentSpaceID).tabs
         guard !closing.isEmpty else { return }
-        closeManyWithUndo(closing, leavingSpaceEmpty: true)
-        showClosedToast(closing.count)
+        closeManyWithUndo(closing, leavingSpaceEmpty: true) { [weak self] in self?.showClosedToast(closing.count) }
     }
 
     /// "Closed 3 tabs", with an Undo that brings back these tabs, never whatever else was done since.
@@ -4879,7 +4928,7 @@ extension BrowserWindowController {
         let ids = Library.shared.pinnedSplit(containing: id)?.ids ?? [id]
         let selected = tabManager.selectedTab
         let pages = ids.compactMap(tabManager.bookmarkTab(for:)).sorted { $1 === selected && $0 !== selected }
-        for page in pages { listClose(page) }
+        keepingHighlights(of: pages) { [weak self] in for page in pages { self?.closeNow(page, alone: false) } }
     }
 
     /// Where a tile's slot among the tiles is in the space's pinned pages, without what's carried.

@@ -138,6 +138,8 @@
   Test: PDFHighlightTests.aLocalPDFTakesEachChangeAndUndoTakesItBack
 - A PDF from the web, or a file that can't be written → highlights stay until it's closed; Save a Copy… or the bar's download keeps them, and closing its tab asks first.
   Test: PDFHighlightTests.aWebPDFAsksBeforeItsHighlightsGo
+- Such a PDF closed any other way (Close Other Tabs, picked rows, Unload Page, deleting its space, closing the window, quitting) → it asks as ⌘W does, one PDF at a time on its own tab, and Cancel closes nothing; its tab doesn't sleep until they're saved or let go.
+  Test: PDFHighlightTests.everyWayAWebPDFClosesAsksFirst
 - Highlights are written by the sandboxed PDF helper; Zigzag only checks they're a PDF's bytes and writes them to the file you opened.
   Test: PDFHighlightTests.whatTheHelperWritesIsCheckedFirst
   Test: SafePDFTests.theAppHasNoPDFReaderOfItsOwn

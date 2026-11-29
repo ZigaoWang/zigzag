@@ -769,7 +769,7 @@ final class Tab: NSObject {
 
     /// What keeps its page awake when you'd put it to sleep (Suspend Page), as it keeps it from sleeping on its own.
     enum StaysAwake: Equatable {
-        case sound, call, miniPlayer, pictureInPicture, typedText
+        case sound, call, miniPlayer, pictureInPicture, typedText, highlights
 
         /// Said in the toast when it stays awake.
         var note: String {
@@ -779,12 +779,14 @@ final class Tab: NSObject {
             case .miniPlayer: String(localized: "Not put to sleep while it plays in the mini player", comment: "Toast after Suspend Page in a tab's menu: the page stays awake because its video plays in the window's mini player.")
             case .pictureInPicture: String(localized: "Not put to sleep while its video is in Picture in Picture", comment: "Toast after Suspend Page in a tab's menu: the page stays awake because its video floats in Picture in Picture.")
             case .typedText: String(localized: "Not put to sleep while it has text you typed", comment: "Toast after Suspend Page in a tab's menu: the page stays awake so what you typed into it isn't lost.")
+            case .highlights: String(localized: "Not put to sleep while its PDF has highlights that aren’t saved", comment: "Toast after Suspend Page in a tab's menu: the page stays awake because its PDF, from the web, has highlights or notes not saved anywhere, which sleep would lose.")
             }
         }
     }
 
     /// Why it can't be put to sleep now, nil when it can. Text you typed is known only once the page is asked.
     var staysAwake: StaysAwake? {
+        if hasUnsavedPDFHighlights { return .highlights }
         guard let webView else { return nil }
         if isInMiniPlayer { return .miniPlayer }
         if webView.cameraCaptureState != .none || webView.microphoneCaptureState != .none { return .call }
@@ -793,13 +795,16 @@ final class Tab: NSObject {
         return nil
     }
 
+    /// Its PDF has highlights or notes not saved anywhere (one from the web): closing asks, and it doesn't sleep.
+    var hasUnsavedPDFHighlights: Bool { pdfViewer?.hasUnsavedHighlights == true }
+
     /// Releases the web view but keeps everything needed to bring it back. Not while something you typed is in it.
     /// `because`: why, for Help › Report a Problem. `chosen`: you asked (Suspend Page): a page still loading sleeps
     /// too, and `refused` hears what kept it awake.
     func suspend(because reason: String? = nil, chosen: Bool = false, refused: ((StaysAwake) -> Void)? = nil) {
         guard let webView else { return }
         if chosen, let why = staysAwake { refused?(why); return }
-        guard !isPlayingAudio, !isInMiniPlayer else { return }
+        guard !isPlayingAudio, !isInMiniPlayer, !hasUnsavedPDFHighlights else { return }
         sleepTicket += 1
         let ticket = sleepTicket
         readPageState(includingSession: true) { [weak self] state in

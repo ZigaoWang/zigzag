@@ -339,6 +339,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard !Self.isHostingTests else { return .terminateNow }
+        // Unsaved PDF highlights ask first; kept or let go, that answer is the go-ahead to quit.
+        if !Self.quitConfirmed, BrowserWindowController.keepingHighlightsBeforeQuitting(cancelled: { NSApp.reply(toApplicationShouldTerminate: false) }, then: {
+            Self.quitConfirmed = true
+            Self.finishBeforeQuitting(downloading: DownloadManager.shared.activeCount)
+        }) { return .terminateLater }
         let downloading = DownloadManager.shared.activeCount
         // Going for good: downloads still coming in pause first, so they go on from Downloads after the next launch.
         func quitNow() -> NSApplication.TerminateReply {
