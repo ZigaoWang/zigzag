@@ -163,14 +163,29 @@ final class CapturePreview: FloatingPanelView {
 
     private func copyAgain() {
         onCopy?()
+        showCopied()
         restartTimer()
     }
+
+    private var copiedWork: DispatchWorkItem?
+    /// Copied's icon is a checkmark for a moment after the picture goes on the clipboard.
+    private func showCopied() {
+        copiedWork?.cancel()
+        copyTile.setSymbol("checkmark")
+        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.copyTile.setSymbol("doc.on.doc") } }
+        copiedWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.copiedFor, execute: work)
+    }
+
+    /// How long Copied shows its checkmark.
+    static let copiedFor: TimeInterval = 1.5
 
     /// Out of the corner, then it waits; a click elsewhere or Esc puts it away.
     func show(in controller: BrowserWindowController) {
         growsFrom = CGPoint(x: 1, y: 1)
         layoutSubtreeIfNeeded()
         present(arrival: .pop)
+        showCopied()
         let clicks = TouchPress.addMonitor(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
             guard let self, !self.holds, event.window === self.window else { return event }
             if !self.bounds.contains(self.convert(event.locationInWindow, from: nil)) { self.close() }

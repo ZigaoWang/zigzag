@@ -571,8 +571,8 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   area is drawn) and ×, names dropped for icons alone in a narrow pane; keys in the tooltips (A, E, F, V, Return,
   Esc). After it, the card in the page's bottom right, `capturePreviewWidth`, growing out of that corner: the picture
   (all of it at its own shape, a thin strip centered on `fieldFill`, a full page's top fading out below) to drag out, an × on a dark square sharing its corner
-  while the pointer is on it, then Copied, Save and Share as Site Controls' captioned
-  tiles; the picture, the tiles and the × all `Space.x2` from the card's edge, their corners concentric with it. It goes after
+  while the pointer is on it, then Copied (its icon a checkmark for a moment after copying), Save and Share as Site
+  Controls' captioned tiles; the picture, the tiles and the × all `Space.x2` from the card's edge, their corners concentric with it. It goes after
   six seconds unless the pointer is on it, or at a click elsewhere or Esc.
 - **Full screen in the page** (`PageFullScreen`, #168): with Settings › Tabs › Full screen videos fill set to The Page,
   or a site's own Full screen fills the page row in its controls, a page's full screen (a player's button, its key)

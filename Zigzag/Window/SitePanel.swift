@@ -1934,6 +1934,11 @@ final class PanelTile: GlassTile {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// Its icon changed to another symbol at the same size, the tile's layout unchanged.
+    func setSymbol(_ symbol: String) {
+        iconView.image = Tokens.Symbol.image(symbol, size: caption == nil ? Tokens.TypeSize.body : Tokens.TypeSize.title)
+    }
+
     override func layout() {
         super.layout()
         // One size for every icon, whatever its artwork, so a row of them reads as a set.
