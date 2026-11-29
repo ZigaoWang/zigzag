@@ -638,10 +638,11 @@ final class SwipeNavigator {
             return SwipeTarget(image: kept?.image, color: kept?.color, title: item.title ?? "", url: item.url,
                                icon: FaviconStore.shared.cachedIcon(for: item.url))
         }
-        // Back to the page that opened this tab: that tab as it is now.
+        // Back to the page that opened this tab: that tab as it is now. Only a picture already drawn: one that isn't
+        // is drawn in the background for next time, and its color, icon and title show meanwhile.
         if direction < 0, let opener = webView.owner?.opener {
-            return SwipeTarget(image: opener.snapshot?.cgImage(forProposedRect: nil, context: nil, hints: nil), color: opener.pageColor,
-                               title: opener.title, url: opener.url, icon: opener.favicon)
+            if opener.readySnapshot == nil { opener.prepareReadySnapshot() }
+            return SwipeTarget(image: opener.readySnapshot, color: opener.pageColor, title: opener.title, url: opener.url, icon: opener.favicon)
         }
         return SwipeTarget()
     }
@@ -1370,27 +1371,29 @@ final class SwipeSnapshots {
         entries[key] = Entry(item: item, image: kept?.image, color: color, taken: now, used: now)
         trim()
         let points = shown.bounds.size, scale = shown.window?.backingScaleFactor ?? 2
-        guard shown.window != nil, points.width > 0, points.height > 0 else { return }
+        guard let window = shown.window, points.width > 0, points.height > 0 else { return }
         if let cover {
-            if let image = cover.cgImage(forProposedRect: nil, context: nil, hints: nil) { shrink(image, points: points, scale: scale, for: item) }
+            shrink(cover, points: points, scale: scale, in: window, for: item)
             return
         }
         guard let page = shown as? WKWebView else { return }
         let config = WKSnapshotConfiguration()
         config.afterScreenUpdates = false
         config.snapshotWidth = NSNumber(value: Double(points.width))
-        page.takeSnapshot(with: config) { [weak self, weak item] image, _ in
-            guard let self, let item, let image = image?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
-            self.shrink(image, points: points, scale: scale, for: item)
+        page.takeSnapshot(with: config) { [weak self, weak item, weak window] image, _ in
+            guard let self, let item, let image else { return }
+            self.shrink(image, points: points, scale: scale, in: window, for: item)
         }
     }
 
-    /// Shrinks `image` to `scale` pixels a point off the main thread, then keeps it for `item`.
-    private func shrink(_ image: CGImage, points: CGSize, scale: CGFloat, for item: WKBackForwardListItem) {
+    /// Draws `image` at `scale` pixels a point in the window's colors off the main thread, then keeps it for `item`.
+    /// WebKit's picture is read back and converted as it's first drawn: never on the main thread, nor as a swipe starts.
+    private func shrink(_ image: NSImage, points: CGSize, scale: CGFloat, in window: NSWindow?, for item: WKBackForwardListItem) {
         let size = Self.pixelSize(points: points, scale: scale)
+        let space = ReadyPictures.colorSpace(of: window)
         let box = Unchecked(image)
         DispatchQueue.global(qos: .userInitiated).async {
-            let small = Unchecked(Self.downscale(box.value, to: size))
+            let small = Unchecked(ReadyPictures.draw(box.value, width: size.width, height: size.height, in: space))
             DispatchQueue.main.async { [weak self, weak item] in
                 MainActor.assumeIsolated {
                     guard let self, let item, let image = small.value else { return }

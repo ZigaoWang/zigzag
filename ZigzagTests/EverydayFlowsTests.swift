@@ -852,6 +852,57 @@ import WebKit
         }
     }
 
+    /// A swipe back to the tab that opened this one never draws that tab's picture on the main thread as it starts (a
+    /// 2 s freeze in 0.10.0): a picture not drawn yet shows as the tab's color, icon and title, and is drawn in the
+    /// background for the next swipe.
+    @Test func swipingBackToTheOpenerNeverDrawsItsPictureOnTheMainThread() async throws {
+        try await pages(["first": "<title>First</title><p>first", "second": "<title>Second</title><p>second"]) { urls in
+            let first = try #require(urls["first"]), second = try #require(urls["second"])
+            try await pageWindow(first) { controller, opener in
+                #expect(await settled(opener, at: first))
+                let tab = controller.tabManager.newTab(url: second, select: true, opener: opener, by: .you)
+                #expect(await settled(tab, at: second))
+                #expect(tab.returnsToOpener)
+                let drawn = DrawnRep.Record()
+                let picture = NSImage(size: NSSize(width: 900, height: 560))
+                picture.addRepresentation(DrawnRep(record: drawn, size: picture.size))
+                opener.debugUseSnapshot(picture)
+                #expect(opener.readySnapshot == nil)
+                let swipe = try #require(tab.webView as? BrowserWebView).swipeNavigator
+                let card = controller.root.card
+                swipe.touchBegan(direction: -1)
+                swipe.touchMoved(dx: 40, at: ProcessInfo.processInfo.systemUptime)
+                #expect(drawn.onMain == 0, "nothing drawn on the main thread as the swipe starts")
+                #expect(card.debugSwipeStage?.debugShowsPicture == false, "its color, icon and title meanwhile")
+                swipe.touchEnded(at: ProcessInfo.processInfo.systemUptime, cancelled: true)
+                #expect(await until { opener.readySnapshot != nil }, "drawn in the background")
+                #expect(drawn.onMain == 0 && drawn.offMain > 0)
+                swipe.touchBegan(direction: -1)
+                swipe.touchMoved(dx: 40, at: ProcessInfo.processInfo.systemUptime)
+                #expect(card.debugSwipeStage?.debugShowsPicture == true, "the next swipe shows the picture")
+                swipe.touchEnded(at: ProcessInfo.processInfo.systemUptime, cancelled: true)
+                #expect(drawn.onMain == 0)
+            }
+        }
+    }
+
+    /// A page's picture from WebKit is drawn into a plain bitmap off the main thread, so asking for its bitmap later
+    /// draws nothing.
+    @Test func aPagePictureIsDrawnOffTheMainThreadOnce() async throws {
+        let drawn = DrawnRep.Record()
+        let image = NSImage(size: NSSize(width: 300, height: 200))
+        image.addRepresentation(DrawnRep(record: drawn, size: image.size))
+        nonisolated final class Box: @unchecked Sendable { var picture: NSImage?; var ready: CGImage? }
+        let box = Box()
+        ReadyPictures.settle(image, in: nil) { picture, ready in box.picture = picture; box.ready = ready }
+        #expect(drawn.onMain == 0)
+        #expect(await until { box.ready != nil })
+        let picture = try #require(box.picture), ready = try #require(box.ready)
+        #expect(drawn.onMain == 0 && drawn.offMain == 1)
+        #expect(picture.size == image.size)
+        #expect(picture.cgImage(forProposedRect: nil, context: nil, hints: nil) === ready)
+    }
+
     /// tabs.md: a swipe back to a page that takes 2 seconds to load finishes sliding within 250 ms of letting go; the
     /// picture of the page fills the card meanwhile, with its address in the bar, and the page takes over once it
     /// arrives. Never a page left half across while the next one loads.
@@ -1142,5 +1193,37 @@ import WebKit
                 await expectShown(tabs[0], in: controller, "\(pane) closed")
             }
         }
+    }
+}
+
+/// A picture that counts where it's drawn: on the main thread or off it.
+nonisolated final class DrawnRep: NSImageRep, @unchecked Sendable {
+    final class Record: @unchecked Sendable {
+        private let lock = NSLock()
+        private var main = 0, other = 0
+        var onMain: Int { lock.withLock { main } }
+        var offMain: Int { lock.withLock { other } }
+        func note() { lock.withLock { if Thread.isMainThread { main += 1 } else { other += 1 } } }
+    }
+
+    let record: Record
+
+    init(record: Record, size: NSSize) {
+        self.record = record
+        super.init()
+        self.size = size
+        pixelsWide = Int(size.width) * 2
+        pixelsHigh = Int(size.height) * 2
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func copy(with zone: NSZone? = nil) -> Any { DrawnRep(record: record, size: size) }
+
+    override func draw() -> Bool {
+        record.note()
+        NSColor.systemTeal.setFill()
+        NSRect(origin: .zero, size: size).fill()
+        return true
     }
 }
