@@ -6,6 +6,19 @@ final class FaviconStore {
     static let shared = FaviconStore()
 
     private var memory: [String: NSImage] = [:]
+    private var fileIcons: [String: NSImage] = [:]
+
+    /// A file on this Mac's icon, as Finder shows it, kept in its own colors in the sidebar.
+    func fileIcon(for file: URL) -> NSImage {
+        let path = file.withoutFragment.standardizedFileURL.path
+        if let icon = fileIcons[path] { return icon }
+        let icon = (NSWorkspace.shared.icon(forFile: path).copy() as? NSImage) ?? NSWorkspace.shared.icon(forFile: path)
+        icon.size = NSSize(width: 32, height: 32)
+        IconChoice.keepsColors(icon)
+        if fileIcons.count >= 200 { fileIcons.removeAll(keepingCapacity: true) }
+        fileIcons[path] = icon
+        return icon
+    }
 
     /// Icons in memory, at most a few hundred: a long session's worth of sites would otherwise all stay. Past that
     /// the cache starts over, and icons come back from disk as they're shown.
@@ -146,21 +159,24 @@ final class FaviconStore {
         // Zigzag's own pages wear a symbol.
         if SettingsPage.isSettings(url) { return Tokens.Symbol.image("gearshape", size: Tokens.Symbol.row) }
         if ArchivePage.isArchive(url) { return Tokens.Symbol.image("archivebox", size: Tokens.Symbol.row) }
-        // A file from the web wears its site's icon; one on this Mac, a symbol of its kind.
+        // A file on this Mac wears its own icon, as Finder shows it: a PDF's, a document's, a folder's. One from the
+        // web wears its site's icon, else a symbol of its kind.
+        if url.isFileURL { return fileIcon(for: url) }
         if let kind = FilePage.kind(of: url), let source = FilePage.source(of: url) {
+            if source.isFileURL { return fileIcon(for: source) }
             let symbol = switch kind {
             case .markdown: "doc.text"
             case .text: "doc.plaintext"
             case .json: "curlybraces"
             case .csv: "tablecells"
             }
-            return (source.isFileURL ? nil : cachedIcon(for: source)) ?? Tokens.Symbol.image(symbol, size: Tokens.Symbol.row)
+            return cachedIcon(for: source) ?? Tokens.Symbol.image(symbol, size: Tokens.Symbol.row)
         }
-        // A document in Quick Look likewise, as a page of rich text; a folder's list, a folder.
         if let source = QuickLookPage.source(of: url) {
-            return (source.isFileURL ? nil : cachedIcon(for: source)) ?? Tokens.Symbol.image("doc.richtext", size: Tokens.Symbol.row)
+            if source.isFileURL { return fileIcon(for: source) }
+            return cachedIcon(for: source) ?? Tokens.Symbol.image("doc.richtext", size: Tokens.Symbol.row)
         }
-        if FolderPage.source(of: url) != nil { return Tokens.Symbol.image("folder", size: Tokens.Symbol.row) }
+        if let source = FolderPage.source(of: url) { return fileIcon(for: source) }
         if url.scheme == HistoryPage.scheme { return Tokens.Symbol.image("clock.arrow.circlepath", size: Tokens.Symbol.row) }
         guard let key = key(for: url) else { return nil }
         if let image = memory[key] { return image }

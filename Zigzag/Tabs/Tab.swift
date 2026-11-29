@@ -2099,7 +2099,8 @@ final class Tab: NSObject {
             return
         }
         // Private tabs only use icons already saved from normal browsing; they never fetch or save one.
-        if isPrivate || Self.isExtensionPage(pageURL) || HistoryPage.isInternal(pageURL) {
+        // A file on this Mac wears its own icon, never one of a page's.
+        if isPrivate || pageURL.isFileURL || Self.isExtensionPage(pageURL) || HistoryPage.isInternal(pageURL) {
             favicon = FaviconStore.shared.cachedIcon(for: pageURL)
             changed.send(.favicon)
             return

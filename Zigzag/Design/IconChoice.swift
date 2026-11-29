@@ -60,6 +60,9 @@ enum IconChoice {
     /// Whether an image is one of `pageIcon`'s: drawn as chosen, never taken for a site's icon.
     static func isPageIcon(_ image: NSImage) -> Bool { pageIconIDs.contains(ObjectIdentifier(image)) }
 
+    /// Draws `image` as a chosen icon is drawn, in its own colors and uncut: a file's icon from Finder.
+    static func keepsColors(_ image: NSImage) { pageIconIDs.insert(ObjectIdentifier(image)) }
+
     /// Exactly `size` square, like a symbol of that size, so it lines up wherever a symbol would. An emoji's glyph
     /// runs wider than its font size, so it's set a little smaller and centered on its own ink.
     private static func emoji(_ text: String, size: CGFloat) -> NSImage {
