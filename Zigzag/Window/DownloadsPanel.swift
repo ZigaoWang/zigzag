@@ -138,6 +138,8 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         name.stringValue = item.filename
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
+        // "0 bytes", as Finder's sizes read, not "Zero KB".
+        formatter.allowsNonnumericFormatting = false
         switch item.state {
         case .downloading:
             let done = formatter.string(fromByteCount: item.completedBytes)
