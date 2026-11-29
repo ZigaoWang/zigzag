@@ -1091,7 +1091,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     private var showsUnread: Bool { isUnread && closeButton.isHidden && !showsNumber && renameField == nil && !isSplit }
 
     private func refreshTitleColor() {
-        // A pinned tab that isn't loaded reads at full strength; its icon's ring says so (#577).
+        // A pinned tab that isn't loaded reads at full strength, with no mark of its own.
         let theme = Brand.Theme.for(self)
         let ink = theme.rowInk
         // Fixed weight so selection never shifts text. In the selected split, the focused page's title uses the row's ink and
