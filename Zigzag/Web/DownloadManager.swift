@@ -573,6 +573,8 @@ final class DownloadManager: NSObject {
     /// attempt taking the old row's place.
     @discardableResult
     func retry(_ item: DownloadItem) -> Bool {
+        // A new attempt hasn't been handed off, whatever became of the last one; its row must not claim it was.
+        item.handoffLine = nil
         guard canRetry(item), let webView = webView(for: item) else { return false }
         if let data = item.resumeData {
             item.resumeData = nil

@@ -158,15 +158,24 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         case .finished where item.fileIsMissing:
             // Deleted or moved since: say so, and offer to fetch it again when that's possible.
             let canFetch = ["http", "https"].contains(item.sourceURL?.scheme?.lowercased() ?? "")
-            status.stringValue = String(localized: "Moved or deleted", comment: "Under a download's name in the downloads panel: the downloaded file is no longer where it was saved.")
+            // A temporary file macOS cleared is gone from the panel's point of view, but where it went still stands:
+            // the handoff's own words come first, then that the file is no longer there.
+            let gone = String(localized: "Moved or deleted", comment: "Under a download's name in the downloads panel: the downloaded file is no longer where it was saved.")
+            status.stringValue = Words.sentences(item.handoffLine ?? "", gone)
             actionButton.symbol = canFetch ? "arrow.down" : "xmark"
             actionButton.toolTip = canFetch ? String(localized: "Download Again", comment: "Tooltip of a download's button in the downloads panel: downloads the missing file again.") : String(localized: "Remove", comment: "Tooltip of a download's button in the downloads panel: takes the download off the list.")
         case .finished:
             let size = formatter.string(fromByteCount: max(item.totalBytes, item.completedBytes))
             let site = item.sourceURL.flatMap { ["http", "https"].contains($0.scheme ?? "") ? $0.host() : nil }
                 .map { $0.withoutWWW }
-            status.stringValue = isFresh ? String(localized: "Just downloaded", comment: "Under a download's name in the downloads panel: the file has just finished downloading.")
-                : site.map { String(localized: "\(size) from \($0)", comment: "Under a download's name in the downloads panel: the file's size and the site it came from, like 9 MB from example.com.") } ?? size
+            // A handed-off file says where it went, in the same words the notice over the page uses; the size alone
+            // would read as if it had simply been kept.
+            if let line = item.handoffLine {
+                status.stringValue = line
+            } else {
+                status.stringValue = isFresh ? String(localized: "Just downloaded", comment: "Under a download's name in the downloads panel: the file has just finished downloading.")
+                    : site.map { String(localized: "\(size) from \($0)", comment: "Under a download's name in the downloads panel: the file's size and the site it came from, like 9 MB from example.com.") } ?? size
+            }
             actionButton.symbol = "magnifyingglass"
             actionButton.toolTip = String(localized: "Show in Finder", comment: "Tooltip of a download's button in the downloads panel: shows the file in Finder.")
         case .failed, .cancelled:
