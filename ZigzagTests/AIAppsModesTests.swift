@@ -612,6 +612,26 @@ struct SignInGrantTests {
         #expect(await destination.httpCookieStore.allCookies().map(\.name) == ["earlier"])
     }
 
+    /// The same ask twice while the profiles are looked through: one card, both waiting on it.
+    @Test func theSameAskTwiceIsOneCard() async throws {
+        let requests = SignInRequests.shared
+        requests.debugReset()
+        defer { requests.debugReset() }
+        requests.findSources = { _ in
+            try? await Task.sleep(for: .milliseconds(100))
+            return [(Profiles.shared.default, 2)]
+        }
+        let client = MCPClient(key: "same-ask-\(UUID().uuidString)", name: "Test")
+        let first = Task { await requests.ask(site: "same-ask.example", reason: nil, client: client) }
+        let second = Task { await requests.ask(site: "https://same-ask.example/settings", reason: nil, client: client) }
+        while requests.pending.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(requests.pending.count == 1)
+        requests.declineAll()
+        #expect(await first.value.structured?["answer"]?.string == "declined")
+        #expect(await second.value.structured?["answer"]?.string == "declined")
+    }
+
     /// Take Back reloads the site's tabs on the AI Apps profile in any window, not tabs of other profiles.
     @Test func takeBackFindsAppTabsInYourWindows() {
         let space = Library.shared.spaces[0].id

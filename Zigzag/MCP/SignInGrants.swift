@@ -233,7 +233,11 @@ final class SignInRequests {
 
     private(set) var limits = SignInLimits()
     private(set) var pending: [Pending] = []
+    /// Asks whose card is being made (the profiles looked through), by app and site: the same ask again waits on it.
+    private var making: [String: Task<Pending?, Never>] = [:]
     private var keyObserver: NSObjectProtocol?
+    /// Your profiles with cookies for a site (`SignInGrants.sources`); tests put their own.
+    var findSources: (String) async -> [(profile: Profile, cookies: Int)] = { await SignInGrants.sources(for: $0) }
 
     func ask(site asked: String, reason: String?, client: MCPClient, now: Date = Date()) async -> MCPToolResult {
         let site: String
@@ -241,27 +245,26 @@ final class SignInRequests {
         case .failure(let refusal): return .error(SignInRequest.message(refusal, asked: asked))
         case .success(let found): site = found
         }
-        let existing = pending.first { $0.client.key == client.key && $0.site == site }
-        if existing == nil {
+        let key = client.key + "|" + site
+        let request: Pending
+        if let existing = pending.first(where: { $0.client.key == client.key && $0.site == site }) {
+            request = existing
+        } else if let made = making[key] {
+            guard let found = await made.value else { return .error(SignInRequest.notSignedIn(site)) }
+            request = found
+        } else {
             switch limits.check(client: client.key, site: site, now: now) {
             case .ask, .sameCard: break
             case .otherCard: return .error("You already asked the person for a sign-in, and they haven't answered yet. Wait for that answer before asking for another site.")
             case .coolingDown: return .error("The person didn't allow your sign-in to \(site) a short while ago. Don't ask for it again now; go on without it.")
             case .tooMany: return .error("You've asked for sign-ins too often. Wait a minute before asking again.")
             }
-        }
-        let request: Pending
-        if let existing {
-            request = existing
-        } else {
-            let sources = await SignInGrants.sources(for: site)
-            guard !sources.isEmpty else {
-                limits.answered(client: client.key, site: site, allowed: true, now: now)
-                return .error(SignInRequest.notSignedIn(site))
-            }
-            request = Pending(client: client, site: site, reason: SignInRequest.line(reason, max: SignInRequest.reasonMax), sources: sources)
-            pending.append(request)
-            present(request)
+            let made = Task { await self.card(client: client, site: site, reason: reason, now: now) }
+            making[key] = made
+            let found = await made.value
+            making[key] = nil
+            guard let found else { return .error(SignInRequest.notSignedIn(site)) }
+            request = found
         }
         let answer = await waitForAnswer(request)
         switch answer {
@@ -269,6 +272,19 @@ final class SignInRequests {
         case .declined?: return SignInRequest.answer(site: site, given: false, state: "declined")
         case nil: return SignInRequest.answer(site: site, given: false, state: "pending")
         }
+    }
+
+    /// The ask on its card, or nil when no profile of yours is signed in to the site.
+    private func card(client: MCPClient, site: String, reason: String?, now: Date) async -> Pending? {
+        let sources = await findSources(site)
+        guard !sources.isEmpty else {
+            limits.answered(client: client.key, site: site, allowed: true, now: now)
+            return nil
+        }
+        let request = Pending(client: client, site: site, reason: SignInRequest.line(reason, max: SignInRequest.reasonMax), sources: sources)
+        pending.append(request)
+        present(request)
+        return request
     }
 
     /// The answer, or nil when it hasn't come in `SignInRequest.wait`.
@@ -405,6 +421,7 @@ final class SignInRequests {
     func debugReset() {
         declineAll()
         limits = SignInLimits()
+        findSources = { await SignInGrants.sources(for: $0) }
     }
     #endif
 }
