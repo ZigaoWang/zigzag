@@ -13,6 +13,7 @@ Oplossingen voor 0.10.0: terug- en vooruitvegen loopt weer soepel, zonder hapere
 - Terug- of vooruitvegen laat de pagina die je verliet niet meer oplichten en toont geen ouder beeld meer van de volgende pagina: het beeld is de pagina zoals je die het laatst zag, en blijft staan tot die getekend is op de plek waar je hem verliet. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - Het paneel met de naam van de pagina dat tijdens het vegen verschijnt, is bij een lange naam niet meer leeg: de naam wordt ingekort.
 - Het menu Geschiedenis toont elke pagina één keer per dag met titel en pictogram, zonder doorverwijzingen en inlogpagina’s, zodat een dag niet meer volloopt met dezelfde site zonder titel. Elke dag eindigt met Toon geschiedenis, en het menu opent zonder te wachten tot de geschiedenis is gelezen. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
+- Vegen tussen een lichte en een donkere space is één vloeiende beweging: de tabbladen van elke space houden de hele tijd hun eigen kleuren, zodat titels niet meer verdwijnen op een donkere space voordat je loslaat, en de kleur van het venster gaat met je vingers mee over van de ene space naar de volgende.
 
 ## [0.10.0] - 2026-11-29
 

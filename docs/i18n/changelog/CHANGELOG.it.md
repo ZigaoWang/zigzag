@@ -13,6 +13,7 @@ Correzioni per 0.10.0: scorrere avanti e indietro torna fluido, senza blocchi, l
 - Scorrere indietro o avanti non fa più lampeggiare la pagina lasciata né mostra un'immagine vecchia della pagina successiva: l'immagine è la pagina come l'hai vista l'ultima volta e resta finché non è disegnata nel punto in cui l'avevi lasciata. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - Il pannello con il nome della pagina mostrato durante lo scorrimento non è più vuoto quando il nome è lungo: ora viene accorciato.
 - Il menu Cronologia mostra ogni pagina una volta al giorno con il suo titolo e la sua icona, senza reindirizzamenti e pagine di accesso, così un giorno non si riempie più dello stesso sito senza titolo. Ogni giorno termina con Mostra cronologia, e il menu si apre senza aspettare la lettura della cronologia. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
+- Scorrere tra uno spazio chiaro e uno scuro è un unico movimento fluido: le schede di ogni spazio mantengono i propri colori per tutto il tempo, così i titoli non spariscono più su uno spazio scuro prima di sollevare le dita, e il colore della finestra passa da uno spazio all'altro mentre muovi le dita.
 
 ## [0.10.0] - 2026-11-29
 

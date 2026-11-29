@@ -13,6 +13,7 @@ Poprawki do 0.10.0: przesuwanie wstecz i dalej znów jest płynne, bez zacięć,
 - Przesunięcie wstecz lub do przodu nie pokazuje już na moment opuszczonej strony ani starszego obrazu strony docelowej: obraz pokazuje stronę taką, jaką ostatnio widziałeś, i zostaje, aż strona narysuje się w miejscu, w którym ją zostawiłeś. ([#621](https://github.com/ZigaoWang/zigzag/issues/621))
 - Panel z nazwą strony pokazywany podczas przesuwania nie jest już pusty przy długiej nazwie: zamiast tego nazwa jest skracana.
 - Menu Historia pokazuje każdą stronę raz dziennie z jej tytułem i ikoną, bez przekierowań i stron logowania, więc dzień nie zapełnia się już tą samą witryną bez tytułu. Każdy dzień kończy się pozycją Pokaż historię, a menu otwiera się bez czekania na odczyt historii. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
+- Przesuwanie między jasną a ciemną przestrzenią to jeden płynny ruch: karty każdej przestrzeni zachowują przez cały czas własne kolory, więc tytuły nie znikają już na ciemnej przestrzeni przed puszczeniem palców, a kolor okna przechodzi z jednej przestrzeni w następną razem z ruchem palców.
 
 ## [0.10.0] - 2026-11-29
 
