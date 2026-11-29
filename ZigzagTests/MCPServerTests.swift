@@ -227,6 +227,20 @@ struct MCPServerTests {
         #expect(endpoint.sessionCount == 0)
     }
 
+    /// Another choice of what AI apps can use ends every session with the key unchanged: apps initialize again and
+    /// list the new tools.
+    @Test func endingAllSessionsKeepsTheKey() async throws {
+        let endpoint = endpoint()
+        let ended = Box()
+        endpoint.onSessionEnded = { client in ended.add(client.name ?? "") }
+        let session = try #require(await endpoint.handle(post(Self.initialize)).header("Mcp-Session-Id"))
+        endpoint.endAllSessions()
+        #expect(ended.names == ["Test App"] && endpoint.sessionCount == 0)
+        let gone = await endpoint.handle(post(["jsonrpc": "2.0", "id": 2, "method": "tools/list"], headers: ["Mcp-Session-Id": session]))
+        #expect(gone.status == 404 && body(gone)["error"]?["code"] == .int(RPCError.sessionNotFound))
+        #expect(await endpoint.handle(post(Self.initialize)).status == 200)
+    }
+
     /// Stop in the browser: every session ends and nothing gets through after, with a session, the key, a new key or none.
     @Test func stopRefusesEverythingAfter() async throws {
         let endpoint = endpoint()

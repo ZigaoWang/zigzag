@@ -225,6 +225,16 @@ nonisolated final class MCPEndpoint: @unchecked Sendable {
         if removed { onSessionEnded?(client) }
     }
 
+    /// Every session ends, the key unchanged: apps initialize again and list the tools afresh. Zigzag never starts a
+    /// stream, so it can't send tools/list_changed.
+    func endAllSessions() {
+        lock.lock()
+        let ended = sessions.values.map(\.client)
+        sessions = [:]
+        lock.unlock()
+        ended.forEach { onSessionEnded?($0) }
+    }
+
     /// Stop in the browser: the key no longer works, every session ends, and every request from now on is refused,
     /// with or without a session or the new key, until access is turned on again (which makes a new endpoint).
     private var refusing = false

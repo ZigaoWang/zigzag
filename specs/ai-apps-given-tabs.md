@@ -8,6 +8,8 @@ then reach only tabs you give them and the tabs they open.
   Test: AIAppsUseTests.migratesTheSetting
 - Only tabs you give them → release_tab is listed, request_sign_in isn't, and no tool falls back on the tab in front.
   Test: AIAppsUseTests.eachChoiceListsItsTools
+- Another choice → apps' sessions end, the key unchanged, so they start over and list that choice's tools.
+  Test: MCPServerTests.endingAllSessionsKeepsTheKey
 
 ## Giving a tab
 - A tab's sidebar menu → Give to AI Apps, or Take Back from AI Apps once given; the command bar has both and Take Back All Tabs from AI Apps.

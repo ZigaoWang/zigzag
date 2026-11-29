@@ -147,6 +147,9 @@ enum MCPService {
     static var authorizationHeader: String { "Authorization: Bearer \(token)" }
 
     /// A new key: every app connected with the old one is cut off and has to be given this one.
+    /// The tools changed (another choice in AI apps can use): apps start over and list them again.
+    static func endSessions() { server?.endpoint.endAllSessions() }
+
     static func resetKey() {
         let new = MCPKeyFile.reset() ?? ""
         server?.endpoint.setToken(new)

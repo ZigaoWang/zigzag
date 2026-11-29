@@ -67,6 +67,8 @@ enum AIAppsSetting {
             // asked for in the background is answered Don't Allow.
             AgentControl.shared.reset()
             if before == .ownWindow { SignInRequests.shared.declineAll() }
+            // Each choice lists its own tools.
+            MCPService.endSessions()
             Headless.refresh()
             changed.send()
         }
