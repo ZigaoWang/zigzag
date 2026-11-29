@@ -53,6 +53,7 @@ final class GuidedTour: NSView {
     /// Starts, or picks up at the step you're on. Nothing happens once every step is done or it was ended.
     static func start(in controller: BrowserWindowController) {
         guard Tutorial.current != nil, !Tutorial.isHidden else { return }
+        current?.stop()
         current?.removeFromSuperview()
         let tour = GuidedTour(controller: controller)
         current = tour
@@ -94,12 +95,7 @@ final class GuidedTour: NSView {
         letter.stringValue = String(localized: "Thanks for trying Zigzag. I made it to be a calm home for everything you do on the web. I hope it feels that way.", comment: "Thank-you note from the maker at the end of the getting-started guide, a card in the window, signed by him.")
         
         addSubview(card)
-        // One skip per step: a burst of clicks never runs past steps you haven't seen.
-        skip.onClick = { [weak self] _ in
-            guard let self, Date().timeIntervalSince(self.lastSkip) > 0.6 else { return }
-            self.lastSkip = Date()
-            Tutorial.skip()
-        }
+        skip.onClick = { [weak self] _ in self?.skipShownStep() }
         finish.onClick = { [weak self] _ in self?.end() }
         close.onClick = { [weak self] _ in
             Tutorial.isHidden = true
@@ -183,19 +179,32 @@ final class GuidedTour: NSView {
         card.frame.contains(convert(point, from: superview)) ? super.hitTest(point) : nil
     }
 
-    private func end() {
+    /// One skip per step, and only the step the card shows: a burst of clicks, or one while the card is changing,
+    /// never runs past a step you haven't seen.
+    func skipShownStep() {
+        guard !ending, !swapping, let id = shownStep, Tutorial.current?.id == id, Date().timeIntervalSince(lastSkip) > 0.6 else { return }
+        lastSkip = Date()
+        Tutorial.skip(id)
+    }
+
+    /// Stops following along, for good: ended, or replaced by a guide started again.
+    private func stop() {
         ending = true
         watch?.invalidate()
         watch = nil
         tokens = []
         demo.clear()
+    }
+
+    private func end() {
+        stop()
         Tokens.Motion.animate(Tokens.Motion.leaving, evenFromKeyboard: true, { self.animator().alphaValue = 0 },
                               completion: { [weak self] in self?.removeFromSuperview() })
     }
 
     // MARK: Following along
 
-    private func tick() {
+    private func tick(animated: Bool = true) {
         guard let controller, !ending else { return }
         // Other panels (site controls, downloads) come first: the guide steps aside.
         let bar = controller.commandBar.isVisible, mini = controller.hasMiniFromPage
@@ -216,19 +225,22 @@ final class GuidedTour: NSView {
         if isAside != aside { isAside = aside }
         let alpha: CGFloat = aside ? 0 : 1
         if alphaValue != alpha {
-            Tokens.Motion.animate(Tokens.Motion.snap, evenFromKeyboard: true) { self.animator().alphaValue = alpha }
+            if animated {
+                Tokens.Motion.animate(Tokens.Motion.snap, evenFromKeyboard: true) { self.animator().alphaValue = alpha }
+            } else {
+                alphaValue = alpha
+            }
         }
-        refresh(animated: true)
+        refresh(animated: animated)
     }
 
     /// You did it: the pill turns into a short note on what changed, pointing at it, then the next step.
     private func stepDone() {
+        let skipped = Tutorial.skipped
+        Tutorial.skipped = nil
         guard confirming == nil else { return }
-        // Skipped, not done: straight on to the next step.
-        if let skipped = Tutorial.skipped {
-            Tutorial.skipped = nil
-            if skipped == lastStepID { refresh(animated: true); return }
-        }
+        // Skipped, not done: straight on to the next step, with nothing said about the skipped one.
+        if skipped != nil { refresh(animated: true); return }
         confirming = Tutorial.tasks.first { $0.id == lastStepID && Tutorial.done.contains($0.id) }
         refresh(animated: true)
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { [weak self] in
@@ -248,6 +260,8 @@ final class GuidedTour: NSView {
         var isDone: Bool
         var isFinal: Bool
         var target: String
+        /// The step this card is, when it's a step's own card (with its count and Skip).
+        var step: String? = nil
     }
 
     /// The + made a space and opened its editor. Making it already counted, so the guide is on to "go back" by now,
@@ -289,7 +303,7 @@ final class GuidedTour: NSView {
             return Display(keys: ["Esc"], title: String(localized: "Close it", comment: "A hint in the middle of a step in the getting-started guide, a card in the window, while a link is open in Zigzag Mini, the small window over the page. The Esc key is shown beside it."),
                            note: String(localized: "Or press ⌘O to keep it as a tab", comment: "Under the hint to close Zigzag Mini, the small window a shift-clicked link opened in, in the getting-started guide, a card in the window."), count: "", isDone: false, isFinal: false, target: "mini")
         }
-        if task.id == "peek" { return Display(keys: task.keys, title: task.title, note: task.note, count: count, isDone: false, isFinal: false, target: "article") }
+        if task.id == "peek" { return Display(keys: task.keys, title: task.title, note: task.note, count: count, isDone: false, isFinal: false, target: "article", step: task.id) }
         // In the overview: what it's for is in front of you, so the hint is how to get back to a page.
         if task.id == "overview", controller.desk.isVisible {
             return Display(keys: [], title: String(localized: "Click a tab to go to it", comment: "A hint in the middle of a step in the getting-started guide, a card in the window, while the tab overview (every tab as a card) is open."),
@@ -308,15 +322,15 @@ final class GuidedTour: NSView {
                 return String(localized: "Drag “\(name)” onto the page", comment: "The split view step's title in the getting-started guide, a card in the window, naming the tab to drag. The name is a page's title.")
             } ?? task.title
             return Display(keys: [], title: title, note: String(localized: "It opens beside this one", comment: "Under the split view step's title in the getting-started guide, a card in the window."),
-                           count: count, isDone: false, isFinal: false, target: "split")
+                           count: count, isDone: false, isFinal: false, target: "split", step: task.id)
         }
         // A space made in Settings leaves you where you were: the last step is then to go to the new one.
         if task.id == "switch", let index = Library.shared.yourSpaces.firstIndex(where: { $0.id == controller.tabManager.currentSpaceID }),
            !Tutorial.switchGoesBack(currentSpaceIndex: index) {
             return Display(keys: [], title: String(localized: "Switch to your new space", comment: "The last step's title in the getting-started guide, a card in the window, when you're still in the space you started in."),
-                           note: task.note, count: count, isDone: false, isFinal: false, target: "switchNew")
+                           note: task.note, count: count, isDone: false, isFinal: false, target: "switchNew", step: task.id)
         }
-        return Display(keys: task.keys, title: task.title, note: task.note, count: count, isDone: false, isFinal: false, target: task.id)
+        return Display(keys: task.keys, title: task.title, note: task.note, count: count, isDone: false, isFinal: false, target: task.id, step: task.id)
     }
 
     /// Where to point.
@@ -361,26 +375,40 @@ final class GuidedTour: NSView {
             shownCount = now.count.isEmpty ? shownCount : now.count
             if swap {
                 swapping = true
-                Tokens.Motion.animate(Tokens.Motion.snap, evenFromKeyboard: true, { self.card.animator().alphaValue = 0 }, completion: { [weak self] in
-                    guard let self else { return }
-                    self.swapping = false
-                    let latest = self.display
-                    self.apply(latest, animated: false)
-                    self.layoutTour(latest, animated: false)
-                    self.card.alphaValue = 1
-                    self.card.present(arrival: .pop)
-                })
+                swaps += 1
+                let id = swaps
+                Tokens.Motion.animate(Tokens.Motion.snap, evenFromKeyboard: true, { self.card.animator().alphaValue = 0 },
+                                      completion: { [weak self] in self?.finishSwap(id) })
+                // AppKit skips the completion of a fade with nothing to fade: the card comes back regardless.
+                Timer.scheduledTimer(withTimeInterval: Tokens.Motion.snap.duration * Tokens.Motion.debugSlowdown + 0.1, repeats: false) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.finishSwap(id) }
+                }
+                // The ring and the demo go to the next step at once; only the card waits for its fade.
+                layoutTour(now, animated: animated, movesCard: false)
                 return
             }
             apply(now, animated: animated)
         }
-        if swapping { return }
-        layoutTour(now, animated: animated)
+        layoutTour(now, animated: animated, movesCard: !swapping)
+    }
+
+    /// The old card has faded: the new one arrives, once, for the latest swap only.
+    private func finishSwap(_ id: Int) {
+        guard swapping, id == swaps, !ending else { return }
+        swapping = false
+        let latest = display
+        apply(latest, animated: false)
+        layoutTour(latest, animated: false)
+        card.alphaValue = 1
+        card.present(arrival: .pop)
     }
 
     private var shownDone = false
     private var shownCount = ""
     private var swapping = false
+    private var swaps = 0
+    /// The step the card shows now, which Skip skips.
+    private var shownStep: String?
 
     /// The ⇧-click step needs a page full of links: an article, opened for you, rather than asking you to find one.
     private func openArticle() {
@@ -455,6 +483,7 @@ final class GuidedTour: NSView {
             card.addSubview(cap)
             caps.append((cap, label))
         }
+        shownStep = d.count.isEmpty ? nil : d.step
         title.stringValue = d.title
         note.stringValue = d.note
         step.stringValue = d.count
@@ -520,7 +549,7 @@ final class GuidedTour: NSView {
         return NSSize(width: max(ceil(width), Self.cardWidth), height: row)
     }
 
-    private func layoutTour(_ d: Display, animated: Bool) {
+    private func layoutTour(_ d: Display, animated: Bool, movesCard: Bool = true) {
         let target = view(for: d.target)
         // Out first, so the ring goes where the sidebar is, not where it hides.
         pointsIntoSidebar = !d.isFinal && controller.map { target?.isDescendant(of: $0.sidebar) == true } ?? false
@@ -559,6 +588,7 @@ final class GuidedTour: NSView {
             ring.cornerRadius = radius
             CATransaction.commit()
         }
+        guard movesCard else { return }
 
         // The card stays over the page, and off the sidebar where it's slid out over the page to point into it.
         // A window running past the screen's edge keeps it on the part you can see.

@@ -155,10 +155,14 @@ enum Tutorial {
         complete("overview")
     }
 
-    @MainActor static func skip() {
-        guard let current else { return }
+    /// Skips the step you're on, only if it's `id` (the one the card shows), so a stale click never skips another.
+    @MainActor static func skip(_ id: String? = nil) {
+        guard let current, id == nil || id == current.id else { return }
         skipped = current.id
         done.insert(current.id)
+        inOverview = false
+        // With one space there's no space to go back from: going back is skipped with it.
+        if current.id == "space", Library.shared.yourSpaces.count < 2 { done.insert("switch") }
         changed.send(())
     }
 
@@ -167,6 +171,7 @@ enum Tutorial {
         done = []
         isHidden = false
         inOverview = false
+        skipped = nil
     }
 
     /// Where the ring around what to click goes: the part of it you can see (`visible`, nil when it's off screen or
