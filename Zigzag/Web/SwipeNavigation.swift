@@ -1824,9 +1824,19 @@ final class SwipeStageView: NSView {
             quiet = NSColor(cgColor: Tokens.Color.textSecondary.cgColor) ?? quiet
         }
         let words = info.title.isEmpty ? (info.url?.host() ?? "") : info.title
-        title.string = Tokens.Font.voiceText(words, size: Self.titleSize, color: ink)
+        setText(title, Tokens.Font.voiceText(words, size: Self.titleSize, color: ink))
         let globe = Tokens.Symbol.image("globe", size: 24).withSymbolConfiguration(.init(paletteColors: [quiet]))
         icon.contents = info.icon ?? globe
+    }
+
+    /// `text` in `layer`, with the layer's own font set to the text's: the "…" of a name too long to fit is drawn in
+    /// the layer's font (36 points by default), taller than the line, and with it nothing showed at all.
+    private func setText(_ layer: CATextLayer, _ text: NSAttributedString) {
+        if text.length > 0, let font = text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont {
+            layer.font = font
+            layer.fontSize = font.pointSize
+        }
+        layer.string = text
     }
 
     /// The badge on the panel's own surface with its hairline and soft lift, in the window's light or dark.
@@ -1844,7 +1854,7 @@ final class SwipeStageView: NSView {
             quiet = NSColor(cgColor: Tokens.Color.textSecondary.cgColor) ?? quiet
         }
         let text = NSAttributedString(string: words, attributes: [.font: Tokens.Font.body(.medium), .foregroundColor: ink])
-        badgeTitle.string = text
+        setText(badgeTitle, text)
         let textWidth = min(ceil(text.size().width), SwipeSlide.badgeTextMax)
         badgeWidth = words.isEmpty ? SwipeSlide.badgeHeight
             : Tokens.Space.x3 + SwipeSlide.badgeIcon + Tokens.Space.x2 + textWidth + Tokens.Space.x3
@@ -1860,6 +1870,18 @@ final class SwipeStageView: NSView {
     var debugShadeX: CGFloat { shade.affineTransform().tx }
     var debugDim: Float { dim.opacity }
     var debugShowsPicture: Bool { !picture.isHidden && picture.contents != nil }
+    /// Pixels with ink in the badge's name and the placeholder's title as drawn now: 0 when nothing shows.
+    var debugBadgeTitleInk: Int { Self.ink(of: badgeTitle) }
+    var debugTitleInk: Int { Self.ink(of: title) }
+    private static func ink(of layer: CATextLayer) -> Int {
+        let w = Int(layer.bounds.width * 2), h = Int(layer.bounds.height * 2)
+        guard w > 0, h > 0, let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+              let data = context.data?.bindMemory(to: UInt8.self, capacity: w * h * 4) else { return 0 }
+        context.scaleBy(x: 2, y: 2)
+        layer.render(in: context)
+        return (0..<(w * h)).filter { data[$0 * 4 + 3] > 40 }.count
+    }
     var debugTitle: String { (title.string as? NSAttributedString)?.string ?? "" }
     var debugHasIcon: Bool { !icon.isHidden && icon.contents != nil }
     var debugGround: CGColor? { target.backgroundColor }

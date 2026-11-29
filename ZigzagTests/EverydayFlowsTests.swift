@@ -886,6 +886,23 @@ import WebKit
         }
     }
 
+    /// A name too long for its room shows cut short with "…", never as nothing: on the badge in the part a swipe
+    /// uncovers, however little room there is, and centered on the page gone to when it has no picture.
+    @Test func aSwipesBadgeAndPlaceholderAlwaysShowTheirName() {
+        let stage = SwipeStageView()
+        stage.frame = NSRect(x: 0, y: 0, width: 900, height: 600)
+        let name = "Issues · ZigaoWang/zigzag, a page with a name much longer than any badge or card has room for"
+        stage.prepare(direction: -1, target: SwipeTarget(title: name, url: URL(string: "https://github.com/ZigaoWang/zigzag/issues")))
+        for offset: CGFloat in [180, 260, 400] {
+            stage.apply(SwipeSlide.layout(offset: offset, width: 900, direction: -1))
+            stage.setArmed(true, animated: false)
+            let badge = stage.debugBadge
+            #expect(!badge.hidden && badge.title == name)
+            #expect(stage.debugBadgeTitleInk > 0, "the badge's name shows with \(Int(offset)) points uncovered")
+        }
+        #expect(stage.debugTitleInk > 0, "the placeholder's title shows")
+    }
+
     /// A page's picture from WebKit is drawn into a plain bitmap off the main thread, so asking for its bitmap later
     /// draws nothing.
     @Test func aPagePictureIsDrawnOffTheMainThreadOnce() async throws {
