@@ -75,7 +75,9 @@ struct FileViewerTests {
             let viewer = try await previewing(in: tab)
             #expect(viewer.source == address)
             #expect(tab.shownURL == address)
-            #expect(viewer.data == document)
+            // Held on disk, not in memory too; Download saves the bytes as they came.
+            #expect(viewer.data == nil)
+            #expect(await viewer.debugDownloadBytes() == document)
             let copy = try #require(viewer.file)
             #expect(copy.lastPathComponent == name)
             #expect(copy.path.hasPrefix(QuickLookPage.copies.resolvingSymlinksInPath().path) || copy.path.hasPrefix(QuickLookPage.copies.path))

@@ -153,7 +153,7 @@ final class QuickLookViewerView: NSView {
     private let profile: UUID
     /// The file Quick Look shows: the local file itself, or the copy of a web file.
     private(set) var file: URL?
-    /// A web file's bytes, to download as they came.
+    /// A web file's bytes, to download as they came, held only when its copy couldn't be written.
     private(set) var data: Data?
     private(set) var preview: QLPreviewView?
     private var loading: Task<Void, Never>?
@@ -229,8 +229,9 @@ final class QuickLookViewerView: NSView {
             if source.isFileURL {
                 shown = await Task.detached { FileManager.default.isReadableFile(atPath: source.path) ? source : nil }.value
             } else if let webView, let bytes = await PDFViewerView.fetch(source, from: webView, userAgent: userAgent, limit: QuickLookPage.maxBytes) {
-                self?.data = bytes
                 shown = await Task.detached { QuickLookPage.writeCopy(bytes, named: name) }.value
+                // The copy on disk is what Download saves; the bytes stay in memory only without one.
+                if shown == nil { self?.data = bytes }
                 // Marked as from the web, as a download is, before anything reads it.
                 if let shown { DownloadManager.markDownloaded(shown, from: source, page: source, isPrivate: isPrivate) }
             }
@@ -268,7 +269,7 @@ final class QuickLookViewerView: NSView {
         return true
     }
 
-    /// Ends Quick Look's look at the file, and drops a web file's copy unless an app was handed it.
+    /// Ends Quick Look's look at the file, and drops a web file's copy.
     func close() {
         loading?.cancel()
         loading = nil
@@ -305,12 +306,22 @@ final class QuickLookViewerView: NSView {
 
     /// Downloaded like any file: the bytes as they came, into Downloads with the usual flight to the Downloads button.
     func download() {
-        guard data != nil else { onDownloadFromPage?(); return }
+        guard data != nil || webCopy != nil else { onDownloadFromPage?(); return }
         Task { @MainActor [weak self] in _ = await self?.save() }
     }
 
+    /// A web file's copy, which holds the bytes as they came.
+    private var webCopy: URL? { source.isFileURL ? nil : file }
+
+    /// The bytes to download: from the copy, or those held when there's none.
+    private func bytes() async -> Data? {
+        if let data { return data }
+        guard let copy = webCopy else { return nil }
+        return await Task.detached { try? Data(contentsOf: copy) }.value
+    }
+
     private func save() async -> URL? {
-        guard let data, let window else { return nil }
+        guard let window, let data = await bytes() else { return nil }
         let controller = WindowManager.shared.controller(for: window)
         do {
             return try await DownloadManager.shared.save(data, named: name, from: source, isPrivate: isPrivate, profile: profile, window: window)?.destination
@@ -321,6 +332,7 @@ final class QuickLookViewerView: NSView {
     }
 
     #if DEBUG
+    func debugDownloadBytes() async -> Data? { await bytes() }
     var debugTitles: [String] { header.debugTitles }
     var debugHeader: FileHeaderView { header }
     #endif

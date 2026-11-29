@@ -106,6 +106,8 @@
   Test: FileViewerTests.aDocxAndXlsxOnYourMacOpenInQuickLook
 - A site sends one of those documents → it's fetched again with the tab's cookies into a private temporary folder, marked as downloaded, and shown the same way; the copy goes when the tab leaves it.
   Test: FileViewerTests.aWebDocumentDownloadsThenPreviews
+- Download on such a document → saves the copy's bytes as they came; the tab holds the document on disk, not in memory too.
+  Test: FileViewerTests.aWebDocumentDownloadsThenPreviews
 - A document sent as an attachment, a form's reply, an error, or one past 200 MB → downloads as it would without the viewer.
   Test: FileViewerTests.responsesThatOpenInQuickLook
 - A slim bar at the top → the file's name, Open in its app, and Show in Finder for a file on your Mac or Download for one from the web. Open in its app downloads a web file first, so changes are kept.
