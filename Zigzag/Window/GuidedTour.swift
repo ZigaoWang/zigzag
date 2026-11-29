@@ -86,7 +86,8 @@ final class GuidedTour: NSView {
         wordmark.color = .white
         letter.isSelectable = false
         letter.font = Tokens.Font.body()
-        letter.textColor = Tokens.Color.textPrimary
+        // Under the title, which leads.
+        letter.textColor = Tokens.Color.textSecondary
         letter.alignment = .center
         signature.alignment = .center
         letter.stringValue = String(localized: "Thanks for trying Zigzag. I made it to be a calm home for everything you do on the web. I hope it feels that way.", comment: "Thank-you note from the maker at the end of the getting-started guide, a card in the window, signed by him.")
@@ -802,6 +803,18 @@ final class GuidedTour: NSView {
         return shown.width < Tokens.Tour.minCardWidth || shown.height < Tokens.Space.x16 ? bounds : shown
     }
 
+    /// The narrowest width that keeps the note on as many lines as `inner` does, so its lines come out even.
+    private func balancedLetterWidth(_ inner: CGFloat) -> CGFloat {
+        func height(_ w: CGFloat) -> CGFloat { ceil(letter.sizeThatFits(NSSize(width: w, height: 400)).height) }
+        let goal = height(inner)
+        var low = inner / 2, high = inner
+        while high - low > 1 {
+            let mid = floor((low + high) / 2)
+            if height(mid) <= goal { high = mid } else { low = mid }
+        }
+        return ceil(high)
+    }
+
     private func layoutPill(_ d: Display, in size: NSSize) {
         let width = size.width
         let top: CGFloat = 0
@@ -813,8 +826,9 @@ final class GuidedTour: NSView {
             let wh = F.finalWordmark
             wordmark.frame = NSRect(x: (width - wh * WordmarkView.aspect) / 2, y: pad, width: wh * WordmarkView.aspect, height: wh)
             title.frame = NSRect(x: pad, y: wordmark.frame.maxY + Tokens.Space.x6, width: inner, height: F.finalTitleHeight)
-            let lh = ceil(letter.sizeThatFits(NSSize(width: inner, height: 400)).height)
-            letter.frame = NSRect(x: pad, y: title.frame.maxY + Tokens.Space.x3, width: inner, height: lh)
+            let lw = balancedLetterWidth(inner)
+            let lh = ceil(letter.sizeThatFits(NSSize(width: lw, height: 400)).height)
+            letter.frame = NSRect(x: floor((width - lw) / 2), y: title.frame.maxY + Tokens.Space.x3, width: lw, height: lh)
             signature.frame = NSRect(x: pad, y: letter.frame.maxY + Tokens.Space.x3, width: inner, height: signature.lineHeight)
             finish.frame = NSRect(x: pad, y: signature.frame.maxY + Tokens.Space.x8, width: inner, height: Tokens.Space.x10)
             return
