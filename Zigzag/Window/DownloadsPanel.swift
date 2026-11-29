@@ -592,6 +592,8 @@ final class DownloadsPanelView: FloatingPanelView {
     }
 
     #if DEBUG
+    /// For tests: the rows, newest first.
+    var debugRows: [DownloadRowView] { rows }
     /// For tests: how many times the rows were read again.
     private(set) var debugReloads = 0
     #endif
@@ -607,37 +609,11 @@ final class DownloadsPanelView: FloatingPanelView {
         folderButton.title.stringValue = more ? folderTitles.showAll : folderTitles.open
         folderButton.symbol = more ? "list.bullet" : "folder"
         folderButton.setAccessibilityLabel(folderButton.title.stringValue)
-        while rows.count < items.count {
-            let row = DownloadRowView()
-            row.onClick = { [weak row] _ in
-                guard let item = row?.item else { return }
-                // Still coming in: opens when it finishes, unless the type is refused.
-                if item.state == .downloading || item.state == .paused {
-                    DownloadManager.shared.queueToOpen(item)
-                } else {
-                    DownloadManager.shared.open(item)
-                }
-            }
-            row.onAction = { [weak row] in
-                guard let item = row?.item else { return }
-                switch item.state {
-                case .downloading, .paused: DownloadManager.shared.cancel(item)
-                case .finished where item.fileIsMissing:
-                    if !DownloadManager.shared.downloadAgain(item) { DownloadManager.shared.remove(item) }
-                case .finished: DownloadManager.shared.reveal(item)
-                default:
-                    // Fetched on the download's own data store, so a private one never uses your cookies.
-                    if !DownloadManager.shared.retry(item) { DownloadManager.shared.remove(item) }
-                }
-            }
-            row.pauseButton.onClick = { [weak row] _ in
-                guard let item = row?.item else { return }
-                if item.state == .paused { DownloadManager.shared.resume(item) } else { DownloadManager.shared.pause(item) }
-            }
-            rows.append(row)
-            addSubview(row)
-        }
-        while rows.count > items.count { rows.removeLast().removeFromSuperview() }
+        // Rows follow their downloads: one that stays keeps its row, a new one gets a row, a gone one's row leaves.
+        let kept = rows
+        rows = items.map { item in kept.first { $0.item === item } ?? makeRow() }
+        let arriving = rows.filter { row in !kept.contains { $0 === row } }
+        let leaving = kept.filter { row in !rows.contains { $0 === row } }
         let newest = all.first { $0.state == .finished }
         for (row, item) in zip(rows, items) {
             row.isNewest = item === newest
@@ -647,8 +623,44 @@ final class DownloadsPanelView: FloatingPanelView {
         clearButton.isHidden = true
         emptyNote.isHidden = !items.isEmpty
         emptyIcon.isHidden = true
-        reposition()
         needsLayout = true
+        guard let target = placement() else { leaving.forEach { $0.removeFromSuperview() }; return }
+        // Open already: the panel grows or shrinks over its button, new rows fade in, gone ones fade out.
+        let open = frame.size != .zero
+        glide(to: target, arriving: open ? arriving : [], leaving: leaving)
+        for row in arriving where open { Tokens.Motion.present(row, from: .inPlace, entering: true) }
+        for row in leaving { Tokens.Motion.present(row, from: .inPlace, entering: false) { row.removeFromSuperview() } }
+    }
+
+    private func makeRow() -> DownloadRowView {
+        let row = DownloadRowView()
+        row.onClick = { [weak row] _ in
+            guard let item = row?.item else { return }
+            // Still coming in: opens when it finishes, unless the type is refused.
+            if item.state == .downloading || item.state == .paused {
+                DownloadManager.shared.queueToOpen(item)
+            } else {
+                DownloadManager.shared.open(item)
+            }
+        }
+        row.onAction = { [weak row] in
+            guard let item = row?.item else { return }
+            switch item.state {
+            case .downloading, .paused: DownloadManager.shared.cancel(item)
+            case .finished where item.fileIsMissing:
+                if !DownloadManager.shared.downloadAgain(item) { DownloadManager.shared.remove(item) }
+            case .finished: DownloadManager.shared.reveal(item)
+            default:
+                // Fetched on the download's own data store, so a private one never uses your cookies.
+                if !DownloadManager.shared.retry(item) { DownloadManager.shared.remove(item) }
+            }
+        }
+        row.pauseButton.onClick = { [weak row] _ in
+            guard let item = row?.item else { return }
+            if item.state == .paused { DownloadManager.shared.resume(item) } else { DownloadManager.shared.pause(item) }
+        }
+        addSubview(row)
+        return row
     }
 
     /// How many rows fit above the button that opened it, up to `allCount`.
@@ -658,8 +670,9 @@ final class DownloadsPanelView: FloatingPanelView {
         return min(Self.allCount, max(0, Int((above + rowGap) / (rowHeight + rowGap))))
     }
 
-    private func reposition() {
-        guard let controller, let anchor else { return }
+    /// Where the panel goes for the rows it has: above the button that opened it, its bottom edge fixed there.
+    private func placement() -> NSRect? {
+        guard let controller, let anchor else { return nil }
         let body = rows.isEmpty ? emptyHeight : CGFloat(rows.count) * (rowHeight + rowGap) - rowGap
         let height = header + body + footer
         // In the edge panel: the mirror's lane, above the button that opened it.
@@ -668,8 +681,7 @@ final class DownloadsPanelView: FloatingPanelView {
             // In the lane, its margins the rows' on both sides: there is no page beside it to run out over.
             let width = width(lane: hostLane.width, room: hostLane.width)
             let x = hostLane.minX
-            frame = NSRect(x: x, y: button.minY - Tokens.Space.x2 - height, width: width, height: height)
-            return
+            return NSRect(x: x, y: button.minY - Tokens.Space.x2 - height, width: width, height: height)
         }
         // Sidebar hidden: above the stand-in Downloads button in the same corner, at the sidebar's usual width.
         guard controller.root.chromeSidebarShown || controller.root.isSidebarFloatingVisible else {
@@ -680,8 +692,7 @@ final class DownloadsPanelView: FloatingPanelView {
                               room: onRight ? button.maxX - margin : overlay - margin - button.minX)
             // Its edge in line with the button's outer edge: the left one, or the right one for a sidebar on the right.
             let x = onRight ? button.maxX - width : button.minX
-            frame = NSRect(x: x, y: button.minY - Tokens.Space.x2 - height, width: width, height: height)
-            return
+            return NSRect(x: x, y: button.minY - Tokens.Space.x2 - height, width: width, height: height)
         }
         let anchorFrame = anchor.convert(anchor.bounds, to: controller.root.overlay)
         let lane = sidebarLane ?? (max(Tokens.Metric.cardInset, anchorFrame.minX), 300)
@@ -690,7 +701,7 @@ final class DownloadsPanelView: FloatingPanelView {
         let overlay = controller.root.overlay.bounds.width, margin = Tokens.Metric.cardInset
         let width = width(lane: lane.width, room: onRight ? lane.x + lane.width - margin : overlay - margin - lane.x)
         let x = onRight ? lane.x + lane.width - width : lane.x
-        frame = NSRect(x: x, y: anchorFrame.minY - Tokens.Space.x2 - height, width: width, height: height)
+        return NSRect(x: x, y: anchorFrame.minY - Tokens.Space.x2 - height, width: width, height: height)
     }
 
     private func layoutContent() {

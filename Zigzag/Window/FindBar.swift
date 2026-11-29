@@ -674,6 +674,58 @@ class FloatingPanelView: NSView {
         matchCorners()
     }
 
+    /// Moves and resizes the panel while it's open: its body, edge and shadow travel to the new frame, what stays in
+    /// it glides to its new place, and `arriving` and `leaving` views hold still on screen as the body opens or closes over them.
+    /// `relayout` places what's in it for the new size, for a panel laid out from outside its `layout()`.
+    func glide(to target: NSRect, arriving: [NSView] = [], leaving: [NSView] = [],
+               duration: TimeInterval = Tokens.Motion.standard, timing: CAMediaTimingFunction = Tokens.Motion.drawer,
+               relayout: (() -> Void)? = nil) {
+        let old = frame
+        let fresh = Set(arriving.map(ObjectIdentifier.init))
+        let inside = surface.subviews.filter { !$0.isHidden && !fresh.contains(ObjectIdentifier($0)) }.map { ($0, $0.frame) }
+        Tokens.Motion.withoutAnimation {
+            frame = target
+            layoutSubtreeIfNeeded()
+            relayout?()
+        }
+        guard old.size != .zero, superview != nil, !Tokens.Motion.reduceMotion else { return }
+        // In the body's own coordinates, where the old body was: the views riding on it are drawn from there.
+        let dx = old.minX - target.minX, dy = old.minY - target.minY
+        if abs(dx) > 0.5 || abs(dy) > 0.5 || old.size != target.size {
+            for body in [surface, material] as [NSView] {
+                Tokens.Motion.withoutAnimation { body.frame = NSRect(x: dx, y: dy, width: old.width, height: old.height) }
+                Tokens.Motion.glide(body, to: bounds, duration: duration, timing: timing, resizes: true)
+            }
+            if arrowX == nil, let path = layer?.shadowPath {
+                let r = CALayer.cornerRadius(radius, size: old.size)
+                let shadow = Tokens.Motion.easeAnimation(keyPath: "shadowPath", duration: duration, timing: timing)
+                shadow.fromValue = CGPath(roundedRect: NSRect(x: dx, y: dy, width: old.width, height: old.height),
+                                          cornerWidth: r, cornerHeight: r, transform: nil)
+                shadow.toValue = path
+                layer?.add(shadow, forKey: "glideShadow")
+            }
+        }
+        // The body's top left moves by (dx, dy) on screen; a view drawn that much the other way stands still.
+        let still = { (view: NSView) in NSPoint(x: view.frame.minX - dx, y: view.frame.minY - dy) }
+        for view in arriving where view.superview === surface {
+            let place = view.frame
+            Tokens.Motion.withoutAnimation { view.frame.origin = still(view) }
+            Tokens.Motion.glide(view, to: place, duration: duration, timing: timing)
+        }
+        let gone = Set(leaving.map(ObjectIdentifier.init))
+        for (view, was) in inside where view.superview === surface {
+            let place = view.frame
+            if gone.contains(ObjectIdentifier(view)) {
+                Tokens.Motion.glide(view, to: NSRect(x: was.minX + dx, y: was.minY + dy, width: was.width, height: was.height),
+                                    duration: duration, timing: timing)
+                continue
+            }
+            guard place.origin != was.origin else { continue }
+            Tokens.Motion.withoutAnimation { view.frame.origin = was.origin }
+            Tokens.Motion.glide(view, to: place, duration: duration, timing: timing)
+        }
+    }
+
     private func roundCorners() {
         let r = CALayer.cornerRadius(radius, size: bounds.size)
         surface.layer?.round(r, size: bounds.size)

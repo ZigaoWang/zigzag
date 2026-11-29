@@ -280,6 +280,11 @@ final class DownloadManager: NSObject {
         item.speed = speed
     }
     func debugSetDestination(_ url: URL?, of item: DownloadItem) { item.destination = url }
+    /// For tests: a download listed as if it had just started.
+    func debugAdd(_ item: DownloadItem) {
+        items.insert(item, at: 0)
+        changed.send(item)
+    }
     func debugPromiseOpen(_ on: Bool, on item: DownloadItem) { item.opensWhenFinished = on }
     /// What was opened, instead of opening it: the finish path, run without a download (`debugFinish`).
     static var debugOpened: ((URL) -> Void)?
