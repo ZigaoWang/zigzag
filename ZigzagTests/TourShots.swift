@@ -76,6 +76,7 @@ struct TourShots {
             // Each step drawn as the guide first shows it, started fresh with the steps before it done: a step change
             // fades the card through an animation the hidden test host doesn't finish.
             var before: Set<String> = []
+            var widths: [CGFloat] = []
             for task in Tutorial.tasks {
                 // The last step points at the space just made.
                 if task.id == "switch" { _ = Library.shared.addSpace(name: "Work") }
@@ -85,8 +86,21 @@ struct TourShots {
                 pump(1.0)
                 let content = try #require(controller.window?.contentView)
                 try save(content, "\(task.id)-\(dark ? "dark" : "light")")
+                // Each step's card: one width, centered on the page, its ring clear of the sidebar's edges.
+                let tour = try #require(GuidedTour.debugCurrent)
+                let card = tour.debugCardFrame
+                let page = root.convert(root.cardFrame, to: tour)
+                widths.append(card.width)
+                #expect(abs(card.midX - page.midX) <= 1, "\(task.id): card middle \(card.midX), page middle \(page.midX)")
+                let sidebar = controller.sidebar.convert(controller.sidebar.bounds, to: tour)
+                if let ring = tour.debugRing, ring.intersects(sidebar) {
+                    let clear = min(ring.minX - sidebar.minX, sidebar.maxX - ring.maxX, ring.minY - sidebar.minY, sidebar.maxY - ring.maxY)
+                    #expect(clear >= Tokens.Space.x1 - 0.5, "\(task.id): ring \(ring) only \(clear)pt in from the sidebar \(sidebar)")
+                }
+                print("TourShots \(task.id) card=\(card) page=\(page) ring=\(String(describing: tour.debugRing))")
                 before.insert(task.id)
             }
+            #expect(Set(widths).count == 1, "card widths \(widths)")
         }
     }
 
@@ -157,6 +171,9 @@ struct TourShots {
             let tour = try #require(GuidedTour.debugCurrent)
             tour.debugTick()
             try save(content, "end-\(look)")
+            // The last card centered on the page, not the window.
+            let shownPage = root.convert(root.cardFrame, to: tour)
+            #expect(abs(tour.debugCardFrame.midX - shownPage.midX) <= 1, "end card \(tour.debugCardFrame), page \(shownPage)")
             tour.debugFinish.isHovered = true
             pump(0.1)
             try save(content, "end-hovered-\(look)")

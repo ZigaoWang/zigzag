@@ -131,7 +131,8 @@ struct SidebarPolishShots {
                     let frame = header.convert(header.bounds, to: content)
                     guard let box = ink(in: rep, rect: frame, in: content) else { continue }
                     headers += 1
-                    #expect(abs(box.minX - column) <= 2, "\(name): \(type(of: header)) ink at \(box.minX)px, icon column \(column)px")
+                    print("SidebarPolishShots \(name) \(type(of: header)) ink=\(box.minX)px column=\(column)px")
+                    #expect(abs(box.minX - column) <= 1, "\(name): \(type(of: header)) ink at \(box.minX)px, icon column \(column)px")
                 }
                 #expect(headers == 2, "\(name): \(headers) headers measured")
 
