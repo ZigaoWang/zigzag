@@ -349,6 +349,8 @@ struct SpaceSwitchLookTests {
                 if layout == "hidden" { root.setSidebarVisible(false, animated: false) }
                 controller.window?.contentView?.layoutSubtreeIfNeeded()
                 root.layoutSubtreeIfNeeded()
+                // Opened a moment ago: the split's own move in is done before any swipe.
+                RunLoop.current.run(until: Date().addingTimeInterval(Tokens.Motion.swipeSettle.duration + 0.2))
                 let page = root.card.frame
                 for tab in [leaving, beside, coming] { tab.debugUseSnapshot(pagePicture(page.size)) }
                 let label = "\(dark ? "dark" : "light") \(layout)"
@@ -369,6 +371,14 @@ struct SpaceSwitchLookTests {
                     root.slidePages(share: CGFloat(step) / 20 * 0.8, side: -1, incoming: coming, of: space)
                     CATransaction.flush()
                     check(root.swipeIncoming, "\(label) step \(step)")
+                    // The live panes slide whole: each at its own size, its strip inside it.
+                    for card in root.paneCards where !card.isHidden {
+                        let shown = card.layer?.presentation()?.bounds ?? card.bounds
+                        if abs(shown.width - card.bounds.width) > 0.5 { misses.append("\(label) step \(step): pane drawn \(shown.width) of \(card.bounds.width)") }
+                        if !card.header.isHidden, card.header.superview != nil, !card.bounds.contains(card.convert(card.header.bounds, from: card.header).insetBy(dx: 0.5, dy: 0.5)) {
+                            misses.append("\(label) step \(step): strip out of its pane")
+                        }
+                    }
                     if step == 10 { shot(controller, "slide-\(dark ? "dark" : "light")-\(layout)") }
                 }
                 root.landPages(side: -1, leaving: leaving, of: old, like: nil, arrived: coming)
