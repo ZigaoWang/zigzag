@@ -2016,7 +2016,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                     control: downloadPlaceRules)
         rulesPlaceRow.keywords = String(localized: "folder location downloads", comment: "Words that find the Save downloads to setting with Find a setting. Not shown.")
         downloadPlaceGroup.add(rulesPlaceRow)
-        // Two values on one row; Default stores nothing, so the absence itself is the answer (nil).
+        // Default stores nothing.
         handoffPlaceMenu.onSelect = { [weak self] index in
             guard DownloadRule.HandoffPlace.menuChoices.indices.contains(index) else { return }
             DownloadRule.HandoffPlace.setting = DownloadRule.HandoffPlace.menuChoices[index]
@@ -4651,9 +4651,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     private func refreshDownloadPlaceRules() { DownloadPlace.configure(downloadPlaceRules) }
 
-    /// The Download rules section's first row: where a File handoff's download waits (#589). Default follows Save
-    /// downloads to, including a file-type rule's folder and Ask Each Time; Temporary Files is the system's own
-    /// folder, which macOS clears. Both values on one row, the detail line saying what each means.
+    /// The Download rules section's first row: where a File handoff's download waits (#589).
     private func handoffPlaceRow() -> FormRow {
         let row = FormRow(title: String(localized: "Save handoffs to", comment: "A setting in Settings › Downloads: where a File handoff's file waits before it's handed on."),
                           detail: String(localized: "Default follows Save downloads to; Temporary Files uses the temporary folder, which macOS clears.",
@@ -4678,8 +4676,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         downloadRuleRows = []
         updateDownloadRuleTest()
         reloadDownloadTypes()
-        // The setting that governs every File handoff, first in its section: it isn't a rule, and it stays whether
-        // there are rules or not.
+        // Not a rule, so it stays with or without rules.
         refreshHandoffPlace()
         downloadRulesGroup.add(handoffPlaceRow())
         // File types have their own list below; only handoff rules here.
@@ -4788,17 +4785,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         downloadRulesGroup.add(hint)
     }
 
-    /// What a rule's row says about where its File handoffs wait (#589): nothing for a URL rule, which has no file,
-    /// and the value by name otherwise, Default included, so the list never looks like it has no answer.
+    /// What a File handoff rule's row adds when its file waits in Temporary Files (#589); nothing on Default.
     static func handoffPlaceSentence(for rule: DownloadRule) -> String? {
-        guard rule.handoffType == .file else { return nil }
-        guard let place = rule.handoffPlace else {
-            return String(localized: "Default, so its file is saved wherever Save downloads to puts downloads.", comment: "Under a download rule in Settings › Downloads whose File handoff was left on Default: its file is saved wherever Save downloads to puts downloads.")
-        }
-        switch place {
-        case .temporary:
-            return String(localized: "Temporary Files, so its file is saved in the temporary folder, which macOS clears.", comment: "Under a download rule in Settings › Downloads set to save its File handoff in Temporary Files: the system's temporary folder, which macOS empties.")
-        }
+        guard rule.handoffType == .file, DownloadRule.HandoffPlace.resolved(for: rule) == .temporary else { return nil }
+        return String(localized: "Temporary Files, so its file is saved in the temporary folder, which macOS clears.", comment: "Under a download rule in Settings › Downloads set to save its File handoff in Temporary Files: the system's temporary folder, which macOS empties.")
     }
 
     /// A row for a saved answer: the rule as title, the answer and its sites as detail.

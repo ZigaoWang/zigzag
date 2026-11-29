@@ -224454,7 +224454,7 @@
       }
     },
     "Temporary Files" : {
-      "comment" : "Choice of where a File handoff's download waits, in Settings › Downloads and a download rule's sheet: the system's temporary folder, which macOS empties.",
+      "comment" : "Choice of where a file waits, in Settings › Downloads and a download rule's sheet (Save handoffs to, or an Open rule's Keep in): the system's temporary folder, which macOS empties.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "zh-Hans" : {
@@ -225471,7 +225471,7 @@
       }
     },
     "handoff.default" : {
-      "comment" : "Choice of where a File handoff's download waits: wherever Save downloads to already puts downloads, including a file-type rule's folder and Ask Each Time. Not the first profile's name.",
+      "comment" : "Choice of where a File handoff's download waits: wherever Save downloads to already puts downloads. Not the first profile's name.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "zh-Hans" : {
@@ -225649,96 +225649,6 @@
         }
       },
       "extractionState" : "extracted_with_value"
-    },
-    "Default, so its file is saved wherever Save downloads to puts downloads." : {
-      "comment" : "Under a download rule in Settings › Downloads whose File handoff was left on Default: its file is saved wherever Save downloads to puts downloads.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“默认”，因此文件会保存到“下载内容存储到”保存下载内容的位置。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「預設」，因此檔案會儲存到「下載內容儲存到」儲存下載項目的位置。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Default, so its file is saved wherever Save downloads to puts downloads."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standard, die Datei wird also dort gesichert, wo „Downloads sichern in“ Downloads ablegt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Predeterminado, así que el archivo se guarda donde «Guardar descargas en» guarda las descargas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Par défaut : le fichier est enregistré là où « Enregistrer les téléchargements dans » place les téléchargements."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Predefinito, quindi il file viene salvato dove «Salva i download in» salva i download."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "デフォルト。ファイルは「ダウンロードの保存先」がダウンロードを保存する場所に保存されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "기본. 파일은 ‘다운로드 저장 위치’가 다운로드를 저장하는 곳에 저장됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standaard, dus het bestand wordt bewaard waar ‘Bewaar downloads in’ downloads bewaart."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Domyślnie, więc plik jest zapisywany tam, gdzie „Zachowuj pobrane pliki w” zapisuje pobrane pliki."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Padrão, então o arquivo é salvo onde “Salvar downloads em” salva os downloads."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "По умолчанию: файл сохраняется туда, куда «Сохранять загрузки в» сохраняет загрузки."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Varsayılan, yani dosya “İndirmeleri şuraya kaydet” ayarının indirmeleri kaydettiği yere kaydedilir."
-          }
-        }
-      }
     },
     "Temporary Files, so its file is saved in the temporary folder, which macOS clears." : {
       "comment" : "Under a download rule in Settings › Downloads set to save its File handoff in Temporary Files: the system's temporary folder, which macOS empties.",
