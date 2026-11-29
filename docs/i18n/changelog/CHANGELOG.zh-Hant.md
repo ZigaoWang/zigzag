@@ -46,6 +46,7 @@
 - 「輔助說明 › 報告問題」也會列出影響頁面捲動的設定：深色網頁、網址列的位置、在頁面間滑動，以及 Zigzag 限制在每秒 60 幀左右的網站。
 
 ### 修正
+- 「瀏覽記錄」選單每天每個頁面只列一次，顯示標題和圖像，略過重新導向和登入頁面，不會再整排同一個無標題網站。每天的列表最後有「顯示瀏覽記錄」，選單打開時也不再等待讀取瀏覽記錄。 ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 - 點按的連結要用 Mac 上沒有的 App 打開時，例如沒裝騰訊會議時的 wemeet: 連結，現在會像 Safari 一樣在頁面上方說明，標籤頁、Zigzag Mini 和已安裝的 App 裡都是。以前點按沒有任何反應。頁面自己跳轉到這類連結時，仍然不會顯示任何內容。([#609](https://github.com/ZigaoWang/zigzag/issues/609))
 - 英文網頁不會再因為選單和按鈕被提示從其他語言翻譯，例如 CloudKit 主控台之前被認成荷蘭文。和 Safari、Chrome 一樣，Zigzag 以網頁宣告的語言為準，只有句子夠多時才根據內文判斷。
 - 開啟「從螢幕邊緣拉出側邊欄」後，前面是 Zigzag Mini 或已安裝的 App 時，推到螢幕邊緣也會拉出側邊欄，和在其他 App 上方一樣。以前這時沒有反應。感謝 [Lakeland97](https://github.com/Lakeland97)。([#613](https://github.com/ZigaoWang/zigzag/issues/613))
