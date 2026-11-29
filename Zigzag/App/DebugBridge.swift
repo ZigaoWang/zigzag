@@ -1198,12 +1198,7 @@ enum DebugBridge {
         // editorbackground <path>: picks that background file; with no path, removes it.
         case "editorbackground":
             if arg.isEmpty { SpaceEditorPanel.current?.debugRemoveBackground() } else { SpaceEditorPanel.current?.debugSetBackground(URL(fileURLWithPath: arg)) }
-        // editorcustom: toggles the Custom swatch's wheel and Shade.
-        case "editorcustom": SpaceEditorPanel.current?.debugToggleCustom()
-        // editorcustomclick: a click on the Custom swatch.
-        case "editorcustomclick": SpaceEditorPanel.current?.debugClickCustom()
-        // editoreffects, editorsecond: Effects opened or folded, a second color added or removed.
-        case "editoreffects": SpaceEditorPanel.current?.debugToggleEffects()
+        // editorsecond: a second color added or removed.
         case "editorsecond": SpaceEditorPanel.current?.debugToggleSecondColor()
         // editordrag <knob> <hue> <amount>: that wheel knob pressed and dragged to the spot (0...1 each).
         case "editordrag":

@@ -3073,6 +3073,13 @@ final class SlidingSwitch: NSView {
     enum Item { case text(String), styled(String, NSFont), symbol(String, toolTip: String) }
     var selectedIndex = 0 { didSet { if oldValue != selectedIndex { layoutPill(animated: window != nil) } } }
     var onChange: ((Int) -> Void)?
+    /// Off: faded, and clicks and VoiceOver presses do nothing; it keeps showing what's chosen.
+    var isEnabled = true {
+        didSet {
+            alphaValue = isEnabled ? 1 : Tokens.Opacity.disabled
+            setAccessibilityEnabled(isEnabled)
+        }
+    }
     private let items: [Item]
     private let track = ColorView(color: Tokens.Color.fieldFill)
     private let pill = ColorView(color: Tokens.Color.panelBackground)
@@ -3127,7 +3134,7 @@ final class SlidingSwitch: NSView {
     private var segments: [SegmentElement] = []
 
     private func choose(_ index: Int) {
-        guard index != selectedIndex else { return }
+        guard isEnabled, index != selectedIndex else { return }
         selectedIndex = index
         onChange?(index)
     }

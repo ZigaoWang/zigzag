@@ -713,8 +713,7 @@ final class LookSlider: NSView {
         layer?.addSublayer(knob)
         setAccessibilityRole(.slider)
         setAccessibilityLabel(kind == .shade ? String(localized: "Shade", comment: "A slider in the space editor: how light or deep the color is.")
-                              : kind == .seeThrough ? String(localized: "See-through", comment: "A slider in the space editor: how much of the desktop shows through the window.")
-                              : String(localized: "Grain", comment: "A slider in the space editor: how much film grain the color has."))
+                              : kind == .seeThrough ? SpaceLookEditor.transparencyTitle : SpaceLookEditor.textureTitle)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -768,8 +767,8 @@ final class LookSlider: NSView {
         switch kind {
         case .shade: setAccessibilityValue(value < 0.01 ? String(localized: "Lightest", comment: "VoiceOver, the Shade slider's value at its lightest.") : value > 0.99 ? String(localized: "Darkest", comment: "VoiceOver, the Shade slider's value at its deepest.")
                                            : String(localized: "\(amount) percent dark", comment: "VoiceOver, the Shade slider's value, like “40 percent dark”."))
-        case .seeThrough: setAccessibilityValue(value < 0.01 ? String(localized: "Solid", comment: "VoiceOver, the See-through slider's value when nothing shows through.") : percent)
-        case .grain: setAccessibilityValue(value < 0.01 ? String(localized: "Smooth", comment: "VoiceOver, the Grain slider's value with no grain.") : percent)
+        case .seeThrough: setAccessibilityValue(value < 0.01 ? String(localized: "Solid", comment: "VoiceOver, the Transparency slider's value when nothing shows through.") : percent)
+        case .grain: setAccessibilityValue(value < 0.01 ? String(localized: "Smooth", comment: "VoiceOver, the Texture slider's value with no grain.") : percent)
         }
     }
 
@@ -862,6 +861,14 @@ final class LookSlider: NSView {
 /// it points at lit. A soft click at each of the eight main directions. Drag around it, or click where it should point.
 final class DirectionKnob: NSView {
     var angle: Double = 45 { didSet { needsLayout = true } }
+    /// Off with one color: there's no gradient to turn.
+    var isEnabled = true {
+        didSet {
+            alphaValue = isEnabled ? 1 : Tokens.Opacity.disabled
+            setAccessibilityEnabled(isEnabled)
+            window?.invalidateCursorRects(for: self)
+        }
+    }
     /// Where the gradient starts and ends, shown on the ring.
     var colors: (NSColor, NSColor) = (.white, .black) { didSet { needsLayout = true } }
     var onChange: ((Double, Bool) -> Void)?
@@ -972,6 +979,7 @@ final class DirectionKnob: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        guard isEnabled else { return }
         NSCursor.closedHand.push()
         lastDetent = Int((angle / 45).rounded()) % 8
         angle = angle(at: event)
@@ -994,13 +1002,13 @@ final class DirectionKnob: NSView {
         }
     }
 
-    override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
+    override func resetCursorRects() { if isEnabled { addCursorRect(bounds, cursor: .openHand) } }
 
     // MARK: Keyboard
 
     private lazy var focus = KeyboardFocus(self)
-    override var acceptsFirstResponder: Bool { focus.accepts }
-    override var canBecomeKeyView: Bool { focus.accepts && !isHiddenOrHasHiddenAncestor }
+    override var acceptsFirstResponder: Bool { isEnabled && focus.accepts }
+    override var canBecomeKeyView: Bool { isEnabled && focus.accepts && !isHiddenOrHasHiddenAncestor }
 
     override func becomeFirstResponder() -> Bool {
         guard super.becomeFirstResponder() else { return false }
@@ -1023,12 +1031,18 @@ final class DirectionKnob: NSView {
         onChange?(angle, true)
     }
 
-    override func accessibilityPerformIncrement() -> Bool { angle = (angle + 45).truncatingRemainder(dividingBy: 360); onChange?(angle, true); return true }
-    override func accessibilityPerformDecrement() -> Bool { angle = (angle + 315).truncatingRemainder(dividingBy: 360); onChange?(angle, true); return true }
+    override func accessibilityPerformIncrement() -> Bool {
+        guard isEnabled else { return false }
+        angle = (angle + 45).truncatingRemainder(dividingBy: 360); onChange?(angle, true); return true
+    }
+    override func accessibilityPerformDecrement() -> Bool {
+        guard isEnabled else { return false }
+        angle = (angle + 315).truncatingRemainder(dividingBy: 360); onChange?(angle, true); return true
+    }
 }
 
 /// One of the space's own colors in the Colors row: a round swatch like a preset's, ringed when its knob is the
-/// selected one on the wheel. The second shows a small × on hover that takes it away.
+/// selected one on the wheel. The second carries a small × that takes it away.
 final class ColorChip: InteractiveView {
     var color: NSColor = .white { didSet { stateDidChange(animated: false) } }
     /// Set for the second color: the × that removes it, and the same for VoiceOver.
@@ -1085,7 +1099,8 @@ final class ColorChip: InteractiveView {
                 fill.borderColor = Tokens.Color.textTertiary.withAlphaComponent(0.3).cgColor
             }
             badge.place(in: bounds)
-            badge.isHidden = onRemove == nil || !isHovered
+            // Always there on the second color, so taking the gradient away is as plain as adding it.
+            badge.isHidden = onRemove == nil
         }
         setAccessibilityValue(NSNumber(value: isSelected ? 1 : 0))
     }
@@ -1311,41 +1326,45 @@ final class DisclosureRow: InteractiveView {
     }
 }
 
-/// The space's look: swatches (Default, presets, picture, Custom), the wheel and Shade under Custom, and Effects.
-/// `onPreview` fires while dragging, `onCommit` on release or pick.
+/// The space's look, every control always in its place so nothing moves as you change it: the presets, the wheel and
+/// Shade, the space's colors; then Transparency, Glass, Texture and the empty page's Background; and Use Default
+/// Colors. A control that doesn't apply right now is faded, never hidden. `onPreview` fires while dragging,
+/// `onCommit` on release or pick.
 final class SpaceLookEditor: NSView {
+    static let transparencyTitle = String(localized: "Transparency", comment: "A slider in the space editor: how much of the desktop shows through the window, from solid to the most see-through.")
+    static let textureTitle = String(localized: "Texture", comment: "A slider in the space editor: how much grain the window's color has, from smooth to the most.")
+
     private let wheel = ColorWheel()
-    private let colorsLabel = SpaceLookEditor.rowLabel(String(localized: "Gradient", comment: "A row's label in the space editor's Effects: the space's one or two colors."))
+    private let colorsLabel = SpaceLookEditor.rowLabel(String(localized: "space.colors", defaultValue: "Colors", comment: "A row's label in the space editor: the space's one or two colors, and the + that adds a second for a gradient."))
     /// The space's colors, one per knob on the wheel; clicking one selects its knob.
     private let chips = [ColorChip(label: String(localized: "Color", comment: "Accessibility label of the chip of the space's color, in the space editor.")),
                          ColorChip(label: String(localized: "Second color", comment: "Accessibility label of the chip of a gradient's second color, in the space editor."))]
     /// Adds a second color for a gradient; the second chip's × takes it away again.
     private let addSlot = AddColorSlot()
     private let dial = DirectionKnob()
-    /// The colors the space was made with, following the Mac.
-    private let defaultSwatch: LookSwatch
     private let swatches = SpaceLook.presets.map { LookSwatch(look: $0) }
+    /// The palette color each swatch is, nil for White: the one ringed while the space has its default colors.
+    private let swatchColors: [SpaceColor?] = {
+        let neutrals = SpaceColor.neutrals.count
+        let palette = SpaceColor.palette.filter { $0.look != nil }.map(Optional.some)
+        return Array(palette.prefix(neutrals)) + [nil] + palette.dropFirst(neutrals)
+    }()
     /// The picture the space's empty page shows; the panel picks and removes it.
     let backgroundSwatch = BackgroundSwatch()
-    /// Ringed when the colors match no other swatch; click shows the wheel and Shade.
-    private let customSwatch = LookSwatch(look: nil, name: String(localized: "Custom", comment: "Tooltip and accessibility label of the last swatch in a space's editor: shows the color wheel for a color of your own."))
-    private var showsCustom = false
-    /// In the row's order, for the arrow keys.
-    private var tiles: [InteractiveView] { [defaultSwatch] + swatches + [backgroundSwatch, customSwatch] }
-    /// Gradient, see-through and grain: there when you want them, folded away until then.
-    private let effects = DisclosureRow(title: String(localized: "Effects", comment: "A folding section of the space editor: gradient, see-through and grain."))
-    private var showsEffects = false
-    /// Whether the Frosted or Clear row is out (a see-through space with Effects open).
-    private var showsGlass = false
+    private let backgroundLabel = SpaceLookEditor.rowLabel(String(localized: "Background", comment: "Tooltip and accessibility label of the swatch in a space's editor that chooses the picture its empty page shows."))
+    /// Puts back the colors the space was made with.
+    private let defaultsButton = TextButton.form(String(localized: "Use Default Colors", comment: "Item in a space's context menu, and a button in the space editor: puts back the colors the space had when it was made."))
     private let shadeLabel = SpaceLookEditor.rowLabel(String(localized: "Shade", comment: "A slider in the space editor: how light or deep the color is."))
     private let shadeSlider = LookSlider(.shade)
-    private let clearLabel = SpaceLookEditor.rowLabel(String(localized: "See-through", comment: "A slider in the space editor: how much of the desktop shows through the window."))
+    /// Between the colors and how the window shows them.
+    private let divider = ColorView(color: Tokens.Color.separator)
+    private let clearLabel = SpaceLookEditor.rowLabel(SpaceLookEditor.transparencyTitle)
     private let clearSlider = LookSlider(.seeThrough)
-    /// Frosted or clear glass, for a see-through space.
-    private let glassLabel = SpaceLookEditor.rowLabel(String(localized: "Glass", comment: "A row in the space editor's Effects, for a see-through space: clear or frosted glass."))
+    /// Clear or frosted glass, on a Mac that has clear glass; usable once the space is see-through.
+    private let glassLabel = SpaceLookEditor.rowLabel(String(localized: "Glass", comment: "A row in the space editor, under Transparency: clear or frosted glass for a see-through space."))
     private let glassSwitch = SlidingSwitch([.text(String(localized: "glass.clear", defaultValue: "Clear", comment: "In the space editor, for a see-through space: clear glass, the desktop sharp behind it. Not the sidebar's Clear button.")),
                                                  .text(String(localized: "Frosted", comment: "In the space editor, for a see-through space: frosted glass, the desktop blurred behind it."))])
-    /// Under Glass while Clear is chosen but battery saving shows it frosted.
+    /// Under Glass while battery saving shows clear glass as frosted.
     private let glassNote: NSTextField = {
         let label = NSTextField(wrappingLabelWithString: "")
         label.font = Tokens.Font.detail()
@@ -1354,14 +1373,14 @@ final class SpaceLookEditor: NSView {
         return label
     }()
     private var glassNoteText: String?
-    private let grainLabel = SpaceLookEditor.rowLabel(String(localized: "Grain", comment: "A slider in the space editor: how much film grain the color has."))
+    private let grainLabel = SpaceLookEditor.rowLabel(SpaceLookEditor.textureTitle)
     private let grainSlider = LookSlider(.grain)
-    /// The color the space was made with, which `defaultSwatch` goes back to.
+    /// The color the space was made with, which Use Default Colors goes back to.
     private let defaultColor: SpaceColor
 
     var onPreview: ((SpaceInfo) -> Void)?
     var onCommit: ((SpaceInfo) -> Void)?
-    /// The editor grew or shrank (Custom or Effects opened or folded).
+    /// The editor grew or shrank (the note under Glass came or went).
     var onResize: (() -> Void)?
 
     /// The space as the editor has it right now.
@@ -1382,15 +1401,12 @@ final class SpaceLookEditor: NSView {
         original = space
         draft = space
         colorChosen = space.brightness != nil
-        defaultSwatch = LookSwatch(look: .curated(defaultColor), name: String(localized: "Use Default Colors", comment: "Item in a space's context menu, and tooltip of the first swatch in the space editor: puts back the colors the space had when it was made."))
         super.init(frame: .zero)
         if draft.brightness == nil { draft.brightness = Self.startingDepth(space, dark: dark) }
-        let views: [NSView] = [wheel, colorsLabel, addSlot, dial, shadeLabel, shadeSlider, clearLabel, clearSlider, glassLabel, glassSwitch, glassNote, grainLabel, grainSlider, effects]
-        // A palette look's own glass and gradient aren't effects chosen.
-        let ownGlass = (SpaceLook.presets.contains { $0.seeThrough > 0 && $0.matches(space) }
-            || SpaceColor.palette.contains { $0.defaultLook?.matches(space) == true }) && space.clearGlass != false
-        showsEffects = !ownGlass && (space.hue2 != nil || space.isSeeThrough) || (space.grain ?? 0) > 0.01
-        (tiles + views + chips).forEach { addSubview($0) }
+        var views: [NSView] = [wheel, shadeLabel, shadeSlider, colorsLabel, addSlot, dial, divider, clearLabel, clearSlider,
+                               grainLabel, grainSlider, backgroundLabel, backgroundSwatch, defaultsButton]
+        if SpaceInfo.hasClearGlass { views += [glassLabel, glassSwitch, glassNote] }
+        (swatches + views + chips).forEach { addSubview($0) }
 
         wheel.onChange = { [weak self] index, spot, final in
             guard let self else { return }
@@ -1442,14 +1458,7 @@ final class SpaceLookEditor: NSView {
                 self.changed(final: true, animated: true)
             }
         }
-        defaultSwatch.onClick = { [weak self] _ in self?.useDefaultColors() }
-        customSwatch.onClick = { [weak self] _ in self?.showCustom() }
-        effects.onClick = { [weak self] _ in
-            guard let self else { return }
-            self.showsEffects.toggle()
-            self.sync(animated: true)
-            self.onResize?()
-        }
+        defaultsButton.onClick = { [weak self] _ in self?.useDefaultColors() }
         shadeSlider.onChange = { [weak self] value, final in self?.shade(to: value, final: final) }
         clearSlider.onChange = { [weak self] value, final in
             guard let self else { return }
@@ -1495,7 +1504,7 @@ final class SpaceLookEditor: NSView {
 
     /// Left and right move keyboard focus along the swatches.
     override func keyDown(with event: NSEvent) {
-        let tiles = self.tiles
+        let tiles = swatches
         guard let arrow = KeyboardFocus.arrow(event), !arrow.vertical,
               let index = tiles.firstIndex(where: { $0 === window?.firstResponder }) else { super.keyDown(with: event); return }
         window?.makeFirstResponder(tiles[(index + Int(arrow.step) + tiles.count) % tiles.count])
@@ -1610,17 +1619,8 @@ final class SpaceLookEditor: NSView {
     }
 
     #if DEBUG
-    func debugKnobs() -> [CGPoint] {
-        let custom = customSwatch.convert(NSPoint(x: customSwatch.bounds.midX, y: customSwatch.bounds.midY), to: nil)
-        return [custom] + (wheel.isHidden ? [] : wheel.debugKnobs().map { wheel.convert($0, to: nil) })
-    }
-    func debugToggleEffects() {
-        showsEffects.toggle()
-        sync(animated: true)
-        onResize?()
-    }
+    func debugKnobs() -> [CGPoint] { wheel.debugKnobs().map { wheel.convert($0, to: nil) } }
     func debugToggleSecondColor() { toggleSecondColor() }
-    func debugClickCustom() { customSwatch.onClick?(NSEvent()) }
     /// Presses a knob's center and drags it to that spot, as the mouse would.
     func debugDrag(_ index: Int, to spot: ColorWheel.Spot) {
         guard index < wheel.spots.count else { return }
@@ -1629,20 +1629,19 @@ final class SpaceLookEditor: NSView {
         wheel.drag(&grab, to: target)
         wheel.release(grab, at: target)
     }
+    /// What each control shows and whether it's on, for tests.
+    var debugState: (swatch: Int?, defaultsOn: Bool, dialOn: Bool, glassOn: Bool, glass: Int, note: String?) {
+        (swatches.firstIndex { $0.isSelected }, defaultsButton.isEnabled, dial.isEnabled, glassSwitch.isEnabled, glassSwitch.selectedIndex, glassNoteText)
+    }
+    /// Every control's frame, by name, for tests that check nothing moves.
+    var debugFrames: [String: NSRect] {
+        var frames: [String: NSRect] = ["wheel": wheel.frame, "shade": shadeSlider.frame, "colors": chips[0].frame, "dial": dial.frame,
+                                        "transparency": clearSlider.frame, "texture": grainSlider.frame, "background": backgroundSwatch.frame,
+                                        "defaults": defaultsButton.frame]
+        if SpaceInfo.hasClearGlass { frames["glass"] = glassSwitch.frame }
+        return frames
+    }
     #endif
-
-    /// Custom: the wheel and Shade, shown or folded away.
-    func toggleCustom() {
-        showsCustom.toggle()
-        sync(animated: true)
-        onResize?()
-    }
-
-    /// The Custom swatch: always shows the wheel and Shade, never folds them.
-    func showCustom() {
-        guard !showsCustom else { return }
-        toggleCustom()
-    }
 
     private func changed(final: Bool, animated: Bool) {
         if final { onCommit?(look) } else { onPreview?(look) }
@@ -1663,18 +1662,22 @@ final class SpaceLookEditor: NSView {
         }
         wheel.show(spots, depths: depths, selected: selected, animated: animated)
         let shown = look
-        defaultSwatch.isSelected = shown.hasDefaultColors(defaultColor)
-        for swatch in swatches { swatch.isSelected = !defaultSwatch.isSelected && swatch.look?.matches(shown) == true }
-        customSwatch.isSelected = !defaultSwatch.isSelected && !swatches.contains { $0.isSelected }
-        fade([wheel, shadeLabel, shadeSlider], in: showsCustom, animated: animated)
+        // A space on its default colors rings its palette color; any other look rings the preset it matches, and a
+        // color of your own none.
+        let isDefault = shown.hasDefaultColors(defaultColor)
+        for (swatch, color) in zip(swatches, swatchColors) {
+            swatch.isSelected = isDefault ? color == defaultColor : swatch.look?.matches(shown) == true
+        }
+        defaultsButton.isEnabled = !isDefault
         let colors = [shown.background] + (shown.background2.map { [$0] } ?? [])
         let spot = spots[selected]
         shadeSlider.value = depth(selected)
         shadeSlider.colors = stride(from: 0.0, through: 1, by: 0.2).map { SpaceColor.paint(hue: spot.hue, depth: $0, tint: spot.amount) }
         clearSlider.value = space.seeThrough
         clearSlider.colors = colors
-        // What you chose, even while battery saving shows frosted for now.
+        // What you chose, even while battery saving shows frosted for now; it matters once the space is see-through.
         glassSwitch.selectedIndex = space.clearGlass != false ? 0 : 1
+        glassSwitch.isEnabled = space.isSeeThrough
         grainSlider.value = space.grain ?? 0
         grainSlider.colors = colors
         dial.angle = space.gradientAngle
@@ -1685,43 +1688,17 @@ final class SpaceLookEditor: NSView {
         chips[1].isHidden = !two
         addSlot.isHidden = two
         dial.colors = (colors[0], colors.last ?? colors[0])
-        effects.isOpen = showsEffects
-        for view in [colorsLabel, chips[0], clearLabel, clearSlider, grainLabel, grainSlider] as [NSView] { view.isHidden = !showsEffects }
-        // Frosted or clear only matters once the space is see-through.
-        let glassShown = showsEffects && space.isSeeThrough && SpaceInfo.hasClearGlass
-        for view in [glassLabel, glassSwitch] as [NSView] { view.isHidden = !glassShown }
-        let note = glassShown ? Self.glassNote(clearChosen: space.clearGlass != false, onBattery: PowerSaving.onBattery,
-                                               lowPowerMode: PowerSaving.lowPowerMode) : nil
+        dial.isEnabled = two
+        // Said whichever glass is chosen, so a click on Clear or Frosted never changes the panel's height.
+        let note = SpaceInfo.hasClearGlass ? Self.glassNote(clearChosen: true, onBattery: PowerSaving.onBattery,
+                                                             lowPowerMode: PowerSaving.lowPowerMode) : nil
         glassNote.stringValue = note ?? ""
         glassNote.isHidden = note == nil
-        let noteChanged = note != glassNoteText
-        glassNoteText = note
-        if glassShown != showsGlass || noteChanged { showsGlass = glassShown; onResize?() }
-        if !showsEffects { chips[1].isHidden = true; addSlot.isHidden = true }
-        fade([dial], in: two && showsEffects, animated: animated)
+        if note != glassNoteText {
+            glassNoteText = note
+            onResize?()
+        }
         needsLayout = true
-    }
-
-    /// Fades views in or out: the direction dial beside the two colors, the wheel and Shade under Custom.
-    private func fade(_ views: [NSView], in show: Bool, animated: Bool) {
-        let target: CGFloat = show ? 1 : 0
-        let changing = views.filter { $0.isHidden == show || $0.alphaValue != target }
-        guard !changing.isEmpty else { return }
-        changing.forEach { $0.isHidden = false }
-        guard animated, !Tokens.Motion.reduceMotion else {
-            changing.forEach { $0.alphaValue = target; $0.isHidden = !show }
-            return
-        }
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = Tokens.Motion.state
-            context.timingFunction = Tokens.Motion.easeOut
-            changing.forEach { $0.animator().alphaValue = target }
-        } completionHandler: {
-            MainActor.assumeIsolated {
-                // Unless shown again meanwhile.
-                for view in changing where view.alphaValue == 0 { view.isHidden = true }
-            }
-        }
     }
 
     // MARK: Layout
@@ -1731,82 +1708,84 @@ final class SpaceLookEditor: NSView {
     private let sliderHeight: CGFloat = 30
     /// The Colors row: as tall as the dial, a little more than a slider.
     private let dialSize: CGFloat = 40
-    private let disclosureHeight: CGFloat = 28
     /// How tall the wheel is.
     var wheelHeight: CGFloat = ColorWheel.fullHeight { didSet { needsLayout = true } }
-    var showsWheel: Bool { showsCustom }
 
-    /// Swatches in each row of the grid: Default, the presets, picture and Custom come out to whole rows of seven.
-    static let columns = 7
+    /// Swatches in each row of the grid: the presets come out to whole rows.
+    static let columns = 9
     /// How many swatches the grid has.
-    static var tileCount: Int { 1 + SpaceLook.presets.count + 2 }
-    private var swatchRows: Int { (tiles.count + Self.columns - 1) / Self.columns }
+    static var tileCount: Int { SpaceLook.presets.count }
+    private var swatchRows: Int { (swatches.count + Self.columns - 1) / Self.columns }
     /// The swatch grid's height.
     private var swatchesHeight: CGFloat { CGFloat(swatchRows) * swatchSize + CGFloat(swatchRows - 1) * Tokens.Space.x2 }
+    /// The line between the colors and the window's finish, with the space around it.
+    private var dividerHeight: CGFloat { Tokens.Space.x3 + Tokens.Metric.hairline + Tokens.Space.x3 }
 
     var preferredHeight: CGFloat {
-        var h = swatchesHeight + Tokens.Space.x1 + disclosureHeight
-        if showsCustom { h += customHeight }
-        if showsEffects { h += Tokens.Space.x2 + dialSize + Tokens.Space.x3 + (sliderHeight + Tokens.Space.x3) * 2 - Tokens.Space.x3 }
-        if showsGlass { h += sliderHeight + Tokens.Space.x3 }
+        var h = swatchesHeight + Tokens.Space.x3 + wheelHeight + Tokens.Space.x3
+        h += labelLine + sliderHeight + Tokens.Space.x3 + labelLine + dialSize
+        h += dividerHeight
+        h += (labelLine + sliderHeight + Tokens.Space.x3) * 3
+        if SpaceInfo.hasClearGlass { h += labelLine + sliderHeight + Tokens.Space.x3 }
         if glassNoteText != nil { h += glassNoteHeight + Tokens.Space.x1 }
+        h += defaultsButton.intrinsicContentSize.height
         return h
     }
 
     /// The note under Glass, wrapped to the controls' column.
     private var glassNoteHeight: CGFloat {
-        let width = (bounds.width > 0 ? bounds.width : SpaceEditorPanel.width - Tokens.Space.x3 * 2) - labelWidth + Label.inset * 2
+        let width = contentWidth - labelWidth + Label.inset * 2
         return ceil(glassNote.sizeThatFits(NSSize(width: width, height: 200)).height)
     }
 
-    /// Wide enough for the longest name, so every control starts at the same line.
+    private var contentWidth: CGFloat { bounds.width > 0 ? bounds.width : SpaceEditorPanel.width - Tokens.Space.x3 * 2 }
+    private var labels: [Label] { [colorsLabel, shadeLabel, clearLabel, glassLabel, grainLabel, backgroundLabel] }
+
+    /// Names too long to sit beside their controls and leave them room (a long language) go above them instead.
+    private var stacked: Bool {
+        let widest = labels.map { ceil($0.intrinsicContentSize.width) }.max() ?? 0
+        return max(72, widest + Tokens.Space.x3) > contentWidth * 0.42
+    }
+
+    /// Wide enough for the longest name, so every control starts at the same line; nothing when names go above.
     var labelWidth: CGFloat {
-        let widest = [colorsLabel, shadeLabel, clearLabel, glassLabel, grainLabel].map { ceil($0.intrinsicContentSize.width) }.max() ?? 0
+        guard !stacked else { return 0 }
+        let widest = labels.map { ceil($0.intrinsicContentSize.width) }.max() ?? 0
         return max(72, widest + Tokens.Space.x3)
     }
 
-    /// Height under the folded Effects label, counted in the panel's margin.
-    var trailingAir: CGFloat { showsEffects ? 0 : floor((disclosureHeight - effects.capHeight) / 2) }
-
-    /// The wheel and Shade under the swatches.
-    private var customHeight: CGFloat { Tokens.Space.x3 + wheelHeight + Tokens.Space.x3 + sliderHeight }
+    /// The line a name takes above its control when names go above.
+    private var labelLine: CGFloat { stacked ? ceil(shadeLabel.intrinsicContentSize.height) + Tokens.Space.x1 : 0 }
 
     override func layout() {
         super.layout()
         let width = bounds.width
         var y: CGFloat = 0
-        let tiles = self.tiles
         let columns = CGFloat(Self.columns)
         let gap = (width - columns * swatchSize) / (columns - 1)
-        for (i, tile) in tiles.enumerated() {
+        for (i, tile) in swatches.enumerated() {
             let column = CGFloat(i % Self.columns), row = CGFloat(i / Self.columns)
             tile.frame = NSRect(x: round(column * (swatchSize + gap)), y: y + row * (swatchSize + Tokens.Space.x2), width: swatchSize, height: swatchSize)
         }
-        y += swatchesHeight
-        // Laid out while folded too, so they fade in place.
-        wheel.frame = NSRect(x: 0, y: y + Tokens.Space.x3, width: width, height: wheelHeight)
-        row(shadeLabel, shadeSlider, y: wheel.frame.maxY + Tokens.Space.x3, height: sliderHeight)
-        if showsCustom { y += customHeight }
-        y += Tokens.Space.x1
-        effects.frame = NSRect(x: 0, y: y, width: width, height: disclosureHeight)
-        y += disclosureHeight + Tokens.Space.x2
-        // Colors: the space's own, then the slot for a second or, with two, which way they run.
-        let lh = ceil(colorsLabel.intrinsicContentSize.height)
-        colorsLabel.frame = NSRect(x: 0, y: y + colorsLabel.centeredY(in: dialSize), width: labelWidth, height: lh)
+        y += swatchesHeight + Tokens.Space.x3
+        wheel.frame = NSRect(x: 0, y: y, width: width, height: wheelHeight)
+        y += wheelHeight + Tokens.Space.x3
+        y = row(shadeLabel, shadeSlider, y: y, height: sliderHeight) + Tokens.Space.x3
+        // Colors: the space's own, then the slot for a second or the second itself, then which way they run.
+        y = name(colorsLabel, y: y, height: dialSize)
         var x = labelWidth
         let chipY = y + (dialSize - chipSize) / 2
         chips[0].frame = NSRect(x: x, y: chipY, width: chipSize, height: chipSize)
         x += chipSize + Tokens.Space.x2
         chips[1].frame = NSRect(x: x, y: chipY, width: chipSize, height: chipSize)
         addSlot.frame = chips[1].frame
-        x += chipSize + Tokens.Space.x3
-        dial.frame = NSRect(x: x, y: y, width: dialSize, height: dialSize)
+        dial.frame = NSRect(x: chips[1].frame.maxX + Tokens.Space.x3, y: y, width: dialSize, height: dialSize)
         y += dialSize + Tokens.Space.x3
-        row(clearLabel, clearSlider, y: y, height: sliderHeight)
-        y += sliderHeight + Tokens.Space.x3
-        if showsGlass {
-            row(glassLabel, glassSwitch, y: y, height: sliderHeight)
-            y += sliderHeight + Tokens.Space.x3
+        divider.frame = NSRect(x: 0, y: y, width: width, height: Tokens.Metric.hairline)
+        y += Tokens.Metric.hairline + Tokens.Space.x3
+        y = row(clearLabel, clearSlider, y: y, height: sliderHeight) + Tokens.Space.x3
+        if SpaceInfo.hasClearGlass {
+            y = row(glassLabel, glassSwitch, y: y, height: sliderHeight) + Tokens.Space.x3
             if glassNoteText != nil {
                 // Under the switch, its text on the switch's leading edge.
                 let height = glassNoteHeight
@@ -1814,16 +1793,31 @@ final class SpaceLookEditor: NSView {
                 y += height + Tokens.Space.x1
             }
         }
-        row(grainLabel, grainSlider, y: y, height: sliderHeight)
+        y = row(grainLabel, grainSlider, y: y, height: sliderHeight) + Tokens.Space.x3
+        y = name(backgroundLabel, y: y, height: sliderHeight)
+        backgroundSwatch.frame = NSRect(x: labelWidth, y: y + (sliderHeight - swatchSize) / 2, width: swatchSize, height: swatchSize)
         y += sliderHeight + Tokens.Space.x3
+        let size = defaultsButton.intrinsicContentSize
+        defaultsButton.frame = NSRect(x: 0, y: y, width: min(size.width, width), height: size.height)
     }
 
-    /// A name on the left and its control beside it, every control starting at the same line.
-    private func row(_ label: Label, _ control: NSView, y: CGFloat, height: CGFloat) {
+    /// Places a row's name: beside a control `height` tall, or on a line of its own above it. Returns where the
+    /// control's top goes.
+    private func name(_ label: Label, y: CGFloat, height: CGFloat) -> CGFloat {
         let lh = ceil(label.intrinsicContentSize.height)
-        let x = labelWidth
-        label.frame = NSRect(x: 0, y: y + label.centeredY(in: height), width: x, height: lh)
-        control.frame = NSRect(x: x, y: y, width: bounds.width - x, height: height)
+        if stacked {
+            label.frame = NSRect(x: 0, y: y, width: bounds.width, height: lh)
+            return y + labelLine
+        }
+        label.frame = NSRect(x: 0, y: y + label.centeredY(in: height), width: labelWidth, height: lh)
+        return y
+    }
+
+    /// A name and its control, every control starting at the same line. Returns the row's bottom.
+    private func row(_ label: Label, _ control: NSView, y: CGFloat, height: CGFloat) -> CGFloat {
+        let top = name(label, y: y, height: height)
+        control.frame = NSRect(x: labelWidth, y: top, width: bounds.width - labelWidth, height: height)
+        return top + height
     }
 }
 
@@ -1915,7 +1909,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     private var profileRowHeight: CGFloat { Tokens.Space.x3 + Tokens.Metric.hairline + Tokens.Space.x3 + Tokens.Page.controlHeight }
 
     var contentHeight: CGFloat {
-        pad + nameHeight + Tokens.Space.x3 + (iconGrid != nil ? IconGrid.height : editor.preferredHeight - editor.trailingAir) + profileRowHeight + pad
+        pad + nameHeight + Tokens.Space.x3 + (iconGrid != nil ? IconGrid.height : editor.preferredHeight) + profileRowHeight + pad
     }
 
     private func refreshIconButton(_ icon: String?) {
@@ -1988,7 +1982,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
     }
 
     private func fitWheel(in windowHeight: CGFloat) {
-        let full = contentHeight + (editor.showsWheel ? ColorWheel.fullHeight - editor.wheelHeight : 0)
+        let full = contentHeight + ColorWheel.fullHeight - editor.wheelHeight
         let height = Self.wheelHeight(overflow: full - (windowHeight - Self.topMargin - Self.bottomMargin))
         if editor.wheelHeight != height {
             editor.wheelHeight = height
@@ -2007,7 +2001,7 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         let below = pad + nameHeight + Tokens.Space.x3
         editor.frame = NSRect(x: pad, y: below, width: width, height: editor.preferredHeight)
         iconGrid?.frame = NSRect(x: pad, y: below, width: width, height: IconGrid.height)
-        let lineY = below + (iconGrid != nil ? IconGrid.height : editor.preferredHeight - editor.trailingAir) + Tokens.Space.x3
+        let lineY = below + (iconGrid != nil ? IconGrid.height : editor.preferredHeight) + Tokens.Space.x3
         profileLine.frame = NSRect(x: pad, y: lineY, width: width, height: Tokens.Metric.hairline)
         let rowY = lineY + Tokens.Metric.hairline + Tokens.Space.x3, rowH = Tokens.Page.controlHeight
         let labelWidth = profileLabel.textWidth
@@ -2266,12 +2260,9 @@ final class SpaceEditorPanel: FloatingPanelView, NSTextFieldDelegate {
         refreshBackground()
     }
     func debugRemoveBackground() { clearBackground() }
-    func debugToggleCustom() { editor.toggleCustom() }
-    func debugClickCustom() { editor.debugClickCustom() }
-    func debugToggleEffects() { editor.debugToggleEffects() }
     func debugToggleSecondColor() { editor.debugToggleSecondColor() }
     func debugDrag(_ index: Int, to spot: ColorWheel.Spot) { editor.debugDrag(index, to: spot) }
-    /// For the debug bridge: what a press on the name, the Custom swatch and each knob lands on, and where the panel is
+    /// For the debug bridge: what a press on the name and each knob lands on, and where the panel is
     /// (window points, top left).
     func debugProbe() -> String {
         guard let window, let frame = window.contentView?.superview else { return "no window" }

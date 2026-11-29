@@ -18,14 +18,16 @@
 ## Colors and looks
 - Use Default Colors in the space editor → the colors it was made with come back; its name, icon and pages stay.
   Test: SpaceDefaultColorsTests.useDefaultColorsPutsBackANewSpacesLook
-- See-through above 0 → the desktop shows through and the color thins, never below half; with Reduce Transparency on, it stays solid.
+- Transparency above 0 → the desktop shows through and the color thins, never below half; with Reduce Transparency on, it stays solid.
   No test yet.
-- Glass in the editor → Clear or Frosted, shown only for a see-through space on macOS 26 and later; Clear is the default.
+- Glass in the editor → Clear or Frosted on macOS 26 and later, usable once Transparency is above 0; Clear is the default.
   No test yet.
 - Frosted → the window stays opaque; only clear glass makes it see-through.
   Test: SidebarSlideTests.onlyClearGlassMakesTheWindowSeeThrough
 - Clear glass → the see-through window keeps its shadow and is never wholly clear, so the window server doesn't redraw it every frame; the background left is too faint to see.
   Test: SidebarSlideTests.aSeeThroughWindowIsNeverWhollyClear
+- Transparency at the most on clear glass → the desktop shows through, blurred, under only the space's thin wash; the glass adds no gray or tint of its own.
+  Test: SidebarSlideTests.theMostTransparentClearSpaceShowsTheDesktop
 - A window sitting still → no animation that never ends, shown or hidden, and nothing asks for HDR.
   Test: SidebarSlideTests.anIdleWindowHasNoEndlessAnimationsAndNoHDR
 - The update card's bar → slides only while it shows and has no size to fill to.

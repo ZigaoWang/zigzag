@@ -268,7 +268,7 @@ struct SpacePaletteTests {
         }
     }
 
-    /// The editor's swatches, Default and the picture and Custom with the presets, fill whole rows.
+    /// The editor's swatches, the presets, fill whole rows.
     @Test func theEditorsSwatchesFillWholeRows() {
         #expect(SpaceLookEditor.tileCount % SpaceLookEditor.columns == 0)
     }
@@ -461,7 +461,6 @@ struct ColorWheelDragTests {
         #expect(space.clearTint == true)
         let editor = SpaceLookEditor(space: space, defaultColor: .sky, dark: false)
         editor.frame = NSRect(x: 0, y: 0, width: 276, height: 600)
-        editor.toggleCustom()
         editor.layoutSubtreeIfNeeded()
         let wheel = try #require(editor.subviews.compactMap { $0 as? ColorWheel }.first)
         var grab = wheel.press(at: wheel.point(wheel.spots[0]))
@@ -482,7 +481,6 @@ struct ColorWheelDragTests {
         space.brightness2 = 0.36
         let editor = SpaceLookEditor(space: space, defaultColor: .sky, dark: false)
         editor.frame = NSRect(x: 0, y: 0, width: 276, height: 600)
-        editor.toggleCustom()
         editor.layoutSubtreeIfNeeded()
         let wheel = try #require(editor.subviews.compactMap { $0 as? ColorWheel }.first)
         var grab = wheel.press(at: wheel.point(wheel.spots[1]))
@@ -495,15 +493,39 @@ struct ColorWheelDragTests {
         #expect(abs((editor.look.hue ?? 0) - 0.9) < 0.001)
     }
 
-    /// Clicking Custom again keeps the wheel out.
-    @Test func customAlwaysShowsTheWheel() {
-        let editor = SpaceLookEditor(space: SpaceInfo(name: "School", color: .sky), defaultColor: .sky, dark: false)
-        let folded = editor.preferredHeight
-        editor.showCustom()
-        let shown = editor.preferredHeight
-        editor.showCustom()
-        #expect(shown > folded)
-        #expect(editor.preferredHeight == shown)
+    /// Every control stays where it is whatever the space is: one color or two, solid or see-through, grainy or not.
+    /// What doesn't apply is turned off instead of taken away.
+    @Test func theEditorKeepsEveryControlInPlace() throws {
+        func editor(_ change: (inout SpaceInfo) -> Void) -> SpaceLookEditor {
+            var space = SpaceInfo(name: "School", color: .slate)
+            space.hue = 0.6
+            space.brightness = 0.3
+            change(&space)
+            let editor = SpaceLookEditor(space: space, defaultColor: .slate, dark: false)
+            editor.frame = NSRect(x: 0, y: 0, width: 276, height: editor.preferredHeight)
+            editor.layoutSubtreeIfNeeded()
+            return editor
+        }
+        let plain = editor { _ in }
+        let gradient = editor { $0.hue2 = 0.8; $0.brightness2 = 0.4 }
+        let seeThrough = editor { $0.translucency = 1; $0.grain = 0.5 }
+        for other in [gradient, seeThrough] {
+            #expect(other.preferredHeight == plain.preferredHeight)
+            #expect(other.debugFrames == plain.debugFrames)
+        }
+        #expect(!plain.debugState.dialOn && gradient.debugState.dialOn)
+        #expect(!plain.debugState.glassOn && seeThrough.debugState.glassOn)
+        // Adding a second color in place moves nothing either.
+        plain.debugToggleSecondColor()
+        plain.layoutSubtreeIfNeeded()
+        #expect(plain.debugFrames == seeThrough.debugFrames)
+        #expect(plain.debugState.dialOn)
+        // Default colors ring their palette color and turn Use Default Colors off.
+        #expect(plain.debugState.defaultsOn)
+        plain.useDefaultColors()
+        // Slate leads the presets.
+        #expect(plain.debugState.swatch == 0)
+        #expect(!plain.debugState.defaultsOn)
     }
 }
 
@@ -598,5 +620,54 @@ struct SpaceEditorPlacementTests {
     @Test func anUnknownColorReadsAsGraphite() throws {
         let json = #"{"id":"\#(UUID().uuidString)","name":"Later","color":"aurora","bookmarks":[]}"#
         #expect(try JSONDecoder().decode(SpaceInfo.self, from: Data(json.utf8)).color == .graphite)
+    }
+}
+
+/// With TEST_RUNNER_ZIGZAG_EDITOR_SHOTS set to a folder: pictures of the space editor for a plain color, a gradient
+/// and a see-through space, light and dark.
+@MainActor
+struct SpaceEditorShotsTests {
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ZIGZAG_EDITOR_SHOTS"] != nil)) func picturesOfTheEditor() throws {
+        let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["ZIGZAG_EDITOR_SHOTS"]!)
+        let prefix = ProcessInfo.processInfo.environment["ZIGZAG_EDITOR_SHOTS_PREFIX"] ?? "space-editor"
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let id = Library.shared.spaces[0].id
+        let cases: [(String, (inout SpaceInfo) -> Void)] = [
+            ("plain", { $0.hue = 0.62; $0.brightness = 0.3; $0.hue2 = nil; $0.translucency = nil; $0.grain = nil; $0.clearTint = nil }),
+            ("gradient", { $0.hue = 0.62; $0.brightness = 0.3; $0.hue2 = 0.75; $0.brightness2 = 0.45; $0.angle = 90; $0.translucency = nil; $0.grain = nil; $0.clearTint = nil }),
+            ("see-through", { $0.hue = 0.62; $0.brightness = 0.93; $0.hue2 = nil; $0.translucency = 1; $0.clearGlass = nil; $0.grain = 0.3; $0.clearTint = nil }),
+        ]
+        for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+            for (name, change) in cases {
+                var space = try #require(Library.shared.space(id))
+                space.name = "Work"
+                change(&space)
+                Library.shared.setLook(space)
+                Library.shared.renameSpace(id, to: "Work")
+                let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 420, height: 900), styleMask: [.borderless], backing: .buffered, defer: false)
+                window.isReleasedWhenClosed = false
+                window.appearance = NSAppearance(named: appearance)
+                defer { window.close() }
+                let host = ColorView(color: Tokens.Color.dynamic(light: NSColor(white: 0.93, alpha: 1), dark: NSColor(white: 0.16, alpha: 1)))
+                host.frame = NSRect(x: 0, y: 0, width: 420, height: 900)
+                window.contentView = host
+                let anchor = NSView(frame: NSRect(x: 360, y: 860, width: 20, height: 20))
+                host.addSubview(anchor)
+                let editor = SpaceEditorPanel(spaceID: id, controller: nil)
+                editor.show(in: host, below: anchor)
+                editor.alphaValue = 1
+                host.layoutSubtreeIfNeeded()
+                editor.layoutSubtreeIfNeeded()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                let rect = editor.frame.insetBy(dx: -16, dy: -16).intersection(host.bounds)
+                if let rep = host.bitmapImageRepForCachingDisplay(in: rect) {
+                    host.cacheDisplay(in: rect, to: rep)
+                    try rep.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("\(prefix)-\(name)-\(look).png"))
+                }
+                editor.close()
+            }
+        }
     }
 }
