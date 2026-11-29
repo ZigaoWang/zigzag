@@ -15,7 +15,7 @@ Correzioni per 0.10.0: scorrere avanti e indietro torna fluido, senza blocchi, l
 - Il menu Cronologia mostra ogni pagina una volta al giorno con il suo titolo e la sua icona, senza reindirizzamenti e pagine di accesso, così un giorno non si riempie più dello stesso sito senza titolo. Ogni giorno termina con Mostra cronologia, e il menu si apre senza aspettare la lettura della cronologia. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 - Scorrere tra uno spazio chiaro e uno scuro è un unico movimento fluido: le schede di ogni spazio mantengono i propri colori per tutto il tempo, così i titoli non spariscono più su uno spazio scuro prima di sollevare le dita, e il colore della finestra passa da uno spazio all'altro mentre muovi le dita.
 - Scorrendo verso un altro spazio, la sua pagina entra insieme alle sue schede invece di mostrare una pagina vuota finché non sollevi le dita, e la pagina diventa attiva appena è stata disegnata, senza lampi. Le schede non si illuminano più e non aprono un'anteprima quando l'elenco scorre sotto il puntatore.
-- Il vetro Trasparente con la Trasparenza al massimo lascia vedere la scrivania senza velo grigio, e il colore dello spazio si applica una volta sola invece di due.
+- Il vetro Trasparente con la Trasparenza al massimo lascia vedere i colori della scrivania, sfocati perché il testo delle altre finestre non si legga mai sotto quello della barra laterale, e il colore dello spazio si applica una volta sola invece di due.
 - Il vetro Trasparente resta trasparente a batteria, come le barre laterali traslucide di macOS. Solo la modalità Risparmio energetico lo mostra Smerigliato, e l’editor dello spazio lo dice sotto Vetro.
 
 ## [0.10.0] - 2026-11-29

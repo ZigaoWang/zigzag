@@ -15,7 +15,7 @@ Oplossingen voor 0.10.0: terug- en vooruitvegen loopt weer soepel, zonder hapere
 - Het menu Geschiedenis toont elke pagina één keer per dag met titel en pictogram, zonder doorverwijzingen en inlogpagina’s, zodat een dag niet meer volloopt met dezelfde site zonder titel. Elke dag eindigt met Toon geschiedenis, en het menu opent zonder te wachten tot de geschiedenis is gelezen. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 - Vegen tussen een lichte en een donkere space is één vloeiende beweging: de tabbladen van elke space houden de hele tijd hun eigen kleuren, zodat titels niet meer verdwijnen op een donkere space voordat je loslaat, en de kleur van het venster gaat met je vingers mee over van de ene space naar de volgende.
 - Vegen naar een andere space schuift de pagina ervan samen met de tabbladen naar binnen, in plaats van een lege pagina te tonen tot je loslaat, en de pagina wordt live zodra hij is getekend, zonder flits. Tabbladen lichten niet meer op en openen geen voorvertoning meer als de lijst onder de aanwijzer door schuift.
-- Helder glas met Doorzichtig helemaal open laat het bureaublad zien zonder grijze waas, en de kleur van de space ligt er één keer overheen in plaats van twee keer.
+- Helder glas met Doorzichtig helemaal open laat de kleuren van het bureaublad zien, vervaagd zodat tekst van andere vensters nooit onder die van de zijbalk leesbaar is, en de kleur van de space ligt er één keer overheen in plaats van twee keer.
 - Helder glas blijft helder op de batterij, net als de doorschijnende navigatiekolommen van macOS zelf. Alleen de energiebesparingsmodus toont het als Mat, en de space-editor zegt dat onder Glas.
 
 ## [0.10.0] - 2026-11-29

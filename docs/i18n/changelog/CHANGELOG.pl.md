@@ -15,7 +15,7 @@ Poprawki do 0.10.0: przesuwanie wstecz i dalej znów jest płynne, bez zacięć,
 - Menu Historia pokazuje każdą stronę raz dziennie z jej tytułem i ikoną, bez przekierowań i stron logowania, więc dzień nie zapełnia się już tą samą witryną bez tytułu. Każdy dzień kończy się pozycją Pokaż historię, a menu otwiera się bez czekania na odczyt historii. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 - Przesuwanie między jasną a ciemną przestrzenią to jeden płynny ruch: karty każdej przestrzeni zachowują przez cały czas własne kolory, więc tytuły nie znikają już na ciemnej przestrzeni przed puszczeniem palców, a kolor okna przechodzi z jednej przestrzeni w następną razem z ruchem palców.
 - Przesunięcie do innej przestrzeni wsuwa jej stronę razem z kartami, zamiast pokazywać pustą stronę aż do puszczenia palców, a strona staje się aktywna, gdy tylko się narysuje, bez mignięcia. Karty nie podświetlają się już i nie otwierają podglądu, gdy lista przesuwa się pod wskaźnikiem.
-- Szkło Przezroczyste z Przezroczystością na maksimum pokazuje biurko bez szarej mgiełki, a kolor przestrzeni nakłada się raz zamiast dwa razy.
+- Szkło Przezroczyste z Przezroczystością na maksimum pokazuje kolory biurka, rozmyte tak, by tekst innych okien nigdy nie dał się czytać pod tekstem paska bocznego, a kolor przestrzeni nakłada się raz zamiast dwa razy.
 - Szkło Przezroczyste pozostaje przezroczyste na baterii, tak jak półprzezroczyste paski boczne samego macOS. Tylko tryb niskiego zużycia energii pokazuje je jako Matowe, a edytor przestrzeni mówi o tym pod Szkłem.
 
 ## [0.10.0] - 2026-11-29
