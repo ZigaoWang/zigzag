@@ -72,6 +72,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - 120 Hz ekranda 60 fps civarında tutulan bir sayfa orada yeniden ölçülür ve ağır bir bilibili ana sayfası gibi böyle tam hızdakinden daha yavaş kayan bir sayfa, kaydırmayı bıraktığınızda tam hıza döner ve bir daha sınırlanmaz. Bildirdiği için teşekkürler: [Kronight](https://github.com/Kronight). ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - İndirmeler paneli açıkken taşınan veya silinen bir dosya, panel yeniden açılmadan fark edilir: satırında “Taşındı veya silindi” yazar ve düğmesi dosyayı yeniden indirmeyi önerir. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - Yapay zekâ uygulamaları artık sekme listenizde Zigzag'de açtığınız dosyaları ve Ayarlar ile Geçmiş gibi Zigzag'in kendi sayfalarını görmüyor: bir dosyanın adresi Mac'inizin kullanıcı adını ve klasörlerini gösteriyordu. Yalnızca web sitelerini görürler. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- Başlarken kartı artık Zigzag Mini’nin ve alan düzenleyicisinin altında kalmıyor, yanına geçiyor; Atla her seferinde doğrudan sonraki adıma gidiyor ve henüz görmediğiniz bir adımı atlamıyor; Gezinmeye Başla, üzerine gelindiğinde alanın renginde kalıyor.
 
 ## [0.10.1] - 2026-11-29
 

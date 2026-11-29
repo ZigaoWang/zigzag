@@ -72,6 +72,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Strona utrzymywana przy około 60 kl./s na ekranie 120 Hz jest tam mierzona ponownie, a jeśli przewija się wtedy wolniej niż przy pełnej częstotliwości, jak ciężka strona główna bilibili, wraca do pełnej częstotliwości, gdy przestaniesz przewijać, i nie jest już ograniczana. Podziękowania dla [Kronight](https://github.com/Kronight) za zgłoszenie. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - Plik przeniesiony lub usunięty, gdy panel pobierania jest otwarty, jest zauważany bez ponownego otwierania: jego wiersz mówi „Przeniesiono lub usunięto”, a przycisk proponuje pobranie go ponownie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - Aplikacje AI nie widzą już na liście Twoich kart plików otwartych w Zigzag ani własnych stron Zigzag, takich jak Ustawienia i Historia: adres pliku zdradzał nazwę użytkownika i foldery na Twoim Macu. Widzą tylko strony internetowe. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- Karta Pierwszych kroków przesuwa się obok Zigzag Mini i edytora przestrzeni, zamiast zostawać pod nimi, Pomiń za każdym razem przechodzi prosto do następnego kroku, nie pomijając takiego, którego jeszcze nie widziałeś, a Zacznij przeglądać zachowuje kolor przestrzeni po najechaniu wskaźnikiem.
 
 ## [0.10.1] - 2026-11-29
 

@@ -72,6 +72,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Uma página mantida perto de 60 fps em uma tela de 120 Hz é medida de novo ali, e se assim ela rola mais devagar do que na taxa máxima, como uma página inicial pesada do bilibili, volta à taxa máxima quando você para de rolar e não é limitada de novo. Agradecimentos a [Kronight](https://github.com/Kronight) por relatar. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - Um arquivo movido ou excluído enquanto o painel de downloads está aberto é percebido sem reabri-lo: sua linha diz “Movido ou excluído” e seu botão oferece baixá-lo novamente. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - Apps de IA não veem mais, na lista das suas abas, arquivos que você abre no Zigzag nem as páginas do próprio Zigzag, como Ajustes e Histórico: o endereço de um arquivo mostrava o nome de usuário e as pastas do seu Mac. Eles só veem sites. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- O cartão de Primeiros passos vai para o lado do Zigzag Mini e do editor do espaço em vez de ficar embaixo deles, Pular vai direto para o próximo passo toda vez sem pular um que você ainda não viu, e Começar a navegar mantém a cor do espaço quando você passa o ponteiro.
 
 ## [0.10.1] - 2026-11-29
 

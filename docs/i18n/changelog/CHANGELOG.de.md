@@ -72,6 +72,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Eine Seite, die auf einem 120-Hz-Display bei etwa 60 fps gehalten wird, wird dort erneut gemessen, und eine, die so langsamer scrollt als mit voller Rate, etwa eine aufwendige bilibili-Startseite, kehrt zur vollen Rate zurück, sobald du aufhörst zu scrollen, und wird nicht wieder gehalten. Danke an [Kronight](https://github.com/Kronight) für die Meldung. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - Eine Datei, die verschoben oder gelöscht wird, während die Download-Leiste offen ist, wird ohne erneutes Öffnen bemerkt: Ihre Zeile sagt „Bewegt oder gelöscht“, und ihre Taste bietet an, sie erneut zu laden. Danke an [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - KI-Apps sehen in Zigzag geöffnete Dateien und Zigzags eigene Seiten wie Einstellungen und Verlauf nicht mehr in ihrer Liste deiner Tabs: Die Adresse einer Datei nannte den Benutzernamen und die Ordner deines Mac. Sie sehen nur noch Websites. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- Die Karte von Erste Schritte rückt neben Zigzag Mini und den Space-Editor, statt darunter zu bleiben, Überspringen geht jedes Mal direkt zum nächsten Schritt, ohne einen zu überspringen, den du noch nicht gesehen hast, und Lossurfen behält die Farbe des Space, wenn du darauf zeigst.
 
 ## [0.10.1] - 2026-11-29
 

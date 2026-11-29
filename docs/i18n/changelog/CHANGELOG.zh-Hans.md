@@ -80,6 +80,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在 120 Hz 显示器上被压到 60 fps 左右的网页，现在会在压低后再测一次；像较重的 bilibili 首页这样压低后滚动反而比满速更慢的网页，会在你停止滚动后回到满速，之后也不会再被压低。感谢 [Kronight](https://github.com/Kronight) 的反馈。([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - 下载面板打开时，文件被移动或删除也会被发现，无需重新打开：该行会显示“已移动或删除”，按钮则可以重新下载。感谢 [Lakeland97](https://github.com/Lakeland97)。([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - AI 应用列出你的标签页时，不再包括你在 Zigzag 中打开的文件，以及“设置”“历史记录”等 Zigzag 自己的页面：文件的地址会透露 Mac 的用户名和文件夹名称。AI 应用只能看到网站。 ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- “入门”的卡片会移到 Zigzag Mini 和空间编辑器旁边，不再被它们挡住；“跳过”每次都直接进入下一步，不会连你还没看到的那一步也跳过；鼠标移到“开始浏览”上时，它仍是空间的颜色。
 
 ## [0.10.1] - 2026-11-29
 

@@ -72,6 +72,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 120Hz 디스플레이에서 60fps 근처로 묶인 페이지를 그 상태에서 다시 측정합니다. 무거운 bilibili 홈페이지처럼 묶였을 때 최대 주사율보다 스크롤이 더 느린 페이지는 스크롤을 멈추면 최대 주사율로 돌아가고 다시 묶이지 않습니다. 제보해 주신 [Kronight](https://github.com/Kronight) 님께 감사드립니다. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - 다운로드 패널이 열려 있는 동안 파일이 이동되거나 삭제되어도 다시 열지 않고 알아차립니다. 해당 행에는 '이동되었거나 삭제됨'이 표시되고 버튼으로 다시 다운로드할 수 있습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - AI 앱의 탭 목록에 Zigzag에서 연 파일이나 설정, 방문 기록 같은 Zigzag 자체 페이지가 더 이상 나타나지 않습니다. 파일의 주소에 Mac의 사용자 이름과 폴더가 드러났습니다. AI 앱에는 웹사이트만 보입니다. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- 시작하기 카드가 Zigzag Mini와 스페이스 편집기 아래에 가려지지 않고 그 옆으로 옮겨 갑니다. 건너뛰기는 매번 바로 다음 단계로 가며 아직 보지 않은 단계까지 건너뛰지 않고, 브라우징 시작은 포인터를 올려도 스페이스의 색을 유지합니다.
 
 ## [0.10.1] - 2026-11-29
 

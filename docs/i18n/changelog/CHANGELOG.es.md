@@ -72,6 +72,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Una página que se mantiene cerca de 60 fps en una pantalla de 120 Hz se vuelve a medir ahí, y si así se desplaza más lento que a la frecuencia completa, como una página de inicio de bilibili pesada, vuelve a la frecuencia completa cuando dejas de desplazarte y no se vuelve a limitar. Gracias a [Kronight](https://github.com/Kronight) por avisarnos. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - Un archivo que se mueve o se elimina mientras el panel de descargas está abierto se nota sin volver a abrirlo: su fila dice «Movido o eliminado» y su botón ofrece volver a descargarlo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - Las apps de IA ya no ven en su lista de tus pestañas los archivos que abres en Zigzag ni las páginas propias de Zigzag, como Ajustes e Historial: la dirección de un archivo mostraba el nombre de usuario y las carpetas de tu Mac. Solo ven sitios web. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- La tarjeta de Primeros pasos se coloca junto a Zigzag Mini y el editor del espacio en vez de quedar debajo, Omitir pasa directamente al siguiente paso cada vez sin saltarse uno que no has visto, y Empezar a navegar mantiene el color del espacio al pasar el puntero.
 
 ## [0.10.1] - 2026-11-29
 

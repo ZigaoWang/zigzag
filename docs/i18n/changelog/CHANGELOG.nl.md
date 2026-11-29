@@ -72,6 +72,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een pagina die op een 120Hz-scherm rond 60 fps wordt gehouden, wordt daar opnieuw gemeten, en een die zo trager scrolt dan op de volle snelheid, zoals een zware startpagina van bilibili, gaat terug naar de volle snelheid zodra je stopt met scrollen en wordt niet opnieuw beperkt. Met dank aan [Kronight](https://github.com/Kronight) voor de melding. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - Een bestand dat wordt verplaatst of verwijderd terwijl het downloadpaneel open is, wordt opgemerkt zonder het opnieuw te openen: de rij zegt 'Verplaatst of verwijderd' en de knop biedt aan om het opnieuw te downloaden. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - AI-apps zien in hun lijst van je tabbladen geen bestanden meer die je in Zigzag opent, en ook geen eigen pagina's van Zigzag zoals Instellingen en Geschiedenis: het adres van een bestand liet de gebruikersnaam en mappen van je Mac zien. Ze zien alleen websites. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
+- De kaart van Aan de slag schuift naast Zigzag Mini en de space-editor in plaats van eronder te blijven, Sla over gaat elke keer meteen naar de volgende stap zonder er een over te slaan die je nog niet zag, en Begin met browsen houdt de kleur van de space als je erop wijst.
 
 ## [0.10.1] - 2026-11-29
 
