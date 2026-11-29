@@ -69,12 +69,9 @@ final class GuidedTour: NSView {
         self.controller = controller
         super.init(frame: .zero)
         wantsLayer = true
-        // The focus ring's width, with a soft glow of its color around it to find it at a glance.
+        // The focus ring's width, crisp, with no glow.
         ring.borderWidth = Tokens.Tour.ringWidth
         ring.isHidden = true
-        ring.shadowOpacity = Self.glow
-        ring.shadowRadius = 8
-        ring.shadowOffset = .zero
         layer?.addSublayer(ring)
         _ = demo
         applyColors()
@@ -116,7 +113,6 @@ final class GuidedTour: NSView {
         let accent = Brand.Theme.for(self).accent
         // What to click next is ringed in the space's own accent.
         ring.borderColor = cgColor(accent)
-        ring.shadowColor = cgColor(accent)
         check.contentTintColor = accent
         // Start Browsing is in the accent of the space you're in now, not the one it was first drawn in.
         finish.stateDidChange(animated: false)
@@ -594,7 +590,10 @@ final class GuidedTour: NSView {
         if pointsIntoSidebar { controller?.root.reveal(true) }
         if let target, ["pin", "split"].contains(d.target) { scrollIntoSight(target) }
         let visible = target.flatMap { $0.window != nil ? shownRect(of: $0) : nil }
-        let hole = Tutorial.ringRect(visible: visible, within: bounds) ?? .zero
+        // In the sidebar the ring stays a few points clear of its edges, closing its gap if it must.
+        let sidebarArea = controller.map { $0.sidebar.convert($0.sidebar.bounds, to: self).insetBy(dx: Tokens.Space.x1, dy: Tokens.Space.x1) }
+        let hole = Tutorial.ringRect(visible: visible, within: pointsIntoSidebar ? sidebarArea ?? bounds : bounds,
+                                       margin: pointsIntoSidebar ? 0 : Tokens.Metric.hairline) ?? .zero
         // Nothing is dimmed: the window stays as it is, and a ring marks only small things to click.
         let page = controller?.root.cardFrame ?? bounds
         // Never under a Zigzag Mini or the space editor.
@@ -717,20 +716,16 @@ final class GuidedTour: NSView {
     /// The step whose ring last pulsed.
     private var pulsedTarget: String?
 
-    /// The ring's glow at its brightest.
-    private static let glow: Float = 0.6
-
-    /// A ring's glow breathes until you do what it marks, so it's never missed, however long you take; the ring
-    /// itself stays crisp.
+    /// The ring breathes until you do what it marks, so it's never missed, however long you take.
     private func pulse(_ on: Bool) {
         guard on, !Tokens.Motion.reduceMotion else {
             if ring.animation(forKey: "pulse") != nil { ring.removeAnimation(forKey: "pulse") }
             return
         }
         guard ring.animation(forKey: "pulse") == nil else { return }
-        let beat = CABasicAnimation(keyPath: "shadowOpacity")
-        beat.fromValue = Self.glow
-        beat.toValue = 0.1
+        let beat = CABasicAnimation(keyPath: "opacity")
+        beat.fromValue = 1
+        beat.toValue = 0.45
         beat.duration = Tokens.Motion.Ambient.beat
         beat.autoreverses = true
         beat.repeatCount = .infinity
