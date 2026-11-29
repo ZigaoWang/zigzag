@@ -3006,6 +3006,14 @@ extension SyncTests {
         #expect(again.lines.last?.hasSuffix("step 249: 1 page, 1 settings") == true)
     }
 
+    @Test func theSyncLogLeavesOutRoutineSyncingAndSynced() {
+        #expect(ICloudSync.statusToLog(.syncing, after: "synced") == nil)
+        #expect(ICloudSync.statusToLog(.synced(nil), after: "synced") == nil)
+        #expect(ICloudSync.statusToLog(.offline, after: "synced") == "can't reach iCloud")
+        #expect(ICloudSync.statusToLog(.synced(nil), after: "can't reach iCloud") == "synced")
+        #expect(ICloudSync.statusToLog(.synced(nil), after: nil) == "synced")
+    }
+
     @Test func removeFromICloudRemovesItForEveryMacAndBothKeepTheirOwn() async throws {
         let cloud = FakeCloud()
         let fakeA = FakeICloud(cloud, library: Sample.library([Sample.space("Personal", [Sample.page("a")])]))

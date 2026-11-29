@@ -43,9 +43,19 @@ final class ICloudSync {
     private var shown: Status = .off {
         didSet {
             guard oldValue != shown else { return }
-            if Self.logName(oldValue) != Self.logName(shown) { log.note("status: \(Self.logName(shown))") }
+            if let name = Self.statusToLog(shown, after: loggedStatus) {
+                loggedStatus = name
+                log.note("status: \(name)")
+            }
             line.update(shown, lastSynced: quietSince)
         }
+    }
+    /// The status the log last noted.
+    private var loggedStatus: String?
+    /// A status worth a line in the log: not Syncing…, which every fetch and send shows, nor the one noted last.
+    static func statusToLog(_ status: Status, after last: String?) -> String? {
+        let name = logName(status)
+        return name == logName(.syncing) || name == last ? nil : name
     }
     private let line = SyncStatusLine()
     /// The last sync, once the first has completed here: work after it is background work.

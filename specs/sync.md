@@ -250,6 +250,8 @@
   Test: SyncTests.syncDetailsSayWhatsInICloudWhatWaitsAndSyncNowFetches
 - Help › Report a Problem → ends with sync's state and its log: the last 200 steps sync took (turned on, connected, fetched, saved, refused, held, tried again), each with its time and how many records of which kind, kept across relaunches in Sync. Never an address, a title, a record's ID or iCloud's own words, only error codes.
   Test: SyncTests.theSyncLogKeepsTwoHundredStepsByKindNeverAddresses
+- The log's status lines → only changes that matter: Syncing… isn't noted, nor Synced again after Synced, so routine fetches and sends don't crowd out older steps.
+  Test: SyncTests.theSyncLogLeavesOutRoutineSyncingAndSynced
 - Last synced → the last time a fetch or send went through, even when nothing changed; kept across relaunches.
   Test: SyncTests.lastSyncedMovesAfterAnEmptyFetch
 - Syncing… → only for the first sync, after turning sync on, or a fetch or send still going after 1.5 seconds. A quick catch-up (coming back to Zigzag, a wake, the timer, a retry, a push) leaves the line as it was.
