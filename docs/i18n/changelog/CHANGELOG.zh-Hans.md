@@ -79,6 +79,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 从屏幕边缘调出的边栏旁边的网页，只要指针还在面板上就会一直显示，移向“下载”、+ 或空间名称的路上也不会收起。切换空间时它的位置也会保留，显示新空间的空白页，直到你把指针停在新空间的某个标签页上。感谢 [Lakeland97](https://github.com/Lakeland97)。([#556](https://github.com/ZigaoWang/zigzag/issues/556), [#572](https://github.com/ZigaoWang/zigzag/pull/572))
 - 在 120 Hz 显示器上被压到 60 fps 左右的网页，现在会在压低后再测一次；像较重的 bilibili 首页这样压低后滚动反而比满速更慢的网页，会在你停止滚动后回到满速，之后也不会再被压低。感谢 [Kronight](https://github.com/Kronight) 的反馈。([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - 向后或向前轻扫时，页面滑开后露出的又是要去的页面的画面，而不是你刚才所在的页面。([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- 下载面板打开时，文件被移动或删除也会被发现，无需重新打开：该行会显示“已移动或删除”，按钮则可以重新下载。
 
 ## [0.10.0] - 2026-11-25
 

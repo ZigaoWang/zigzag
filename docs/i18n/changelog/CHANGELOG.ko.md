@@ -71,6 +71,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 화면 가장자리에서 여는 사이드바 옆의 페이지가 포인터가 패널 어디에 있든, 다운로드나 +, 스페이스 이름으로 가는 동안에도 계속 나와 있습니다. 스페이스를 전환해도 그 자리가 남아, 새 스페이스의 탭 위에 포인터를 올려 둘 때까지 그 스페이스의 빈 페이지를 보여 줍니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#556](https://github.com/ZigaoWang/zigzag/issues/556), [#572](https://github.com/ZigaoWang/zigzag/pull/572))
 - 120Hz 디스플레이에서 60fps 근처로 묶인 페이지를 그 상태에서 다시 측정합니다. 무거운 bilibili 홈페이지처럼 묶였을 때 최대 주사율보다 스크롤이 더 느린 페이지는 스크롤을 멈추면 최대 주사율로 돌아가고 다시 묶이지 않습니다. 제보해 주신 [Kronight](https://github.com/Kronight) 님께 감사드립니다. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - 뒤로 또는 앞으로 스와이프하면 있던 페이지가 아니라 이동할 페이지의 그림 위로 페이지가 다시 밀려납니다. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- 다운로드 패널이 열려 있는 동안 파일이 이동되거나 삭제되어도 다시 열지 않고 알아차립니다. 해당 행에는 '이동되었거나 삭제됨'이 표시되고 버튼으로 다시 다운로드할 수 있습니다.
 
 ## [0.10.0] - 2026-11-25
 

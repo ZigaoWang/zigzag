@@ -71,6 +71,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - La page à côté de la barre latérale depuis le bord de l’écran reste affichée tant que le pointeur est sur le panneau, y compris en allant vers Téléchargements, le + ou le nom d’un espace. Changer d’espace garde sa place, avec la page vide du nouvel espace jusqu’à ce que vous laissiez le pointeur sur l’un de ses onglets. Merci à [Lakeland97](https://github.com/Lakeland97). ([#556](https://github.com/ZigaoWang/zigzag/issues/556), [#572](https://github.com/ZigaoWang/zigzag/pull/572))
 - Une page maintenue vers 60 fps sur un écran 120 Hz y est de nouveau mesurée, et si elle défile ainsi plus lentement qu’à la fréquence maximale, comme une page d’accueil bilibili chargée, elle repasse à la fréquence maximale dès que vous arrêtez de faire défiler et n’est plus limitée. Merci à [Kronight](https://github.com/Kronight) de l’avoir signalé. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - Un balayage vers l’arrière ou vers l’avant fait de nouveau glisser la page sur une image de la page où vous allez, et non de celle où vous étiez. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- Un fichier déplacé ou supprimé pendant que le panneau des téléchargements est ouvert est remarqué sans le rouvrir : sa ligne indique « Déplacé ou supprimé » et son bouton propose de le télécharger à nouveau.
 
 ## [0.10.0] - 2026-11-25
 

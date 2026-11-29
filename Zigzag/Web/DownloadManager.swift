@@ -244,6 +244,7 @@ final class DownloadManager: NSObject {
     func debugPendingFileHandoffs(from webView: WKWebView) -> [URL] { (pendingFileHandoffs[ObjectIdentifier(webView)] ?? []).map(\.request.url) }
     func debugSetFileHandoff(_ handoff: PendingFileHandoff?, on item: DownloadItem) { item.fileHandoff = handoff }
     func debugSetState(_ state: DownloadItem.State, of item: DownloadItem) { item.state = state }
+    func debugSetDestination(_ url: URL?, of item: DownloadItem) { item.destination = url }
     #endif
 
     /// The File handoff waiting for this download, matched by its address, before or after redirects. Never another

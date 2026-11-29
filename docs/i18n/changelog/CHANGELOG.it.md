@@ -71,6 +71,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - La pagina accanto alla barra laterale dal bordo dello schermo resta fuori finché il puntatore è in un punto qualsiasi del riquadro, anche mentre va verso i Download, il + o il nome di uno spazio. Cambiando spazio resta al suo posto e mostra la pagina vuota del nuovo spazio finché non tieni il puntatore su uno dei suoi pannelli. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#556](https://github.com/ZigaoWang/zigzag/issues/556), [#572](https://github.com/ZigaoWang/zigzag/pull/572))
 - Una pagina mantenuta intorno ai 60 fps su uno schermo a 120 Hz viene misurata di nuovo lì, e se così scorre più lenta che alla frequenza piena, come una pesante home page di bilibili, torna alla frequenza piena appena smetti di scorrere e non viene più limitata. Grazie a [Kronight](https://github.com/Kronight) per la segnalazione. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - Scorrendo indietro o avanti, la pagina scorre di nuovo su un’immagine della pagina in cui vai, non di quella in cui eri. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
+- Un file spostato o eliminato mentre il pannello dei download è aperto viene notato senza riaprirlo: la sua riga dice «Spostato o eliminato» e il suo pulsante offre di scaricarlo di nuovo.
 
 ## [0.10.0] - 2026-11-25
 
