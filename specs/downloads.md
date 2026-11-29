@@ -112,7 +112,7 @@
   Test: DownloadRuleTests.aFileTypeHandoffMatchesTheDownloadsNameAndNeverALink
 - A rule's Hand off set to File → Zigzag saves the download in Downloads first, then hands the saved file to the action; a link still hands off its address.
   Test: DownloadRuleTests.onlyDownloadsHandOffASavedFile
-- A File handoff rule's Save handoffs to → Default, which stores nothing, so a rule that predates this saves exactly as before, or Temporary Files, the system's temporary folder, which macOS clears. Only Temporary Files adds a line to the rule's row in Settings.
+- A File handoff rule's Save handoffs to → the downloads folder, by the name Save downloads to shows, which stores nothing, so a rule that predates this saves exactly as before, or Temporary Files, the system's temporary folder, which macOS clears. Only Temporary Files adds a line to the rule's row in Settings.
   Test: HandoffPlaceTests.nothingIsWrittenForDefault
   Test: HandoffPlaceTests.aRetroactiveRecordBehavesAsToday
   Test: HandoffPlaceTests.theRulesChoiceDecides

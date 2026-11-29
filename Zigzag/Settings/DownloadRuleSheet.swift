@@ -323,7 +323,7 @@ enum DownloadRuleSheet {
                 FormSheet.Row(label: source.match == .fileType ? extensionsLabel : addressLabel, view: pattern),
                 FormSheet.Row(label: String(localized: "Match case", comment: "Label of the case choice in a download rule's sheet."), view: matchCase),
                 FormSheet.Row(label: String(localized: "Allow in private windows", comment: "Label of the switch in a download rule's sheet that lets the rule run in private windows."), view: runsInPrivate),
-                FormSheet.Row(label: String(localized: "Save handoffs to", comment: "Label of the choice of where a File handoff's file waits, in a download rule's sheet: Default saves it as before, Temporary Files is the system's temporary folder."),
+                FormSheet.Row(label: String(localized: "Save handoffs to", comment: "Label of the choice of where a File handoff's file waits, in a download rule's sheet: where downloads go, as before, or Temporary Files, the system's temporary folder."),
                               view: handoffPlace),
             ]
             patternRow = 4

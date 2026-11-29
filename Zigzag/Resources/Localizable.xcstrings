@@ -224454,7 +224454,7 @@
       }
     },
     "Temporary Files" : {
-      "comment" : "Choice of where a file waits, in Settings › Downloads and a download rule's sheet (Save handoffs to, or an Open rule's Keep in): the system's temporary folder, which macOS empties.",
+      "comment" : "Choice of where a file waits, in a download rule's sheet (Save handoffs to, or an Open rule's Keep in): the system's temporary folder, which macOS empties.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "zh-Hans" : {
@@ -225291,7 +225291,7 @@
       }
     },
     "Save handoffs to" : {
-      "comment" : "Label of the choice of where a File handoff's file waits, in a download rule's sheet: Default saves it as before, Temporary Files is the system's temporary folder.",
+      "comment" : "Label of the choice of where a File handoff's file waits, in a download rule's sheet: where downloads go, as before, or Temporary Files, the system's temporary folder.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "zh-Hans" : {
@@ -225376,96 +225376,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Devredilen dosyaları şuraya kaydet"
-          }
-        }
-      }
-    },
-    "handoff.default" : {
-      "comment" : "Choice of where a File handoff's download waits, in a download rule's sheet: wherever Save downloads to already puts downloads. Not the first profile's name.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "默认"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "預設"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Default"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standard"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Predeterminado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Par défaut"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Predefinito"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "デフォルト"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "기본"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standaard"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Domyślnie"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Padrão"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "По умолчанию"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Varsayılan"
           }
         }
       }

@@ -388,9 +388,9 @@ extension DownloadRule.HandoffPlace {
     /// The menu's order: Default first.
     static var menuChoices: [DownloadRule.HandoffPlace?] { [nil] + allCases.map { $0 } }
 
-    /// A choice's menu title. Default is keyed apart from the first profile's name.
-    static func title(_ choice: DownloadRule.HandoffPlace?) -> String {
-        choice?.title ?? String(localized: "handoff.default", defaultValue: "Default", comment: "Choice of where a File handoff's download waits, in a download rule's sheet: wherever Save downloads to already puts downloads. Not the first profile's name.")
+    /// A choice's menu title, as an Open rule's Keep in names it.
+    @MainActor static func title(_ choice: DownloadRule.HandoffPlace?) -> String {
+        choice?.title ?? DownloadRuleAction.OpenPlace.title(nil)
     }
 }
 
@@ -471,7 +471,7 @@ nonisolated struct DownloadRuleAction: Codable, Equatable, Sendable {
 
         var title: String {
             switch self {
-            case .temporary: String(localized: "Temporary Files", comment: "Choice of where a file waits, in Settings › Downloads and a download rule's sheet (Save handoffs to, or an Open rule's Keep in): the system's temporary folder, which macOS empties.")
+            case .temporary: String(localized: "Temporary Files", comment: "Choice of where a file waits, in a download rule's sheet (Save handoffs to, or an Open rule's Keep in): the system's temporary folder, which macOS empties.")
             case .custom: String(localized: "Other Folder", comment: "Choice of where an Open rule keeps its file until the Mac's app opens it: a folder of the rule's own, named below.")
             }
         }

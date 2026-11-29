@@ -23,6 +23,9 @@ struct HandoffPlaceTests {
         #expect(DownloadRule.HandoffPlace.allCases == [.temporary])
         #expect(DownloadRule.HandoffPlace(rawValue: "default") == nil)
         #expect(DownloadRule.HandoffPlace(rawValue: "temporary") == .temporary)
+        // The same names as an Open rule's Keep in.
+        #expect(DownloadRule.HandoffPlace.menuChoices.map { DownloadRule.HandoffPlace.title($0) }
+                == [FileManager.default.displayName(atPath: DownloadManager.folder.path), "Temporary Files"])
     }
 
     /// A rule on Default writes no key, in its JSON or through the store.
