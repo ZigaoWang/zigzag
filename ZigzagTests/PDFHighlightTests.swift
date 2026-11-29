@@ -133,6 +133,8 @@ import WebKit
 
         await Self.step(host.undo) { await Self.highlight(viewer) }
         await viewer.saved()
+        // Written off the main thread, so a big PDF doesn't hold up the window.
+        #expect(PDFViewerView.debugWroteOnMain == false)
         let id = try #require(viewer.highlights.first?.id)
         let color = try #require(viewer.highlights.first?.color)
         #expect(color == PDFHighlightColor(picked))

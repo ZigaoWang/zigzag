@@ -134,6 +134,8 @@
 - A PDF on your Mac → each change goes into the file as it's made, as standard annotations Preview shows; opened again, the highlights and notes are there.
   Test: PDFHighlightTests.highlightsAreSavedIntoThePDFAndComeBack
   Test: PDFHighlightTests.aLocalPDFTakesEachChangeAndUndoTakesItBack
+- Each change written into a PDF on your Mac → written off the main thread, so a big PDF or a slow disk doesn't hold up the window.
+  Test: PDFHighlightTests.aLocalPDFTakesEachChangeAndUndoTakesItBack
 - ⌘Z → takes back the last highlight, color or note, in the file too; ⇧⌘Z does it again.
   Test: PDFHighlightTests.aLocalPDFTakesEachChangeAndUndoTakesItBack
 - A PDF from the web, or a file that can't be written → highlights stay until it's closed; Save a Copy… or the bar's download keeps them, and closing its tab asks first.

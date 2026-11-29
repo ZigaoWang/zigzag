@@ -700,7 +700,7 @@ final class PDFViewerView: NSView {
                 let wanted = self.highlights
                 guard self.savesIntoFile, let document = self.document, let data = await document.save(wanted) else { self.stopSavingIntoFile(nil); break }
                 do {
-                    try self.write(data)
+                    self.fileStamp = try await Self.write(data, to: self.url, expecting: self.fileStamp)
                     self.keptHighlights = wanted
                 } catch {
                     self.stopSavingIntoFile(error)
@@ -716,7 +716,7 @@ final class PDFViewerView: NSView {
     func saved() async { await saving?.value }
 
     /// The file's date and size, as Zigzag last saw them.
-    struct FileStamp: Equatable {
+    nonisolated struct FileStamp: Equatable, Sendable {
         let date: Date?
         let size: Int?
 
@@ -730,17 +730,30 @@ final class PDFViewerView: NSView {
         }
     }
 
+    #if DEBUG
+    /// Whether the last write into a file ran on the main thread. For tests.
+    nonisolated(unsafe) static var debugWroteOnMain: Bool?
+    #endif
+
     /// Into the file you opened and no other, keeping its place, name, Finder tags and other details, unless another
-    /// app changed it since Zigzag read it.
-    private func write(_ data: Data) throws {
+    /// app changed it since Zigzag read it. Off the main thread, so a big PDF doesn't hold up the window; returns the
+    /// file's new stamp.
+    private nonisolated static func write(_ data: Data, to url: URL, expecting stamp: FileStamp?) async throws -> FileStamp? {
+        try await Task.detached(priority: .userInitiated) { try writeNow(data, to: url, expecting: stamp) }.value
+    }
+
+    private nonisolated static func writeNow(_ data: Data, to url: URL, expecting stamp: FileStamp?) throws -> FileStamp? {
+        #if DEBUG
+        debugWroteOnMain = Thread.isMainThread
+        #endif
         guard url.isFileURL else { throw CocoaError(.fileWriteUnknown) }
-        guard FileStamp(url) == fileStamp else { throw CocoaError(.fileWriteFileExists) }
+        guard FileStamp(url) == stamp else { throw CocoaError(.fileWriteFileExists) }
         let room = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)
         defer { try? FileManager.default.removeItem(at: room) }
         let staged = room.appendingPathComponent(url.lastPathComponent)
         try data.write(to: staged)
         _ = try FileManager.default.replaceItemAt(url, withItemAt: staged)
-        fileStamp = FileStamp(url)
+        return FileStamp(url)
     }
 
     /// The file can't take the highlights (changed by another app, locked, its disk read only): they're kept here
