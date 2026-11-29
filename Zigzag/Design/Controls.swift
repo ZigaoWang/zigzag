@@ -147,6 +147,40 @@ extension NSView {
 }
 
 /// Base for everything clickable we draw ourselves: tracks hover, press, selection and enabled state.
+/// While a space switch slides the sidebar's lists under a pointer that isn't moving, nothing takes hover: no row
+/// lights up and no preview opens until the pointer itself moves after the switch.
+@MainActor
+enum HoverHold {
+    private static weak var holder: NSView?
+    private static var monitor: Any?
+    private static var settled: () -> Bool = { true }
+
+    /// Whether hover is held for `view`: it's in the area that's switching.
+    static func holds(_ view: NSView) -> Bool { holder.map { view.isDescendant(of: $0) } ?? false }
+
+    /// Holds hover in `area` until the pointer moves once `done` says the switch has finished.
+    static func hold(_ area: NSView, until done: @escaping () -> Bool) {
+        settled = done
+        holder = area
+        guard monitor == nil else { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDown, .rightMouseDown]) { event in
+            pointer(event)
+            return event
+        }
+    }
+
+    /// A click lets go at once; a move does once the switch has finished.
+    static func pointer(_ event: NSEvent) {
+        if event.type != .mouseMoved || (settled() && (event.deltaX != 0 || event.deltaY != 0)) { release() }
+    }
+
+    static func release() {
+        holder = nil
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+    }
+}
+
 class InteractiveView: NSView {
     /// Hover shows and goes at once, both ways: a fade on something you sweep past a hundred times a day only reads
     /// as lag (https://emilkowal.ski/ui/you-dont-need-animations#frequency-of-use).
@@ -277,7 +311,7 @@ class InteractiveView: NSView {
             let point = convert(window.mouseLocationOutsideOfEventStream, from: nil)
             // With the button held, something is being dragged: rows sliding under it aren't hovered.
             let inside = bounds.contains(point) && !isHiddenOrHasHiddenAncestor && NSEvent.pressedMouseButtons == 0
-                && !isCoveredByPanel(at: window.mouseLocationOutsideOfEventStream)
+                && !HoverHold.holds(self) && !isCoveredByPanel(at: window.mouseLocationOutsideOfEventStream)
             if inside != isHovered { isHovered = inside }
         }
     }
@@ -295,7 +329,7 @@ class InteractiveView: NSView {
         return false
     }
 
-    override func mouseEntered(with event: NSEvent) { isHovered = !isCoveredByPanel(at: event.locationInWindow) }
+    override func mouseEntered(with event: NSEvent) { isHovered = !HoverHold.holds(self) && !isCoveredByPanel(at: event.locationInWindow) }
     override func mouseExited(with event: NSEvent) { isHovered = false; if !dragging { isPressed = false } }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }

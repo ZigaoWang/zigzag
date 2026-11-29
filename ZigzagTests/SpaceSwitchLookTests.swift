@@ -151,7 +151,7 @@ struct SpaceSwitchLookTests {
         sidebar.currentSpaceID = spaces[here].id
         sidebar.onSwipeSpace = { _ in false }
         var looks: [(UUID?, CGFloat)] = []
-        sidebar.onSwipeLook = { looks.append(($0, $1)) }
+        sidebar.onSwipeLook = { id, share, _ in looks.append((id, share)) }
         for (dx, phase) in [(0.0, Int64(1)), (-20, 2), (-40, 2)] {
             _ = sidebar.handleSwipe(try #require(scroll(dx, phase: phase)))
         }
@@ -184,18 +184,140 @@ struct SpaceSwitchLookTests {
         }
     }
 
-    /// The window from the left edge to a little past the sidebar, as drawn, to build/test-logs/shots.
+    /// The window as its layers draw now, slides included, to build/test-logs/shots.
     private func shot(_ controller: BrowserWindowController, _ name: String) {
         let root = controller.root
         root.layoutSubtreeIfNeeded()
-        let rect = NSRect(x: 0, y: 0, width: min(root.bounds.width, controller.sidebar.frame.maxX + 120), height: root.bounds.height)
-        guard let rep = root.bitmapImageRepForCachingDisplay(in: rect) else { return }
-        root.cacheDisplay(in: rect, to: rep)
+        root.displayIfNeeded()
+        CATransaction.flush()
+        guard let layer = root.layer?.presentation() ?? root.layer else { return }
+        let scale: CGFloat = 2
+        let size = root.bounds.size
+        guard let context = CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale), bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+        context.scaleBy(x: scale, y: scale)
+        if root.isFlipped { context.translateBy(x: 0, y: size.height); context.scaleBy(x: 1, y: -1) }
+        layer.render(in: context)
+        guard let image = context.makeImage() else { return }
         let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("build/test-logs/shots")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("spaceswipe-\(name).png"))
+        try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?
+            .write(to: dir.appendingPathComponent("spaceswipe2-\(name).png"))
     }
+
+    /// A page's picture: a dark bar over white, with lines of text.
+    private func pagePicture(_ size: NSSize) -> NSImage {
+        NSImage(size: size, flipped: true) { rect in
+            NSColor.white.setFill()
+            rect.fill()
+            NSColor(srgbRed: 0.08, green: 0.09, blue: 0.11, alpha: 1).setFill()
+            NSRect(x: 0, y: 0, width: rect.width, height: 56).fill()
+            NSColor(white: 0.82, alpha: 1).setFill()
+            for i in 0..<12 { NSRect(x: 40, y: 100 + CGFloat(i) * 36, width: rect.width * (i % 3 == 2 ? 0.4 : 0.7), height: 14).fill() }
+            return true
+        }
+    }
+
+    /// Fingers moving left, a step at a time, until the list has gone `to` of the sidebar's width from `from`.
+    private func pull(_ sidebar: SidebarView, from: CGFloat, to: CGFloat) throws {
+        var travelled = from * sidebar.bounds.width
+        while travelled < to * sidebar.bounds.width {
+            let step = min(20, to * sidebar.bounds.width - travelled)
+            _ = sidebar.handleSwipe(try #require(scroll(-Double(step), phase: 2)))
+            travelled += step
+        }
+    }
+
+    /// A pointer coming onto `view`, as AppKit tells it.
+    private func entered(_ view: NSView) throws -> NSEvent {
+        let point = view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+        return try #require(NSEvent.enterExitEvent(with: .mouseEntered, location: point, modifierFlags: [], timestamp: 0,
+                                                   windowNumber: view.window?.windowNumber ?? 0, context: nil, eventNumber: 0,
+                                                   trackingNumber: 0, userData: nil))
+    }
+
+    /// From an empty light space to a black one with tabs, as the owner swiped: each list on its own color all the way,
+    /// the black space's page sliding in with the fingers, its titles drawn the moment it lands, and no row lighting up
+    /// or opening a preview while the list moves under a still pointer.
+    @Test func aSwipeSlidesTheNextSpacesPageIn() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        var fun = Library.shared.addSpace(name: "Fun", color: .sky)
+        let school = Library.shared.addSpace(name: "School", color: .ink)
+        defer { Library.shared.removeSpace(fun.id); Library.shared.removeSpace(school.id); HoverHold.release() }
+        fun.brightness = 0.12
+        Library.shared.setLook(fun)
+        fun = try #require(Library.shared.space(fun.id))
+        let funLook = fun.windowAppearance, schoolLook = school.windowAppearance
+        try #require(!funLook.isDark && schoolLook.isDark)
+        let manager = TabManager(spaceID: fun.id)
+        defer { manager.invalidate() }
+        let github = Tab(url: nil, title: "ZigaoWang/zigzag", spaceID: school.id)
+        let other = Tab(url: nil, title: "FreeToken", spaceID: school.id)
+        manager.adopt([other, github], in: school.id)
+        manager.select(github)
+        manager.switchToSpace(fun.id)
+        try #require(manager.currentSpaceID == fun.id && manager.selectedTab(in: school.id) === github)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let root = controller.root, sidebar = controller.sidebar
+        try #require(sidebar.bounds.width > 0 && root.isEmpty)
+        let page = root.card.frame, step = page.width + Tokens.Metric.cardInset
+        github.debugUseSnapshot(pagePicture(page.size))
+        let funFrame = rgba(fun.inOwnLook(fun.frameColor), in: funLook), schoolFrame = rgba(school.inOwnLook(school.frameColor), in: schoolLook)
+
+        shot(controller, "000")
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        try pull(sidebar, from: 0, to: 0.5)
+        sidebar.layoutSubtreeIfNeeded()
+        let pane = try #require(sidebar.debugShownPane)
+        // Each list on its own space's color and in its ink from the first frame.
+        #expect(close(rgba(sidebar.debugGround(of: pane)), schoolFrame), "School's list on \(rgba(sidebar.debugGround(of: pane)))")
+        #expect(close(rgba(sidebar.debugGround(of: sidebar.list)), funFrame))
+        #expect(inked(fields("FreeToken", in: pane), as: schoolLook))
+        // School's selected tab comes in beside the empty page, half of the way.
+        let incoming = try #require(root.debugSwipeIncoming, "no page coming in")
+        #expect(incoming.tab == github.id)
+        #expect(abs(incoming.frame.minX - (page.minX + step / 2)) < 1, "\(incoming.frame) for \(page)")
+        #expect(abs(root.debugPageSlide + step / 2) < 1)
+        // Rows sliding under the pointer don't light up.
+        let row = try #require(allViews(pane).compactMap { $0 as? TabRowView }.first)
+        row.mouseEntered(with: try entered(row))
+        #expect(!row.isHovered)
+        shot(controller, "050")
+
+        try pull(sidebar, from: 0.5, to: 0.8)
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        #expect(manager.currentSpaceID == school.id)
+        // The settling frame: School's titles in its ink on its color, and its page's picture still showing.
+        sidebar.layoutSubtreeIfNeeded()
+        let arriving = try #require(sidebar.debugShownPane)
+        #expect(inked(fields("FreeToken", in: arriving), as: schoolLook))
+        #expect(close(rgba(sidebar.debugGround(of: arriving)), schoolFrame))
+        #expect(root.debugSwipeIncoming?.tab == github.id)
+        shot(controller, "release")
+
+        try await Task.sleep(for: .seconds(2.8))
+        sidebar.layoutSubtreeIfNeeded()
+        #expect(sidebar.debugShownPane == nil && sidebar.debugGround(of: sidebar.list) == nil)
+        #expect(inked(fields("FreeToken", in: sidebar.list), as: schoolLook))
+        #expect(root.debugSwipeIncoming == nil && abs(root.debugPageSlide) < 0.5)
+        shot(controller, "settled")
+        // Still no hover until the pointer moves; then it's back.
+        let settled = try #require(allViews(sidebar.list).compactMap { $0 as? TabRowView }.first)
+        settled.mouseEntered(with: try entered(settled))
+        #expect(!settled.isHovered)
+        let moved = try #require(CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: .zero, mouseButton: .left))
+        moved.setIntegerValueField(.mouseEventDeltaX, value: 3)
+        HoverHold.pointer(try #require(NSEvent(cgEvent: moved)))
+        settled.mouseEntered(with: try entered(settled))
+        #expect(settled.isHovered)
+    }
+
+    /// Every view under `view`.
+    private func allViews(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(allViews) }
 
     /// Swiping from a light space to a dark one, each list keeps its own space's light or dark and inks the whole way,
     /// so no title ever goes dark on black, and the window's color runs from one to the other with the fingers.
@@ -217,7 +339,9 @@ struct SpaceSwitchLookTests {
         let nightTab = Tab(url: nil, title: "Night tab", spaceID: night.id)
         manager.adopt([dayTab, picked], in: day.id)
         manager.adopt([nightTab], in: night.id)
+        manager.select(nightTab)
         manager.select(picked)
+        defer { HoverHold.release() }
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
         defer { controller.window?.close() }
         controller.window?.contentView?.layoutSubtreeIfNeeded()
@@ -243,6 +367,9 @@ struct SpaceSwitchLookTests {
             let pulled = fields("Night tab", in: pane)
             #expect(pulled.allSatisfy { Brand.Theme.for($0) == Brand.Theme.of(night) })
             #expect(inked(pulled, as: nightLook), "night titles at \(share)")
+            #expect(close(rgba(sidebar.debugGround(of: pane)), nightFrame), "night list's color at \(share)")
+            #expect(close(rgba(sidebar.debugGround(of: sidebar.list)), dayFrame), "day list's color at \(share)")
+            #expect(controller.root.debugSwipeIncoming?.tab == nightTab.id, "night's page at \(share)")
             if share >= 1 {
                 #expect(close(back, nightFrame), "at 1: \(back)")
             } else {
@@ -252,7 +379,6 @@ struct SpaceSwitchLookTests {
         }
 
         try check(0)
-        shot(controller, "000")
         _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
         var travelled: CGFloat = 0
         for (share, name) in [(0.3, "030"), (0.7, "070"), (1.0, "100")] as [(CGFloat, String)] {
@@ -262,17 +388,20 @@ struct SpaceSwitchLookTests {
                 travelled += step
             }
             try check(share)
-            shot(controller, name)
         }
         // Lifted: the window takes the dark space, and the light list leaving keeps its own look on the way out.
         _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
         #expect(manager.currentSpaceID == night.id)
         #expect(controller.window?.effectiveAppearance.isDark == true && !sidebar.list.effectiveAppearance.isDark)
-        try await Task.sleep(for: .seconds(1.2))
+        // The settling frame: both lists already in their own ink.
+        sidebar.layoutSubtreeIfNeeded()
+        #expect(inked(fields("Night tab", in: try #require(sidebar.debugShownPane)), as: nightLook))
+        #expect(inked(fields("Day tab", in: sidebar.list), as: dayLook))
+        try await Task.sleep(for: .seconds(2.8))
         sidebar.layoutSubtreeIfNeeded()
         #expect(sidebar.debugShownPane == nil && sidebar.list.effectiveAppearance.isDark)
         #expect(inked(fields("Night tab", in: sidebar.list), as: nightLook))
-        shot(controller, "settled")
+        #expect(sidebar.debugGround(of: sidebar.list) == nil && controller.root.debugSwipeIncoming == nil)
     }
 
     @Test func theDebugFlickSpeedsUpLiftsAndCoasts() {

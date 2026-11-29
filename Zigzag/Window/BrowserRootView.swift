@@ -1,5 +1,6 @@
 import os
 import AppKit
+import WebKit
 
 /// Where the address bar lives (#359): in the sidebar, above the page until you scroll down, or always above the page.
 enum AddressBarPlace: String, CaseIterable {
@@ -478,18 +479,6 @@ final class BrowserRootView: SpaceFrameView {
         blankPage?.request(space: kept, isPrivate: isPrivate, ground: ground)
     }
 
-    /// Partway through a swipe: the empty page's wash `share` of the way to `next`'s. Its picture changes on landing.
-    func showEmptyPage(of space: SpaceInfo, toward next: SpaceInfo, share: CGFloat) {
-        let kept = Library.shared.space(space.id) ?? space
-        let ground = SpaceInfo.mix(space.inOwnLook(EmptyPage.ground(for: space, isPrivate: false)),
-                                   next.inOwnLook(EmptyPage.ground(for: next, isPrivate: false)), by: share)
-        emptyBackdrop.show(ground: ground, picture: EmptyPage.picture(for: kept, isPrivate: false), animated: false)
-        // A served page has one ground, not a share of two: the native wash shows while the fingers are down, and the
-        // page comes back on landing as the space arrived at is drawn.
-        blankPage?.showWash()
-        if isEmpty { emptyHint.alphaValue = 1 }
-    }
-
     /// The empty card's page, made once and reused: a window that never sits empty never makes one.
     private func showBlankPage(_ on: Bool) {
         guard on else {
@@ -524,6 +513,228 @@ final class BrowserRootView: SpaceFrameView {
         }
         page.setActive(true)
     }
+
+    // MARK: Space swipe
+
+    /// The space a swipe pulls in, as its page will show, sliding in beside the page with the fingers; after landing
+    /// it stays over the live page until that has drawn.
+    let swipeIncoming = SwipePageView()
+    /// The page leaving once the fingers lift, when the live page has already turned to the new space's.
+    let swipeLeaving = SwipePageView()
+    /// Whether the pages are moved for a swipe.
+    private(set) var pagesSlid = false
+    /// The way the pages last moved: 1 right, -1 left.
+    private var slideSide: CGFloat = 0
+    /// Counts slides, so a landing finishing late leaves a newer swipe alone.
+    private var slideTurn = 0
+    private static let slideKey = "spaceSwipe"
+
+    /// Room between the page leaving and the one coming in.
+    private var swipeGap: CGFloat { Tokens.Metric.cardInset }
+    /// Every pane showing, together.
+    private var pageArea: NSRect { paneCards.filter { !$0.isHidden }.reduce(card.frame) { $0.union($1.frame) } }
+    /// The live page and what's drawn on it.
+    private var livePageViews: [NSView] { paneCards.filter { !$0.isHidden } + [emptyHint] }
+    /// Where a sliding page shows: everything but a docked sidebar, which is see-through.
+    private var pageColumn: NSRect {
+        var rect = bounds.insetBy(dx: 0, dy: -Tokens.Space.x16)
+        guard !sidebarContainer.isHidden, !sidebarContainer.isFloating, sidebarContainer.frame.width > 0 else { return rect }
+        if sidebarOnRight {
+            rect.size.width = sidebarContainer.frame.minX - rect.minX
+        } else {
+            rect.size.width = rect.maxX - sidebarContainer.frame.maxX
+            rect.origin.x = sidebarContainer.frame.maxX
+        }
+        return rect
+    }
+
+    /// Mid-swipe: the page `share` of the way out on the side the list moves (`side`, 1 right), and `tab` of `space`
+    /// (its empty page when nil) as far in beside it.
+    func slidePages(share: CGFloat, side: CGFloat, incoming tab: Tab?, of space: SpaceInfo) {
+        if !pagesSlid { endLanding() }
+        let area = pageArea, step = area.width + swipeGap
+        let offset = side * min(max(share, 0), 1) * step
+        if swipeIncoming.superview !== self { addSubview(swipeIncoming, positioned: .below, relativeTo: sidebarContainer) }
+        swipeIncoming.isHidden = false
+        swipeIncoming.layer?.removeAnimation(forKey: "fade")
+        Tokens.Motion.withoutAnimation { swipeIncoming.frame = area }
+        swipeIncoming.show(tab, of: space)
+        for view in livePageViews { hold(view, at: offset) }
+        hold(swipeIncoming, at: offset - side * step)
+        pagesSlid = true
+        slideSide = side
+    }
+
+    /// Called off: the page slides back and the one beside it goes back out.
+    func restPages() {
+        guard pagesSlid else { return }
+        pagesSlid = false
+        slideTurn += 1
+        let turn = slideTurn
+        var duration: TimeInterval = 0
+        let step = pageArea.width + swipeGap
+        for view in livePageViews + [swipeIncoming] {
+            let shown = Self.shownX(view)
+            let target: CGFloat = view === swipeIncoming ? (shown < 0 ? -step : step) : 0
+            duration = max(duration, move(view, from: shown, to: target, like: nil))
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.02) { [weak self] in
+            guard let self, self.slideTurn == turn else { return }
+            self.endLanding()
+        }
+    }
+
+    /// Landed: the live page shows the new space now. It and the picture over it come in from where the picture was,
+    /// on the list's curve (`lead`); the page left, as `leaving` of `old` (its empty page when nil), goes out the other
+    /// way; and the picture stays over the live page until that has drawn.
+    func landPages(side: CGFloat, leaving: Tab?, of old: SpaceInfo, like lead: CABasicAnimation?, arrived: Tab?) {
+        guard pagesSlid else { return }
+        pagesSlid = false
+        slideTurn += 1
+        let turn = slideTurn
+        // Landed on the space the other side of the one pulled in (a flick back past home): no picture to carry on.
+        guard side == slideSide else { endLanding(); return }
+        let step = pageArea.width + swipeGap
+        let from = Self.shownX(swipeIncoming)
+        if swipeLeaving.superview !== self { addSubview(swipeLeaving, positioned: .below, relativeTo: swipeIncoming) }
+        swipeLeaving.isHidden = false
+        Tokens.Motion.withoutAnimation { swipeLeaving.frame = pageArea }
+        swipeLeaving.show(leaving, of: old)
+        var duration = move(swipeLeaving, from: from + side * step, to: side * step, like: lead)
+        for view in livePageViews + [swipeIncoming] { duration = max(duration, move(view, from: from, to: 0, like: lead)) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.02) { [weak self] in
+            guard let self, self.slideTurn == turn else { return }
+            for view in self.livePageViews { self.unhold(view) }
+            self.unhold(self.swipeLeaving)
+            self.swipeLeaving.isHidden = true
+            self.whenDrawn(arrived) { [weak self] in
+                guard let self, self.slideTurn == turn else { return }
+                self.endLanding(fading: true)
+            }
+        }
+    }
+
+    /// Puts every page back where it lives and takes the pictures away.
+    private func endLanding(fading: Bool = false) {
+        for view in livePageViews { unhold(view) }
+        unhold(swipeLeaving)
+        swipeLeaving.isHidden = true
+        unhold(swipeIncoming)
+        guard fading, !swipeIncoming.isHidden, let layer = swipeIncoming.layer else { swipeIncoming.isHidden = true; return }
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 1
+        fade.toValue = 0
+        fade.duration = Tokens.Motion.exit
+        fade.timingFunction = Tokens.Motion.easeOut
+        fade.fillMode = .forwards
+        fade.isRemovedOnCompletion = false
+        layer.add(fade, forKey: "fade")
+        let turn = slideTurn
+        DispatchQueue.main.asyncAfter(deadline: .now() + Tokens.Motion.exit) { [weak self] in
+            guard let self, self.slideTurn == turn, !self.pagesSlid else { return }
+            self.swipeIncoming.isHidden = true
+            self.swipeIncoming.layer?.removeAnimation(forKey: "fade")
+        }
+    }
+
+    /// Runs `done` once `tab`'s page is on screen: WebKit has drawn it and, if it was loading its first page, that has
+    /// come in; after two seconds either way.
+    private func whenDrawn(_ tab: Tab?, started: Date = Date(), _ done: @escaping () -> Void) {
+        guard let tab, let webView = tab.webView, webView.window != nil, Date().timeIntervalSince(started) < 2 else { done(); return }
+        guard tab.hasLoadedOnce else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in self?.whenDrawn(tab, started: started, done) }
+            return
+        }
+        let config = WKSnapshotConfiguration()
+        config.afterScreenUpdates = true
+        config.rect = CGRect(x: 0, y: 0, width: 1, height: 1)
+        var called = false
+        let once = { if !called { called = true; done() } }
+        webView.takeSnapshot(with: config) { _, _ in once() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { once() }
+    }
+
+    /// How far a view is drawn along by a slide, now.
+    private static func shownX(_ view: NSView) -> CGFloat {
+        guard let layer = view.layer else { return 0 }
+        // Held by the fingers: exactly where it was put, whether or not it has been drawn there yet.
+        if let held = layer.animation(forKey: slideKey) as? CABasicAnimation, held.duration >= 1e9, let x = held.toValue as? NSNumber {
+            return CGFloat(x.doubleValue)
+        }
+        return ((layer.presentation() ?? layer).value(forKeyPath: "transform.translation.x") as? NSNumber).map { CGFloat($0.doubleValue) } ?? 0
+    }
+
+    /// `view` held `x` along, shown only in the page's column.
+    private func hold(_ view: NSView, at x: CGFloat) {
+        guard let layer = view.layer else { return }
+        let still = CABasicAnimation(keyPath: "transform.translation.x")
+        still.fromValue = x
+        still.toValue = x
+        still.duration = 1e9
+        still.fillMode = .both
+        still.isRemovedOnCompletion = false
+        layer.add(still, forKey: Self.slideKey)
+        clip(view, moving: still)
+    }
+
+    /// Moves `view` from `from` to `to`, on `lead`'s curve and clock when there is one, staying at `to`.
+    @discardableResult
+    private func move(_ view: NSView, from: CGFloat, to: CGFloat, like lead: CABasicAnimation?) -> TimeInterval {
+        guard let layer = view.layer else { return 0 }
+        let animation: CABasicAnimation
+        if let lead, let copy = lead.copy() as? CABasicAnimation {
+            animation = copy
+        } else {
+            animation = CABasicAnimation()
+            animation.duration = Tokens.Motion.swipeSettle.duration
+            animation.timingFunction = Tokens.Motion.easeOut
+        }
+        animation.keyPath = "transform.translation.x"
+        animation.fromValue = from
+        animation.toValue = to
+        animation.fillMode = .both
+        animation.isRemovedOnCompletion = false
+        layer.add(animation, forKey: Self.slideKey)
+        clip(view, moving: animation)
+        let elapsed = animation.beginTime > 0 ? max(0, layer.convertTime(CACurrentMediaTime(), from: nil) - animation.beginTime) : 0
+        return max(0, animation.duration - elapsed)
+    }
+
+    /// Masks `view` to the page's column, the mask moving back as `slide` moves the view, so its edge stays put.
+    private func clip(_ view: NSView, moving slide: CABasicAnimation) {
+        guard let layer = view.layer else { return }
+        let mask: CALayer
+        if let shown = layer.mask, shown.name == Self.slideKey {
+            mask = shown
+        } else {
+            mask = CALayer()
+            mask.name = Self.slideKey
+            mask.backgroundColor = NSColor.black.cgColor
+            layer.mask = mask
+        }
+        let rect = view.convert(pageColumn, from: self)
+        Tokens.Motion.withoutAnimation { mask.frame = rect }
+        guard let back = slide.copy() as? CABasicAnimation, let from = slide.fromValue as? NSNumber, let to = slide.toValue as? NSNumber else { return }
+        back.fromValue = -from.doubleValue
+        back.toValue = -to.doubleValue
+        mask.add(back, forKey: Self.slideKey)
+    }
+
+    private func unhold(_ view: NSView) {
+        guard let layer = view.layer else { return }
+        layer.removeAnimation(forKey: Self.slideKey)
+        if layer.mask?.name == Self.slideKey { layer.mask = nil }
+    }
+
+    #if DEBUG
+    /// The page a swipe shows coming in, while it shows: its tab (nil: the space's empty page) and where it's drawn.
+    var debugSwipeIncoming: (tab: UUID?, frame: NSRect)? {
+        guard !swipeIncoming.isHidden, swipeIncoming.superview != nil else { return nil }
+        return (swipeIncoming.shownTab, swipeIncoming.frame.offsetBy(dx: Self.shownX(swipeIncoming), dy: 0))
+    }
+    /// How far the live page is moved by a swipe.
+    var debugPageSlide: CGFloat { Self.shownX(card) }
+    #endif
 
     /// Desk view hides the pages while their picture flies into or out of a card, so the two never show at once.
     /// They stay in the window and keep drawing, so they're ready the moment they show again.
@@ -3495,5 +3706,66 @@ final class EmptySpaceMark: NSView {
         context.setFillColor(NSColor.black.cgColor)
         context.fillPath(using: .evenOdd)
         context.restoreGState()
+    }
+}
+
+/// A page as it will show, drawn from what's at hand, for a swipe between spaces: a tab's picture on its page color,
+/// or a space's empty page with the wordmark.
+final class SwipePageView: NSView {
+    private let picture = CALayer()
+    private let backdrop = EmptyPageBackdrop()
+    private let mark = EmptySpaceMark()
+    /// The tab shown; nil for a space's empty page.
+    private(set) var shownTab: UUID?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.cornerRadius = Tokens.Radius.card
+        layer?.cornerCurve = .continuous
+        layer?.masksToBounds = true
+        addSubview(backdrop)
+        addSubview(mark)
+        backdrop.onPictureChange = { [weak self] shown in self?.mark.onPicture = shown }
+        picture.contentsGravity = .resizeAspectFill
+        picture.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull(), "backgroundColor": NSNull()]
+        layer?.addSublayer(picture)
+        isHidden = true
+        setAccessibilityElement(false)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func layout() {
+        super.layout()
+        backdrop.frame = bounds
+        let size = EmptySpaceMark.size
+        mark.frame = NSRect(x: round(bounds.midX - size.width / 2), y: round(bounds.midY - size.height / 2), width: size.width, height: size.height)
+        Tokens.Motion.withoutAnimation { picture.frame = bounds }
+    }
+
+    /// Shows `tab` as its picture, or `space`'s empty page when there's no tab, in that space's light or dark.
+    func show(_ tab: Tab?, of space: SpaceInfo) {
+        shownTab = tab?.id
+        let look = space.windowAppearance
+        if appearance !== look { appearance = look }
+        backdrop.isHidden = tab != nil
+        mark.isHidden = tab != nil
+        backdrop.isActive = tab == nil
+        if let tab {
+            let image: Any? = tab.readySnapshot ?? tab.snapshot
+            if (picture.contents as AnyObject?) !== (image as AnyObject?) { picture.contents = image }
+            var ground = NSColor.white.cgColor
+            look.performAsCurrentDrawingAppearance { ground = (tab.pageColor ?? Tokens.Color.cardBackground).cgColor }
+            picture.backgroundColor = ground
+        } else {
+            picture.contents = nil
+            picture.backgroundColor = nil
+            let kept = Library.shared.space(space.id) ?? space
+            backdrop.show(ground: EmptyPage.ground(for: kept, isPrivate: false), picture: EmptyPage.picture(for: kept, isPrivate: false), animated: false)
+        }
+        needsLayout = true
     }
 }
