@@ -261,13 +261,17 @@ field.
 - Be reached from another computer, or from a web page. Zigzag listens on 127.0.0.1 only, and refuses any request
   that comes from a website.
 
-### The bar over a tab, and Stop
+### The strip on a tab, and Stop
 
-While an app uses a tab, a bar over the page says so: "*App* is using this tab", with the name the app gives, or "An
-AI app is using this tab". `list_tabs` puts it over the tab in front too. The bar goes when the app hasn't touched
-the tab for five minutes, or its connection ends.
+While an app uses a tab, a strip at the top of the page says so: the name the app gives (or "An AI app") and what it's
+doing, like Reading the page, Typing in "Search Wikipedia" or Clicking "Search", named as the page names the field or
+button. The page moves down under the strip rather than being covered, the page's edge turns your space's color, and
+the tab's row in the sidebar shows a small pointer after its title, so you can find the tab from anywhere.
+`list_tabs` puts the strip on the tab in front too. When the app has done nothing for two seconds, the strip says Done
+and goes; it comes back with the next tool. The tab still counts as in use until the app hasn't touched it for five
+minutes, or its connection ends.
 
-**Stop** on the bar cuts off every AI app at once, not only the one on that tab: every session ends, the key is
+**Stop** on the strip cuts off every AI app at once, not only the one on that tab: every session ends, the key is
 replaced, and Let AI apps use Zigzag turns off, so nothing listens. A toast says where to turn it back on. When you
 do, copy the setup again and give your apps the new key; the old one opens nothing.
 
@@ -278,10 +282,10 @@ With **Only tabs you give them**, apps see none of your tabs until you hand one 
 - **Give a tab** from its menu in the sidebar (**Give to AI Apps**) or the command bar (**Give This Tab to AI
   Apps**). The first time, Zigzag says what it means: the app can read and use the tab, take it to other sites, and
   it stays signed in as you there. Private windows and Zigzag's own pages can't be given.
-- **A given tab** shows a small glyph after its title in the sidebar. Click the glyph to take the tab back. While
-  it's in front, the bar over the page says "You gave this tab to AI apps" with **Take Back**; while an app uses it,
-  "*App* is using this tab" with **Take Back** beside **Stop**. Take Back is for that tab only; Stop still cuts off
-  every app.
+- **A given tab** shows a small glyph after its title in the sidebar, a pointer while an app works in it. Click the
+  glyph to take the tab back. While it's in front, the strip at the top of the page says "You gave this tab to AI
+  apps" with **Take Back**; while an app uses it, what the app is doing, with **Take Back** beside **Stop**. Take
+  Back is for that tab only; Stop still cuts off every app.
 - **What apps reach**: `list_tabs` lists only tabs you gave and tabs the app opened. Any other id answers as a
   closed tab would. A tool with no `id` uses the one tab there is; with several, the app has to say which.
 - **Their own tabs**: `open_tab` opens in your front window in the background, never in front of you, and that tab
@@ -290,7 +294,7 @@ With **Only tabs you give them**, apps see none of your tabs until you hand one 
   together can open 10 a minute. `activate_tab` is refused, since your view
   is yours; `screenshot` works without it. `close_tab` closes only tabs the app opened; `release_tab` gives any of
   its tabs back to you without closing it.
-- **A grant ends** when you take the tab back (the glyph, the bar, the tab's menu, or **Take Back All Tabs from AI
+- **A grant ends** when you take the tab back (the glyph, the strip, the tab's menu, or **Take Back All Tabs from AI
   Apps** in the command bar), the app releases it, the tab closes, you press Stop, you choose something else under
   AI apps can use, you reset the key, or Zigzag quits. Nothing given is kept for the next launch. A tool working in a
   tab you take back stops before it does anything more.
@@ -331,7 +335,7 @@ While AI apps work in the background:
   Window** (to watch them), **Stop AI Apps** (the same as Stop on a tab's bar: every app is cut off and the key
   replaced), and, when Zigzag runs for them alone, **Quit Zigzag**.
 - **Show AI Apps Window**, in the Window menu and the command bar too, brings their window on screen. They go on
-  where they were, with the same refs, and the bar with Stop shows over the tab in use. Closing it hides it again
+  where they were, with the same refs, and the strip with Stop shows on the tab in use. Closing it hides it again
   while they work. It's a window to watch them in: it shows only the AI Apps profile's spaces, and can't be
   minimized or made full screen.
 - **Pages there run as if seen, and silent.** They keep running and drawing, `screenshot` works without

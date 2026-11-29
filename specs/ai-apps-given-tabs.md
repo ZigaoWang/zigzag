@@ -16,7 +16,7 @@ then reach only tabs you give them and the tabs they open.
   Test: GivenTabsTests.privateAndOwnPagesCantBeGiven
 - A given tab → a small glyph after its title in the sidebar, in the title's quieter ink, no stock tooltip; clicking it takes the tab back.
   Test: AIAppsShots.shotsOfTheSettingAndARow
-- A given tab in front → the bar over the page says you gave it to AI apps, with Take Back; while an app uses it, Take Back sits beside Stop.
+- A given tab in front → the strip at the top of its page (#631, in place of the bar over the page) says you gave it to AI apps, with Take Back; while an app uses it, Take Back sits beside Stop.
   Test: GivenTabsTests.theBarSaysSoWithTakeBack
 
 ## What apps reach
@@ -47,3 +47,27 @@ then reach only tabs you give them and the tabs they open.
 ## In every choice
 - list_tabs and every tool's answer → only websites and empty tabs; never a file, a viewer showing one or Zigzag's own pages, nor their titles or addresses.
   Test: ListedTabsTests.onlyWebPagesAreListed
+
+## The strip on a page in use (#631)
+In every choice. It replaces the bar that floated over the page.
+- An app runs a tool on a tab → a strip at the top of that tab's page card, in Zigzag's surface and as tall as a file's bar: the app's name, cut at 40, and what it's doing, from the tool: Opening a page, Reading the page, Typing in “field”, Clicking “name”, Scrolling, Waiting for the page, Taking a picture of the page or Pressing a key; Stop at the right.
+  Test: AIUseStripShots.actionTextPerTool
+  Test: AIUseStripShots.theStripSaysWhatTheToolDoes
+- An element in those words → the page's own name for it, on one line, cut at 32; never a selector or a ref.
+  Test: AIUseStripShots.theStripSaysWhatTheToolDoes
+- The strip → inside the card, under the bar and a split's header; the page moves down by its height and is never under it, and a toast or the find bar sits below it.
+  Test: AIUseStripShots.theStripSaysWhatTheToolDoes
+- While an app works in a tab → its card's edge is a thin line in the space's accent, and its sidebar row shows a pointer glyph after the title in the title's quieter ink, no stock tooltip, in every sidebar; on a tab you gave, clicking it takes the tab back.
+  Test: AIUseStripShots.theRowShowsItWhileItWorks
+- No tool for 2 seconds → the strip says Done, the edge and the row's pointer go, and a moment later the strip slides away and the page takes its room back; the tab stays in use for the five minutes, so nothing puts it away.
+  Test: AIUseStripShots.doneThenGone
+- Stop, and Take Back on a tab you gave → on the strip whenever it shows, Done included.
+  Test: AIUseStripShots.stopAndTakeBackFromTheStrip
+- Split view → the strip is on the pane whose tab is in use; sidebar left, right or hidden, it stays on its card.
+  Test: AIUseStripShots.sidebarSidesAndSplit
+- A private window, Zigzag's own pages or a file → no strip.
+  Test: AIUseStripShots.neverPrivateOrOwnPages
+- Reduce Motion → it fades in and out instead of sliding.
+  Test: AIUseStripShots.reduceMotionFades
+- VoiceOver → it's said once as it appears, “*App* is using this tab”, not again for each step; Stop is one of its buttons.
+  Test: AIUseStripShots.announcedOnce
