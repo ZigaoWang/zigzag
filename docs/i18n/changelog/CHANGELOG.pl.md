@@ -22,6 +22,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Zmieniono
 - Można teraz przypiąć dowolnie wiele rozszerzeń. Pasek adresu pokazuje trzy: nowo przypięte rozszerzenie od razu się tam pojawia, a to, które ustępuje mu miejsca, pozostaje przypięte, na początku rozszerzeń w Ustawieniach witryny. W menu rozszerzenia jest teraz Przypnij do paska adresu i Odepnij od paska adresu, bo przypięcie obowiązuje na każdej witrynie. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- Propozycja tłumaczenia pyta teraz „Przetłumaczyć tę stronę? Język oryginału: francuski” zamiast mówić, w jakim języku jest strona.
 - Edytor przestrzeni już nie skacze: koło kolorów i Przyciemnienie są zawsze widoczne, pod Efektami nic się już nie zwija, a to, co jeszcze nie działa, jest przygaszone zamiast ukryte. Jego suwaki to Przyciemnienie, Przezroczystość i Tekstura, obraz pustej strony ma własny wiersz Tło, a Użyj kolorów domyślnych to przycisk na samym dole.
 - Szkło Przezroczyste pozostaje przezroczyste na baterii, tak jak półprzezroczyste paski boczne samego macOS. Tylko tryb niskiego zużycia energii pokazuje je jako Matowe, a edytor przestrzeni mówi o tym pod Szkłem.
 - Pierwsze kroki wyglądają jak reszta Zigzaga: karta używa zwykłych czcionek i klawiszy i mieści się cała na ekranie, a pierścień wokół tego, co trzeba kliknąć, ma wszędzie równy odstęp i te same narożniki, z łagodną poświatą zamiast znikania i pojawiania się.
@@ -40,6 +41,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Naprawiono
 - Kliknięcie linku do aplikacji, której nie ma na Twoim Macu, na przykład linku wemeet: bez Tencent Meeting, pokazuje teraz o tym informację nad stroną, jak w Safari, w karcie, w Zigzag Mini lub w zainstalowanej aplikacji. Wcześniej kliknięcie nic nie robiło. Gdy strona sama przekierowuje do takiego linku, nadal nic się nie pokazuje. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
+- Angielska strona nie jest już proponowana do tłumaczenia z innego języka z powodu swoich menu i przycisków, jak konsola CloudKit, która była rzekomo po niderlandzku. Tak jak Safari i Chrome, Zigzag kieruje się językiem podanym przez stronę i odczytuje jej tekst tylko wtedy, gdy jest dość zdań, by to ocenić.
 - Gdy Pasek boczny od krawędzi ekranu jest włączony, krawędź wysuwa pasek boczny także nad Zigzag Mini lub zainstalowaną aplikacją na pierwszym planie, tak jak nad innymi aplikacjami. Wcześniej nic się tam nie działo. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Przezroczystość na maksimum przy szkle Przezroczyste pokazuje teraz biurko przez okno, tak jak obiecuje. Szkło miało szarą mgiełkę i nakładało kolor przestrzeni dwa razy, więc pasek boczny wyglądał na nieprzezroczysty.
 - W pliku Markdown na Twoim Macu kliknięcie linku do innego pliku na Macu otwiera go, a Wstecz i Dalej znów pokazują każdy z nich. Wcześniej kliknięcie nic nie robiło. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))

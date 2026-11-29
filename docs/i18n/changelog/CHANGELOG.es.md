@@ -22,6 +22,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Cambios
 - Ahora se pueden fijar tantas extensiones como quieras. La barra de direcciones muestra tres: una extensión recién fijada aparece ahí al momento, y la que sale para dejarle sitio sigue fijada, la primera entre las extensiones de Ajustes del sitio. En el menú de una extensión ahora pone Fijar en la barra de direcciones y Quitar de la barra de direcciones, porque fijar vale para todos los sitios. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- La oferta de traducción pregunta «¿Traducir esta página del francés?» en lugar de decir en qué idioma está la página.
 - El editor de espacios ya no se mueve: la rueda de color e Intensidad están siempre ahí, ya no se pliega nada bajo Efectos y lo que aún no se aplica aparece atenuado en vez de ocultarse. Sus reguladores son Intensidad, Transparencia y Textura, la imagen de la página vacía tiene su propia fila Fondo y Usar colores predeterminados es un botón al final.
 - El cristal Transparente sigue transparente con batería, como las barras laterales translúcidas del propio macOS. Solo el modo de bajo consumo lo muestra Esmerilado, y el editor de espacios lo indica bajo Cristal.
 - Primeros pasos se ve como el resto de Zigzag: su tarjeta usa la tipografía y las teclas de siempre y se queda entera en la pantalla, y el anillo alrededor de lo que hay que pulsar mantiene la misma separación y las mismas esquinas, con un brillo suave en lugar de aparecer y desaparecer.
@@ -40,6 +41,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Correcciones
 - Hacer clic en un enlace para una app que no está en tu Mac, como un enlace wemeet: sin Tencent Meeting, ahora lo indica sobre la página, como Safari, en una pestaña, en Zigzag Mini o en una app instalada. Antes, el clic no hacía nada. Si una página redirige por su cuenta a un enlace así, sigue sin mostrarse nada. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
+- Una página en inglés ya no se ofrece para traducir de otro idioma por sus menús y botones, como la consola de CloudKit, que decía estar en neerlandés. Como Safari y Chrome, Zigzag se guía por el idioma que indica la página y solo lee su texto cuando hay suficientes frases para saberlo.
 - Con Barra lateral desde el borde de la pantalla activada, el borde saca la barra lateral también sobre un Zigzag Mini o una app instalada en primer plano, como sobre otras apps. Antes no hacía nada ahí. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Transparencia al máximo con el cristal Transparente ahora deja ver el escritorio a través de la ventana, como dice. El cristal tenía un velo gris y aplicaba dos veces el color del espacio, así que la barra lateral parecía opaca.
 - En un archivo Markdown de tu Mac, hacer clic en un enlace a otro archivo de tu Mac lo abre, y Atrás y Adelante vuelven a mostrar cada uno. Antes, el clic no hacía nada. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))

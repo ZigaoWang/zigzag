@@ -22,6 +22,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Gewijzigd
 - Je kunt nu zoveel extensies vastzetten als je wilt. De adresbalk toont er drie: een nieuw vastgezette extensie verschijnt daar meteen, en de extensie die plaatsmaakt blijft vastgezet, bovenaan de extensies in Website-instellingen. In het menu van een extensie staat nu Zet vast in adresbalk en Maak los van adresbalk, want vastzetten geldt voor elke site. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- Het vertaalaanbod vraagt nu ‘Deze pagina uit het Frans vertalen?’ in plaats van te zeggen in welke taal de pagina is.
 - De space-editor staat stil: het kleurenwiel en Diepte zijn er altijd, onder Effecten klapt niets meer weg en wat nog niet van toepassing is, wordt gedimd in plaats van verborgen. De schuifknoppen zijn Diepte, Transparantie en Textuur, de afbeelding van de lege pagina heeft een eigen rij Achtergrond en Gebruik standaardkleuren is een knop onderaan.
 - Helder glas blijft helder op de batterij, net als de doorschijnende navigatiekolommen van macOS zelf. Alleen de energiebesparingsmodus toont het als Mat, en de space-editor zegt dat onder Glas.
 - Aan de slag ziet eruit als de rest van Zigzag: de kaart gebruikt de gewone letters en toetsen en blijft helemaal op het scherm, en de ring om wat je moet klikken houdt overal dezelfde afstand en dezelfde hoeken, met een zachte gloed in plaats van in- en uitfaden.
@@ -40,6 +41,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - Een klik op een link voor een app die niet op je Mac staat, zoals een wemeet:-link zonder Tencent Meeting, meldt dat nu boven de pagina, zoals Safari, in een tabblad, in Zigzag Mini of in een geïnstalleerde app. Eerder deed de klik niets. Stuurt een pagina uit zichzelf door naar zo’n link, dan verschijnt er nog steeds niets. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
+- Een Engelse pagina wordt niet meer aangeboden om uit een andere taal te vertalen door haar menu’s en knoppen, zoals de CloudKit-console, die in het Nederlands zou zijn. Net als Safari en Chrome gaat Zigzag uit van de taal die de pagina opgeeft, en leest het de tekst alleen als er genoeg zinnen zijn om het aan af te lezen.
 - Met Navigatiekolom vanaf de schermrand aan brengt de rand de navigatiekolom nu ook tevoorschijn boven een Zigzag Mini of een geïnstalleerde app op de voorgrond, zoals boven andere apps. Eerder gebeurde daar niets. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Transparantie op het maximum met Helder glas laat nu echt het bureaublad door het venster zien. Het glas had een grijze waas en bracht de kleur van de space twee keer aan, waardoor de navigatiekolom dekkend leek.
 - In een Markdown-bestand op je Mac opent een klik op een link naar een ander bestand op je Mac dat bestand, en Vorige en Volgende tonen ze allebei weer. Eerder deed de klik niets. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))

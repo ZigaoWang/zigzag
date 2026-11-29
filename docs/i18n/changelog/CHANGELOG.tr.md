@@ -22,6 +22,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Değişiklikler
 - Artık istediğiniz kadar genişletmeyi sabitleyebilirsiniz. Adres çubuğu üç tanesini gösterir: yeni sabitlenen bir genişletme hemen orada görünür, yerini bırakan ise sabitli kalır ve Site Ayarları’ndaki genişletmelerin en üstünde yer alır. Sabitleme her sitede geçerli olduğundan, bir genişletmenin menüsünde artık Adres Çubuğuna Sabitle ve Adres Çubuğundan Sabitlemeyi Kaldır yazıyor. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- Çeviri önerisi artık sayfanın dilini söylemek yerine “Bu sayfa çevrilsin mi? Kaynak dil: Fransızca” diye soruyor.
 - Space düzenleyicisi artık kıpırdamıyor: renk çarkı ve Koyuluk hep orada, Efektler altında hiçbir şey katlanmıyor ve henüz geçerli olmayan bir denetim gizlenmek yerine soluk görünüyor. Sürgüleri Koyuluk, Saydamlık ve Doku; boş sayfanın resminin kendi Arka Plan satırı var ve Varsayılan Renkleri Kullan en altta bir düğme.
 - Şeffaf cam, macOS'un kendi yarı saydam kenar çubukları gibi pilde de şeffaf kalıyor. Yalnızca Düşük Güç Modu onu Buzlu gösteriyor ve space düzenleyicisi bunu Cam altında söylüyor.
 - Başlarken artık Zigzag’ın geri kalanı gibi görünüyor: kartı alışılmış yazı boyutlarını ve tuşları kullanıyor ve ekranda bütün kalıyor; tıklanacak yerin etrafındaki halka her yanda aynı boşluğu ve aynı köşeleri koruyor, yanıp sönmek yerine yumuşakça parlıyor.
@@ -40,6 +41,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Düzeltmeler
 - Mac’inizde olmayan bir uygulamanın bağlantısına tıklamak, örneğin Tencent Meeting yokken bir wemeet: bağlantısı, artık Safari’deki gibi sayfanın üzerinde bunu söyler; sekmede, Zigzag Mini’de ve yüklü bir uygulamada. Önceden tıklamak hiçbir şey yapmıyordu. Bir sayfa kendiliğinden böyle bir bağlantıya yönlendirdiğinde yine hiçbir şey gösterilmez. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
+- İngilizce bir sayfa, menüleri ve düğmeleri yüzünden artık başka bir dilden çevrilmek üzere önerilmiyor; CloudKit konsolu Felemenkçe görünüyordu. Safari ve Chrome gibi Zigzag da sayfanın belirttiği dile bakar ve metnini yalnızca karar vermeye yetecek kadar cümle olduğunda okur.
 - Ekran kenarından kenar çubuğu açıkken, kenar artık önde bir Zigzag Mini ya da yüklü bir uygulama varken de diğer uygulamaların üzerinde olduğu gibi kenar çubuğunu getirir. Önceden orada hiçbir şey olmuyordu. [Lakeland97](https://github.com/Lakeland97) için teşekkürler. ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Şeffaf camda Saydamlık en yüksekteyken masaüstü artık söylendiği gibi pencerenin arkasından görünüyor. Camda gri bir pus vardı ve space'in rengini iki kez uyguluyordu, bu yüzden kenar çubuğu opak görünüyordu.
 - Mac’inizdeki bir Markdown dosyasında, Mac’inizdeki başka bir dosyaya giden bağlantıya tıklamak o dosyayı açar; Geri ve İleri ikisini de yeniden gösterir. Önceden tıklamak hiçbir şey yapmıyordu. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))

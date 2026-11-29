@@ -22,6 +22,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Geändert
 - Jetzt lassen sich beliebig viele Erweiterungen fixieren. Die Adressleiste zeigt drei: Eine neu fixierte Erweiterung erscheint dort sofort, und die, die dafür herausfällt, bleibt fixiert und steht ganz oben unter den Erweiterungen in den Website-Einstellungen. Im Menü einer Erweiterung heißt es jetzt „In Adressleiste fixieren“ und „Aus Adressleiste lösen“, denn eine Fixierung gilt für alle Websites. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- Das Übersetzungsangebot fragt jetzt „Diese Seite aus Französisch übersetzen?“, statt zu sagen, in welcher Sprache die Seite ist.
 - Der Space-Editor bleibt ruhig: Farbrad und Tönung sind immer da, unter Effekte wird nichts mehr eingeklappt, und was gerade nicht gilt, ist abgeblendet statt versteckt. Seine Regler heißen Tönung, Transparenz und Textur, das Bild der leeren Seite hat eine eigene Zeile Hintergrund, und Standardfarben verwenden ist eine Taste ganz unten.
 - Glas Klar bleibt auch im Akkubetrieb klar, wie die durchsichtigen Seitenleisten von macOS selbst. Nur der Stromsparmodus zeigt es als Milchglas, und der Space-Editor sagt das unter Glas.
 - Erste Schritte sieht aus wie der Rest von Zigzag: Die Karte nutzt die übliche Schrift und Tastenkappen und bleibt ganz auf dem Bildschirm, und der Ring um das, was du klicken sollst, hält überall den gleichen Abstand und dieselben Ecken, mit einem sanften Leuchten statt Ein- und Ausblenden.
@@ -40,6 +41,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Behoben
 - Ein Klick auf einen Link für eine App, die nicht auf deinem Mac ist, etwa einen wemeet:-Link ohne Tencent Meeting, sagt das jetzt über der Seite, wie in Safari, in einem Tab, in Zigzag Mini oder in einer installierten App. Vorher passierte beim Klick nichts. Leitet eine Seite von sich aus zu so einem Link weiter, erscheint weiterhin nichts. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
+- Eine englische Seite wird wegen ihrer Menüs und Tasten nicht mehr zum Übersetzen aus einer anderen Sprache angeboten, wie die CloudKit-Konsole, die angeblich auf Niederländisch war. Wie Safari und Chrome richtet sich Zigzag nach der Sprache, die die Seite angibt, und liest ihren Text nur, wenn genug ganze Sätze da sind.
 - Mit „Seitenleiste vom Bildschirmrand“ bringt der Rand die Seitenleiste jetzt auch über einem Zigzag Mini oder einer installierten App im Vordergrund heraus, wie über anderen Apps. Vorher passierte dort nichts. Danke an [Lakeland97](https://github.com/Lakeland97). ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Transparenz ganz oben mit Glas Klar zeigt jetzt wirklich den Schreibtisch durch das Fenster. Das Glas hatte einen grauen Schleier und trug die Farbe des Space doppelt auf, sodass die Seitenleiste deckend aussah.
 - In einer Markdown-Datei auf deinem Mac öffnet ein Klick auf einen Link zu einer anderen Datei auf deinem Mac diese, und Zurück und Vorwärts zeigen beide wieder an. Vorher passierte beim Klick nichts. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))

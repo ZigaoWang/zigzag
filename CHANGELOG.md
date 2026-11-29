@@ -23,6 +23,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Changed
 - Any number of extensions can be pinned. The address bar shows three: a new pin takes a spot there at once, and the one it moves out stays pinned, at the top of Site Controls' extensions. Pin to Address and Unpin from Address in an extension's menu are now Pin to Address Bar and Unpin from Address Bar, since a pin is for every site. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- The translate offer asks “Translate this page from French?” instead of saying which language the page is in.
 - The space editor holds still: the color wheel and Shade are always there, nothing folds away under Effects, and a control that doesn't apply yet is dimmed instead of hidden. Its sliders are Shade, Transparency and Texture, the empty page's picture has its own Background row, and Use Default Colors is a button at the bottom.
 - Clear glass stays clear on battery, as macOS's own see-through sidebars do. Only Low Power Mode shows it as Frosted, and the space editor says so under Glass.
 - Getting Started looks like the rest of Zigzag: its card uses the usual type and keycaps and stays whole on screen, and the ring around what to click keeps an even gap and the same corners, with a soft glow instead of fading in and out.
@@ -41,6 +42,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Fixed
 - Clicking a link for an app that isn't on your Mac, like a wemeet: link without Tencent Meeting, says so over the page, as Safari does, in a tab, Zigzag Mini or an installed app. Before, the click did nothing. A page's own redirect to such a link still shows nothing. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
+- An English page is no longer offered for translation from another language because of its menus and buttons, as on the CloudKit console, which said it was in Dutch. Like Safari and Chrome, Zigzag goes by the language the page says it's in, and reads its text only when there are enough sentences to tell by.
 - With Sidebar from the screen edge on, the edge brings the sidebar out over a Zigzag Mini or an installed app in front too, as it does over other apps. Before, it did nothing there. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Transparency at the most on Clear glass shows the desktop through the window, as it says. The glass had a gray haze and laid the space's color on twice, so the sidebar looked solid.
 - In a Markdown file on your Mac, clicking a link to another file on your Mac opens it, and Back and Forward between the two show each again. Before, the click did nothing. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))
