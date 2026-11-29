@@ -527,6 +527,27 @@ struct FileViewerTests {
         #expect(FilePage.text(of: "# Café".data(using: .isoLatin1)!) == "# Café")
     }
 
+    /// A web reply that names its charset (gbk, Shift_JIS) is read in it, as WebKit would.
+    @Test func aWebTextFileIsReadInTheCharsetItNames() async throws {
+        let notes = "中文笔记：第一周", log = "日本語のログ"
+        let gbk = try #require(FilePage.encoding(named: "gbk")), sjis = try #require(FilePage.encoding(named: "Shift_JIS"))
+        let gbkBytes = try #require(notes.data(using: gbk)), sjisBytes = try #require(log.data(using: sjis))
+        #expect(FilePage.text(of: gbkBytes, encoding: "gbk") == notes)
+        #expect(FilePage.text(of: sjisBytes, encoding: "Shift_JIS") == log)
+        #expect(FilePage.text(of: Data(notes.utf8), encoding: "utf-8") == notes)
+        #expect(FilePage.text(of: Data(notes.utf8), encoding: "no-such-charset") == notes)
+        let server = try LocalPageServer { _, path in
+            path == "/notes.txt" ? .init(headers: ["Content-Type": "text/plain; charset=gbk"], body: gbkBytes) : .init(status: "404 Not Found", body: Data())
+        }
+        let site = try await server.start()
+        defer { server.stop() }
+        let tab = Tab(url: nil, spaceID: UUID())
+        defer { tab.close() }
+        tab.load(site.appendingPathComponent("notes.txt"))
+        _ = try await shown(in: tab, kind: .text, title: "notes.txt")
+        #expect(try await body(of: tab, contains: notes))
+    }
+
     @Test func localTextFilesShowAsUTF8ByTheirMarkOrAsLatin1() async throws {
         let folder = try scratch()
         defer { try? FileManager.default.removeItem(at: folder) }

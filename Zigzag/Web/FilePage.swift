@@ -185,25 +185,26 @@ enum FilePage {
         let id = ObjectIdentifier(task)
         running[id] = Task { [weak webView] in
             var data: Data?
+            var encoding: String?
             if source.isFileURL {
                 data = await Task.detached { readFile(source, limit: maxBytes) }.value
-            } else if let webView {
-                data = await PDFViewerView.fetch(source, from: webView, userAgent: userAgent, limit: maxBytes)
+            } else if let webView, let fetched = await PDFViewerView.fetchNamingEncoding(source, from: webView, userAgent: userAgent, limit: maxBytes) {
+                (data, encoding) = (fetched.data, fetched.encoding)
             }
             guard !Task.isCancelled, running[id] != nil else { return }
             guard let data else {
                 running[id] = nil
-                task.didFailWithError(URLError(source.isFileURL ? .fileDoesNotExist : .cannotLoadFromNetwork))
                 // Couldn't fetch or read it again: the tab opens the file as it would without the viewer.
                 if let tab = (webView as? BrowserWebView)?.owner, tab.webView === webView {
                     task.didFailWithError(URLError(.cancelled))
                     tab.fileViewerFailed(on: source)
                     return
                 }
+                task.didFailWithError(URLError(source.isFileURL ? .fileDoesNotExist : .cannotLoadFromNetwork))
                 return
             }
             let page = await Task.detached {
-                Data(html(for: text(of: data), kind: kind, source: source, access: access, labels: labels, style: style,
+                Data(html(for: text(of: data, encoding: encoding), kind: kind, source: source, access: access, labels: labels, style: style,
                           language: language).utf8)
             }.value
             guard !Task.isCancelled, running.removeValue(forKey: id) != nil else { return }
@@ -264,16 +265,24 @@ enum FilePage {
         return try? Data(contentsOf: url)
     }
 
-    /// The file's text: UTF-8 (a byte-order mark dropped), UTF-16 with its mark, else Windows Latin 1, as browsers
-    /// read plain text.
-    nonisolated static func text(of data: Data) -> String {
+    /// The file's text: UTF-8 (a byte-order mark dropped), UTF-16 with its mark, else the charset the reply named
+    /// (`encoding`, an IANA name like gbk), else Windows Latin 1, as browsers read plain text.
+    nonisolated static func text(of data: Data, encoding name: String? = nil) -> String {
         var bytes = data
         if bytes.starts(with: [0xEF, 0xBB, 0xBF]) { bytes = bytes.dropFirst(3) }
         if bytes.starts(with: [0xFF, 0xFE]) || bytes.starts(with: [0xFE, 0xFF]), let text = String(data: bytes, encoding: .utf16) {
             return text.hasPrefix("\u{FEFF}") ? String(text.dropFirst()) : text
         }
+        if let named = name.flatMap(Self.encoding(named:)), named != .utf8, let text = String(data: bytes, encoding: named) { return text }
         if let text = String(data: bytes, encoding: .utf8) { return text }
         return String(data: bytes, encoding: .windowsCP1252) ?? String(decoding: bytes, as: UTF8.self)
+    }
+
+    /// The encoding an IANA charset name stands for, nil for one macOS doesn't know.
+    nonisolated static func encoding(named name: String) -> String.Encoding? {
+        let cf = CFStringConvertIANACharSetNameToEncoding(name.trimmingCharacters(in: .whitespaces) as CFString)
+        guard cf != kCFStringEncodingInvalidId else { return nil }
+        return String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(cf))
     }
 
     // MARK: The page

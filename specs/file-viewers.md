@@ -51,6 +51,8 @@
 - A local text, Markdown, JSON or CSV file that names no encoding → a byte-order mark decides; else it reads as UTF-8 when it's valid UTF-8, as in Chrome; else as Latin 1.
   Test: FileViewerTests.theEncodingIsTheMarkElseUTF8ElseLatin1
   Test: FileViewerTests.localTextFilesShowAsUTF8ByTheirMarkOrAsLatin1
+- A text, Markdown, JSON or CSV file from the web whose reply names a charset (gbk, Shift_JIS) → read in it, as WebKit would; a byte-order mark still decides first.
+  Test: FileViewerTests.aWebTextFileIsReadInTheCharsetItNames
 - Reload a local file → it's read from disk again; Back and Forward show it the same way.
   Test: FileViewerTests.aReloadShowsTheTextFileAsItIsNow
   Test: FileViewerTests.backAndForwardShowTextFilesAsUTF8Again

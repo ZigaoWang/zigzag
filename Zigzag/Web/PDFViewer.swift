@@ -810,6 +810,11 @@ final class PDFViewerView: NSView {
 
     /// A file on the web fetched again with the page's cookies and user agent, up to `limit` bytes.
     static func fetch(_ url: URL, from webView: WKWebView, userAgent: String?, limit: Int) async -> Data? {
+        await fetchNamingEncoding(url, from: webView, userAgent: userAgent, limit: limit)?.data
+    }
+
+    /// Same, with the charset the reply named, if any.
+    static func fetchNamingEncoding(_ url: URL, from webView: WKWebView, userAgent: String?, limit: Int) async -> (data: Data, encoding: String?)? {
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return nil }
         // Only the cookies a link from another site would carry too: a "Strict" one, held back from the page's own
         // load when another site sent you there, isn't sent behind its back now.
@@ -821,7 +826,9 @@ final class PDFViewerView: NSView {
         configuration.httpCookieStorage = storage
         var request = URLRequest(url: url)
         request.setValue(Self.userAgent(userAgent, of: webView), forHTTPHeaderField: "User-Agent")
-        return await CappedDownload(limit: limit).fetch(request, configuration: configuration)
+        let download = CappedDownload(limit: limit)
+        guard let data = await download.fetch(request, configuration: configuration) else { return nil }
+        return (data, download.textEncodingName)
     }
 
     /// The user agent the page was loaded with: what it said, else what the web view sends. Never CFNetwork's own,
@@ -877,6 +884,9 @@ nonisolated final class CappedDownload: NSObject, URLSessionDataDelegate, @unche
     private var body = Data()
     private var tooBig = false
     private var done: CheckedContinuation<Data?, Never>?
+    private var encoding: String?
+    /// The charset the reply named, once it's in.
+    var textEncodingName: String? { lock.withLock { encoding } }
 
     init(limit: Int, mayFollow: (@Sendable (URL) async -> Bool)? = nil) {
         self.limit = limit
@@ -907,7 +917,10 @@ nonisolated final class CappedDownload: NSObject, URLSessionDataDelegate, @unche
         // An error, or a redirect not followed: not the file.
         let failed = ((response as? HTTPURLResponse)?.statusCode ?? 200) >= 300
         let said = response.expectedContentLength
-        if said > limit { lock.withLock { tooBig = true } }
+        lock.withLock {
+            if said > limit { tooBig = true }
+            encoding = response.textEncodingName
+        }
         completionHandler(failed || said > limit ? .cancel : .allow)
     }
 
