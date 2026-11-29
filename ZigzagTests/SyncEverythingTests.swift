@@ -346,6 +346,29 @@ import Testing
         #expect(toast.text.contains("uBlock Origin"))
     }
 
+    @Test func anOfferWithNoWindowToShowItWaitsForOne() {
+        guard #available(macOS 15.4, *) else { return }
+        let defaults = UserDefaults(suiteName: "SyncExtensionsHost.\(UUID().uuidString)")!
+        let host = SyncExtensionsHost(defaults: defaults)
+        var shown: [[String]] = []
+        var window = false
+        host.present = { offers, done in shown.append(offers.map(\.name)); done(window) }
+        var target = SyncExtensionsHere()
+        target.offers = [ext(ublock, "uBlock Origin")]
+        host.write(target, over: SyncExtensionsHere())
+        #expect(shown == [["uBlock Origin"]])
+        #expect(defaults.stringArray(forKey: SyncExtensionsHost.askedKey) == nil)
+        // A second layout meanwhile doesn't show it twice.
+        host.write(target, over: SyncExtensionsHere())
+        #expect(shown.count == 1)
+        window = true
+        NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: nil)
+        #expect(shown == [["uBlock Origin"], ["uBlock Origin"]])
+        #expect(defaults.stringArray(forKey: SyncExtensionsHost.askedKey) == [target.offers[0].key])
+        host.write(target, over: SyncExtensionsHere())
+        #expect(shown.count == 2)
+    }
+
     @Test func manyOffersAreOneListEachWithGet() throws {
         let offers = [ext(ublock, "uBlock Origin"), ext(dark, "Dark Reader")]
         // One: Get opens its store page. More: Show lists them, never a tab for each at once.

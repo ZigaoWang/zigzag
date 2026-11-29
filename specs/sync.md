@@ -131,6 +131,8 @@
 - One another Mac has and this Mac doesn't → offered once in a toast, with Get, which opens its store page in a space of its profile to add it as usual; never installed without you. Not having it never takes it off the list.
   Test: SyncEverythingTests.anExtensionMissingOnAMacIsOfferedNotInstalledAndNeverTakenOff
   Test: SyncEverythingTests.anOfferIsMadeOnceAndAStorePageIsWhereItInstalls
+- One that arrives while no everyday window is open → offered once a window comes forward; it counts as offered only once the toast has shown.
+  Test: SyncEverythingTests.anOfferWithNoWindowToShowItWaitsForOne
 - More than one → one toast, whose Show lists them, each with its icon (the puzzle piece without one) and Get, which opens that one's store page behind the list and then says Opened, still opening it again; never a tab for each at once.
   Test: SyncEverythingTests.manyOffersAreOneListEachWithGet
 - Turned on or off on one Mac → the same on every Mac that has it. Its name as each Mac reads it (in its own language) isn't a change.

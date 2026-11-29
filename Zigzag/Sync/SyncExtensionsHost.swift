@@ -67,10 +67,46 @@ final class SyncExtensionsHost {
                 ExtensionStore.uninstall(mine.id, from: profile)
             }
         }
-        let new = target.offers.filter { !asked.contains($0.key) }
+        let new = target.offers.filter { offer in !asked.contains(offer.key) && !pending.contains { $0.key == offer.key } }
         guard !new.isEmpty else { return }
-        asked.formUnion(new.map(\.key))
-        offer(new)
+        pending += new
+        offerPending()
+    }
+
+    /// Shows offers in an everyday window after a moment, and says whether it could; tests give their own.
+    var present: (_ offers: [SyncExtension], _ shown: @escaping (Bool) -> Void) -> Void = { offers, shown in
+        SyncExtensionsHost.offer(offers, shown: shown)
+    }
+    /// Offers not shown yet: marked asked only once a toast has shown them.
+    private var pending: [SyncExtension] = []
+    private var presenting = false
+    private var windowObserver: NSObjectProtocol?
+
+    private func offerPending() {
+        guard !presenting, !pending.isEmpty else { return }
+        presenting = true
+        let offers = pending
+        present(offers) { [weak self] shown in
+            guard let self else { return }
+            presenting = false
+            guard shown else { waitForWindow(); return }
+            asked.formUnion(offers.map(\.key))
+            pending.removeAll { offer in offers.contains { $0.key == offer.key } }
+            offerPending()
+        }
+    }
+
+    /// No everyday window to show them in: tried again when a window comes forward.
+    private func waitForWindow() {
+        guard windowObserver == nil else { return }
+        windowObserver = NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let observer = self.windowObserver else { return }
+                NotificationCenter.default.removeObserver(observer)
+                self.windowObserver = nil
+                self.offerPending()
+            }
+        }
     }
 
     static var getTitle: String {
@@ -89,11 +125,12 @@ final class SyncExtensionsHost {
                 String(localized: "Show", comment: "Button in the toast about extensions from your other Macs: lists them, each with Get."))
     }
 
-    private func offer(_ offers: [SyncExtension]) {
+    private static func offer(_ offers: [SyncExtension], shown: @escaping (Bool) -> Void) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
             let everyday = { (controller: BrowserWindowController) in !controller.tabManager.isPrivate }
             guard let controller = WindowManager.shared.keyController.flatMap({ everyday($0) ? $0 : nil })
-                    ?? WindowManager.shared.controllers.first(where: everyday) else { return }
+                    ?? WindowManager.shared.controllers.first(where: everyday) else { shown(false); return }
+            shown(true)
             let toast = Self.offerToast(offers)
             controller.promptToast(toast.text, symbol: "puzzlepiece.extension", duration: 12, action: (title: toast.action, run: { [weak controller] in
                 guard let controller else { return }
