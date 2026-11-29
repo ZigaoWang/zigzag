@@ -100,6 +100,8 @@
   Test: SyncEverythingTests.aTabOnScreenIsntClosedFromAnotherMac
   Test: SyncTabsHostTests.aTabOnScreenOrPlayingIsNeverClosedOrMovedFromAnotherMac
   Test: SyncTabsHostTests.whatsOnScreenIsReadAsProtected
+- A tab with text you typed and haven't sent, closed or moved on another Mac → stays as it is here, as a tab on screen does, so the text isn't lost.
+  Test: SyncTabsHostTests.aTabWithTextTypedIsNeverClosedOrMovedFromAnotherMac
 - The same tab changed on two Macs → the later change wins, tab by tab; one closed on one Mac and used later on another comes back on both. A tab that came back with the session counts from when the session was last saved; one reopened later (Reopen Last Session, a backup) counts from then. A Mac whose clock runs ahead counts from when iCloud saved its change, and dates its own by iCloud's clock; one whose clock runs behind dates what it does after the newest change it has seen.
   Test: SyncEverythingTests.theLaterChangeToATabWinsAndOneUsedAfterItsCloseComesBack
   Test: SyncEverythingTests.tabsAndExtensionsDatedAheadOfICloudCountFromWhenItSavedThem

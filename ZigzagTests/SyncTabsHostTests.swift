@@ -84,6 +84,23 @@ import Testing
         }
     }
 
+    @Test func aTabWithTextTypedIsNeverClosedOrMovedFromAnotherMac() {
+        windows { host, w in
+            let closing = asleep("closing", in: w[0])
+            let moving = asleep("moving", in: w[0])
+            closing.debugTyped()
+            moving.debugTyped()
+            let before = read(host)
+            #expect(before.protected.isSuperset(of: [closing.id, moving.id]))
+            var record = SyncOpenTabs(tabs: [entry("elsewhere", id: moving.id, at: later)], closed: [closing.id: later])
+            record.ordered = later
+            let items = [SyncName.tabs(space): SyncItem(.openTabs(record), modified: later)]
+            host.write(SyncOpenTabs.lay(items, onto: before, aliases: SyncAliases()), over: before)
+            #expect(!closing.isClosed)
+            #expect(moving.url == address("moving"))
+        }
+    }
+
     @Test func whatsOnScreenIsReadAsProtected() {
         windows { host, w in
             let blank = w[0].newTab(url: nil, spaceID: space)

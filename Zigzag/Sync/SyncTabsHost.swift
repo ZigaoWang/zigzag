@@ -180,7 +180,7 @@ final class SyncTabsHost {
         for (space, list) in liveTabs(spaces, in: stores, now: now) {
             for (tab, read) in list {
                 var entry = read
-                if tab.isPlayingAudio { here.protected.insert(tab.id) }
+                if tab.isPlayingAudio || tab.pageState?.hasTypedText == true { here.protected.insert(tab.id) }
                 if here.protected.contains(tab.id) { movedBySync[tab.id] = nil }
                 let print = Self.print(entry, space: space, titled: !tab.title.isEmpty)
                 if let seen = known[tab.id], seen.print == print {

@@ -646,6 +646,8 @@ final class Tab: NSObject {
     #if DEBUG
     /// For tests: says it shows `url` without loading it.
     func debugShow(_ url: URL) { self.url = url }
+    /// For tests: as if read when you left it with text typed.
+    func debugTyped() { if let url { pageState = PageState(url: url, scroll: .zero, hasTypedText: true) } }
     #endif
 
     /// Returns the live web view, creating or restoring it if needed.
