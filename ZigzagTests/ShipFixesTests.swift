@@ -2634,6 +2634,23 @@ struct SwipeGestureTests {
         _ = host
     }
 
+    /// The badge's name is centered by its caps on the pill, as every drawn label is, not by its line box.
+    @Test mutating func theBadgesNameIsCenteredByItsCaps() throws {
+        guard on else { return }
+        let (page, host) = try page(card: true)
+        let card = try #require(cardOf(page))
+        page.swipeNavigator.debugTarget = SwipeTarget(color: .white, title: "HOEX")
+        _ = page.swipeNavigator.handle(try scroll(phase: 1, dx: 9))
+        page.swipeNavigator.debugHeard(left: false, right: false)
+        for _ in 0..<21 { _ = page.swipeNavigator.handle(try scroll(phase: 2, dx: 9, after: 0.05)) }
+        let stage = try #require(card.debugSwipeStage)
+        #expect(stage.armed)
+        let middle = try #require(stage.debugBadgeInkMiddle)
+        #expect(abs(middle - SwipeSlide.badgeHeight / 2) <= 0.5, "caps' middle \(middle) of \(SwipeSlide.badgeHeight)")
+        _ = page.swipeNavigator.handle(try scroll(phase: 8))
+        _ = host
+    }
+
     /// Reduce Motion: the cue is an opacity change only. The page gone to shows fully and the badge comes, nothing moves.
     @Test mutating func crossingThePointUnderReduceMotionOnlyFades() throws {
         guard on else { return }

@@ -454,6 +454,8 @@
   Test: SwipeGestureTests.crossingThePointThatGoesShowsOnThePage
   Test: SwipeGestureTests.crossingThePointUnderReduceMotionOnlyFades
   Test: SwipeGestureTests.thePanelAndTheGoBackPointAreTheSameEverySwipe
+- The name on the go-back point's panel → centered on it by its caps, as every drawn label is.
+  Test: SwipeGestureTests.theBadgesNameIsCenteredByItsCaps
 - Once a swipe that goes has finished sliding → the page gone to covers the whole card, from its left edge to its right, and nothing of the page that left shows beside it, back or forward, with the sidebar shown, hidden or floating and in a see-through space.
   Test: SwipeExitTests.afterGoingThePageGoneToCoversTheWholeCard
 - No picture of the page gone to (the first visit after a relaunch) → its own color as it was left, else the card's, with its icon and title centered; never blank.

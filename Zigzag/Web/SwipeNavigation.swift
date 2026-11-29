@@ -1804,8 +1804,11 @@ final class SwipeStageView: NSView {
         badgeIcon.frame = CGRect(x: shownWidth == iconOnly ? inset : Tokens.Space.x3, y: inset, width: SwipeSlide.badgeIcon, height: SwipeSlide.badgeIcon)
         let textX = badgeIcon.frame.maxX + Tokens.Space.x2
         badgeTitle.isHidden = shownWidth == iconOnly
-        let lineHeight = ceil(Tokens.Font.body(.medium).boundingRectForFont.height)
-        badgeTitle.frame = CGRect(x: textX, y: round((h - lineHeight) / 2), width: max(0, shownWidth - textX - Tokens.Space.x3), height: lineHeight)
+        let font = Tokens.Font.body(.medium), lineHeight = ceil(font.boundingRectForFont.height)
+        // Centered by its caps: the text layer draws its first baseline one ascender below its top.
+        let scale = window?.backingScaleFactor ?? 2
+        let y = ((h / 2 - font.capHeight / 2 + font.ascender - lineHeight) * scale).rounded() / scale
+        badgeTitle.frame = CGRect(x: textX, y: y, width: max(0, shownWidth - textX - Tokens.Space.x3), height: lineHeight)
     }
 
     /// Springs everything to `layout` at `velocity` (`SwipeSlide.velocity`).
@@ -2062,6 +2065,19 @@ final class SwipeStageView: NSView {
         context.scaleBy(x: 2, y: 2)
         layer.render(in: context)
         return (0..<(w * h)).filter { $0 % w >= start && data[$0 * 4 + 3] > 40 }.count
+    }
+    /// Where the middle of the badge name's ink sits, in points up from the badge's bottom; nil when nothing is drawn.
+    var debugBadgeInkMiddle: CGFloat? {
+        let w = Int(badgeTitle.bounds.width * 2), h = Int(badgeTitle.bounds.height * 2)
+        guard w > 0, h > 0, let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+              let data = context.data?.bindMemory(to: UInt8.self, capacity: w * h * 4) else { return nil }
+        context.scaleBy(x: 2, y: 2)
+        badgeTitle.render(in: context)
+        let rows = (0..<h).filter { row in (0..<w).contains { data[(row * w + $0) * 4 + 3] > 128 } }
+        guard let top = rows.first, let bottom = rows.last else { return nil }
+        // Rows run down from the top of the drawing.
+        return badgeTitle.frame.minY + badgeTitle.bounds.height - CGFloat(top + bottom + 1) / 4
     }
     var debugTitle: String { (title.string as? NSAttributedString)?.string ?? "" }
     /// The placeholder's icon and title as drawn now across the stage, and the part uncovered then (from the moving
