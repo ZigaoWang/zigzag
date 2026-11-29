@@ -1,6 +1,7 @@
 import AppKit
 import JavaScriptCore
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// The address bar above the page (Settings › Appearance): where the bar, its buttons and the page go, with the
@@ -936,6 +937,94 @@ struct TopBarTests {
         controller.noteScrollGesture(try #require(NSEvent(cgEvent: cg)), inPane: 0)
         controller.settleAutohide()
         #expect(root.autohideOffset(at: 0) == travel)
+    }
+
+    /// A tall page of 10px rows in an Autohide window.
+    private func loadRows(in tab: Tab) async throws -> WKWebView {
+        let webView = try #require(tab.webView)
+        let rows = (0..<400).map { "<div id='r\($0)' style='height:10px'></div>" }.joined()
+        webView.loadHTMLString("<style>body{margin:0}</style>\(rows)", baseURL: URL(string: "https://rows.example/"))
+        for _ in 0..<250 {
+            try await Task.sleep(for: .milliseconds(20))
+            if (try? await webView.evaluateJavaScript("!!document.getElementById('r399')")) as? Bool == true { break }
+        }
+        try await Task.sleep(for: .milliseconds(100))
+        return webView
+    }
+
+    /// Where on the page the pointer is: the page's scroll plus the pointer's distance below the page's top.
+    private func pageY(at point: NSPoint, in webView: WKWebView) async throws -> CGFloat {
+        let scroll = try #require(try await webView.evaluateJavaScript("scrollY") as? Double)
+        return CGFloat(scroll) + webView.convert(webView.bounds, to: nil).maxY - point.y
+    }
+
+    /// A bar settling, coming back for the pointer or for ⌘L scrolls the page by as much: the content stays put.
+    @Test func aBarMovingOnItsOwnKeepsThePageUnderThePointer() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, tab) = autohideWindow("keeps-content")
+        defer { controller.commandBar.dismiss(); controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let webView = try await loadRows(in: tab)
+        let travel = root.autohideTravel(at: 0)
+        _ = try await webView.evaluateJavaScript("scrollTo(0, 300)")
+        controller.pageScrolled(to: 300, trusted: false, editing: false, tab: tab)
+        root.setAutohideOffset(travel * 3 / 4, at: 0)
+        let frame = webView.convert(webView.bounds, to: nil)
+        let point = NSPoint(x: frame.midX, y: frame.midY)
+        var was = try await pageY(at: point, in: webView)
+        controller.settleAutohide()
+        #expect(root.autohideOffset(at: 0) == travel)
+        var now = try await pageY(at: point, in: webView)
+        #expect(abs(now - was) <= 1, "settling: \(was) then \(now)")
+        controller.pageScrolled(to: try #require(try await webView.evaluateJavaScript("scrollY") as? Double), trusted: false, editing: false, tab: tab)
+        was = now
+        controller.pointerMoved(to: NSPoint(x: 450, y: 2))
+        #expect(root.autohideOffset(at: 0) == 0)
+        now = try await pageY(at: point, in: webView)
+        #expect(abs(now - was) <= 1, "the pointer's reveal: \(was) then \(now)")
+        root.setAutohideOffset(travel, at: 0)
+        controller.pageScrolled(to: try #require(try await webView.evaluateJavaScript("scrollY") as? Double), trusted: false, editing: false, tab: tab)
+        was = try await pageY(at: point, in: webView)
+        controller.openLocation(nil)
+        #expect(root.autohideOffset(at: 0) == 0)
+        now = try await pageY(at: point, in: webView)
+        #expect(abs(now - was) <= 1, "⌘L: \(was) then \(now)")
+    }
+
+    /// At the page's top the bar's move takes the content with it; the page is given a move where the pointer is.
+    @Test func aPageMovedUnderAStillPointerHearsWhereItIs() async throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let (controller, manager, tab) = autohideWindow("hover-follows")
+        defer { controller.window?.close(); manager.invalidate() }
+        let root = controller.root
+        let webView = try await loadRows(in: tab)
+        let travel = root.autohideTravel(at: 0)
+        controller.pageScrolled(to: 0, trusted: false, editing: false, tab: tab)
+        root.setAutohideOffset(travel * 3 / 4, at: 0)
+        let frame = webView.convert(webView.bounds, to: nil)
+        let point = NSPoint(x: frame.midX, y: frame.midY)
+        controller.debugPointerInWindow = point
+        let was = try await pageY(at: point, in: webView)
+        controller.settleAutohide()
+        let now = try await pageY(at: point, in: webView)
+        #expect(abs(now - was - travel / 4) <= 1, "nothing to scroll back at the top: the content moves")
+        for _ in 0..<100 where controller.debugPageMoves.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(controller.debugPageMoves.count == 1)
+        #expect(controller.debugPageMoves.first?.page === webView && controller.debugPageMoves.first?.at == point)
+        // Over the sidebar, not the page: the page isn't given one.
+        controller.debugPageMoves.removeAll()
+        controller.debugPointerInWindow = NSPoint(x: frame.minX - 20, y: frame.midY)
+        controller.refreshPageHover()
+        #expect(controller.debugPageMoves.isEmpty)
+        // A bar the pointer brings back, the page's place under it kept: it's given one there too.
+        controller.debugPointerInWindow = point
+        controller.pageScrolled(to: 200, trusted: false, editing: false, tab: tab)
+        _ = try await webView.evaluateJavaScript("scrollTo(0, 200)")
+        controller.pointerMoved(to: NSPoint(x: 450, y: 2))
+        for _ in 0..<100 where controller.debugPageMoves.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(controller.debugPageMoves.first?.page === webView && controller.debugPageMoves.first?.at == point)
     }
 
     /// The Whole Screen owns the bar: Autohide stands down while it lasts, with the bar's offset gone.

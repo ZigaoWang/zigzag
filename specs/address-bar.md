@@ -50,6 +50,12 @@
   Test: TopBarTests.fullScreenGivesTheScreenTopToTheMenuBar
 - ⌘L → the bar is back with the address to edit, and stays while you do.
   Test: TopBarTests.openLocationBringsTheBarBack
+- The bar slides on its own (settling, the pointer at the top, ⌘L) → the page scrolls by as much, so what's under the
+  pointer stays there; only where the page can't scroll that far (at its very top) does it move.
+  Test: TopBarTests.aBarMovingOnItsOwnKeepsThePageUnderThePointer
+- The page moves under a still pointer as the bar goes or comes → its hover, the pointer's shape and the link address
+  follow at once, without moving the pointer.
+  Test: TopBarTests.aPageMovedUnderAStillPointerHearsWhereItIs
 - A finger on a touch display where the bar was → it slides back, and that tap does nothing else.
   Test: TopBarTests.aFingerWhereTheBarWentBringsItBack
 - Open a new page → the bar is there; a page changing its address in place doesn't bring it back.

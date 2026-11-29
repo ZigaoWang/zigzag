@@ -53,14 +53,20 @@ final class PageCardView: NSView {
     /// The card's top under the bar, in the page's ground, so the bar and page read as one card.
     var band: CGFloat = 0 { didSet { if band != oldValue { needsLayout = true } } }
 
-    /// Moves the band to `target`, the page and bar gliding together.
-    func moveBand(to target: CGFloat, with curve: Tokens.Motion.Curve) {
+    /// Moves the band to `target`, the page and bar gliding together. `kept` is the part of the move the page has
+    /// scrolled back by: that much of it doesn't glide, so the content stays still on screen (#645).
+    func moveBand(to target: CGFloat, with curve: Tokens.Motion.Curve, kept: CGFloat = 0) {
         guard band != target else { return }
         let fromFrame = frame
         let oldBand = band
         band = target
-        needsLayout = true
-        layoutSubtreeIfNeeded()
+        // The page takes its new size at once, not on the bar's curve: only the clip's slide below moves it.
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            context.allowsImplicitAnimation = false
+            needsLayout = true
+            layoutSubtreeIfNeeded()
+        }
         let toFrame = frame
         frame = fromFrame
         if fromFrame != toFrame {
@@ -72,10 +78,11 @@ final class PageCardView: NSView {
         }
         // Laid out at the new band: the clip and header start where they were and slide on the bar's curve.
         let shift = target - oldBand
-        guard abs(shift) > 0.5 else { return }
         for view in [clip, header] {
+            let from = view === clip ? shift + kept : shift
+            guard abs(from) > 0.5 else { continue }
             let animation = CABasicAnimation(keyPath: "transform.translation.y")
-            animation.fromValue = shift
+            animation.fromValue = from
             animation.toValue = 0
             animation.duration = curve.duration
             animation.timingFunction = curve.timing

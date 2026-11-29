@@ -1438,7 +1438,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // A scroll up with the page already at its top: no scroll is left to report, so the bar comes back here.
         if event.scrollingDeltaY > 0, state.reported, state.lastScrollY <= 0.5, root.autohidesBar, root.barHoldsAddress,
            root.autohideOffset(at: index) > 0, !autohideHeld(inPane: index) {
-            reveal(pane: index)
+            reveal(pane: index, keepingContent: false)
         }
     }
 
@@ -1469,6 +1469,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             state.locked = false
             autohidePanes[pane] = state
             root.setAutohideOffset(0, at: pane)
+            refreshPageHoverSoon()
             return
         }
         let was = root.autohideOffset(at: pane)
@@ -1481,6 +1482,83 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let consumed = step.offset - was
         if abs(consumed) > 0.5, let webView = tab?.webView {
             webView.evaluateJavaScript("window.__zigzagScrollBy?.(\(Double(-consumed)))", in: nil, in: .defaultClient, completionHandler: nil)
+            refreshPageHoverSoon()
+        }
+    }
+
+    /// Moves a pane's bar when no scroll moved it: the page scrolls back by as much as it can, so what's under the
+    /// pointer stays there (#645).
+    private func moveBarOnItsOwn(to offset: CGFloat, inPane index: Int, animated: Bool) {
+        let was = root.autohideOffset(at: index)
+        let target = min(max(offset, 0), root.autohideTravel(at: index))
+        let change = target - was
+        guard abs(change) > 0.01 else { return }
+        let webView = shownPage(inPane: index)?.webView
+        // Up only as far as the page is from its top; down, the room the bar takes is the page's to scroll into.
+        var kept = change > 0 ? min(change, max(0, autohidePanes[index]?.lastScrollY ?? 0)) : change
+        if webView == nil || abs(kept) <= 0.5 { kept = 0 }
+        if kept != 0, let webView {
+            webView.evaluateJavaScript("window.__zigzagScrollBy?.(\(Double(-kept)))", in: nil, in: .defaultClient) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refreshPageHover() }
+            }
+        }
+        if root.tiles == nil {
+            root.setBarOffset(target, animated: animated, kept: kept) { [weak self] in self?.refreshPageHover() }
+        } else {
+            root.setAutohideOffset(target, at: index)
+            refreshPageHover()
+        }
+    }
+
+    /// The page shown in a pane: the selected tab, or its group's page there.
+    private func shownPage(inPane index: Int) -> Tab? {
+        guard let selected = tabManager.selectedTab else { return nil }
+        let panes = tabManager.panes(of: selected)
+        return panes.indices.contains(index) ? panes[index] : nil
+    }
+
+    #if DEBUG
+    /// The pointer in window coordinates for tests, which have no real pointer over their window.
+    var debugPointerInWindow: NSPoint?
+    /// The moves the pages were given while a test held the pointer, and where.
+    var debugPageMoves: [(page: WKWebView, at: NSPoint)] = []
+    #endif
+
+    private var pageHoverWork: DispatchWorkItem?
+
+    /// Once the bar stops moving, the page is told where the pointer is.
+    private func refreshPageHoverSoon() {
+        pageHoverWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.refreshPageHover() } }
+        pageHoverWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: work)
+    }
+
+    /// WebKit hears of the pointer only when it moves: a page moved under a still pointer gets a move where it is,
+    /// so its hover, the cursor and the link address follow at once (#645).
+    func refreshPageHover() {
+        guard let window, NSEvent.pressedMouseButtons == 0 else { return }
+        var point = window.mouseLocationOutsideOfEventStream
+        var front = window.isVisible && window.isKeyWindow && NSApp.isActive
+        #if DEBUG
+        if let debugPointerInWindow { point = debugPointerInWindow; front = true }
+        #endif
+        guard front, let frameView = window.contentView?.superview,
+              let hit = frameView.hitTest(frameView.convert(point, from: nil)) else { return }
+        let pages = tabManager.selectedTab.map { tabManager.panes(of: $0) } ?? []
+        guard let webView = pages.compactMap(\.webView).first(where: { hit === $0 || hit.isDescendant(of: $0) }),
+              webView.visibleRect.contains(webView.convert(point, from: nil)),
+              let event = NSEvent.mouseEvent(with: .mouseMoved, location: point, modifierFlags: NSEvent.modifierFlags,
+                                             timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                             context: nil, eventNumber: 0, clickCount: 0, pressure: 0) else { return }
+        // As the window server delivers a move: to each of the page's tracking areas that asks for moves.
+        let moved = #selector(NSResponder.mouseMoved(with:))
+        for area in webView.trackingAreas where area.options.contains(.mouseMoved) {
+            guard let owner = area.owner as? NSObject, owner.responds(to: moved) else { continue }
+            owner.perform(moved, with: event)
+            #if DEBUG
+            if debugPointerInWindow != nil { debugPageMoves.append((webView, point)) }
+            #endif
         }
     }
 
@@ -1499,8 +1577,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             let offset = root.autohideOffset(at: index), travel = root.autohideTravel(at: index)
             guard state?.gestureActive != true, state?.dragging != true, offset > 0.5, offset < travel - 0.5,
                   !autohideHeld(inPane: index) else { continue }
-            let target = Self.settledOffset(offset, travel: travel)
-            if root.tiles == nil { root.setBarOffset(target, animated: true) } else { root.setAutohideOffset(target, at: index) }
+            moveBarOnItsOwn(to: Self.settledOffset(offset, travel: travel), inPane: index, animated: true)
         }
     }
 
@@ -1584,13 +1661,17 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         for index in 0..<root.autohidePaneCount { reveal(pane: index) }
     }
 
-    /// One pane's bar back, sliding in for one page, free to go again with the next scroll down.
-    private func reveal(pane index: Int) {
+    /// One pane's bar back, sliding in for one page, free to go again with the next scroll down. A scroll up that
+    /// brings it moves the content with it; anything else keeps the content where it is.
+    private func reveal(pane index: Int, keepingContent: Bool = true) {
         autohidePanes[index]?.locked = false
-        if root.tiles == nil {
-            root.setBarOffset(0, animated: true)
+        if keepingContent {
+            moveBarOnItsOwn(to: 0, inPane: index, animated: true)
+        } else if root.tiles == nil {
+            root.setBarOffset(0, animated: true) { [weak self] in self?.refreshPageHover() }
         } else {
             root.setAutohideOffset(0, at: index)
+            refreshPageHoverSoon()
         }
     }
 

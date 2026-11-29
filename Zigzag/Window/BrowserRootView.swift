@@ -2576,8 +2576,11 @@ final class BrowserRootView: SpaceFrameView {
         chromeBarShown && barHoldsAddress && !sidebarContainer.isFloating && !frameComesWithSidebar ? topBarFrame.minY : 0
     }
 
-    /// Moves the bar and the page's top by `offset`; only Autohide may put it away (#359).
-    func setBarOffset(_ offset: CGFloat, animated: Bool) {
+    /// Moves the bar and the page's top by `offset`; only Autohide may put it away (#359). `kept` is how much of the
+    /// move the page scrolls back by, so its content stays where it is on screen (#645).
+    func setBarOffset(_ offset: CGFloat, animated: Bool, kept: CGFloat = 0, completion: (@MainActor () -> Void)? = nil) {
+        var done = completion
+        defer { done?() }
         guard showsTopBar else { return }
         guard tiles == nil else {
             // A split moves each pane's own bar; only Autohide may put it away.
@@ -2613,10 +2616,14 @@ final class BrowserRootView: SpaceFrameView {
                 card.layoutSubtreeIfNeeded()
             }
         }
+        done = nil
         Tokens.Motion.animate(curve, evenFromKeyboard: true, moves: true, {
             self.topBar.animator().frame = targetBar
-            for (card, band) in zip(cards, targetBands) { card.moveBand(to: band, with: curve) }
-        }, completion: { [weak self] in self?.needsLayout = true })
+            for (card, band) in zip(cards, targetBands) { card.moveBand(to: band, with: curve, kept: kept) }
+        }, completion: { [weak self] in
+            self?.needsLayout = true
+            completion?()
+        })
     }
 
     /// Fully away (`true`) or fully there (`false`), for the setting and the sidebar's toggle.
