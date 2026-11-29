@@ -194,6 +194,12 @@ enum FilePage {
             guard let data else {
                 running[id] = nil
                 task.didFailWithError(URLError(source.isFileURL ? .fileDoesNotExist : .cannotLoadFromNetwork))
+                // Couldn't fetch or read it again: the tab opens the file as it would without the viewer.
+                if let tab = (webView as? BrowserWebView)?.owner, tab.webView === webView {
+                    task.didFailWithError(URLError(.cancelled))
+                    tab.fileViewerFailed(on: source)
+                    return
+                }
                 return
             }
             let page = await Task.detached {

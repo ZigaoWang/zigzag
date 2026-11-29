@@ -54,6 +54,8 @@
 - Reload a local file → it's read from disk again; Back and Forward show it the same way.
   Test: FileViewerTests.aReloadShowsTheTextFileAsItIsNow
   Test: FileViewerTests.backAndForwardShowTextFilesAsUTF8Again
+- A file the viewer can't fetch or read again (a site that turns its own fetch away, a local file grown past 16 MB) → opens as it would without the viewer, never an error page.
+  Test: FileViewerTests.aFileTheViewerCantGetOpensWithoutIt
 
 ## JSON
 - Open a .json, .jsonl or .geojson file, or a page sent as JSON (or as text/plain at a .json address) → it shows as a tree, keys in the file's order and numbers as written.

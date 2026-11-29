@@ -154,6 +154,8 @@ final class Tab: NSObject {
     private var pdfTask: Task<Void, Never>?
     /// Which viewer the file header was made for: the same file can open as text or as Markdown.
     fileprivate var fileHeaderKind: FilePage.Kind?
+    /// Files the text, Markdown, JSON or CSV viewer couldn't fetch or read: they open as they would without it.
+    private var fileViewerFailures: Set<URL> = []
     /// PDFs ours couldn't open on this page (a failed fetch, a password): WebKit's viewer stays for them, rather
     /// than ours trying again and flashing its blank over it.
     private var pdfFailed: Set<URL> = []
@@ -2577,7 +2579,8 @@ extension Tab: WKNavigationDelegate {
             return .cancel
         }
         // Markdown, text, code, JSON or CSV: shown by Zigzag's viewer instead, at the file's own address (#566).
-        if navigationResponse.isForMainFrame, let kind = FilePage.kind(for: response, isGet: pageIsGet), let source = response.url {
+        if navigationResponse.isForMainFrame, let kind = FilePage.kind(for: response, isGet: pageIsGet), let source = response.url,
+           !fileViewerFailures.contains(source.withoutFragment) {
             DispatchQueue.main.async { [weak self, weak webView] in
                 guard let self, let webView, self.webView === webView else { return }
                 self.load(FilePage.address(for: source, kind: kind), by: .zigzag)
@@ -3497,6 +3500,15 @@ extension Tab {
         pdfViewer?.leave()
         pdfViewer = viewer
         changed.send(.pdf)
+    }
+}
+
+extension Tab {
+    /// The viewer couldn't fetch or read its file (a sign-in it can't send, past its limit): the file opens here as it
+    /// would without the viewer, and keeps doing so in this tab.
+    func fileViewerFailed(on source: URL) {
+        fileViewerFailures.insert(source.withoutFragment)
+        load(source, by: .zigzag)
     }
 }
 

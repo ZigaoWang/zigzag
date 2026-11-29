@@ -583,6 +583,29 @@ struct FileViewerTests {
         #expect(tab.shownURL == second)
     }
 
+    /// The viewer's own fetch turned away (a sign-in it can't send): the file opens as it would without the viewer,
+    /// never an error page.
+    @Test func aFileTheViewerCantGetOpensWithoutIt() async throws {
+        nonisolated final class Count: @unchecked Sendable { var notes = 0 }
+        let count = Count()
+        let server = try LocalPageServer { _, path in
+            guard path == "/notes.txt" else { return .init(status: "404 Not Found", body: Data()) }
+            count.notes += 1
+            // WebKit's request gets the file; the viewer's own fetch is turned away.
+            if count.notes == 2 { return .init(status: "403 Forbidden", body: Data()) }
+            return .init(headers: ["Content-Type": "text/plain; charset=utf-8"], body: Data("notes \(wide)".utf8))
+        }
+        let site = try await server.start()
+        defer { server.stop() }
+        let notes = site.appendingPathComponent("notes.txt")
+        let tab = Tab(url: nil, spaceID: UUID())
+        defer { tab.close() }
+        tab.load(notes)
+        #expect(try await body(of: tab, contains: "notes \(wide)"))
+        #expect(tab.webView?.url == notes)
+        #expect(FilePage.kind(of: tab.webView?.url) == nil)
+    }
+
     // MARK: In a tab
 
     @Test func aCodeFileOpensWithNumbersWrapAndRaw() async throws {
