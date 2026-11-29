@@ -19,9 +19,9 @@ page is the one hand-off to WebKit's own full screen.
   Test: WholeScreenLayoutTests.theSpaceIsTakenOnlyFromAWindowedWindow
 - A page in a split asks → it fills its pane; no Space.
   Test: WholeScreenLayoutTests.theWholeScreenTakesTheBrowserSpaceOnlyAlone
-- While the page has it → the sidebar and bar are out of the way; the pointer at the top brings the bar down over the
-  page, and the bar goes once the pointer is past it.
-  Test: WholeScreenLayoutTests.theBarComesDownFromTheTop
+- While the page has it → the sidebar and bar are out of the way; the pointer at the top brings nothing down; Esc ends
+  it; ⌘L or ⌘T bring the bar down while the keyboard is in it, and ⌘F finds on the page as always.
+  Test: WholeScreenLayoutTests.hoveringTheTopShowsNoBar
 - The bar down over the page → it is solid, in the page's color or the card's, so nothing on the page shows through
   it; the expand button moves down under it.
   Test: FullScreenBarTests.theBarIsSolidAndNothingOverlapsIt
