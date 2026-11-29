@@ -1,0 +1,314 @@
+import AppKit
+import Testing
+import WebKit
+@testable import Zigzag
+
+/// Pictures of the capsule buttons, the tab overview, History and the Archive, download rows and the Markdown viewer,
+/// light and dark, with what they share measured. Drawn in process, never captured from the screen; written to
+/// build/test-logs/shots as `content-<name>-<light|dark>.png`.
+@MainActor @Suite(.serialized)
+struct ContentPolishShots {
+    private final class Flipped: NSView { override var isFlipped: Bool { true } }
+
+    private final class Loading: NSObject, WKNavigationDelegate {
+        var done: CheckedContinuation<Void, Never>?
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { done?.resume(); done = nil }
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { done?.resume(); done = nil }
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { done?.resume(); done = nil }
+    }
+
+    static var shots: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs/shots")
+    }
+
+    static func write(_ png: Data, _ name: String, dark: Bool) throws {
+        try FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
+        try png.write(to: shots.appendingPathComponent("content-\(name)-\(dark ? "dark" : "light").png"))
+    }
+
+    /// The view drawn at `scale` over a plain backdrop.
+    static func save(_ view: NSView, _ name: String, dark: Bool, scale: CGFloat = 2) throws {
+        view.layoutSubtreeIfNeeded()
+        let rep = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let size = view.bounds.size
+        let out = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
+                                                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        out.size = size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: out)
+        NSColor(white: dark ? 0.16 : 0.9, alpha: 1).setFill()
+        NSRect(origin: .zero, size: size).fill()
+        rep.draw(in: NSRect(origin: .zero, size: size), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.none.rawValue])
+        NSGraphicsContext.restoreGraphicsState()
+        try write(try #require(out.representation(using: .png, properties: [:])), name, dark: dark)
+    }
+
+    static func host(_ size: NSSize, dark: Bool) -> (NSWindow, NSView) {
+        let host = Flipped(frame: NSRect(origin: .zero, size: size))
+        host.wantsLayer = true
+        host.layer?.backgroundColor = (dark ? NSColor(white: 0.16, alpha: 1) : NSColor(white: 0.96, alpha: 1)).cgColor
+        // Off screen, but on, so its layers are built and drawn as in a real window.
+        let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -6000, y: 200), size: size), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        window.contentView = host
+        window.orderFrontRegardless()
+        return (window, host)
+    }
+
+    static func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+    static func pump(_ seconds: TimeInterval) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+
+    // MARK: - Capsule buttons
+
+    /// A capsule's edge and its shadow are one round shape at the ends, at any height it's given, even a frame set
+    /// without a layout pass (a toast's action).
+    @Test func capsuleEdgeAndShadowShareTheirEnds() throws {
+        for dark in [false, true] {
+            let (window, host) = Self.host(NSSize(width: 360, height: 80), dark: dark)
+            defer { window.close() }
+            let plain = PillButton(title: "Show in Finder", style: .plain)
+            let undo = PillButton(title: "Undo", style: .plain)
+            let quiet = PillButton(title: "Close 4 Duplicates", style: .quiet)
+            [plain, undo, quiet].forEach { host.addSubview($0) }
+            plain.frame = NSRect(x: 16, y: 16, width: plain.fittingWidth, height: Tokens.Page.controlHeight)
+            host.layoutSubtreeIfNeeded()
+            // Sized by hand, as the toast does, after it was laid out at another size.
+            undo.frame = NSRect(x: 16, y: 16, width: 40, height: Tokens.Page.controlHeight)
+            host.layoutSubtreeIfNeeded()
+            undo.frame = NSRect(x: plain.frame.maxX + 16, y: 18, width: undo.fittingWidth, height: Tokens.Metric.toastButtonHeight)
+            quiet.frame = NSRect(x: 16, y: 52, width: quiet.fittingWidth, height: Tokens.Page.controlHeight)
+            for button in [plain, undo] {
+                let layer = try #require(button.layer)
+                #expect(abs(layer.cornerRadius - button.bounds.height / 2) < 0.01, "\(button.title) \(layer.cornerRadius) \(button.bounds)")
+                #expect(layer.cornerCurve == .circular, "\(button.title)")
+                let shadow = try #require(layer.shadowPath)
+                #expect(shadow.boundingBoxOfPath.equalTo(button.bounds), "\(button.title) \(shadow.boundingBoxOfPath) \(button.bounds)")
+            }
+            try Self.save(host, "capsules", dark: dark, scale: 4)
+        }
+    }
+
+    // MARK: - Tab overview
+
+    @Test func tabOverview() throws {
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        for dark in [false, true] {
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            for i in 0..<5 { manager.select(manager.newTab(url: URL(string: "about:blank#\(i)"), spaceID: space)) }
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 720))
+            defer { controller.window?.close() }
+            controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            controller.root.layoutSubtreeIfNeeded()
+            controller.desk.show()
+            Self.pump(1.2)
+            let content = try #require(controller.window?.contentView)
+            content.layoutSubtreeIfNeeded()
+            try Self.save(content, "tab-overview", dark: dark)
+            let cards = Self.all(content).compactMap { $0 as? TabThumbnailView }.filter { !$0.isHidden && $0.window != nil }
+            #expect(cards.count == 5)
+            #if DEBUG
+            for card in cards {
+                // One mark on the current card: its fill, never the focus ring too.
+                if card.isCurrent {
+                    #expect(!card.debugRingShown, "the current card shows its fill and a ring")
+                }
+                // A blank page shows the space's wash with its icon, the current one too; its title isn't said twice.
+                #expect(card.debugShowsPlaceholder, "\(card.title.stringValue) shows a blank picture")
+                #expect(!card.debugShowsSiteName, "\(card.title.stringValue) says its title twice")
+            }
+            #endif
+            // The search's capsule: round ends, so its focus ring runs unbroken.
+            for field in Self.all(content).compactMap({ $0 as? FilledField }) where field.isPill && field.window != nil {
+                #expect(field.layer?.cornerCurve == .circular)
+            }
+            if let header = Self.all(content).compactMap({ $0 as? DeskHeaderView }).first(where: { !$0.isHidden }) {
+                // Close Duplicates reads as a button: the edged look, not words that light up under the pointer.
+                #expect(header.duplicatesButton.style == .plain)
+                #expect(header.duplicatesButton.frame.minX - header.count.frame.maxX == Tokens.Space.x3)
+            }
+            controller.desk.hide(openingTab: nil)
+            Self.pump(0.4)
+        }
+    }
+
+    // MARK: - History and Archive
+
+    @Test func historyAndArchiveEndOnTheGutter() async throws {
+        for (name, url) in [("history", HistoryPage.url), ("archive", ArchivePage.url)] {
+            for dark in [false, true] {
+                let configuration = WKWebViewConfiguration()
+                configuration.websiteDataStore = .nonPersistent()
+                HistoryPage.attach(to: configuration)
+                let size = NSRect(x: 0, y: 0, width: 960, height: 560)
+                let webView = WKWebView(frame: size, configuration: configuration)
+                let window = NSWindow(contentRect: size, styleMask: [.borderless], backing: .buffered, defer: true)
+                window.isReleasedWhenClosed = false
+                defer { window.close() }
+                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                window.contentView = webView
+                let loading = Loading()
+                webView.navigationDelegate = loading
+                await withCheckedContinuation { done in
+                    loading.done = done
+                    webView.load(URLRequest(url: url))
+                }
+                withExtendedLifetime(loading) {}
+                try await Task.sleep(for: .milliseconds(600))
+                let read = """
+                const kids = [...document.querySelectorAll('.page-header > .inner > *')].filter((e) => e.offsetParent);
+                const last = kids[kids.length - 1]; const button = last.querySelector('.button') || last;
+                const l = button.getBoundingClientRect();
+                const rows = document.querySelectorAll('#list .row, #list > *').length;
+                const text = document.getElementById('emptyText');
+                const t = text && text.offsetParent ? text.getBoundingClientRect() : null;
+                const lh = text ? parseFloat(getComputedStyle(text).lineHeight) : 0;
+                let lines = [];
+                if (t) { const range = document.createRange(); range.selectNodeContents(text);
+                  const rows = {}; for (const c of range.getClientRects()) { const k = Math.round(c.top); rows[k] = (rows[k] || 0) + c.width; }
+                  lines = Object.values(rows); }
+                return { right: l.left + l.width, width: document.documentElement.clientWidth, rows, emptyHeight: t ? t.height : 0, line: lh, lines };
+                """
+                let r = try #require(try await webView.callAsyncJavaScript(read, contentWorld: .page) as? [String: Any])
+                let width = try #require(r["width"] as? Double), right = try #require(r["right"] as? Double)
+                let rows = r["rows"] as? Int ?? 0
+                let page = Tokens.Page.self
+                let side = width <= Double(page.narrowWidth) ? Double(page.narrowGutter) : Double(page.gutter)
+                let gutter = side + max(0, (width - Double(page.maxWidth) - side * 2) / 2)
+                // With no rows, the last control ends on the gutter, as the Archive's search does; with rows,
+                // History's Clear ends on their times, past the × column.
+                let held = name == "history" && rows > 0 ? 30.0 : 0
+                #expect(abs(width - right - gutter - held) < 0.5, "\(name) right \(right) of \(width), rows \(rows)")
+                // An empty page's words in at most two even lines.
+                if let height = r["emptyHeight"] as? Double, let line = r["line"] as? Double, height > 0 {
+                    #expect(height < line * 2.5, "\(name) empty text \(height) for a \(line) line")
+                    if let lines = r["lines"] as? [Double], lines.count == 2 { #expect(abs(lines[0] - lines[1]) < 80, "\(name) lines \(lines)") }
+                }
+                let picture = try await webView.takeSnapshot(configuration: nil)
+                let png = try #require(picture.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:]))
+                try Self.write(png, name, dark: dark)
+            }
+        }
+    }
+
+    // MARK: - Download rows
+
+    @Test func downloadRows() throws {
+        for dark in [false, true] {
+            let height = Tokens.Space.x12 + Tokens.Space.x2
+            let (window, host) = Self.host(NSSize(width: 332, height: (height + 8) * 3 + 8), dark: dark)
+            defer { window.close() }
+            var rows: [DownloadRowView] = []
+            for (i, (hovered, promised)) in [(true, false), (false, true), (false, false)].enumerated() {
+                let item = DownloadItem(filename: i == 2 ? "empty.txt" : "Annual Report 2026.pdf", sourceURL: URL(string: "https://example.com/report.pdf"), isPrivate: false)
+                if i == 2 {
+                    let empty = FileManager.default.temporaryDirectory.appendingPathComponent("ContentPolishShots-\(UUID().uuidString)-empty.txt")
+                    try Data().write(to: empty)
+                    DownloadManager.shared.debugSetState(.finished, of: item)
+                    DownloadManager.shared.debugSetDestination(empty, of: item)
+                    item.started = Date().addingTimeInterval(-3600)
+                } else {
+                    DownloadManager.shared.debugSetState(.downloading, of: item)
+                    DownloadManager.shared.debugSetProgress(14_200_000, of: 38_500_000, speed: 2_400_000, on: item)
+                    DownloadManager.shared.debugPromiseOpen(promised, on: item)
+                }
+                let row = DownloadRowView(frame: NSRect(x: 8, y: 8 + CGFloat(i) * (height + 8), width: 316, height: height))
+                host.addSubview(row)
+                row.configure(item)
+                row.isHovered = hovered
+                row.layoutSubtreeIfNeeded()
+                rows.append(row)
+            }
+            #if DEBUG
+            // The glyph saying a click opens the file is a mark, not a third button: nothing to press, no fill.
+            for row in rows.prefix(2) {
+                let controls = Self.all(row).filter { $0 !== row && !$0.isHidden && $0 is InteractiveView }
+                #expect(controls.count == 2, "\(controls.map { type(of: $0) })")
+                #expect(row.debugPromiseShown)
+            }
+            // An empty file says its size in numbers, as Finder does.
+            #expect(rows[2].debugStatus.hasPrefix("0 bytes"), "\(rows[2].debugStatus)")
+            #endif
+            try Self.save(host, "download-rows", dark: dark)
+        }
+    }
+
+    // MARK: - Markdown
+
+    @Test func markdownTablesAndTasks() async throws {
+        let text = """
+        # Notes
+
+        - Files open in a tab with one bar
+        - [x] Code in Xcode's colors
+        - [ ] Tables like Numbers
+
+        | Format | Viewer |
+        | --- | --- |
+        | Word | Quick Look |
+        | Swift | Code |
+        | CSV | Table |
+
+        """
+        for dark in [false, true] {
+            let size = NSRect(x: 0, y: 0, width: 720, height: 420)
+            let configuration = WKWebViewConfiguration()
+            configuration.websiteDataStore = .nonPersistent()
+            let webView = WKWebView(frame: size, configuration: configuration)
+            let window = NSWindow(contentRect: size, styleMask: [.borderless], backing: .buffered, defer: true)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            webView.appearance = window.appearance
+            window.contentView = webView
+            // The page's style as the viewer serves it: the window's colors, then the viewer's own.
+            let style = PageStyle.variables(theme: HistoryPage.theme(for: webView)) + FilePage.css
+            let html = FilePage.html(for: text, source: URL(fileURLWithPath: "/tmp/notes/README.md"), access: nil,
+                                     labels: .current, style: style, language: "en")
+            let loading = Loading()
+            webView.navigationDelegate = loading
+            await withCheckedContinuation { done in
+                loading.done = done
+                webView.loadHTMLString(html, baseURL: nil)
+            }
+            withExtendedLifetime(loading) {}
+            try await Task.sleep(for: .milliseconds(300))
+            let read = """
+            const starts = [...document.querySelectorAll('article li')].map((li) => {
+              const walker = document.createTreeWalker(li, NodeFilter.SHOW_TEXT); let t;
+              while ((t = walker.nextNode())) { const i = t.textContent.search(/\\S/); if (i >= 0) { const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 1); return r.getBoundingClientRect().left; } }
+              return null; });
+            const box = document.querySelector('li.task input').getBoundingClientRect();
+            const open = getComputedStyle(document.querySelector('li.task input:not(:checked)'));
+            const openBox = document.querySelector('li.task input:not(:checked)').getBoundingClientRect();
+            const td = getComputedStyle(document.querySelector('article td'));
+            const th = getComputedStyle(document.querySelector('article th'));
+            return { starts, box: [box.width, box.height], tdSide: td.borderLeftWidth, thBottom: th.borderBottomWidth, thShadow: th.boxShadow,
+                     tdPadding: td.padding, tdFont: td.fontSize + '/' + td.lineHeight,
+                     open: [open.borderTopWidth, open.borderTopColor, open.backgroundColor, open.display, open.visibility].join(' '), openBox: [openBox.left, openBox.top, openBox.width] };
+            """
+            let r = try #require(try await webView.callAsyncJavaScript(read, contentWorld: .page) as? [String: Any])
+            let starts = (r["starts"] as? [Any])?.compactMap { $0 as? Double } ?? []
+            // Bullet and task items' words start on one edge.
+            #expect(starts.count == 3 && Set(starts.map { ($0 * 2).rounded() }).count == 1, "\(starts)")
+            // The checkbox is the app's: 14pt square.
+            let box = r["box"] as? [Double] ?? []
+            #expect(box == [Double(Checkbox.side), Double(Checkbox.side)], "\(box)")
+            // Tables as the CSV grid: no cell borders, a rule under the header, the grid's padding and type.
+            #expect(r["tdSide"] as? String == "0px", "\(String(describing: r["tdSide"]))")
+            #expect((r["thShadow"] as? String)?.contains("inset") == true, "\(String(describing: r["thShadow"]))")
+            // An open box has its hairline edge.
+            #expect((r["open"] as? String)?.hasPrefix("1px") == true, "\(String(describing: r["open"]))")
+            #expect(r["tdPadding"] as? String == "4px 12px", "\(String(describing: r["tdPadding"]))")
+            #expect(r["tdFont"] as? String == "13px/20px", "\(String(describing: r["tdFont"]))")
+            let picture = try await webView.takeSnapshot(configuration: nil)
+            let png = try #require(picture.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:]))
+            try Self.write(png, "markdown", dark: dark)
+        }
+    }
+}

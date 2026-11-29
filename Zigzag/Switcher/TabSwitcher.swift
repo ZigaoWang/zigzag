@@ -377,6 +377,12 @@ final class TabThumbnailView: InteractiveView {
         refreshColors()
     }
 
+    #if DEBUG
+    var debugRingShown: Bool { !ring.isHidden }
+    var debugShowsPlaceholder: Bool { !placeholder.isHidden }
+    var debugShowsSiteName: Bool { !siteName.isHidden }
+    #endif
+
     /// An icon and title, centered together in `area`, with the speaker after them when `audio`.
     private func place(_ icon: FaviconView, _ title: Label, in area: NSRect, audio: Bool = false) {
         let iconSize = Tokens.Metric.favicon

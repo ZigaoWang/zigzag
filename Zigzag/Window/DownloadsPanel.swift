@@ -32,6 +32,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     #if DEBUG
     /// The line under its name, as the row shows it.
     var debugStatus: String { status.stringValue }
+    var debugPromiseShown: Bool { !promiseMark.isHidden }
     #endif
     private var isFresh: Bool {
         guard isNewest, let item, item.state == .finished, !item.fileIsMissing else { return false }
