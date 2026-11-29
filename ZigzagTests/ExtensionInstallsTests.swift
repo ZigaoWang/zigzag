@@ -349,6 +349,23 @@ struct ExtensionSiteExclusionTests {
         }
     }
 
+    /// The sites the high-energy notice turned it off on are the same list: shown and removed with the Excluded sites,
+    /// and the notice adds to it. On Specific Sites has no such list, so there the notice turns it off as before.
+    @Test func theEnergyNoticesSitesAreTheExcludedSites() async throws {
+        try await withInstalls { installs in
+            installs.setSiteAccess(id, .all)
+            installs.setOff(id, on: "busy.example", true)
+            #expect(installs.excludedSites(id) == ["busy.example"])
+            installs.removeExcludedSite(id, "busy.example")
+            #expect(installs.excludedSites(id).isEmpty && installs.offSites(id).isEmpty)
+            installs.turnOff(id, on: "busy.example")
+            #expect(installs.state(id)?.excludedSites == ["busy.example"] && installs.offSites(id).isEmpty)
+            installs.chooseSiteAccess(id, .sites)
+            installs.turnOff(id, on: "other.example")
+            #expect(installs.offSites(id) == ["other.example"])
+        }
+    }
+
     /// Another profile that gets the extension keeps its exclusions, as it keeps where the extension may run: they're
     /// answers about the extension, not places the other profile has been.
     @Test func anotherProfileKeepsTheExclusions() {
