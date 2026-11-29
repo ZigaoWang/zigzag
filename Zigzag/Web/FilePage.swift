@@ -355,44 +355,38 @@ enum FilePage {
         return "<div class=\"lines\" style=\"--digits: \(max(2, String(count).count))\">" + String(decoding: out, as: UTF8.self) + "</div>\n"
     }
 
-    /// Reader's papers and inks and its rhythm, in the system's sans for documents full of code and tables.
+    /// The window's own surface and inks, the system's fonts at the Mac's sizes, and Xcode's default colors for code.
     static let css = """
     :root { \(Reader.Palette.light.css)
-            --sans: system-ui, -apple-system, "Helvetica Neue", sans-serif;
+            --sans: -apple-system, system-ui, "Helvetica Neue", sans-serif;
             --mono: ui-monospace, "SF Mono", Menlo, monospace;
-            --leading: 1.6; --line: calc(var(--leading) * 1rem); --measure: 46rem;
-            --page-gutter: clamp(\(Int(Tokens.Page.gutter))px, 6vw, 96px);
-            --syn-keyword: #A8432A; --syn-string: #2C6E3F; --syn-number: #8C5612; --syn-key: var(--link);
-            --syn-added: rgba(46,125,70,.12); --syn-removed: rgba(176,58,46,.11);
-            font-size: 16px; }
+            --leading: 1.6; --line-height: calc(var(--leading) * 1rem); --measure: 44rem;
+            --page-gutter: clamp(\(Int(Tokens.Page.gutter))px, 6vw, 96px); --edge: \(Int(FileHeaderView.inset))px;
+            --link: #0068DA;
+            --syn-plain: var(--text); --syn-comment: #5D6C79; --syn-keyword: #9B2393; --syn-string: #C41A16; --syn-number: #1C00CF;
+            --syn-key: #0F68A0; --syn-added: rgba(52,199,89,.14); --syn-removed: rgba(255,59,48,.12);
+            font-size: 15px; }
     @media (prefers-color-scheme: dark) { :root { \(Reader.Palette.dark.css)
-            --syn-keyword: #EE9A80; --syn-string: #92C99D; --syn-number: #DDB173;
-            --syn-added: rgba(110,190,130,.16); --syn-removed: rgba(230,120,105,.15); } }
+            --link: #419CFF;
+            --syn-comment: #6C7986; --syn-keyword: #FC5FA3; --syn-string: #FC6A5D; --syn-number: #D0BF69; --syn-key: #41A1C0;
+            --syn-added: rgba(48,209,88,.18); --syn-removed: rgba(255,69,58,.18); } }
+    /* The window's surface under the bar, so bar and page are one. */
+    :root { --paper: var(--bg); --ink: var(--text); --soft: var(--muted); --rule: var(--line); --code: var(--field); }
     :root:is(:lang(zh), :lang(ja), :lang(ko)) { --leading: 1.75; }
 
     * { box-sizing: border-box; }
     html { background: var(--paper); }
     ::selection { background: var(--select); }
-    body { margin: 0; padding: 28px var(--page-gutter) 120px; color: var(--ink); font-family: var(--sans); font-size: 1rem;
+    body { margin: 0; color: var(--ink); font-family: var(--sans); font-size: 1rem;
            line-height: var(--leading); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-wrap: break-word; }
-    main { max-width: var(--measure); margin: 0 auto; }
-    main:is(.text, .json) { max-width: 72rem; }
-    main.csv { max-width: none; }
+    /* Prose at a reading width; code, trees and tables the window's width, from the bar's own inset. */
+    main { max-width: calc(var(--measure) + 2 * var(--page-gutter)); margin: 0 auto; padding: 32px var(--page-gutter) 120px; }
+    main:is(.text, .json, .csv) { max-width: none; padding: 12px var(--edge) 64px; }
 
-    /* Preview and Source: the app's sliding switch, a soft track with the chosen word on a raised pill. Wrap beside
-       it is one pill, raised while it's on. */
-    .bar { display: flex; justify-content: flex-end; gap: 8px; margin: 0 0 40px; -webkit-user-select: none; user-select: none; }
-    main:not(.markdown) .bar { margin-bottom: 24px; }
-    .view, .wrap { display: flex; width: max-content; padding: 3px; border-radius: 9px; background: var(--field);
-                   font: 500 \(Int(Tokens.TypeSize.body))px/1 var(--sans); }
-    .view a, .wrap a { display: block; min-width: 72px; padding: 5px 12px 6px; border-radius: 6px; text-align: center; color: var(--muted); text-decoration: none; cursor: default; }
-    .view a:hover, .wrap a:hover { color: var(--text); }
-    .view .preview, #\(sourceAnchor):target ~ main .view .code, .wrap .on {
-        background: var(--control); color: var(--text); box-shadow: inset 0 0 0 1px var(--control-edge), 0 0.5px 1.5px var(--control-shadow); }
-    #\(sourceAnchor):target ~ main .view .preview { background: none; color: var(--muted); box-shadow: none; }
+    /* Preview, Raw and Wrap are in Zigzag's bar over the page; these links stay for what the address keeps. */
+    .bar { display: none; }
     .wrap .off, #\(noWrapAnchor):target ~ main .wrap .on { display: none; }
     #\(noWrapAnchor):target ~ main .wrap .off { display: block; }
-    #\(sourceAnchor):target ~ main .wrap { visibility: hidden; }
     /* At the very top, so switching to Source shows the page from its start. */
     #\(sourceAnchor), #\(noWrapAnchor) { position: absolute; top: 0; }
     .source { display: none; }
@@ -400,38 +394,38 @@ enum FilePage {
     #\(sourceAnchor):target ~ main .source { display: block; }
 
     article > :first-child { margin-top: 0; }
-    p, ul, ol, dl, table, blockquote, pre { margin: 0 0 calc(var(--line) * .75); }
-    h1, h2, h3, h4, h5, h6 { margin: calc(var(--line) * 1.5) 0 calc(var(--line) * .5); line-height: 1.3; font-weight: 600; letter-spacing: -0.006em; text-wrap: balance; }
-    h1 { font-size: 1.9em; letter-spacing: -0.012em; line-height: 1.2; }
-    h2 { font-size: 1.45em; } h3 { font-size: 1.2em; } h4 { font-size: 1.05em; } h5, h6 { font-size: 1em; } h6 { color: var(--soft); }
+    p, ul, ol, dl, table, blockquote, pre { margin: 0 0 calc(var(--line-height) * .75); }
+    h1, h2, h3, h4, h5, h6 { margin: calc(var(--line-height) * 1.4) 0 calc(var(--line-height) * .45); line-height: 1.25; font-weight: 600; text-wrap: balance; }
+    h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+    h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.006em; } h3 { font-size: 17px; } h4 { font-size: 15px; } h5, h6 { font-size: 13px; } h6 { color: var(--soft); }
     :is(h1, h2) { padding-bottom: .3em; border-bottom: 1px solid var(--rule); }
-    :is(h1, h2, h3, h4) + :is(h2, h3, h4, h5) { margin-top: calc(var(--line) * .75); }
+    :is(h1, h2, h3, h4) + :is(h2, h3, h4, h5) { margin-top: calc(var(--line-height) * .75); }
     p { text-wrap: pretty; }
 
-    a { color: var(--link); text-decoration: underline 1px; text-underline-offset: .2em; text-decoration-color: color-mix(in srgb, var(--link) 40%, transparent); }
-    a:hover { text-decoration-color: currentColor; }
+    a { color: var(--link); text-decoration: none; }
+    a:hover { text-decoration: underline 1px; text-underline-offset: .2em; }
 
     img { max-width: 100%; height: auto; border-radius: \(Int(Tokens.Radius.small))px; vertical-align: middle; }
 
     blockquote { padding: 0 0 0 1em; border-left: 3px solid var(--rule); color: var(--soft); }
     blockquote > :last-child { margin-bottom: 0; }
 
-    code, kbd, pre { font-family: var(--mono); font-size: .875em; }
+    code, kbd, pre { font-family: var(--mono); font-size: 13px; }
     code { padding: .12em .35em; border-radius: \(Int(Tokens.Radius.small))px; background: var(--code); }
     kbd { padding: .1em .4em; border-radius: \(Int(Tokens.Radius.small))px; border: 1px solid var(--rule); border-bottom-width: 2px; }
-    pre { padding: 14px 16px; border-radius: \(Int(Tokens.Radius.field))px; background: var(--code); line-height: 1.5; overflow-x: auto; white-space: pre; tab-size: 4; }
+    pre { padding: 12px 16px; border-radius: \(Int(Tokens.Radius.field))px; background: var(--code); line-height: 20px; overflow-x: auto; white-space: pre; tab-size: 4; }
     pre code { padding: 0; background: none; font-size: inherit; border-radius: 0; }
     pre.html { color: var(--soft); }
-    .source { margin: 0; padding: 0; background: none; border-radius: 0; font-size: .875em; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .source { margin: 0; padding: 0; background: none; border-radius: 0; font-size: 13px; line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-    table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: .9375em; }
-    th, td { padding: 6px 14px; border: 1px solid var(--rule); text-align: left; vertical-align: top; }
+    table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 13px; line-height: 20px; }
+    th, td { padding: 6px 12px; border: 1px solid var(--rule); text-align: left; vertical-align: top; }
     th { font-weight: 600; }
-    tr:nth-child(2n) td { background: color-mix(in srgb, var(--code) 60%, transparent); }
+    tr:nth-child(2n) td { background: color-mix(in srgb, var(--paper), var(--ink) 3%); }
     .left { text-align: left; } .center { text-align: center; } .right { text-align: right; }
 
     ul, ol { padding-left: 1.6em; }
-    li { margin: calc(var(--line) * .2) 0; } li > :is(p, ul, ol) { margin: calc(var(--line) * .2) 0; }
+    li { margin: calc(var(--line-height) * .2) 0; } li > :is(p, ul, ol) { margin: calc(var(--line-height) * .2) 0; }
     li::marker { color: var(--soft); }
     ul.tasks > li.task { list-style: none; }
     ul.tasks > li.task > :is(p:first-child, input:first-child) { margin-left: -1.4em; }
@@ -439,21 +433,23 @@ enum FilePage {
     li.task input { -webkit-appearance: none; appearance: none; width: .95em; height: .95em; margin: 0 .45em 0 0; vertical-align: -.13em;
                     border: 1.5px solid var(--soft); border-radius: 4px; background: none; }
     li.task input:checked { border-color: var(--link); background: var(--link) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6.2l2 2 4-4.4' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat; }
-    @media (prefers-color-scheme: dark) { li.task input:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6.2l2 2 4-4.4' fill='none' stroke='%231E1E20' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); } }
-    hr { height: 1px; margin: calc(var(--line) * 1.5) 0; border: 0; background: var(--rule); }
+    hr { height: 1px; margin: calc(var(--line-height) * 1.5) 0; border: 0; background: var(--rule); }
     del { color: var(--soft); }
     sup, sub { line-height: 0; font-size: .75em; }
 
-    /* Text and code: numbered lines, the numbers drawn by the page so they're never found or copied. */
-    .note { margin: 0 0 20px; color: var(--soft); font-size: .875rem; }
-    .lines { font: 400 .8125rem/1.6 var(--mono); tab-size: 4; }
-    .lines .l { display: block; position: relative; padding-left: calc(var(--digits) * 1ch + 22px); white-space: pre-wrap; overflow-wrap: anywhere; }
-    .lines .l::before { content: attr(data-n); position: absolute; left: 0; width: calc(var(--digits) * 1ch);
-                        text-align: right; color: var(--soft); opacity: .55; -webkit-user-select: none; user-select: none; }
+    /* Text and code: numbered lines, the numbers drawn by the page so they're never found or copied. A wrapped
+       line's rows hang under its start; its number is on its first row only. */
+    .note { margin: 0 0 12px; color: var(--soft); font-size: 13px; }
+    .lines { --numbers: calc(var(--digits) * 1ch); font: 400 13px/20px var(--mono); tab-size: 4; color: var(--syn-plain);
+             background: linear-gradient(var(--line), var(--line)) no-repeat calc(var(--numbers) + 11px) 0 / 1px 100%; }
+    .lines .l { display: block; position: relative; padding-left: calc(var(--numbers) + 24px + var(--i, 0) * 1ch); text-indent: calc(var(--i, 0) * -1ch);
+                white-space: pre-wrap; overflow-wrap: anywhere; }
+    .lines .l::before { content: attr(data-n); position: absolute; left: 0; width: var(--numbers); text-indent: 0;
+                        text-align: right; color: var(--faint); -webkit-user-select: none; user-select: none; }
     #\(noWrapAnchor):target ~ main .lines { width: max-content; min-width: 100%; }
     #\(noWrapAnchor):target ~ main .lines .l { white-space: pre; overflow-wrap: normal; }
-    .lines .c { color: var(--soft); }
-    .lines .k, .tree .k { color: var(--syn-keyword); }
+    .lines .c { color: var(--syn-comment); }
+    .lines .k, .tree .k { color: var(--syn-keyword); font-weight: 600; }
     .lines .s, .tree .s { color: var(--syn-string); }
     .lines .n, .tree .n { color: var(--syn-number); }
     .lines .i { background: var(--syn-added); }
@@ -461,14 +457,13 @@ enum FilePage {
     .lines :is(.i, .d) { display: inline-block; min-width: 100%; }
 
     /* JSON: a tree of folds, each with a small turning arrow, its members hung on a hairline. */
-    .tree { font: 400 .8125rem/1.65 var(--mono); padding-left: 1.1em; overflow-wrap: anywhere; }
+    .tree { font: 400 13px/20px var(--mono); padding-left: 1.1em; overflow-wrap: anywhere; color: var(--syn-plain); }
     .tree .c { margin-left: .3em; padding-left: 1.3em; border-left: 1px solid var(--rule); }
     .tree summary { display: block; position: relative; list-style: none; cursor: default; }
     .tree summary::-webkit-details-marker { display: none; }
-    .tree summary::before { content: ""; position: absolute; left: -1em; top: calc(.825em - 3.5px); border-style: solid; border-width: 3.5px 0 3.5px 5.5px;
-                            border-color: transparent transparent transparent var(--soft); transform: rotate(90deg); transition: transform .12s ease; }
+    .tree summary::before { content: ""; position: absolute; left: -1em; top: calc(10px - 3.5px); border-style: solid; border-width: 3.5px 0 3.5px 5.5px;
+                            border-color: transparent transparent transparent var(--faint); transform: rotate(90deg); }
     .tree details:not([open]) > summary::before { transform: none; }
-    .tree summary:hover::before { border-left-color: var(--ink); }
     .tree details:not([open]) > summary::after { color: var(--soft); }
     .tree .o:not([open]) > summary::after { content: "…}"; }
     .tree .om:not([open]) > summary::after { content: "…},"; }
@@ -476,17 +471,18 @@ enum FilePage {
     .tree .am:not([open]) > summary::after { content: "…],"; }
     .tree .key { color: var(--syn-key); }
     .tree .p { color: var(--soft); }
-    .tree a.s { text-decoration-color: color-mix(in srgb, var(--syn-string) 40%, transparent); }
+    .tree a.s { text-decoration: underline 1px; text-underline-offset: .2em; text-decoration-color: color-mix(in srgb, var(--syn-string) 40%, transparent); }
 
-    /* CSV: the header row stays at the top as you scroll, the row numbers at the left as you scroll across. */
+    /* CSV: as a Numbers table at its plainest: a bold header row with a hairline under it, rows in soft bands, the
+       header kept at the top and the row numbers at the left as you scroll. */
     table.grid { display: table; width: max-content; max-width: none; overflow: visible; border-collapse: separate; border-spacing: 0;
-                 font-size: .8125rem; line-height: 1.45; }
-    .grid th, .grid td { max-width: 28em; padding: 5px 12px; border: 0; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
-                         white-space: pre-wrap; background: var(--paper); }
-    .grid thead th { position: sticky; top: 0; z-index: 1; text-align: left; }
-    .grid tr:nth-child(2n) td { background: color-mix(in srgb, var(--paper), var(--ink) 3%); }
-    .grid .r { position: sticky; left: 0; color: var(--soft); text-align: right; font: inherit; font-family: var(--mono); font-size: .75rem; }
-    .grid thead .r { z-index: 2; }
+                 font: 400 13px/20px var(--sans); }
+    .grid th, .grid td { max-width: 28em; padding: 4px 12px; border: 0; white-space: pre-wrap; background: var(--paper); }
+    .grid thead th { position: sticky; top: 0; z-index: 1; text-align: left; font-weight: 600; box-shadow: inset 0 -1px var(--rule); }
+    .grid tbody tr:nth-child(2n) td { background: color-mix(in srgb, var(--paper), var(--ink) 4%); }
+    .grid .r { position: sticky; left: 0; min-width: 40px; padding-left: 0; color: var(--faint); text-align: right; font: 400 12px/20px var(--mono);
+               box-shadow: inset -1px 0 var(--rule); }
+    .grid thead .r { z-index: 2; box-shadow: inset -1px 0 var(--rule), inset 0 -1px var(--rule); }
     .grid .n { text-align: right; font-variant-numeric: tabular-nums; }
 
     @page { margin: 18mm 20mm; }
@@ -495,7 +491,6 @@ enum FilePage {
       html, body { background: #fff; }
       body { padding: 0; font-size: 11pt; }
       main { max-width: none; }
-      .bar { display: none; }
       pre, .source { white-space: pre-wrap; overflow: visible; }
       .lines .l { white-space: pre-wrap !important; }
       .grid thead th, .grid .r { position: static; }
