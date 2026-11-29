@@ -891,7 +891,8 @@ final class SitePanel: FloatingPanelView {
             let context = action.context
             // Only a web page can be out of an extension's reach; one that never asks for any site works anywhere.
             let wants = web && context.webExtension.allRequestedMatchPatterns.contains { $0.matches(url) }
-            let access = web ? SiteExtensionAccess.of(offHere: offHere, hasAccess: context.hasAccess(to: url, in: tab), wantsSite: wants,
+            let excluded = ExtensionInstalls.covers(site, in: installs.excludedSites(action.id) + installs.offSites(action.id))
+            let access = web ? SiteExtensionAccess.of(offHere: offHere, excludedHere: excluded, hasAccess: context.hasAccess(to: url, in: tab), wantsSite: wants,
                                                       clickAccess: installs.siteAccess(action.id) == .click) : .runs
             return SiteExtensionsSection.Item(id: action.id, name: context.webExtension.displayName ?? action.label, label: action.label,
                                               icon: action.icon, badge: action.badge,

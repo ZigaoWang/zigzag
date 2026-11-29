@@ -11,9 +11,12 @@ enum SiteExtensionAccess: Equatable {
     case blocked
     /// Extensions are off on this site.
     case offHere
+    /// This extension is off on this site: one of its Excluded sites (#603).
+    case excludedHere
 
-    static func of(offHere: Bool, hasAccess: Bool, wantsSite: Bool, clickAccess: Bool) -> SiteExtensionAccess {
+    static func of(offHere: Bool, excludedHere: Bool = false, hasAccess: Bool, wantsSite: Bool, clickAccess: Bool) -> SiteExtensionAccess {
         if offHere { return .offHere }
+        if excludedHere { return .excludedHere }
         if hasAccess || !wantsSite { return .runs }
         return clickAccess ? .onClick : .blocked
     }
@@ -27,6 +30,7 @@ enum SiteExtensionAccess: Equatable {
         case .onClick: String(localized: "Runs on this site when you click it", comment: "Tooltip line under an extension's name in Site Controls: its site access is On Click, and it hasn't been clicked on this site yet.")
         case .blocked: String(localized: "Can’t read this site", comment: "Tooltip line under an extension's name in Site Controls: the extension wants this site but its site access doesn't include it.")
         case .offHere: String(localized: "Extensions are off on this site", comment: "Tooltip line under an extension's name in Site Controls: the Extensions switch is off for this site.")
+        case .excludedHere: String(localized: "Turned off on this site", comment: "Tooltip line under an extension's name in Site Controls: this site is one of the extension's Excluded sites, or it was turned off here from the high energy notice.")
         }
     }
 }
