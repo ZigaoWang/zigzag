@@ -84,6 +84,9 @@
   Test: DownloadsOpenWhenFinishedTests.aClickWhileComingInOpensOnCompletion
   Test: DownloadsOpenWhenFinishedTests.aRefusedTypeIsNeverPromisedAndNeverOpens
   Test: DownloadsOpenWhenFinishedTests.aStoppedDownloadForgetsThePromise
+- A handed-off row → says where its file went, in the same words the notice over the page used, rather than the size alone; a file macOS has since cleared keeps that sentence and adds that it's gone.
+  Test: HandoffPanelTests.aHandedOffDownloadSaysWhereItWentInTheToastsWords
+  Test: HandoffPanelTests.onlyASuccessfulHandoffSaysWhereItWent
 
 ## Download rules
 - Rules in Settings › Downloads → the first one that matches, top to bottom, takes the download.
@@ -109,6 +112,18 @@
   Test: DownloadRuleTests.aFileTypeHandoffMatchesTheDownloadsNameAndNeverALink
 - A rule's Hand off set to File → Zigzag saves the download in Downloads first, then hands the saved file to the action; a link still hands off its address.
   Test: DownloadRuleTests.onlyDownloadsHandOffASavedFile
+- Save handoffs to, at the top of Settings › Downloads' rules → Default, the absence of a value, or Temporary Files, the system's temporary folder, which macOS clears. Default writes nothing, so an install or a rule that predates this reads Default and saves exactly as before.
+  Test: HandoffPlaceTests.nothingIsWrittenForDefault
+  Test: HandoffPlaceTests.aRetroactiveRecordBehavesAsToday
+- A rule's own Save handoffs to → Default, storing nothing and following the setting when it changes later, or Temporary Files. A rule someone changed keeps its own answer.
+  Test: HandoffPlaceTests.theRuleOverrideBeatsTheSetting
+  Test: HandoffPlaceTests.anUntouchedRuleFollowsALaterChangeToTheSetting
+  Test: HandoffPlaceTests.aRuleWithNoStoredValueShowsDefault
+- A File handoff under Default → its file goes wherever Save downloads to puts downloads, including a file-type rule's folder and Ask Each Time; under Temporary Files it waits in the temporary folder, which macOS clears, so there is no copy in Downloads to clean up afterwards.
+  Test: HandoffPlaceTests.handoffFilesGoWhereSaveHandoffsToSays
+  Test: HandoffFolderTests.theFolderIsInsideTheSystemTemporaryFolder
+  Test: HandoffFolderTests.askingForTheFolderMakesNothing
+  Test: HandoffFolderTests.theFolderIsMadeOwnerOnly
 - A File handoff's templates → `{file}` is the saved file's path and `{file_url}` its file URL, while `{link}` stays the address.
   Test: DownloadRuleTests.fileTokensAreTheSavedFileAndNothingWithoutOne
 - `{file_raw}` → the saved file's own bytes, base64, for a service that loads the metafile itself; an XML-RPC body sends it as `<base64>` and a JSON-RPC body as base64 text.
