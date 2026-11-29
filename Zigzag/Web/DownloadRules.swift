@@ -160,7 +160,7 @@ nonisolated struct DownloadRule: Codable, Identifiable, Equatable, Sendable {
     /// The rule's own answer for every site: "handOff", "browser" or "deny". Nil when answered only per site
     /// (`handoff:<id>` in `SitePermissions`) or not at all. Stored on the rule so it goes when the rule does.
     var handoffAnswer: String?
-    /// Where this rule's File handoffs wait (#589). Nil follows `HandoffPlace.setting`.
+    /// Where this rule's File handoffs wait (#589). Nil is Default, which saves as before.
     var handoffPlace: HandoffPlace?
     var action: DownloadRuleAction
 
@@ -385,40 +385,12 @@ nonisolated struct DownloadRule: Codable, Identifiable, Equatable, Sendable {
 // MARK: - The handoff place
 
 extension DownloadRule.HandoffPlace {
-    /// Where a File handoff's download waits, as the setting says. Nothing is written for Default.
-    static var setting: DownloadRule.HandoffPlace? {
-        get { defaults.string(forKey: Self.defaultsKey).flatMap(DownloadRule.HandoffPlace.init(rawValue:)) }
-        set {
-            if let newValue { defaults.set(newValue.rawValue, forKey: Self.defaultsKey) }
-            else { defaults.removeObject(forKey: Self.defaultsKey) }
-        }
-    }
-
-    /// The defaults the setting lives in: the standard ones, or a test's own suite so no test writes the real setting.
-    private static var defaults: UserDefaults {
-        defaultsForTesting ?? .standard
-    }
-
-    #if DEBUG
-    nonisolated(unsafe) static var defaultsForTesting: UserDefaults?
-    #endif
-
-    /// The rule's own place, else the setting's.
-    static func resolved(for rule: DownloadRule) -> DownloadRule.HandoffPlace? {
-        rule.handoffPlace ?? setting
-    }
-
-    private static let defaultsKey = "HandoffPlace"
-
-    /// The setting changed: Settings and any rule sheet showing it hear this rather than polling.
-    @MainActor static let changed = Signal<Void>()
-
     /// The menu's order: Default first.
     static var menuChoices: [DownloadRule.HandoffPlace?] { [nil] + allCases.map { $0 } }
 
     /// A choice's menu title. Default is keyed apart from the first profile's name.
     static func title(_ choice: DownloadRule.HandoffPlace?) -> String {
-        choice?.title ?? String(localized: "handoff.default", defaultValue: "Default", comment: "Choice of where a File handoff's download waits: wherever Save downloads to already puts downloads. Not the first profile's name.")
+        choice?.title ?? String(localized: "handoff.default", defaultValue: "Default", comment: "Choice of where a File handoff's download waits, in a download rule's sheet: wherever Save downloads to already puts downloads. Not the first profile's name.")
     }
 }
 

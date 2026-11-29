@@ -2,23 +2,10 @@ import Foundation
 import Testing
 @testable import Zigzag
 
-/// Where a File handoff's download waits (#589): Default, which is the absence of a value and follows Save downloads
-/// to, or Temporary Files, the system's own folder. Nothing is stored for Default, so every rule and every install
-/// that predates the choice reads Default and behaves as it always did.
+/// Where a File handoff rule's download waits (#589): Default, stored as nothing and saving as before, or Temporary
+/// Files, a folder of Zigzag's own in the system temporary folder.
 @MainActor
 struct HandoffPlaceTests {
-    /// A suite of its own, never the test host's settings.
-    private func withDefaults(_ body: (UserDefaults) throws -> Void) throws {
-        let suite = "HandoffPlaceTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        let before = DownloadRule.HandoffPlace.defaultsForTesting
-        DownloadRule.HandoffPlace.defaultsForTesting = defaults
-        defer {
-            DownloadRule.HandoffPlace.defaultsForTesting = before
-            defaults.removeScratchSuite(suite)
-        }
-        try body(defaults)
-    }
     /// A temp rules file, never the real one.
     private func rulesFile() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-handoff-place-\(UUID().uuidString).json")
@@ -31,159 +18,72 @@ struct HandoffPlaceTests {
         return rule
     }
 
-    // MARK: The two values
-
-    /// Two values, one case: there is no case for Default, since a case would have to be stored.
+    /// Default has no case, so nothing is ever stored for it.
     @Test func theEnumHasNoCaseForDefault() {
         #expect(DownloadRule.HandoffPlace.allCases == [.temporary])
-        #expect(DownloadRule.HandoffPlace.allCases.count == 1)
-        // Default is nil, and only nil: it has no raw value to store.
         #expect(DownloadRule.HandoffPlace(rawValue: "default") == nil)
-        #expect(DownloadRule.HandoffPlace(rawValue: "") == nil)
         #expect(DownloadRule.HandoffPlace(rawValue: "temporary") == .temporary)
     }
 
-    /// The encoded JSON of a rule left on Default has no key at all: not a null, not a false, nothing to migrate.
+    /// A rule on Default writes no key, in its JSON or through the store.
     @Test func nothingIsWrittenForDefault() throws {
-        try withDefaults { defaults in
-            // The global setting: Default writes no key, and reading it answers Default.
-            #expect(DownloadRule.HandoffPlace.setting == nil)
-            #expect(defaults.object(forKey: "HandoffPlace") == nil)
-            DownloadRule.HandoffPlace.setting = nil
-            #expect(defaults.object(forKey: "HandoffPlace") == nil, "writing Default must remove the key, not set it")
-            DownloadRule.HandoffPlace.setting = .temporary
-            #expect(defaults.string(forKey: "HandoffPlace") == "temporary")
-            // Back to Default: the key goes, rather than holding a value that reads as Default anyway.
-            DownloadRule.HandoffPlace.setting = nil
-            #expect(defaults.object(forKey: "HandoffPlace") == nil)
+        let data = try JSONEncoder().encode([fileRule()])
+        let objects = try #require(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        #expect(objects.first?.keys.contains("handoffPlace") == false)
 
-            // The rule: the key is absent from the encoded JSON, not merely falsy.
-            let data = try JSONEncoder().encode([fileRule()])
-            #expect(!String(decoding: data, as: UTF8.self).contains("handoffPlace"), "Default must not be written to the rule's JSON")
-            let objects = try #require(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
-            #expect(objects.first?.keys.contains("handoffPlace") == false)
-
-            // And a rule through the store, which is what actually saves it, writes nothing either.
-            let file = rulesFile()
-            defer { try? FileManager.default.removeItem(at: file) }
-            let store = DownloadRulesStore(file: file)
-            store.add(fileRule())
-            let saved = try String(contentsOf: file, encoding: .utf8)
-            #expect(!saved.contains("handoffPlace"))
-        }
+        let file = rulesFile()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = DownloadRulesStore(file: file)
+        store.add(fileRule())
+        #expect(!(try String(contentsOf: file, encoding: .utf8)).contains("handoffPlace"))
     }
 
-    /// A record written before this existed has no key: it decodes as Default, which is what it always did.
+    /// A rule from an older build has no key: Default, saved as before.
     @Test func aRetroactiveRecordBehavesAsToday() throws {
-        try withDefaults { _ in
-            // A rule from an older build: its own JSON, with no handoffPlace.
-            let older = """
-            [{"id":"11111111-1111-1111-1111-111111111111","name":"Torrents","isEnabled":true,"applies":"downloads",
-              "handoffType":"file","match":"fileType","pattern":"torrent","isCaseSensitive":false,
-              "runsInPrivateWindows":false,"action":{"kind":"openApp","appPath":"/Applications/rTorrent.app"}}]
-            """
-            let decoded = try JSONDecoder().decode([DownloadRule].self, from: Data(older.utf8))
-            let rule = try #require(decoded.first)
-            #expect(rule.handoffPlace == nil)
-            #expect(rule.handoffType == .file)
-            // It reads Default and, with the setting untouched, saves exactly where it always did.
-            #expect(DownloadRule.HandoffPlace.resolved(for: rule) == nil)
-            #expect(DownloadManager.handoffDestinationFolder(for: rule, ensuringFolder: false) == nil)
-            // An install from before the feature has no key either.
-            #expect(DownloadRule.HandoffPlace.setting == nil)
-        }
+        let older = """
+        [{"id":"11111111-1111-1111-1111-111111111111","name":"Torrents","isEnabled":true,"applies":"downloads",
+          "handoffType":"file","match":"fileType","pattern":"torrent","isCaseSensitive":false,
+          "runsInPrivateWindows":false,"action":{"kind":"openApp","appPath":"/Applications/rTorrent.app"}}]
+        """
+        let rule = try #require(try JSONDecoder().decode([DownloadRule].self, from: Data(older.utf8)).first)
+        #expect(rule.handoffPlace == nil)
+        #expect(DownloadManager.handoffDestinationFolder(for: rule, ensuringFolder: false) == nil)
     }
 
-    // MARK: Following, and not following
-
-    /// A rule never changed stores nothing, so it follows the setting when the setting changes later.
-    @Test func anUntouchedRuleFollowsALaterChangeToTheSetting() throws {
-        try withDefaults { _ in
-            let rule = fileRule()
-            #expect(rule.handoffPlace == nil)
-            // Default, with the setting still on Default: saved as any download is.
-            #expect(DownloadRule.HandoffPlace.resolved(for: rule) == nil)
-            #expect(DownloadManager.handoffDestinationFolder(for: rule, ensuringFolder: false) == nil)
-            // The setting changes to Temporary Files: the untouched rule follows it, with nothing written on the rule.
-            DownloadRule.HandoffPlace.setting = .temporary
-            #expect(rule.handoffPlace == nil, "following the setting must not store anything on the rule")
-            #expect(DownloadRule.HandoffPlace.resolved(for: rule) == .temporary)
-            #expect(DownloadManager.handoffDestinationFolder(for: rule, ensuringFolder: false)
-                    == DownloadManager.handoffFolder)
-            // The setting goes back: the rule follows again.
-            DownloadRule.HandoffPlace.setting = nil
-            #expect(DownloadRule.HandoffPlace.resolved(for: rule) == nil)
-        }
+    /// Only the rule's own choice moves its file, and it survives a save.
+    @Test func theRulesChoiceDecides() throws {
+        var rule = fileRule()
+        #expect(DownloadManager.handoffDestinationFolder(for: rule, ensuringFolder: false) == nil)
+        rule.handoffPlace = .temporary
+        #expect(DownloadManager.handoffDestinationFolder(for: rule, ensuringFolder: false) == DownloadManager.handoffFolder)
+        let back = try #require(try JSONDecoder().decode([DownloadRule].self, from: JSONEncoder().encode([rule])).first)
+        #expect(back.handoffPlace == .temporary)
+        // Another rule left on Default is unaffected.
+        #expect(DownloadManager.handoffDestinationFolder(for: fileRule(name: "Other"), ensuringFolder: false) == nil)
     }
 
-    /// A rule someone set keeps its own value, and the setting no longer moves it.
-    @Test func theRuleOverrideBeatsTheSetting() throws {
-        try withDefaults { _ in
-            var rule = fileRule()
-            rule.handoffPlace = .temporary
-            // The setting says Default; the rule's own answer still decides.
-            DownloadRule.HandoffPlace.setting = nil
-            #expect(DownloadRule.HandoffPlace.resolved(for: rule) == .temporary)
-            #expect(DownloadManager.handoffDestinationFolder(for: rule, ensuringFolder: false) != nil)
-            // An untouched rule follows the setting.
-            var untouched = fileRule(name: "Untouched")
-            DownloadRule.HandoffPlace.setting = .temporary
-            #expect(untouched.handoffPlace == nil)
-            #expect(DownloadRule.HandoffPlace.resolved(for: untouched) == .temporary)
-            untouched.handoffPlace = nil
-            rule.handoffPlace = nil
-            // A rule set explicitly to Default is the same as one never touched: nil either way.
-            #expect(rule.handoffPlace == nil)
-        }
-    }
-
-    /// A rule on Default reads as it did before; only Temporary Files adds a sentence, the setting's included.
+    /// A rule on Default reads as it did before; only Temporary Files adds a sentence.
     @Test func aDefaultRuleRowReadsAsBefore() throws {
-        try withDefaults { _ in
-            let rule = fileRule()
-            #expect(SettingsView.handoffPlaceSentence(for: rule) == nil)
-            DownloadRule.HandoffPlace.setting = .temporary
-            #expect(SettingsView.handoffPlaceSentence(for: rule)?.hasPrefix("Temporary Files") == true)
-            DownloadRule.HandoffPlace.setting = nil
-            // A URL rule has no file, so its row says nothing about a place.
-            var byAddress = rule
-            byAddress.handoffType = .url
-            #expect(SettingsView.handoffPlaceSentence(for: byAddress) == nil)
-            var temporary = rule
-            temporary.handoffPlace = .temporary
-            let own = try #require(SettingsView.handoffPlaceSentence(for: temporary))
-            #expect(own.hasPrefix("Temporary Files"))
-        }
+        let rule = fileRule()
+        #expect(SettingsView.handoffPlaceSentence(for: rule) == nil)
+        var byAddress = rule
+        byAddress.handoffType = .url
+        byAddress.handoffPlace = .temporary
+        #expect(SettingsView.handoffPlaceSentence(for: byAddress) == nil)
+        var temporary = rule
+        temporary.handoffPlace = .temporary
+        #expect(SettingsView.handoffPlaceSentence(for: temporary)?.hasPrefix("Temporary Files") == true)
     }
 
-    // MARK: Where the file lands
-
-    /// Default leaves the place to the usual path; Temporary Files is a folder of Zigzag's own in the temporary folder.
+    /// Temporary Files is a folder of Zigzag's own in the temporary folder, never Downloads.
     @Test func handoffFilesGoWhereSaveHandoffsToSays() throws {
-        try withDefaults { defaults in
-            let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
-            defaults.removeObject(forKey: "DownloadFolder")
-            let rule = fileRule()
-
-            // Default, nothing else set: the folder downloads already go to, exactly as today.
-            #expect(DownloadManager.handoffDestinationFolder(for: rule, ensuringFolder: false) == nil)
-            // A rule's own folder doesn't change that.
-            var typed = rule
-            typed.match = .fileType
-            typed.pattern = "torrent"
-            typed.action.kind = .saveToFolder
-            typed.action.folderPath = "/tmp/zigzag-handoff-test-folder"
-            #expect(DownloadManager.handoffDestinationFolder(for: typed, ensuringFolder: false) == nil)
-
-            // Temporary Files: the system's temporary folder, a folder of Zigzag's own inside it, and not Downloads.
-            DownloadRule.HandoffPlace.setting = .temporary
-            let folder = try #require(DownloadManager.handoffDestinationFolder(for: rule, ensuringFolder: true))
-            #expect(folder.standardizedFileURL.path.hasPrefix(FileManager.default.temporaryDirectory.standardizedFileURL.path))
-            #expect(folder.lastPathComponent == "Handoffs")
-            #expect(folder.standardizedFileURL != downloads.standardizedFileURL)
-            #expect(FileManager.default.fileExists(atPath: folder.path))
-            DownloadRule.HandoffPlace.setting = nil
-        }
+        var rule = fileRule()
+        rule.handoffPlace = .temporary
+        let folder = try #require(DownloadManager.handoffDestinationFolder(for: rule, ensuringFolder: true))
+        #expect(folder.standardizedFileURL.path.hasPrefix(FileManager.default.temporaryDirectory.standardizedFileURL.path))
+        #expect(folder.lastPathComponent == "Handoffs")
+        #expect(folder.standardizedFileURL != DownloadManager.folder.standardizedFileURL)
+        #expect(FileManager.default.fileExists(atPath: folder.path))
     }
 }
 

@@ -1451,8 +1451,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private let downloadTypesGroup = FormGroup()
     private let addFileTypeButton = PillButton(title: String(localized: "Add File Type…", comment: "Button beside the file types in Settings › Downloads: opens the sheet that makes a per-extension destination."))
     private let downloadPlaceRules = DropdownButton()
-    /// Where a File handoff's download waits (#589): Default, following Save downloads to, or Temporary Files.
-    private let handoffPlaceMenu = DropdownButton()
     private let downloadRulesGroup = FormGroup()
     private let downloadTestGroup = FormGroup()
     private let downloadRuleTest: FilledField = {
@@ -2016,13 +2014,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                     control: downloadPlaceRules)
         rulesPlaceRow.keywords = String(localized: "folder location downloads", comment: "Words that find the Save downloads to setting with Find a setting. Not shown.")
         downloadPlaceGroup.add(rulesPlaceRow)
-        // Default stores nothing.
-        handoffPlaceMenu.onSelect = { [weak self] index in
-            guard DownloadRule.HandoffPlace.menuChoices.indices.contains(index) else { return }
-            DownloadRule.HandoffPlace.setting = DownloadRule.HandoffPlace.menuChoices[index]
-            DownloadRule.HandoffPlace.changed.send()
-            self?.reloadDownloadRules()
-        }
         // Its menu opens as the press goes down, as a pop-up button's does.
         addDownloadRuleButton.clicksOnMouseDown = true
         addDownloadRuleButton.onClick = { [weak self] _ in self?.showDownloadRuleMenu() }
@@ -4651,23 +4642,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     private func refreshDownloadPlaceRules() { DownloadPlace.configure(downloadPlaceRules) }
 
-    /// The Download rules section's first row: where a File handoff's download waits (#589).
-    private func handoffPlaceRow() -> FormRow {
-        let row = FormRow(title: String(localized: "Save handoffs to", comment: "A setting in Settings › Downloads: where a File handoff's file waits before it's handed on."),
-                          detail: String(localized: "Default follows Save downloads to; Temporary Files uses the temporary folder, which macOS clears.",
-                                         comment: "Under Save handoffs to in Settings › Downloads: Default saves a File handoff's file wherever downloads already go, and Temporary Files the system's temporary folder, which macOS empties."),
-                          control: handoffPlaceMenu)
-        row.keywords = String(localized: "handoff hand off file temporary downloads folder", comment: "Words that find the Save handoffs to setting with Find a setting. Not shown.")
-        return row
-    }
-
-    private func refreshHandoffPlace() {
-        handoffPlaceMenu.options = DownloadRule.HandoffPlace.menuChoices.map { choice in
-            DropdownButton.Option(title: DownloadRule.HandoffPlace.title(choice))
-        }
-        handoffPlaceMenu.selectedIndex = DownloadRule.HandoffPlace.menuChoices.firstIndex(of: DownloadRule.HandoffPlace.setting) ?? 0
-    }
-
     // MARK: Download rules
 
     /// Rule boxes in order; each toggles, drags, edits or deletes its rule, its saved answers inside (#536).
@@ -4676,9 +4650,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         downloadRuleRows = []
         updateDownloadRuleTest()
         reloadDownloadTypes()
-        // Not a rule, so it stays with or without rules.
-        refreshHandoffPlace()
-        downloadRulesGroup.add(handoffPlaceRow())
         // File types have their own list below; only handoff rules here.
         let rules = DownloadRulesStore.shared.rules.filter { !$0.action.kind.isDestination }
         guard !rules.isEmpty else {
@@ -4787,7 +4758,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     /// What a File handoff rule's row adds when its file waits in Temporary Files (#589); nothing on Default.
     static func handoffPlaceSentence(for rule: DownloadRule) -> String? {
-        guard rule.handoffType == .file, DownloadRule.HandoffPlace.resolved(for: rule) == .temporary else { return nil }
+        guard rule.handoffType == .file, rule.handoffPlace == .temporary else { return nil }
         return String(localized: "Temporary Files, so its file is saved in the temporary folder, which macOS clears.", comment: "Under a download rule in Settings › Downloads set to save its File handoff in Temporary Files: the system's temporary folder, which macOS empties.")
     }
 

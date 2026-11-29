@@ -219,7 +219,7 @@ final class DownloadManager: NSObject {
 
     /// The folder a File handoff's download goes to, or nil for Default, which saves to Save downloads to as before.
     static func handoffDestinationFolder(for rule: DownloadRule, ensuringFolder: Bool) -> URL? {
-        guard DownloadRule.HandoffPlace.resolved(for: rule) == .temporary else { return nil }
+        guard rule.handoffPlace == .temporary else { return nil }
         return ensuringFolder ? ensureHandoffFolder() : handoffFolder
     }
 

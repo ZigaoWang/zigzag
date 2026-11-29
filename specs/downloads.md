@@ -112,12 +112,10 @@
   Test: DownloadRuleTests.aFileTypeHandoffMatchesTheDownloadsNameAndNeverALink
 - A rule's Hand off set to File → Zigzag saves the download in Downloads first, then hands the saved file to the action; a link still hands off its address.
   Test: DownloadRuleTests.onlyDownloadsHandOffASavedFile
-- Save handoffs to, at the top of Settings › Downloads' rules → Default, the absence of a value, or Temporary Files, the system's temporary folder, which macOS clears. Default writes nothing, so an install or a rule that predates this reads Default and saves exactly as before.
+- A File handoff rule's Save handoffs to → Default, which stores nothing, so a rule that predates this saves exactly as before, or Temporary Files, the system's temporary folder, which macOS clears. Only Temporary Files adds a line to the rule's row in Settings.
   Test: HandoffPlaceTests.nothingIsWrittenForDefault
   Test: HandoffPlaceTests.aRetroactiveRecordBehavesAsToday
-- A rule's own Save handoffs to → Default, storing nothing and following the setting when it changes later, or Temporary Files. A rule someone changed keeps its own answer.
-  Test: HandoffPlaceTests.theRuleOverrideBeatsTheSetting
-  Test: HandoffPlaceTests.anUntouchedRuleFollowsALaterChangeToTheSetting
+  Test: HandoffPlaceTests.theRulesChoiceDecides
   Test: HandoffPlaceTests.aDefaultRuleRowReadsAsBefore
 - A File handoff under Default → its file is saved where Save downloads to puts downloads, as before; under Temporary Files it waits in the temporary folder, which macOS clears, so there is no copy in Downloads to clean up afterwards. A handoff that fails or is declined moves its file to the downloads folder.
   Test: HandoffFolderTests.aFileNotHandedOffMovesToDownloads

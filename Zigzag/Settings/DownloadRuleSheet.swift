@@ -51,7 +51,7 @@ enum DownloadRuleSheet {
         handoff.options = DownloadRule.HandoffType.allCases.map { DropdownButton.Option(title: $0.title) }
         handoff.selectedIndex = DownloadRule.HandoffType.allCases.firstIndex(of: source.handoffType) ?? 0
         handoff.setAccessibilityLabel(String(localized: "Hand off", comment: "Label of the choice between handing off a download rule's URL or its saved file."))
-        /// Where this rule's File handoffs wait: Default (nothing stored, follows the setting) or Temporary Files.
+        /// Where this rule's File handoffs wait: Default (nothing stored) or Temporary Files.
         let handoffPlace = DropdownButton()
         handoffPlace.options = DownloadRule.HandoffPlace.menuChoices.map { choice in
             DropdownButton.Option(title: DownloadRule.HandoffPlace.title(choice))
@@ -323,7 +323,7 @@ enum DownloadRuleSheet {
                 FormSheet.Row(label: source.match == .fileType ? extensionsLabel : addressLabel, view: pattern),
                 FormSheet.Row(label: String(localized: "Match case", comment: "Label of the case choice in a download rule's sheet."), view: matchCase),
                 FormSheet.Row(label: String(localized: "Allow in private windows", comment: "Label of the switch in a download rule's sheet that lets the rule run in private windows."), view: runsInPrivate),
-                FormSheet.Row(label: String(localized: "Save handoffs to", comment: "Label of the choice of where a File handoff's file waits, in a download rule's sheet: Default follows the setting, Temporary Files is the system's temporary folder."),
+                FormSheet.Row(label: String(localized: "Save handoffs to", comment: "Label of the choice of where a File handoff's file waits, in a download rule's sheet: Default saves it as before, Temporary Files is the system's temporary folder."),
                               view: handoffPlace),
             ]
             patternRow = 4
