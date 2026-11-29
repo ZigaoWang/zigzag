@@ -76,6 +76,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Les apps d'IA ne voient plus, dans leur liste de vos onglets, les fichiers ouverts dans Zigzag ni les pages de Zigzag comme Réglages et Historique : l'adresse d'un fichier révélait le nom d'utilisateur et les dossiers de votre Mac. Elles ne voient que des sites web. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
 - La carte de Prise en main se place à côté de Zigzag Mini et de l’éditeur d’espace au lieu de rester dessous, Ignorer passe chaque fois directement à l’étape suivante sans en sauter une que tu n’as pas vue, et Commencer à naviguer garde la couleur de l’espace quand tu le survoles.
 - Les apps d'IA ne voient plus, dans leur liste de vos onglets, les fichiers ouverts dans Zigzag ni les pages de Zigzag comme Réglages et Historique : l'adresse d'un fichier révélait le nom d'utilisateur et les dossiers de votre Mac. Elles ne voient que des sites web.
+- Un espace vide affiche de nouveau son logo ZIGZAG après que macOS a fermé la page qui le dessine, comme cela peut arriver quand la mémoire manque.
+- Balayer en arrière et en avant : un onglet garde les images de ses six dernières pages aussi sur un grand écran, les apps web ne prennent plus une image de toute la page à chaque clic et défilement, les documents Coup d’œil et les pages de fichiers sont montrés tels qu’ils s’affichaient, barre du fichier comprise, une page qui met plus de 10 secondes à charger garde son image jusqu’à son arrivée, les clics avec Réduire les animations n’atteignent plus la page quittée, et le nom sur l’étiquette du balayage est centré.
 
 ## [0.10.1] - 2026-11-29
 

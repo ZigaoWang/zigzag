@@ -76,6 +76,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - AI-apps zien in hun lijst van je tabbladen geen bestanden meer die je in Zigzag opent, en ook geen eigen pagina's van Zigzag zoals Instellingen en Geschiedenis: het adres van een bestand liet de gebruikersnaam en mappen van je Mac zien. Ze zien alleen websites. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
 - De kaart van Aan de slag schuift naast Zigzag Mini en de space-editor in plaats van eronder te blijven, Sla over gaat elke keer meteen naar de volgende stap zonder er een over te slaan die je nog niet zag, en Begin met browsen houdt de kleur van de space als je erop wijst.
 - AI-apps zien in hun lijst van je tabbladen geen bestanden meer die je in Zigzag opent, en ook geen eigen pagina's van Zigzag zoals Instellingen en Geschiedenis: het adres van een bestand liet de gebruikersnaam en mappen van je Mac zien. Ze zien alleen websites.
+- Een lege ruimte toont het ZIGZAG-woordmerk weer nadat macOS de pagina heeft beëindigd die het tekent, zoals kan gebeuren als het geheugen bijna vol is.
+- Terug- en vooruitvegen: een tabblad houdt de afbeeldingen van zijn laatste zes pagina's ook op een groot scherm, webapps maken niet meer bij elke klik en scroll een afbeelding van de hele pagina, Snelle weergave-documenten en bestandspagina's worden afgebeeld zoals ze te zien waren, inclusief de balk van het bestand, een pagina die langer dan 10 seconden laadt houdt haar afbeelding tot ze er is, klikken met Verminder beweging bereiken de pagina die je verliet niet meer, en de naam op het veeglabel staat in het midden.
 
 ## [0.10.1] - 2026-11-29
 

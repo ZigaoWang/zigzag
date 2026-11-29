@@ -76,6 +76,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - KI-Apps sehen in Zigzag geöffnete Dateien und Zigzags eigene Seiten wie Einstellungen und Verlauf nicht mehr in ihrer Liste deiner Tabs: Die Adresse einer Datei nannte den Benutzernamen und die Ordner deines Mac. Sie sehen nur noch Websites. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
 - Die Karte von Erste Schritte rückt neben Zigzag Mini und den Space-Editor, statt darunter zu bleiben, Überspringen geht jedes Mal direkt zum nächsten Schritt, ohne einen zu überspringen, den du noch nicht gesehen hast, und Lossurfen behält die Farbe des Space, wenn du darauf zeigst.
 - KI-Apps sehen in Zigzag geöffnete Dateien und Zigzags eigene Seiten wie Einstellungen und Verlauf nicht mehr in ihrer Liste deiner Tabs: Die Adresse einer Datei nannte den Benutzernamen und die Ordner deines Mac. Sie sehen nur noch Websites.
+- Ein leerer Bereich zeigt seinen ZIGZAG-Schriftzug wieder, nachdem macOS die Seite beendet hat, die ihn zeichnet, wie es bei knappem Arbeitsspeicher vorkommen kann.
+- Zurück- und Vorwärtswischen: Ein Tab behält die Bilder seiner letzten sechs Seiten auch auf einem großen Display, Web-Apps erstellen nicht mehr bei jedem Klick und Scrollen ein Bild der ganzen Seite, Quick-Look-Dokumente und Dateiseiten werden so abgebildet, wie sie zu sehen waren, samt Leiste der Datei, eine Seite, die länger als 10 Sekunden lädt, behält ihr Bild, bis sie da ist, Klicks mit „Bewegung reduzieren“ erreichen die verlassene Seite nicht mehr, und der Name auf dem Wisch-Abzeichen ist zentriert.
 
 ## [0.10.1] - 2026-11-29
 

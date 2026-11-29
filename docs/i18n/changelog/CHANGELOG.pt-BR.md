@@ -76,6 +76,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Apps de IA não veem mais, na lista das suas abas, arquivos que você abre no Zigzag nem as páginas do próprio Zigzag, como Ajustes e Histórico: o endereço de um arquivo mostrava o nome de usuário e as pastas do seu Mac. Eles só veem sites. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
 - O cartão de Primeiros passos vai para o lado do Zigzag Mini e do editor do espaço em vez de ficar embaixo deles, Pular vai direto para o próximo passo toda vez sem pular um que você ainda não viu, e Começar a navegar mantém a cor do espaço quando você passa o ponteiro.
 - Apps de IA não veem mais, na lista das suas abas, arquivos que você abre no Zigzag nem as páginas do próprio Zigzag, como Ajustes e Histórico: o endereço de um arquivo mostrava o nome de usuário e as pastas do seu Mac. Eles só veem sites.
+- Um espaço vazio volta a mostrar o logotipo do ZIGZAG depois que o macOS encerra a página que o desenha, como pode acontecer quando falta memória.
+- Ao deslizar para trás e para a frente: uma aba guarda as imagens das últimas seis páginas também em uma tela grande, apps web não tiram mais uma imagem da página inteira a cada clique e rolagem, documentos do Visualização Rápida e páginas de arquivos aparecem como estavam, com a barra do arquivo, uma página que leva mais de 10 segundos para carregar mantém sua imagem até chegar, cliques com Reduzir movimento não chegam mais à página que você deixou e o nome no selo do deslize fica centralizado.
 
 ## [0.10.1] - 2026-11-29
 

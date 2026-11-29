@@ -76,6 +76,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Le app di IA non vedono più, nell'elenco dei tuoi pannelli, i file aperti in Zigzag né le pagine di Zigzag come Impostazioni e Cronologia: l'indirizzo di un file rivelava il nome utente e le cartelle del tuo Mac. Vedono solo siti web. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
 - La scheda di Introduzione si sposta accanto a Zigzag Mini e all’editor dello spazio invece di restarci sotto, Salta passa ogni volta direttamente al passo successivo senza saltarne uno che non hai visto, e Inizia a navigare resta del colore dello spazio quando ci passi sopra.
 - Le app di IA non vedono più, nell'elenco dei tuoi pannelli, i file aperti in Zigzag né le pagine di Zigzag come Impostazioni e Cronologia: l'indirizzo di un file rivelava il nome utente e le cartelle del tuo Mac. Vedono solo siti web.
+- Uno spazio vuoto mostra di nuovo il logo ZIGZAG dopo che macOS ha chiuso la pagina che lo disegna, come può succedere quando la memoria scarseggia.
+- Scorrimento indietro e avanti: un pannello conserva le immagini delle ultime sei pagine anche su un monitor grande, le app web non fanno più un’immagine dell’intera pagina a ogni clic e scorrimento, i documenti di Visualizzazione rapida e le pagine dei file sono ripresi come apparivano, barra del file compresa, una pagina che impiega più di 10 secondi a caricarsi tiene la sua immagine finché non arriva, i clic con Riduci movimento non raggiungono più la pagina lasciata e il nome sull’etichetta dello scorrimento è centrato.
 
 ## [0.10.1] - 2026-11-29
 
