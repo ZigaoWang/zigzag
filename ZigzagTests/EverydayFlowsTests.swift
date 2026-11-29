@@ -1052,6 +1052,143 @@ import WebKit
         }
     }
 
+    /// Swiped back then forward, on pages from the back-forward cache, on pages that load again slowly and on a page
+    /// that changes its own address: from letting go until the page gone to is in place, frame by frame, the page left
+    /// never shows in place uncovered, the page gone to shows only where it was left, and the picture a swipe uncovers
+    /// is the last one of that page.
+    @Test func swipesHandOverToThePageGoneToNeverTheOneLeft() async throws {
+        try #require(SwipeNavigator.isOn, "swiping between pages is off on this Mac")
+        for kind in ["cached", "slow", "pushState"] {
+            nonisolated final class Count: @unchecked Sendable { var loads: [String: Int] = [:] }
+            let count = Count()
+            // Each page its own color and a mark WebKit draws in a layer of its own, named for it, so what's on
+            // screen says which page it is.
+            let pages = Dictionary(uniqueKeysWithValues: [("a", "#ff0000"), ("b", "#00ff00")].map { name, color in
+                (name, """
+                <title>\(name)</title><body style='margin:0;background:\(color)'>
+                <div id='mark-\(name)' style='position:fixed;top:0;left:0;width:20px;height:20px;background:#000;will-change:transform'></div>
+                <div style='height:6000px'></div>
+                """)
+            })
+            let spa = """
+            <title>a</title><body style='margin:0;background:#ff0000'><div id='holder'></div><div style='height:6000px'></div>
+            <script>
+            const draw = () => {
+              const b = location.pathname.endsWith('/b');
+              document.title = b ? 'b' : 'a';
+              document.body.style.background = b ? '#00ff00' : '#ff0000';
+              document.getElementById('holder').innerHTML = "<div id='mark-" + (b ? 'b' : 'a') + "' style='position:fixed;top:0;left:0;width:20px;height:20px;background:#000;will-change:transform'></div>";
+            };
+            draw();
+            window.go = () => { history.pushState({}, '', '/spa/b'); draw(); };
+            addEventListener('popstate', () => setTimeout(draw, 150));
+            </script>
+            """
+            let server = try LocalPageServer { _, path in
+                if path.hasPrefix("/spa") { return .html(spa) }
+                guard path == "/a" || path == "/b" else { return LocalPageServer.Reply(status: "404 Not Found") }
+                let name = String(path.dropFirst())
+                count.loads[name, default: 0] += 1
+                if kind == "slow", count.loads[name, default: 0] > 1 { Thread.sleep(forTimeInterval: 0.8) }
+                var reply = LocalPageServer.Reply.html(pages[name] ?? "")
+                if kind == "slow" { reply.headers["Cache-Control"] = "no-store" }
+                return reply
+            }
+            let base = try await server.start()
+            defer { server.stop() }
+            let a = base.appendingPathComponent(kind == "pushState" ? "spa/a" : "a")
+            let b = base.appendingPathComponent(kind == "pushState" ? "spa/b" : "b")
+            try await pageWindow(a) { controller, tab in
+                #expect(await settled(tab, at: a))
+                let web = try #require(tab.webView as? BrowserWebView)
+                if kind == "slow" {
+                    let prefs = web.configuration.preferences, noCache = NSSelectorFromString("_setUsesPageCache:")
+                    if prefs.responds(to: noCache) {
+                        typealias Set = @convention(c) (AnyObject, Selector, Bool) -> Void
+                        unsafeBitCast(prefs.method(for: noCache), to: Set.self)(prefs, noCache, false)
+                    }
+                }
+                @MainActor func js(_ source: String) async throws { _ = try await web.callAsyncJavaScript(source, arguments: [:], in: nil, contentWorld: .page) }
+                let scrolls = kind == "pushState" ? (a: CGFloat(0), b: CGFloat(0)) : (a: CGFloat(1500), b: CGFloat(1000))
+                // A, scrolled down and changed since it loaded; then B the same way.
+                try await js("scrollTo(0, \(scrolls.a)); document.body.style.background = '#ff8800'")
+                try await Task.sleep(for: .milliseconds(400))
+                if kind == "pushState" {
+                    try await js("go()")
+                } else {
+                    try await js("const l = document.createElement('a'); l.href = '\(b.absoluteString)'; document.body.append(l); l.click()")
+                }
+                #expect(await untilAsync { web.url == b && !web.isLoading })
+                try await Task.sleep(for: .milliseconds(1300))
+                try await js("scrollTo(0, \(scrolls.b)); document.body.style.background = '#00ccff'")
+                try await Task.sleep(for: .milliseconds(400))
+                let card = controller.root.card
+                let swipe = web.swipeNavigator
+                // What the screen shows of the web view: whose mark, and how far down.
+                @MainActor func onScreen() -> (mark: String?, y: CGFloat?) {
+                    var mark: String?, y: CGFloat?
+                    func walk(_ layer: CALayer) {
+                        if layer.isHidden { return }
+                        let name = layer.name ?? ""
+                        if mark == nil, let range = name.range(of: "id='mark-") { mark = String(name[range.upperBound...].prefix(1)) }
+                        if y == nil, name == "frame scrolled contents" { y = -layer.position.y }
+                        for sub in layer.sublayers ?? [] { walk(sub) }
+                    }
+                    if let root = web.layer { walk(root) }
+                    return (mark, y)
+                }
+                @MainActor func color(_ image: CGImage?) -> String {
+                    guard let image, let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                                             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+                          let crop = image.cropping(to: CGRect(x: image.width / 2, y: image.height / 2, width: 1, height: 1)) else { return "none" }
+                    context.draw(crop, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+                    let p = context.data!.bindMemory(to: UInt8.self, capacity: 4)
+                    return String(format: "#%02x%02x%02x", p[0], p[1], p[2])
+                }
+                func near(_ hex: String, _ want: String) -> Bool {
+                    func parts(_ h: String) -> [Int] { stride(from: 1, to: 7, by: 2).map { Int(h.dropFirst($0).prefix(2), radix: 16) ?? -999 } }
+                    return zip(parts(hex), parts(want)).allSatisfy { abs($0 - $1) < 48 }
+                }
+                @MainActor func swipeAndWatch(_ direction: Int, leaving: String, going: String, at y: CGFloat) async -> (picture: String, frames: [String], bad: [String]) {
+                    let now = ProcessInfo.processInfo.systemUptime
+                    swipe.touchBegan(direction: direction)
+                    swipe.touchMoved(dx: CGFloat(-direction) * 60, at: now)
+                    let picture = color(card.debugSwipeStage?.debugPicture)
+                    swipe.touchMoved(dx: CGFloat(-direction) * 130, at: now + 0.03)
+                    swipe.touchEnded(at: now + 0.04, cancelled: false)
+                    var frames: [String] = [], bad: [String] = []
+                    let start = Date()
+                    while Date().timeIntervalSince(start) < 6 {
+                        let screen = onScreen()
+                        let stage = card.debugSwipeStage
+                        let covers = stage.map { ($0.layer?.presentation()?.opacity ?? $0.layer?.opacity ?? 0) > 0.99 && !card.debugSwipeStageUnderPage } ?? false
+                        let inPlace = card.debugSwipeLeavingPageShows && abs(card.debugSwipePageX) < 1
+                        let shown = inPlace && !covers
+                        let ms = Int(Date().timeIntervalSince(start) * 1000)
+                        let frame = "\(shown ? "page" : "picture") \(screen.mark ?? "-") y\(Int(screen.y ?? -1))"
+                        if frames.last.map({ !$0.hasSuffix(" " + frame) }) ?? true { frames.append("\(ms)ms \(frame)") }
+                        if shown, screen.mark == leaving { bad.append("\(ms)ms the page left shows") }
+                        if shown, screen.mark == going, let shownY = screen.y, abs(shownY - y) > 2 { bad.append("\(ms)ms at y\(Int(shownY)), not y\(Int(y))") }
+                        if stage == nil, !web.isLoading, screen.mark == going, Date().timeIntervalSince(start) > 0.3 { break }
+                        try? await Task.sleep(for: .milliseconds(3))
+                    }
+                    return (picture, frames, bad)
+                }
+                let back = await swipeAndWatch(-1, leaving: "b", going: "a", at: scrolls.a)
+                print("swipe back (\(kind)): picture \(back.picture) \(back.frames)")
+                #expect(back.bad.isEmpty, "back (\(kind)): \(back.bad.prefix(3)) in \(back.frames)")
+                #expect(near(back.picture, "#ff8800") || (kind == "pushState" && near(back.picture, "#ff0000")), "back (\(kind)) uncovers A as last seen: \(back.picture)")
+                #expect(await until(3) { card.debugSwipeStage == nil && web.url == a })
+                try await Task.sleep(for: .milliseconds(300))
+                let forward = await swipeAndWatch(1, leaving: "a", going: "b", at: scrolls.b)
+                print("swipe forward (\(kind)): picture \(forward.picture) \(forward.frames)")
+                #expect(forward.bad.isEmpty, "forward (\(kind)): \(forward.bad.prefix(3)) in \(forward.frames)")
+                #expect(near(forward.picture, "#00ccff"), "forward (\(kind)) uncovers B as last seen: \(forward.picture)")
+                #expect(await until(3) { card.debugSwipeStage == nil && web.url == b })
+            }
+        }
+    }
+
     /// #611: Back, Forward and swipes, through pages that change their own address (pushState, as Reddit does) and
     /// pages from the back-forward cache, always show the page the history is at, never the one just left; and the
     /// picture a swipe uncovers for a page is of that page.
