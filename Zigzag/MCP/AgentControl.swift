@@ -312,11 +312,12 @@ final class AgentControl {
         let given = isGiven(tab.id)
         guard let now = activity[tab.id] else {
             guard given else { return nil }
-            return AIUseStripView.State(app: nil, doing: Self.givenLine, stops: inUse[tab.id] != nil, takesBack: true, isGiven: true, spoken: Self.givenLine)
+            return AIUseStripView.State(line: Self.givenLine, app: nil, stops: inUse[tab.id] != nil, takesBack: true, isGiven: true, spoken: Self.givenLine)
         }
-        let doing = now.done ? AIUseWords.done : now.doing?.words ?? AIUseWords.using
-        return AIUseStripView.State(app: Self.shownName(now.client.name), doing: doing, stops: inUse[tab.id] != nil, takesBack: given,
-                                    isGiven: given, spoken: Self.line(for: now.client.name))
+        let app = Self.shownName(now.client.name)
+        let line = now.done ? AIUseWords.done(app) : now.doing?.sentence(app) ?? Self.line(for: now.client.name)
+        return AIUseStripView.State(line: line, app: app, stops: inUse[tab.id] != nil, takesBack: given, isGiven: given,
+                                    spoken: Self.line(for: now.client.name))
     }
 
     /// The app's own name, cut short, or a plain stand-in.

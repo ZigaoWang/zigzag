@@ -9,9 +9,10 @@ final class AIUseStripView: NSView {
     static let inset = FileHeaderView.inset
 
     struct State: Equatable {
-        /// The app's name in bold; nil on a tab you gave while no app is at work.
+        /// One sentence: “Test App is reading the page”, or on a tab you gave, “You gave this tab to AI apps”.
+        var line: String
+        /// The app's name in the sentence, in medium weight; nil when no app is at work.
         var app: String?
-        var doing: String
         var stops: Bool
         var takesBack: Bool
         var isGiven: Bool
@@ -20,8 +21,7 @@ final class AIUseStripView: NSView {
     }
 
     private let glyph = NSImageView()
-    private let appLabel = Label("", font: Tokens.Font.body(.medium), color: Tokens.Color.textPrimary)
-    private let doingLabel = Label("", font: Tokens.Font.body(), color: Tokens.Color.textSecondary)
+    private let label = Label("", font: Tokens.Font.body(), color: Tokens.Color.textPrimary)
     let stopButton = PillButton(title: String(localized: "Stop", comment: "Button on the bar over a tab an AI app is using: stops it and disconnects the app."), style: .plain)
     let takeBackButton = PillButton(title: AgentControl.takeBackTitle, style: .plain)
     private let edge = ColorView(color: Tokens.Color.separator)
@@ -34,9 +34,8 @@ final class AIUseStripView: NSView {
         wantsLayer = true
         glyph.imageScaling = .scaleNone
         glyph.contentTintColor = Tokens.Color.textSecondary
-        appLabel.lineBreakMode = .byTruncatingTail
-        doingLabel.lineBreakMode = .byTruncatingTail
-        [glyph, appLabel, doingLabel, takeBackButton, stopButton, edge].forEach { addSubview($0) }
+        label.lineBreakMode = .byTruncatingTail
+        [glyph, label, takeBackButton, stopButton, edge].forEach { addSubview($0) }
         setAccessibilityElement(true)
         setAccessibilityRole(.toolbar)
     }
@@ -51,20 +50,23 @@ final class AIUseStripView: NSView {
     func show(_ state: State) {
         guard state != self.state else { return }
         self.state = state
-        glyph.image = Tokens.Symbol.image(state.isGiven && state.app == nil ? GivenTabsWords.symbol : AIUseWords.symbol, size: Tokens.TypeSize.body)
-        appLabel.stringValue = state.app ?? ""
-        appLabel.isHidden = state.app == nil
-        doingLabel.stringValue = state.doing
-        // A tab you gave, no app at work: the one line is the strip's whole message.
-        doingLabel.textColor = state.app == nil ? Tokens.Color.textPrimary : Tokens.Color.textSecondary
+        glyph.image = Tokens.Symbol.image(state.app == nil ? GivenTabsWords.symbol : AIUseWords.symbol, size: Tokens.TypeSize.body)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
+        let text = NSMutableAttributedString(string: state.line, attributes: [.font: Tokens.Font.body(), .foregroundColor: Tokens.Color.textPrimary, .paragraphStyle: paragraph])
+        // The name in medium, the rest of the sentence as written.
+        if let app = state.app, let range = state.line.range(of: app) {
+            text.addAttribute(.font, value: Tokens.Font.body(.medium), range: NSRange(range, in: state.line))
+        }
+        label.attributedStringValue = text
         stopButton.isHidden = !state.stops
         takeBackButton.isHidden = !state.takesBack
         setAccessibilityLabel(state.spoken)
-        setAccessibilityValue(state.app == nil ? nil : state.doing)
+        setAccessibilityValue(state.app == nil ? nil : state.line)
         needsLayout = true
     }
 
-    /// The buttons from the right: Stop, then Take Back; the name and what it's doing fill the rest.
+    /// The buttons from the right: Stop, then Take Back; the sentence fills the rest.
     override func layout() {
         super.layout()
         let h = bounds.height, pad = Self.inset, control = Tokens.Page.controlHeight, y = round((h - control) / 2)
@@ -77,16 +79,8 @@ final class AIUseStripView: NSView {
             button.frame = NSRect(x: right - w, y: y, width: w, height: control)
             right = button.frame.minX - Tokens.Space.x2
         }
-        let end = right - Tokens.Space.x2
-        var x = glyph.frame.maxX + Tokens.Space.x2 - Label.inset
-        if !appLabel.isHidden {
-            // The name never takes more than half the room, so what it's doing always shows.
-            let room = max(0, end - x)
-            let w = min(appLabel.inkWidth + Label.inset * 2, ceil(room / 2))
-            appLabel.frame = NSRect(x: x, y: appLabel.centeredY(in: h), width: w, height: appLabel.lineHeight)
-            x = appLabel.frame.maxX - Label.inset + Tokens.Space.x2 - Label.inset
-        }
-        doingLabel.frame = NSRect(x: x, y: doingLabel.centeredY(in: h), width: max(0, end - x), height: doingLabel.lineHeight)
+        let x = glyph.frame.maxX + Tokens.Space.x2 - Label.inset
+        label.frame = NSRect(x: x, y: label.centeredY(in: h), width: max(0, right - Tokens.Space.x2 - x), height: label.lineHeight)
     }
 
     override func accessibilityChildren() -> [Any]? {
@@ -94,8 +88,8 @@ final class AIUseStripView: NSView {
     }
 
     #if DEBUG
-    var debugTexts: [String] { [appLabel.isHidden ? nil : appLabel.stringValue, doingLabel.stringValue].compactMap { $0 } }
-    var debugLabels: [Label] { [appLabel, doingLabel].filter { !$0.isHidden } }
+    var debugText: String { label.stringValue }
+    var debugLabels: [Label] { [label] }
     var debugGlyphFrame: NSRect { glyph.frame }
     #endif
 }
@@ -132,31 +126,30 @@ enum AIUseDoing: Equatable {
         return plain.count > 32 ? String(plain.prefix(31)).trimmingCharacters(in: .whitespaces) + "…" : plain
     }
 
-    var words: String {
+    /// The sentence on the strip, with the app's name.
+    func sentence(_ app: String) -> String {
         switch self {
-        case .opening: String(localized: "Opening a page", comment: "On the strip over a tab an AI app is using, after the app's name: it's going to a page.")
-        case .reading: String(localized: "Reading the page", comment: "On the strip over a tab an AI app is using, after the app's name: it's reading what's on the page.")
-        case .typing(let field?): String(localized: "Typing in “\(field)”", comment: "On the strip over a tab an AI app is using, after the app's name. The placeholder is the name of the field, as the page labels it.")
-        case .typing(nil): String(localized: "Typing", comment: "On the strip over a tab an AI app is using, after the app's name: it's typing in a field that has no name.")
-        case .clicking(let element?): String(localized: "Clicking “\(element)”", comment: "On the strip over a tab an AI app is using, after the app's name. The placeholder is the name of the button or link, as the page shows it.")
-        case .clicking(nil): String(localized: "Clicking", comment: "On the strip over a tab an AI app is using, after the app's name: it's clicking something that has no name.")
-        case .scrolling: String(localized: "Scrolling", comment: "On the strip over a tab an AI app is using, after the app's name: it's scrolling the page.")
-        case .waiting: String(localized: "Waiting for the page", comment: "On the strip over a tab an AI app is using, after the app's name: it's waiting for something to show on the page.")
-        case .picturing: String(localized: "Taking a picture of the page", comment: "On the strip over a tab an AI app is using, after the app's name: it's taking a screenshot.")
-        case .pressing: String(localized: "Pressing a key", comment: "On the strip over a tab an AI app is using, after the app's name: it's pressing a key on the keyboard.")
+        case .opening: String(localized: "\(app) is opening a page", comment: "On the strip over a tab an AI app is using. The placeholder is the app's name: it's going to a page.")
+        case .reading: String(localized: "\(app) is reading the page", comment: "On the strip over a tab an AI app is using. The placeholder is the app's name: it's reading what's on the page.")
+        case .typing(let field?): String(localized: "\(app) is typing in “\(field)”", comment: "On the strip over a tab an AI app is using. The first placeholder is the app's name, the second the name of the field, as the page labels it.")
+        case .typing(nil): String(localized: "\(app) is typing", comment: "On the strip over a tab an AI app is using. The placeholder is the app's name: it's typing in a field that has no name.")
+        case .clicking(let element?): String(localized: "\(app) is clicking “\(element)”", comment: "On the strip over a tab an AI app is using. The first placeholder is the app's name, the second the name of the button or link, as the page shows it.")
+        case .clicking(nil): String(localized: "\(app) is clicking", comment: "On the strip over a tab an AI app is using. The placeholder is the app's name: it's clicking something that has no name.")
+        case .scrolling: String(localized: "\(app) is scrolling", comment: "On the strip over a tab an AI app is using. The placeholder is the app's name: it's scrolling the page.")
+        case .waiting: String(localized: "\(app) is waiting for the page", comment: "On the strip over a tab an AI app is using. The placeholder is the app's name: it's waiting for something to show on the page.")
+        case .picturing: String(localized: "\(app) is taking a picture of the page", comment: "On the strip over a tab an AI app is using. The placeholder is the app's name: it's taking a screenshot.")
+        case .pressing: String(localized: "\(app) is pressing a key", comment: "On the strip over a tab an AI app is using. The placeholder is the app's name: it's pressing a key on the keyboard.")
         }
     }
 }
 
 enum AIUseWords {
-    /// A pointer moving on its own, on the strip and on the tab's sidebar row.
+    /// The AI apps' pointer moving on its own, on the strip and on the tab's sidebar row.
     static let symbol = "cursorarrow.motionlines"
 
-    static var done: String {
-        String(localized: "ai-use.done", defaultValue: "Done", comment: "On the strip over a tab an AI app was using, after the app's name, for a moment before the strip goes: the app has finished for now.")
-    }
-    static var using: String {
-        String(localized: "Using this tab", comment: "On the strip over a tab an AI app is using, after the app's name, before it says what it's doing.")
+    /// The strip's sentence for a moment before it goes: the app has finished for now.
+    static func done(_ app: String) -> String {
+        String(localized: "\(app) is done", comment: "On the strip over a tab an AI app was using, for a moment before the strip goes. The placeholder is the app's name: it has finished for now.")
     }
     static var unnamedApp: String {
         String(localized: "An AI app", comment: "On the strip over a tab an AI app is using, in place of the app's name when it gave none.")
