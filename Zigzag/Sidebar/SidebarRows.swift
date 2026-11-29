@@ -183,6 +183,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     /// A tab given to AI apps (#607): their glyph after the title, in its quieter ink; a click takes the tab back.
     let givenButton = TabRowView.givenButton()
     private var givenToken: SignalToken?
+    /// Whether the AI glyph shows an app at work, as last laid out.
+    private var shownWorking = false
 
     // Developer Mode (#141): each page of the row that's in it has the mode's chip on its icon's corner
     // (`FaviconView.developerBadge`), as a sleeping page has its ring, so the site you're building is told from the
@@ -232,23 +234,41 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         let button = rowButton(GivenTabsWords.symbol, toolTip: "")
         button.toolTip = nil
         button.tint = Tokens.Color.textSecondary
-        let point = Tokens.Sidebar.rowText
-        let config = NSImage.SymbolConfiguration(pointSize: point, weight: .regular, scale: .small)
-        let image = NSImage(systemSymbolName: GivenTabsWords.symbol, accessibilityDescription: nil)?.withSymbolConfiguration(config) ?? NSImage()
-        image.isTemplate = true
-        let key = "row given \(point)"
-        button.glyph = image
-        // Its ink centered in the button, as the speaker's is.
-        button.glyphInk = Tokens.Symbol.sharedInkOffsets(of: [image], keys: [key], reference: 0)[0]
-        givenInk = Tokens.Symbol.inkSize(of: image, key: key)
-        button.setAccessibilityLabel(GivenTabsWords.glyphLabel)
+        showAIGlyph(button, working: false)
         return button
     }
-    /// The given glyph's ink, for where the title ends before it.
-    private static var givenInk: CGSize = .zero
+
+    /// The given glyph, or while an app works in the tab its pointer (#631), at the title's size.
+    private static func aiGlyph(working: Bool) -> (image: NSImage, offset: CGSize, ink: CGSize) {
+        if let known = aiGlyphs[working] { return known }
+        let point = Tokens.Sidebar.rowText
+        let symbol = working ? AIUseWords.symbol : GivenTabsWords.symbol
+        let config = NSImage.SymbolConfiguration(pointSize: point, weight: .regular, scale: .small)
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(config) ?? NSImage()
+        image.isTemplate = true
+        let key = "row \(symbol) \(point)"
+        // Its ink centered in the button, as the speaker's is.
+        let glyph = (image, Tokens.Symbol.sharedInkOffsets(of: [image], keys: [key], reference: 0)[0], Tokens.Symbol.inkSize(of: image, key: key))
+        aiGlyphs[working] = glyph
+        return glyph
+    }
+    private static var aiGlyphs: [Bool: (image: NSImage, offset: CGSize, ink: CGSize)] = [:]
+
+    private static func showAIGlyph(_ button: IconButton, working: Bool) {
+        let glyph = aiGlyph(working: working)
+        guard button.glyph !== glyph.image else { return }
+        button.glyph = glyph.image
+        button.glyphInk = glyph.offset
+        button.setAccessibilityLabel(working ? AIUseWords.glyphLabel : GivenTabsWords.glyphLabel)
+    }
+    /// The shown glyph's ink, for where the title ends before it.
+    private var givenInk: CGSize { Self.aiGlyph(working: showsWorking).ink }
 
     /// Given to AI apps: only a row of one page shows it, and never while renaming.
     var showsGiven: Bool { !isSplit && renameField == nil && tab.map { AgentControl.shared.isGiven($0.id) } == true }
+    /// An AI app at work in the tab, given or not: the same place shows its pointer.
+    var showsWorking: Bool { !isSplit && renameField == nil && tab.map { AgentControl.shared.isWorking($0.id) } == true }
+    private var showsAIGlyph: Bool { showsGiven || showsWorking }
 
     /// The speaker's glyph: the title's size and weight at the small symbol scale, so its ink is the caps' height.
     static func showSpeaker(_ button: IconButton, muted: Bool) {
@@ -700,9 +720,10 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             partner.setMuted(!partner.isMuted)
         }
         partnerAudioButton.isHidden = true
-        givenButton.onClick = { [weak self] _ in
-            guard let tab = self?.tab else { return }
-            AgentControl.shared.takeBack(tab.id)
+        givenButton.onClick = { [weak self] event in
+            guard let self, let tab = self.tab else { return }
+            // A tab you gave goes back to you; one an app uses in your tabs comes to the front, as the row would.
+            if AgentControl.shared.isGiven(tab.id) { AgentControl.shared.takeBack(tab.id) } else { self.onClick?(event) }
         }
         givenButton.isHidden = true
         dropHalf.wantsLayer = true
@@ -870,7 +891,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             : nil
         let unread = isUnread ? String(localized: "unread", comment: "Spoken by VoiceOver after the name of a live folder's page in the sidebar: it hasn't been opened yet.") : nil
         let capture = tab?.holdsCapture == true ? String(localized: "using the camera or microphone", comment: "Spoken by VoiceOver after a tab row's name: the tab's page holds the camera or the microphone, muted or not.") : nil
-        let given = showsGiven ? String(localized: "given to AI apps", comment: "Spoken by VoiceOver after a tab row's name: you gave the tab to AI apps.") : nil
+        let given = showsWorking ? AIUseWords.rowState
+            : showsGiven ? String(localized: "given to AI apps", comment: "Spoken by VoiceOver after a tab row's name: you gave the tab to AI apps.") : nil
         let state = ([isSelected ? String(localized: "current tab", comment: "Spoken by VoiceOver after a tab row's name: it's the tab you're on.") : nil, unread, unloaded, development, waiting, capture, given, sound(tab, split ? title.stringValue : nil), sound(partner, partnerTitle.stringValue)]
             + zip(extraPages, extraTitles).map { sound($0, $1) })
             .compactMap { $0 }.joined(separator: String(localized: "accessibility.state-separator", defaultValue: ", ", comment: "Separates the states VoiceOver reads after a tab row's name, like “current tab, playing audio”."))
@@ -966,7 +988,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         // Given to AI apps or taken back.
         if givenToken == nil {
             givenToken = AgentControl.shared.changed.observe { [weak self] in
-                guard let self, self.givenButton.isHidden == self.showsGiven else { return }
+                guard let self, self.givenButton.isHidden == self.showsAIGlyph || self.shownWorking != self.showsWorking else { return }
                 self.refreshAccessories()
                 self.refreshAccessibilityLabel()
                 self.needsLayout = true
@@ -1099,7 +1121,9 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             : closesPinned ? String(localized: "Unload Page", comment: "Tooltip of a button on a tab's row in the sidebar. Unloads a pinned tab's page; the pin stays.")
             : String(localized: "Close Tab", comment: "Tooltip of a button on a tab's row in the sidebar.")
         audioButton.isHidden = !showsAudio || renameField != nil
-        givenButton.isHidden = !showsGiven
+        givenButton.isHidden = !showsAIGlyph
+        shownWorking = showsWorking
+        Self.showAIGlyph(givenButton, working: shownWorking)
         refreshDeveloperMode()
         refreshAttention()
         if isUnread, unreadDot == nil {
@@ -1463,7 +1487,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     private func placeSpeaker(_ speaker: IconButton, after title: Label, end: CGFloat, from start: CGFloat? = nil) {
         let scale = window?.backingScaleFactor ?? 2
         func pixel(_ v: CGFloat) -> CGFloat { (v * scale).rounded() / scale }
-        let side = speaker.frame.width, ink = speaker === givenButton ? Self.givenInk : Self.speakerInk(speaker)
+        let side = speaker.frame.width, ink = speaker === givenButton ? givenInk : Self.speakerInk(speaker)
         let gap = Tokens.Sidebar.inlineGlyphGap
         let textStart = title.frame.minX + Label.inset
         let inkStart = min(start ?? textStart + title.inkWidth + gap, end - (side + ink.width) / 2)
