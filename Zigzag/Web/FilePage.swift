@@ -444,11 +444,13 @@ enum FilePage {
     li { margin: calc(var(--line-height) * .2) 0; } li > :is(p, ul, ol) { margin: calc(var(--line-height) * .2) 0; }
     li::marker { color: var(--soft); }
     ul.tasks > li.task { list-style: none; }
-    ul.tasks > li.task > :is(p:first-child, input:first-child) { margin-left: -1.4em; }
-    /* A drawn box, the same done or not: WebKit's own disabled checkbox is a faint tick with no box. */
-    li.task input { -webkit-appearance: none; appearance: none; width: .95em; height: .95em; margin: 0 .45em 0 0; vertical-align: -.13em;
-                    border: 1.5px solid var(--soft); border-radius: 4px; background: none; }
-    li.task input:checked { border-color: var(--link); background: var(--link) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6.2l2 2 4-4.4' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat; }
+    /* The app's checkbox, in the bullet's place, so a task's words start where a bullet item's do. */
+    li.task, li.task > p:first-child { position: relative; }
+    li.task input { -webkit-appearance: none; appearance: none; position: absolute; left: -\(Int(Checkbox.side + Checkbox.gap))px;
+                    top: calc((var(--line-height) - \(Int(Checkbox.side))px) / 2); width: \(Int(Checkbox.side))px; height: \(Int(Checkbox.side))px; margin: 0;
+                    box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--paper), var(--ink) 25%); border-radius: \(Int(Checkbox.boxRadius))px;
+                    background: var(--paper); }
+    li.task input:checked { border-color: transparent; background: var(--link) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3.2 6.2l2 2 3.8-4.4' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 10px no-repeat; }
     hr { height: 1px; margin: calc(var(--line-height) * 1.5) 0; border: 0; background: var(--rule); }
     del { color: var(--soft); }
     sup, sub { line-height: 0; font-size: .75em; }
