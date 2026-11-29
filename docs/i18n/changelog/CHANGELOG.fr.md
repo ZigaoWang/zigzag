@@ -74,6 +74,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Un fichier déplacé ou supprimé pendant que le panneau des téléchargements est ouvert est remarqué sans le rouvrir : sa ligne indique « Déplacé ou supprimé » et son bouton propose de le télécharger à nouveau. Merci à [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - Les apps d'IA ne voient plus, dans leur liste de vos onglets, les fichiers ouverts dans Zigzag ni les pages de Zigzag comme Réglages et Historique : l'adresse d'un fichier révélait le nom d'utilisateur et les dossiers de votre Mac. Elles ne voient que des sites web. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
 - La carte de Prise en main se place à côté de Zigzag Mini et de l’éditeur d’espace au lieu de rester dessous, Ignorer passe chaque fois directement à l’étape suivante sans en sauter une que tu n’as pas vue, et Commencer à naviguer garde la couleur de l’espace quand tu le survoles.
+- Les apps d'IA ne voient plus, dans leur liste de vos onglets, les fichiers ouverts dans Zigzag ni les pages de Zigzag comme Réglages et Historique : l'adresse d'un fichier révélait le nom d'utilisateur et les dossiers de votre Mac. Elles ne voient que des sites web.
 
 ## [0.10.1] - 2026-11-29
 

@@ -74,6 +74,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un file spostato o eliminato mentre il pannello dei download è aperto viene notato senza riaprirlo: la sua riga dice «Spostato o eliminato» e il suo pulsante offre di scaricarlo di nuovo. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - Le app di IA non vedono più, nell'elenco dei tuoi pannelli, i file aperti in Zigzag né le pagine di Zigzag come Impostazioni e Cronologia: l'indirizzo di un file rivelava il nome utente e le cartelle del tuo Mac. Vedono solo siti web. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
 - La scheda di Introduzione si sposta accanto a Zigzag Mini e all’editor dello spazio invece di restarci sotto, Salta passa ogni volta direttamente al passo successivo senza saltarne uno che non hai visto, e Inizia a navigare resta del colore dello spazio quando ci passi sopra.
+- Le app di IA non vedono più, nell'elenco dei tuoi pannelli, i file aperti in Zigzag né le pagine di Zigzag come Impostazioni e Cronologia: l'indirizzo di un file rivelava il nome utente e le cartelle del tuo Mac. Vedono solo siti web.
 
 ## [0.10.1] - 2026-11-29
 

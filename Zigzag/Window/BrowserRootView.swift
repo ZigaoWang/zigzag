@@ -531,6 +531,24 @@ final class BrowserRootView: SpaceFrameView {
 
     /// Room between the page leaving and the one coming in.
     private var swipeGap: CGFloat { Tokens.Metric.cardInset }
+    /// The page card's look for the pages a swipe slides: in a split, each outer corner as the pane there has it.
+    private var cardLook: PageCardView.Look {
+        let shown = paneCards.filter { !$0.isHidden }
+        var look = card.look
+        guard shown.count > 1 else { return look }
+        let area = pageArea
+        func near(_ point: NSPoint) -> PageCardView {
+            shown.min { hypot($0.frame.midX - point.x, $0.frame.midY - point.y) < hypot($1.frame.midX - point.x, $1.frame.midY - point.y) } ?? card
+        }
+        // Layer corners count from the bottom: the top ones are at max Y.
+        let top = isFlipped ? area.minY : area.maxY, bottom = isFlipped ? area.maxY : area.minY
+        let corners: [(NSPoint, CACornerMask)] = [(NSPoint(x: area.minX, y: top), .layerMinXMaxYCorner), (NSPoint(x: area.maxX, y: top), .layerMaxXMaxYCorner),
+                                                  (NSPoint(x: area.minX, y: bottom), .layerMinXMinYCorner), (NSPoint(x: area.maxX, y: bottom), .layerMaxXMinYCorner)]
+        look.corners = corners.reduce(into: CACornerMask()) { mask, corner in
+            if near(corner.0).look.corners.contains(corner.1) { mask.insert(corner.1) }
+        }
+        return look
+    }
     /// Every pane showing, together.
     private var pageArea: NSRect { paneCards.filter { !$0.isHidden }.reduce(card.frame) { $0.union($1.frame) } }
     /// The live page and what's drawn on it.
@@ -559,6 +577,7 @@ final class BrowserRootView: SpaceFrameView {
         swipeIncoming.layer?.removeAnimation(forKey: "fade")
         Tokens.Motion.withoutAnimation { swipeIncoming.frame = area }
         swipeIncoming.show(tab, of: space)
+        swipeIncoming.wear(cardLook)
         for view in livePageViews { hold(view, at: offset) }
         hold(swipeIncoming, at: offset - side * step)
         pagesSlid = true
@@ -600,6 +619,7 @@ final class BrowserRootView: SpaceFrameView {
         swipeLeaving.isHidden = false
         Tokens.Motion.withoutAnimation { swipeLeaving.frame = pageArea }
         swipeLeaving.show(leaving, of: old)
+        swipeLeaving.wear(cardLook)
         var duration = move(swipeLeaving, from: from + side * step, to: side * step, like: lead)
         for view in livePageViews + [swipeIncoming] { duration = max(duration, move(view, from: from, to: 0, like: lead)) }
         DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.02) { [weak self] in
@@ -3710,26 +3730,40 @@ final class EmptySpaceMark: NSView {
 }
 
 /// A page as it will show, drawn from what's at hand, for a swipe between spaces: a tab's picture on its page color,
-/// or a space's empty page with the wordmark.
+/// or a space's empty page with the wordmark, dressed as the page card is (`wear`).
 final class SwipePageView: NSView {
+    private let surface = FlippedView()
     private let picture = CALayer()
     private let backdrop = EmptyPageBackdrop()
     private let mark = EmptySpaceMark()
+    private let edge = CALayer()
+    private let ambient = CALayer()
     /// The tab shown; nil for a space's empty page.
     private(set) var shownTab: UUID?
+    private(set) var worn = PageCardView.Look()
 
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
-        layer?.cornerRadius = Tokens.Radius.card
-        layer?.cornerCurve = .continuous
-        layer?.masksToBounds = true
-        addSubview(backdrop)
-        addSubview(mark)
+        layer?.masksToBounds = false
+        ambient.zPosition = -1
+        ambient.backgroundColor = .clear
+        layer?.addSublayer(ambient)
+        surface.wantsLayer = true
+        surface.layer?.cornerRadius = Tokens.Radius.card
+        surface.layer?.cornerCurve = .continuous
+        surface.layer?.masksToBounds = true
+        addSubview(surface)
+        surface.addSubview(backdrop)
+        surface.addSubview(mark)
         backdrop.onPictureChange = { [weak self] shown in self?.mark.onPicture = shown }
         picture.contentsGravity = .resizeAspectFill
         picture.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull(), "backgroundColor": NSNull()]
-        layer?.addSublayer(picture)
+        surface.layer?.addSublayer(picture)
+        edge.cornerCurve = .continuous
+        edge.zPosition = 10
+        edge.actions = ["bounds": NSNull(), "position": NSNull()]
+        surface.layer?.addSublayer(edge)
         isHidden = true
         setAccessibilityElement(false)
     }
@@ -3740,11 +3774,51 @@ final class SwipePageView: NSView {
 
     override func layout() {
         super.layout()
+        surface.frame = bounds
         backdrop.frame = bounds
         let size = EmptySpaceMark.size
         mark.frame = NSRect(x: round(bounds.midX - size.width / 2), y: round(bounds.midY - size.height / 2), width: size.width, height: size.height)
-        Tokens.Motion.withoutAnimation { picture.frame = bounds }
+        Tokens.Motion.withoutAnimation {
+            picture.frame = bounds
+            edge.frame = bounds
+            ambient.frame = bounds
+            let outline = CGPath(roundedRect: bounds, cornerWidth: worn.radius, cornerHeight: worn.radius, transform: nil)
+            layer?.shadowPath = outline
+            ambient.shadowPath = outline
+        }
     }
+
+    /// Takes on the page card's corners, edge and shadows.
+    func wear(_ look: PageCardView.Look) {
+        guard look != worn else { return }
+        worn = look
+        Tokens.Motion.withoutAnimation {
+            for part in [surface.layer, edge].compactMap({ $0 }) {
+                part.cornerRadius = look.radius
+                part.maskedCorners = look.corners
+            }
+            edge.borderColor = look.edgeColor
+            edge.borderWidth = look.edgeWidth
+            edge.opacity = look.edgeOpacity
+            layer?.shadowColor = look.shadowColor
+            layer?.shadowOpacity = look.shadowOpacity
+            layer?.shadowRadius = look.shadowRadius
+            layer?.shadowOffset = look.shadowOffset
+            ambient.shadowColor = look.ambientColor
+            ambient.shadowOpacity = look.ambientOpacity
+            ambient.shadowRadius = look.ambientRadius
+            ambient.shadowOffset = .zero
+        }
+        needsLayout = true
+    }
+
+    #if DEBUG
+    /// The corners and edge as drawn: radius, corners, curve, clipped.
+    var debugShape: (radius: CGFloat, corners: CACornerMask, continuous: Bool, clips: Bool, edge: CGFloat) {
+        let shown = surface.layer?.presentation() ?? surface.layer
+        return (shown?.cornerRadius ?? 0, shown?.maskedCorners ?? [], shown?.cornerCurve == .continuous, shown?.masksToBounds == true, edge.borderWidth)
+    }
+    #endif
 
     /// Shows `tab` as its picture, or `space`'s empty page when there's no tab, in that space's light or dark.
     func show(_ tab: Tab?, of space: SpaceInfo) {

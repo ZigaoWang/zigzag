@@ -316,6 +316,72 @@ struct SpaceSwitchLookTests {
         #expect(settled.isHovered)
     }
 
+    /// The pages a space swipe slides, the one coming in and the one leaving, wear the page card's corners (its radius
+    /// and continuous curve), edge and shadows on every frame, clipped to them: light and dark, the sidebar docked left
+    /// or right or hidden, and in a split.
+    @Test func theSlidingPagesLookLikeThePageCardEveryFrame() throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let here = Library.shared.addSpace(name: "Here", color: .sky)
+        let there = Library.shared.addSpace(name: "There", color: .ink)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id) }
+        let wasOnRight = BrowserRootView.sidebarOnRight
+        defer { BrowserRootView.sidebarOnRight = wasOnRight }
+        for dark in [false, true] {
+            for layout in ["left", "right", "hidden", "split"] {
+                BrowserRootView.sidebarOnRight = layout == "right"
+                let manager = TabManager(spaceID: here.id)
+                defer { manager.invalidate() }
+                let leaving = Tab(url: nil, title: "Leaving", spaceID: here.id), beside = Tab(url: nil, title: "Beside", spaceID: here.id)
+                let coming = Tab(url: nil, title: "Coming", spaceID: there.id)
+                manager.adopt([leaving, beside], in: here.id)
+                manager.adopt([coming], in: there.id)
+                manager.select(leaving)
+                if layout == "split" { manager.makeSplit(leaving, with: beside) }
+                let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
+                defer { controller.window?.close() }
+                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                let root = controller.root
+                if layout == "hidden" { root.setSidebarVisible(false, animated: false) }
+                controller.window?.contentView?.layoutSubtreeIfNeeded()
+                root.layoutSubtreeIfNeeded()
+                let page = root.card.frame
+                for tab in [leaving, beside, coming] { tab.debugUseSnapshot(pagePicture(page.size)) }
+                let label = "\(dark ? "dark" : "light") \(layout)"
+                if layout == "split" { #expect(root.paneCards.filter { !$0.isHidden }.count == 2, "\(label): two panes") }
+                var misses: [String] = []
+                func check(_ view: SwipePageView, _ frame: String) {
+                    guard !view.isHidden, view.superview != nil else { return }
+                    let card = root.card.look, shape = view.debugShape, worn = view.worn
+                    if abs(shape.radius - card.radius) > 0.01 { misses.append("\(frame): radius \(shape.radius) for \(card.radius)") }
+                    if !shape.continuous || !shape.clips { misses.append("\(frame): curve \(shape.continuous) clips \(shape.clips)") }
+                    if layout != "split", shape.corners != card.corners { misses.append("\(frame): corners \(shape.corners.rawValue) for \(card.corners.rawValue)") }
+                    if shape.edge != card.edgeWidth || worn.edgeColor != card.edgeColor || worn.edgeOpacity != card.edgeOpacity { misses.append("\(frame): edge") }
+                    if worn.shadowOpacity != card.shadowOpacity || worn.shadowRadius != card.shadowRadius || worn.shadowColor != card.shadowColor
+                        || worn.shadowOffset != card.shadowOffset || worn.ambientOpacity != card.ambientOpacity { misses.append("\(frame): shadow") }
+                }
+                let space = try #require(Library.shared.space(there.id)), old = try #require(Library.shared.space(here.id))
+                for step in 0...20 {
+                    root.slidePages(share: CGFloat(step) / 20 * 0.8, side: -1, incoming: coming, of: space)
+                    CATransaction.flush()
+                    check(root.swipeIncoming, "\(label) step \(step)")
+                    if step == 10 { shot(controller, "slide-\(dark ? "dark" : "light")-\(layout)") }
+                }
+                root.landPages(side: -1, leaving: leaving, of: old, like: nil, arrived: coming)
+                CATransaction.flush()
+                let landed = Date()
+                var sawLeaving = false
+                while Date().timeIntervalSince(landed) < Tokens.Motion.swipeSettle.duration + 0.1 {
+                    check(root.swipeIncoming, "\(label) landing")
+                    if !root.swipeLeaving.isHidden { sawLeaving = true }
+                    check(root.swipeLeaving, "\(label) leaving")
+                    RunLoop.current.run(until: Date().addingTimeInterval(1.0 / 60))
+                }
+                #expect(sawLeaving, "\(label): the page leaving slid out")
+                #expect(misses.isEmpty, "\(label): \(misses)")
+            }
+        }
+    }
+
     /// Every view under `view`.
     private func allViews(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(allViews) }
 

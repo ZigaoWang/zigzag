@@ -324,6 +324,29 @@ final class PageCardView: NSView {
         needsLayout = true
     }
 
+    /// How the card is dressed: its corners, edge and shadows, for a picture of a page to wear (`SwipePageView`).
+    struct Look: Equatable {
+        var radius: CGFloat = 0
+        var corners: CACornerMask = .all
+        var edgeColor: CGColor?
+        var edgeWidth: CGFloat = 0
+        var edgeOpacity: Float = 0
+        var shadowColor: CGColor?
+        var shadowOpacity: Float = 0
+        var shadowRadius: CGFloat = 0
+        var shadowOffset: CGSize = .zero
+        var ambientColor: CGColor?
+        var ambientOpacity: Float = 0
+        var ambientRadius: CGFloat = 0
+    }
+
+    var look: Look {
+        Look(radius: surface.layer?.cornerRadius ?? cornerRadius, corners: surface.layer?.maskedCorners ?? .all, edgeColor: edge.borderColor, edgeWidth: edge.borderWidth, edgeOpacity: edge.opacity,
+             shadowColor: layer?.shadowColor, shadowOpacity: layer?.shadowOpacity ?? 0, shadowRadius: layer?.shadowRadius ?? 0,
+             shadowOffset: layer?.shadowOffset ?? .zero, ambientColor: ambient.shadowColor, ambientOpacity: ambient.shadowOpacity,
+             ambientRadius: ambient.shadowRadius)
+    }
+
     /// Page loading, in the space's accent: a thin line along the card's top edge that grows with the load and fades
     /// when done. It only moves when the page does: a stalled load holds it still, so a dead site and a slow one
     /// don't look alike (#548). Held still for a while, it breathes, so a wait reads as a wait.

@@ -74,6 +74,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - İndirmeler paneli açıkken taşınan veya silinen bir dosya, panel yeniden açılmadan fark edilir: satırında “Taşındı veya silindi” yazar ve düğmesi dosyayı yeniden indirmeyi önerir. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 - Yapay zekâ uygulamaları artık sekme listenizde Zigzag'de açtığınız dosyaları ve Ayarlar ile Geçmiş gibi Zigzag'in kendi sayfalarını görmüyor: bir dosyanın adresi Mac'inizin kullanıcı adını ve klasörlerini gösteriyordu. Yalnızca web sitelerini görürler. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
 - Başlarken kartı artık Zigzag Mini’nin ve alan düzenleyicisinin altında kalmıyor, yanına geçiyor; Atla her seferinde doğrudan sonraki adıma gidiyor ve henüz görmediğiniz bir adımı atlamıyor; Gezinmeye Başla, üzerine gelindiğinde alanın renginde kalıyor.
+- Yapay zekâ uygulamaları artık sekme listenizde Zigzag'de açtığınız dosyaları ve Ayarlar ile Geçmiş gibi Zigzag'in kendi sayfalarını görmüyor: bir dosyanın adresi Mac'inizin kullanıcı adını ve klasörlerini gösteriyordu. Yalnızca web sitelerini görürler.
 
 ## [0.10.1] - 2026-11-29
 
