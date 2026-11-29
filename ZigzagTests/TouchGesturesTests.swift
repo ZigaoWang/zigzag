@@ -885,7 +885,8 @@ struct TouchMovesTests {
     @Test func aFingerAcrossTheSidebarSwitchesSpaces() throws {
         let added = Library.shared.addSpace(name: "Touch swipe test")
         defer { Library.shared.removeSpace(added.id) }
-        let spaces = Library.shared.spaces
+        // The spaces the sidebar lists: an AI apps space another test left is never one of them.
+        let spaces = Library.shared.yourSpaces
         let here = try #require(spaces.firstIndex { $0.id == added.id }).advanced(by: -1)
         let sidebar = SidebarView(frame: NSRect(x: 0, y: 0, width: 260, height: 700))
         sidebar.currentSpaceID = spaces[here].id
@@ -936,7 +937,7 @@ struct TouchMovesTests {
     @Test(.animationsOn) func aSwipeRightAfterOneCalledOffCarriesOnFromTheList() throws {
         let added = Library.shared.addSpace(name: "Touch swipe again test")
         defer { Library.shared.removeSpace(added.id) }
-        let spaces = Library.shared.spaces
+        let spaces = Library.shared.yourSpaces
         let here = try #require(spaces.firstIndex { $0.id == added.id }).advanced(by: -1)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 260, height: 700), styleMask: [.borderless],
                               backing: .buffered, defer: true)
