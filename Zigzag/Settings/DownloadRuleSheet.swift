@@ -249,10 +249,20 @@ enum DownloadRuleSheet {
             actionRows.append(FormSheet.Row(label: String(localized: "Keep in", comment: "Label of the choice in a per-extension destination's sheet: where an Open rule keeps the file until the Mac's app opens it."),
                                             view: keepIn))
             let folder = FilledField(placeholder: String(localized: "Choose a folder…", comment: "Placeholder of the folder field in a per-extension destination's sheet."))
+            folder.field.setAccessibilityLabel(String(localized: "Folder", comment: "Label of the folder field in a per-extension destination's sheet: which folder files of this type are saved into."))
+            // A long path loses its middle, as Finder shows one; the whole path is the tooltip and the spoken value.
+            folder.field.cell?.isScrollable = false
+            folder.field.cell?.lineBreakMode = .byTruncatingMiddle
+            let showFolder = { (path: String) in
+                folder.stringValue = path.isEmpty ? "" : (path as NSString).abbreviatingWithTildeInPath
+                let full = (path as NSString).expandingTildeInPath
+                folder.field.toolTip = full.isEmpty ? nil : full
+                folder.field.setAccessibilityValueDescription(full)
+            }
             // New Save types start at the downloads folder; Open shows its stored folder.
-            folder.stringValue = action.kind == .openFile
+            showFolder(action.kind == .openFile
                 ? action.folderPath
-                : (action.folderPath.isEmpty && existing == nil ? DownloadManager.folder.path : action.folderPath)
+                : (action.folderPath.isEmpty && existing == nil ? DownloadManager.folder.path : action.folderPath))
             folderField = folder
             let chooseFolder = PillButton(title: String(localized: "Choose…", comment: "Button beside a path in a download rule's sheet: opens the open panel."))
             chooseFolder.onClick = { _ in
@@ -269,12 +279,12 @@ enum DownloadRuleSheet {
                     panel.directoryURL = DownloadManager.folder
                 }
                 guard panel.runModal() == .OK, let url = panel.url else { return }
-                folder.stringValue = url.path
+                showFolder(url.path)
                 sheetRef?.revalidate()
             }
             folderActionRow = actionRows.count
-            actionRows.append(FormSheet.Row(label: String(localized: "Folder", comment: "Label of the folder field in a per-extension destination's sheet: which folder files of this type are saved into."),
-                                            view: stack(folder, chooseFolder)))
+            // No label, so the path has the row's whole width beside Choose….
+            actionRows.append(FormSheet.Row(label: nil, view: stack(folder, chooseFolder)))
         }
 
         let tokens = FormSheet.Row.note(String(localized: "Tokens: {link}, {encoded_link}, {host}, {path}, {query}, {referrer}, {cookies}, {cookie_header}, {filename}, {mime}, {space}, {file}, {file_url}, {file_raw}. {file}, {file_url} and {file_raw} need File handoff; {file_raw} is the file’s bytes, for a service’s parameters.",
