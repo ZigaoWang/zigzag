@@ -1686,6 +1686,11 @@ final class Tab: NSObject {
             addressWaitsForCommit = false
             if webView.url != url { followAddress(of: webView) }
         }
+        // A route the page took over itself (the Navigation API) never commits: with no load on its way, it's here (#611).
+        if webView === self.webView, addressWaitsForCommit, !isLeavingPage {
+            addressWaitsForCommit = false
+            if webView.url != url { followAddress(of: webView) }
+        }
         // Pictured once the route has drawn, and again for one whose content came after its address.
         refreshPictureForSwipes(after: 0.3, 1.2)
     }
