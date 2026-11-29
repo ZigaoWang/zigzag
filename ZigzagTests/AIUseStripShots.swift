@@ -136,13 +136,17 @@ struct AIUseStripShots {
         ]
         for (command, doing) in cases { #expect(AIUseDoing(command) == doing, "\(command)") }
         #expect(AIUseDoing(.listTabs) == nil && AIUseDoing(.close(1)) == nil)
-        #expect(AIUseDoing.opening.words == "Opening a page")
-        #expect(AIUseDoing.reading.words == "Reading the page")
-        #expect(AIUseDoing.typing("Search Wikipedia").words == "Typing in “Search Wikipedia”")
-        #expect(AIUseDoing.clicking("Search").words == "Clicking “Search”")
-        #expect(AIUseDoing.scrolling.words == "Scrolling")
-        #expect(AIUseDoing.waiting.words == "Waiting for the page")
-        #expect(AIUseDoing.picturing.words == "Taking a picture of the page")
+        // One sentence, the app's name first.
+        #expect(AIUseDoing.opening.sentence("Test App") == "Test App is opening a page")
+        #expect(AIUseDoing.reading.sentence("Test App") == "Test App is reading the page")
+        #expect(AIUseDoing.typing("Search Wikipedia").sentence("Test App") == "Test App is typing in “Search Wikipedia”")
+        #expect(AIUseDoing.typing(nil).sentence("Test App") == "Test App is typing")
+        #expect(AIUseDoing.clicking("Search").sentence("Test App") == "Test App is clicking “Search”")
+        #expect(AIUseDoing.scrolling.sentence("Test App") == "Test App is scrolling")
+        #expect(AIUseDoing.waiting.sentence("Test App") == "Test App is waiting for the page")
+        #expect(AIUseDoing.picturing.sentence("Test App") == "Test App is taking a picture of the page")
+        #expect(AIUseDoing.pressing.sentence("Test App") == "Test App is pressing a key")
+        #expect(AIUseWords.done("Test App") == "Test App is done")
         // A page's words for an element: one line, cut short, never empty.
         #expect(AIUseDoing.name("  Sign\n\tin  ") == "Sign in")
         #expect(AIUseDoing.name(String(repeating: "word ", count: 30))!.count <= 32)
@@ -162,18 +166,18 @@ struct AIUseStripShots {
                 let card = controller.root.card
                 let topBefore = card.webView.map { $0.convert($0.bounds, to: card).minY } ?? -1
                 _ = await MCPBrowser.run(.type(nil, .selector("#q"), text: "Zigzag", clear: true, submit: false), client: app)
-                #expect(strip(controller)?.debugTexts == ["Test App", "Typing in “Search Wikipedia”"])
+                #expect(strip(controller)?.debugText == "Test App is typing in “Search Wikipedia”")
                 try checkGeometry(controller)
                 #expect(card.isUsedByApp)
                 let top = card.webView.map { $0.convert($0.bounds, to: card).minY } ?? -1
                 #expect(abs(top - topBefore - AIUseStripView.height) < 0.01)
                 try save(controller.root, "typing", dark: dark)
                 _ = await MCPBrowser.run(.click(nil, .selector("#go")), client: app)
-                #expect(strip(controller)?.debugTexts == ["Test App", "Clicking “Search”"])
+                #expect(strip(controller)?.debugText == "Test App is clicking “Search”")
                 _ = await MCPBrowser.run(.read(nil, maxChars: 200), client: app)
-                #expect(strip(controller)?.debugTexts.last == "Reading the page")
+                #expect(strip(controller)?.debugText == "Test App is reading the page")
                 // A selector is never shown, only the page's name for the element.
-                #expect(strip(controller)?.debugTexts.contains { $0.contains("#") } == false)
+                #expect(strip(controller)?.debugText.contains("#") == false)
                 #expect(AgentControl.shared.isWorking(front.id))
                 #expect(strip(controller)?.stopButton.isHidden == false && strip(controller)?.takeBackButton.isHidden == true)
                 #expect(strip(controller)?.accessibilityRole() == .toolbar)
@@ -194,8 +198,8 @@ struct AIUseStripShots {
                 AgentControl.shared.doneFor = 0.6
                 let card = controller.root.card
                 _ = await MCPBrowser.run(.scroll(nil, dy: 200, nil), client: app)
-                #expect(strip(controller)?.debugTexts.last == "Scrolling")
-                try await waitUntil(3) { strip(controller)?.debugTexts.last == AIUseWords.done }
+                #expect(strip(controller)?.debugText == "Test App is scrolling")
+                try await waitUntil(3) { strip(controller)?.debugText == AIUseWords.done("Test App") }
                 #expect(!card.isUsedByApp && !AgentControl.shared.isWorking(front.id))
                 // Stop stays while it says Done.
                 #expect(strip(controller)?.stopButton.isHidden == false)
@@ -210,9 +214,9 @@ struct AIUseStripShots {
                 // The app's session ending says Done at once, without the idle wait.
                 AgentControl.shared.idleAfter = 30
                 _ = await MCPBrowser.run(.read(nil, maxChars: 100), client: app)
-                #expect(strip(controller)?.debugTexts.last == "Reading the page")
+                #expect(strip(controller)?.debugText == "Test App is reading the page")
                 AgentControl.shared.release(app)
-                #expect(strip(controller)?.debugTexts.last == AIUseWords.done && !card.isUsedByApp)
+                #expect(strip(controller)?.debugText == AIUseWords.done("Test App") && !card.isUsedByApp)
                 try await waitUntil(3) { card.aiStrip == nil }
             }
         }
@@ -227,11 +231,11 @@ struct AIUseStripShots {
             var stopped: [MCPClient] = []
             AgentControl.shared.onStop = { stopped.append($0) }
             _ = await MCPBrowser.run(.screenshot(nil), client: app)
-            #expect(strip(controller)?.debugTexts.last == "Taking a picture of the page")
+            #expect(strip(controller)?.debugText == "Test App is taking a picture of the page")
             click(try #require(strip(controller)?.stopButton))
             #expect(stopped == [app] && AgentControl.shared.isStopped(front.id))
             // Done at once, then gone.
-            #expect(strip(controller)?.debugTexts.last == AIUseWords.done && !controller.root.card.isUsedByApp)
+            #expect(strip(controller)?.debugText == AIUseWords.done("Test App") && !controller.root.card.isUsedByApp)
             AgentControl.shared.finishActivity(front.id)
             #expect(strip(controller) == nil)
         }
@@ -240,18 +244,18 @@ struct AIUseStripShots {
                 AgentControl.shared.idleAfter = 30
                 AgentControl.shared.give(front, isPrivate: false)
                 AgentControl.shared.refresh(controller)
-                #expect(strip(controller)?.debugTexts == [AgentControl.givenLine])
+                #expect(strip(controller)?.debugText == AgentControl.givenLine)
                 try checkGeometry(controller)
                 try save(controller.root, "given", dark: dark)
                 _ = await MCPBrowser.run(.waitFor(nil, .load, timeoutMs: 200), client: app)
                 AgentControl.shared.refresh(controller)
-                #expect(strip(controller)?.debugTexts == ["Test App", "Waiting for the page"])
+                #expect(strip(controller)?.debugText == "Test App is waiting for the page")
                 #expect(strip(controller)?.takeBackButton.isHidden == false && strip(controller)?.stopButton.isHidden == false)
                 try checkGeometry(controller)
                 try save(controller.root, "given-working", dark: dark)
                 AgentControl.shared.finishActivity(front.id)
                 AgentControl.shared.refresh(controller)
-                #expect(strip(controller)?.debugTexts.last == AIUseWords.done)
+                #expect(strip(controller)?.debugText == AIUseWords.done("Test App"))
                 click(try #require(strip(controller)?.takeBackButton))
                 #expect(!AgentControl.shared.isGiven(front.id))
                 #expect(strip(controller) == nil)
@@ -286,7 +290,7 @@ struct AIUseStripShots {
                 let index = try #require(controller.root.paneCards.firstIndex { ($0.webView as? BrowserWebView)?.owner === other })
                 #expect(index != 0)
                 #expect(strip(controller, card: 0) == nil && !controller.root.card.isUsedByApp)
-                #expect(strip(controller, card: index)?.debugTexts.last == "Reading the page")
+                #expect(strip(controller, card: index)?.debugText == "Test App is reading the page")
                 #expect(controller.root.paneCards[index].isUsedByApp)
                 try checkGeometry(controller, card: index)
                 try await waitUntil(3) { controller.root.card.aiStrip == nil }
@@ -308,6 +312,41 @@ struct AIUseStripShots {
         #expect(control.strip(for: own, isPrivate: false) == nil)
         #expect(control.strip(for: file, isPrivate: false) == nil)
         control.reset()
+    }
+
+    /// Switching tabs: the strip comes and goes with its page at once; it slides only when an app starts or
+    /// finishes on the tab in front.
+    @Test func instantOnTabSwitches() async throws {
+        try await withWindow(.allTabs) { controller, manager, front in
+            AgentControl.shared.idleAfter = 30
+            let card = controller.root.card
+            _ = await MCPBrowser.run(.read(nil, maxChars: 100), client: app)
+            #expect(card.aiStrip?.layer?.animation(forKey: "aiStrip") != nil)
+            let other = manager.newTab(url: front.url, select: true)
+            _ = other
+            #expect(card.aiStrip == nil && card.aiStripRoom == 0)
+            manager.select(front)
+            let strip = try #require(strip(controller))
+            #expect(strip.layer?.animation(forKey: "aiStrip") == nil)
+            #expect(card.webView?.superview?.layer?.animation(forKey: "aiStrip") == nil)
+            #expect(card.aiStripRoom == AIUseStripView.height)
+        }
+    }
+
+    /// A toast already showing moves under the strip as it comes, and back up as it goes.
+    @Test func toastsMoveWithTheStrip() async throws {
+        try await withWindow(.allTabs) { controller, _, front in
+            AgentControl.shared.idleAfter = 30
+            Toast.show("Copied", duration: 30, in: controller)
+            func toast() -> ToastView? { controller.root.overlay.subviews.compactMap { $0 as? ToastView }.last { !$0.dismissing } }
+            let before = try #require(toast()).frame.minY
+            _ = await MCPBrowser.run(.read(nil, maxChars: 100), client: app)
+            #expect(abs(try #require(toast()).frame.minY - before - AIUseStripView.height) < 0.5)
+            #expect(controller.promptTopRoom(for: front) == AIUseStripView.height)
+            AgentControl.shared.reset()
+            #expect(abs(try #require(toast()).frame.minY - before) < 0.5)
+            Toast.hide(in: controller)
+        }
     }
 
     /// Reduce Motion: the strip fades, nothing slides.
