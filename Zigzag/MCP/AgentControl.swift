@@ -27,6 +27,78 @@ final class AgentControl {
     private var banners: [ObjectIdentifier: ToastView] = [:]
     private var quietTimer: Timer?
 
+    // MARK: Tabs you give them (#607)
+
+    /// With Only tabs you give them: the tabs you gave AI apps, and the ones an app opened. Never saved: a grant
+    /// ends with Take Back, the tab closing, Stop, Reset Key, another choice in Settings, or quitting.
+    private(set) var given: Set<UUID> = []
+    private(set) var openedByApps: Set<UUID> = []
+    /// The most tabs apps may have open of their own at once.
+    static var openedCap: Int { MCPTools.openedCap }
+
+    /// Whether you can give this tab: an everyday window's website, never a private window's, nor their own profile's.
+    static func canGive(_ tab: Tab, isPrivate: Bool) -> Bool {
+        guard !isPrivate, !tab.isPrivate, !tab.profile.isHeadless, let url = tab.url else { return false }
+        return MCPSafety.refusal(url: url, isPrivate: false, needsPage: false) == nil
+    }
+
+    func isGiven(_ id: UUID) -> Bool { given.contains(id) || openedByApps.contains(id) }
+    /// Given by you, not opened by an app.
+    func isYoursGiven(_ id: UUID) -> Bool { given.contains(id) }
+    func isOpenedByApps(_ id: UUID) -> Bool { openedByApps.contains(id) }
+
+    /// Give to AI Apps, from the tab's menu or the command bar.
+    @discardableResult
+    func give(_ tab: Tab, isPrivate: Bool) -> Bool {
+        guard Self.canGive(tab, isPrivate: isPrivate) else { return false }
+        guard given.insert(tab.id).inserted else { return true }
+        refresh()
+        return true
+    }
+
+    /// An app opened it: it's theirs to use and close.
+    func noteOpened(_ tab: Tab) {
+        openedByApps.insert(tab.id)
+        refresh()
+    }
+
+    /// Take Back: out of their reach at once, and a tool working in it stops before it acts again.
+    func takeBack(_ id: UUID) {
+        guard isGiven(id) else { return }
+        given.remove(id)
+        openedByApps.remove(id)
+        inUse[id] = nil
+        generation += 1
+        refresh()
+    }
+
+    func takeBackAll() {
+        guard !given.isEmpty || !openedByApps.isEmpty else { return }
+        let ids = given.union(openedByApps)
+        given = []
+        openedByApps = []
+        inUse = inUse.filter { !ids.contains($0.key) }
+        generation += 1
+        refresh()
+    }
+
+    /// release_tab: the app gives a tab back without closing it.
+    func released(_ id: UUID) {
+        given.remove(id)
+        openedByApps.remove(id)
+        inUse[id] = nil
+        refresh()
+    }
+
+    /// The tab closed: its grant ends with it, so a tab reopened later isn't theirs again.
+    func forget(_ id: UUID) {
+        guard isGiven(id) || inUse[id] != nil else { return }
+        given.remove(id)
+        openedByApps.remove(id)
+        inUse[id] = nil
+        refresh()
+    }
+
     /// The app just used this tab.
     func touch(_ tab: Tab, by client: MCPClient, now: Date = Date()) {
         inUse[tab.id] = Use(client: client, last: now)
@@ -46,6 +118,9 @@ final class AgentControl {
         let client = inUse.removeValue(forKey: id)?.client
         stopped.insert(id)
         generation += 1
+        // Stop ends every grant too.
+        given = []
+        openedByApps = []
         if let client {
             // Every tab any app had is let go too: they're all disconnected.
             inUse = [:]
@@ -65,6 +140,8 @@ final class AgentControl {
     func reset() {
         inUse = [:]
         stopped = []
+        given = []
+        openedByApps = []
         generation += 1
         refresh()
     }
@@ -100,11 +177,20 @@ final class AgentControl {
         return String(localized: "\(shown) is using this tab", comment: "On the bar over a tab an AI app is using through MCP. The placeholder is the app's name, as it gives it.")
     }
 
-    /// Of the window's tabs on screen (one, or two side by side), the one an app is using.
+    /// Of the window's tabs on screen (one, or two side by side), the one an app is using, else one you gave them.
     private func usedTab(in controller: BrowserWindowController) -> Tab? {
         guard let selected = controller.tabManager.selectedTab else { return nil }
         let shown = controller.tabManager.panes(of: selected)
-        return shown.first { inUse[$0.id] != nil }
+        return shown.first { inUse[$0.id] != nil } ?? shown.first { isGiven($0.id) }
+    }
+
+    /// What the bar over a tab you gave says while no app is at work in it.
+    static var givenLine: String {
+        String(localized: "You gave this tab to AI apps", comment: "On the bar over a tab you gave to AI apps, while no app is using it. Its button, Take Back, takes the tab back.")
+    }
+
+    static var takeBackTitle: String {
+        String(localized: "Take Back", comment: "Button on the bar over a tab you gave to AI apps, and the glyph on its sidebar row: the tab is yours alone again.")
     }
 
     /// Its pane: the page, or its part of a split or tile group.
@@ -136,18 +222,19 @@ final class AgentControl {
 
     func refresh(_ controller: BrowserWindowController) {
         let key = ObjectIdentifier(controller)
-        guard let tab = usedTab(in: controller), let use = inUse[tab.id] else {
+        guard let tab = usedTab(in: controller) else {
             if let banner = banners.removeValue(forKey: key) { banner.dismiss() }
             return
         }
+        let use = inUse[tab.id]
         let banner: ToastView
         if let existing = banners[key], existing.superview === controller.root.overlay, !existing.dismissing {
             banner = existing
         } else {
             banners[key]?.removeFromSuperview()
             banner = ToastView()
-            banner.actionButton.isHidden = false
             banner.actionButton.title = String(localized: "Stop", comment: "Button on the bar over a tab an AI app is using: stops it and disconnects the app.")
+            banner.secondaryButton.title = Self.takeBackTitle
             banners[key] = banner
             controller.root.overlay.addSubview(banner)
             banner.slidesFromTop = true
@@ -155,13 +242,18 @@ final class AgentControl {
             banner.present()
         }
         let tabID = tab.id
+        // Stop while an app is at work; Take Back on a tab you gave, beside it.
+        banner.actionButton.isHidden = use == nil
+        banner.secondaryButton.isHidden = !isGiven(tabID)
         banner.actionButton.onClick = { _ in AgentControl.shared.stop(tabID) }
-        let line = Self.line(for: use.client.name)
+        banner.secondaryButton.onClick = { _ in AgentControl.shared.takeBack(tabID) }
+        let line = use.map { Self.line(for: $0.client.name) } ?? Self.givenLine
         if banner.label.stringValue != line {
             banner.label.stringValue = line
             Announcement.post(line, priority: .medium)
         }
         banner.setAccessibilityLabel(line)
+        banner.needsLayout = true
         place(banner, for: tab, in: controller)
     }
 
@@ -180,5 +272,10 @@ final class AgentControl {
 
     #if DEBUG
     var debugBannerLines: [String] { banners.values.filter { $0.superview != nil && !$0.dismissing }.map(\.label.stringValue) }
+    /// The shown bars' buttons, left to right.
+    var debugBannerButtons: [String] {
+        banners.values.filter { $0.superview != nil && !$0.dismissing }
+            .flatMap { [$0.secondaryButton, $0.actionButton].filter { !$0.isHidden }.map(\.title) }
+    }
     #endif
 }

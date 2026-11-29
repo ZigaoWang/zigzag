@@ -33,6 +33,8 @@ enum MCPService {
     static var lastRequest: Date? { server?.endpoint.lastRequest }
 
     static func setOn(_ on: Bool) {
+        // The first time, AI apps start on the tabs you give them (#607).
+        if on { AIAppsUse.settleBeforeFirstTurnOn() }
         UserDefaults.standard.set(on, forKey: key)
         on ? start() : stop()
     }
@@ -48,7 +50,10 @@ enum MCPService {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
         let endpoint = MCPEndpoint(token: token, runner: MCPBrowserRunner(), serverVersion: version)
         endpoint.onSessionEnded = { client in
-            Task { @MainActor in AgentControl.shared.release(client) }
+            Task { @MainActor in
+                AgentControl.shared.release(client)
+                SignInRequests.shared.decline(for: client)
+            }
         }
         AgentControl.shared.onStop = { [weak endpoint] _ in
             endpoint?.refuseAll()
@@ -115,6 +120,8 @@ enum MCPService {
         replacedKeyForBusyPort = false
         AgentControl.shared.onStop = nil
         AgentControl.shared.reset()
+        // A card still up is answered Don't Allow.
+        SignInRequests.shared.declineAll()
         changed.send()
     }
 

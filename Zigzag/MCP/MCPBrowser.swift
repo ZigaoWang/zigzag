@@ -4,7 +4,7 @@ import WebKit
 /// The tools, run on your windows and tabs: the same windows and tab ids AppleScript sees (never a private window,
 /// nor Zigzag Mini), and only websites in them. In the background (Headless), only AI apps' own window, never yours.
 nonisolated struct MCPBrowserRunner: MCPToolRunner {
-    var tools: [JSON] { MCPTools.definitions }
+    var tools: [JSON] { MCPTools.definitions(for: .current) }
 
     func call(_ name: String, arguments: [String: JSON], client: MCPClient) async -> MCPToolResult {
         switch MCPCommand.parse(name, arguments) {
@@ -26,9 +26,13 @@ enum MCPBrowser {
         let generation = AgentControl.shared.generation
         switch command {
         case .listTabs:
-            if case .success(let front) = locate(nil) { noteListing(front.tab, by: client) }
+            // With only tabs you give them there's no tab in front to show the bar over.
+            if !givenOnly, case .success(let front) = locate(nil) { noteListing(front.tab, by: client) }
             return .data(["tabs": .array(listTabs())])
         case .openTab(let url, let background): return await openTab(url, background: background, client: client)
+        case .requestSignIn(let site, let reason):
+            guard Headless.isActive else { return .error("request_sign_in is only there while AI apps work in the background, in a window of their own.") }
+            return await SignInRequests.shared.ask(site: site, reason: reason, client: client)
         default: break
         }
         let found: Found
@@ -37,14 +41,29 @@ enum MCPBrowser {
         case .success(let value): found = value
         }
         let tab = found.tab
+        // Only tabs you give them: your view and your tabs stay yours.
+        if givenOnly {
+            switch command {
+            case .activate: return .error(MCPSafety.activateRefused)
+            case .close where !AgentControl.shared.isOpenedByApps(tab.id): return .error(MCPSafety.closeRefused)
+            case .releaseTab:
+                let given = info(tab, in: found.controller)
+                AgentControl.shared.released(tab.id)
+                return .data(["released": given])
+            default: break
+            }
+        } else if case .releaseTab = command {
+            return .error(MCPSafety.releaseOnlyGiven)
+        }
         let needsPage: Bool, actsOnPage: Bool
         switch command {
-        case .activate, .close, .goBack, .goForward, .reload: (needsPage, actsOnPage) = (false, false)
+        case .activate, .close, .goBack, .goForward, .reload, .releaseTab: (needsPage, actsOnPage) = (false, false)
         case .navigate: (needsPage, actsOnPage) = (false, true)
         default: (needsPage, actsOnPage) = (true, true)
         }
         if let refusal = MCPSafety.refusal(url: tab.url, isPrivate: tab.isPrivate, stopped: AgentControl.shared.isStopped(tab.id),
-                                           errorPage: actsOnPage && tab.showsErrorPage, outsideHeadless: outsideHeadless(tab), needsPage: needsPage) {
+                                           errorPage: actsOnPage && tab.showsErrorPage, outsideHeadless: outsideHeadless(tab),
+                                           notGiven: notGiven(tab), needsPage: needsPage) {
             return .error(MCPSafety.message(refusal))
         }
         AgentControl.shared.touch(tab, by: client)
@@ -121,8 +140,8 @@ enum MCPBrowser {
             }
         case .screenshot:
             return await page(tab, since: generation) { webView in
-                // A background tab of their window is held out of sight for the picture.
-                guard webView.window == nil, found.controller === Headless.window else {
+                // A background tab of their window, or a tab you gave them, is held out of sight for the picture.
+                guard webView.window == nil, found.controller === Headless.window || givenOnly else {
                     return await screenshot(webView, tab: tab, in: found.controller)
                 }
                 return await screenshotOutOfSight(webView, tab: tab, in: found.controller)
@@ -187,7 +206,7 @@ enum MCPBrowser {
                 result["tab"] = info(tab, in: found.controller)
                 return .data(.object(result))
             }
-        case .listTabs, .openTab: return .error("Unexpected.")
+        case .listTabs, .openTab, .requestSignIn, .releaseTab: return .error("Unexpected.")
         }
     }
 
@@ -228,21 +247,43 @@ enum MCPBrowser {
 
     /// The windows apps may use, front first, never private; in the background only theirs.
     private static var windows: [BrowserWindowController] {
+        #if DEBUG
+        if let testWindows { return testWindows }
+        #endif
         guard Headless.isActive else { return Scripting.windows }
         return Headless.window.map { [$0] } ?? []
     }
 
+    #if DEBUG
+    /// Tests: the windows tools see, in place of the real ones.
+    static var testWindows: [BrowserWindowController]?
+    #endif
+
     /// AI apps work in the background, and the tab isn't one of theirs.
     private static func outsideHeadless(_ tab: Tab) -> Bool { Headless.isActive && !Headless.owns(tab) }
 
-    /// A window's tabs as apps list them; in the background only their profile's.
+    /// Only tabs you give them (#607): apps reach the tabs you gave and the ones they opened, nothing else.
+    static var givenOnly: Bool { AIAppsSetting.isGivenOnly }
+
+    /// With only tabs you give them, a tab that isn't one of those.
+    private static func notGiven(_ tab: Tab) -> Bool { givenOnly && !AgentControl.shared.isGiven(tab.id) }
+
+    /// A window's tabs as apps list them; in the background only their profile's; with only tabs you give them,
+    /// only those. The one gate every tool goes through.
     private static func tabs(of controller: BrowserWindowController) -> [Tab] {
         let all = Scripting.tabs(of: controller.tabManager)
-        return Headless.isActive ? all.filter(\.profile.isHeadless) : all
+        if Headless.isActive { return all.filter(\.profile.isHeadless) }
+        if givenOnly { return all.filter { AgentControl.shared.isGiven($0.id) && !$0.isPrivate } }
+        return all
     }
 
-    /// A tab by its id, or with none, the one in front.
+    /// A tab by its id, or with none, the one in front (with only tabs you give them, the only one there is).
     static func locate(_ id: Int?) -> Result<Found, MCPArgumentError> {
+        if id == nil, givenOnly {
+            let reachable = windows.flatMap { controller in tabs(of: controller).map { Found(tab: $0, controller: controller) } }
+            if reachable.count == 1, let only = reachable.first { return .success(only) }
+            return .failure(.init(reachable.isEmpty ? MCPSafety.noGivenTab : MCPSafety.sayWhichTab))
+        }
         guard let id else {
             guard let controller = windows.first, let tab = controller.tabManager.selectedTab else { return .failure(.init("No window is open. Use open_tab.")) }
             return .success(Found(tab: tab, controller: controller))
@@ -254,7 +295,7 @@ enum MCPBrowser {
         if Headless.isActive, (Scripting.windows + [Headless.window].compactMap { $0 }).contains(where: { Scripting.tab(withID: id, in: Scripting.tabs(of: $0.tabManager), uuid: \.id) != nil }) {
             return .failure(.init(MCPSafety.message(.notHeadless)))
         }
-        return .failure(.init("No open tab has id \(id). Use list_tabs for the tabs there are now."))
+        return .failure(.init(MCPSafety.noTab(id)))
     }
 
     /// list_tabs shows on the bar like other tools, over the front tab unless tools can't use it.
@@ -297,9 +338,12 @@ enum MCPBrowser {
     }
 
     private static func openTab(_ url: URL, background: Bool, client: MCPClient) async -> MCPToolResult {
+        // Only tabs you give them: a few of their own at most, never in front of you.
+        if givenOnly, AgentControl.shared.openedByApps.count >= MCPTools.openedCap { return .error(MCPSafety.tooManyTabs) }
         // While AI apps work in the background, in their own window, never one of yours.
         let controller = Headless.isActive ? Headless.openWindow() : windows.first ?? WindowManager.shared.newWindow(showCommandBar: false)
-        let tab = controller.tabManager.newTab(url: nil, select: !background)
+        let tab = controller.tabManager.newTab(url: nil, select: !background && !givenOnly)
+        if givenOnly { AgentControl.shared.noteOpened(tab) }
         AgentControl.shared.touch(tab, by: client)
         tab.load(url)
         await waitForLoad(tab, from: nil, expectStart: true)
@@ -381,7 +425,7 @@ enum MCPBrowser {
     private static func refusal(for tab: Tab, webView: WKWebView, since generation: Int) -> MCPSafety.Refusal? {
         MCPSafety.refusal(url: webView.url ?? tab.url, isPrivate: tab.isPrivate,
                           stopped: AgentControl.shared.isStopped(tab.id) || AgentControl.shared.stopped(since: generation),
-                          errorPage: tab.showsErrorPage, on: MCPService.isOn, outsideHeadless: outsideHeadless(tab))
+                          errorPage: tab.showsErrorPage, on: MCPService.isOn, outsideHeadless: outsideHeadless(tab), notGiven: notGiven(tab))
     }
 
     /// The tab's web view, woken if it slept, once its page is done loading (or after a while if it never is).

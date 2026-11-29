@@ -887,6 +887,8 @@ final class ToastView: FloatingPanelView {
     let icon = NSImageView()
     let label = Label("", font: Tokens.Font.body(.medium), color: Tokens.Color.textPrimary)
     let actionButton = PillButton(style: .plain)
+    /// A second action before the first: Take Back beside Stop on the bar over a tab given to AI apps.
+    let secondaryButton = PillButton(style: .plain)
     /// Puts an offer away before it goes on its own ("Translate this page from French?"), as the other offers at the top of
     /// the page are put away.
     let closeButton = IconButton(symbol: "xmark", size: .compact, toolTip: String(localized: "Not Now", comment: "Tooltip of the close button on a toast that offers something, like translating the page."))
@@ -903,9 +905,11 @@ final class ToastView: FloatingPanelView {
         addSubview(spinner)
         addSubview(label)
         addSubview(actionButton)
+        addSubview(secondaryButton)
         addSubview(optionsButton)
         addSubview(closeButton)
         actionButton.isHidden = true
+        secondaryButton.isHidden = true
         optionsButton.isHidden = true
         closeButton.isHidden = true
         onLayout = { [weak self] in self?.layoutContent() }
@@ -922,13 +926,21 @@ final class ToastView: FloatingPanelView {
     /// The right end: padding, or the action and the close button, the last one inset as evenly as it sits.
     private var trailingWidth: CGFloat {
         // With an icon, the words end as far from the edge as the symbol's ink starts.
-        guard !actionButton.isHidden || !closeButton.isHidden else {
+        guard hasActions || !closeButton.isHidden else {
             return icon.image == nil ? Tokens.Space.x4 : Tokens.Space.x3 + (Tokens.Metric.favicon - Tokens.Symbol.row) / 2
         }
-        var width = actionButton.isHidden ? 0 : Tokens.Space.x3 + actionButton.fittingWidth
+        var width = actionsWidth == 0 ? 0 : Tokens.Space.x3 + actionsWidth
         if !optionsButton.isHidden { width += Tokens.Space.x1 + optionsButton.frame.width }
-        if !closeButton.isHidden { width += (actionButton.isHidden ? Tokens.Space.x3 : Tokens.Space.x1) + closeButton.frame.width }
+        if !closeButton.isHidden { width += (hasActions ? Tokens.Space.x1 : Tokens.Space.x3) + closeButton.frame.width }
         return width + (Self.height - (closeButton.isHidden ? Tokens.Metric.toastButtonHeight : closeButton.frame.height)) / 2
+    }
+
+    private var hasActions: Bool { !actionButton.isHidden || !secondaryButton.isHidden }
+
+    /// The action buttons shown, side by side, a button gap apart.
+    private var actionsWidth: CGFloat {
+        let shown = [secondaryButton, actionButton].filter { !$0.isHidden }
+        return shown.reduce(0) { $0 + $1.fittingWidth } + CGFloat(max(0, shown.count - 1)) * Tokens.Space.x1
     }
 
     /// The space around the text: the icon on the left, the action (or padding) on the right.
@@ -968,12 +980,19 @@ final class ToastView: FloatingPanelView {
             optionsButton.frame.origin = NSPoint(x: right - side, y: (bounds.height - side) / 2)
             right = optionsButton.frame.minX - Tokens.Space.x1
         }
-        if !actionButton.isHidden {
+        if hasActions {
             // Inset evenly from the toast's edge, top, bottom and right alike, so the pill runs with the capsule. The
             // right inset is a one-line toast's, the room `fittingWidth` keeps, so wrapped text never runs under it.
             let h = Tokens.Metric.toastButtonHeight
-            let end = closeButton.isHidden ? bounds.width - (Self.height - h) / 2 : right
-            actionButton.frame = NSRect(x: end - actionWidth, y: (bounds.height - h) / 2, width: actionWidth, height: h)
+            var end = closeButton.isHidden ? bounds.width - (Self.height - h) / 2 : right
+            if !actionButton.isHidden {
+                actionButton.frame = NSRect(x: end - actionWidth, y: (bounds.height - h) / 2, width: actionWidth, height: h)
+                end = actionButton.frame.minX - Tokens.Space.x1
+            }
+            if !secondaryButton.isHidden {
+                let width = secondaryButton.fittingWidth
+                secondaryButton.frame = NSRect(x: end - width, y: (bounds.height - h) / 2, width: width, height: h)
+            }
         }
         let textWidth = bounds.width - chromeWidth
         let h = label.usesSingleLineMode ? label.lineHeight : bounds.height - Tokens.Space.x4

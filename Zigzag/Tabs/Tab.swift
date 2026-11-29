@@ -960,6 +960,8 @@ final class Tab: NSObject {
     /// thumbnail stays until the next save prunes what isn't kept.
     func close(keepingSnapshot: Bool = false) {
         isClosed = true
+        // Given to AI apps (#607): the grant ends with the tab.
+        AgentControl.shared.forget(id)
         pageState = nil
         for tab in openedHere.allObjects where !tab.canGoBack { tab.changed.send(.navigation) }
         // Sound stops the moment it closes, whatever may still hold the page for a moment.

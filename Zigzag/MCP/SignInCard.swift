@@ -1,0 +1,263 @@
+import AppKit
+
+/// "Let *App* use your sign-in to github.com?" (#607): drawn by Zigzag over the top of your front window's page, never
+/// in a page. It names the app and the site, says what's copied and from which profile, and quotes the app's reason
+/// in its own quieter line. Neither answer is the default: Return does nothing, Escape is Don't Allow, and Allow
+/// takes no click for its first second.
+final class SignInCard: FloatingPanelView {
+    private let picture = NSImageView()
+    private let questionLabel = Label("", font: Tokens.Font.body(.medium), color: Tokens.Color.textPrimary)
+    private let bodyLabel = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
+    private let warningLabel = Label("", font: Tokens.Font.small(.medium), color: Tokens.Color.textPrimary)
+    private let quoteLabel = Label("", font: Tokens.Font.small(), color: Tokens.Color.textTertiary)
+    private let fromLabel = Label(String(localized: "From", comment: "Beside the profile menu on the card where an AI app asks for your sign-in to a site: which of your profiles the sign-in is copied from."),
+                                  font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
+    private let fromMenu = DropdownButton()
+    private let fromName = Label("", font: Tokens.Font.small(.medium), color: Tokens.Color.textPrimary)
+    private let denyButton = PillButton(title: String(localized: "Don’t Allow", comment: "Button on a site's permission question."))
+    private let allowButton = PillButton(title: String(localized: "Allow", comment: "Button on a site's permission question."))
+
+    private var request: SignInRequests.Pending?
+    private weak var controller: BrowserWindowController?
+    private var monitor: Any?
+    private(set) var shownAt = Date.distantFuture
+    /// Allow takes no click for its first second, so a click meant for the page under it can't land on it.
+    static let allowDelay: TimeInterval = 1
+    var acceptsAllow: Bool { Date().timeIntervalSince(shownAt) >= Self.allowDelay }
+
+    // MARK: Words
+
+    static func question(app: String?, site: String) -> String {
+        guard let app = SignInRequest.line(app, max: SignInRequest.nameMax) else {
+            return String(localized: "Let an AI app use your sign-in to \(site)?", comment: "Question on the card when an AI app that gave no name asks for your sign-in to a site. The placeholder is the site, like github.com.")
+        }
+        return String(localized: "Let \(app) use your sign-in to \(site)?", comment: "Question on the card when an AI app asks for your sign-in to a site. The first placeholder is the app's name as it gives it, the second the site, like github.com.")
+    }
+
+    static func body(app: String?, site: String, profile: String) -> String {
+        guard let app = SignInRequest.line(app, max: SignInRequest.nameMax) else {
+            return String(localized: "Zigzag copies \(site)’s cookies from your \(profile) profile into the AI Apps profile, so AI apps are signed in to \(site) as you and can do there what you can. Your passwords, passkeys and other sites stay out of it.",
+                          comment: "On the card when an AI app that gave no name asks for your sign-in. Placeholders: the site, your profile's name, the site again. AI Apps is the name of the profile AI apps use.")
+        }
+        return String(localized: "Zigzag copies \(site)’s cookies from your \(profile) profile into the AI Apps profile, so \(app) is signed in to \(site) as you and can do there what you can. Your passwords, passkeys and other sites stay out of it.",
+                      comment: "On the card when an AI app asks for your sign-in. Placeholders: the site, your profile's name, the app's name, the site again. AI Apps is the name of the profile AI apps use.")
+    }
+
+    /// The extra line for a sign-in that opens much more than the site.
+    static func warning(for account: SignInRequest.Account?) -> String? {
+        switch account {
+        case .google?: String(localized: "A Google sign-in also opens your Gmail, Drive and YouTube.", comment: "Extra line on the card when an AI app asks for your sign-in to google.com.")
+        case .apple?: String(localized: "An Apple Account sign-in also opens your iCloud data.", comment: "Extra line on the card when an AI app asks for your sign-in to apple.com or icloud.com.")
+        case .microsoft?: String(localized: "A Microsoft sign-in also opens your Outlook, OneDrive and Office files.", comment: "Extra line on the card when an AI app asks for your sign-in to a Microsoft site.")
+        case .facebook?: String(localized: "A Facebook sign-in also opens Messenger and the sites you sign in to with Facebook.", comment: "Extra line on the card when an AI app asks for your sign-in to facebook.com or instagram.com.")
+        case nil: nil
+        }
+    }
+
+    static func quote(app: String?, reason: String) -> String {
+        guard let app = SignInRequest.line(app, max: SignInRequest.nameMax) else {
+            return String(localized: "The app says: “\(reason)”", comment: "On the card where an AI app that gave no name asks for your sign-in: the reason it gave, in its own words, in quotes.")
+        }
+        return String(localized: "\(app) says: “\(reason)”", comment: "On the card where an AI app asks for your sign-in: the app's name, then the reason it gave, in its own words, in quotes.")
+    }
+
+    // MARK: Showing
+
+    /// The card for `request` in `controller`, over the top of its page. One card per window at a time; another
+    /// waits behind it and comes up when it's answered.
+    @discardableResult
+    static func show(_ request: SignInRequests.Pending, in controller: BrowserWindowController) -> SignInCard? {
+        if let card = request.card, card.window != nil { return card }
+        let overlay = controller.root.overlay
+        if overlay.subviews.contains(where: { ($0 as? SignInCard)?.isUp == true }) { return nil }
+        let card = SignInCard(frame: .zero)
+        card.fill(request, profile: preferredSource(request, in: controller))
+        card.controller = controller
+        request.card = card
+        overlay.addSubview(card)
+        card.place()
+        card.slidesFromTop = true
+        card.present()
+        card.shownAt = Date()
+        card.listen()
+        Announcement.post(card.questionLabel.stringValue, priority: .high)
+        return card
+    }
+
+    /// Up and waiting for an answer.
+    var isUp: Bool { request != nil && !dismissing }
+
+    /// The profile of the space you're in, when it has the sign-in, else the first that has it.
+    private static func preferredSource(_ request: SignInRequests.Pending, in controller: BrowserWindowController) -> Int {
+        let yours = Library.shared.profileID(ofSpace: controller.tabManager.currentSpaceID)
+        return request.sources.firstIndex { $0.profile.id == yours } ?? 0
+    }
+
+    func fill(_ request: SignInRequests.Pending, profile index: Int) {
+        self.request = request
+        questionLabel.stringValue = Self.question(app: request.client.name, site: request.site)
+        let warning = Self.warning(for: SignInRequest.account(for: request.site))
+        warningLabel.stringValue = warning ?? ""
+        warningLabel.isHidden = warning == nil
+        quoteLabel.stringValue = request.reason.map { Self.quote(app: request.client.name, reason: $0) } ?? ""
+        quoteLabel.isHidden = request.reason == nil
+        let names = request.sources.map { Library.shared.directory.profile($0.profile.id)?.displayName ?? "" }
+        fromMenu.options = names.map { DropdownButton.Option(title: $0) }
+        fromMenu.selectedIndex = min(max(0, index), max(0, names.count - 1))
+        fromMenu.isHidden = names.count < 2
+        fromName.stringValue = names.first ?? ""
+        fromName.isHidden = names.count >= 2
+        refreshBody()
+        setAccessibilityLabel(questionLabel.stringValue)
+    }
+
+    private var chosenIndex: Int { fromMenu.isHidden ? 0 : fromMenu.selectedIndex }
+    private var chosenName: String {
+        guard !fromMenu.isHidden else { return fromName.stringValue }
+        return fromMenu.options.indices.contains(chosenIndex) ? fromMenu.options[chosenIndex].title : ""
+    }
+
+    private func refreshBody() {
+        guard let request else { return }
+        bodyLabel.stringValue = Self.body(app: request.client.name, site: request.site, profile: chosenName)
+        needsLayout = true
+    }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        isElevated = true
+        radius = Tokens.Radius.panel
+        picture.image = Tokens.Symbol.image("person.badge.key", size: Tokens.TypeSize.heading)
+        picture.imageScaling = .scaleNone
+        picture.contentTintColor = Tokens.Color.textPrimary
+        for label in [questionLabel, bodyLabel, warningLabel, quoteLabel] {
+            label.lineBreakMode = .byWordWrapping
+            label.usesSingleLineMode = false
+            label.maximumNumberOfLines = 0
+        }
+        questionLabel.maximumNumberOfLines = 2
+        // The app's words: one line, its end cut, so they can't run on as if Zigzag's.
+        quoteLabel.lineBreakMode = .byTruncatingTail
+        quoteLabel.usesSingleLineMode = true
+        quoteLabel.maximumNumberOfLines = 1
+        fromMenu.menuTakesOwnLook = true
+        fromMenu.onSelect = { [weak self] _ in self?.refreshBody() }
+        denyButton.onClick = { [weak self] _ in self?.answer(allow: false) }
+        allowButton.onClick = { [weak self] _ in self?.answer(allow: true) }
+        allowButton.isEnabled = false
+        [picture, questionLabel, bodyLabel, warningLabel, quoteLabel, fromLabel, fromMenu, fromName, denyButton, allowButton].forEach { addSubview($0) }
+        onLayout = { [weak self] in self?.layoutContent() }
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    private func listen() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.allowDelay) { [weak self] in self?.allowButton.isEnabled = true }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, self.isUp, event.window === self.window else { return event }
+            // Escape is Don't Allow; Return isn't an answer at all, so it goes where it would have.
+            guard event.keyCode == 53, event.modifierFlags.intersection([.command, .option, .control]).isEmpty else { return event }
+            self.answer(allow: false)
+            return nil
+        }
+    }
+
+    /// A click on Allow before its first second is over does nothing.
+    func answer(allow: Bool) {
+        guard let request, !allow || acceptsAllow else { return }
+        let profile = request.sources.indices.contains(chosenIndex) ? request.sources[chosenIndex].profile : nil
+        Task { await SignInRequests.shared.answer(request, allow: allow, from: profile) }
+    }
+
+    /// Answered, or put away with its window: gone, and the next ask waiting in this window comes up.
+    func close() {
+        guard request != nil else { return }
+        request = nil
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        dismiss()
+        DispatchQueue.main.async { SignInRequests.shared.showWaiting() }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        // Its window closed with it up: as Don't Allow.
+        if window == nil, let request {
+            self.request = nil
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+            Task { await SignInRequests.shared.answer(request, allow: false, from: nil) }
+        }
+    }
+
+    // MARK: Layout
+
+    private static let pad = CardOverThePage.pad
+    private static let width: CGFloat = 460
+    private var textX: CGFloat { Self.pad + CardOverThePage.iconSide + Tokens.Space.x3 }
+    private func textWidth(_ width: CGFloat) -> CGFloat { width - textX - Self.pad }
+
+    private func wrapped(_ label: Label, _ width: CGFloat) -> CGFloat {
+        guard !label.isHidden else { return 0 }
+        guard !label.usesSingleLineMode else { return label.lineHeight }
+        return ceil(label.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: width + Label.inset * 2, height: 400)).height ?? label.lineHeight)
+    }
+
+    private var lines: [(Label, CGFloat)] {
+        [(questionLabel, 0), (bodyLabel, Tokens.Space.x1), (warningLabel, Tokens.Space.x2), (quoteLabel, Tokens.Space.x2)]
+    }
+
+    func height(for width: CGFloat) -> CGFloat {
+        let text = textWidth(width)
+        var y = Self.pad
+        for (label, gap) in lines where !label.isHidden { y += gap + wrapped(label, text) }
+        y += Tokens.Space.x3 + Tokens.Page.controlHeight
+        y += Tokens.Space.x4 + Tokens.Page.controlHeight + Self.pad
+        return ceil(y)
+    }
+
+    func place() {
+        guard let controller else { return }
+        let area = controller.root.cardFrame
+        let width = min(Self.width, area.width - Tokens.Space.x6)
+        frame = NSRect(x: round(area.midX - width / 2), y: area.minY + Tokens.Space.x3, width: width, height: height(for: width))
+        autoresizingMask = [.minXMargin, .maxXMargin]
+    }
+
+    private func layoutContent() {
+        let text = textWidth(bounds.width)
+        picture.frame = NSRect(x: Self.pad, y: Self.pad, width: CardOverThePage.iconSide, height: CardOverThePage.iconSide)
+        var y = Self.pad
+        for (label, gap) in lines where !label.isHidden {
+            y += gap
+            let h = wrapped(label, text)
+            label.frame = NSRect(x: textX - Label.inset, y: y, width: text + Label.inset * 2, height: h)
+            y += h
+        }
+        y += Tokens.Space.x3
+        let control = Tokens.Page.controlHeight
+        let fromWidth = ceil(fromLabel.inkWidth) + Label.inset * 2
+        fromLabel.frame = NSRect(x: textX - Label.inset, y: y + fromLabel.centeredY(in: control), width: fromWidth, height: fromLabel.lineHeight)
+        let pickX = textX + ceil(fromLabel.inkWidth) + Tokens.Space.x2
+        if fromMenu.isHidden {
+            fromName.frame = NSRect(x: pickX - Label.inset, y: y + fromName.centeredY(in: control), width: bounds.width - pickX - Self.pad + Label.inset * 2, height: fromName.lineHeight)
+        } else {
+            let width = min(fromMenu.intrinsicContentSize.width, bounds.width - pickX - Self.pad)
+            fromMenu.frame = NSRect(x: pickX, y: y, width: width, height: control)
+        }
+        y += control + Tokens.Space.x4
+        let allowWidth = max(allowButton.fittingWidth, Tokens.Dialog.minButtonWidth)
+        let denyWidth = max(denyButton.fittingWidth, Tokens.Dialog.minButtonWidth)
+        allowButton.frame = NSRect(x: bounds.width - Self.pad - allowWidth, y: y, width: allowWidth, height: control)
+        denyButton.frame = NSRect(x: allowButton.frame.minX - Tokens.Dialog.buttonGap - denyWidth, y: y, width: denyWidth, height: control)
+    }
+
+    #if DEBUG
+    var debugQuestion: String { questionLabel.stringValue }
+    var debugBody: String { bodyLabel.stringValue }
+    var debugWarning: String? { warningLabel.isHidden ? nil : warningLabel.stringValue }
+    var debugQuote: String? { quoteLabel.isHidden ? nil : quoteLabel.stringValue }
+    var debugAllowEnabled: Bool { allowButton.isEnabled }
+    func debugStartClock(_ date: Date) { shownAt = date }
+    #endif
+}

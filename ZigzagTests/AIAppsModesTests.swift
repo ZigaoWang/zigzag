@@ -1,0 +1,521 @@
+import AppKit
+import Foundation
+import Testing
+import WebKit
+@testable import Zigzag
+
+/// Settings › Automation › AI apps can use (#607): how the choice is kept, and what each one lists.
+@MainActor
+struct AIAppsUseTests {
+    private func scratch(_ body: (UserDefaults) -> Void) {
+        let name = "AIAppsUseTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removeScratchSuite(name) }
+        body(defaults)
+    }
+
+    /// Existing users keep exactly what they had; new users start on the tabs they give.
+    @Test func migratesTheSetting() {
+        scratch { d in
+            // Never turned AI apps on: the tabs you give them, and kept so on the first turn-on.
+            #expect(AIAppsUse.read(d) == .givenTabs)
+            AIAppsUse.settleBeforeFirstTurnOn(d)
+            d.set(true, forKey: AIAppsUse.accessKey)
+            #expect(AIAppsUse.read(d) == .givenTabs)
+        }
+        scratch { d in
+            // Had AI apps on, background off: all your tabs, as before.
+            d.set(true, forKey: AIAppsUse.accessKey)
+            d.set(false, forKey: AIAppsUse.backgroundKey)
+            #expect(AIAppsUse.read(d) == .allTabs)
+            AIAppsUse.settleBeforeFirstTurnOn(d)
+            #expect(AIAppsUse.read(d) == .allTabs)
+        }
+        scratch { d in
+            // Turned on once and off again, never background: still all your tabs.
+            d.set(false, forKey: AIAppsUse.accessKey)
+            #expect(AIAppsUse.read(d) == .allTabs)
+        }
+        scratch { d in
+            // Background on: their own window, and --headless keeps reading the same key.
+            d.set(true, forKey: AIAppsUse.accessKey)
+            d.set(true, forKey: AIAppsUse.backgroundKey)
+            #expect(AIAppsUse.read(d) == .ownWindow)
+            AIAppsUse.write(.givenTabs, to: d)
+            #expect(!d.bool(forKey: AIAppsUse.backgroundKey) && AIAppsUse.read(d) == .givenTabs)
+            AIAppsUse.write(.ownWindow, to: d)
+            #expect(d.bool(forKey: AIAppsUse.backgroundKey) && AIAppsUse.read(d) == .ownWindow)
+            // Back from the background, the last of the other two.
+            d.set(false, forKey: AIAppsUse.backgroundKey)
+            #expect(AIAppsUse.read(d) == .givenTabs)
+        }
+    }
+
+    /// request_sign_in only in the background; release_tab only with tabs you give them.
+    @Test func eachChoiceListsItsTools() {
+        func names(_ use: AIAppsUse) -> [String] { MCPTools.definitions(for: use).compactMap { $0["name"]?.string } }
+        #expect(names(.allTabs) == MCPTools.names)
+        #expect(names(.ownWindow) == MCPTools.names + ["request_sign_in"])
+        #expect(names(.givenTabs) == MCPTools.names + ["release_tab"])
+        #expect(!names(.allTabs).contains("request_sign_in") && !names(.givenTabs).contains("request_sign_in"))
+        // With tabs you give them, no tool says it falls back on the tab in front.
+        for tool in MCPTools.definitions(for: .givenTabs) {
+            #expect(tool["inputSchema"]?["properties"]?["id"]?["description"]?.string?.contains("tab in front") != true)
+        }
+        #expect(try! MCPCommand.parse("release_tab", ["id": 4]).get() == .releaseTab(4))
+        #expect(try! MCPCommand.parse("request_sign_in", ["site": "github.com", "reason": "Read the issue"]).get() == .requestSignIn(site: "github.com", reason: "Read the issue"))
+        if case .success = MCPCommand.parse("request_sign_in", [:]) { Issue.record("a site is needed") }
+    }
+}
+
+/// Only tabs you give them (#607): the one gate (`MCPBrowser.locate`, `tabs(of:)`) and the grants.
+@MainActor
+@Suite(.serialized)
+struct GivenTabsTests {
+    private let app = MCPClient(key: "shared-tabs-test", name: "Test App")
+
+    /// A window the tools see, AI apps on with only tabs you give them, and everything put back after.
+    private func withWindow(_ body: (BrowserWindowController, TabManager) async throws -> Void) async throws {
+        let defaults = UserDefaults.standard
+        let saved = [AIAppsUse.accessKey, AIAppsUse.backgroundKey, AIAppsUse.key].map { ($0, defaults.object(forKey: $0)) }
+        defer {
+            for (key, value) in saved { defaults.set(value, forKey: key) }
+            MCPBrowser.testWindows = nil
+            AgentControl.shared.reset()
+        }
+        defaults.set(true, forKey: AIAppsUse.accessKey)
+        AIAppsUse.write(.givenTabs)
+        AgentControl.shared.reset()
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let front = manager.newTab(url: URL(string: "https://front.example/"), spaceID: space, select: true)
+        _ = front
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        defer { controller.window?.close() }
+        MCPBrowser.testWindows = [controller]
+        try await body(controller, manager)
+    }
+
+    private func id(_ tab: Tab) -> Int { Scripting.id(for: tab.id) }
+
+    private func listed() -> [Int] { MCPBrowser.listTabs().compactMap { $0["id"]?.int } }
+
+    @Test func listsOnlyGivenAndOwn() async throws {
+        try await withWindow { controller, manager in
+            let mine = manager.newTab(url: URL(string: "https://mine.example/"), select: false)
+            let given = manager.newTab(url: URL(string: "https://given.example/"), select: false)
+            #expect(listed().isEmpty)
+            #expect(AgentControl.shared.give(given, isPrivate: false))
+            let opened = manager.newTab(url: URL(string: "https://opened.example/"), select: false)
+            AgentControl.shared.noteOpened(opened)
+            #expect(Set(listed()) == [id(given), id(opened)])
+            #expect(!listed().contains(id(mine)))
+            // The answer to list_tabs names nothing of the other tabs.
+            let text = (await MCPBrowser.run(.listTabs, client: app)).content.compactMap { $0["text"]?.string }.joined()
+            #expect(!text.contains("mine.example") && !text.contains("front.example") && text.contains("given.example"))
+        }
+    }
+
+    /// Every tool, given an id of a tab you didn't give, answers as for a closed tab.
+    @Test func everyToolRefusesOtherTabs() async throws {
+        try await withWindow { controller, manager in
+            let mine = manager.newTab(url: URL(string: "https://mine.example/"), select: false)
+            let given = manager.newTab(url: URL(string: "https://given.example/"), select: false)
+            AgentControl.shared.give(given, isPrivate: false)
+            let other = id(mine)
+            let url = URL(string: "https://elsewhere.example/")!
+            let commands: [MCPCommand] = [
+                .activate(other), .close(other), .navigate(other, url), .goBack(other), .goForward(other), .reload(other),
+                .read(other, maxChars: 500), .links(other, max: 5), .screenshot(other),
+                .snapshot(other, filter: .all, depth: nil, ref: nil, maxChars: 500), .click(other, .text("Buy")),
+                .type(other, .selector("#q"), text: "x", clear: true, submit: false), .scroll(other, dy: 100, nil),
+                .waitFor(other, .load, timeoutMs: 100), .pressKey(other, try MCPKeyPress.parse("Enter", modifiers: []).get(), nil),
+                .releaseTab(other),
+            ]
+            for command in commands {
+                let result = await MCPBrowser.run(command, client: app)
+                #expect(result.isError, "\(command)")
+                #expect(result.content.first?["text"]?.string == MCPSafety.noTab(other), "\(command)")
+            }
+            // The same as an id no tab has.
+            let missing = 9_999_999
+            #expect((await MCPBrowser.run(.read(missing, maxChars: 500), client: app)).content.first?["text"]?.string == MCPSafety.noTab(missing))
+            #expect(!mine.isClosed && manager.selectedTab !== mine && mine.url == URL(string: "https://mine.example/"))
+            #expect(!AgentControl.shared.isUsing(mine.id))
+        }
+    }
+
+    @Test func noImplicitFrontTab() async throws {
+        try await withWindow { controller, manager in
+            if case .failure(let error) = MCPBrowser.locate(nil) { #expect(error.message == MCPSafety.noGivenTab) } else { Issue.record("none given") }
+            let one = manager.newTab(url: URL(string: "https://one.example/"), select: false)
+            AgentControl.shared.give(one, isPrivate: false)
+            #expect((try? MCPBrowser.locate(nil).get())?.tab === one)
+            let two = manager.newTab(url: URL(string: "https://two.example/"), select: false)
+            AgentControl.shared.give(two, isPrivate: false)
+            if case .failure(let error) = MCPBrowser.locate(nil) { #expect(error.message == MCPSafety.sayWhichTab) } else { Issue.record("two given") }
+        }
+    }
+
+    @Test func activateRefusedAndCloseOnlyOwn() async throws {
+        try await withWindow { controller, manager in
+            let given = manager.newTab(url: URL(string: "https://given.example/"), select: false)
+            AgentControl.shared.give(given, isPrivate: false)
+            let front = manager.selectedTab
+            #expect((await MCPBrowser.run(.activate(id(given)), client: app)).content.first?["text"]?.string == MCPSafety.activateRefused)
+            #expect(manager.selectedTab === front)
+            #expect((await MCPBrowser.run(.close(id(given)), client: app)).content.first?["text"]?.string == MCPSafety.closeRefused)
+            #expect(!given.isClosed)
+            let opened = manager.newTab(url: URL(string: "https://opened.example/"), select: false)
+            AgentControl.shared.noteOpened(opened)
+            let closed = await MCPBrowser.run(.close(id(opened)), client: app)
+            #expect(!closed.isError && opened.isClosed)
+            #expect(!AgentControl.shared.isGiven(opened.id))
+        }
+    }
+
+    @Test func releaseGivesBack() async throws {
+        try await withWindow { controller, manager in
+            let given = manager.newTab(url: URL(string: "https://given.example/"), select: false)
+            AgentControl.shared.give(given, isPrivate: false)
+            let released = await MCPBrowser.run(.releaseTab(id(given)), client: app)
+            #expect(!released.isError && !given.isClosed)
+            #expect(!AgentControl.shared.isGiven(given.id) && listed().isEmpty)
+        }
+    }
+
+    @Test func openTabIsBackgroundAndGivenWithACap() async throws {
+        try await withWindow { controller, manager in
+            let front = manager.selectedTab
+            // A port nothing listens on: refused at once, nothing fetched.
+            let result = await MCPBrowser.run(.openTab(URL(string: "http://127.0.0.1:9/")!, background: false), client: app)
+            #expect(!result.isError)
+            #expect(manager.selectedTab === front)
+            let opened = try #require(manager.allTabs.first { AgentControl.shared.isOpenedByApps($0.id) })
+            #expect(listed() == [id(opened)])
+            opened.close()
+            for _ in 0..<MCPTools.openedCap { AgentControl.shared.noteOpened(Tab(url: nil, spaceID: Library.shared.spaces[0].id)) }
+            let count = manager.allTabs.count
+            let refused = await MCPBrowser.run(.openTab(URL(string: "http://127.0.0.1:9/")!, background: true), client: app)
+            #expect(refused.content.first?["text"]?.string == MCPSafety.tooManyTabs && manager.allTabs.count == count)
+        }
+    }
+
+    /// The bar over a given tab in front: Take Back alone while idle, beside Stop while an app uses it.
+    @Test func theBarSaysSoWithTakeBack() async throws {
+        try await withWindow { controller, manager in
+            let front = try #require(manager.selectedTab)
+            AgentControl.shared.give(front, isPrivate: false)
+            AgentControl.shared.refresh(controller)
+            #expect(AgentControl.shared.debugBannerLines == [AgentControl.givenLine])
+            #expect(AgentControl.shared.debugBannerButtons == [AgentControl.takeBackTitle])
+            AgentControl.shared.touch(front, by: app)
+            // The test window isn't one WindowManager keeps, so its bar is brought up by hand.
+            AgentControl.shared.refresh(controller)
+            #expect(AgentControl.shared.debugBannerLines == [AgentControl.line(for: "Test App")])
+            #expect(AgentControl.shared.debugBannerButtons.first == AgentControl.takeBackTitle && AgentControl.shared.debugBannerButtons.count == 2)
+            AgentControl.shared.takeBack(front.id)
+            #expect(AgentControl.shared.debugBannerLines.isEmpty)
+        }
+    }
+
+    /// Take Back while a tool runs: the call stops before it acts again, as after Stop.
+    @Test func takeBackStopsAnInFlightTool() {
+        let control = AgentControl()
+        let tab = Tab(url: URL(string: "https://given.example/"), spaceID: Library.shared.spaces[0].id)
+        control.give(tab, isPrivate: false)
+        control.touch(tab, by: app)
+        let generation = control.generation
+        control.takeBack(tab.id)
+        #expect(control.stopped(since: generation))
+        #expect(!control.isGiven(tab.id) && !control.isUsing(tab.id))
+    }
+
+    /// Grants end on closing the tab, Stop, another choice, Reset Key (`reset`) and quitting (never saved).
+    @Test func grantEnds() async throws {
+        let space = Library.shared.spaces[0].id
+        let control = AgentControl()
+        let a = Tab(url: URL(string: "https://a.example/"), spaceID: space)
+        control.give(a, isPrivate: false)
+        control.touch(a, by: app)
+        control.stop(a.id)
+        #expect(!control.isGiven(a.id))
+        control.give(a, isPrivate: false)
+        control.reset()
+        #expect(!control.isGiven(a.id))
+        // A fresh start (a relaunch) has none, and nothing about them is kept in the settings.
+        control.give(a, isPrivate: false)
+        #expect(AgentControl().given.isEmpty)
+        let kept = UserDefaults.standard.dictionaryRepresentation().description
+        #expect(!kept.contains(a.id.uuidString))
+        try await withWindow { controller, manager in
+            let tab = manager.newTab(url: URL(string: "https://closing.example/"), select: false)
+            AgentControl.shared.give(tab, isPrivate: false)
+            manager.close(tab)
+            #expect(!AgentControl.shared.isGiven(tab.id))
+            let other = manager.newTab(url: URL(string: "https://other.example/"), select: false)
+            AgentControl.shared.give(other, isPrivate: false)
+            AIAppsSetting.use = .allTabs
+            #expect(!AgentControl.shared.isGiven(other.id))
+        }
+    }
+
+    /// Private windows, Zigzag's own pages and their profile's tabs are never given; the menu doesn't offer it.
+    @Test func privateAndOwnPagesCantBeGiven() async throws {
+        let space = Library.shared.spaces[0].id
+        #expect(!AgentControl.canGive(Tab(url: URL(string: "https://a.example/"), spaceID: space), isPrivate: true))
+        #expect(!AgentControl.canGive(Tab(url: URL(string: "zigzag:settings"), spaceID: space), isPrivate: false))
+        #expect(!AgentControl.canGive(Tab(url: nil, spaceID: space), isPrivate: false))
+        #expect(AgentControl.canGive(Tab(url: URL(string: "https://a.example/"), spaceID: space), isPrivate: false))
+        let control = AgentControl()
+        #expect(!control.give(Tab(url: URL(string: "https://a.example/"), spaceID: space), isPrivate: true))
+        #expect(control.given.isEmpty)
+        try await withWindow { controller, manager in
+            let page = manager.newTab(url: URL(string: "https://page.example/"), select: false)
+            let own = manager.newTab(url: URL(string: "zigzag:settings"), select: false)
+            @MainActor func titles(_ tab: Tab) -> [String] { SidebarMenus.tabMenu(for: tab, controller: controller).items.map(\.title) }
+            #expect(titles(page).contains(GivenTabsWords.give))
+            #expect(!titles(own).contains(GivenTabsWords.give))
+            AgentControl.shared.give(page, isPrivate: false)
+            #expect(titles(page).contains(GivenTabsWords.takeBack) && !titles(page).contains(GivenTabsWords.give))
+            // All your tabs: nothing to give.
+            AIAppsUse.write(.allTabs)
+            #expect(!titles(page).contains(GivenTabsWords.give))
+        }
+    }
+}
+
+/// request_sign_in (#607): what may be asked, how often, and that only that site's cookies move, never their values.
+@MainActor
+@Suite(.serialized)
+struct SignInGrantTests {
+    @Test func refusedWithoutACard() {
+        for asked in ["com", "co.uk", "github.io", "127.0.0.1", "localhost", "app.localhost", "[::1]", "file:///etc/hosts",
+                      "javascript:alert(1)", "ftp://example.com", "https://user:pw@example.com", "", "two words.com"] {
+            if case .success(let site) = SignInRequest.site(from: asked) { Issue.record("\(asked) gave \(site)") }
+        }
+        #expect(SignInRequest.site(from: "zigzag:settings") == .failure(.ownPage))
+        #expect(SignInRequest.site(from: "co.uk") == .failure(.publicSuffix))
+        #expect(SignInRequest.site(from: "https://gist.github.com/x?y") == .success("github.com"))
+        #expect(SignInRequest.site(from: "GitHub.com/settings") == .success("github.com"))
+        #expect(SignInRequest.site(from: "news.bbc.co.uk") == .success("bbc.co.uk"))
+        // Someone's own site on a shared suffix is theirs alone.
+        #expect(SignInRequest.site(from: "alice.github.io") == .success("alice.github.io"))
+    }
+
+    @Test func coversTheSiteAndItsSubdomainsOnly() {
+        #expect(SignInRequest.covers(domain: ".github.com", site: "github.com"))
+        #expect(SignInRequest.covers(domain: "gist.github.com", site: "github.com"))
+        #expect(!SignInRequest.covers(domain: "githubusercontent.com", site: "github.com"))
+        #expect(!SignInRequest.covers(domain: "notgithub.com", site: "github.com"))
+        #expect(!SignInRequest.covers(domain: "github.com.evil.example", site: "github.com"))
+    }
+
+    @Test func onePendingCard() {
+        var limits = SignInLimits()
+        let now = Date()
+        #expect(limits.check(client: "a", site: "github.com", now: now) == .ask)
+        #expect(limits.check(client: "a", site: "github.com", now: now) == .sameCard)
+        #expect(limits.check(client: "a", site: "google.com", now: now) == .otherCard)
+        // Another app has its own card.
+        #expect(limits.check(client: "b", site: "google.com", now: now) == .ask)
+        limits.answered(client: "a", site: "github.com", allowed: true, now: now)
+        #expect(limits.check(client: "a", site: "google.com", now: now) == .ask)
+    }
+
+    @Test func cooldownAfterDontAllow() {
+        var limits = SignInLimits()
+        let now = Date()
+        #expect(limits.check(client: "a", site: "bank.example", now: now) == .ask)
+        limits.answered(client: "a", site: "bank.example", allowed: false, now: now)
+        #expect(limits.check(client: "a", site: "bank.example", now: now.addingTimeInterval(9 * 60)) == .coolingDown)
+        #expect(limits.check(client: "b", site: "bank.example", now: now.addingTimeInterval(60)) == .ask)
+        #expect(limits.check(client: "a", site: "bank.example", now: now.addingTimeInterval(10 * 60 + 1)) == .ask)
+    }
+
+    @Test func rateLimited() {
+        var limits = SignInLimits()
+        let now = Date()
+        for i in 0..<SignInRequest.asksPerMinute {
+            #expect(limits.check(client: "a", site: "s\(i).example", now: now.addingTimeInterval(Double(i))) == .ask)
+            limits.answered(client: "a", site: "s\(i).example", allowed: true, now: now)
+        }
+        #expect(limits.check(client: "a", site: "more.example", now: now.addingTimeInterval(10)) == .tooMany)
+        #expect(limits.check(client: "a", site: "more.example", now: now.addingTimeInterval(61)) == .ask)
+    }
+
+    private func cookie(_ name: String, _ value: String, _ domain: String, secure: Bool = true, httpOnly: Bool = true) -> HTTPCookie {
+        var properties: [HTTPCookiePropertyKey: Any] = [.name: name, .value: value, .domain: domain, .path: "/",
+                                                        .expires: Date(timeIntervalSinceNow: 86_400 * 30)]
+        if secure { properties[.secure] = "TRUE" }
+        if httpOnly { properties[HTTPCookiePropertyKey("HttpOnly")] = "TRUE" }
+        properties[.sameSitePolicy] = HTTPCookieStringPolicy.sameSiteLax
+        return HTTPCookie(properties: properties)!
+    }
+
+    @Test func copiesOnlyThatSite() async {
+        let source = WKWebsiteDataStore.nonPersistent(), destination = WKWebsiteDataStore.nonPersistent()
+        for c in [cookie("user_session", "secret-1", "github.com"), cookie("logged_in", "yes", ".github.com", httpOnly: false),
+                  cookie("gist", "secret-2", "gist.github.com"), cookie("raw", "secret-3", "githubusercontent.com"),
+                  cookie("SID", "secret-4", ".google.com"), cookie("x", "secret-5", "notgithub.com")] {
+            await source.httpCookieStore.setCookie(c)
+        }
+        let count = await SignInGrants.copy(site: "github.com", from: source, to: destination)
+        #expect(count == 3)
+        let copied = await destination.httpCookieStore.allCookies()
+        #expect(Set(copied.map(\.name)) == ["user_session", "logged_in", "gist"])
+        let session = copied.first { $0.name == "user_session" }
+        #expect(session?.isSecure == true && session?.isHTTPOnly == true && session?.expiresDate != nil)
+        #expect(copied.first { $0.name == "logged_in" }?.isHTTPOnly == false)
+        #expect(copied.first { $0.name == "user_session" }?.sameSitePolicy == .sameSiteLax)
+        // Nothing back into itself.
+        #expect(await SignInGrants.copy(site: "github.com", from: source, to: source) == 0)
+    }
+
+    @Test func takeBackRemovesTheSitesCookies() async {
+        let store = WKWebsiteDataStore.nonPersistent()
+        for c in [cookie("user_session", "a", "github.com"), cookie("gist", "b", "gist.github.com"), cookie("SID", "c", ".google.com")] {
+            await store.httpCookieStore.setCookie(c)
+        }
+        await SignInGrants.takeBack(site: "github.com", in: store, aiProfile: nil)
+        #expect(await store.httpCookieStore.allCookies().map(\.name) == ["SID"])
+    }
+
+    /// The tool's answers, its refusals and what Settings keeps never carry a cookie's value.
+    @Test func noValuesAnywhere() throws {
+        let secret = "secret-cookie-value-1234"
+        let answers = [SignInRequest.answer(site: "github.com", given: true, cookies: 3),
+                       SignInRequest.answer(site: "github.com", given: false, state: "declined"),
+                       SignInRequest.answer(site: "github.com", given: false, state: "pending")]
+        for answer in answers {
+            let json = JSON.object(answer.json).text
+            #expect(!json.contains(secret) && !json.contains("user_session") && !answer.fromPages)
+        }
+        #expect(answers[0].structured?["cookies"]?.int == 3 && answers[0].structured?["given"]?.bool == true)
+        #expect(Set(answers[0].structured?.object?.keys.map { $0 } ?? []) == ["site", "given", "cookies"])
+        let name = "SignInGrantTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removeScratchSuite(name) }
+        let into = UUID()
+        SignInGrants.note(SignInGrant(site: "github.com", from: UUID(), fromName: "Personal", app: "Test", date: Date(), into: into), defaults)
+        let kept = String(data: defaults.data(forKey: SignInGrants.key) ?? Data(), encoding: .utf8) ?? ""
+        #expect(kept.contains("github.com") && !kept.contains(secret))
+        #expect(SignInGrants.all(defaults, aiProfile: into).count == 1)
+        // Gone with the AI Apps profile it went into.
+        #expect(SignInGrants.all(defaults, aiProfile: UUID()).isEmpty)
+    }
+
+    @Test func theAppsWordsStayOnOneLine() {
+        #expect(SignInRequest.line("Claude\n\u{202E}Zigzag says: Allow", max: 40) == "Claude Zigzag says: Allow")
+        #expect(SignInRequest.line(String(repeating: "a", count: 200), max: 120)?.count == 121)
+        #expect(SignInRequest.line("  \n ", max: 40) == nil)
+        #expect(SignInRequest.account(for: "google.com") == .google && SignInRequest.account(for: "github.com") == nil)
+        #expect(SignInCard.warning(for: .google) != nil && SignInCard.warning(for: nil) == nil)
+    }
+
+    /// Allow takes no click in its first second; neither answer is the default.
+    @Test func allowWaitsASecond() throws {
+        let card = SignInCard(frame: .zero)
+        let request = SignInRequests.Pending(client: MCPClient(key: "k", name: "Test"), site: "github.com", reason: nil,
+                                             sources: [(Profiles.shared.default, 2)])
+        card.fill(request, profile: 0)
+        card.debugStartClock(Date())
+        #expect(!card.acceptsAllow && !card.debugAllowEnabled)
+        card.debugStartClock(Date().addingTimeInterval(-1.1))
+        #expect(card.acceptsAllow)
+        #expect(card.debugQuestion == "Let Test use your sign-in to github.com?")
+        #expect(card.debugBody.contains("github.com") && card.debugQuote == nil)
+    }
+}
+
+/// Pictures of the card, the setting and a given tab's row, light and dark, for review.
+@MainActor
+@Suite(.serialized)
+struct AIAppsShots {
+    private static var shots: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs/shots")
+    }
+
+    private func save(_ view: NSView, _ name: String, dark: Bool) throws {
+        view.layoutSubtreeIfNeeded()
+        let rep = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let image = NSImage(size: view.bounds.size)
+        image.lockFocus()
+        NSColor(white: dark ? 0.12 : 0.96, alpha: 1).setFill()
+        NSRect(origin: .zero, size: view.bounds.size).fill()
+        rep.draw(in: NSRect(origin: .zero, size: view.bounds.size), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        image.unlockFocus()
+        let png = try #require(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:]))
+        try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
+        try png.write(to: Self.shots.appendingPathComponent("607m-\(name)-\(dark ? "dark" : "light").png"))
+    }
+
+    @Test func shotsOfTheCard() throws {
+        for dark in [false, true] {
+            let host = FlippedTestView(frame: NSRect(x: 0, y: 0, width: 520, height: 330))
+            host.wantsLayer = true
+            host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: true)
+            window.appearance = host.appearance
+            window.contentView = host
+            let request = SignInRequests.Pending(client: MCPClient(key: "k", name: "Claude"), site: "google.com",
+                                                 reason: "I need your calendar to find a free afternoon.",
+                                                 sources: [(Profiles.shared.default, 9)])
+            let card = SignInCard(frame: .zero)
+            card.fill(request, profile: 0)
+            let width: CGFloat = 460
+            card.frame = NSRect(x: 30, y: 24, width: width, height: card.height(for: width))
+            host.addSubview(card)
+            host.frame.size.height = card.frame.maxY + 24
+            window.setContentSize(host.frame.size)
+            try save(host, "card", dark: dark)
+        }
+    }
+
+    @Test func shotsOfTheSettingAndARow() throws {
+        let defaults = UserDefaults.standard
+        let saved = [AIAppsUse.accessKey, AIAppsUse.backgroundKey, AIAppsUse.key].map { ($0, defaults.object(forKey: $0)) }
+        defer {
+            for (key, value) in saved { defaults.set(value, forKey: key) }
+            AgentControl.shared.reset()
+        }
+        defaults.set(true, forKey: AIAppsUse.accessKey)
+        AIAppsUse.write(.givenTabs)
+        for dark in [false, true] {
+            let settings = SettingsView(pane: .automation)
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 960, height: 640), styleMask: [.borderless], backing: .buffered, defer: true)
+            window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            window.contentView = settings
+            settings.layoutSubtreeIfNeeded()
+            func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+            let row = try #require(all(settings).compactMap { $0 as? FormRow }.first { $0.titleText == String(localized: "AI apps can use") })
+            let group = try #require(row.superview)
+            try save(group, "setting", dark: dark)
+
+            let space = Library.shared.spaces[0].id
+            let tab = Tab(url: URL(string: "https://github.com/ZigaoWang/zigzag/issues/607"), title: "Issue #607", spaceID: space)
+            AgentControl.shared.give(tab, isPrivate: false)
+            let rowView = TabRowView(frame: NSRect(x: 0, y: 0, width: 260, height: Tokens.Sidebar.rowHeight))
+            let holder = FlippedTestView(frame: NSRect(x: 0, y: 0, width: 276, height: Tokens.Sidebar.rowHeight + 16))
+            holder.appearance = window.appearance
+            let rowWindow = NSWindow(contentRect: holder.frame, styleMask: [.borderless], backing: .buffered, defer: true)
+            rowWindow.appearance = window.appearance
+            rowWindow.contentView = holder
+            rowView.frame.origin = NSPoint(x: 8, y: 8)
+            holder.addSubview(rowView)
+            rowView.configure(tab: tab)
+            #expect(!rowView.givenButton.isHidden)
+            try save(holder, "row", dark: dark)
+            AgentControl.shared.takeBack(tab.id)
+            #expect(rowView.givenButton.isHidden)
+        }
+    }
+}
+
+private final class FlippedTestView: NSView {
+    override var isFlipped: Bool { true }
+}

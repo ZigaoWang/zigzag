@@ -247,6 +247,12 @@ enum SidebarMenus {
         // At the top while it plays or is muted; with the page's actions otherwise, to mute it before it plays (#490).
         let soundsNow = tab.isPlayingAudio || tab.isMuted
         if soundsNow { context.append(mute) }
+        // Only tabs you give them (#607): this tab is given or taken back here.
+        if AgentControl.shared.isGiven(tab.id) {
+            context.append(Item(GivenTabsWords.takeBack, symbol: GivenTabsWords.symbol) { AgentControl.shared.takeBack(tab.id) })
+        } else if controller.mayGiveToAIApps(tab) {
+            context.append(Item(GivenTabsWords.give, symbol: GivenTabsWords.symbol) { controller.giveToAIApps(tab) })
+        }
 
         var page: [NSMenuItem] = []
         if tab.url != nil {

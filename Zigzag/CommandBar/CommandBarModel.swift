@@ -249,6 +249,10 @@ enum CommandRanker {
         var canCapture = false
         /// AI apps work in the background (Headless): their window can be shown.
         var aiAppsInBackground = false
+        /// Only tabs you give them (#607): the tab you're on can be given, or is given; some tabs are given.
+        var canGiveToAIApps = false
+        var isGivenToAIApps = false
+        var anyGivenToAIApps = false
     }
 
     /// The commands about the page and window you're in, each named as in the menu bar, and only those that apply.
@@ -310,6 +314,15 @@ enum CommandRanker {
         guard !c.isPrivate else { return list }
         list.append(Action(id: "new-space", title: String(localized: "New Space", comment: "A command in the command bar, named as in the menu bar."),
                            keywords: ["new", "space", "create", "add"], symbol: "plus.square"))
+        if c.canGiveToAIApps {
+            list.append(Action(id: "give-ai", title: GivenTabsWords.giveCommand, keywords: ["give", "share", "ai", "agent", "apps", "tab"], symbol: GivenTabsWords.symbol))
+        }
+        if c.isGivenToAIApps {
+            list.append(Action(id: "take-back-ai", title: GivenTabsWords.takeBackCommand, keywords: ["take", "back", "ai", "agent", "apps", "tab"], symbol: GivenTabsWords.symbol))
+        }
+        if c.anyGivenToAIApps {
+            list.append(Action(id: "take-back-all-ai", title: GivenTabsWords.takeBackAllCommand, keywords: ["take", "back", "all", "ai", "agent", "apps", "tabs"], symbol: GivenTabsWords.symbol))
+        }
         if c.aiAppsInBackground {
             list.append(Action(id: "show-headless", title: Headless.showTitle, keywords: ["show", "headless", "background", "ai", "agent", "window"], symbol: "sparkles"))
         }
@@ -380,8 +393,11 @@ enum CommandRanker {
         c.spaces = manager.listedSpaces.map { Context.Space(id: $0.id, name: $0.name) }
         c.currentSpaceID = manager.currentSpaceID
         c.aiAppsInBackground = Headless.isActive
+        c.anyGivenToAIApps = AIAppsSetting.isGivenOnly && !manager.isPrivate && (!AgentControl.shared.given.isEmpty || !AgentControl.shared.openedByApps.isEmpty)
         let tabs = manager.currentTabs
         guard let tab = manager.selectedTab else { return c }
+        c.isGivenToAIApps = AIAppsSetting.isGivenOnly && AgentControl.shared.isGiven(tab.id)
+        c.canGiveToAIApps = AIAppsSetting.isGivenOnly && !c.isGivenToAIApps && AgentControl.canGive(tab, isPrivate: manager.isPrivate)
         c.hasPage = tab.url != nil
         c.canPin = manager.canPin(tab)
         c.canFavorite = manager.canPin(tab, keepingGroup: false)

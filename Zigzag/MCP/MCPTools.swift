@@ -88,6 +88,54 @@ nonisolated enum MCPTools {
     ]
 
     static let names = definitions.compactMap { $0["name"]?.string }
+
+    /// The most tabs apps may have open of their own at once, with only tabs you give them.
+    static let openedCap = 10
+
+    /// Only tabs you give them (#607): the app hands a tab back without closing it.
+    static let releaseTab = tool("release_tab", "Release Tab", "Gives a tab back to the person without closing it. Afterwards it's no longer listed or usable. Use it when you're done with a tab the person gave you, or to leave one you opened for them.",
+                                 properties: ["id": ["type": "integer", "minimum": 1, "description": "The tab's id from list_tabs."]], required: ["id"])
+
+    /// In the background (#607): asks the person for their sign-in to one site, copied into the AI Apps profile.
+    static let requestSignIn = tool("request_sign_in", "Request Sign-In", "Asks the person to let you use their sign-in to one site. Zigzag shows them a card naming you and the site; only if they allow it are that site's cookies copied from one of their profiles into the AI Apps profile your window uses, so you're signed in there as them. Never passwords, passkeys or other sites, and you never see the cookies. Waits up to 50 seconds for the answer: given true, given false (declined), or pending if they haven't answered yet (ask again to keep waiting). Ask only for the one site the task needs, and say why in reason.",
+                                    properties: ["site": ["type": "string", "description": "The site, like github.com or https://github.com/settings. Its subdomains come with it."],
+                                                 "reason": ["type": "string", "maxLength": .int(reasonMax), "description": "Why you need it, in a short sentence the person sees on the card."]],
+                                    required: ["site"])
+    static let reasonMax = 120
+
+    /// The tools there are with this choice in Settings: in the background, request_sign_in too; with only tabs
+    /// you give them, release_tab, and words that say which tabs there are.
+    static func definitions(for use: AIAppsUse) -> [JSON] {
+        switch use {
+        case .allTabs: definitions
+        case .ownWindow: definitions + [requestSignIn]
+        case .givenTabs: givenDefinitions
+        }
+    }
+
+    private static let givenWords: [String: String] = [
+        "list_tabs": "Lists the tabs the person gave you, and the tabs you opened: id, title, url, its window and space. Their other tabs aren't listed and can't be used.",
+        "open_tab": "Opens a web page (http or https) in a new tab of the person's front window, in the background (never in front of them), and waits for it to load. You can have \(openedCap) of your own tabs open at once.",
+        "activate_tab": "Not available while the person gives you tabs: their view is theirs. Use a tab by its id; screenshot works without switching to it.",
+        "close_tab": "Closes a tab you opened. A tab the person gave you can't be closed: use release_tab to give it back.",
+        "screenshot": "A PNG picture of the page, without switching the person's view to it.",
+    ]
+
+    private static let givenDefinitions: [JSON] = definitions.map { tool -> JSON in
+        guard var object = tool.object else { return tool }
+        if let name = object["name"]?.string, let words = givenWords[name] { object["description"] = .string(words) }
+        // No tab in front to fall back on: the id says which.
+        if var schema = object["inputSchema"]?.object, var properties = schema["properties"]?.object, properties["id"] != nil {
+            properties["id"] = ["type": "integer", "minimum": 1,
+                                "description": "The tab's id from list_tabs. Leave it out only when there's one tab to use."]
+            schema["properties"] = .object(properties)
+            object["inputSchema"] = .object(schema)
+        }
+        return .object(object)
+    } + [releaseTab]
+
+    /// Every tool any choice has, for reading arguments.
+    static let allDefinitions = definitions + [releaseTab, requestSignIn]
 }
 
 /// A tool call, its arguments read and checked.
@@ -107,12 +155,14 @@ nonisolated enum MCPCommand: Equatable, Sendable {
     case scroll(Int?, dy: Double, MCPTarget?)
     case waitFor(Int?, MCPWaitCondition, timeoutMs: Int)
     case pressKey(Int?, MCPKeyPress, MCPTarget?)
+    case releaseTab(Int)
+    case requestSignIn(site: String, reason: String?)
 
     /// The tab it names, if any. Nil also for "the tab in front".
     var tabID: Int? {
         switch self {
-        case .listTabs, .openTab: nil
-        case .activate(let id), .close(let id): id
+        case .listTabs, .openTab, .requestSignIn: nil
+        case .activate(let id), .close(let id), .releaseTab(let id): id
         case .navigate(let id, _), .goBack(let id), .goForward(let id), .reload(let id), .read(let id, _), .links(let id, _),
              .screenshot(let id), .click(let id, _), .type(let id, _, _, _, _), .scroll(let id, _, _): id
         case .snapshot(let id, _, _, _, _), .waitFor(let id, _, _), .pressKey(let id, _, _): id
@@ -120,7 +170,7 @@ nonisolated enum MCPCommand: Equatable, Sendable {
     }
 
     static func parse(_ name: String, _ arguments: [String: JSON]) -> Result<MCPCommand, MCPArgumentError> {
-        guard let definition = MCPTools.definitions.first(where: { $0["name"]?.string == name }) else { return .failure(.init("Unknown tool: \(name)")) }
+        guard let definition = MCPTools.allDefinitions.first(where: { $0["name"]?.string == name }) else { return .failure(.init("Unknown tool: \(name)")) }
         let allowed = Set(definition["inputSchema"]?["properties"]?.object?.keys.map { $0 } ?? [])
         if let extra = arguments.keys.sorted().first(where: { !allowed.contains($0) }) {
             let takes = allowed.isEmpty ? "no arguments" : allowed.sorted().joined(separator: ", ")
@@ -133,6 +183,11 @@ nonisolated enum MCPCommand: Equatable, Sendable {
             case "open_tab": return .success(.openTab(try a.url("url"), background: try a.bool("background") ?? false))
             case "activate_tab": return .success(.activate(try a.requiredID()))
             case "close_tab": return .success(.close(try a.requiredID()))
+            case "release_tab": return .success(.releaseTab(try a.requiredID()))
+            case "request_sign_in":
+                guard let site = try a.string("site") else { throw MCPArgumentError("request_sign_in needs a site, like github.com.") }
+                guard site.count <= 2_000 else { throw MCPArgumentError("site is too long.") }
+                return .success(.requestSignIn(site: site, reason: try a.string("reason")))
             case "navigate": return .success(.navigate(try a.id(), try a.url("url")))
             case "go_back": return .success(.goBack(try a.id()))
             case "go_forward": return .success(.goForward(try a.id()))
@@ -299,7 +354,7 @@ nonisolated struct MCPArgumentError: Error, Equatable {
 /// (Settings, History), an extension's page or a file, and never a password field.
 nonisolated enum MCPSafety {
     enum Refusal: Equatable {
-        case privateWindow, ownPage, extensionPage, notAWebPage, emptyTab, stopped, errorPage, turnedOff, notHeadless
+        case privateWindow, ownPage, extensionPage, notAWebPage, emptyTab, stopped, errorPage, turnedOff, notHeadless, notGiven
     }
 
     /// A web address to open: http or https only, with a host. A bare name like example.com gets https.
@@ -322,11 +377,13 @@ nonisolated enum MCPSafety {
     /// `errorPage`: the tab shows Zigzag's error or certificate warning page there, whose "Visit anyway" only
     /// the person may choose. `on`: AI apps are still allowed in Settings. `outsideHeadless`: AI apps work in the
     /// background (Headless), and this tab isn't one of theirs.
+    /// `notGiven`: AI apps may use only tabs you give them, and this isn't one (any more).
     static func refusal(url: URL?, isPrivate: Bool, stopped: Bool = false, errorPage: Bool = false, on: Bool = true,
-                        outsideHeadless: Bool = false, needsPage: Bool = true) -> Refusal? {
+                        outsideHeadless: Bool = false, notGiven: Bool = false, needsPage: Bool = true) -> Refusal? {
         if !on { return .turnedOff }
         if isPrivate { return .privateWindow }
         if outsideHeadless { return .notHeadless }
+        if notGiven { return .notGiven }
         if stopped { return .stopped }
         if errorPage { return .errorPage }
         guard let url, url.absoluteString != "about:blank" else { return needsPage ? .emptyTab : nil }
@@ -349,8 +406,20 @@ nonisolated enum MCPSafety {
         case .errorPage: "That tab shows Zigzag's error or certificate warning page. AI apps can't use it; only the person can choose to go on. Go back, or open another page."
         case .turnedOff: "Zigzag's MCP server was turned off in Settings."
         case .notHeadless: "AI apps work in the background in Zigzag now, in a window of their own: that tab isn't one of theirs. Use list_tabs, or open_tab."
+        case .notGiven: "That tab isn't one you can use now: the person took it back. Use list_tabs for the tabs there are now."
         }
     }
+
+    /// Any id that isn't a tab an app may reach gets the same answer as a closed tab, so nothing can be learnt of the
+    /// person's other tabs by trying ids.
+    static func noTab(_ id: Int) -> String { "No open tab has id \(id). Use list_tabs for the tabs there are now." }
+
+    static let sayWhichTab = "Say which tab, by its id from list_tabs."
+    static let noGivenTab = "The person hasn't given you a tab. Ask them to give you one (Give to AI Apps, in the tab's menu in Zigzag's sidebar), or use open_tab."
+    static let activateRefused = "The person's view is theirs while they give you tabs, so activate_tab isn't available. Use the tab by its id; screenshot works without switching to it."
+    static let closeRefused = "This is the person's tab. Use release_tab to give it back."
+    static let tooManyTabs = "You have \(MCPTools.openedCap) tabs of your own open. Close one (close_tab) or give one back (release_tab) first."
+    static let releaseOnlyGiven = "release_tab is only for tabs the person gave you or you opened, while they give you tabs."
 
     /// A field whose value is a secret: never typed into, never read. Mirrors `isSecret` in the page script.
     static func isPasswordField(type: String?, autocomplete: String?) -> Bool {

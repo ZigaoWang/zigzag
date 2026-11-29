@@ -1296,6 +1296,9 @@ extension CommandBarController {
         case "archive": ArchivePage.open(in: controller)
         case "settings": SettingsPage.open(in: controller)
         case "show-headless": Headless.showWindow()
+        case "give-ai": if let tab = controller.tabManager.selectedTab { controller.giveToAIApps(tab) }
+        case "take-back-ai": if let tab = controller.tabManager.selectedTab { AgentControl.shared.takeBack(tab.id) }
+        case "take-back-all-ai": AgentControl.shared.takeBackAll()
         // The page and window commands do what the menu bar's items of the same name do.
         case "pin": if let tab = controller.tabManager.selectedTab { controller.save(tab, request: .quick) }
         case "pin-to-folder": if let tab = controller.tabManager.selectedTab { controller.save(tab, request: .picker) }

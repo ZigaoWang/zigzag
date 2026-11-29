@@ -1678,8 +1678,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private let scriptJavaScriptToggle = Toggle()
     private let aiAppsToggle = Toggle()
     private var aiAppsToken: SignalToken?
-    private let backgroundToggle = Toggle()
+    /// AI apps can use: all your tabs, only tabs you give them, or their own window in the background (#607).
+    private let aiUseMenu = DropdownButton()
+    private var aiUseRow: FormRow?
     private var backgroundToken: SignalToken?
+    private var aiUseToken: SignalToken?
+    /// The sign-ins you gave AI apps in the background, each with Take Back; there only when there's one.
+    private let signInsGroup = FormGroup()
+    private var signInsToken: SignalToken?
     /// The server's address and its key, there while AI apps may use Zigzag.
     private lazy var aiAddressRow: FormRow = {
         let copy = PillButton(title: String(localized: "Copy", comment: "Button that copies something to the clipboard."))
@@ -2521,14 +2527,22 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                             control: aiAppsToggle)
         aiRow.keywords = Self.aiAppsKeywords
         aiGroup.add(aiRow)
-        backgroundToggle.onChange = { on in Headless.isOn = on }
-        let backgroundRow = FormRow(title: String(localized: "Run AI apps in the background", comment: "A setting in Settings › Automation: AI apps get a hidden window of their own, on a profile of their own (AI Apps), instead of your windows."),
-                                    detail: String(localized: "They get a hidden window of their own, on the AI Apps profile, and can’t see your windows or tabs. With this on, opening Zigzag with --headless runs it for them alone.",
-                                                   comment: "Explanation under “Run AI apps in the background” in Settings › Automation. --headless is how Zigzag is opened from Terminal for it: not translated."),
-                                    control: backgroundToggle)
-        backgroundRow.keywords = [Self.aiAppsKeywords, String(localized: "headless background hidden window", comment: "Words that find the Run AI apps in the background setting with Find a setting in Settings. Not shown.")].joined(separator: " ")
-        aiGroup.add(backgroundRow)
+        aiUseMenu.options = AIAppsUse.allCases.map { DropdownButton.Option(title: $0.title) }
+        aiUseMenu.onSelect = { index in AIAppsSetting.use = AIAppsUse.allCases[index] }
+        let useRow = FormRow(title: String(localized: "AI apps can use", comment: "A setting in Settings › Automation: which tabs AI apps reach. Its choices: All your tabs, Only tabs you give them, Their own window, in the background."),
+                             detail: AIAppsSetting.use.detail, control: aiUseMenu)
+        useRow.keywords = [Self.aiAppsKeywords, String(localized: "headless background hidden window give share tabs", comment: "Words that find the AI apps can use setting with Find a setting in Settings. Not shown.")].joined(separator: " ")
+        aiGroup.add(useRow)
+        aiUseRow = useRow
         backgroundToken = Headless.changed.observe { [weak self] in self?.refreshAIApps() }
+        aiUseToken = AIAppsSetting.changed.observe { [weak self] in self?.refreshAIApps() }
+        reloadSignIns()
+        signInsToken = SignInGrants.changed.observe { [weak self] in
+            guard let self else { return }
+            self.reloadSignIns()
+            self.laidOutWidth = -1
+            self.needsLayout = true
+        }
         aiGroup.add(aiAddressRow)
         aiGroup.add(aiKeyRow)
         connectGroup.add(aiSetupRow)
@@ -4246,6 +4260,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private static var pageSizesHeading: String { String(localized: "Page Sizes", comment: "A heading in Settings › Developer: the sizes the developer tools offer for a page.") }
     private static var developmentSitesHeading: String { String(localized: "Sites in Developer Mode", comment: "A heading in Settings › Developer: the sites the developer tools show on.") }
     private static var featureFlagsHeading: String { String(localized: "Feature Flags", comment: "A heading in Settings › Developer, as Safari's Develop menu names them: WebKit's switches for new and experimental features.") }
+    private static var signInsHeading: String { String(localized: "Sign-ins You Gave AI Apps", comment: "A heading in Settings › Automation, over the sites whose sign-in you let AI apps use in the background, each with Take Back.") }
     private static var scriptsHeading: String { String(localized: "Scripts", comment: "A heading in Settings › Automation: what AppleScript and Shortcuts may do in Zigzag.") }
     private static var spacesHeading: String { String(localized: "Your Spaces", comment: "A heading in Settings › Spaces.") }
     private static var routesHeading: String { String(localized: "Sites in Spaces", comment: "A heading in Settings › Spaces, over the sites that always open in a space you chose, whatever space or app the link came from.") }
@@ -4304,7 +4319,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         case .translation: [(nil, translationGroup), (Self.alwaysTranslateHeading, alwaysGroup), (Self.neverTranslateHeading, neverGroup)]
         case .extensions: [(installedHeading, extensionsGroup), (Self.appExtensionsHeading, appExtensionsGroup), (Self.otherProfilesHeading, otherProfilesGroup)]
         case .shortcuts: [(nil, shortcutsGroup)]
-        case .automation: [(nil, aiGroup), (Self.connectHeading, connectGroup), (Self.scriptsHeading, scriptsGroup)]
+        case .automation: [(nil, aiGroup)] + (signInsGroup.rows.isEmpty ? [] : [(Self.signInsHeading, signInsGroup)])
+            + [(Self.connectHeading, connectGroup), (Self.scriptsHeading, scriptsGroup)]
         case .developer: [(nil, developerToolsGroup), (Self.developmentSitesHeading, developmentSitesGroup), (Self.localServersHeading, localServersGroup), (Self.trustedCertificatesHeading, trustedCertificatesGroup), (Self.pageSizesHeading, pageSizesGroup)]
         }
     }
@@ -4931,6 +4947,23 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         String(localized: "mcp ai agent automation model context protocol server", comment: "Words that find the Let AI apps use Zigzag setting with Find a setting in Settings. Not shown.")
     }
 
+    /// One row per site whose sign-in you gave AI apps (#607), with Take Back. Never a cookie's name or value.
+    private func reloadSignIns() {
+        signInsGroup.removeAllRows()
+        for grant in SignInGrants.all().sorted(by: { $0.site < $1.site }) {
+            let back = PillButton(title: AgentControl.takeBackTitle)
+            back.setAccessibilityLabel(String(localized: "Take back your sign-in to \(grant.site)", comment: "VoiceOver label of Take Back on a row in Settings › Automation › Sign-ins You Gave AI Apps. The placeholder is the site."))
+            back.onClick = { _ in Task { await SignInGrants.takeBack(site: grant.site) } }
+            let day = grant.date.formatted(.dateTime.month(.abbreviated).day().locale(Words.dates))
+            let from = String(localized: "From \(grant.fromName), \(day).", comment: "Under a site in Settings › Automation › Sign-ins You Gave AI Apps: the profile the sign-in was copied from, then the day, like “From Personal, Nov 29.”")
+            let note = String(localized: "Taking it back signs AI apps out here. \(grant.site) may still count the session as yours until you sign out of it in your own space.",
+                              comment: "Under a site in Settings › Automation › Sign-ins You Gave AI Apps: what Take Back can't do. The placeholder is the site.")
+            let row = FormRow(title: grant.site, detail: Words.sentences(from, note), control: back)
+            row.keywords = Self.aiAppsKeywords + " sign in cookies take back"
+            signInsGroup.add(row)
+        }
+    }
+
     /// The guide to AI apps and MCP, docs/automation.md, in a new tab of the window Settings is in.
     static let automationGuide = URL(string: "https://github.com/ZigaoWang/zigzag/blob/main/docs/automation.md")!
 
@@ -4952,8 +4985,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         // Turned on or off elsewhere (another Settings tab): the switch follows.
         if aiAppsToggle.isOn != shown { aiAppsToggle.isOn = shown }
         // Only for AI apps that may use Zigzag at all.
-        if backgroundToggle.isOn != Headless.isOn { backgroundToggle.isOn = Headless.isOn }
-        backgroundToggle.isEnabled = shown
+        let use = AIAppsSetting.use
+        if aiUseMenu.selectedIndex != AIAppsUse.allCases.firstIndex(of: use) { aiUseMenu.selectedIndex = AIAppsUse.allCases.firstIndex(of: use) ?? 0 }
+        aiUseMenu.isEnabled = shown
+        if let aiUseRow, aiUseRow.detailText != use.detail {
+            aiUseRow.detailText = use.detail
+            laidOutWidth = -1
+            needsLayout = true
+        }
         let detail = MCPService.problem == nil ? MCPService.address
             : MCPService.replacedKeyForBusyPort
             ? String(localized: "Couldn’t start. Port \(Int(MCPService.port)) is in use by another app, so Zigzag made a new key. Give your AI apps the new key.",

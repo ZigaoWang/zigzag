@@ -1,0 +1,364 @@
+import AppKit
+import WebKit
+
+/// request_sign_in (#607): which site an app asks for, and the rules on asking. Plain data, tested on its own.
+nonisolated enum SignInRequest {
+    static let nameMax = 40
+    static var reasonMax: Int { MCPTools.reasonMax }
+    /// How long an app waits before asking again for a site you didn't allow.
+    static let cooldown: TimeInterval = 10 * 60
+    static let asksPerMinute = 3
+    /// How long the tool waits for your answer, under the 60 seconds any tool may take.
+    static let wait: TimeInterval = 50
+
+    enum Refusal: Error, Equatable { case notASite, publicSuffix, ownPage }
+
+    /// The site asked for, as its registrable domain (github.com for gist.github.com or https://github.com/settings),
+    /// or why it can't be asked for: never a public suffix (com, co.uk, github.io), an IP address, localhost, a
+    /// non-web address or Zigzag's own pages.
+    static func site(from text: String) -> Result<String, Refusal> {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !trimmed.contains(where: \.isWhitespace) else { return .failure(.notASite) }
+        let lower = trimmed.lowercased()
+        if lower.hasPrefix("zigzag:") { return .failure(.ownPage) }
+        let address = lower.contains("://") ? lower : "https://" + lower
+        guard let url = URL(string: address), ["http", "https"].contains(url.scheme ?? ""), url.user == nil, url.password == nil,
+              var host = url.host(percentEncoded: false), !host.isEmpty else { return .failure(.notASite) }
+        host = host.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        if host == "localhost" || host.hasSuffix(".localhost") || host.contains(":") || host.hasPrefix("[") { return .failure(.notASite) }
+        if host.rangeOfCharacter(from: CharacterSet(charactersIn: "0123456789.").inverted) == nil { return .failure(.notASite) }
+        guard let site = PublicSuffix.registrableDomain(host) else { return .failure(.publicSuffix) }
+        return .success(site)
+    }
+
+    static func message(_ refusal: Refusal, asked: String) -> String {
+        switch refusal {
+        case .notASite: "\(MCPBrowser.plain(asked)) isn't a website's address. Ask for one site, like github.com."
+        case .publicSuffix: "\(MCPBrowser.plain(asked)) isn't one site: it's a suffix many sites share. Ask for the one site the task needs, like github.com."
+        case .ownPage: "Zigzag's own pages can't be signed in to."
+        }
+    }
+
+    static func notSignedIn(_ site: String) -> String {
+        "The person isn't signed in to \(site) in Zigzag. Ask them to sign in in the AI Apps window instead (they can show it with Show AI Apps Window)."
+    }
+
+    /// A cookie's domain (".github.com", "gist.github.com") is the site's, or one of its subdomains'.
+    static func covers(domain: String, site: String) -> Bool {
+        let host = domain.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        guard !host.isEmpty else { return false }
+        return host == site || host.hasSuffix("." + site)
+    }
+
+    /// The app's own words, on one line, cut short: they can't pass for Zigzag's.
+    static func line(_ text: String?, max: Int) -> String? {
+        guard let text else { return nil }
+        let plain = MCPBrowser.plain(text).replacingOccurrences(of: "\u{201C}", with: "\"").replacingOccurrences(of: "\u{201D}", with: "\"")
+        guard !plain.isEmpty else { return nil }
+        return plain.count > max ? String(plain.prefix(max)) + "…" : plain
+    }
+
+    /// Sites whose sign-in opens much more than the site: one more line on the card. A short fixed list.
+    enum Account: Equatable { case google, apple, microsoft, facebook }
+
+    static func account(for site: String) -> Account? {
+        switch site {
+        case "google.com", "youtube.com", "gmail.com": .google
+        case "apple.com", "icloud.com": .apple
+        case "microsoft.com", "live.com", "outlook.com", "office.com", "microsoftonline.com": .microsoft
+        case "facebook.com", "instagram.com": .facebook
+        default: nil
+        }
+    }
+
+    /// What the tool answers. Never a cookie's name or value: how many there were is all it says.
+    static func answer(site: String, given: Bool, cookies: Int? = nil, state: String? = nil) -> MCPToolResult {
+        var object: [String: JSON] = ["site": .string(site), "given": .bool(given)]
+        if let cookies { object["cookies"] = .int(cookies) }
+        if let state { object["answer"] = .string(state) }
+        let text: String = given ? "The person let you use their sign-in to \(site). Use the tabs in your window there."
+            : state == "pending" ? "The person hasn't answered yet. Ask again with request_sign_in to keep waiting, or go on without it."
+            : "The person didn't allow it. Go on without their sign-in to \(site), and don't ask for it again now."
+        return MCPToolResult(content: [["type": "text", "text": .string(text)]], structured: .object(object), fromPages: false)
+    }
+}
+
+/// When an app may ask: one card at a time per app, three asks a minute, and none for ten minutes for a site you
+/// didn't allow.
+nonisolated struct SignInLimits: Equatable {
+    enum Verdict: Equatable { case ask, sameCard, otherCard, coolingDown, tooMany }
+
+    private(set) var pending: [String: String] = [:]
+    private(set) var declined: [String: Date] = [:]
+    private(set) var asks: [String: [Date]] = [:]
+
+    mutating func check(client: String, site: String, now: Date) -> Verdict {
+        if let waiting = pending[client] { return waiting == site ? .sameCard : .otherCard }
+        if let when = declined["\(client)|\(site)"], now.timeIntervalSince(when) < SignInRequest.cooldown { return .coolingDown }
+        let recent = (asks[client] ?? []).filter { now.timeIntervalSince($0) < 60 }
+        guard recent.count < SignInRequest.asksPerMinute else { asks[client] = recent; return .tooMany }
+        asks[client] = recent + [now]
+        pending[client] = site
+        return .ask
+    }
+
+    mutating func answered(client: String, site: String, allowed: Bool, now: Date) {
+        if pending[client] == site { pending[client] = nil }
+        if !allowed { declined["\(client)|\(site)"] = now }
+    }
+}
+
+/// The sign-ins you gave AI apps, listed in Settings › Automation with Take Back. Only the site, where it came from,
+/// the app and the day: never a cookie's name or value.
+nonisolated struct SignInGrant: Codable, Equatable {
+    var site: String
+    var from: UUID
+    var fromName: String
+    var app: String?
+    var date: Date
+    /// The AI Apps profile it went into: once that profile is deleted, the grant is gone with it.
+    var into: UUID
+}
+
+@MainActor
+enum SignInGrants {
+    static let key = "AIAppsSignIns"
+    static let changed = Signal<Void>()
+
+    static func all(_ defaults: UserDefaults = .standard, aiProfile: UUID? = Library.shared.directory.headless?.id) -> [SignInGrant] {
+        guard let aiProfile, let data = defaults.data(forKey: key), let list = try? JSONDecoder().decode([SignInGrant].self, from: data) else { return [] }
+        return list.filter { $0.into == aiProfile }
+    }
+
+    static func save(_ list: [SignInGrant], _ defaults: UserDefaults = .standard) {
+        defaults.set(try? JSONEncoder().encode(list), forKey: key)
+        changed.send()
+    }
+
+    static func note(_ grant: SignInGrant, _ defaults: UserDefaults = .standard) {
+        save(all(defaults, aiProfile: grant.into).filter { $0.site != grant.site } + [grant], defaults)
+    }
+
+    /// Your profiles that have cookies for the site, each with how many: where a sign-in can come from. Never the AI
+    /// Apps profile, and never a private window, which isn't a profile.
+    static func sources(for site: String) async -> [(profile: Profile, cookies: Int)] {
+        var found: [(Profile, Int)] = []
+        for profile in Profiles.shared.all where profile.getsYourData {
+            let count = await profile.store.httpCookieStore.allCookies().filter { SignInRequest.covers(domain: $0.domain, site: site) }.count
+            if count > 0 { found.append((profile, count)) }
+        }
+        return found
+    }
+
+    /// Copies the site's cookies, with their subdomains', from one store into another, as they are (expiry, Secure,
+    /// HttpOnly, SameSite). Nothing else moves. Returns how many.
+    @discardableResult
+    static func copy(site: String, from source: WKWebsiteDataStore, to destination: WKWebsiteDataStore) async -> Int {
+        guard source !== destination else { return 0 }
+        let cookies = await source.httpCookieStore.allCookies().filter { SignInRequest.covers(domain: $0.domain, site: site) }
+        for cookie in cookies { await destination.httpCookieStore.setCookie(cookie) }
+        return cookies.count
+    }
+
+    /// Take Back: the site's cookies and everything else it stored go from the AI Apps profile, and its tabs there
+    /// load again, signed out.
+    static func takeBack(site: String, in store: WKWebsiteDataStore, defaults: UserDefaults = .standard, aiProfile: UUID?) async {
+        let cookies = await store.httpCookieStore.allCookies().filter { SignInRequest.covers(domain: $0.domain, site: site) }
+        for cookie in cookies { await store.httpCookieStore.deleteCookie(cookie) }
+        let types = WKWebsiteDataStore.allWebsiteDataTypes()
+        let records = await store.dataRecords(ofTypes: types).filter { SignInRequest.covers(domain: $0.displayName, site: site) }
+        if !records.isEmpty { await store.removeData(ofTypes: types, for: records) }
+        if let aiProfile { save(all(defaults, aiProfile: aiProfile).filter { $0.site != site }, defaults) }
+        for tab in Headless.window?.tabManager.allTabs ?? [] where tab.url?.host().map({ SignInRequest.covers(domain: $0, site: site) }) == true {
+            tab.reload()
+        }
+    }
+
+    /// The AI Apps profile's store, made with the profile on first need.
+    static var aiStore: (id: UUID, store: WKWebsiteDataStore) {
+        let space = Library.shared.headlessSpace()
+        let profile = Profiles.shared.profile(Library.shared.profileID(ofSpace: space.id))
+        return (profile.id, profile.store)
+    }
+
+    static func takeBack(site: String) async {
+        guard let id = Library.shared.directory.headless?.id else { return }
+        await takeBack(site: site, in: Profiles.shared.profile(id).store, aiProfile: id)
+    }
+}
+
+/// The asks waiting for your answer, and the card each shows.
+@MainActor
+final class SignInRequests {
+    static let shared = SignInRequests()
+
+    enum Answer: Equatable { case allowed(cookies: Int), declined }
+
+    /// One ask on its card: what the card shows and who waits for it.
+    final class Pending {
+        let client: MCPClient
+        let site: String
+        let reason: String?
+        let sources: [(profile: Profile, cookies: Int)]
+        var waiting: [UUID: CheckedContinuation<Answer?, Never>] = [:]
+        var answer: Answer?
+        weak var card: SignInCard?
+
+        init(client: MCPClient, site: String, reason: String?, sources: [(profile: Profile, cookies: Int)]) {
+            self.client = client; self.site = site; self.reason = reason; self.sources = sources
+        }
+    }
+
+    private(set) var limits = SignInLimits()
+    private(set) var pending: [Pending] = []
+    private var keyObserver: NSObjectProtocol?
+
+    func ask(site asked: String, reason: String?, client: MCPClient, now: Date = Date()) async -> MCPToolResult {
+        let site: String
+        switch SignInRequest.site(from: asked) {
+        case .failure(let refusal): return .error(SignInRequest.message(refusal, asked: asked))
+        case .success(let found): site = found
+        }
+        let existing = pending.first { $0.client.key == client.key && $0.site == site }
+        if existing == nil {
+            switch limits.check(client: client.key, site: site, now: now) {
+            case .ask, .sameCard: break
+            case .otherCard: return .error("You already asked the person for a sign-in, and they haven't answered yet. Wait for that answer before asking for another site.")
+            case .coolingDown: return .error("The person didn't allow your sign-in to \(site) a short while ago. Don't ask for it again now; go on without it.")
+            case .tooMany: return .error("You've asked for sign-ins too often. Wait a minute before asking again.")
+            }
+        }
+        let request: Pending
+        if let existing {
+            request = existing
+        } else {
+            let sources = await SignInGrants.sources(for: site)
+            guard !sources.isEmpty else {
+                limits.answered(client: client.key, site: site, allowed: true, now: now)
+                return .error(SignInRequest.notSignedIn(site))
+            }
+            request = Pending(client: client, site: site, reason: SignInRequest.line(reason, max: SignInRequest.reasonMax), sources: sources)
+            pending.append(request)
+            present(request)
+        }
+        let answer = await waitForAnswer(request)
+        switch answer {
+        case .allowed(let cookies)?: return SignInRequest.answer(site: site, given: true, cookies: cookies)
+        case .declined?: return SignInRequest.answer(site: site, given: false, state: "declined")
+        case nil: return SignInRequest.answer(site: site, given: false, state: "pending")
+        }
+    }
+
+    /// The answer, or nil when it hasn't come in `SignInRequest.wait`.
+    private func waitForAnswer(_ request: Pending) async -> Answer? {
+        if let answer = request.answer { return answer }
+        let id = UUID()
+        return await withCheckedContinuation { continuation in
+            request.waiting[id] = continuation
+            DispatchQueue.main.asyncAfter(deadline: .now() + SignInRequest.wait) { [weak request] in
+                MainActor.assumeIsolated {
+                    // Still waiting: told it's pending; the card stays up for the next ask.
+                    request?.waiting.removeValue(forKey: id)?.resume(returning: nil)
+                }
+            }
+        }
+    }
+
+    /// Your answer on the card. Allow copies from `profile` into the AI Apps profile, nothing else.
+    func answer(_ request: Pending, allow: Bool, from profile: Profile?) async {
+        guard request.answer == nil else { return }
+        var result = Answer.declined
+        if allow, let profile, request.sources.contains(where: { $0.profile === profile }), Headless.isActive {
+            let ai = SignInGrants.aiStore
+            let cookies = await SignInGrants.copy(site: request.site, from: profile.store, to: ai.store)
+            SignInGrants.note(SignInGrant(site: request.site, from: profile.id, fromName: Library.shared.directory.profile(profile.id)?.displayName ?? "", app: request.client.name, date: Date(), into: ai.id))
+            result = .allowed(cookies: cookies)
+            Self.allowedToast(app: request.client.name, site: request.site)
+        }
+        finish(request, result)
+    }
+
+    /// Closing the card, Stop, the app gone, AI apps turned off: as Don't Allow.
+    func declineAll() {
+        for request in pending { finish(request, .declined) }
+    }
+
+    /// The app's connection ended.
+    func decline(for client: MCPClient) {
+        for request in pending where request.client.key == client.key { finish(request, .declined) }
+    }
+
+    private func finish(_ request: Pending, _ answer: Answer) {
+        request.answer = answer
+        limits.answered(client: request.client.key, site: request.site, allowed: answer != .declined, now: Date())
+        pending.removeAll { $0 === request }
+        let left = request.waiting.values
+        request.waiting = [:]
+        left.forEach { $0.resume(returning: answer) }
+        request.card?.close()
+        WebNotifications.shared.clearForExtension(keys: [Self.notificationKey(request)])
+    }
+
+    // MARK: Where the card shows
+
+    /// In your front window; with none, a notification, and the card once a window of yours comes up.
+    private func present(_ request: Pending) {
+        watchForWindows()
+        if let controller = Self.host() { SignInCard.show(request, in: controller) }
+        if !NSApp.isActive || Self.host() == nil { notify(request) }
+    }
+
+    private static func host() -> BrowserWindowController? {
+        let yours = WindowManager.shared.controllers.filter { $0 !== Headless.window && $0.window?.isVisible == true }
+        return yours.first { $0 === WindowManager.shared.keyController } ?? yours.first
+    }
+
+    /// A window of yours comes forward (opened, or from the notification): asks without a card get one there.
+    private func watchForWindows() {
+        guard keyObserver == nil else { return }
+        keyObserver = NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { SignInRequests.shared.showWaiting() }
+        }
+    }
+
+    func showWaiting() {
+        guard let controller = Self.host() else { return }
+        for request in pending where request.card == nil || request.card?.window == nil { SignInCard.show(request, in: controller) }
+    }
+
+    static let notificationPrefix = "zigzag.ai-sign-in:"
+    private static func notificationKey(_ request: Pending) -> String { notificationPrefix + request.client.key + "|" + request.site }
+
+    /// Only opens the card: it has no Allow of its own, so a stray click can't give anything.
+    private func notify(_ request: Pending) {
+        let title = SignInCard.question(app: request.client.name, site: request.site)
+        let key = Self.notificationKey(request)
+        Task { await WebNotifications.shared.showForAIApps(key: key, title: title) }
+    }
+
+    /// The notification was clicked: Zigzag comes forward with a window of yours, where the card is.
+    func openedFromNotification() {
+        if Headless.isBackgroundOnly { _ = Headless.openedByYou() }
+        NSApp.activate()
+        if Self.host() == nil { WindowManager.shared.reopen() }
+        showWaiting()
+    }
+
+    private static func allowedToast(app: String?, site: String) {
+        guard let controller = host() else { return }
+        let name = SignInRequest.line(app, max: SignInRequest.nameMax)
+        let text = name.map { String(localized: "\($0) is signed in to \(site). Take it back in Settings › Automation.", comment: "Toast after you let an AI app use your sign-in to a site. The first placeholder is the app's name as it gives it, the second the site, like github.com.") }
+            ?? String(localized: "AI apps are signed in to \(site). Take it back in Settings › Automation.", comment: "Toast after you let an AI app that gave no name use your sign-in to a site. The placeholder is the site, like github.com.")
+        Toast.show(text, symbol: "person.badge.key", action: (String(localized: "Settings", comment: "Button on the toast after you let an AI app use your sign-in: opens Settings › Automation."), {
+            SettingsPage.open(.automation, in: controller)
+        }), duration: 6, in: controller)
+    }
+
+    #if DEBUG
+    /// Tests: starts over.
+    func debugReset() {
+        declineAll()
+        limits = SignInLimits()
+    }
+    #endif
+}

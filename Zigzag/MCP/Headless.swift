@@ -6,15 +6,10 @@ import WebKit
 enum Headless {
     // MARK: When it's on
 
-    private static let settingKey = "RunsAIAppsInBackground"
-
-    /// Settings › Automation › Run AI apps in the background.
+    /// Settings › Automation › AI apps can use › Their own window, in the background (`AIAppsUse`).
     static var isOn: Bool {
-        get { UserDefaults.standard.bool(forKey: settingKey) }
-        set {
-            UserDefaults.standard.set(newValue, forKey: settingKey)
-            refresh()
-        }
+        get { UserDefaults.standard.bool(forKey: AIAppsUse.backgroundKey) }
+        set { AIAppsSetting.use = newValue ? .ownWindow : .allTabs }
     }
 
     /// Sent when headless mode starts or stops, and when Zigzag stops running for AI apps alone.
@@ -48,7 +43,7 @@ enum Headless {
 
     /// `--headless` with either switch off: says so on stderr and exits with an error.
     private static func refuseWhileOff() -> Never {
-        FileHandle.standardError.write(Data("Zigzag: turn on Let AI apps use Zigzag and Run AI apps in the background in Settings › Automation first.\n".utf8))
+        FileHandle.standardError.write(Data("Zigzag: turn on Let AI apps use Zigzag in Settings › Automation, and choose Their own window, in the background under AI apps can use, first.\n".utf8))
         NSLog("Zigzag: opened with --headless, but AI apps in the background are off in Settings › Automation")
         exit(1)
     }
