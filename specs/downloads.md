@@ -80,7 +80,7 @@
 - A finished download's file moved or deleted while the panel is open → its row says Moved or deleted once you come back to Zigzag, without reopening the panel.
   Test: DownloadsPanelMissingFileTests.aDeletedFileIsNoticedWhileThePanelIsOpen
   Test: DownloadsPanelMissingFileTests.theOpenPanelReadsItsRowsAgainWhenTheAppComesForward
-- A row still coming in → a click opens the file when it finishes, once. Hovering or tabbing to the row shows a glyph beside Pause and Cancel, which keep their places, saying the click will do that; a type Open refuses is never promised. Cancel and Remove forget the promise.
+- A row still coming in → a click opens the file when it finishes, once. Hovering or tabbing to the row shows a glyph beside Pause and Cancel, which keep their places, saying the click will do that, and it stays once clicked; a type Open refuses is never promised. Cancel and Remove forget the promise.
   Test: DownloadsOpenWhenFinishedTests.aClickWhileComingInOpensOnCompletion
   Test: DownloadsOpenWhenFinishedTests.aRefusedTypeIsNeverPromisedAndNeverOpens
   Test: DownloadsOpenWhenFinishedTests.aStoppedDownloadForgetsThePromise

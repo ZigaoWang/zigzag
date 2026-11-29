@@ -13,8 +13,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     let actionButton = IconButton(symbol: "magnifyingglass", size: .compact, toolTip: String(localized: "Show in Finder", comment: "Tooltip of a download's button in the downloads panel: shows the file in Finder."))
     /// Pause or resume, beside Cancel, while a download is under way or paused.
     let pauseButton = IconButton(symbol: "pause", size: .compact, toolTip: String(localized: "Pause", comment: "Tooltip of a download's button in the downloads panel: pauses the download."))
-    /// Says a click on this row opens the file when it finishes: beside Pause and Cancel, which keep their places.
-    /// Never a second way to open anything; the click it describes is the row's own.
+    /// Says a click on this row opens the file when it finishes; it forwards to the row's own click.
     private let promiseButton = IconButton(symbol: "arrow.up.forward.app", size: .compact,
                                            toolTip: String(localized: "Opens When It Finishes", comment: "Tooltip of a download's button in the downloads panel, while the row can be clicked to open the file when it finishes."))
     /// What the trailing button does for this download: Show in Finder, Cancel, Try Again…
@@ -256,7 +255,9 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     private func refreshAction() {
         let quiet = item?.state == .finished && item?.fileIsMissing == false
         actionButton.isHidden = quiet && !isHovered && !hasKeyboardFocus && !actionButton.hasKeyboardFocus
-        promiseButton.isHidden = !canPromise || (!isHovered && !hasKeyboardFocus && !promiseButton.hasKeyboardFocus)
+        // Once clicked, the glyph stays, so the click shows it was taken.
+        let promised = item?.opensWhenFinished == true
+        promiseButton.isHidden = !canPromise || (!promised && !isHovered && !hasKeyboardFocus && !promiseButton.hasKeyboardFocus)
     }
 
     override func stateDidChange(animated: Bool) {
