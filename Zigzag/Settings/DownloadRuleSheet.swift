@@ -51,6 +51,12 @@ enum DownloadRuleSheet {
         handoff.options = DownloadRule.HandoffType.allCases.map { DropdownButton.Option(title: $0.title) }
         handoff.selectedIndex = DownloadRule.HandoffType.allCases.firstIndex(of: source.handoffType) ?? 0
         handoff.setAccessibilityLabel(String(localized: "Hand off", comment: "Label of the choice between handing off a download rule's URL or its saved file."))
+        /// Where this rule's File handoffs wait: Default (nothing stored, follows the setting) or Temporary Files.
+        let handoffPlace = DropdownButton()
+        handoffPlace.options = DownloadRule.HandoffPlace.menuChoices.map { choice in
+            DropdownButton.Option(title: DownloadRule.HandoffPlace.title(choice))
+        }
+        handoffPlace.selectedIndex = DownloadRule.HandoffPlace.menuChoices.firstIndex(of: source.handoffPlace) ?? 0
         // A destination is only a file type. Any other rule matches an address, or a download's own type whatever its
         // address says, so a tracker's download.php address can still reach the downloader.
         let matchChoices = Self.matchChoices(isDestination: isDestination)
@@ -298,6 +304,8 @@ enum DownloadRuleSheet {
         let matchRows: [FormSheet.Row]
         /// The pattern row, whose label follows the match.
         let patternRow: Int
+        /// Where this rule's File handoffs wait; shown only for a File handoff, which is the only kind with a file.
+        let handoffPlaceRow: Int?
         if isDestination {
             matchRows = [
                 FormSheet.Row(label: String(localized: "Name", comment: "Label of the name field in a download rule's sheet."), view: name),
@@ -305,6 +313,7 @@ enum DownloadRuleSheet {
                 FormSheet.Row(label: String(localized: "Allow in private windows", comment: "Label of the switch in a download rule's sheet that lets the rule run in private windows."), view: runsInPrivate),
             ]
             patternRow = 1
+            handoffPlaceRow = nil
         } else {
             matchRows = [
                 FormSheet.Row(label: String(localized: "Name", comment: "Label of the name field in a download rule's sheet."), view: name),
@@ -314,8 +323,11 @@ enum DownloadRuleSheet {
                 FormSheet.Row(label: source.match == .fileType ? extensionsLabel : addressLabel, view: pattern),
                 FormSheet.Row(label: String(localized: "Match case", comment: "Label of the case choice in a download rule's sheet."), view: matchCase),
                 FormSheet.Row(label: String(localized: "Allow in private windows", comment: "Label of the switch in a download rule's sheet that lets the rule run in private windows."), view: runsInPrivate),
+                FormSheet.Row(label: String(localized: "Save handoffs to", comment: "Label of the choice of where a File handoff's file waits, in a download rule's sheet: Default follows the setting, Temporary Files is the system's temporary folder."),
+                              view: handoffPlace),
             ]
             patternRow = 4
+            handoffPlaceRow = 7
         }
         // Destinations add their action; address rules list tokens unless the path is literal (Open App).
         let trailingRows: [FormSheet.Row]
@@ -381,6 +393,10 @@ enum DownloadRuleSheet {
             rule.handoffType = DownloadRule.HandoffType.allCases.indices.contains(handoff.selectedIndex)
                 ? DownloadRule.HandoffType.allCases[handoff.selectedIndex]
                 : source.handoffType
+            // Default is the absence of a value, stored as nothing; only a rule someone changed holds its own.
+            rule.handoffPlace = DownloadRule.HandoffPlace.menuChoices.indices.contains(handoffPlace.selectedIndex)
+                ? DownloadRule.HandoffPlace.menuChoices[handoffPlace.selectedIndex]
+                : source.handoffPlace
             rule.match = matchChoices.indices.contains(match.selectedIndex) ? matchChoices[match.selectedIndex] : source.match
             rule.pattern = pattern.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             rule.isCaseSensitive = matchCase.isOn
@@ -455,6 +471,12 @@ enum DownloadRuleSheet {
             sheetRef?.revalidate()
         }
         matchCase.onChange = { _ in sheetRef?.revalidate() }
+        // The place shows only for a File handoff: a URL handoff has no file to put anywhere.
+        handoff.onSelect = { [weak sheetRef] _ in
+            guard let sheet = sheetRef, let row = handoffPlaceRow else { return }
+            sheet.setHidden(handoff.selectedIndex != DownloadRule.HandoffType.allCases.firstIndex(of: .file), forRow: row)
+            sheet.revalidate()
+        }
 
         // Destinations get their own title and description.
         let sheetTitle: String
@@ -513,6 +535,10 @@ enum DownloadRuleSheet {
             sheetRef?.revalidate()
         }
         sheet.heldUpNote = { heldUpNote() }
+        // The handoff place only applies to a File handoff: hide the row for URL, and restore it with its value.
+        if let handoffPlaceRow {
+            sheet.setHidden(handoff.selectedIndex != DownloadRule.HandoffType.allCases.firstIndex(of: .file), forRow: handoffPlaceRow)
+        }
         // Keep in shows for Open; the folder, and the tokens it can take, for Save and for Open on Other Folder. One note
         // says where the file goes for what's picked.
         if let whereTo = destinationField, let folderActionRow {
