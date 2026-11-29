@@ -63,10 +63,12 @@ struct AddressTests {
         #expect(!BrowserWebView.lookUpTitle("Look Up", names: "example.com"))
     }
 
-    @Test func atMostThreeExtensionsArePinned() {
+    /// Any number can be pinned (#596); the address bar shows three, and the rest are in Site Controls.
+    @Test func anyNumberArePinnedAndThreeShow() {
         #expect(ExtensionPins.limit == 3)
-        #expect(ExtensionPins(ids: ["a", "b"]).canPin(loaded: ["a", "b"]))
-        #expect(!ExtensionPins(ids: ["a", "b", "c"]).canPin(loaded: ["a", "b", "c"]))
+        let pins = ExtensionPins(ids: ["a", "b", "c"]).pinning("d").pinning("e")
+        #expect(pins.ids == ["e", "d", "a", "b", "c"])
+        #expect(pins.shown(among: ["a", "b", "c", "d", "e"]) == ["a", "b", "c"])
     }
 
     @Test func aNewPinGoesLeftAndPinningTwiceChangesNothing() {
@@ -74,12 +76,6 @@ struct AddressTests {
         #expect(pins.ids == ["c", "a", "b"])
         #expect(pins.pinning("a") == pins)
         #expect(pins.unpinning("a").ids == ["c", "b"])
-    }
-
-    @Test func onlyExtensionsThatAreOnUseASlot() {
-        let pins = ExtensionPins(ids: ["a", "b", "c"])
-        #expect(!pins.canPin(loaded: ["a", "b", "c", "d"]))
-        #expect(pins.canPin(loaded: ["a", "b", "d"]))
     }
 
     @Test func theRightmostLoadedPinsShow() {

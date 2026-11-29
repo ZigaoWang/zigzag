@@ -2034,12 +2034,6 @@
         "value": "En veille pour économiser la mémoire. Environ %@ libérés."
       }
     },
-    "At most %lld pins. Unpin one first.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "%lld extensions épinglées au maximum. Retirez-en une d’abord."
-      }
-    },
     "At the Bottom": {
       "stringUnit": {
         "state": "translated",
@@ -8462,7 +8456,7 @@
         "value": "Épinglez cette page"
       }
     },
-    "Pin to Address": {
+    "Pin to Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Épingler dans la barre d’adresse"
@@ -12384,7 +12378,7 @@
         "value": "Désépingler les onglets"
       }
     },
-    "Unpin from Address": {
+    "Unpin from Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Retirer de la barre d’adresse"

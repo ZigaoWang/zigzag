@@ -93,7 +93,7 @@
   Test: PrivateWindowAccessTests.anotherProfileAsksAgain
 
 ## In the address
-- Pin to Address in an extension's menu → its button joins the address; Unpin from Address takes it out.
+- Pin to Address Bar in an extension's menu → its button joins the address bar, on every site; Unpin from Address Bar takes it out.
   Test: SiteExtensionsTests.theMenuPinsAndUnpinsToTheAddress
 - A pinned extension's tile in Site Controls → wears a pin mark.
   Test: SiteExtensionsTests.thePinMarkFollowsThePins
@@ -105,8 +105,11 @@
   Test: ExtensionActionIconTests.onePasswordsIconFollowsTheBarInWebKit
 - An extension's popup → its page is light or dark with the Mac, as its pages in a tab are, whatever the window's space.
   Test: DarkPagesTests.anExtensionsPopupFollowsTheMacNotItsWindow
-- Pinning → up to three; a new pin goes to the left of the others.
-  Test: AddressTests.atMostThreeExtensionsArePinned
+- Pinning → any number; a new pin goes to the left of the others.
+  Test: AddressTests.anyNumberArePinnedAndThreeShow
+- More than three pinned → the address bar shows the three nearest Site Controls, as before; the rest are reachable in Site Controls, where pinned extensions come first with the pin mark.
+  Test: AddressTests.anyNumberArePinnedAndThreeShow
+  Test: SiteExtensionsTests.pinnedAndWorkingOnesComeFirst
 - A chrome-extension://<id>/… address, typed or given by an extension → opens that extension's page; an extension that isn't installed → "This extension isn't here".
   Test: ChromeExtensionAddressTests.chromesAddressBecomesZigzagsOwn
 - A website's link to a chrome-extension:// address → goes nowhere; only Zigzag and the extension's own pages open them.

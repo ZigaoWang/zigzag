@@ -7,7 +7,7 @@ import WebKit
 struct ExtensionPins: Equatable {
     private(set) var ids: [String]
 
-    /// How many extensions can be pinned to the address.
+    /// How many pins the address bar shows; any number can be pinned, and the rest are in Site Controls (#596).
     static let limit = 3
 
     init(ids: [String] = []) {
@@ -28,9 +28,6 @@ struct ExtensionPins: Equatable {
     func keeping(_ isKept: (String) -> Bool) -> ExtensionPins {
         ExtensionPins(ids: ids.filter(isKept))
     }
-
-    /// Whether there's a free slot, with these extensions loaded.
-    func canPin(loaded: Set<String>) -> Bool { ids.filter(loaded.contains).count < Self.limit }
 
     /// The pins that get a button: those loaded, nearest Site Controls first in line for the limit.
     func shown(among loaded: Set<String>) -> [String] { Array(ids.filter(loaded.contains).suffix(Self.limit)) }

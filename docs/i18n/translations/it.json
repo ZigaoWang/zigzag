@@ -2741,12 +2741,6 @@
         "value": "Sospeso per risparmiare memoria. Liberati circa %@."
       }
     },
-    "At most %lld pins. Unpin one first.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Al massimo %lld elementi fissati. Rimuovine prima uno."
-      }
-    },
     "At the Bottom": {
       "stringUnit": {
         "state": "translated",
@@ -8977,7 +8971,7 @@
         "value": "Fissa questa pagina"
       }
     },
-    "Pin to Address": {
+    "Pin to Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Fissa nella barra degli indirizzi"
@@ -12419,7 +12413,7 @@
         "value": "Non fissare pannelli"
       }
     },
-    "Unpin from Address": {
+    "Unpin from Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Rimuovi dalla barra degli indirizzi"

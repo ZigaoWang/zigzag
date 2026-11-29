@@ -2735,12 +2735,6 @@
         "value": "In de slaapstand gezet om geheugen te besparen. Ongeveer %@ vrijgemaakt."
       }
     },
-    "At most %lld pins. Unpin one first.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Maximaal %lld vastgezette extensies. Maak er eerst een los."
-      }
-    },
     "At the Bottom": {
       "stringUnit": {
         "state": "translated",
@@ -8971,7 +8965,7 @@
         "value": "Zet deze pagina vast"
       }
     },
-    "Pin to Address": {
+    "Pin to Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Zet vast in adresbalk"
@@ -12413,7 +12407,7 @@
         "value": "Maak tabbladen los"
       }
     },
-    "Unpin from Address": {
+    "Unpin from Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Maak los van adresbalk"

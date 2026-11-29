@@ -2436,12 +2436,6 @@
         "value": "Спит для экономии памяти. Освобождено около %@."
       }
     },
-    "At most %lld pins. Unpin one first.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Закреплено максимум расширений (%lld). Сначала открепите одно."
-      }
-    },
     "At the Bottom": {
       "stringUnit": {
         "state": "translated",
@@ -9080,7 +9074,7 @@
         "value": "Закрепите эту страницу"
       }
     },
-    "Pin to Address": {
+    "Pin to Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Закрепить в адресной строке"
@@ -13050,7 +13044,7 @@
         "value": "Открепить вкладки"
       }
     },
-    "Unpin from Address": {
+    "Unpin from Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Открепить от адресной строки"

@@ -294,11 +294,17 @@ struct SiteExtensionsTests {
             library.removeProfile(info.id)
             library.finishedRemovingProfile(info.id)
         }
+        // Named for the bar, not the site's address (#596), and still there with three pinned already.
+        #expect(SitePanel.pinTitle == "Pin to Address Bar")
+        #expect(SitePanel.unpinTitle == "Unpin from Address Bar")
+        let others = ["pin-menu-a", "pin-menu-b", "pin-menu-c"]
+        others.forEach { installs.togglePin($0) }
+        defer { others.forEach { installs.unpin($0) } }
         var heard = 0
         let token = profile.extensions.changed.observe { heard += 1 }
         defer { token.cancel() }
         let pin = BrowserWindowController.pinItem(for: id, installs: installs)
-        #expect(pin.title == SitePanel.pinTitle && pin.isEnabled)
+        #expect(pin.title == SitePanel.pinTitle && pin.isEnabled && pin.toolTip == nil)
         let menu = NSMenu()
         menu.addItem(pin)
         menu.performActionForItem(at: 0)

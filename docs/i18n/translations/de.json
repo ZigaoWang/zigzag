@@ -2034,12 +2034,6 @@
         "value": "Ruht, um Speicher zu sparen. Etwa %@ freigegeben."
       }
     },
-    "At most %lld pins. Unpin one first.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Höchstens %lld fixierte Erweiterungen. Löse zuerst eine."
-      }
-    },
     "At the Bottom": {
       "stringUnit": {
         "state": "translated",
@@ -8462,7 +8456,7 @@
         "value": "Fixiere diese Seite"
       }
     },
-    "Pin to Address": {
+    "Pin to Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "In Adressleiste fixieren"
@@ -12384,7 +12378,7 @@
         "value": "Tabs lösen"
       }
     },
-    "Unpin from Address": {
+    "Unpin from Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Aus Adressleiste lösen"

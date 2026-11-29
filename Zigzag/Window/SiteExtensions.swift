@@ -253,13 +253,13 @@ final class SiteExtensionsSection: NSView {
     private var pinToggle: ((String) -> Void)?
     private var pinTitle: ((String) -> String?)?
 
-    /// What each mark says now. Runs on every change, from here or another window, so the limit is always the truth.
+    /// What each mark says now. Runs on every change, from here or another window.
     func refreshPins() {
         guard let pinState else { return }
         for entry in pins {
             entry.mark.state = pinState(entry.id)
             let id = entry.id
-            if let name = pinTitle?(id), let toggle = pinToggle, entry.mark.state != .atLimit {
+            if let name = pinTitle?(id), let toggle = pinToggle {
                 entry.button.setAccessibilityCustomActions([NSAccessibilityCustomAction(name: name) {
                     MainActor.assumeIsolated { toggle(id) }
                     return true

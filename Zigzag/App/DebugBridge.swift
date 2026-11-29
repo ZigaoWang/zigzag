@@ -832,7 +832,7 @@ enum DebugBridge {
         // pindrag and pindump work on the address as it is, without bringing the window forward.
         if name == "pindrag" { controller.sidebar.address.debugPinDrag(arg); return }
         if name == "pindump" { controller.sidebar.address.debugDump(to: arg); return }
-        // pintoggle <extension id>: pins or unpins it, as Pin to Address in its menu does.
+        // pintoggle <extension id>: pins or unpins it, as Pin to Address Bar in its menu does.
         if name == "pintoggle" { controller.tabManager.profile.installs.togglePin(arg); return }
         if name.hasPrefix("mp") { runMiniPlayer(name, arg, in: controller); return }
         if name == "pageprobe" { pageProbe(arg); return }

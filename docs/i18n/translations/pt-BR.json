@@ -2160,12 +2160,6 @@
         "value": "Suspensa para economizar memória. Cerca de %@ liberados."
       }
     },
-    "At most %lld pins. Unpin one first.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "No máximo %lld fixadas. Desafixe uma primeiro."
-      }
-    },
     "At the Bottom": {
       "stringUnit": {
         "state": "translated",
@@ -8696,7 +8690,7 @@
         "value": "Fixe esta página"
       }
     },
-    "Pin to Address": {
+    "Pin to Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Fixar na barra de endereço"
@@ -12642,7 +12636,7 @@
         "value": "Desafixar abas"
       }
     },
-    "Unpin from Address": {
+    "Unpin from Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Desafixar da barra de endereço"

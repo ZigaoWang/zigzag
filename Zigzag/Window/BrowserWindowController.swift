@@ -2004,15 +2004,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         return menu
     }
 
-    /// Pin to Address, or Unpin, dimmed at the limit.
+    /// Pin to Address Bar, or Unpin from Address Bar.
     static func pinItem(for id: String, installs: ExtensionInstalls) -> NSMenuItem {
         let pinned = installs.pins.contains(id)
-        let item = SidebarMenus.Item(pinned ? SitePanel.unpinTitle : SitePanel.pinTitle, symbol: pinned ? "pin.slash" : "pin") { installs.togglePin(id) }
-        if !pinned, !installs.canPin(id) {
-            item.isEnabled = false
-            item.toolTip = SitePanel.pinLimitTip
-        }
-        return item
+        return SidebarMenus.Item(pinned ? SitePanel.unpinTitle : SitePanel.pinTitle, symbol: pinned ? "pin.slash" : "pin") { installs.togglePin(id) }
     }
 
     private func addPinItems(to menu: NSMenu, id: String) {

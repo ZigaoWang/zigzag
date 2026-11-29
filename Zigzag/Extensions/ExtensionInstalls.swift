@@ -264,24 +264,15 @@ final class ExtensionInstalls {
 
     private var pinsKey: String { ProfileKey.extensionsPinned.name(in: profile.id) }
 
-    /// The extensions pinned to the address, in every window showing this profile.
+    /// The extensions pinned to the address bar, in every window showing this profile.
     var pins: ExtensionPins {
         get { ExtensionPins(ids: UserDefaults.standard.stringArray(forKey: pinsKey) ?? []) }
         set { UserDefaults.standard.set(newValue.ids, forKey: pinsKey) }
     }
 
-    /// Whether this extension can be pinned now: there's a free slot, counting only those that are on.
-    func canPin(_ id: String) -> Bool {
-        !pins.contains(id) && pins.canPin(loaded: Set(profile.extensions.contexts.map(\.uniqueIdentifier)))
-    }
-
-    /// Pins it, if there's a free slot, or unpins it: decided from what's true now, whoever asks.
+    /// Pins it or unpins it: decided from what's true now, whoever asks.
     func togglePin(_ id: String) {
-        if pins.contains(id) {
-            changePins(pins.unpinning(id))
-        } else if canPin(id) {
-            changePins(pins.pinning(id))
-        }
+        changePins(pins.contains(id) ? pins.unpinning(id) : pins.pinning(id))
     }
 
     /// The showing pins dropped into a new order.

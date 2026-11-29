@@ -2621,12 +2621,6 @@
         "value": "메모리 절약을 위해 잠자기 상태입니다. 약 %@의 메모리를 확보했습니다."
       }
     },
-    "At most %lld pins. Unpin one first.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "최대 %lld개까지 고정할 수 있습니다. 먼저 하나를 고정 해제하세요."
-      }
-    },
     "At the Bottom": {
       "stringUnit": {
         "state": "translated",
@@ -8743,7 +8737,7 @@
         "value": "이 페이지 고정하기"
       }
     },
-    "Pin to Address": {
+    "Pin to Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "주소 막대에 고정"
@@ -12167,7 +12161,7 @@
         "value": "탭 고정 해제"
       }
     },
-    "Unpin from Address": {
+    "Unpin from Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "주소 막대에서 고정 해제"

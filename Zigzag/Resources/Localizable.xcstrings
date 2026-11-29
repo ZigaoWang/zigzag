@@ -42670,89 +42670,6 @@
         }
       }
     },
-    "At most %lld pins. Unpin one first." : {
-      "comment" : "Tooltip of the disabled Pin to Address item in an extension's menu, when the most extensions that can be pinned already are. The number is that limit.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Höchstens %lld fixierte Erweiterungen. Löse zuerst eine."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Máximo %lld fijadas. Quita una primero."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld extensions épinglées au maximum. Retirez-en une d’abord."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Al massimo %lld elementi fissati. Rimuovine prima uno."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "固定できるのは%lld個までです。先にどれかの固定を解除してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "최대 %lld개까지 고정할 수 있습니다. 먼저 하나를 고정 해제하세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maximaal %lld vastgezette extensies. Maak er eerst een los."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maksymalna liczba przypięć: %lld. Najpierw odepnij jedno."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No máximo %lld fixadas. Desafixe uma primeiro."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Закреплено максимум расширений (%lld). Сначала открепите одно."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En fazla %lld sabitleme. Önce birinin sabitlemesini kaldırın."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最多可固定 %lld 个。请先取消固定一个。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最多可固定 %lld 個。請先取消固定一個。"
-          }
-        }
-      }
-    },
     "At the Bottom" : {
       "comment" : "A choice for “New tabs open” in Settings › Tabs: below the other tabs.",
       "localizations" : {
@@ -129832,8 +129749,8 @@
         }
       }
     },
-    "Pin to Address" : {
-      "comment" : "Item in an extension's menu, and VoiceOver action of its tile in the site panel: gives the extension a button in the address bar.",
+    "Pin to Address Bar" : {
+      "comment" : "Item in an extension's menu, and VoiceOver action of its tile in the site panel: gives the extension a button in the address bar, on every site. The bar shows three; more pins come first in Site Controls.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -177698,8 +177615,8 @@
         }
       }
     },
-    "Unpin from Address" : {
-      "comment" : "Item in an extension's menu, and VoiceOver action of its tile in the site panel: takes the extension's button out of the address bar.",
+    "Unpin from Address Bar" : {
+      "comment" : "Item in an extension's menu, and VoiceOver action of its tile in the site panel: takes the extension's button out of the address bar, on every site.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

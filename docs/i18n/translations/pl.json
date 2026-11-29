@@ -2975,12 +2975,6 @@
         "value": "Uśpiona, aby oszczędzać pamięć. Zwolniono około %@."
       }
     },
-    "At most %lld pins. Unpin one first.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Maksymalna liczba przypięć: %lld. Najpierw odepnij jedno."
-      }
-    },
     "At the Bottom": {
       "stringUnit": {
         "state": "translated",
@@ -9439,7 +9433,7 @@
         "value": "Przypnij tę stronę"
       }
     },
-    "Pin to Address": {
+    "Pin to Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Przypnij do paska adresu"
@@ -12917,7 +12911,7 @@
         "value": "Odepnij karty"
       }
     },
-    "Unpin from Address": {
+    "Unpin from Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Odepnij od paska adresu"

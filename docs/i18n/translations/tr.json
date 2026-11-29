@@ -2735,12 +2735,6 @@
         "value": "Bellek tasarrufu için uykuya alındı. Yaklaşık %@ boşaldı."
       }
     },
-    "At most %lld pins. Unpin one first.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "En fazla %lld sabitleme. Önce birinin sabitlemesini kaldırın."
-      }
-    },
     "At the Bottom": {
       "stringUnit": {
         "state": "translated",
@@ -8971,7 +8965,7 @@
         "value": "Bu sayfayı sabitleyin"
       }
     },
-    "Pin to Address": {
+    "Pin to Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Adres Çubuğuna Sabitle"
@@ -12413,7 +12407,7 @@
         "value": "Sekmelerin Sabitlemesini Kaldır"
       }
     },
-    "Unpin from Address": {
+    "Unpin from Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Adres Çubuğundan Sabitlemeyi Kaldır"

@@ -2861,12 +2861,6 @@
         "value": "Suspendida para ahorrar memoria. Se liberaron unos %@."
       }
     },
-    "At most %lld pins. Unpin one first.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Máximo %lld fijadas. Quita una primero."
-      }
-    },
     "At the Bottom": {
       "stringUnit": {
         "state": "translated",
@@ -9211,7 +9205,7 @@
         "value": "Fija esta página"
       }
     },
-    "Pin to Address": {
+    "Pin to Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Fijar en la barra de direcciones"
@@ -12671,7 +12665,7 @@
         "value": "Dejar de fijar pestañas"
       }
     },
-    "Unpin from Address": {
+    "Unpin from Address Bar": {
       "stringUnit": {
         "state": "translated",
         "value": "Quitar de la barra de direcciones"

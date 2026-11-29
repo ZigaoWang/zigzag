@@ -174,9 +174,8 @@ final class SitePanel: FloatingPanelView {
         if https { return (String(localized: "Partly secure", comment: "Small, under the site's name at the top of the site panel: an https page with some parts loaded over plain http."), true, nil) }
         return (notSecure, true, nil)
     }
-    static let pinTitle = String(localized: "Pin to Address", comment: "Item in an extension's menu, and VoiceOver action of its tile in the site panel: gives the extension a button in the address bar.")
-    static let unpinTitle = String(localized: "Unpin from Address", comment: "Item in an extension's menu, and VoiceOver action of its tile in the site panel: takes the extension's button out of the address bar.")
-    static var pinLimitTip: String { String(localized: "At most \(ExtensionPins.limit) pins. Unpin one first.", comment: "Tooltip of the disabled Pin to Address item in an extension's menu, when the most extensions that can be pinned already are. The number is that limit.") }
+    static let pinTitle = String(localized: "Pin to Address Bar", comment: "Item in an extension's menu, and VoiceOver action of its tile in the site panel: gives the extension a button in the address bar, on every site. The bar shows three; more pins come first in Site Controls.")
+    static let unpinTitle = String(localized: "Unpin from Address Bar", comment: "Item in an extension's menu, and VoiceOver action of its tile in the site panel: takes the extension's button out of the address bar, on every site.")
     static let minimumWidth: CGFloat = 256
     /// Panel width, narrower only in a small window.
     static func fittingWidth(in overlayWidth: CGFloat) -> CGFloat {
@@ -933,7 +932,7 @@ final class SitePanel: FloatingPanelView {
             self.close()
             SettingsPage.open(.extensions, in: controller)
         })
-        section.wirePins(state: { id in installs.pins.contains(id) ? .pinned : installs.canPin(id) ? .unpinned : .atLimit },
+        section.wirePins(state: { id in installs.pins.contains(id) ? .pinned : .unpinned },
                          toggle: { id in installs.togglePin(id) },
                          title: { id in installs.pins.contains(id) ? Self.unpinTitle : Self.pinTitle })
         section.onResize = { [weak self] opening in self?.resize(opening: opening) }
@@ -1767,7 +1766,7 @@ final class SitePanel: FloatingPanelView {
 /// row's end, or the pin alone in a tile's top-right corner (top-left beside an attention dot), clear of the icon. It
 /// only shows what's pinned and takes no clicks: the whole tile opens the extension, and pinning is in its menu.
 final class PinMark: NSView {
-    enum State { case unpinned, pinned, atLimit }
+    enum State { case unpinned, pinned }
 
     /// On the panel's own color, so it reads cleanly over the icon under it in dark too.
     private let ground = ColorView(color: Tokens.Color.panelBackground)
