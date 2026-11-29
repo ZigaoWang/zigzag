@@ -348,14 +348,15 @@ final class SwipeNavigator {
         state = .idle
     }
 
+    /// A swipe shows, or its page is on its way.
+    var isBusy: Bool { showing || state == .tracking || state == .leaning || arrival != nil }
+
     #if DEBUG
     var isTracking: Bool { state == .tracking }
     /// Armed: letting go now goes back or forward.
     var isArmed: Bool { arming.armed }
     /// Showing the slide, tracking or leaning.
     var isShowing: Bool { showing || state == .tracking || state == .leaning }
-    /// A swipe shows, or its page is on its way.
-    var isBusy: Bool { isShowing || arrival != nil }
     /// Nothing of a gesture left: no slide, no page shifted, no listener, no timer.
     var isClean: Bool {
         !showing && arrivalCheck == nil && state != .tracking && state != .leaning && state != .deciding && !pageListens && watchdog == nil
