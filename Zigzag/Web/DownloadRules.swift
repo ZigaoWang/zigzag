@@ -213,9 +213,14 @@ nonisolated struct DownloadRule: Codable, Identifiable, Equatable, Sendable {
         case .saveToFolder:
             return String(localized: "Files of type \(types) are saved to \(action.summary)", comment: "A file-type destination in a sentence: the extensions it names, then the folder they are saved into.")
         case .openFile:
-            return action.openChoice == .temporary
-                ? String(localized: "Files of type \(types) wait in Temporary Files, then open in your Mac’s app", comment: "A file-type destination in a sentence: the extensions it names, then that they wait in the temporary folder until the Mac's own app opens them.")
-                : String(localized: "Files of type \(types) are saved to \(action.summary), then opened in your Mac’s app", comment: "A file-type destination in a sentence: the extensions it names, the folder they are saved into, then that the Mac's own app opens them.")
+            switch action.openChoice {
+            case .temporary:
+                return String(localized: "Files of type \(types) wait in Temporary Files, then open in your Mac’s app", comment: "A file-type destination in a sentence: the extensions it names, then that they wait in the temporary folder until the Mac's own app opens them.")
+            case .custom:
+                return String(localized: "Files of type \(types) are saved to \(action.summary), then opened in your Mac’s app", comment: "A file-type destination in a sentence: the extensions it names, the folder they are saved into, then that the Mac's own app opens them.")
+            case nil:
+                return String(localized: "Files of type \(types) open in your Mac’s app", comment: "A file-type destination in a sentence: the extensions it names, then that the Mac's own app opens them.")
+            }
         default:
             return action.summary
         }
@@ -434,13 +439,11 @@ nonisolated struct DownloadRuleAction: Codable, Equatable, Sendable {
         }
     }
 
-    /// Where an Open rule keeps the file until the Mac's app opens it. Default is the absence of a value, and Custom is
-    /// a non-empty `folderPath`; only Temporary Files is stored as a value, so a rule saved before the choice existed
-    /// says nothing and keeps saving where it did.
+    /// Where an Open rule keeps the file until the Mac's app opens it. Default is no stored value, so older rules keep it.
     enum OpenPlace: String, Codable, CaseIterable, Sendable {
         /// Zigzag's own folder in the system temporary directory, which macOS clears when it sees fit.
         case temporary
-        /// The rule's own folder. It is stored as `folderPath`, never as this value.
+        /// The rule's own `folderPath`.
         case custom
 
         var title: String {
@@ -475,12 +478,15 @@ nonisolated struct DownloadRuleAction: Codable, Equatable, Sendable {
     }
 
     var kind: Kind = .openURL
-    /// Open: Temporary Files when the rule opted in; nil for Default or Custom, which `folderPath` tells apart.
+    /// Open: nil for Default. Older Open rules store the Downloads path in `folderPath` but no place, and stay Default.
     var openPlace: OpenPlace?
-    /// What an Open rule's sheet should show: nil for Default, Temporary Files, or Custom when it names a folder.
+    /// What an Open rule's sheet shows: Custom only with a folder to use.
     var openChoice: OpenPlace? {
-        if openPlace == .temporary { return .temporary }
-        return folderPath.isEmpty ? nil : .custom
+        openPlace == .custom && folderPath.isEmpty ? nil : openPlace
+    }
+    /// The folder a destination saves into: an Open rule uses its own only on Custom.
+    var destinationFolder: String {
+        kind == .openFile && openChoice != .custom ? "" : folderPath
     }
     /// Destination for `saveToFolder` and `openFile`; nil for the handoff kinds that `DownloadHandoff` runs.
     var destination: DownloadDestination? {
@@ -548,7 +554,7 @@ nonisolated struct DownloadRuleAction: Codable, Equatable, Sendable {
                 let name = URL(fileURLWithPath: (folderPath as NSString).expandingTildeInPath).lastPathComponent
                 return name.isEmpty ? (folderPath as NSString).expandingTildeInPath : name
             case nil:
-                return String(localized: "Downloads", comment: "The folder downloads go to, named in an Open rule's sentence when it names none.")
+                return Kind.openFile.title
             }
         }
     }
@@ -607,9 +613,7 @@ nonisolated struct DownloadRuleAction: Codable, Equatable, Sendable {
         rpcParameters = value(String.self, .rpcParameters) ?? "[]"
         rpcStyle = value(String.self, .rpcStyle).flatMap(RPCStyle.init(rawValue:)) ?? .json
         folderPath = value(String.self, .folderPath) ?? ""
-        // Default is the absence of a value, stored as nothing; Custom is a non-empty folder. Only Temporary Files is
-        // stored as a value of its own.
-        openPlace = value(String.self, .openPlace) == OpenPlace.temporary.rawValue ? .temporary : nil
+        openPlace = value(String.self, .openPlace).flatMap(OpenPlace.init(rawValue:))
         // Temporary Files has no folder of its own: a stale one must not apply if the rule is later switched back.
         if openPlace == .temporary { folderPath = "" }
     }

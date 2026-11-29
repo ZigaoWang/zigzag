@@ -706,7 +706,7 @@ final class DownloadManager: NSObject {
                                    referrer: download.originalRequest?.value(forHTTPHeaderField: "Referer").flatMap { URL(string: $0) },
                                    filename: filename, mime: response.mimeType ?? "",
                                    space: owner.flatMap { Library.shared.space($0.spaceID)?.name } ?? "")
-        return place(for: wanted, folder: DownloadTokens.expand(rule.action.folderPath, with: values), filename: filename,
+        return place(for: wanted, folder: DownloadTokens.expand(rule.action.destinationFolder, with: values), filename: filename,
                      avoiding: taken, canOpen: !isPrivate(download) || rule.runsInPrivateWindows)
     }
 

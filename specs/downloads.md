@@ -98,10 +98,11 @@
   Test: DownloadRuleTests.aQuestionIsOnlyAskedWhereItCanBeSeen
 - A site's cookies → go along only for the page's own site or a link you clicked.
   Test: DownloadRuleTests.cookiesGoOnlyToThePagesOwnSiteOrAClick
-- A file type rule → saves those files to its folder, or saves them and opens them in the Mac's app. An Open rule's Keep in: Default follows Save downloads to, Temporary Files uses Zigzag's own `0o700` folder inside the system temporary folder, and Custom saves to the rule's own folder.
+- A file type rule → saves those files to its folder, or saves them and opens them in the Mac's app.
   Test: DownloadRuleTests.aDestinationIsTheFirstThatMatches
+- An Open rule's Keep in → Default, the first choice and what older rules read, follows Save downloads to; Temporary Files uses Zigzag's own `0o700` folder inside the system temporary folder; Custom saves to the rule's own folder.
   Test: DownloadRuleTests.aDestinationIsReadAsAPlaceToSave
-  Test: DownloadRuleTests.anOpenRuleWithoutAPlaceIsDefaultAndAStoredFolderIsCustom
+  Test: DownloadRuleTests.anOlderOpenRuleIsDefaultEvenWithAFolderStored
   Test: DownloadRuleTests.theOpenPlaceChoiceIsOnlyForOpen
 - A handoff rule by file type → sends every download whose own name ends in one of its extensions, whatever its address says; links have no name, so they never match.
   Test: DownloadRuleTests.aFileTypeHandoffMatchesTheDownloadsNameAndNeverALink

@@ -312,7 +312,7 @@ enum DownloadRuleSheet {
         let trailingRows: [FormSheet.Row]
         if isDestination {
             trailingRows = [
-                FormSheet.Row.note(String(localized: "Save writes files of this type to the folder; Open saves them to its folder or keeps them in Temporary Files until they open. The first file type that matches wins.",
+                FormSheet.Row.note(String(localized: "Save writes files of this type to the folder; Open saves them where downloads go and opens them in your Mac’s app. The first file type that matches wins.",
                                                      comment: "Under the fields of a per-extension destination's sheet: what each destination does, and that the first one that matches decides.")),
                 FormSheet.Row.note(String(localized: "Allow in private windows affects only Open, not Save.",
                                           comment: "Under the fields of a per-extension destination's sheet: the private-windows switch only stops Open, not Save.")),
@@ -355,7 +355,7 @@ enum DownloadRuleSheet {
                         action.openPlace = .temporary
                         action.folderPath = ""
                     case .custom:
-                        action.openPlace = nil
+                        action.openPlace = .custom
                         action.folderPath = folderField?.stringValue ?? ""
                     case nil:
                         // Default stores nothing, so it follows Save downloads to.
@@ -624,8 +624,8 @@ enum DownloadRuleSheet {
             }
             return nil
         case .openFile:
-            // Temporary Files names no folder; Default saves to the folder, or to Downloads when it names none.
-            guard action.openPlace != .temporary, !action.folderPath.isEmpty, !action.folderPath.contains("{") else { return nil }
+            // Only Custom names a folder.
+            guard action.openChoice == .custom, !action.folderPath.contains("{") else { return nil }
             let path = (action.folderPath as NSString).expandingTildeInPath
             var isDirectory: ObjCBool = false
             let exists = !path.isEmpty && FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue

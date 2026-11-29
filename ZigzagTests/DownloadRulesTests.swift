@@ -678,9 +678,9 @@ struct DownloadRuleTests {
     @Test func aDestinationReadsAsASentence() {
         #expect(destination("pdf, epub", folder: "/Users/me/Documents").destinationSentence
                 == "Files of type pdf, epub are saved to Documents")
-        #expect(destination("pdf", .openFile).destinationSentence
-                == "Files of type pdf are saved to Downloads, then opened in your Mac’s app")
+        #expect(destination("pdf", .openFile).destinationSentence == "Files of type pdf open in your Mac’s app")
         var custom = destination("pdf", .openFile)
+        custom.action.openPlace = .custom
         custom.action.folderPath = "/Users/me/Documents/PDFs"
         #expect(custom.destinationSentence
                 == "Files of type pdf are saved to PDFs, then opened in your Mac’s app")
@@ -863,42 +863,35 @@ struct DownloadRuleTests {
         #expect(decoded.first?.action.destination == .folder("/Users/me/Downloads/PDFs"))
     }
 
-    /// An Open rule saved before the choice existed stores no place, so it decodes as Default and keeps saving to its
-    /// folder; only Temporary Files writes a value.
-    @Test func anOpenRuleWithoutAPlaceIsDefaultAndAStoredFolderIsCustom() throws {
-        // Nothing stored: Default, which follows Save downloads to.
-        let older = #"[{"name":"PDF","action":{"kind":"openFile","folderPath":""}}]"#
-        let decoded = try JSONDecoder().decode([DownloadRule].self, from: Data(older.utf8))
-        #expect(decoded.first?.action.openPlace == nil)
-        #expect(decoded.first?.action.openChoice == nil)
-        #expect(decoded.first?.action.destination == .open(temporary: false))
+    /// Older Open rules store the Downloads path but no place: they stay Default and follow Save downloads to.
+    @Test func anOlderOpenRuleIsDefaultEvenWithAFolderStored() throws {
+        let older = #"[{"name":"PDF","action":{"kind":"openFile","folderPath":"/Users/me/Downloads"}}]"#
+        let decoded = try #require(try JSONDecoder().decode([DownloadRule].self, from: Data(older.utf8)).first)
+        #expect(decoded.action.openPlace == nil)
+        #expect(decoded.action.openChoice == nil)
+        #expect(decoded.action.destination == .open(temporary: false))
+        #expect(decoded.action.destinationFolder.isEmpty)
+        #expect(!String(decoding: try JSONEncoder().encode([decoded]), as: UTF8.self).contains("openPlace"), "Default writes no key")
 
-        let encoded = try JSONEncoder().encode(decoded)
-        #expect(!String(decoding: encoded, as: UTF8.self).contains("openPlace"), "Default writes no key")
-
-        // A stored folder is Custom, with that folder.
-        let stored = #"[{"name":"PDF","action":{"kind":"openFile","folderPath":"/Users/me/Documents/PDFs"}}]"#
-        let custom = try JSONDecoder().decode([DownloadRule].self, from: Data(stored.utf8)).first
-        #expect(custom?.action.openPlace == nil)
-        #expect(custom?.action.openChoice == .custom)
-        #expect(custom?.action.destination == .open(temporary: false))
-
-        // Temporary Files survives as its own value, and Custom writes its folder rather than a place.
-        var temporary = try #require(decoded.first)
+        // Custom and Temporary Files are stored as values; Custom uses its folder.
+        var custom = decoded
+        custom.action.openPlace = .custom
+        custom.action.folderPath = "/Users/me/Documents/PDFs"
+        let customBack = try #require(try JSONDecoder().decode([DownloadRule].self, from: JSONEncoder().encode([custom])).first)
+        #expect(customBack.action.openChoice == .custom)
+        #expect(customBack.action.destinationFolder == "/Users/me/Documents/PDFs")
+        var temporary = decoded
         temporary.action.openPlace = .temporary
-        let data = try JSONEncoder().encode([temporary])
-        #expect(try JSONDecoder().decode([DownloadRule].self, from: data).first?.action.openPlace == .temporary)
+        let temporaryBack = try #require(try JSONDecoder().decode([DownloadRule].self, from: JSONEncoder().encode([temporary])).first)
+        #expect(temporaryBack.action.openPlace == .temporary)
+        #expect(temporaryBack.action.destination == .open(temporary: true))
 
-        // A stale folder on a Temporary Files rule is dropped, so switching it back to Custom cannot apply it.
+        // A stale folder on a Temporary Files rule is dropped.
         let stale = #"[{"name":"PDF","action":{"kind":"openFile","openPlace":"temporary","folderPath":"/Users/me/Documents"}}]"#
         let temporaryWithFolder = try #require(try JSONDecoder().decode([DownloadRule].self, from: Data(stale.utf8)).first)
-        #expect(temporaryWithFolder.action.openPlace == .temporary)
         #expect(temporaryWithFolder.action.folderPath.isEmpty)
-        var written = try #require(custom)
-        written.action.folderPath = "/Users/me/Documents/PDFs"
-        let customData = try JSONEncoder().encode([written])
-        #expect(try JSONDecoder().decode([DownloadRule].self, from: customData).first?.action.openChoice == .custom)
-        #expect(!String(decoding: customData, as: UTF8.self).contains("openPlace"), "Custom writes its folder, not a place")
+        // Save rules keep their folder.
+        #expect(destination("pdf", folder: "/Users/me/Documents").action.destinationFolder == "/Users/me/Documents")
     }
 
     /// The Keep in dropdown is only for Open; Save rules keep their folder field.
