@@ -165,6 +165,8 @@
   Test: ExtensionScriptTests.framesOfAMissingOrSleepingTabAnswerAsInChrome
 - `proxy.settings.set` with a PAC script, which Zigzag can't run → refused and nothing changes; with a callback, it gets no answer and reads why in runtime.lastError, as Chrome gives a failed call's.
   Test: ExtensionScriptTests.aRefusedProxySettingIsLastErrorForACallback
+- A constant Zigzag adds to an extension's API, like `scripting.ExecutionWorld` → still there after WebKit has remade the namespace, so a background reading it later doesn't stop.
+  Test: ExtensionScriptTests.theSurfacesEnumSurvivesWebKitRemakingTheNamespace
 
 ## Windows
 - An extension's `windows.create` with `state: 'minimized'` → the window goes straight to the Dock, never shown in front or focused, as in Chrome.
