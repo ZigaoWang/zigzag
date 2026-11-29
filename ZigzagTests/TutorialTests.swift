@@ -90,6 +90,14 @@ struct TutorialTests {
         #expect(Tutorial.ringRadius(inner: 0, visible: row, ring: row, fallback: 12) == 12)
     }
 
+    @Test func ringKeepsItsGapBesideTheWindowEdge() {
+        let window = NSRect(x: 0, y: 0, width: 800, height: 600)
+        // A sidebar row, the sidebar's padding in from the window's edge: the whole gap and ring on every side, not a
+        // ring pulled onto the row's own edge.
+        let row = NSRect(x: Tokens.Metric.sidebarPadding, y: 200, width: 224, height: 30)
+        #expect(Tutorial.ringRect(visible: row, within: window) == row.insetBy(dx: -Tokens.Tour.ringOutset, dy: -Tokens.Tour.ringOutset))
+    }
+
     @Test func ringStaysInsideTheWindow() {
         let window = NSRect(x: 0, y: 0, width: 800, height: 600)
         // The + in the bottom corner: a smaller ring, still round and centered on it, inside the window.

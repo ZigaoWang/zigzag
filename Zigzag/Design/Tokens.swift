@@ -444,8 +444,11 @@ enum Tokens {
         static let finalPad: CGFloat = Space.x8
         static let finalWordmark: CGFloat = Space.x8 + 2
         static let finalTitleHeight: CGFloat = Space.x8 + 2
-        /// The ring around what to click: how far outside it, and round below this size.
-        static let ringOutset: CGFloat = 5
+        /// The ring around what to click: the keyboard focus ring's width and gap, its outer edge `ringOutset` out,
+        /// and round below this size.
+        static let ringWidth: CGFloat = Metric.focusRing
+        static let ringGap: CGFloat = Metric.focusGap
+        static let ringOutset: CGFloat = ringGap + ringWidth
         static let ringRoundBelow: CGFloat = 44
     }
 

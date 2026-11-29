@@ -172,7 +172,8 @@ enum Tutorial {
     /// Where the ring around what to click goes: the part of it you can see (`visible`, nil when it's off screen or
     /// scrolled away), grown by `outset`, and kept `margin` inside `bounds` (the window), so the ring never runs off
     /// an edge. Nil when too little of it shows to point at.
-    static func ringRect(visible: NSRect?, outset: CGFloat, within bounds: NSRect, margin: CGFloat, roundBelow: CGFloat = 44) -> NSRect? {
+    static func ringRect(visible: NSRect?, outset: CGFloat = Tokens.Tour.ringOutset, within bounds: NSRect, margin: CGFloat = Tokens.Metric.hairline,
+                         roundBelow: CGFloat = Tokens.Tour.ringRoundBelow) -> NSRect? {
         guard let visible, visible.width >= 4, visible.height >= 4 else { return nil }
         let area = bounds.insetBy(dx: margin, dy: margin)
         // Something small at an edge (the + in the bottom corner): a smaller ring, still whole and centered on it,

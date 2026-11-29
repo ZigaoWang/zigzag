@@ -6,8 +6,8 @@ import AppKit
 final class GuidedTour: NSView {
     private static weak var current: GuidedTour?
     private weak var controller: BrowserWindowController?
-    private let dim = CAShapeLayer()
-    private let ring = CAShapeLayer()
+    /// A border on a layer, so its corners take the same curve as what it rings.
+    private let ring = CALayer()
     private let card = FloatingPanelView()
     private let step = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
     private let check = NSImageView()
@@ -68,12 +68,10 @@ final class GuidedTour: NSView {
         self.controller = controller
         super.init(frame: .zero)
         wantsLayer = true
-        dim.fillRule = .evenOdd
-        layer?.addSublayer(dim)
-        ring.fillColor = nil
-        // Bold enough to find at a glance, with a soft glow of its color around it.
-        ring.lineWidth = 3
-        ring.shadowOpacity = 0.6
+        // The focus ring's width, with a soft glow of its color around it to find it at a glance.
+        ring.borderWidth = Tokens.Tour.ringWidth
+        ring.isHidden = true
+        ring.shadowOpacity = Self.glow
         ring.shadowRadius = 8
         ring.shadowOffset = .zero
         layer?.addSublayer(ring)
@@ -120,9 +118,8 @@ final class GuidedTour: NSView {
     /// set again whenever either changes.
     private func applyColors() {
         let accent = Brand.Theme.for(self).accent
-        dim.fillColor = cgColor(NSColor.black.withAlphaComponent(0.28))
         // What to click next is ringed in the space's own accent.
-        ring.strokeColor = cgColor(accent)
+        ring.borderColor = cgColor(accent)
         ring.shadowColor = cgColor(accent)
         check.contentTintColor = accent
     }
@@ -528,42 +525,37 @@ final class GuidedTour: NSView {
         if pointsIntoSidebar { controller?.root.reveal(true) }
         if let target, ["pin", "split"].contains(d.target) { scrollIntoSight(target) }
         let visible = target.flatMap { $0.window != nil ? shownRect(of: $0) : nil }
-        let hole = Tutorial.ringRect(visible: visible, outset: Tokens.Tour.ringOutset, within: bounds, margin: ring.lineWidth + Tokens.Space.x1,
-                                       roundBelow: Tokens.Tour.ringRoundBelow) ?? .zero
-        // Dragging a tab onto the page uses the sidebar and the page at once: nothing dimmed, nothing ringed.
-        // The tab to drag keeps its ring, so you know which one.
-        // Nothing is dimmed: the window stays as it is, and a soft ring marks only small things to click.
-        let cut = CGMutablePath()
+        let hole = Tutorial.ringRect(visible: visible, within: bounds) ?? .zero
+        // Nothing is dimmed: the window stays as it is, and a ring marks only small things to click.
         let page = controller?.root.cardFrame ?? bounds
         let ringed = hole != .zero && !d.isDone && !d.isFinal && hole.width < page.width * 0.6 && !["bar", "editor", "mini", "addmenu"].contains(d.target)
-        // Something as small as a space's dot gets a round ring; anything bigger, a rounded rectangle.
-        let radius = max(hole.width, hole.height) < Tokens.Tour.ringRoundBelow ? min(hole.width, hole.height) / 2
+        // Something as small as a space's dot gets a round ring; anything bigger, its own corner and curve, grown by
+        // the gap and the ring.
+        let round = max(hole.width, hole.height) < Tokens.Tour.ringRoundBelow
+        let radius = round ? min(hole.width, hole.height) / 2
             : visible.map { Tutorial.ringRadius(inner: target?.layer?.cornerRadius ?? 0, visible: $0, ring: hole, fallback: Tokens.Radius.tile) } ?? Tokens.Radius.tile
-        let ringPath: CGPath = ringed ? CGPath(roundedRect: hole, cornerWidth: radius, cornerHeight: radius, transform: nil) : CGMutablePath()
-        // A spotlight: everything but the thing to click dims a little, so the eye goes straight to it. Only the dim
-        // is drawn; clicks pass through it as ever.
-        _ = cut
+        let curve: CALayerCornerCurve = round ? .circular : (target?.layer?.cornerRadius ?? 0) > 0 ? target?.layer?.cornerCurve ?? .continuous : .continuous
         // Pulses only when it lands on something new, never on every layout.
         if ringed, d.target != pulsedTarget { pulsedTarget = d.target; pulse(true) } else if !ringed { pulsedTarget = nil; pulse(false) }
         demo.show(gesture(for: d, target: target, hole: hole, ringed: ringed, page: page), in: self)
-        let curve = Tokens.Motion.gentle
-        if animated, ring.path != ringPath, !Tokens.Motion.reduceMotion {
-            for (layer, path) in [(dim, cut as CGPath), (ring, ringPath)] {
-                let move = CABasicAnimation(keyPath: "path")
-                move.fromValue = layer.presentation()?.path ?? layer.path
-                move.toValue = path
-                move.duration = curve.duration
-                move.timingFunction = curve.timing
-                layer.add(move, forKey: "move")
-            }
-        }
+        let motion = Tokens.Motion.gentle
+        let wasRinged = !ring.isHidden
         // This runs on every look at what you're doing; touching the layers only when something moved keeps
         // the window from redrawing several times a second while nothing changes.
         Tokens.Motion.withoutAnimation {
-            if dim.frame != bounds { dim.frame = bounds }
-            if ring.frame != bounds { ring.frame = bounds }
-            if dim.path.map({ $0 != cut }) ?? true { dim.path = cut }
-            if ring.path.map({ $0 != ringPath }) ?? true { ring.path = ringPath }
+            if ring.isHidden == ringed { ring.isHidden = !ringed }
+            if ring.cornerCurve != curve { ring.cornerCurve = curve }
+        }
+        if ringed, ring.frame != hole || ring.cornerRadius != radius {
+            // From one thing to the next it glides there; a ring that just showed up is simply there.
+            let glides = animated && wasRinged && !Tokens.Motion.reduceMotion
+            CATransaction.begin()
+            CATransaction.setDisableActions(!glides)
+            CATransaction.setAnimationDuration(motion.duration)
+            CATransaction.setAnimationTimingFunction(motion.timing)
+            ring.frame = hole
+            ring.cornerRadius = radius
+            CATransaction.commit()
         }
 
         // The card stays over the page, and off the sidebar where it's slid out over the page to point into it.
@@ -613,7 +605,7 @@ final class GuidedTour: NSView {
         frame.origin.y = min(max(Tokens.Space.x2, frame.origin.y), bounds.height - size.height - Tokens.Space.x4)
         // With Reduce Motion the card simply appears in its new place.
         if animated, card.frame != frame, !Tokens.Motion.reduceMotion {
-            Tokens.Motion.animate(curve, evenFromKeyboard: true, moves: true) { self.card.animator().frame = frame }
+            Tokens.Motion.animate(motion, evenFromKeyboard: true, moves: true) { self.card.animator().frame = frame }
         } else if card.frame != frame {
             card.frame = frame
         }
@@ -646,17 +638,20 @@ final class GuidedTour: NSView {
     /// The step whose ring last pulsed.
     private var pulsedTarget: String?
 
-    /// A ring pulses until you do what it marks, so it's never missed, however long you take.
+    /// The ring's glow at its brightest.
+    private static let glow: Float = 0.6
+
+    /// A ring's glow breathes until you do what it marks, so it's never missed, however long you take; the ring
+    /// itself stays crisp.
     private func pulse(_ on: Bool) {
         guard on, !Tokens.Motion.reduceMotion else {
             if ring.animation(forKey: "pulse") != nil { ring.removeAnimation(forKey: "pulse") }
-            if ring.opacity != 1 { ring.opacity = 1 }
             return
         }
         guard ring.animation(forKey: "pulse") == nil else { return }
-        let beat = CABasicAnimation(keyPath: "opacity")
-        beat.fromValue = 1
-        beat.toValue = 0.25
+        let beat = CABasicAnimation(keyPath: "shadowOpacity")
+        beat.fromValue = Self.glow
+        beat.toValue = 0.1
         beat.duration = Tokens.Motion.Ambient.beat
         beat.autoreverses = true
         beat.repeatCount = .infinity
