@@ -2443,6 +2443,69 @@ struct SwipeGestureTests {
         _ = host
     }
 
+    /// One gesture crossing the line again and again: each time in, the same cue (the tap, the badge with the name, the
+    /// page gone to bright and settled, the firmer shadow); each time back under, all of it undone, on screen too.
+    @Test mutating func crossingThePointAgainAndAgainShowsTheSameCueEachTime() throws {
+        guard on else { return }
+        let (page, host) = try page(card: true)
+        page.window?.orderFrontRegardless()
+        defer { page.window?.orderOut(nil) }
+        let card = try #require(cardOf(page))
+        var taps = 0
+        page.swipeNavigator.tap = { taps += 1 }
+        page.swipeNavigator.debugTarget = SwipeTarget(color: .white, title: "Example Domain")
+        _ = page.swipeNavigator.handle(try scroll(phase: 1, dx: 9))
+        page.swipeNavigator.debugHeard(left: false, right: false)
+        for _ in 0..<17 { _ = page.swipeNavigator.handle(try scroll(phase: 2, dx: 9, after: 0.05)) }
+        let stage = try #require(card.debugSwipeStage)
+        let width = stage.bounds.width
+        let name = stage.debugBadge.title
+        #expect(!name.isEmpty)
+        func settle() { RunLoop.current.run(until: Date().addingTimeInterval(SwipeSlide.cue * Tokens.Motion.debugSlowdown + 0.4)) }
+        for round in 1...5 {
+            // In: slowly past the line, never a flick.
+            for _ in 0..<(round == 1 ? 7 : 10) { _ = page.swipeNavigator.handle(try scroll(phase: 2, dx: 9, after: 0.05)) }
+            settle()
+            let parallax = SwipeSlide.layout(offset: card.debugSwipePageX, width: width, direction: -1).target
+            let badge = stage.debugBadge, shown = stage.debugPresented
+            #expect(stage.armed && taps == round, "in \(round): armed with one tap each time, \(taps) taps")
+            #expect(badge.opacity == 1 && !badge.hidden && badge.title == name, "in \(round): the badge with the name")
+            #expect(badge.frame.minX >= 0 && badge.frame.maxX <= card.debugSwipePageX, "in \(round): in the part uncovered")
+            #expect(stage.debugBadgeTitleInk > 0, "in \(round): the name drawn")
+            #expect(stage.debugDim == 0 && abs(stage.debugTargetX - (parallax + SwipeSlide.detent)) < 0.5, "in \(round): bright and settled")
+            #expect(stage.debugShadowRadius == Tokens.Shadow.panelRadius / 2, "in \(round): the shadow firmer")
+            #expect(shown.stage == 1 && shown.badge == 1 && shown.dim == 0, "in \(round): on screen \(shown)")
+            #expect(abs(shown.targetX - (parallax + SwipeSlide.detent)) < 0.5 && shown.shadow == Tokens.Shadow.panelRadius / 2, "in \(round): on screen \(shown)")
+            #expect(stage.debugShowsPicture || (stage.debugGround != nil && stage.debugTitleInk > 0), "in \(round): the page gone to shows")
+            guard round < 5 else { break }
+            // Out: back under the line, past the margin.
+            for _ in 0..<10 { _ = page.swipeNavigator.handle(try scroll(phase: 2, dx: -9, after: 0.05)) }
+            settle()
+            let under = SwipeSlide.layout(offset: card.debugSwipePageX, width: width, direction: -1)
+            let out = stage.debugPresented
+            #expect(!stage.armed && taps == round, "out \(round): disarmed, no tap")
+            #expect(stage.debugBadge.opacity == 0 && abs(CGFloat(stage.debugDim) - under.dim) < 0.01, "out \(round): undone")
+            #expect(abs(stage.debugTargetX - under.target) < 0.5 && stage.debugShadowRadius == Tokens.Shadow.panelRadius, "out \(round): undone")
+            #expect(out.stage == 1 && out.badge == 0 && abs(CGFloat(out.dim) - under.dim) < 0.01, "out \(round): on screen \(out)")
+            #expect(abs(out.targetX - under.target) < 0.5 && out.shadow == Tokens.Shadow.panelRadius, "out \(round): on screen \(out)")
+            #expect(stage.debugShowsPicture || (stage.debugGround != nil && stage.debugTitleInk > 0), "out \(round): the page gone to shows")
+        }
+        // Out and straight back in before the cue has finished going: it carries on from what shows, never a jump.
+        for _ in 0..<10 { _ = page.swipeNavigator.handle(try scroll(phase: 2, dx: -9, after: 0.05)) }
+        CATransaction.flush()
+        RunLoop.current.run(until: Date().addingTimeInterval(SwipeSlide.cue * Tokens.Motion.debugSlowdown / 3))
+        let going = stage.debugPresented
+        #expect(!stage.armed && going.badge > 0.05 && going.badge < 0.95, "mid-way out \(going)")
+        for _ in 0..<10 { _ = page.swipeNavigator.handle(try scroll(phase: 2, dx: 9, after: 0.008)) }
+        CATransaction.flush()
+        let back = stage.debugPresented
+        #expect(stage.armed && abs(back.badge - going.badge) < 0.2, "the badge goes on from \(going.badge), not \(back.badge)")
+        settle()
+        #expect(stage.debugPresented.badge == 1 && stage.debugPresented.dim == 0)
+        _ = page.swipeNavigator.handle(try scroll(phase: 8))
+        _ = host
+    }
+
     /// Reduce Motion: the cue is an opacity change only. The page gone to shows fully and the badge comes, nothing moves.
     @Test mutating func crossingThePointUnderReduceMotionOnlyFades() throws {
         guard on else { return }
