@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Değişiklikler
+- “Tam ekran videolar şunu doldurur” “Tüm Ekran” olarak ayarlıyken, imleci en üste götürmek artık çubuğu videonun üstüne indirmiyor; Safari ve Chrome’daki gibi. Esc yine çıkar, ⌘L ve ⌘T yazarken çubuğu indirir ve ⌘F yine sayfada arar. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
+
 ## [0.10.0] - 2026-11-25
 
 “iCloud ile eşzamanla” ayarı Space’lerinizi, sabitlenmiş sekmelerinizi, favorilerinizi ve ayarlarınızı her Mac’te aynı tutar; ekranın kenarından açılan kenar çubuğu da sayfaları yanında önizler. Zigzag ayrıca on bir yeni dilde; uyumluluk modu bir siteyi bozabilecek şeyleri tek bir anahtarla kapatır ve indirme kuralları kaydedilen dosyayı devredebilir.
