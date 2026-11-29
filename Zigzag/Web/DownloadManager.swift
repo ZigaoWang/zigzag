@@ -272,6 +272,12 @@ final class DownloadManager: NSObject {
     func debugSetState(_ state: DownloadItem.State, of item: DownloadItem) { item.state = state }
     func debugSetHandoffLine(_ line: String?, of item: DownloadItem) { item.handoffLine = line }
     func debugMoveOutOfHandoffFolder(_ item: DownloadItem) { moveOutOfHandoffFolder(item) }
+    func debugSetProgress(_ completed: Int64, of total: Int64, speed: Double = 0, on item: DownloadItem) {
+        item.completedBytes = completed
+        item.totalBytes = total
+        item.fractionCompleted = total > 0 ? Double(completed) / Double(total) : 0
+        item.speed = speed
+    }
     func debugSetDestination(_ url: URL?, of item: DownloadItem) { item.destination = url }
     func debugPromiseOpen(_ on: Bool, on item: DownloadItem) { item.opensWhenFinished = on }
     /// What was opened, instead of opening it: the finish path, run without a download (`debugFinish`).
