@@ -227,6 +227,9 @@ final class TabThumbnailView: InteractiveView {
         needsLayout = true
     }
 
+    /// The site's name would only say again the title under the card.
+    private var repeatsTitle: Bool { showsTitle && partner == nil && siteName.stringValue == title.stringValue }
+
     /// Desk view, as it opens: pictures wait for their ready copies (`ReadyPictures`), and whether one is blank is
     /// only what's known already, so nothing is decoded on the main thread. Off again once they're made.
     var waitsForReadyPictures = false {
@@ -239,7 +242,7 @@ final class TabThumbnailView: InteractiveView {
         picture.show([blank ? nil : tab.snapshot] + partners.map(\.snapshot), shape: shape)
         let showsPage = !blank || shape != nil
         placeholder.isHidden = showsPage
-        siteName.isHidden = showsPage
+        siteName.isHidden = showsPage || repeatsTitle
         refreshColors()
         needsLayout = true
     }
@@ -336,10 +339,11 @@ final class TabThumbnailView: InteractiveView {
         Tokens.Motion.withoutAnimation { picture.layer.position = CGPoint(x: imageClip.bounds.midX, y: imageClip.bounds.midY) }
         let p = Tokens.Space.x8
         // The clip isn't flipped: the icon sits a little above the middle, its site under it.
+        siteName.isHidden = placeholder.isHidden || repeatsTitle
         let nameHeight = siteName.lineHeight
-        let block = p + Tokens.Space.x2 + nameHeight
+        let block = siteName.isHidden ? p : p + Tokens.Space.x2 + nameHeight
         let bottom = (imageClip.bounds.height - block) / 2
-        placeholder.frame = NSRect(x: (imageClip.bounds.width - p) / 2, y: bottom + nameHeight + Tokens.Space.x2, width: p, height: p)
+        placeholder.frame = NSRect(x: (imageClip.bounds.width - p) / 2, y: siteName.isHidden ? bottom : bottom + nameHeight + Tokens.Space.x2, width: p, height: p)
         siteName.frame = NSRect(x: Tokens.Space.x2, y: bottom, width: imageClip.bounds.width - Tokens.Space.x4, height: nameHeight)
         let cs = Tokens.Metric.compactIconButton
         closeButton.frame = NSRect(x: imageClip.frame.maxX - cs - Tokens.Space.x2, y: imageClip.frame.minY + Tokens.Space.x2, width: cs, height: cs)
