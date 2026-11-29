@@ -12,8 +12,13 @@
 - Swipe sideways on the sidebar → the next space slides in with your fingers, its color blending in; calling it off goes back.
   Test: SpaceSwitchLookTests.aSwipeBlendsWithTheFingersAndCallingItOffGoesBack
   Test: EverydayFlowsTests.swipingTheSidebarShowsTheNextSpace
-- Mid-swipe, each space's list keeps its own light or dark and colors, so its titles always read.
+- Mid-swipe, each space's list keeps its own light or dark and colors and sits on its own space's color, so its titles always read, from the first frame to the one it lands on.
   Test: SpaceSwitchLookTests.aSwipeDrawsEachSpaceInItsOwnColors
+  Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
+- Mid-swipe, the next space's page slides in beside the page with the fingers: its selected tab's picture, or its empty page when it has no tab. Letting go shows the live page once it has drawn.
+  Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
+- While a switch slides the lists under a pointer that isn't moving, no row lights up or opens a preview, until the pointer moves.
+  Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
 - Switch spaces → the window takes the new space's color before its page shows.
   Test: SpaceSwitchLookTests.aSwitchSaysTheSpaceBeforeThePage
 

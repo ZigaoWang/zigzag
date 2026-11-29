@@ -166,13 +166,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         sidebar.delegate = self
         sidebar.onEditSpace = { [weak self] id in self?.openSpaceEditor(id, anchor: self?.sidebar.dot(for: id)) }
 
-        sidebar.onSwipeSpace = { [weak self] offset in
-            guard let self else { return false }
-            let before = self.tabManager.currentSpaceID
-            self.tabManager.switchSpace(by: offset)
-            return before != self.tabManager.currentSpaceID
+        sidebar.onSwipeSpace = { [weak self, weak sidebar] offset in
+            self?.swipeSpace(by: offset, from: sidebar) ?? false
         }
-        sidebar.onSwipeLook = { [weak self] space, share in self?.swipeLook(toward: space, share: share) }
+        sidebar.onSwipeLook = { [weak self] space, share, side in self?.swipeLook(toward: space, share: share, side: side) }
         sidebar.backButton.onClick = { [weak self] _ in self?.goBack(nil) }
         // Right-click or hold Back or Forward: the pages that way, to jump several at once.
         Self.showsHistory(sidebar.backButton, back: true) { [weak self] in self?.selectedWebView }
@@ -790,15 +787,30 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// Whether the window shows a look partway to another space, mid-swipe.
     private var showsSwipeLook = false
 
-    /// Mid-swipe: the window's look `share` of the way to `id`'s, as far as the fingers have pulled that space in. Nil
-    /// or none of the way: the current space's own again, as when a swipe is called off.
-    private func swipeLook(toward id: UUID?, share: CGFloat) {
+    /// A swipe landing on the next space: the page goes with its list, the new space's page coming in on the same
+    /// curve from where the fingers left it.
+    private func swipeSpace(by offset: Int, from list: SidebarView?) -> Bool {
+        let before = tabManager.currentSpace, leaving = tabManager.selectedTab
+        tabManager.switchSpace(by: offset)
+        guard before.id != tabManager.currentSpaceID else { return false }
+        root.landPages(side: offset < 0 ? 1 : -1, leaving: leaving, of: before, like: list?.landingSlide, arrived: tabManager.selectedTab)
+        return true
+    }
+
+    /// Mid-swipe: the window's look `share` of the way to `id`'s, as far as the fingers have pulled that space in, and
+    /// its page beside this one, moving the way the list does (`side`). Nil or none of the way: the current space's own
+    /// again, as when a swipe is called off.
+    private func swipeLook(toward id: UUID?, share: CGFloat, side: CGFloat) {
         guard !tabManager.isPrivate else { return }
         let space = tabManager.currentSpace
         guard let id, id != space.id, share > 0, let next = Library.shared.space(id) else {
             if showsSwipeLook { applySpaceColor(animated: true, crossFadesMode: false) }
+            root.restPages()
             return
         }
+        // A fresh picture of the page leaving, for when the fingers lift and the live page turns to the new space.
+        if !root.pagesSlid { tabManager.selectedTab?.captureSnapshot(keep: false) }
+        root.slidePages(share: share, side: side, incoming: tabManager.selectedTab(in: next.id), of: next)
         showsSwipeLook = true
         let (color, end) = root.paint(space, toward: next, share: share)
         root.sidebarContainer.tint = color
@@ -807,7 +819,6 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.sidebarContainer.grain = (space.grain ?? 0) * (1 - t) + (next.grain ?? 0) * t
         root.sidebarContainer.texture = t < 0.5 ? space.texture : next.texture
         copyEdgeLook()
-        root.showEmptyPage(of: space, toward: next, share: share)
     }
 
     /// The space the window was last painted for.
@@ -4576,13 +4587,10 @@ extension BrowserWindowController {
         mirror.list.allowsDragging = false
         mirror.hoversWhileInactive = true
         mirror.onEditSpace = { [weak self] id in self?.openSpaceEditor(id, anchor: self?.sidebar.dot(for: id)) }
-        mirror.onSwipeSpace = { [weak self] offset in
-            guard let self else { return false }
-            let before = self.tabManager.currentSpaceID
-            self.tabManager.switchSpace(by: offset)
-            return before != self.tabManager.currentSpaceID
+        mirror.onSwipeSpace = { [weak self, weak mirror] offset in
+            self?.swipeSpace(by: offset, from: mirror) ?? false
         }
-        mirror.onSwipeLook = { [weak self] space, share in self?.swipeLook(toward: space, share: share) }
+        mirror.onSwipeLook = { [weak self] space, share, side in self?.swipeLook(toward: space, share: share, side: side) }
         mirror.favorites.onOpen = { [weak self] favorite in
             self?.bringForwardForEdge()
             self?.tabManager.openBookmark(favorite)

@@ -971,6 +971,11 @@ final class SidebarListView: NSView {
     #endif
     override func mouseExited(with event: NSEvent) { pointerLeft() }
 
+    /// No row hovered: the list is moving under a pointer that isn't (`HoverHold`).
+    func clearHover() {
+        for case let row as InteractiveView in rows.values { row.isHovered = false }
+    }
+
     private func pointerLeft() {
         isPointerInside = false
         // The rows of pages closed under the pointer go now it's gone.
