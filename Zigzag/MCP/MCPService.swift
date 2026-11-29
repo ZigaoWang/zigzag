@@ -152,6 +152,8 @@ enum MCPService {
         server?.endpoint.setToken(new)
         MCPWait.cancelAll(MCPWait.stoppedMessage)
         AgentControl.shared.reset()
+        // A card still up is answered Don't Allow.
+        SignInRequests.shared.declineAll()
         changed.send()
     }
 
