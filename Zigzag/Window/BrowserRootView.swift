@@ -1206,9 +1206,15 @@ final class BrowserRootView: SpaceFrameView {
         borderlessToken = NotificationCenter.default.addObserver(forName: Self.borderlessChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                // Laid out at once; only the page cards travel to their new frames, as when the sidebar slides.
+                let cards = self.paneCards.filter { !$0.isHidden }
+                let before = cards.map(\.frame)
+                self.needsLayout = true
+                self.layoutSubtreeIfNeeded()
+                let after = cards.map(\.frame)
+                Tokens.Motion.withoutAnimation { for (card, frame) in zip(cards, before) { card.frame = frame } }
                 Tokens.Motion.animate(Tokens.Motion.gentle, moves: true) {
-                    self.needsLayout = true
-                    self.layoutSubtreeIfNeeded()
+                    for (card, frame) in zip(cards, after) { card.animator().frame = frame }
                 }
             }
         }
