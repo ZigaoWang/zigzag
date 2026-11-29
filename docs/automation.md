@@ -285,7 +285,9 @@ With **Only tabs you give them**, apps see none of your tabs until you hand one 
 - **What apps reach**: `list_tabs` lists only tabs you gave and tabs the app opened. Any other id answers as a
   closed tab would. A tool with no `id` uses the one tab there is; with several, the app has to say which.
 - **Their own tabs**: `open_tab` opens in your front window in the background, never in front of you, and that tab
-  is theirs to use and close. An app can have 10 of its own open at once. `activate_tab` is refused, since your view
+  is theirs to use and close. It's on the AI Apps profile, not yours, so it's signed in only to sites you allowed
+  with `request_sign_in`, and it isn't kept when you quit. An app can have 10 of its own open at once, and apps
+  together can open 10 a minute. `activate_tab` is refused, since your view
   is yours; `screenshot` works without it. `close_tab` closes only tabs the app opened; `release_tab` gives any of
   its tabs back to you without closing it.
 - **A grant ends** when you take the tab back (the glyph, the bar, the tab's menu, or **Take Back All Tabs from AI

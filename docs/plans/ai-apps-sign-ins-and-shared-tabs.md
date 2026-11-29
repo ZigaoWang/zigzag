@@ -22,8 +22,10 @@ which of the other two. Someone who turns AI apps on for the first time starts o
   profile's tabs.
 - `list_tabs` lists only given tabs and the tabs the app opened. Any other id gets the same error as a closed tab,
   so ids can't be probed. A tool with no id uses the only tab there is, else asks which.
-- `open_tab` opens in the background in your front window, at most 10 of the app's own at once, and the tab counts as
-  theirs. `activate_tab` is refused, `screenshot` works out of sight, `close_tab` closes only the app's own tabs, and
+- `open_tab` opens in the background in your front window, at most 10 of the app's own at once and 10 new ones a
+  minute for all apps together, and the tab counts as theirs. It's on the AI Apps profile, never yours: signed in only
+  to sites you allowed with `request_sign_in`. It isn't saved with the session or kept for Reopen Closed Tab. A tab
+  you give stays in your profile, since you handed it over. `activate_tab` is refused, `screenshot` works out of sight, `close_tab` closes only the app's own tabs, and
   the new `release_tab` hands a tab back without closing it.
 - A given tab's sidebar row shows AI apps' sparkles glyph (the same as their space's key) after the title, in the
   title's quieter ink, no glow, no stock tooltip; clicking it takes the tab back. The bar over the page says "You gave this tab to AI apps"
@@ -52,6 +54,21 @@ which of the other two. Someone who turns AI apps on for the first time starts o
   Back, which removes that site's cookies and website data from the AI Apps profile and reloads its tabs there. The
   row says the site may still count the session as yours until you sign out in your own space. Deleting the AI Apps
   profile forgets every grant.
+
+## Known limits
+
+- Which sites you have cookies for: `request_sign_in` answers at once for a site none of your profiles has cookies
+  for, and shows a card otherwise, so an app can tell the two apart. Bounded by 3 asks a minute and a 10-minute
+  cooldown per site, kept for all apps together, since an app's name is its own say.
+- Names: the app's name is what it calls itself, cut to 40 characters on one line; an app can call itself anything.
+  The card and the bar should say "from an AI app: *name*" so a name can't pass for Zigzag's own words.
+- Partitioned cookies: WebKit gives no public way to tell a partitioned cookie apart, so the site's cookies are copied
+  as WebKit hands them back.
+- Take Back removes the site's own cookies and website data (the site and its subdomains). What the session spread
+  to other domains in the AI Apps profile (a sign-in that redirected through another site) stays until you clear it.
+- Profile stores: asking for a sign-in reads every profile's cookies, which makes a profile's data store on disk if
+  nothing had used it yet.
+- A page an app's tab opens in a new window stays on the AI Apps profile, but isn't the app's to use.
 
 ## Not in this version
 

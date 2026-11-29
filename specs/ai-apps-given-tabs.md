@@ -32,9 +32,14 @@ then reach only tabs you give them and the tabs they open.
   Test: GivenTabsTests.releaseGivesBack
 - open_tab → in your front window, in the background, counted as the app's; at most 10 of its own at once.
   Test: GivenTabsTests.openTabIsBackgroundAndGivenWithACap
+- open_tab → at most 10 new tabs a minute, for all apps together.
+  Test: GivenTabsTests.newTabsPerMinute
+- A tab an app opened → on the AI Apps profile, wherever it moves: signed in only to sites you allowed with request_sign_in, never as you; it doesn't come back after quitting or with Reopen Closed Tab. A tab you gave stays in your profile.
+  Test: GivenTabsTests.appTabsAreNotSignedInAsYou
 
 ## When a grant ends
-- Take Back while a tool runs → the tool stops before it acts again.
+- Take Back while a tool runs → the tool stops before it acts again, and its answer says nothing of where the tab went.
   Test: GivenTabsTests.takeBackStopsAnInFlightTool
+  Test: GivenTabsTests.takenBackDuringAWaitTellsNothing
 - Closing the tab, Stop, another choice in Settings, Reset Key or quitting → every grant ends; none is ever saved.
   Test: GivenTabsTests.grantEnds
