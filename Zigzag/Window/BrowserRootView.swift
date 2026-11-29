@@ -1788,14 +1788,11 @@ final class BrowserRootView: SpaceFrameView {
         }
         onGrabberMoved?()
         guard lights != hadLights else { return }
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = Tokens.Motion.reduceMotion ? Tokens.Motion.crossfade : lights ? Tokens.Motion.enter : Tokens.Motion.exit
-            grabber.animator().alphaValue = lights ? 1 : 0
-        }, completionHandler: { [weak self] in
-            MainActor.assumeIsolated {
-                guard let self, self.grabberPlace != .lights else { return }
-                self.grabber.isHidden = true
-            }
+        Tokens.Motion.animate(lights ? Tokens.Motion.entering : Tokens.Motion.leaving, evenFromKeyboard: true, {
+            self.grabber.animator().alphaValue = lights ? 1 : 0
+        }, completion: { [weak self] in
+            guard let self, self.grabberPlace != .lights else { return }
+            self.grabber.isHidden = true
         })
     }
 

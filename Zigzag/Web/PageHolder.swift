@@ -373,11 +373,11 @@ final class PageHolder: NSView {
     private func revealExpand() {
         let button = expandButton ?? makeExpandButton()
         placeExpand()
-        button.animator().alphaValue = 1
+        Tokens.Motion.animate(Tokens.Motion.change, evenFromKeyboard: true) { button.animator().alphaValue = 1 }
         expandIdle?.cancel()
         let idle = DispatchWorkItem { [weak self] in
             guard let self, let button = self.expandButton, !button.isHovered else { return }
-            NSAnimationContext.runAnimationGroup { $0.duration = Tokens.Motion.exit; button.animator().alphaValue = 0 }
+            Tokens.Motion.animate(Tokens.Motion.leaving, evenFromKeyboard: true) { button.animator().alphaValue = 0 }
         }
         expandIdle = idle
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.expandIdleHide, execute: idle)

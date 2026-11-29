@@ -51,14 +51,10 @@ final class AttentionEdge: NSView {
         needsLayout = true
     }
 
-    /// Fades in once, then stays still.
+    /// Fades in once, then stays still; with Reduce Motion too, as fades do.
     private func fadeIn() {
-        guard !Tokens.Motion.reduceMotion else { return }
         alphaValue = 0
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = Tokens.Motion.drawerIn
-            animator().alphaValue = 1
-        }
+        Tokens.Motion.animate(Tokens.Motion.change, evenFromKeyboard: true) { self.animator().alphaValue = 1 }
     }
 
     override func mouseDown(with event: NSEvent) { onClick?() }

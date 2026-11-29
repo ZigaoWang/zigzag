@@ -752,11 +752,10 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
             return true
         }
         dim.passesClicks = true
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = Tokens.Motion.reduceMotion ? 0 : Tokens.Motion.exit
+        Tokens.Motion.animate(Tokens.Motion.leaving, evenFromKeyboard: true, {
             window.animator().alphaValue = 0
             dim.animator().alphaValue = 0
-        }, completionHandler: finish)
+        }, completion: { finish() })
         return true
     }
 
