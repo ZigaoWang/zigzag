@@ -374,7 +374,9 @@ final class SignInRequests {
     private func notify(_ request: Pending) {
         let title = SignInCard.question(app: request.client.name, site: request.site)
         let key = Self.notificationKey(request)
-        Task { await WebNotifications.shared.showForAIApps(key: key, title: title) }
+        Task { [weak request] in
+            await WebNotifications.shared.showForAIApps(key: key, title: title) { request?.answer == nil }
+        }
     }
 
     /// The notification was clicked: Zigzag comes forward with a window of yours, where the card is.

@@ -182,14 +182,16 @@ final class WebNotifications: NSObject, WKScriptMessageHandlerWithReply, UNUserN
 
     /// An AI app asks for your sign-in (#607) while Zigzag isn't in front: a click only brings up the card, which
     /// has the answers. No actions of its own.
-    func showForAIApps(key: String, title: String) async {
-        guard !AppDelegate.isHostingTests, await authorize() else { return }
+    func showForAIApps(key: String, title: String, stillAsked: () -> Bool) async {
+        guard !AppDelegate.isHostingTests, await authorize(), stillAsked() else { return }
         let content = UNMutableNotificationContent()
         content.title = String(title.prefix(200))
         content.body = String(localized: "Open Zigzag to answer.", comment: "Body of the notification when an AI app asks for your sign-in to a site while Zigzag isn't in front. Clicking it shows the card with Allow and Don't Allow.")
         content.categoryIdentifier = Self.category
         content.sound = .default
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: key, content: content, trigger: nil))
+        // Answered on the card while it was being added.
+        if !stillAsked() { clearForExtension(keys: [key]) }
     }
 
     func clearForExtension(keys: [String]) {
