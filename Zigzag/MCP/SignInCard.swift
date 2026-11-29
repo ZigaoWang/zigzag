@@ -23,7 +23,16 @@ final class SignInCard: FloatingPanelView {
     private(set) var shownAt = Date.distantFuture
     /// Allow takes no click for its first second, so a click meant for the page under it can't land on it.
     static let allowDelay: TimeInterval = 1
-    var acceptsAllow: Bool { Date().timeIntervalSince(shownAt) >= Self.allowDelay }
+    /// Only in a window in front, a second after it came there: the click that brings Zigzag forward isn't Allow.
+    var acceptsAllow: Bool { isInFront && Date().timeIntervalSince(shownAt) >= Self.allowDelay }
+    private var frontObservers: [NSObjectProtocol] = []
+
+    private var isInFront: Bool {
+        #if DEBUG
+        if let debugInFront { return debugInFront }
+        #endif
+        return NSApp.isActive && window?.isKeyWindow == true
+    }
 
     // MARK: Words
 
@@ -152,7 +161,28 @@ final class SignInCard: FloatingPanelView {
     required init?(coder: NSCoder) { fatalError() }
 
     private func listen() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.allowDelay) { [weak self] in self?.allowButton.isEnabled = true }
+        enableAllowLater()
+        let center = NotificationCenter.default
+        for name in [NSWindow.didBecomeKeyNotification, NSApplication.didBecomeActiveNotification] {
+            frontObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                let fromApp = note.object is NSApplication
+                let source = (note.object as AnyObject?).map(ObjectIdentifier.init)
+                MainActor.assumeIsolated {
+                    guard let self, fromApp || (self.window.map(ObjectIdentifier.init) == source && source != nil) else { return }
+                    self.cameToFront()
+                }
+            })
+        }
+        for name in [NSWindow.didResignKeyNotification, NSApplication.didResignActiveNotification] {
+            frontObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                let fromApp = note.object is NSApplication
+                let source = (note.object as AnyObject?).map(ObjectIdentifier.init)
+                MainActor.assumeIsolated {
+                    guard let self, fromApp || (self.window.map(ObjectIdentifier.init) == source && source != nil) else { return }
+                    self.allowButton.isEnabled = false
+                }
+            })
+        }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, self.isUp, event.window === self.window else { return event }
             // Escape is Don't Allow; Return isn't an answer at all, so it goes where it would have.
@@ -162,7 +192,26 @@ final class SignInCard: FloatingPanelView {
         }
     }
 
-    func cameToFront() {}
+    /// Its window came in front: Allow's second starts over.
+    func cameToFront() {
+        shownAt = Date()
+        allowButton.isEnabled = false
+        enableAllowLater()
+    }
+
+    private func enableAllowLater() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.allowDelay + 0.05) { [weak self] in
+            guard let self, self.isUp else { return }
+            self.allowButton.isEnabled = self.acceptsAllow
+        }
+    }
+
+    private func stopListening() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        frontObservers.forEach(NotificationCenter.default.removeObserver)
+        frontObservers = []
+    }
 
     /// A click on Allow before its first second is over does nothing.
     func answer(allow: Bool) {
@@ -175,8 +224,7 @@ final class SignInCard: FloatingPanelView {
     func close() {
         guard request != nil else { return }
         request = nil
-        if let monitor { NSEvent.removeMonitor(monitor) }
-        monitor = nil
+        stopListening()
         dismiss()
         DispatchQueue.main.async { SignInRequests.shared.showWaiting() }
     }
@@ -186,8 +234,7 @@ final class SignInCard: FloatingPanelView {
         // Its window closed with it up: as Don't Allow.
         if window == nil, let request {
             self.request = nil
-            if let monitor { NSEvent.removeMonitor(monitor) }
-            monitor = nil
+            stopListening()
             Task { await SignInRequests.shared.answer(request, allow: false, from: nil) }
         }
     }
