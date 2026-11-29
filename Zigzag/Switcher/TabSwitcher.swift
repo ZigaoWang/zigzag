@@ -405,7 +405,8 @@ final class TabThumbnailView: InteractiveView {
             let selected = isSelected && showsRing
             ring.borderColor = cgColor(selected ? Tokens.Color.accent : Tokens.Color.accent.withAlphaComponent(0.6))
             ring.borderWidth = selected ? 2.5 : 2
-            ring.isHidden = !(selected || isFocused)
+            // The current card's fill already marks it: the focus ring shows on the others only.
+            ring.isHidden = !(selected || (isFocused && !isCurrent))
         }
         // The chosen card (Control+Tab's, or the desk's current tab) is the soft card; hover is the row hover.
         let hovered = isHovered && showsHover
