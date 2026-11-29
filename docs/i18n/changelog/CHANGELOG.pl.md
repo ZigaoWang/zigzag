@@ -71,7 +71,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Strona obok paska bocznego wysuwanego od krawędzi ekranu zostaje, dopóki wskaźnik jest gdziekolwiek na panelu, także w drodze do Pobranych, do + lub do nazwy przestrzeni. Po zmianie przestrzeni zostaje na swoim miejscu i pokazuje pustą stronę nowej przestrzeni, dopóki nie zatrzymasz wskaźnika na jednej z jej kart. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#556](https://github.com/ZigaoWang/zigzag/issues/556), [#572](https://github.com/ZigaoWang/zigzag/pull/572))
 - Strona utrzymywana przy około 60 kl./s na ekranie 120 Hz jest tam mierzona ponownie, a jeśli przewija się wtedy wolniej niż przy pełnej częstotliwości, jak ciężka strona główna bilibili, wraca do pełnej częstotliwości, gdy przestaniesz przewijać, i nie jest już ograniczana. Podziękowania dla [Kronight](https://github.com/Kronight) za zgłoszenie. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - Przesunięcie wstecz lub do przodu znowu odsuwa stronę znad obrazu strony, na którą przechodzisz, a nie tej, na której byłeś. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
-- Plik przeniesiony lub usunięty, gdy panel pobierania jest otwarty, jest zauważany bez ponownego otwierania: jego wiersz mówi „Przeniesiono lub usunięto”, a przycisk proponuje pobranie go ponownie.
+- Plik przeniesiony lub usunięty, gdy panel pobierania jest otwarty, jest zauważany bez ponownego otwierania: jego wiersz mówi „Przeniesiono lub usunięto”, a przycisk proponuje pobranie go ponownie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 
 ## [0.10.0] - 2026-11-25
 

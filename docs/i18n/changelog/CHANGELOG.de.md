@@ -71,7 +71,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Die Seite neben der Seitenleiste vom Bildschirmrand bleibt draußen, solange der Zeiger irgendwo auf dem Panel ist, auch auf dem Weg zu den Downloads, zum + oder zum Namen eines Space. Beim Wechsel des Space bleibt ihr Platz, mit der leeren Seite des neuen Space, bis du auf einem seiner Tabs stehen bleibst. Danke an [Lakeland97](https://github.com/Lakeland97). ([#556](https://github.com/ZigaoWang/zigzag/issues/556), [#572](https://github.com/ZigaoWang/zigzag/pull/572))
 - Eine Seite, die auf einem 120-Hz-Display bei etwa 60 fps gehalten wird, wird dort erneut gemessen, und eine, die so langsamer scrollt als mit voller Rate, etwa eine aufwendige bilibili-Startseite, kehrt zur vollen Rate zurück, sobald du aufhörst zu scrollen, und wird nicht wieder gehalten. Danke an [Kronight](https://github.com/Kronight) für die Meldung. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - Beim Wischen zurück oder vorwärts gleitet die Seite wieder von einem Bild der Seite, zu der es geht, und nicht der Seite, auf der du warst. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
-- Eine Datei, die verschoben oder gelöscht wird, während die Download-Leiste offen ist, wird ohne erneutes Öffnen bemerkt: Ihre Zeile sagt „Bewegt oder gelöscht“, und ihre Taste bietet an, sie erneut zu laden.
+- Eine Datei, die verschoben oder gelöscht wird, während die Download-Leiste offen ist, wird ohne erneutes Öffnen bemerkt: Ihre Zeile sagt „Bewegt oder gelöscht“, und ihre Taste bietet an, sie erneut zu laden. Danke an [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
 
 ## [0.10.0] - 2026-11-25
 
