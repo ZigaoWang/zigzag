@@ -553,7 +553,7 @@ final class BrowserRootView: SpaceFrameView {
         for view in livePageViews + [swipeIncoming] { duration = max(duration, move(view, from: from, to: 0, like: lead)) }
         DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.02) { [weak self] in
             guard let self, self.slideTurn == turn else { return }
-            for view in self.livePageViews { self.unhold(view) }
+            for view in self.paneCards + [self.emptyHint] { self.unhold(view) }
             self.unhold(self.swipeLeaving)
             self.swipeLeaving.isHidden = true
             self.whenDrawn(arrived) { [weak self] in
@@ -565,7 +565,7 @@ final class BrowserRootView: SpaceFrameView {
 
     /// Puts every page back where it lives and takes the pictures away.
     private func endLanding(fading: Bool = false) {
-        for view in livePageViews { unhold(view) }
+        for view in paneCards + [emptyHint] { unhold(view) }
         unhold(swipeLeaving)
         swipeLeaving.isHidden = true
         unhold(swipeIncoming)
