@@ -1061,6 +1061,55 @@ import WebKit
         }
     }
 
+    /// tabs.md: the picture of the page gone to holds however long it takes to load: a page still loading past the
+    /// wait for one that never says it arrived keeps its picture, and the page that left never shows again between.
+    @Test(.animationsOn) func aSlowPageKeepsItsPicturePastTheWait() async throws {
+        nonisolated final class Count: @unchecked Sendable { var first = 0 }
+        let count = Count()
+        let server = try LocalPageServer { _, path in
+            if path.hasPrefix("/first") {
+                count.first += 1
+                if count.first == 2 { Thread.sleep(forTimeInterval: 2) }
+                var reply = LocalPageServer.Reply.html("<title>First</title><body style='background:#2f6d5a'><h1>first</h1>")
+                reply.headers["Cache-Control"] = "no-store"
+                return reply
+            }
+            if path.hasPrefix("/second") { return .html("<title>Second</title><p>second") }
+            return LocalPageServer.Reply(status: "404 Not Found")
+        }
+        let base = try await server.start()
+        defer { server.stop() }
+        SwipeExit.debugWait = 0.4
+        defer { SwipeExit.debugWait = nil }
+        let first = base.appendingPathComponent("first"), second = base.appendingPathComponent("second")
+        try await pageWindow(first) { controller, tab in
+            #expect(await settled(tab, at: first))
+            let page = try #require(tab.webView as? BrowserWebView)
+            let prefs = page.configuration.preferences, noCache = NSSelectorFromString("_setUsesPageCache:")
+            if prefs.responds(to: noCache) {
+                typealias Set = @convention(c) (AnyObject, Selector, Bool) -> Void
+                unsafeBitCast(prefs.method(for: noCache), to: Set.self)(prefs, noCache, false)
+            }
+            tab.load(second, by: .you)
+            #expect(await settled(tab, at: second))
+            let card = controller.root.card
+            let swipe = page.swipeNavigator
+            let now = ProcessInfo.processInfo.systemUptime
+            swipe.touchBegan(direction: -1)
+            swipe.touchMoved(dx: 60, at: now)
+            swipe.touchMoved(dx: 130, at: now + 0.03)
+            swipe.touchEnded(at: now + 0.04, cancelled: false)
+            // Well past the wait, still loading: the picture still holds, and the pointer.
+            try await Task.sleep(for: .milliseconds(1200))
+            #expect(page.isLoading)
+            let stage = try #require(card.debugSwipeStage, "the picture holds while the page loads")
+            #expect(stage.holdsPointer && swipe.isCarryingOn)
+            #expect(!card.debugSwipeLeavingPageShows, "the page that left stays out of sight")
+            #expect(await settled(tab, at: first))
+            #expect(await until(2) { card.debugSwipeStage == nil })
+        }
+    }
+
     /// #621: swiped back then forward, to a page from the back-forward cache and to one that loads slowly, the picture
     /// of the page gone to holds past its commit until WebKit has drawn it: the page that left never shows between.
     @Test func swipingForwardHoldsThePictureUntilThePageHasDrawn() async throws {

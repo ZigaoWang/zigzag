@@ -473,6 +473,8 @@
   Test: SwipeExitTests.goingCarriesThePageOnUntilTheNextArrives
   Test: SwipeExitTests.aPageThatNeverArrivesStillGoesBackInPlace
   Test: SwipeExitTests.aNewSwipePutsACarriedPageBackFirst
+- The page gone to still loading after 10 seconds → its picture holds on until it commits or fails; only a navigation that says neither and isn't loading puts the page back then.
+  Test: EverydayFlowsTests.aSlowPageKeepsItsPicturePastTheWait
 - Let go of a swipe too soon → the page springs back into place with a quick spring from the fingers' speed, and the page gone to with it.
   Test: BookmarkFolderTests.theSnapIsQuickAndStartsAtTheFingersSpeed
   Test: SwipeExitTests.callingItOffStillSpringsBack

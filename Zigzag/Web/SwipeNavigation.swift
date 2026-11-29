@@ -856,10 +856,7 @@ final class SwipeNavigator {
         } else if let layer = webView.layer {
             SwipeExit.carry(layer, to: SwipeExit.offset(from: shift * CGFloat(-direction), direction: direction), velocity: velocity)
         }
-        arrival?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.pageArrived() }
-        arrival = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + SwipeExit.wait, execute: work)
+        waitForArrival()
         // A page of the same document never commits: it has arrived once it's the current one and nothing loads.
         goingTo = target
         arrivalCheck?.invalidate()
@@ -879,6 +876,18 @@ final class SwipeNavigator {
                 self.pageCommitted(sameDocument: true)
             }
         }
+    }
+
+    /// Holds the picture `SwipeExit.wait` for the page gone to, and again while the page is still loading by then:
+    /// only a navigation that never says it arrived or failed gives up.
+    private func waitForArrival() {
+        arrival?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            if self.webView?.isLoading == true { self.waitForArrival() } else { self.pageArrived() }
+        }
+        arrival = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + SwipeExit.wait, execute: work)
     }
 
     /// The page straight back in place, with no animation.
@@ -905,9 +914,19 @@ enum SwipeExit {
     /// How dim it gets meanwhile.
     static let dim: Float = 0.85
     static let duration: TimeInterval = 0.18
-    /// The longest the picture of the page gone to holds for it to arrive: it shows while the page loads, however
-    /// slowly, and goes once it commits or fails; this is only for a navigation that never says either.
-    static let wait: TimeInterval = 10
+    /// How long the picture of the page gone to holds for it to arrive before looking again: it shows while the page
+    /// loads, however slowly, and goes once it commits or fails; only a navigation that never says either and isn't
+    /// loading gives up after it.
+    static var wait: TimeInterval {
+        #if DEBUG
+        if let debugWait { return debugWait }
+        #endif
+        return 10
+    }
+    #if DEBUG
+    /// Debug builds: a shorter wait, for the tests that check it.
+    nonisolated(unsafe) static var debugWait: TimeInterval?
+    #endif
 
     /// Where a page shifted `offset` goes after a swipe going `direction` (-1 back, 1 forward).
     static func offset(from offset: CGFloat, direction: Int) -> CGFloat {
