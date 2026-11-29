@@ -679,6 +679,8 @@ struct ExtensionScriptTests {
         context.evaluateScript(Self.fakeWorld)
         // As WebKit defines it: `browser` is the same object as `chrome`, an own property of the global.
         context.evaluateScript("Object.defineProperty(globalThis, 'browser', { value: chrome, configurable: true, writable: true, enumerable: true });")
+        // As WebKit's does: answers only when called on its runtime.
+        context.evaluateScript("chrome.runtime.getURL = function (p) { return this === chrome.runtime ? 'webkit-extension://x/' + String(p).replace(/^\\//, '') : undefined; };")
         context.evaluateScript(ExtensionBridgeScript.differences)
         context.evaluateScript("__flush()")
         // As uBlock Origin holds it, then calls it on a plain object.
@@ -687,7 +689,7 @@ struct ExtensionScriptTests {
         #expect(context.evaluateScript("vAPI.getURL('popup.html').toString()")?.toString() == "webkit-extension://x/popup.html")
         // The receiver-independent shape uBlock Origin builds from it.
         #expect(context.evaluateScript("typeof vAPI.getURL('').slice(0, -1)")?.toString() == "string")
-        #expect(context.evaluateScript("vAPI.getURL('/').toString()")?.toString() == "webkit-extension://x//")
+        #expect(context.evaluateScript("vAPI.getURL('/') === browser.runtime.getURL('/')")?.toBool() == true)
         // Called bound or not, the extension's own answer is unchanged.
         #expect(context.evaluateScript("browser.runtime.getURL('').toString()")?.toString() == "webkit-extension://x/")
         #expect(context.evaluateScript("chrome.runtime.getURL === browser.runtime.getURL")?.toBool() == true)
