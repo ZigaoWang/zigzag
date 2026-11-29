@@ -678,7 +678,7 @@ final class BrowserRootView: SpaceFrameView {
     private static func shownX(_ view: NSView) -> CGFloat {
         guard let layer = view.layer else { return 0 }
         // Held by the fingers: exactly where it was put, whether or not it has been drawn there yet.
-        if let held = layer.animation(forKey: slideKey) as? CABasicAnimation, held.duration >= 1e9, let x = held.toValue as? NSNumber {
+        if let held = layer.animation(forKey: slideKey) as? CABasicAnimation, held.duration >= Tokens.Motion.hold, let x = held.toValue as? NSNumber {
             return CGFloat(x.doubleValue)
         }
         return ((layer.presentation() ?? layer).value(forKeyPath: "transform.translation.x") as? NSNumber).map { CGFloat($0.doubleValue) } ?? 0
@@ -690,7 +690,7 @@ final class BrowserRootView: SpaceFrameView {
         let still = CABasicAnimation(keyPath: "transform.translation.x")
         still.fromValue = x
         still.toValue = x
-        still.duration = 1e9
+        still.duration = Tokens.Motion.hold
         still.fillMode = .both
         still.isRemovedOnCompletion = false
         layer.add(still, forKey: Self.slideKey)

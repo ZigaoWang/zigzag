@@ -845,6 +845,8 @@ enum Tokens {
         static let progressBreath: TimeInterval = 0.9
         /// How long a lower loading value has to hold before the line goes back to it.
         static let progressDrop: TimeInterval = 0.1
+        /// Not a movement: an animation this long holds a layer where the fingers put it until it's replaced.
+        static let hold: TimeInterval = 1e9
         /// Motion that isn't an answer to anything you did: the wordmark drawing itself, the guided tour's beat, a
         /// space's atmosphere drifting. Never on the way of something you asked for.
         enum Ambient {
