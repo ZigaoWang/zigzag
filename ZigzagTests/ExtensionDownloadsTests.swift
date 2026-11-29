@@ -1,0 +1,160 @@
+import Foundation
+import Testing
+import WebKit
+@testable import Zigzag
+
+/// An extension saving a file it made, as SingleFile does (#623): a blob: from its offscreen page or a data: address,
+/// handed to `chrome.downloads.download` in its background with a name inside a folder. The file lands whole under that
+/// name, and the extension hears it's complete.
+@MainActor
+@Suite(.serialized)
+struct ExtensionDownloadsTests {
+    /// A store and a Downloads folder of the test's own, in a profile no list knows.
+    private final class Workspace {
+        let folder: URL
+        let downloads: URL
+        let profile = Profile(id: UUID())
+
+        init() async throws {
+            folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-ext-downloads-\(UUID().uuidString)")
+            downloads = folder.appendingPathComponent("Downloads", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder.appendingPathComponent("Extensions"), withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
+            ExtensionStore.rootOverride = folder.appendingPathComponent("Extensions", isDirectory: true)
+            ExtensionStore.forgetWhatWasRead()
+            DownloadManager.folder = downloads
+            DownloadManager.asksWhereToSave = false
+            while !profile.extensions.finishedLoading { await Task.yield() }
+        }
+
+        func cleanUp() {
+            for id in profile.installs.installedIDs { profile.extensions.unload(id) }
+            ExtensionStore.rootOverride = nil
+            ExtensionStore.forgetWhatWasRead()
+            DownloadManager.folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
+            try? FileManager.default.removeItem(at: folder)
+            try? FileManager.default.removeItem(at: profile.folder)
+        }
+
+        /// The saver installed and running, with its offscreen page open.
+        func start() async throws -> WKWebView {
+            let manifest: [String: Any] = ["manifest_version": 3, "name": "Saver", "version": "1.0",
+                                           "browser_specific_settings": ["gecko": ["id": "saver@example.com"]],
+                                           "permissions": ["downloads", "offscreen"],
+                                           "background": ["service_worker": "bg.js"]]
+            let html = Data("<!doctype html><meta charset=utf-8><title>page</title>".utf8)
+            let files = ["bg.js": Data(ExtensionDownloadsTests.background.utf8), "page.html": html, "offscreen.html": html]
+            guard case .success(let prepared) = await ExtensionStore.prepareInstallXPI(data: try XPIArchive.xpi(manifest, files: files)) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            guard case .success = await ExtensionStore.finishInstall(prepared, in: profile) else { throw CocoaError(.fileWriteUnknown) }
+            profile.extensions.unload(prepared.id)
+            let context = try #require(await profile.extensions.load(prepared.id))
+            let page = WKWebView(frame: .zero, configuration: try #require(context.webViewConfiguration))
+            page.load(URLRequest(url: context.baseURL.appendingPathComponent("page.html")))
+            for _ in 0..<100 where page.isLoading || page.title != "page" { try await Task.sleep(for: .milliseconds(50)) }
+            _ = try await page.callAsyncJavaScript("await chrome.offscreen.createDocument({ url: 'offscreen.html', reasons: ['BLOBS'], justification: 'saving' })",
+                                                   contentWorld: .page)
+            return try #require(profile.extensions.bridge.offscreen.page(for: prepared.id))
+        }
+    }
+
+    /// The background's save, as SingleFile's download-util.js: listen, download, wait for complete, then search.
+    private static let background = """
+    chrome.runtime.onMessage.addListener((message, sender, reply) => {
+      if (!message || !message.save) return;
+      let id;
+      const ended = new Promise(resolve => chrome.downloads.onChanged.addListener(function changed(delta) {
+        if (delta.id === id && delta.state && delta.state.current !== 'in_progress') {
+          chrome.downloads.onChanged.removeListener(changed);
+          resolve(delta.state.current);
+        }
+      }));
+      (async () => {
+        try { id = await chrome.downloads.download(message.save); } catch (error) { return { error: error.message }; }
+        const state = await Promise.race([ended, new Promise(done => setTimeout(() => done('no answer'), 15000))]);
+        const [item] = await chrome.downloads.search({ id });
+        return { state, item };
+      })().then(reply);
+      return true;
+    });
+    """
+
+    /// Bytes `size` long, each its index mod 251, as a blob: of the offscreen page or a data: address.
+    private static let save = """
+    const bytes = new Uint8Array(size);
+    for (let i = 0; i < size; i++) bytes[i] = i % 251;
+    let url;
+    if (kind === 'data') {
+      let text = '';
+      for (let i = 0; i < size; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      url = 'data:text/html;base64,' + btoa(text);
+    } else {
+      url = URL.createObjectURL(new Blob([bytes], { type: 'text/html' }));
+    }
+    const answers = await Promise.all(names.map(filename =>
+      chrome.runtime.sendMessage({ save: { url, filename, saveAs, conflictAction } })));
+    return JSON.stringify(answers);
+    """
+
+    private struct Answer: Decodable {
+        struct Item: Decodable { let state: String; let filename: String; let fileSize: Int; let bytesReceived: Int; let exists: Bool }
+        let state: String?
+        let item: Item?
+        let error: String?
+    }
+
+    private static func expected(_ size: Int) -> Data { Data((0..<size).map { UInt8($0 % 251) }) }
+
+    private func save(_ kind: String, size: Int, names: [String], saveAs: Bool = false, conflictAction: String = "uniquify",
+                      from offscreen: WKWebView) async throws -> [Answer] {
+        let text = try await offscreen.callAsyncJavaScript(Self.save, arguments: ["kind": kind, "size": size, "names": names,
+                                                                                  "saveAs": saveAs, "conflictAction": conflictAction],
+                                                           contentWorld: .page) as? String
+        return try JSONDecoder().decode([Answer].self, from: Data(try #require(text).utf8))
+    }
+
+    @Test func aSingleFileStyleSaveFinishesAndSaysSo() async throws {
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        let offscreen = try await work.start()
+        let size = 4 * 1024 * 1024
+
+        // A blob of its offscreen page, named inside a folder: saved whole under the name, flattened into Downloads.
+        let first = try await save("blob", size: size, names: ["SingleFile/Page (29.11.2026).html"], from: offscreen)
+        #expect(first.first?.error == nil)
+        #expect(first.first?.state == "complete")
+        let item = try #require(first.first?.item)
+        #expect(item.state == "complete")
+        #expect(item.fileSize == size && item.bytesReceived == size && item.exists)
+        let saved = work.downloads.appendingPathComponent("Page (29.11.2026).html")
+        #expect(URL(fileURLWithPath: item.filename).standardizedFileURL == saved.standardizedFileURL)
+        #expect(try Data(contentsOf: saved) == Self.expected(size))
+
+        // The same name again: uniquified, and "overwrite" replaces the file this extension saved.
+        let again = try await save("blob", size: 1000, names: ["SingleFile/Page (29.11.2026).html"], from: offscreen)
+        #expect(again.first?.state == "complete")
+        #expect(again.first?.item?.filename.hasSuffix("Page (29.11.2026) 2.html") == true)
+        let replaced = try await save("blob", size: 2000, names: ["Page (29.11.2026).html"], conflictAction: "overwrite", from: offscreen)
+        #expect(replaced.first?.state == "complete")
+        #expect(try Data(contentsOf: saved) == Self.expected(2000))
+
+        // Asked where, with no window to ask in: saved under its name all the same.
+        let asked = try await save("blob", size: 3000, names: ["SingleFile/asked.html"], saveAs: true, from: offscreen)
+        #expect(asked.first?.state == "complete")
+        #expect(try Data(contentsOf: work.downloads.appendingPathComponent("asked.html")) == Self.expected(3000))
+
+        // Several at once, each answered as soon as it starts: every one finishes and says so.
+        let names = (1...6).map { "SingleFile/burst \($0).html" }
+        let burst = try await save("blob", size: 256 * 1024, names: names, from: offscreen)
+        #expect(burst.map(\.state) == Array(repeating: "complete", count: names.count))
+        for index in 1...6 {
+            #expect(try Data(contentsOf: work.downloads.appendingPathComponent("burst \(index).html")) == Self.expected(256 * 1024))
+        }
+
+        // A data: address.
+        let data = try await save("data", size: 300 * 1024, names: ["SingleFile/data.html"], from: offscreen)
+        #expect(data.first?.state == "complete")
+        #expect(try Data(contentsOf: work.downloads.appendingPathComponent("data.html")) == Self.expected(300 * 1024))
+    }
+}

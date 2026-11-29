@@ -146,5 +146,7 @@
   Test: ExtensionBridgeTests.downloadNamesCantClimbOut
 - An extension saving a blob: → only one it made itself, read from its own page.
   Test: ExtensionBridgeTests.blobDownloadsKnowWhichExtensionMadeThem
+- An extension's blob: or data: download, one or several at once → saved whole under its name, and the extension hears it's complete (onChanged, search).
+  Test: ExtensionDownloadsTests.aSingleFileStyleSaveFinishesAndSaysSo
 - An extension → sees only its own profile's downloads, and a private window's only when allowed there.
   Test: ExtensionBridgeTests.privateDownloadsOnlyToAnExtensionAllowedThere
