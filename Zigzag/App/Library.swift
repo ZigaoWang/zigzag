@@ -341,7 +341,8 @@ struct SpaceInfo: Codable, Identifiable, Equatable {
         }
     }
 
-    /// `a` moved `share` of the way to `b`, alpha included, light and dark alike: a look partway through a swipe.
+    /// `a` moved `share` of the way to `b` in OKLab, alpha included, light and dark alike: a look partway through a
+    /// swipe, even in lightness from one to the other.
     static func mix(_ a: NSColor, _ b: NSColor, by share: CGFloat) -> NSColor {
         let t = min(max(share, 0), 1)
         if t == 0 { return a }
@@ -353,11 +354,27 @@ struct SpaceInfo: Codable, Identifiable, Equatable {
                 y = b.usingColorSpace(.sRGB)
             }
             guard let x, let y else { return t < 0.5 ? a : b }
-            return NSColor(srgbRed: x.redComponent + (y.redComponent - x.redComponent) * t,
-                           green: x.greenComponent + (y.greenComponent - x.greenComponent) * t,
-                           blue: x.blueComponent + (y.blueComponent - x.blueComponent) * t,
-                           alpha: x.alphaComponent + (y.alphaComponent - x.alphaComponent) * t)
+            let p = OKLab.lab(r: OKLab.decode(x.redComponent), g: OKLab.decode(x.greenComponent), b: OKLab.decode(x.blueComponent))
+            let q = OKLab.lab(r: OKLab.decode(y.redComponent), g: OKLab.decode(y.greenComponent), b: OKLab.decode(y.blueComponent))
+            let k = Double(t)
+            let rgb = OKLab.rgb(l: p.l + (q.l - p.l) * k, a: p.a + (q.a - p.a) * k, b: p.b + (q.b - p.b) * k)
+                .map { CGFloat(OKLab.encode(min(max($0, 0), 1))) }
+            return NSColor(srgbRed: rgb[0], green: rgb[1], blue: rgb[2], alpha: x.alphaComponent + (y.alphaComponent - x.alphaComponent) * t)
         }
+    }
+
+    /// The light or dark a window takes for this space: `readableAppearance`, or the Mac's own when it follows the Mac.
+    var windowAppearance: NSAppearance {
+        let mode = readableAppearance
+        return (mode == "light" ? NSAppearance(named: .aqua) : mode == "dark" ? NSAppearance(named: .darkAqua) : nil) ?? NSApp.effectiveAppearance
+    }
+
+    /// `color` as this space's own window shows it, fixed, so a blend with another space never resolves it in that
+    /// space's light or dark.
+    func inOwnLook(_ color: NSColor) -> NSColor {
+        var fixed = color
+        windowAppearance.performAsCurrentDrawingAppearance { fixed = color.usingColorSpace(.sRGB) ?? color }
+        return fixed
     }
 
     /// `color` at `alpha`, still following light and dark when it does; in a dark window at least `deep`.

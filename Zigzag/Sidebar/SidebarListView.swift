@@ -161,8 +161,11 @@ final class SidebarListView: NSView {
         }
     }
     weak var delegate: SidebarListDelegate?
-    /// Shows this space instead of the current one (the neighbor that slides in during a swipe).
-    var spaceOverride: UUID?
+    /// Shows this space instead of the current one (the neighbor that slides in during a swipe), in that space's own
+    /// light or dark, so its titles read on its own color while the window still wears the other space's.
+    var spaceOverride: UUID? {
+        didSet { appearance = privateLabel ? nil : spaceOverride.flatMap { Library.shared.space($0)?.windowAppearance } }
+    }
     /// Off in the screen edge's sidebar: a drag would leave its panel.
     var allowsDragging = true
     /// In a private window, the header says "Private" instead of the space name.

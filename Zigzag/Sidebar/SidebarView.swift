@@ -2051,6 +2051,8 @@ final class SidebarView: NSView {
     #if DEBUG
     /// A space switch is still sliding its list in.
     var debugIsHandingOff: Bool { handOff != nil }
+    /// The list showing beside the sidebar's own: the space a swipe pulls in, or a switch slides in.
+    var debugShownPane: SidebarListView? { [panes.left, panes.right].first { !$0.scroll.isHidden }?.list }
     #endif
 
     /// The swap: the list takes the space the pane brought in (or `showing`, when another switch is already on its

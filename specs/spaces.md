@@ -12,6 +12,8 @@
 - Swipe sideways on the sidebar → the next space slides in with your fingers, its color blending in; calling it off goes back.
   Test: SpaceSwitchLookTests.aSwipeBlendsWithTheFingersAndCallingItOffGoesBack
   Test: EverydayFlowsTests.swipingTheSidebarShowsTheNextSpace
+- Mid-swipe, each space's list keeps its own light or dark and colors, so its titles always read.
+  Test: SpaceSwitchLookTests.aSwipeDrawsEachSpaceInItsOwnColors
 - Switch spaces → the window takes the new space's color before its page shows.
   Test: SpaceSwitchLookTests.aSwitchSaysTheSpaceBeforeThePage
 
