@@ -110,6 +110,38 @@ struct SidebarSlideTests {
         #expect(window.isOpaque)
     }
 
+    /// Transparency at the most on clear glass shows the desktop: the window is see-through, the glass is Liquid
+    /// Glass's clear style with no tint of its own, and the only color over it is the space's thin wash, a deep navy
+    /// at night included.
+    @Test func theMostTransparentClearSpaceShowsTheDesktop() throws {
+        for (depth, appearance) in [(0.93, NSAppearance.Name.darkAqua), (0.1, .aqua)] {
+            let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            window.appearance = NSAppearance(named: appearance)
+            let frame = SpaceFrameView()
+            window.contentView = frame
+            var space = SpaceInfo(name: "Max", color: .navy)
+            space.hue = 0.62
+            space.brightness = depth
+            space.translucency = 1
+            frame.paint(space, isPrivate: false, animated: false)
+            // Frosted on battery or in Low Power Mode, solid with Reduce Transparency, frosted before macOS 26.
+            guard SpaceFrameView.frameColors(of: space, isPrivate: false).clear, space.usesClearGlass else { continue }
+            #expect(!window.isOpaque)
+            let glass = try #require(frame.debugLiquidGlass)
+            #expect(glass.clearStyle && !glass.tinted)
+            #expect(frame.layer?.backgroundColor.map { $0.alpha } ?? 0 == 0)
+            let wash = frame.debugWash
+            #expect(!wash.isEmpty)
+            for color in wash { #expect(color.alpha <= 0.26, "the wash covers \(color.alpha)") }
+            space.translucency = 0.5
+            frame.paint(space, isPrivate: false, animated: false)
+            // Half way, more of the color covers it.
+            #expect(frame.debugWash.allSatisfy { $0.alpha > 0.5 && $0.alpha < 0.7 })
+        }
+    }
+
     @Test func theEditorSaysWhenClearShowsAsFrosted() {
         #expect(SpaceLookEditor.glassNote(clearChosen: true, onBattery: false, lowPowerMode: false) == nil)
         #expect(SpaceLookEditor.glassNote(clearChosen: false, onBattery: true, lowPowerMode: true) == nil)
