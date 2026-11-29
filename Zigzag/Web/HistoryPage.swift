@@ -465,8 +465,10 @@ enum HistoryPage {
 %STYLE%
 /* History's own: sessions of pages, in one grid, under the shared header. */
 main { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; }
-/* Its right edge on the rows' times, past their × column (20px and the 10px gap), the edge the eye follows down. */
+/* Its right edge on the rows' times, past their × column (20px and the 10px gap), the edge the eye follows down;
+   with History empty, on the gutter, as the Archive's controls. */
 .clear { position: relative; margin-right: 30px; }
+body.none .clear { margin-right: 0; }
 
 #list { padding: 4px calc(var(--gutter) - var(--row-inset)) 48px; }
 /* A part of a day: its label stays in view while its pages scroll. Parts are set apart by room and a quiet label,
@@ -769,6 +771,7 @@ function showEmpty() {
   empty.hidden = sessions.length > 0 || (!done && !searching);
   document.getElementById('emptyText').textContent = searching ? fill(words.noMatch, { query: searching }) : words.empty;
   empty.classList.toggle('searching', !!searching);
+  document.body.classList.toggle('none', !empty.hidden && !searching);
 }
 
 // Removes pages from History (⌘Z puts them back), then from the parts they were drawn in. A stack left with too few
