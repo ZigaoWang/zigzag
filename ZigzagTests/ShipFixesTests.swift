@@ -1668,9 +1668,35 @@ struct ZigzagCardTests {
     }
 }
 
+/// Animations on while a test or suite runs, as on a Mac without Reduce Motion, so the checks of motion run on a Mac
+/// with it on too. Reduce Motion set by the test itself still wins.
+nonisolated struct AnimationsOn: SuiteTrait, TestTrait, TestScoping {
+    /// Once around the whole suite or test it's on.
+    func scopeProvider(for test: Test, testCase: Test.Case?) -> Self? { testCase == nil ? self : nil }
+
+    @concurrent func provideScope(for test: Test, testCase: Test.Case?,
+                                  performing function: @concurrent @Sendable () async throws -> Void) async throws {
+        let saved = await MainActor.run {
+            defer { (Tokens.Motion.debugAnimationsOn, Tokens.Motion.debugReduceMotion) = (true, false) }
+            return (Tokens.Motion.debugAnimationsOn, Tokens.Motion.debugReduceMotion)
+        }
+        do {
+            try await function()
+        } catch {
+            await MainActor.run { (Tokens.Motion.debugAnimationsOn, Tokens.Motion.debugReduceMotion) = saved }
+            throw error
+        }
+        await MainActor.run { (Tokens.Motion.debugAnimationsOn, Tokens.Motion.debugReduceMotion) = saved }
+    }
+}
+
+extension Trait where Self == AnimationsOn {
+    static var animationsOn: Self { Self() }
+}
+
 /// A swipe that went back or forward carries the page on until the next one arrives; one called off springs back (#508).
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .animationsOn)
 struct SwipeExitTests {
     private final class Host: NSWindowController {
         let overlay = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
@@ -1846,7 +1872,7 @@ struct SwipeExitTests {
 /// A trackpad swipe driven through its phases in-process: it goes back past its distance or with a flick, leaves pages
 /// that scroll or pan sideways alone, and every path, lost ends included, finishes with nothing left over.
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .animationsOn)
 struct SwipeGestureTests {
     private final class Host: NSWindowController {
         let overlay = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
@@ -2540,7 +2566,7 @@ struct SwipeGestureTests {
 /// A trackpad swipe driven at the trackpad's 120 Hz in real time over a tab's page in a card, a busy one included:
 /// what each step costs, how soon the page first moves, and whether anything animates against the fingers.
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .animationsOn)
 struct SwipeSmoothnessTests {
     private final class Host: NSWindowController {
         let overlay = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))

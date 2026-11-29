@@ -933,7 +933,7 @@ struct TouchMovesTests {
 
     /// A finger swiping again the moment a swipe was called off picks the list up where it is, mid spring back, so
     /// carrying on the same way past the distance still switches space.
-    @Test func aSwipeRightAfterOneCalledOffCarriesOnFromTheList() throws {
+    @Test(.animationsOn) func aSwipeRightAfterOneCalledOffCarriesOnFromTheList() throws {
         let added = Library.shared.addSpace(name: "Touch swipe again test")
         defer { Library.shared.removeSpace(added.id) }
         let spaces = Library.shared.spaces

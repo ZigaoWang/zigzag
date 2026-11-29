@@ -151,7 +151,7 @@ struct NewTabPeekTests {
         #expect(clicks == 1)
     }
 
-    @Test func slidesFromTheSidebarsEdgeOrFadesWithReduceMotion() throws {
+    @Test(.animationsOn) func slidesFromTheSidebarsEdgeOrFadesWithReduceMotion() throws {
         let window = BrowserWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600))
         defer { window.close() }
         let peek = peek(in: window)

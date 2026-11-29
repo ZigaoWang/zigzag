@@ -507,7 +507,7 @@ struct AddressTests {
     }
 
     /// The not-secure mark appearing before the same host: it glides right with its end already in place.
-    @Test func onlyTheSameHostMovingRightGlides() {
+    @Test(.animationsOn) func onlyTheSameHostMovingRightGlides() {
         let old = NSRect(x: 10, y: 5, width: 150, height: 20), right = NSRect(x: 26, y: 5, width: 134, height: 20)
         #expect(AddressView.labelGlideStart(from: old, to: right, sameText: true) == old)
         #expect(AddressView.labelGlideStart(from: old, to: right, sameText: false) == nil)

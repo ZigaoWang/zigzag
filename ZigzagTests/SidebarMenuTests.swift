@@ -827,7 +827,7 @@ struct SidebarRowMenuTests {
 
     /// The row's chip turns only while its folder fetches, and nothing is left animating after; with Reduce Motion it
     /// shows the updating mark standing still.
-    @Test func aLiveFoldersRowSpinsOnlyWhileItFetches() async throws {
+    @Test(.animationsOn) func aLiveFoldersRowSpinsOnlyWhileItFetches() async throws {
         try await withLiveFolder("https://example.com/menu/spin") { controller, folder, gate in
             let row = try #require(controller.sidebar.list.folderRow(folder.id) as? FolderRowView)
             #expect(!row.isUpdating && !row.isChipSpinning)

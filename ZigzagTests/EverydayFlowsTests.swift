@@ -923,7 +923,7 @@ import WebKit
     /// tabs.md: a swipe back to a page that takes 2 seconds to load finishes sliding within 250 ms of letting go; the
     /// picture of the page fills the card meanwhile, with its address in the bar, and the page takes over once it
     /// arrives. Never a page left half across while the next one loads.
-    @Test func lettingGoNeverWaitsForThePageToLoad() async throws {
+    @Test(.animationsOn) func lettingGoNeverWaitsForThePageToLoad() async throws {
         nonisolated final class Count: @unchecked Sendable { var first = 0 }
         let count = Count()
         let server = try LocalPageServer { _, path in

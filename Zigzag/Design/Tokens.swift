@@ -1117,6 +1117,7 @@ enum Tokens {
         static var reduceMotion: Bool {
             #if DEBUG
             if debugReduceMotion { return true }
+            if debugAnimationsOn { return false }
             #endif
             return NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || reducesMotionHere
         }
@@ -1128,6 +1129,8 @@ enum Tokens {
         #if DEBUG
         /// Debug builds: Reduce Motion for this app alone, for testing, without changing the Mac's setting.
         static var debugReduceMotion = false
+        /// Debug builds: animations on for the tests that check them, on a Mac with Reduce Motion too.
+        static var debugAnimationsOn = false
         #endif
 
         /// Debug builds: ZIGZAG_SLOW_ANIMATIONS=10 plays animations ten times slower, to look at them.

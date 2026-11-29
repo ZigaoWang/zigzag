@@ -409,7 +409,7 @@ struct InPageMiniHostTests {
         }
     }
 
-    @Test func theEdgePreviewSlidesInAndOutFromTheSidebarsSide() async throws {
+    @Test(.animationsOn) func theEdgePreviewSlidesInAndOutFromTheSidebarsSide() async throws {
         try await inWindowAsync(pageAt: "https://example.test/slide") { browser, tab in
             let host = SlidingDockHost(browser: browser)
             let mini = try #require(MiniWindowController.openPreview(of: tab, from: browser, dockedIn: host))
