@@ -15,6 +15,8 @@ Correções para 0.10.0: deslizar para voltar e avançar está fluido de novo, s
 - O menu Histórico mostra cada página uma vez por dia com seu título e ícone, sem redirecionamentos e páginas de login, então um dia não fica mais cheio do mesmo site sem título. Cada dia termina com Mostrar histórico, e o menu abre sem esperar o histórico ser lido. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 - Deslizar entre um espaço claro e um escuro é um só movimento suave: as abas de cada espaço mantêm as próprias cores o tempo todo, então os títulos não somem mais em um espaço escuro antes de você soltar, e a cor da janela passa de um espaço para o outro conforme você move os dedos.
 - Deslizar para outro espaço faz a página dele entrar junto com as abas, em vez de mostrar uma página vazia até você soltar, e a página passa a ser a real assim que é desenhada, sem piscar. As abas não se destacam mais nem abrem uma prévia quando a lista desliza sob o ponteiro.
+- O vidro Transparente com a Transparência no máximo mostra a mesa sem véu cinza, e a cor do espaço é aplicada uma vez em vez de duas.
+- O vidro Transparente continua transparente na bateria, como as barras laterais translúcidas do próprio macOS. Só o Modo de Pouca Energia o mostra Fosco, e o editor de espaço avisa isso em Vidro.
 
 ## [0.10.0] - 2026-11-29
 

@@ -15,6 +15,8 @@ Corrections pour 0.10.0 : balayer pour reculer et avancer redevient fluide, sans
 - Le menu Historique affiche chaque page une fois par jour avec son titre et son icône, sans les redirections ni les pages de connexion : un jour ne se remplit plus du même site sans titre. Chaque jour se termine par Afficher l’historique, et le menu s’ouvre sans attendre la lecture de l’historique. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 - Balayer entre un espace clair et un espace sombre se fait en un seul mouvement fluide : les onglets de chaque espace gardent leurs propres couleurs du début à la fin, les titres ne disparaissent donc plus sur un espace sombre avant que vous relâchiez, et la couleur de la fenêtre passe d'un espace à l'autre au fil de vos doigts.
 - Balayer vers un autre espace fait glisser sa page avec ses onglets, au lieu d'afficher une page vide jusqu'à ce que vous relâchiez, et la page devient active dès qu'elle est dessinée, sans flash. Les onglets ne s'éclairent plus et n'ouvrent plus d'aperçu quand la liste glisse sous le pointeur.
+- Le verre Transparent avec la Transparence au maximum laisse voir le bureau sans voile gris, et la couleur de l’espace n’est plus appliquée deux fois.
+- Le verre Transparent reste transparent sur batterie, comme les barres latérales translucides de macOS. Seul le mode Économie d’énergie l’affiche Givré, et l’éditeur d’espace l’indique sous Verre.
 
 ## [0.10.0] - 2026-11-29
 

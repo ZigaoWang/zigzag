@@ -16,6 +16,8 @@ Fixes for 0.10.0: swiping back and forward is smooth again, with no freeze, flas
 - The History menu lists each page once a day by its title, with its icon, and leaves out redirects and sign-in pages, so a day no longer fills with the same untitled site. Each day ends with Show History, and the menu opens without waiting for History to be read. ([#622](https://github.com/ZigaoWang/zigzag/issues/622))
 - Swiping between a light space and a dark one is one smooth slide: each space's tabs keep their own colors the whole way, so titles no longer vanish on a dark space before you let go, and the window's color blends from one space's to the next as your fingers move.
 - Swiping to another space slides its page in with its tabs, rather than showing an empty page until you let go, and the page turns live once it has drawn, with no flash. Tabs no longer light up or open a preview as the list slides under the pointer.
+- Clear glass with See-through all the way up shows the desktop through it, with no gray haze, and the space's color is laid on once instead of twice.
+- Clear glass stays clear on battery, as macOS's own see-through sidebars do. Only Low Power Mode shows it as Frosted, and the space editor says so under Glass.
 
 ## [0.10.0] - 2026-11-29
 
