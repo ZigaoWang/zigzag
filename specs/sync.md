@@ -94,6 +94,8 @@
 - A tab missing on a Mac without being closed (a session that didn't come back, Start fresh, a closed window, a Mac that never had it) → never taken as closed; it comes back from iCloud once a window is up.
   Test: SyncEverythingTests.aTabMissingWithoutACloseComesBackFromICloud
   Test: SyncTabsHostTests.aClosedWindowsTabsArentClosesForTheOtherMacs
+- Every window closed with Zigzag still running, then a new one → iCloud's open tabs are laid out on it, the closed window's and what came in meanwhile.
+  Test: SyncTabsHostTests.aWindowAfterNoneHasICloudsTabsLaidOutAgain
 - A tab on screen, or playing sound, closed or moved on another Mac → stays as it is here, and isn't sent back; what you do with it next wins.
   Test: SyncEverythingTests.aTabOnScreenIsntClosedFromAnotherMac
   Test: SyncTabsHostTests.aTabOnScreenOrPlayingIsNeverClosedOrMovedFromAnotherMac

@@ -376,6 +376,30 @@ import Testing
         }
     }
 
+    @Test func aWindowAfterNoneHasICloudsTabsLaidOutAgain() {
+        var open: [TabManager] = []
+        let host = SyncTabsHost()
+        host.windows = { open }
+        host.waiting = { false }
+        #expect(!host.windowsCameUp())
+        let first = TabManager(spaceID: space)
+        open = [first]
+        #expect(host.windowsCameUp())
+        #expect(!host.windowsCameUp())
+        let second = TabManager(spaceID: space)
+        open = [first, second]
+        defer { second.invalidate() }
+        #expect(!host.windowsCameUp())
+        first.invalidate()
+        second.invalidate()
+        open = []
+        #expect(!host.windowsCameUp())
+        let next = TabManager(spaceID: space)
+        defer { next.invalidate() }
+        open = [next]
+        #expect(host.windowsCameUp())
+    }
+
     @Test func aClosedWindowsTabsArentClosesForTheOtherMacs() {
         let space = space
         let kept = TabManager(spaceID: space)

@@ -168,7 +168,6 @@ final class ICloudSync {
     private let localDebouncer = Debouncer(delay: 1, maxWait: 10)
     /// Open tabs: after 5 seconds of quiet, at most every 30.
     fileprivate let tabsDebouncer = Debouncer(delay: 5, maxWait: 30)
-    fileprivate var tabsLaidOut = false
     private let saveDebouncer = Debouncer(delay: 1, maxWait: 10)
     private let pushDebouncer = Debouncer(delay: 1, maxWait: 5)
     private var timer: Timer?
@@ -1191,15 +1190,14 @@ extension ICloudSync {
     }
 
     /// Tabs and extensions changed here: read after a pause, so a page that keeps changing its address isn't sent each
-    /// time. The first time the windows' tabs can be read, what iCloud has is laid out.
+    /// time. When windows come up after none could be read, what iCloud has is laid out.
     fileprivate func watchTabsAndExtensions() -> [SignalToken] {
         SyncTabsHost.shared.clock = { [weak self] in self?.session?.tabsNow() ?? Date() }
         var tokens = [SyncTabsHost.shared.changed.observe { [weak self] in
             guard let self, SyncChoices.read(from: self.defaults).syncsOpenTabs else { return }
             self.tabsDebouncer.call { [weak self] in
                 guard let self, let session = self.session, !session.isApplying, !self.host.isWriting else { return }
-                if !self.tabsLaidOut, SyncTabsHost.shared.read(Library.shared.contents) != nil {
-                    self.tabsLaidOut = true
+                if SyncTabsHost.shared.windowsCameUp() {
                     session.layOutAgain()
                 } else {
                     session.localChanged()

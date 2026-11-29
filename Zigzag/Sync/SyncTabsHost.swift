@@ -147,6 +147,19 @@ final class SyncTabsHost {
         listed = inList
     }
 
+    private struct HeldStore { weak var store: TabStore? }
+    /// The tab lists open when `windowsCameUp` last looked.
+    private var lookedAt: [HeldStore] = []
+
+    /// Whether every window that can be read came up since this last looked, or since none could be: iCloud's tabs
+    /// are then laid out on them, the closed windows' too.
+    func windowsCameUp() -> Bool {
+        let now = waiting() ? [] : stores.map(\.store)
+        let before = lookedAt.compactMap(\.store)
+        lookedAt = now.map { HeldStore(store: $0) }
+        return !now.isEmpty && !now.contains { store in before.contains { $0 === store } }
+    }
+
     /// This Mac's open tabs, or nil while there are none to read (no window yet, or only Zigzag Mini).
     func read(_ contents: Library.Contents) -> SyncTabsHere? {
         let stores = stores
