@@ -3,6 +3,8 @@ import AppKit
 extension NSView {
     /// The window frame's colors behind this view; none on a see-through frame.
     var frameGrounds: [NSColor] { Brand.Theme.for(self).inkGrounds }
+    /// The frame's colors under this view, white, grays and black included (`Theme.frameGrounds`).
+    var plainFrameGrounds: [NSColor] { Brand.Theme.for(self).frameGrounds }
 
     /// Resolves a dynamic color for this view's appearance.
     func cgColor(_ color: NSColor) -> CGColor {

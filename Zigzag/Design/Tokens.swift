@@ -1689,25 +1689,61 @@ enum Tokens {
         /// A button's hover and press wash against its ground, as WCAG contrast ratios; and with Increase Contrast.
         nonisolated static let washContrast = (hover: 1.2, pressed: 1.36)
         nonisolated static let highWashContrast = (hover: 1.4, pressed: 1.6)
+        /// A pinned page or favorite whose page is open: a soft wash with no edge (#351), on a pinned row and a
+        /// favorite's tile alike, at the same contrast on any frame: a quiet second level, about a hover's, well under
+        /// the selected card; a step more under the pointer.
+        nonisolated static let openContrast = (rest: 1.15, hover: 1.25)
+        nonisolated static let highOpenContrast = (rest: 1.3, hover: 1.45)
         /// The strongest a button's wash gets.
         nonisolated static let washMaxAlpha: CGFloat = 0.3
+        /// The strongest an open page's white step gets by day.
+        nonisolated static let lightMaxAlpha: CGFloat = 0.8
 
         /// A button's hover or press wash: white at night, black by day, just strong enough to reach `washContrast` on
         /// every one of `grounds`; with none known, on black at night and white by day.
         nonisolated static func buttonWash(pressed: Bool, on grounds: [NSColor] = []) -> NSColor {
+            wash(on: grounds) { high in high ? (pressed ? highWashContrast.pressed : highWashContrast.hover) : (pressed ? washContrast.pressed : washContrast.hover) }
+        }
+
+        /// An open pinned page's or favorite's wash (`openContrast`) on the frame's `grounds`; with none known (see-through),
+        /// on the plain frame of the mode.
+        /// By day a lighter step where white can make it, as the frame's cards and fields are; a shade only on a frame
+        /// too near white for that.
+        nonisolated static func openWash(hovered: Bool, on grounds: [NSColor] = []) -> NSColor {
+            wash(on: grounds.isEmpty ? [openFallbackGround] : grounds, lightensByDay: true) { high in
+                let goals = high ? highOpenContrast : openContrast
+                return hovered ? goals.hover : goals.rest
+            }
+        }
+        /// A see-through frame as it usually shows, by day and at night, for a wash on a frame whose color can't be known.
+        nonisolated private static var openFallbackGround: NSColor {
+            NSColor(name: nil) { appearance in
+                let v: CGFloat = appearance.isDark ? 0x1F / 255 : 0xE8 / 255
+                return NSColor(srgbRed: v, green: v, blue: v, alpha: 1)
+            }
+        }
+
+        /// White at night, black by day, just strong enough to reach `contrast` on every one of `grounds`; with none
+        /// known, on black at night and white by day.
+        /// `lightensByDay`: white by day too, wherever it reaches `contrast` on every ground.
+        nonisolated private static func wash(on grounds: [NSColor], lightensByDay: Bool = false, contrast: @escaping @Sendable (_ high: Bool) -> Double) -> NSColor {
             NSColor(name: nil) { appearance in
                 let dark = appearance.isDark
-                let goals = Contrast.isHigh(appearance) ? highWashContrast : washContrast
+                let goal = contrast(Contrast.isHigh(appearance))
                 var shown: [NSColor] = []
                 appearance.performAsCurrentDrawingAppearance { shown = grounds.compactMap { $0.usingColorSpace(.sRGB) } }
                 if shown.isEmpty { shown = [NSColor(srgbRed: dark ? 0 : 1, green: dark ? 0 : 1, blue: dark ? 0 : 1, alpha: 1)] }
-                let alpha = shown.map { washAlpha(on: $0, white: dark, contrast: pressed ? goals.pressed : goals.hover) }.max() ?? 0
-                return NSColor(srgbRed: dark ? 1 : 0, green: dark ? 1 : 0, blue: dark ? 1 : 0, alpha: alpha)
+                // A white step by day may go further than a shade: it stays well under the near-white selected card.
+                let most = lightMaxAlpha
+                let lighter = lightensByDay && !dark ? shown.map { washAlpha(on: $0, white: true, contrast: goal, most: most) }.max() ?? most : most
+                let white = dark || lighter < most
+                let alpha = dark || !white ? shown.map { washAlpha(on: $0, white: dark, contrast: goal) }.max() ?? 0 : lighter
+                return NSColor(srgbRed: white ? 1 : 0, green: white ? 1 : 0, blue: white ? 1 : 0, alpha: alpha)
             }
         }
 
         /// The least alpha of white (or black) laid over the sRGB `ground` that parts from it by `contrast`.
-        nonisolated static func washAlpha(on ground: NSColor, white: Bool, contrast: Double) -> CGFloat {
+        nonisolated static func washAlpha(on ground: NSColor, white: Bool, contrast: Double, most: CGFloat = washMaxAlpha) -> CGFloat {
             let ink: CGFloat = white ? 1 : 0
             let channels = [ground.redComponent, ground.greenComponent, ground.blueComponent]
             func luminance(_ c: [CGFloat]) -> Double {
@@ -1719,8 +1755,8 @@ enum Tokens {
                 let laid = luminance(channels.map { $0 * (1 - a) + ink * a })
                 return (max(laid, base) + 0.05) / (min(laid, base) + 0.05) >= contrast
             }
-            guard parts(washMaxAlpha) else { return washMaxAlpha }
-            var low: CGFloat = 0, high = washMaxAlpha
+            guard parts(most) else { return most }
+            var low: CGFloat = 0, high = most
             for _ in 0..<16 {
                 let mid = (low + high) / 2
                 if parts(mid) { high = mid } else { low = mid }
@@ -1736,19 +1772,21 @@ enum Tokens {
         /// A field or a favorite held down: a step back from its hover, never below the field at rest.
         static let fieldPressed = Color.dynamic(light: white(0.52), dark: white(0.08),
             highLight: white(0.78), highDark: white(0.14))
+        /// A favorite's tile: closed, a calm step off the frame; open, the full tile, as plain as an open pinned row's
+        /// fill and well under the selected card. Never gray by day.
+        static let tile = Color.dynamic(light: white(0.1), dark: white(0.025),
+            highLight: white(0.45), highDark: white(0.08))
+        static let tileHover = Color.dynamic(light: white(0.3), dark: white(0.05),
+            highLight: white(0.6), highDark: white(0.12))
+        static let openTile = Color.dynamic(light: white(0.8), dark: white(0.1),
+            highLight: white(0.95), highDark: white(0.14))
+        static let openTileHover = Color.dynamic(light: white(0.9), dark: white(0.13),
+            highLight: white(1), highDark: white(0.18))
         /// A space key: its matte face, the hairline around it, and the shade along its lower lip.
         static let key = Color.dynamic(light: white(0.5), dark: white(0.07),
             highLight: white(0.75), highDark: white(0.12))
         static let keyEdge = Color.dynamic(light: Color.hex(0x000000, alpha: 0.07), dark: white(0.09),
             highLight: Color.hex(0x000000, alpha: 0.4), highDark: white(0.35))
-        /// Open favorite tile: brighter than closed, halfway to the selected card; brighter on hover.
-        static let openTile = Color.dynamic(light: white(0.74), dark: white(0.125),
-            highLight: white(0.9), highDark: white(0.19))
-        static let openTileHover = Color.dynamic(light: white(0.84), dark: white(0.15),
-            highLight: white(0.95), highDark: white(0.22))
-        /// A pinned page or favorite whose page is open: a hint of an edge, quieter than the selected card's (#351).
-        static let openEdge = Color.dynamic(light: Color.hex(0x000000, alpha: 0.035), dark: white(0.03),
-            highLight: Color.hex(0x000000, alpha: 0.45), highDark: white(0.45))
     }
 
     // MARK: - Materials (the tactile kit in Materials.swift; Design/DESIGN.md, "Materials")

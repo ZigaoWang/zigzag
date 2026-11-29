@@ -17,8 +17,8 @@ class SidebarRowView: InteractiveView {
     var holdsCardBack = false { didSet { if oldValue != holdsCardBack { stateDidChange(animated: false) } } }
     /// Picked with ⌘ or ⇧ along with others, to drag or act on together.
     var isMarked = false { didSet { if oldValue != isMarked { stateDidChange(animated: true) } } }
-    /// A pinned page that's open: a fine edge, as on a favorite's tile, so you can tell which are loaded.
-    var showsOpenEdge = false { didSet { if oldValue != showsOpenEdge { stateDidChange(animated: false) } } }
+    /// A pinned page that's open: the open wash, as on a favorite's tile, so you can tell which are loaded.
+    var showsOpenCard = false { didSet { if oldValue != showsOpenCard { stateDidChange(animated: false) } } }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -83,6 +83,8 @@ class SidebarRowView: InteractiveView {
             base = nil
         } else if isPressed {
             base = Tokens.Chrome.pressed
+        } else if showsOpenCard {
+            base = Tokens.Chrome.openWash(hovered: isHovered, on: plainFrameGrounds)
         } else if isHovered {
             base = Tokens.Chrome.hover
         } else {
@@ -99,8 +101,9 @@ class SidebarRowView: InteractiveView {
             setLifted(true)
         } else {
             Tokens.Motion.withoutAnimation {
-                layer?.borderWidth = showsCard || showsOpenEdge ? Tokens.Metric.hairline : 0
-                layer?.borderColor = cgColor(showsCard ? Tokens.Chrome.cardEdge : Tokens.Chrome.openEdge)
+                // An open pinned page has its wash and no edge (#351).
+                layer?.borderWidth = showsCard ? Tokens.Metric.hairline : 0
+                layer?.borderColor = cgColor(Tokens.Chrome.cardEdge)
                 setCardShadow(showsCard)
             }
             setCardRim(showsCard)
@@ -396,19 +399,18 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         return mark
     }()
     /// A pinned page none of whose pages is running (never opened, put to sleep, or not loaded yet since Zigzag
-    /// reopened): no open edge and no unload button, the way a pinned page that was never opened looks (#205).
-    private(set) var isUnloaded = false { didSet { showsOpenEdge = isBookmark && !isUnloaded } }
+    /// reopened): no open card and no unload button, the way a pinned page that was never opened looks (#205).
+    private(set) var isUnloaded = false { didSet { showsOpenCard = isBookmark && !isUnloaded } }
 
-    /// Whether a page's icon wears the ring of a page that isn't running (#205, #577), the one cue for it in the Tabs
-    /// list, pinned pages and favorites alike. `loaded`: nil for no page, which on a pinned page means never opened.
-    nonisolated static func ringsUnloaded(pinned: Bool, loaded: Bool?) -> Bool { loaded == false || (pinned && loaded == nil) }
+    /// Whether a page isn't running, for VoiceOver. `loaded`: nil for no page, which on a pinned page means never opened.
+    nonisolated static func isNotRunning(pinned: Bool, loaded: Bool?) -> Bool { loaded == false || (pinned && loaded == nil) }
 
-    /// Whether a pinned page's row, or a favorite's tile, has the open edge: only while one of its pages is loaded.
-    nonisolated static func showsOpenEdge(pinned: Bool, loaded: [Bool]) -> Bool { pinned && loaded.contains(true) }
+    /// Whether a pinned page's row, or a favorite's tile, has the open card: only while one of its pages is loaded.
+    nonisolated static func showsOpenCard(pinned: Bool, loaded: [Bool]) -> Bool { pinned && loaded.contains(true) }
 
-    private func showsUnloaded(_ page: Tab?) -> Bool { Self.ringsUnloaded(pinned: isBookmark, loaded: page?.isLoaded) }
+    private func showsUnloaded(_ page: Tab?) -> Bool { Self.isNotRunning(pinned: isBookmark, loaded: page?.isLoaded) }
 
-    private func refreshUnloaded() { isUnloaded = isBookmark && !Self.showsOpenEdge(pinned: true, loaded: pages.map(\.isLoaded)) }
+    private func refreshUnloaded() { isUnloaded = isBookmark && !Self.showsOpenCard(pinned: true, loaded: pages.map(\.isLoaded)) }
 
     /// One of the row's other pages, after its own: its page while open, and for a pinned page its pinned name and
     /// icon, there whether or not the page is. Tab rows and pinned rows give the same parts.
@@ -787,7 +789,6 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             let part = parts.indices.contains(i + 1) ? parts[i + 1] : nil
             views.icon.image = page?.displayIcon ?? part?.icon
             views.icon.isLoading = (page?.isLoading ?? false) && !(page?.isSuspended ?? true)
-            views.icon.isUnloaded = showsUnloaded(page)
             views.title.stringValue = titles.indices.contains(i) ? titles[i] : ""
             Self.showSpeaker(views.audio, muted: page?.isMuted == true)
             views.audio.toolTip = page?.isMuted == true ? String(localized: "Unmute Tab", comment: "Tooltip of a button on a tab's row in the sidebar.") : String(localized: "Mute Tab", comment: "Tooltip of a button on a tab's row in the sidebar.")
@@ -805,7 +806,6 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         partnerTitle.stringValue = parts.first.map(Self.name) ?? ""
         partnerIcon.image = partner?.displayIcon ?? parts.first?.icon
         partnerIcon.isLoading = (partner?.isLoading ?? false) && !(partner?.isSuspended ?? true)
-        partnerIcon.isUnloaded = showsUnloaded(partner)
         Self.showSpeaker(partnerAudioButton, muted: partner?.isMuted == true)
         partnerAudioButton.toolTip = partner?.isMuted == true ? String(localized: "Unmute Tab", comment: "Tooltip of a button on a tab's row in the sidebar.") : String(localized: "Mute Tab", comment: "Tooltip of a button on a tab's row in the sidebar.")
         refreshUnloaded()
@@ -831,7 +831,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         }
         let split = isSplit
         let development = showsDeveloperMode ? DeveloperTool.modeName : nil
-        // What its ring shows: its page isn't running.
+        // Its page isn't running.
         let unloaded = showsUnloaded(tab) ? String(localized: "not loaded", comment: "Spoken by VoiceOver after a tab row's name: the tab's page isn't running (put to sleep, or not loaded yet since Zigzag reopened); it loads when you click it.") : nil
         let waiting = ([tab, partner] + extraPages).compactMap { $0 }.contains { PendingQuestions.hasPending(tabID: $0.id) }
             ? String(localized: "needs your answer", comment: "Spoken by VoiceOver after a tab row's name: a question is waiting for that page.")
@@ -998,9 +998,6 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         // A pinned page's saved icon until the page has its own; never a globe while one is loading.
         icon.image = tab?.displayIcon ?? (fixedTitle != nil || isAway ? bookmarkIcon : nil)
         icon.isLoading = (tab?.isLoading ?? false) && !(tab?.isSuspended ?? true)
-        // Why it isn't running (asleep, and what that freed, or not loaded since Zigzag reopened) is in its hover card
-        // (`TabPreviewView`), not a tooltip on top of it.
-        icon.isUnloaded = showsUnloaded(tab)
         Self.showSpeaker(audioButton, muted: tab?.isMuted == true)
         audioButton.toolTip = tab?.isMuted == true ? String(localized: "Unmute Tab", comment: "Tooltip of a button on a tab's row in the sidebar.") : String(localized: "Mute Tab", comment: "Tooltip of a button on a tab's row in the sidebar.")
         refreshUnloaded()

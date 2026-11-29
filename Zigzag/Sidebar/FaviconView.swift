@@ -2,8 +2,7 @@ import AppKit
 
 /// A site icon that turns into the folding ribbon while its page loads. Falls back to a globe for sites without icons.
 final class FaviconView: NSView {
-    /// The picture, the sleeping ring and the globe together, so Developer Mode's chip can cut its gap out of all of
-    /// them at once.
+    /// The picture and the globe together, so Developer Mode's chip can cut its gap out of both at once.
     private let body = CALayer()
     private let imageLayer = CALayer()
     private let spinner = RibbonView()
@@ -29,14 +28,10 @@ final class FaviconView: NSView {
 
     var image: NSImage? { didSet { refreshImage() } }
     var isLoading = false { didSet { if oldValue != isLoading { refreshLoading() } } }
-    /// A tab whose page isn't running, however it got there (put to sleep, or not loaded yet since Zigzag reopened):
-    /// a thin dashed ring round its icon, as Chrome marks a tab whose page it let go.
-    var isUnloaded = false { didSet { if oldValue != isUnloaded { asleepRing.isHidden = !isUnloaded; needsLayout = true } } }
-    private let asleepRing = CAShapeLayer()
 
     /// Developer Mode (#141): a small round chip on the icon's bottom-trailing corner in this color, the mode's hammer
     /// knocked out of it so the ground shows through, and the icon cut away round it by an even gap, as a status on
-    /// an avatar is. Beside the sleeping ring, the loader and every other state, on any space. Nil: no chip.
+    /// an avatar is. Beside the loader and every other state, on any space. Nil: no chip.
     var developerBadge: NSColor? {
         didSet {
             // Drawn again only if the color it resolves to changed (`layoutBadge`).
@@ -129,30 +124,6 @@ final class FaviconView: NSView {
         return CGRect(x: frame.minX, y: side - frame.minY - frame.height, width: frame.width, height: frame.height)
     }
 
-    /// The sleeping mark's look, as Chrome marks a tab it let go: a hairline ring of short even dashes in a quiet
-    /// ink, an even gap out from the icon, which is drawn a little smaller inside it so the two never crowd.
-    struct AsleepStyle {
-        /// From the icon's usual square to the ring's inner edge.
-        var gap: CGFloat
-        var lineWidth: CGFloat
-        /// A dash and the space after it, before they're evened out round the circle (`evenDashes`).
-        var dash: CGFloat
-        var space: CGFloat
-        /// The icon inside the ring, as a share of its usual side.
-        var iconScale: CGFloat
-    }
-    static let asleepStyle = AsleepStyle(gap: 1.5, lineWidth: 0.75, dash: 1.5, space: 1.3, iconScale: 0.85)
-
-    /// A dash and the space after it, stretched or squeezed a little so a whole number of them goes exactly round a
-    /// circle of this circumference: no short dash or long gap where the circle starts and ends.
-    nonisolated static func evenDashes(circumference: CGFloat, dash: CGFloat, space: CGFloat) -> (dash: CGFloat, space: CGFloat, count: Int) {
-        let period = dash + space
-        guard circumference > 0, period > 0 else { return (dash, space, 0) }
-        let count = max(4, Int((circumference / period).rounded()))
-        let scale = circumference / CGFloat(count) / period
-        return (dash * scale, space * scale, count)
-    }
-
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
@@ -162,9 +133,6 @@ final class FaviconView: NSView {
         imageLayer.cornerRadius = Tokens.Radius.small - 1
         imageLayer.masksToBounds = true
         body.addSublayer(imageLayer)
-        asleepRing.fillColor = nil
-        asleepRing.isHidden = true
-        body.addSublayer(asleepRing)
         badgeCut.fillRule = .evenOdd
         badge.contentsGravity = .resizeAspect
         badge.isHidden = true
@@ -191,7 +159,7 @@ final class FaviconView: NSView {
         super.layout()
         Tokens.Motion.withoutAnimation {
             body.frame = bounds
-            layoutAsleep()
+            imageLayer.frame = bounds
             spinner.frame = bounds
             spinner.ribbonWidth = bounds.width * 0.62
             fallback.frame = bounds
@@ -202,7 +170,7 @@ final class FaviconView: NSView {
     }
 
     /// The chip on its corner, drawn again only when its size, the screen or its color changes; and the gap cut out
-    /// of the icon round it (the rest of the cut reaching well past the sleeping ring).
+    /// of the icon round it (the rest of the cut reaching well past the icon).
     private func layoutBadge() {
         let hasBadge = developerBadge != nil || originalIcon != nil
         guard hasBadge || speakerCut != nil, bounds.width > 0 else { body.mask = nil; return }
@@ -368,23 +336,6 @@ final class FaviconView: NSView {
         if developerBadge != nil || originalIcon != nil { needsLayout = true }
     }
 
-    /// The ring an even gap out from the icon, clear of its corners, its dashes dividing the circle exactly.
-    private func layoutAsleep() {
-        let style = Self.asleepStyle
-        let local = NSRect(origin: .zero, size: bounds.size)
-        let shrink = isUnloaded ? bounds.width * (1 - style.iconScale) / 2 : 0
-        imageLayer.frame = bounds.insetBy(dx: shrink, dy: shrink)
-        guard isUnloaded else { return }
-        let ring = local.insetBy(dx: -style.gap - style.lineWidth / 2, dy: -style.gap - style.lineWidth / 2)
-        let even = Self.evenDashes(circumference: .pi * ring.width, dash: style.dash, space: style.space)
-        asleepRing.frame = bounds
-        asleepRing.path = CGPath(ellipseIn: ring, transform: nil)
-        asleepRing.lineWidth = style.lineWidth
-        // A dash centered on the circle's start, so the pattern is symmetric.
-        asleepRing.lineDashPattern = [NSNumber(value: Double(even.dash)), NSNumber(value: Double(even.space))]
-        asleepRing.lineDashPhase = even.dash / 2
-    }
-
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         if developerBadge != nil || originalIcon != nil { needsLayout = true }
@@ -395,15 +346,11 @@ final class FaviconView: NSView {
     private func refreshColors() {
         Tokens.Motion.withoutAnimation {
             spinner.color = Tokens.Color.icon
-            var ink = Tokens.Color.textTertiary.cgColor
-            effectiveAppearance.performAsCurrentDrawingAppearance { ink = Tokens.Color.textTertiary.cgColor }
-            asleepRing.strokeColor = ink
             if fallback.contents == nil || lastGlobeDark != effectiveAppearance.isDark {
                 lastGlobeDark = effectiveAppearance.isDark
                 fallback.contents = Self.tinted(Self.globe, Tokens.Color.textTertiary, appearance: effectiveAppearance)
                 fallback.contentsScale = window?.backingScaleFactor ?? 2
             }
-            asleepRing.contentsScale = window?.backingScaleFactor ?? 2
             imageLayer.cornerRadius = isInk || isChosen ? 0 : Tokens.Radius.small - 1
             let scale = window?.backingScaleFactor ?? 2
             // Drawn once at exactly the pixels it fills, with the best filtering, rather than scaled on the fly; again

@@ -471,7 +471,7 @@ final class FavoriteTile: InteractiveView {
     enum Look: Equatable { case closed, open, selected }
 
     static func look(selected: Bool, loaded: [Bool]) -> Look {
-        selected ? .selected : TabRowView.showsOpenEdge(pinned: true, loaded: loaded) ? .open : .closed
+        selected ? .selected : TabRowView.showsOpenCard(pinned: true, loaded: loaded) ? .open : .closed
     }
 
     /// Whether the open page has left its saved URL (`TabManager.isAway`, as pinned rows): neither the saved URL nor where
@@ -794,10 +794,8 @@ final class FavoriteTile: InteractiveView {
         let live = livePages
         for (page, view) in zip(live, pageIcons) {
             view.isLoading = (page?.isLoading ?? false) && !(page?.isSuspended ?? true)
-            // A page that isn't running wears the sleeping ring, as a tab's and a pinned tab's do (#577).
-            view.isUnloaded = TabRowView.ringsUnloaded(pinned: true, loaded: page?.isLoaded)
         }
-        isOpen = TabRowView.showsOpenEdge(pinned: true, loaded: live.compactMap { $0?.isLoaded })
+        isOpen = TabRowView.showsOpenCard(pinned: true, loaded: live.compactMap { $0?.isLoaded })
         refreshClose()
         refreshAway()
         let name = self.name
@@ -931,15 +929,15 @@ final class FavoriteTile: InteractiveView {
             return
         }
         refreshClose()
-        // Space-tinted tile, lighter on hover; brighter with a fine edge while loaded. The current one uses the selected card.
+        // Space-tinted tile, lighter on hover; the open wash while loaded, as a pinned row has. The current one uses the selected card.
         let fill = isSelected ? (isHovered ? Tokens.Chrome.cardHover : Tokens.Chrome.card)
             : isPressed ? Tokens.Chrome.fieldPressed
             : isOpen ? (isHovered ? Tokens.Chrome.openTileHover : Tokens.Chrome.openTile)
-            : isHovered ? Tokens.Chrome.fieldHover : Tokens.Chrome.field
+            : isHovered ? Tokens.Chrome.tileHover : Tokens.Chrome.tile
         layer?.set(backgroundColor: cgColor(fill), animated: animated && !isHovered, duration: Tokens.Motion.selection)
         Tokens.Motion.withoutAnimation {
-            layer?.borderWidth = isSelected || isOpen ? Tokens.Metric.hairline : 0
-            layer?.borderColor = cgColor(isSelected ? Tokens.Chrome.cardEdge : Tokens.Chrome.openEdge)
+            layer?.borderWidth = isSelected ? Tokens.Metric.hairline : 0
+            layer?.borderColor = cgColor(Tokens.Chrome.cardEdge)
             setCardShadow(isSelected)
         }
         if !audioButton.isHidden { SpeakerBadge.refreshColor(audioButton) }
