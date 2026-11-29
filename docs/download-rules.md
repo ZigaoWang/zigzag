@@ -21,10 +21,11 @@ Add File Type… asks for one or more extensions, like `pdf, epub`, and what hap
 
 - **Save** writes them to the folder you choose.
 - **Open** saves them, then opens them in the app your Mac uses for that type, the one a double-click in Finder
-  would open. Its **Keep in** choice says where the file waits: **Default** saves it where **Save downloads to**
-  says and keeps it; **Temporary Files** uses Zigzag's own folder inside the system temporary folder, which macOS
-  clears; **Custom** saves it to the folder you choose, and only Custom shows the folder field, which must be
-  chosen before the rule can be saved. A rule added before this choice existed keeps **Default**, so nothing moves.
+  would open. Its **Keep in** choice says where the file waits: **Where Downloads Go** saves it where **Save
+  downloads to** says and keeps it; **Temporary Files** uses Zigzag's own folder inside the system temporary folder,
+  which macOS clears; **Other Folder** saves it to the folder you choose, and only Other Folder shows the folder
+  field, which must be chosen before the rule can be saved. A rule added before this choice existed keeps **Where
+  Downloads Go**, so nothing moves. The note under the fields says where the file goes for what's picked.
 
 Open works only for safe types. Apps, scripts, installers, disk images, archives, plug-ins, web pages and links to
 other places (`.webloc`, `.inetloc` and the like), Office files with macros and `.mobileconfig` profiles are always

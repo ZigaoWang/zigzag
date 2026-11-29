@@ -10,7 +10,7 @@
 ## [Unreleased]
 
 ### 新功能
-- 「開啟」的檔案類型可以把檔案保留在暫存檔案中：那是系統暫存檔案夾裡 Zigzag 自己的檔案夾，macOS 會清空它。「預設」會依「將下載儲存到」保留檔案，「自訂」則儲存到規則自己的檔案夾。仍在下載的檔案可以在下載面板中點一下，完成後開啟。感謝 [Lakeland97](https://github.com/Lakeland97)。([#612](https://github.com/ZigaoWang/zigzag/issues/612))
+- 「開啟」的檔案類型可以把檔案保留在暫存檔案中：那是系統暫存檔案夾裡 Zigzag 自己的檔案夾，macOS 會清空它。「下載項目所在位置」會依「將下載儲存到」保留檔案，「其他資料夾」則儲存到規則自己的檔案夾。仍在下載的檔案可以在下載面板中點一下，完成後開啟。感謝 [Lakeland97](https://github.com/Lakeland97)。([#612](https://github.com/ZigaoWang/zigzag/issues/612))
 - 在「網站設定」中阻擋某項權限後，現在會立即作用於這個網站已開啟的網頁，無需重新載入：相機和麥克風會停止，位置會停止更新，WebRTC 通話會關閉，通知也會移除。重新允許位置後，已開啟的網頁也能直接使用；剛允許的權限會用一行提示告訴你在哪裡更改。感謝 [Lakeland97](https://github.com/Lakeland97)。([#545](https://github.com/ZigaoWang/zigzag/issues/545))
 - WebRTC 現在和其他權限一樣詢問，提供「不允許」「允許」和「記住」，它在「網站設定」中的一行也有「詢問」「允許」和「阻擋」。不勾選「記住」而允許時，只對那個分頁有效。感謝 [Lakeland97](https://github.com/Lakeland97)。([#545](https://github.com/ZigaoWang/zigzag/issues/545))
 - 網址列會為網頁正在使用的每個裝置（相機和麥克風）各顯示一個按鈕：按一下可以在不結束通話的情況下將它靜音或重新開啟，按右鍵可以停止它或為網站記住選擇。網頁正在使用其中任一個的分頁，會在標題後面顯示一個橘色圓點。感謝 [Lakeland97](https://github.com/Lakeland97)。([#557](https://github.com/ZigaoWang/zigzag/issues/557))

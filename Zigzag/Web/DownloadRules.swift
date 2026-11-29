@@ -447,17 +447,16 @@ nonisolated struct DownloadRuleAction: Codable, Equatable, Sendable {
         var title: String {
             switch self {
             case .temporary: String(localized: "Temporary Files", comment: "Choice of where an Open rule keeps its file until the Mac's app opens it, in a download rule's sheet: the system's temporary folder, which macOS empties.")
-            case .custom: String(localized: "Custom", comment: "Choice of where an Open rule keeps its file until the Mac's app opens it: a folder of the rule's own, named below.")
+            case .custom: String(localized: "Other Folder", comment: "Choice of where an Open rule keeps its file until the Mac's app opens it: a folder of the rule's own, named below.")
             }
         }
 
         /// The menu's order: Default first, then Temporary Files, then Custom.
         static var menuChoices: [OpenPlace?] { [nil, .temporary, .custom] }
 
-        /// A choice's menu title. Default is keyed apart from the first profile's name.
+        /// A choice's menu title; nil is the place Save downloads to names.
         static func title(_ choice: OpenPlace?) -> String {
-            choice?.title ?? String(localized: "openPlace.default", defaultValue: "Default",
-                                    comment: "Choice of where an Open rule keeps its file until the Mac's app opens it: wherever Save downloads to already puts downloads. Not the first profile's name.")
+            choice?.title ?? String(localized: "Where Downloads Go", comment: "Choice of where a file waits, in a download rule's sheet: the folder Save downloads to names, as for any download.")
         }
     }
 

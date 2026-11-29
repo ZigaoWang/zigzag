@@ -5,7 +5,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ## [Unreleased]
 
 ### 새로운 기능
-- '열기' 파일 유형은 파일을 임시 파일에 보관할 수 있습니다. macOS가 비우는 시스템 임시 폴더 안의 Zigzag 전용 폴더입니다. '기본'은 '다운로드 저장 위치'에 따라 파일을 보관하고, '사용자 지정'은 규칙의 폴더에 저장합니다. 아직 다운로드 중인 파일은 다운로드 패널에서 클릭하면 완료 후 열립니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#612](https://github.com/ZigaoWang/zigzag/issues/612))
+- '열기' 파일 유형은 파일을 임시 파일에 보관할 수 있습니다. macOS가 비우는 시스템 임시 폴더 안의 Zigzag 전용 폴더입니다. '다운로드와 같은 위치'는 '다운로드 저장 위치'에 따라 파일을 보관하고, '다른 폴더'는 규칙의 폴더에 저장합니다. 아직 다운로드 중인 파일은 다운로드 패널에서 클릭하면 완료 후 열립니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#612](https://github.com/ZigaoWang/zigzag/issues/612))
 - 사이트 제어에서 권한을 차단하면 이제 새로 고침 없이 열려 있는 해당 사이트의 페이지에 바로 적용됩니다. 카메라와 마이크가 종료되고, 위치가 중단되며, WebRTC 통화가 닫히고, 알림이 사라집니다. 위치를 다시 허용하면 열려 있는 페이지에서도 작동하며, 방금 허용한 권한은 어디서 변경할 수 있는지 한 줄로 알려 줍니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#545](https://github.com/ZigaoWang/zigzag/issues/545))
 - WebRTC도 다른 권한처럼 허용 안 함, 허용, 기억하기로 묻고, 사이트 제어의 해당 행에는 묻기, 허용, 차단이 있습니다. 기억하기 없이 허용하면 그 탭에서만 유지됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#545](https://github.com/ZigaoWang/zigzag/issues/545))
 - 주소 막대에 페이지가 사용하는 기기마다, 즉 카메라와 마이크마다 버튼이 표시됩니다. 클릭하면 통화를 끝내지 않고 해당 기기를 끄거나 다시 켜고, 오른쪽 클릭하면 중지하거나 사이트에 대한 답을 기억합니다. 둘 중 하나를 사용하는 페이지의 탭에는 제목 뒤에 주황색 점이 표시됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#557](https://github.com/ZigaoWang/zigzag/issues/557))
