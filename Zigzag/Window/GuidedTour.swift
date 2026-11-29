@@ -554,14 +554,38 @@ final class GuidedTour: NSView {
         }
         let keys = caps.map { max(Tokens.Tour.keySide, $0.1.inkWidth + Tokens.Space.x4) }.reduce(0, +) + CGFloat(max(caps.count - 1, 0)) * Tokens.Tour.keyGap
         let text = max(title.textWidth, d.note.isEmpty ? 0 : note.textWidth)
-        var width = Tokens.Space.x4 + (d.isDone ? Tokens.Tour.checkSide : keys) + Tokens.Space.x3 + text + Tokens.Space.x5
-        if !skip.isHidden { width += skip.fittingWidth - Tokens.Space.x2 }
-        if !close.isHidden { width += close.frame.width + Tokens.Space.x1 }
-        if !step.isHidden { width += step.textWidth + Tokens.Space.x3 }
+        let width = cardWidth(lead: d.isDone ? Tokens.Tour.checkSide : keys, text: text, skips: !skip.isHidden, ends: !close.isHidden,
+                              count: step.isHidden ? nil : step.textWidth)
         let row = d.note.isEmpty ? Tokens.Tour.rowHeight : Tokens.Tour.rowWithNoteHeight
-        // One width for every step, so the card never jumps.
-        return NSSize(width: max(ceil(width), Self.cardWidth), height: row)
+        // One width for every step, so the card never jumps; only a longer hint grows it.
+        return NSSize(width: max(ceil(width), stepsWidth), height: row)
     }
+
+    /// A step card's width for its keys (or check), its words, and what's at its end.
+    private func cardWidth(lead: CGFloat, text: CGFloat, skips: Bool, ends: Bool, count: CGFloat?) -> CGFloat {
+        var width = Tokens.Space.x4 + lead + Tokens.Space.x3 + text + Tokens.Space.x5
+        width += ends ? close.fittingWidth + Tokens.Space.x4 - close.textInset + Tokens.Space.x1 : Tokens.Space.x2
+        if skips { width += skip.fittingWidth }
+        if let count { width += count + 2 + Tokens.Space.x1 }
+        return width
+    }
+
+    /// The widest step's card in this language, at least `cardWidth`: every step's card is this wide.
+    private lazy var stepsWidth: CGFloat = {
+        let key = Label("", font: Tokens.Font.heading(.medium), color: Tokens.Color.textPrimary)
+        let words = Label("", font: title.font ?? Tokens.Font.title(), color: Tokens.Color.textPrimary)
+        let under = Label("", font: note.font ?? Tokens.Font.body(), color: Tokens.Color.textPrimary)
+        let count = Label("", font: step.font ?? Tokens.Font.small(), color: Tokens.Color.textPrimary)
+        let steps = Tutorial.tasks.count
+        return Tutorial.tasks.enumerated().map { index, task in
+            let keys = task.keys.map { k -> CGFloat in key.stringValue = k; return max(Tokens.Tour.keySide, key.inkWidth + Tokens.Space.x4) }.reduce(0, +)
+                + CGFloat(max(task.keys.count - 1, 0)) * Tokens.Tour.keyGap
+            words.stringValue = task.title
+            under.stringValue = task.note
+            count.stringValue = String(localized: "Step \(index + 1) of \(steps)", comment: "Which step of the getting-started guide, a card in the window this is, like Step 2 of 7.")
+            return ceil(cardWidth(lead: keys, text: max(words.textWidth, task.note.isEmpty ? 0 : under.textWidth), skips: true, ends: true, count: count.textWidth))
+        }.reduce(Self.cardWidth, max)
+    }()
 
     private func layoutTour(_ d: Display, animated: Bool, movesCard: Bool = true) {
         let target = view(for: d.target)
