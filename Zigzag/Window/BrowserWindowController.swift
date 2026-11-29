@@ -302,7 +302,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Reduce Transparency turned on or off while Zigzag is open: the window follows at once.
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(displayOptionsChanged),
                                                           name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
-        // Plugged in or on battery, Low Power Mode on or off: clear glass comes and goes with it.
+        // Low Power Mode on or off: clear glass comes and goes with it.
         PowerSaving.start()
         NotificationCenter.default.addObserver(self, selector: #selector(powerChanged), name: PowerSaving.changed, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(placeAddress), name: BrowserRootView.addressPlaceChanged, object: nil)
@@ -718,7 +718,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     @objc private func displayOptionsChanged() { applySpaceColor(animated: false) }
 
-    /// The power source reports often (a battery's level); only a change in power saving repaints the glass.
+    /// Only a change in power saving repaints the glass.
     @objc private func powerChanged() {
         guard PowerSaving.isOn != paintedPowerSaving else { return }
         paintedPowerSaving = PowerSaving.isOn

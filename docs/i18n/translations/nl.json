@@ -1429,12 +1429,6 @@
         "value": "Laat websites apps op deze Mac bereiken"
       }
     },
-    "On battery, Clear shows as Frosted to save power.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Op de batterij wordt Helder als Mat weergegeven om energie te besparen."
-      }
-    },
     "localhost loopback local server app fetch websocket xmlhttprequest": {
       "stringUnit": {
         "state": "translated",

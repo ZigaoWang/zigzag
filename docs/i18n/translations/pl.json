@@ -1429,12 +1429,6 @@
         "value": "Zezwalaj witrynom na dostęp do aplikacji na tym Macu"
       }
     },
-    "On battery, Clear shows as Frosted to save power.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Na baterii styl „Przezroczyste” jest wyświetlany jako „Matowe”, aby oszczędzać energię."
-      }
-    },
     "localhost loopback local server app fetch websocket xmlhttprequest": {
       "stringUnit": {
         "state": "translated",

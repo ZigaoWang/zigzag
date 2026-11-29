@@ -1429,12 +1429,6 @@
         "value": "Consenti ai siti web di raggiungere le app su questo Mac"
       }
     },
-    "On battery, Clear shows as Frosted to save power.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Con la batteria, Trasparente appare come Smerigliato per risparmiare energia."
-      }
-    },
     "localhost loopback local server app fetch websocket xmlhttprequest": {
       "stringUnit": {
         "state": "translated",

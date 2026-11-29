@@ -308,8 +308,8 @@ struct SpacePaletteTests {
 extension SpacePaletteTests {
     /// The palette's glass tints the desktop with the color as it is, light by day: clear, never a grayed veil. Deep
     /// at night it covers a little more, so light text holds over a light desktop.
-    /// Power saving frosts all glass (`SpaceInfo.usesClearGlass`), so it runs on power only.
-    @Test(.disabled(if: PowerSaving.onBattery || ProcessInfo.processInfo.isLowPowerModeEnabled, "Power saving frosts the glass"))
+    /// Low Power Mode frosts all glass (`SpaceInfo.usesClearGlass`), so it runs only with it off.
+    @Test(.disabled(if: ProcessInfo.processInfo.isLowPowerModeEnabled, "Low Power Mode frosts the glass"))
     func thePalettesGlassIsClear() {
         // The power source can change mid-run; the check is only meaningful while nothing frosts the glass.
         guard !PowerSaving.isOn else { return }

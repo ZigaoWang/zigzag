@@ -1345,7 +1345,7 @@ final class SpaceLookEditor: NSView {
     private let glassLabel = SpaceLookEditor.rowLabel(String(localized: "Glass", comment: "A row in the space editor's Effects, for a see-through space: clear or frosted glass."))
     private let glassSwitch = SlidingSwitch([.text(String(localized: "glass.clear", defaultValue: "Clear", comment: "In the space editor, for a see-through space: clear glass, the desktop sharp behind it. Not the sidebar's Clear button.")),
                                                  .text(String(localized: "Frosted", comment: "In the space editor, for a see-through space: frosted glass, the desktop blurred behind it."))])
-    /// Under Glass while Clear is chosen but battery saving shows it frosted.
+    /// Under Glass while Clear is chosen but Low Power Mode shows it frosted.
     private let glassNote: NSTextField = {
         let label = NSTextField(wrappingLabelWithString: "")
         label.font = Tokens.Font.detail()
@@ -1482,15 +1482,9 @@ final class SpaceLookEditor: NSView {
     @objc private func powerSavingChanged() { sync(animated: false) }
 
     /// What the note under Glass says: why Clear shows as frosted right now, or nil while it doesn't.
-    static func glassNote(clearChosen: Bool, onBattery: Bool, lowPowerMode: Bool) -> String? {
-        guard clearChosen else { return nil }
-        if onBattery {
-            return String(localized: "On battery, Clear shows as Frosted to save power.", comment: "Under Glass in the space editor, while the Mac runs on its battery: clear glass shows as frosted until it's plugged in.")
-        }
-        if lowPowerMode {
-            return String(localized: "In Low Power Mode, Clear shows as Frosted to save power.", comment: "Under Glass in the space editor, while Low Power Mode is on: clear glass shows as frosted until it's off.")
-        }
-        return nil
+    static func glassNote(clearChosen: Bool, lowPowerMode: Bool) -> String? {
+        guard clearChosen, lowPowerMode else { return nil }
+        return String(localized: "In Low Power Mode, Clear shows as Frosted to save power.", comment: "Under Glass in the space editor, while Low Power Mode is on: clear glass shows as frosted until it's off.")
     }
 
     /// Left and right move keyboard focus along the swatches.
@@ -1673,7 +1667,7 @@ final class SpaceLookEditor: NSView {
         shadeSlider.colors = stride(from: 0.0, through: 1, by: 0.2).map { SpaceColor.paint(hue: spot.hue, depth: $0, tint: spot.amount) }
         clearSlider.value = space.seeThrough
         clearSlider.colors = colors
-        // What you chose, even while battery saving shows frosted for now.
+        // What you chose, even while Low Power Mode shows frosted for now.
         glassSwitch.selectedIndex = space.clearGlass != false ? 0 : 1
         grainSlider.value = space.grain ?? 0
         grainSlider.colors = colors
@@ -1690,8 +1684,7 @@ final class SpaceLookEditor: NSView {
         // Frosted or clear only matters once the space is see-through.
         let glassShown = showsEffects && space.isSeeThrough && SpaceInfo.hasClearGlass
         for view in [glassLabel, glassSwitch] as [NSView] { view.isHidden = !glassShown }
-        let note = glassShown ? Self.glassNote(clearChosen: space.clearGlass != false, onBattery: PowerSaving.onBattery,
-                                               lowPowerMode: PowerSaving.lowPowerMode) : nil
+        let note = glassShown ? Self.glassNote(clearChosen: space.clearGlass != false, lowPowerMode: PowerSaving.lowPowerMode) : nil
         glassNote.stringValue = note ?? ""
         glassNote.isHidden = note == nil
         let noteChanged = note != glassNoteText

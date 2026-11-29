@@ -1429,12 +1429,6 @@
         "value": "Web sitelerinin bu Mac’teki uygulamalara erişmesine izin ver"
       }
     },
-    "On battery, Clear shows as Frosted to save power.": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "Pille çalışırken, Şeffaf cam enerji tasarrufu için Buzlu olarak gösterilir."
-      }
-    },
     "localhost loopback local server app fetch websocket xmlhttprequest": {
       "stringUnit": {
         "state": "translated",
