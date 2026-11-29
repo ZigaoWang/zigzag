@@ -1089,7 +1089,8 @@ final class EdgeBlankPage {
     init() {
         let window = NSWindow(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isOpaque = false
-        window.backgroundColor = .clear
+        // Never wholly clear while it casts a shadow, or the window server redraws it every frame.
+        window.backgroundColor = NSWindow.seeThroughBackground
         window.hasShadow = true
         // Clicks go to the panel under it, which keeps the page's room.
         window.ignoresMouseEvents = true
