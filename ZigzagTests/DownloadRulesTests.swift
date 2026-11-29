@@ -665,8 +665,7 @@ struct DownloadRuleTests {
         #expect(destination("pdf", .openFile).destinationSentence == "Files of type pdf open in your Mac’s app")
     }
 
-    /// The refusal check takes a file's type or its whole name, and never mistakes the name for an extension: `README`
-    /// is not a refused type, while a filename with no extension is refused because there is no type to vouch for.
+    /// A whole name is never read as a type; a name with no extension is refused.
     @Test func aNameWithNoExtensionIsNotAType() {
         #expect(!DownloadOpening.isRefused("README"))
         #expect(DownloadOpening.isRefused(filename: "README"))

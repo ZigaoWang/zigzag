@@ -46,9 +46,7 @@ nonisolated enum DownloadOpening {
     private static let refusedTypes: [UTType] = [.executable, .application, .unixExecutable, .script, .shellScript,
                                                 .archive, .diskImage, .internetLocation, .html]
 
-    /// Whether a file by this name may not open. The name is never treated as a type: only its extension is checked,
-    /// so a name such as `README` is not mistaken for a refused extension. A name with no extension is refused,
-    /// because there is no type to vouch for.
+    /// Whether a file by this name may not open, judged by its extension only.
     static func isRefused(filename: String) -> Bool {
         isRefused((filename as NSString).pathExtension)
     }
