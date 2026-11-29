@@ -13,7 +13,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 新功能
-- “打开”的文件类型可以把文件保存在临时文件中：那是系统临时文件夹里 Zigzag 自己的文件夹，macOS 会清空它。“默认”会按“将下载存储到”保存文件，“自定义”则保存到规则自己的文件夹。仍在下载的文件可以在下载面板中点一下，完成后打开。 ([#612](https://github.com/ZigaoWang/zigzag/issues/612))
+- “打开”的文件类型可以把文件保存在临时文件中：那是系统临时文件夹里 Zigzag 自己的文件夹，macOS 会清空它。“默认”会按“将下载存储到”保存文件，“自定义”则保存到规则自己的文件夹。仍在下载的文件可以在下载面板中点一下，完成后打开。感谢 [Lakeland97](https://github.com/Lakeland97)。([#612](https://github.com/ZigaoWang/zigzag/issues/612))
 - 在“网站设置”里阻止某项权限后，现在会立即作用于这个网站已打开的网页，无需重新载入：摄像头和麦克风会停止，位置会停止更新，WebRTC 通话会关闭，通知也会移除。重新允许位置后，已打开的网页也能直接使用；刚允许的权限会用一行提示告诉你在哪里更改。感谢 [Lakeland97](https://github.com/Lakeland97)。([#545](https://github.com/ZigaoWang/zigzag/issues/545))
 - WebRTC 现在和其他权限一样询问，提供“不允许”“允许”和“记住”，它在“网站设置”里的一行也有“询问”“允许”和“阻止”。不勾选“记住”而允许时，只对那个标签页有效。感谢 [Lakeland97](https://github.com/Lakeland97)。([#545](https://github.com/ZigaoWang/zigzag/issues/545))
 - 地址栏会为网页正在使用的每个设备（摄像头和麦克风）各显示一个按钮：点按可以在不结束通话的情况下将它静音或重新打开，右键点按可以停止它或为网站记住选择。网页正在使用其中任意一个的标签页，会在标题后面显示一个橙色圆点。感谢 [Lakeland97](https://github.com/Lakeland97)。([#557](https://github.com/ZigaoWang/zigzag/issues/557))
