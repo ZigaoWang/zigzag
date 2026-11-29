@@ -4,13 +4,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Gewijzigd
-- Met ‘Schermvullende video’s vullen’ op ‘Het hele scherm’ haalt de aanwijzer bovenaan de balk niet meer over de video, zoals in Safari en Chrome. Esc beëindigt het nog steeds, ⌘L en ⌘T halen de balk omlaag zolang je erin typt, en ⌘F zoekt nog steeds op de pagina. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
-
-### Opgelost
-- Bij terug of vooruit vegen schuift de pagina weer weg van een afbeelding van de pagina waar je heen gaat, niet van de pagina waar je was. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
-
-## [0.10.0] - 2026-11-25
+## [0.10.0] - 2026-11-29
 
 Synchroniseer met iCloud houdt je spaces, vastgezette tabbladen, favorieten en instellingen gelijk op elke Mac, en de navigatiekolom vanaf de schermrand toont voorbeelden van pagina’s ernaast. Zigzag is ook in elf extra talen, de compatibiliteitsmodus zet met één schakelaar uit wat een website kan breken, en downloadregels kunnen het bewaarde bestand doorgeven.
 
@@ -37,6 +31,7 @@ Synchroniseer met iCloud houdt je spaces, vastgezette tabbladen, favorieten en i
 - Je Zigzag-kaart in Over Zigzag is opnieuw getekend als een echte kaart: je naam groter, Sinds met maand en jaar, de Z in de hoek geperst en afwerkingen van matglas, parelfolie, geanodiseerd grafiet en linnenpapier, elk met zijn naam naast het staal. Bewaar als afbeelding en Deel maken een afbeelding van 2400 × 1500 met de kaart op een bijpassende achtergrond.
 - Help › Meld een probleem noteert nu een pagina waarvan de server niet binnen 10 seconden antwoordt, of die na 30 seconden niets toont, met de website en hoe lang elke stap duurde, zodat een dode website te onderscheiden is van een trage. Privévensters noteren niets. ([#548](https://github.com/ZigaoWang/zigzag/issues/548))
 - Vegen om terug en vooruit te gaan ziet er nu uit zoals op de rest van de Mac: de pagina schuift met je vingers opzij over een afbeelding van de vorige pagina, die lichter wordt naarmate hij verschijnt, met een zachte schaduw langs de rand van de pagina; vooruit schuift de volgende pagina over de huidige heen. Dezelfde korte afstand is nog steeds genoeg, en als je loslaat, schiet de pagina meteen de rest van de weg; de vorige pagina vult het venster en haar naam staat in de balk terwijl ze laadt, zodat een trage pagina het vegen nooit halverwege laat hangen. Zodra loslaten terug zou gaan, wordt de vorige pagina samen met het tikje van het trackpad lichter, valt ze op haar plek en toont ze haar naam. Een pagina die je niet meer hebt gezien sinds Zigzag is geopend, toont in plaats daarvan haar kleur, symbool en titel. Met 'Verminder beweging' vervaagt de pagina op haar plek.
+- Met ‘Schermvullende video’s vullen’ op ‘Het hele scherm’ haalt de aanwijzer bovenaan de balk niet meer over de video, zoals in Safari en Chrome. Esc beëindigt het nog steeds, ⌘L en ⌘T halen de balk omlaag zolang je erin typt, en ⌘F zoekt nog steeds op de pagina. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
 ### Opgelost
 - Als Zigzag Mini boven een pagina open is, verschuift scrollen over de gedimde pagina de pagina erachter niet meer. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#531](https://github.com/ZigaoWang/zigzag/pull/531))
@@ -85,6 +80,7 @@ Synchroniseer met iCloud houdt je spaces, vastgezette tabbladen, favorieten en i
 - De ring die Aan de slag om het aan te klikken onderdeel zet, volgt de hoeken ervan, ook aan de rand van de navigatiekolom.
 - Een tabblad dat je met ⌘Z of ⇧⌘T terughaalt en daarna met ⌘W sluit, gaat net als een nieuw tabblad terug naar het tabblad waarop je was, niet naar een ander. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - In het volledige scherm is de balk die over een schermvullende video naar beneden komt nu dekkend: de eigen titel van de pagina schijnt er niet meer doorheen en loopt niet meer door de knoppen, en de knop Volledig scherm van de video schuift onder de balk. Er blijft geen knop voor de navigatiekolom meer boven een pagina in het volledige scherm staan: op een aanraakscherm laat een tik in de bovenhoek hem even zien, net als in een venster, waar zijn achtergrond nu de afgeronde hoek van het venster volgt.
+- Bij terug of vooruit vegen schuift de pagina weer weg van een afbeelding van de pagina waar je heen gaat, niet van de pagina waar je was. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [0.9.6] - 2026-11-27
 

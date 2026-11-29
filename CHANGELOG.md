@@ -5,13 +5,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### Changed
-- With Full screen videos fill set to The Whole Screen, the pointer at the top no longer brings the bar down over the video, as in Safari and Chrome. Esc still ends it, ⌘L and ⌘T bring the bar down while you type in them, and ⌘F still finds on the page. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
-
-### Fixed
-- A swipe back or forward slides off a picture of the page it goes to again, not of the page you were on. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
-
-## [0.10.0] - 2026-11-25
+## [0.10.0] - 2026-11-29
 
 Sync with iCloud keeps your spaces, pinned tabs, favorites and settings the same on every Mac, and the sidebar from the screen edge previews pages beside it. Zigzag is also in eleven more languages, Compatibility mode turns off what might break a site with one switch, and download rules can hand off the saved file.
 
@@ -38,6 +32,7 @@ Sync with iCloud keeps your spaces, pinned tabs, favorites and settings the same
 - Your Zigzag Card in About is redrawn as a real card: your name larger, Since with the month and year, the Z pressed into its corner, and finishes of frosted glass, pearl foil, anodized graphite and linen paper, each named beside its swatch. Save as Image and Share make a 2400 × 1500 picture with the card on a matching background.
 - Help › Report a Problem now notes a page whose server doesn't answer within 10 seconds, or that shows nothing after 30, with the site and how long each step took, so a dead site can be told from a slow one. Private windows note nothing. ([#548](https://github.com/ZigaoWang/zigzag/issues/548))
 - Swiping back and forward looks like the rest of the Mac: the page slides aside with your fingers over a picture of the page before, which brightens as it shows, with a soft shadow along the page's edge, and going forward the next page slides in over this one. It still goes at the same short distance, and letting go snaps the rest of the way at once, with the page before filling the window and its name in the bar while it loads, so a slow page never leaves the swipe hanging halfway. The moment letting go would go back, with the trackpad's tap, the page before brightens and settles into place and its name shows. A page you haven't seen since Zigzag opened shows its color, icon and title instead. With Reduce Motion, the page fades in place.
+- With Full screen videos fill set to The Whole Screen, the pointer at the top no longer brings the bar down over the video, as in Safari and Chrome. Esc still ends it, ⌘L and ⌘T bring the bar down while you type in them, and ⌘F still finds on the page. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
 ### Fixed
 - With Zigzag Mini open over a page, scrolling over the dimmed page no longer moves the page behind it. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#531](https://github.com/ZigaoWang/zigzag/pull/531))
@@ -86,6 +81,7 @@ Sync with iCloud keeps your spaces, pinned tabs, favorites and settings the same
 - The ring Getting Started puts around what to click follows its corners, even beside the sidebar's edge.
 - A tab you bring back with ⌘Z or ⇧⌘T and then close with ⌘W goes back to the tab you were on, as a new tab does, instead of to another tab. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - In full screen, the bar that comes down over a video filling the screen is now solid, so the page's own title no longer shows through it or runs into its buttons, and the video's Enter Full Screen button moves down out of the bar's way. A sidebar button no longer stays over a full-screen page: on a touch display, a tap at the top corner shows it for a moment, as in a window, where its backing now follows the window's rounded corner.
+- A swipe back or forward slides off a picture of the page it goes to again, not of the page you were on. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [0.9.6] - 2026-11-27
 

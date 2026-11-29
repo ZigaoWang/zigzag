@@ -4,13 +4,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Alterado
-- Com “Vídeos em tela cheia preenchem” em “A tela inteira”, o ponteiro no topo não traz mais a barra por cima do vídeo, como no Safari e no Chrome. Esc continua saindo, ⌘L e ⌘T trazem a barra enquanto você digita, e ⌘F continua buscando na página. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
-
-### Corrigido
-- Deslizar para voltar ou avançar mostra de novo uma imagem da página para onde você vai, e não da página em que você estava. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
-
-## [0.10.0] - 2026-11-25
+## [0.10.0] - 2026-11-29
 
 Sincronizar com o iCloud mantém seus espaços, abas fixadas, favoritos e ajustes iguais em todos os seus Macs, e a barra lateral a partir da borda da tela mostra prévias das páginas ao lado dela. O Zigzag também está em mais onze idiomas, o modo de compatibilidade desativa com um único interruptor o que pode quebrar um site, e as regras de download podem entregar o arquivo salvo.
 
@@ -37,6 +31,7 @@ Sincronizar com o iCloud mantém seus espaços, abas fixadas, favoritos e ajuste
 - Seu Cartão Zigzag, em Sobre o Zigzag, foi redesenhado como um cartão de verdade: seu nome maior, Desde com mês e ano, o Z gravado no canto e acabamentos de vidro fosco, folha perolada, grafite anodizado e papel linho, cada um com o nome ao lado da amostra. Salvar como imagem e Compartilhar criam uma imagem de 2400 × 1500 com o cartão sobre um fundo combinando.
 - Ajuda › Relatar um problema agora registra uma página cujo servidor não responde em 10 segundos, ou que não mostra nada após 30, com o site e quanto tempo cada etapa levou, para distinguir um site fora do ar de um site lento. Janelas privadas não registram nada. ([#548](https://github.com/ZigaoWang/zigzag/issues/548))
 - Deslizar para voltar e avançar agora tem a aparência do resto do Mac: a página desliza para o lado com seus dedos sobre uma imagem da página anterior, que clareia conforme aparece, com uma sombra suave na borda da página; ao avançar, a próxima página desliza por cima da atual. A mesma distância curta continua bastando, e ao soltar a página completa o caminho de uma vez; a página anterior preenche a janela e o nome dela aparece na barra enquanto carrega, então uma página lenta nunca deixa o gesto pela metade. Assim que soltar já voltaria, junto com o toque do trackpad, a página anterior clareia, se acomoda no lugar e mostra o nome dela. Uma página que você não viu desde que abriu o Zigzag mostra a cor, o ícone e o título dela no lugar. Com Reduzir movimento, a página aparece com um esmaecimento no lugar.
+- Com “Vídeos em tela cheia preenchem” em “A tela inteira”, o ponteiro no topo não traz mais a barra por cima do vídeo, como no Safari e no Chrome. Esc continua saindo, ⌘L e ⌘T trazem a barra enquanto você digita, e ⌘F continua buscando na página. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
 ### Corrigido
 - Com o Zigzag Mini aberto sobre uma página, rolar sobre a página escurecida não move mais a página atrás dele. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#531](https://github.com/ZigaoWang/zigzag/pull/531))
@@ -85,6 +80,7 @@ Sincronizar com o iCloud mantém seus espaços, abas fixadas, favoritos e ajuste
 - O anel que Primeiros Passos coloca em volta do que clicar segue os cantos dele, mesmo junto à borda da barra lateral.
 - Uma aba que você traz de volta com ⌘Z ou ⇧⌘T e fecha com ⌘W volta para a aba em que você estava, como uma aba nova, em vez de ir para outra. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Em tela cheia, a barra que desce sobre um vídeo que ocupa a tela agora é opaca: o título da própria página não aparece mais através dela nem esbarra nos seus botões, e o botão Tela Cheia do vídeo desce para fora do caminho da barra. Nenhum botão da barra lateral fica mais sobre uma página em tela cheia: em uma tela sensível ao toque, um toque no canto superior o mostra por um momento, como em uma janela, onde seu fundo agora acompanha o canto arredondado da janela.
+- Deslizar para voltar ou avançar mostra de novo uma imagem da página para onde você vai, e não da página em que você estava. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [0.9.6] - 2026-11-27
 

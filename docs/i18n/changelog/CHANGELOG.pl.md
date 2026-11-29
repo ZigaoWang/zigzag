@@ -4,13 +4,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Zmieniono
-- Gdy „Wideo na pełnym ekranie wypełnia” ma wartość „Cały ekran”, wskaźnik u góry nie wysuwa już paska nad wideo, tak jak w Safari i Chrome. Esc nadal kończy tryb, ⌘L i ⌘T wysuwają pasek na czas pisania, a ⌘F nadal szuka na stronie. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
-
-### Naprawiono
-- Przesunięcie wstecz lub do przodu znowu odsuwa stronę znad obrazu strony, na którą przechodzisz, a nie tej, na której byłeś. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
-
-## [0.10.0] - 2026-11-25
+## [0.10.0] - 2026-11-29
 
 „Synchronizuj z iCloud” utrzymuje twoje przestrzenie, przypięte karty, ulubione i ustawienia takie same na każdym Macu, a pasek boczny wysuwany od krawędzi ekranu pokazuje podgląd stron obok siebie. Zigzag jest też w jedenastu kolejnych językach, tryb zgodności jednym przełącznikiem wyłącza to, co może psuć witrynę, a reguły pobierania mogą przekazać zachowany plik.
 
@@ -37,6 +31,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - „Twoja karta Zigzag” w „O Zigzag” jest narysowana na nowo jak prawdziwa karta: większe imię, „Od” z miesiącem i rokiem, litera Z wytłoczona w rogu oraz wykończenia z matowego szkła, perłowej folii, anodowanego grafitu i lnianego papieru, każde z nazwą obok próbki. „Zachowaj jako obraz” i „Udostępnij” tworzą obraz 2400 × 1500 z kartą na pasującym tle.
 - „Pomoc” › „Zgłoś problem” odnotowuje teraz stronę, której serwer nie odpowiada w ciągu 10 sekund lub która po 30 sekundach nic nie pokazuje, z witryną i czasem każdego kroku, aby odróżnić niedziałającą witrynę od wolnej. Okna prywatne niczego nie odnotowują. ([#548](https://github.com/ZigaoWang/zigzag/issues/548))
 - Przesuwanie, aby wrócić lub przejść dalej, wygląda teraz jak w reszcie Maca: strona odsuwa się z palcami na bok, odsłaniając obraz poprzedniej strony, który jaśnieje w miarę odsłaniania, z miękkim cieniem wzdłuż krawędzi strony, a przy przechodzeniu dalej następna strona wsuwa się na bieżącą. Nadal wystarcza ten sam krótki dystans, a po puszczeniu strona od razu dojeżdża do końca jednym ruchem; poprzednia strona wypełnia okno, a jej nazwa jest na pasku, gdy się wczytuje, więc wolna strona nigdy nie zostawia gestu w połowie. Gdy puszczenie już cofnęłoby stronę, razem z tyknięciem gładzika poprzednia strona jaśnieje, wskakuje na miejsce i pokazuje swoją nazwę. Strona, której nie widziano od otwarcia Zigzag, pokazuje zamiast tego swój kolor, ikonę i tytuł. Przy włączonej opcji Ogranicz ruch strona przenika się w miejscu.
+- Gdy „Wideo na pełnym ekranie wypełnia” ma wartość „Cały ekran”, wskaźnik u góry nie wysuwa już paska nad wideo, tak jak w Safari i Chrome. Esc nadal kończy tryb, ⌘L i ⌘T wysuwają pasek na czas pisania, a ⌘F nadal szuka na stronie. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
 ### Naprawiono
 - Gdy Zigzag Mini jest otwarty nad stroną, przewijanie nad przyciemnioną stroną nie przesuwa już strony pod spodem. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#531](https://github.com/ZigaoWang/zigzag/pull/531))
@@ -85,6 +80,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Pierścień, którym Pierwsze kroki otaczają to, co należy kliknąć, podąża za jego narożnikami, także przy krawędzi paska bocznego.
 - Karta przywrócona przez ⌘Z lub ⇧⌘T i zamknięta przez ⌘W wraca do karty, na której byłeś, jak nowa karta, a nie do innej. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Na pełnym ekranie pasek, który zjeżdża nad film wypełniający ekran, jest teraz nieprzezroczysty: własny tytuł strony nie prześwituje już przez niego ani nie nachodzi na jego przyciski, a przycisk Pełny ekran filmu przesuwa się pod pasek. Nad stroną na pełnym ekranie nie zostaje już przycisk paska bocznego: na ekranie dotykowym stuknięcie w górny róg pokazuje go na chwilę, tak jak w oknie, gdzie jego tło biegnie teraz wzdłuż zaokrąglonego rogu okna.
+- Przesunięcie wstecz lub do przodu znowu odsuwa stronę znad obrazu strony, na którą przechodzisz, a nie tej, na której byłeś. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [0.9.6] - 2026-11-27
 

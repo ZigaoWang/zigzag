@@ -4,13 +4,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Değişiklikler
-- “Tam ekran videolar şunu doldurur” “Tüm Ekran” olarak ayarlıyken, imleci en üste götürmek artık çubuğu videonun üstüne indirmiyor; Safari ve Chrome’daki gibi. Esc yine çıkar, ⌘L ve ⌘T yazarken çubuğu indirir ve ⌘F yine sayfada arar. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
-
-### Düzeltmeler
-- Geri veya ileri kaydırınca sayfa yeniden gittiğiniz sayfanın görüntüsünün üzerinden kayar, bulunduğunuz sayfanınkinden değil. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
-
-## [0.10.0] - 2026-11-25
+## [0.10.0] - 2026-11-29
 
 “iCloud ile eşzamanla” ayarı Space’lerinizi, sabitlenmiş sekmelerinizi, favorilerinizi ve ayarlarınızı her Mac’te aynı tutar; ekranın kenarından açılan kenar çubuğu da sayfaları yanında önizler. Zigzag ayrıca on bir yeni dilde; uyumluluk modu bir siteyi bozabilecek şeyleri tek bir anahtarla kapatır ve indirme kuralları kaydedilen dosyayı devredebilir.
 
@@ -37,6 +31,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - “Zigzag Kartınız”, Zigzag Hakkında bölümünde gerçek bir kart gibi yeniden çizildi: adınız daha büyük, ay ve yılın yazdığı “… tarihinden beri” satırı, köşeye bastırılmış Z ve buzlu cam, sedefli folyo, eloksallı grafit ve keten kâğıt kaplamalar; her birinin adı örneğinin yanında yazıyor. “Resim Olarak Kaydet” ve “Paylaş”, kartı uyumlu bir arka planın üzerine koyan 2400 × 1500 boyutunda bir resim oluşturur.
 - Yardım › Sorun Bildir artık sunucusu 10 saniye içinde yanıt vermeyen veya 30 saniye sonra hiçbir şey göstermeyen bir sayfayı, siteyle ve her adımın ne kadar sürdüğüyle birlikte not eder; böylece çalışmayan bir site yavaş bir siteden ayırt edilebilir. Özel pencereler hiçbir şey not etmez. ([#548](https://github.com/ZigaoWang/zigzag/issues/548))
 - Geri ve ileri gitmek için kaydırma artık Mac'in geri kalanı gibi görünüyor: sayfa parmaklarınızla birlikte yana kayarak önceki sayfanın bir görüntüsünü ortaya çıkarıyor, bu görüntü ortaya çıktıkça aydınlanıyor ve sayfanın kenarında yumuşak bir gölge oluyor; ileri giderken sonraki sayfa mevcut sayfanın üzerine kayıyor. Yine aynı kısa mesafe yetiyor ve bıraktığınızda sayfa yolun kalanını hemen tek hamlede tamamlıyor; önceki sayfa yüklenirken pencereyi dolduruyor ve adı çubukta görünüyor, böylece yavaş bir sayfa kaydırmayı asla yarıda bırakmıyor. Bırakmak geri götürecek noktaya gelindiğinde, izleme dörtgeninin titreşimiyle birlikte önceki sayfa aydınlanıyor, yerine oturuyor ve adını gösteriyor. Zigzag açıldığından beri görmediğiniz bir sayfa bunun yerine kendi rengini, simgesini ve başlığını gösteriyor. Hareketi Azalt açıkken sayfa yerinde beliriyor.
+- “Tam ekran videolar şunu doldurur” “Tüm Ekran” olarak ayarlıyken, imleci en üste götürmek artık çubuğu videonun üstüne indirmiyor; Safari ve Chrome’daki gibi. Esc yine çıkar, ⌘L ve ⌘T yazarken çubuğu indirir ve ⌘F yine sayfada arar. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
 ### Düzeltmeler
 - Zigzag Mini bir sayfanın üzerinde açıkken karartılmış sayfada kaydırmak artık arkadaki sayfayı kaydırmaz. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#531](https://github.com/ZigaoWang/zigzag/pull/531))
@@ -85,6 +80,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Başlarken’in tıklanacak öğenin çevresine koyduğu halka, kenar çubuğunun kenarında bile onun köşelerini izliyor.
 - ⌘Z veya ⇧⌘T ile geri getirip ⌘W ile kapattığınız bir sekme, yeni bir sekme gibi bulunduğunuz sekmeye döner, başka bir sekmeye geçmez. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Tam ekranda, ekranı dolduran bir videonun üzerine inen çubuk artık opak: sayfanın kendi başlığı artık içinden görünmüyor ya da düğmelerine karışmıyor, videonun Tam Ekran düğmesi de çubuğun altına iniyor. Tam ekrandaki bir sayfanın üzerinde artık kenar çubuğu düğmesi kalmıyor: dokunmatik ekranda üst köşeye dokunmak onu kısa bir süre gösteriyor; pencerede de böyle ve arka planı artık pencerenin yuvarlak köşesini izliyor.
+- Geri veya ileri kaydırınca sayfa yeniden gittiğiniz sayfanın görüntüsünün üzerinden kayar, bulunduğunuz sayfanınkinden değil. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [0.9.6] - 2026-11-27
 

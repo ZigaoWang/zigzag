@@ -4,13 +4,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
-### Cambios
-- Con «Los vídeos a pantalla completa llenan» en «Toda la pantalla», el puntero en la parte superior ya no hace bajar la barra sobre el vídeo, como en Safari y Chrome. Esc sigue saliendo, ⌘L y ⌘T bajan la barra mientras escribes en ellas, y ⌘F sigue buscando en la página. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
-
-### Correcciones
-- Al deslizar hacia atrás o hacia adelante, la página vuelve a deslizarse sobre una imagen de la página a la que vas, no de la página en la que estabas. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
-
-## [0.10.0] - 2026-11-25
+## [0.10.0] - 2026-11-29
 
 Sincronizar con iCloud mantiene iguales tus espacios, pestañas fijadas, favoritos y ajustes en todos tus Mac, y la barra lateral desde el borde de la pantalla muestra vistas previas de las páginas a su lado. Zigzag también está en once idiomas más, el modo de compatibilidad desactiva con un solo interruptor lo que puede romper un sitio y las reglas de descarga pueden enviar el archivo guardado.
 
@@ -37,6 +31,7 @@ Sincronizar con iCloud mantiene iguales tus espacios, pestañas fijadas, favorit
 - Tu tarjeta de Zigzag, en Acerca de Zigzag, se ha redibujado como una tarjeta de verdad: tu nombre más grande, Desde con el mes y el año, la Z grabada en la esquina y acabados de cristal esmerilado, lámina nacarada, grafito anodizado y papel de lino, cada uno con su nombre junto a la muestra. Guardar como imagen y Compartir crean una imagen de 2400 × 1500 con la tarjeta sobre un fondo a juego.
 - Ayuda › Informar de un problema ahora anota una página cuyo servidor no responde en 10 segundos, o que no muestra nada a los 30, con el sitio y lo que tardó cada paso, para distinguir un sitio caído de uno lento. Las ventanas privadas no anotan nada. ([#548](https://github.com/ZigaoWang/zigzag/issues/548))
 - Deslizar para ir atrás y adelante ahora se ve como en el resto del Mac: la página se desliza a un lado con los dedos sobre una imagen de la página anterior, que se aclara a medida que aparece, con una sombra suave en el borde de la página, y al ir adelante la página siguiente se desliza sobre la actual. Sigue bastando la misma distancia corta, y al soltar la página termina el recorrido de golpe; la página anterior llena la ventana y su nombre aparece en la barra mientras carga, así que una página lenta nunca deja el gesto a medias. En cuanto soltar ya te llevaría atrás, junto con el toque del trackpad, la página anterior se aclara, se asienta en su sitio y muestra su nombre. Una página que no has visto desde que abriste Zigzag muestra en su lugar su color, su icono y su título. Con Reducir movimiento, la página aparece con un fundido en su sitio.
+- Con «Los vídeos a pantalla completa llenan» en «Toda la pantalla», el puntero en la parte superior ya no hace bajar la barra sobre el vídeo, como en Safari y Chrome. Esc sigue saliendo, ⌘L y ⌘T bajan la barra mientras escribes en ellas, y ⌘F sigue buscando en la página. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
 ### Correcciones
 - Con Zigzag Mini abierto sobre una página, desplazarte sobre la página atenuada ya no mueve la página de detrás. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#531](https://github.com/ZigaoWang/zigzag/pull/531))
@@ -85,6 +80,7 @@ Sincronizar con iCloud mantiene iguales tus espacios, pestañas fijadas, favorit
 - El anillo que Primeros pasos pone alrededor de lo que hay que hacer clic sigue sus esquinas, también junto al borde de la barra lateral.
 - Una pestaña que recuperas con ⌘Z o ⇧⌘T y luego cierras con ⌘W vuelve a la pestaña en la que estabas, como una pestaña nueva, en vez de a otra. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - En pantalla completa, la barra que baja sobre un vídeo que ocupa la pantalla ahora es opaca: el título propio de la página ya no se ve a través de ella ni choca con sus botones, y el botón Pantalla completa del vídeo baja para no quedar bajo la barra. Ya no queda un botón de la barra lateral sobre una página en pantalla completa: en una pantalla táctil, un toque en la esquina superior lo muestra un momento, como en una ventana, donde su fondo ahora sigue la esquina redondeada de la ventana.
+- Al deslizar hacia atrás o hacia adelante, la página vuelve a deslizarse sobre una imagen de la página a la que vas, no de la página en la que estabas. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [0.9.6] - 2026-11-27
 

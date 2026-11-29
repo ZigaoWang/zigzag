@@ -4,13 +4,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
-### Geändert
-- Mit „Videos im Vollbild füllen“ auf „Den ganzen Bildschirm“ holt der Zeiger am oberen Rand die Leiste nicht mehr über das Video, wie in Safari und Chrome. Esc beendet es weiterhin, ⌘L und ⌘T holen die Leiste, solange du darin tippst, und ⌘F sucht weiterhin auf der Seite. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
-
-### Behoben
-- Beim Wischen zurück oder vorwärts gleitet die Seite wieder von einem Bild der Seite, zu der es geht, und nicht der Seite, auf der du warst. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
-
-## [0.10.0] - 2026-11-25
+## [0.10.0] - 2026-11-29
 
 „Mit iCloud synchronisieren“ hält deine Spaces, fixierten Tabs, Favoriten und Einstellungen auf jedem Mac gleich, und die Seitenleiste vom Bildschirmrand zeigt Seiten als Vorschau daneben. Außerdem gibt es Zigzag in elf weiteren Sprachen, der Kompatibilitätsmodus schaltet mit einem Schalter ab, was eine Website stören könnte, und Downloadregeln können die gesicherte Datei übergeben.
 
@@ -37,6 +31,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - „Deine Zigzag-Karte“ unter „Über Zigzag“ ist als echte Karte neu gezeichnet: dein Name größer, „Seit“ mit Monat und Jahr, das Z in die Ecke geprägt und Oberflächen aus mattiertem Glas, Perlmuttfolie, eloxiertem Graphit und Leinenpapier, jeweils mit Namen neben der Farbprobe. „Als Bild sichern“ und „Teilen“ erzeugen ein Bild mit 2400 × 1500 Pixeln, auf dem die Karte vor einem passenden Hintergrund liegt.
 - „Hilfe“ › „Problem melden“ vermerkt jetzt eine Seite, deren Server nicht innerhalb von 10 Sekunden antwortet oder die nach 30 Sekunden nichts zeigt, mit der Website und der Dauer jedes Schritts, sodass sich eine tote Website von einer langsamen unterscheiden lässt. Private Fenster vermerken nichts. ([#548](https://github.com/ZigaoWang/zigzag/issues/548))
 - Das Vor- und Zurückwischen sieht jetzt aus wie überall auf dem Mac: Die Seite gleitet mit deinen Fingern zur Seite und gibt ein Bild der vorherigen Seite frei, das beim Aufdecken heller wird, mit einem weichen Schatten an der Kante der Seite. Beim Vorwärtswischen gleitet die nächste Seite über die aktuelle. Es reicht weiterhin dieselbe kurze Strecke, und beim Loslassen schnappt die Seite sofort den Rest des Wegs; die vorherige Seite füllt das Fenster und ihr Name steht in der Leiste, während sie lädt, sodass eine langsame Seite das Wischen nie auf halbem Weg hängen lässt. Sobald Loslassen zurückgehen würde, wird die vorherige Seite zusammen mit dem Tippen des Trackpads heller, rückt an ihren Platz und zeigt ihren Namen. Eine Seite, die du seit dem Öffnen von Zigzag nicht gesehen hast, zeigt stattdessen ihre Farbe, ihr Symbol und ihren Titel. Mit „Bewegung reduzieren“ wird die Seite an Ort und Stelle eingeblendet.
+- Mit „Videos im Vollbild füllen“ auf „Den ganzen Bildschirm“ holt der Zeiger am oberen Rand die Leiste nicht mehr über das Video, wie in Safari und Chrome. Esc beendet es weiterhin, ⌘L und ⌘T holen die Leiste, solange du darin tippst, und ⌘F sucht weiterhin auf der Seite. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
 ### Behoben
 - Ist Zigzag Mini über einer Seite geöffnet, bewegt Scrollen über der abgedunkelten Seite nicht mehr die Seite dahinter. Danke an [Lakeland97](https://github.com/Lakeland97). ([#531](https://github.com/ZigaoWang/zigzag/pull/531))
@@ -85,6 +80,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Der Ring, den „Erste Schritte“ um das Anzuklickende legt, folgt dessen Ecken, auch am Rand der Seitenleiste.
 - Ein Tab, den du mit ⌘Z oder ⇧⌘T zurückholst und dann mit ⌘W schließt, führt wie ein neuer Tab zu dem Tab zurück, auf dem du warst, statt zu einem anderen. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - Im Vollbildmodus ist die Leiste, die über einem bildschirmfüllenden Video herunterkommt, jetzt deckend: Der eigene Titel der Seite scheint nicht mehr durch und läuft nicht mehr in ihre Tasten, und die Taste „Vollbild“ des Videos rückt unter die Leiste. Über einer Seite im Vollbild bleibt keine Seitenleistentaste mehr stehen: Auf einem Touch-Display zeigt ein Tippen in die obere Ecke sie kurz an, wie im Fenster, wo ihr Hintergrund jetzt der abgerundeten Ecke des Fensters folgt.
+- Beim Wischen zurück oder vorwärts gleitet die Seite wieder von einem Bild der Seite, zu der es geht, und nicht der Seite, auf der du warst. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [0.9.6] - 2026-11-27
 

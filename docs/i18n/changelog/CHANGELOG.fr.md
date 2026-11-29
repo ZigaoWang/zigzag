@@ -4,13 +4,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
-### Modifications
-- Avec « Les vidéos en plein écran occupent » réglé sur « Tout l’écran », le pointeur en haut de l’écran ne fait plus descendre la barre sur la vidéo, comme dans Safari et Chrome. Esc en sort toujours, ⌘L et ⌘T font descendre la barre le temps de taper, et ⌘F cherche toujours dans la page. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
-
-### Corrections
-- Un balayage vers l’arrière ou vers l’avant fait de nouveau glisser la page sur une image de la page où vous allez, et non de celle où vous étiez. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
-
-## [0.10.0] - 2026-11-25
+## [0.10.0] - 2026-11-29
 
 Synchroniser avec iCloud garde vos espaces, onglets épinglés, favoris et réglages identiques sur chaque Mac, et la barre latérale depuis le bord de l’écran affiche un aperçu des pages à côté d’elle. Zigzag est aussi disponible dans onze langues de plus, le mode de compatibilité désactive d’un seul interrupteur ce qui pourrait gêner un site, et les règles de téléchargement peuvent transférer le fichier enregistré.
 
@@ -37,6 +31,7 @@ Synchroniser avec iCloud garde vos espaces, onglets épinglés, favoris et régl
 - Votre carte Zigzag, dans À propos de Zigzag, est redessinée comme une vraie carte : votre nom plus grand, Depuis avec le mois et l’année, le Z embossé dans le coin, et des finitions en verre dépoli, feuille nacrée, graphite anodisé et papier de lin, chacune nommée à côté de son échantillon. Enregistrer en tant qu’image et Partager créent une image de 2400 × 1500 avec la carte sur un fond assorti.
 - Aide › Signaler un problème note désormais une page dont le serveur ne répond pas dans les 10 secondes, ou qui n’affiche rien au bout de 30, avec le site et la durée de chaque étape, pour distinguer un site en panne d’un site lent. Les fenêtres privées ne notent rien. ([#548](https://github.com/ZigaoWang/zigzag/issues/548))
 - Balayer pour revenir en arrière ou aller en avant ressemble désormais au reste du Mac : la page glisse sur le côté avec vos doigts et dévoile une image de la page précédente, qui s'éclaircit à mesure qu'elle apparaît, avec une ombre douce le long du bord de la page ; vers l'avant, la page suivante glisse par-dessus la page actuelle. La même courte distance suffit toujours, et en relâchant, la page termine sa course d'un coup ; la page précédente remplit la fenêtre et son nom s'affiche dans la barre pendant son chargement, si bien qu'une page lente ne laisse jamais le geste à mi-chemin. Dès que relâcher ferait revenir en arrière, en même temps que le petit clic du trackpad, la page précédente s'éclaircit, se met en place et affiche son nom. Une page que vous n'avez pas vue depuis l'ouverture de Zigzag affiche à la place sa couleur, son icône et son titre. Avec Réduire les animations, la page apparaît en fondu sur place.
+- Avec « Les vidéos en plein écran occupent » réglé sur « Tout l’écran », le pointeur en haut de l’écran ne fait plus descendre la barre sur la vidéo, comme dans Safari et Chrome. Esc en sort toujours, ⌘L et ⌘T font descendre la barre le temps de taper, et ⌘F cherche toujours dans la page. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
 ### Corrections
 - Quand Zigzag Mini est ouvert au-dessus d’une page, faire défiler la page assombrie ne fait plus bouger la page derrière. Merci à [Lakeland97](https://github.com/Lakeland97). ([#531](https://github.com/ZigaoWang/zigzag/pull/531))
@@ -85,6 +80,7 @@ Synchroniser avec iCloud garde vos espaces, onglets épinglés, favoris et régl
 - L’anneau que Premiers pas place autour de l’élément à cliquer suit ses coins, même au bord de la barre latérale.
 - Un onglet rouvert avec ⌘Z ou ⇧⌘T puis fermé avec ⌘W ramène à l’onglet où vous étiez, comme un nouvel onglet, au lieu d’un autre onglet. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - En plein écran, la barre qui descend sur une vidéo occupant l’écran est désormais opaque : le titre de la page ne transparaît plus et ne chevauche plus ses boutons, et le bouton Plein écran de la vidéo descend pour ne plus être sous la barre. Plus aucun bouton de barre latérale ne reste sur une page en plein écran : sur un écran tactile, un toucher dans le coin supérieur l’affiche un instant, comme dans une fenêtre, où son fond suit maintenant le coin arrondi de la fenêtre.
+- Un balayage vers l’arrière ou vers l’avant fait de nouveau glisser la page sur une image de la page où vous allez, et non de celle où vous étiez. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [0.9.6] - 2026-11-27
 

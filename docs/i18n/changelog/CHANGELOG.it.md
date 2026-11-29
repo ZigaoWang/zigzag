@@ -4,13 +4,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
-### Modifiche
-- Con «I video a schermo intero riempiono» impostato su «L’intero schermo», il puntatore in alto non fa più scendere la barra sopra il video, come in Safari e Chrome. Esc continua a uscire, ⌘L e ⌘T fanno scendere la barra mentre scrivi, e ⌘F continua a cercare nella pagina. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
-
-### Correzioni
-- Scorrendo indietro o avanti, la pagina scorre di nuovo su un’immagine della pagina in cui vai, non di quella in cui eri. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
-
-## [0.10.0] - 2026-11-25
+## [0.10.0] - 2026-11-29
 
 Sincronizza con iCloud mantiene uguali su ogni Mac i tuoi spazi, i pannelli fissati, i preferiti e le impostazioni, e la barra laterale dal bordo dello schermo mostra le pagine in anteprima accanto a sé. Zigzag è anche in altre undici lingue, la modalità compatibilità disattiva con un solo interruttore ciò che potrebbe guastare un sito, e le regole di download possono trasferire il file salvato.
 
@@ -37,6 +31,7 @@ Sincronizza con iCloud mantiene uguali su ogni Mac i tuoi spazi, i pannelli fiss
 - La tua carta Zigzag, in Informazioni su Zigzag, è ridisegnata come una vera carta: il tuo nome più grande, Da con mese e anno, la Z impressa nell’angolo e finiture in vetro satinato, lamina perlata, grafite anodizzata e carta di lino, ognuna con il nome accanto al campione. Salva come immagine e Condividi creano un’immagine di 2400 × 1500 con la carta su uno sfondo coordinato.
 - Aiuto › Segnala un problema ora annota una pagina il cui server non risponde entro 10 secondi, o che non mostra nulla dopo 30, con il sito e quanto è durato ogni passaggio, così si distingue un sito che non funziona da uno lento. Le finestre private non annotano nulla. ([#548](https://github.com/ZigaoWang/zigzag/issues/548))
 - Scorrere per andare indietro e avanti ora ha lo stesso aspetto del resto del Mac: la pagina scivola di lato con le dita sopra un'immagine della pagina precedente, che si schiarisce man mano che appare, con un'ombra morbida lungo il bordo della pagina; andando avanti, la pagina successiva scivola sopra quella attuale. Basta ancora la stessa breve distanza e, quando lasci, la pagina completa subito il percorso; la pagina precedente riempie la finestra e il suo nome appare nella barra mentre si carica, così una pagina lenta non lascia mai il gesto a metà. Appena lasciando si tornerebbe indietro, insieme al tocco del trackpad, la pagina precedente si schiarisce, si assesta al suo posto e mostra il suo nome. Una pagina che non hai visto da quando hai aperto Zigzag mostra invece il suo colore, la sua icona e il suo titolo. Con Riduci movimento, la pagina appare in dissolvenza sul posto.
+- Con «I video a schermo intero riempiono» impostato su «L’intero schermo», il puntatore in alto non fa più scendere la barra sopra il video, come in Safari e Chrome. Esc continua a uscire, ⌘L e ⌘T fanno scendere la barra mentre scrivi, e ⌘F continua a cercare nella pagina. ([#462](https://github.com/ZigaoWang/zigzag/issues/462))
 
 ### Correzioni
 - Con Zigzag Mini aperto sopra una pagina, scorrere sulla pagina oscurata non muove più la pagina dietro. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#531](https://github.com/ZigaoWang/zigzag/pull/531))
@@ -85,6 +80,7 @@ Sincronizza con iCloud mantiene uguali su ogni Mac i tuoi spazi, i pannelli fiss
 - L’anello che Primi passi mette intorno a ciò su cui fare clic ne segue gli angoli, anche accanto al bordo della barra laterale.
 - Un pannello riaperto con ⌘Z o ⇧⌘T e poi chiuso con ⌘W torna al pannello in cui eri, come un nuovo pannello, invece che a un altro. ([#601](https://github.com/ZigaoWang/zigzag/issues/601))
 - A tutto schermo, la barra che scende sopra un video che riempie lo schermo ora è opaca: il titolo della pagina non si vede più attraverso e non finisce sui suoi pulsanti, e il pulsante A tutto schermo del video scende sotto la barra. Sopra una pagina a tutto schermo non resta più un pulsante della barra laterale: su uno schermo touch, un tocco nell’angolo in alto lo mostra per un momento, come in una finestra, dove il suo sfondo ora segue l’angolo arrotondato della finestra.
+- Scorrendo indietro o avanti, la pagina scorre di nuovo su un’immagine della pagina in cui vai, non di quella in cui eri. ([#611](https://github.com/ZigaoWang/zigzag/issues/611))
 
 ## [0.9.6] - 2026-11-27
 
