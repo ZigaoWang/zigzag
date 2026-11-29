@@ -1,0 +1,23 @@
+# Getting Started
+
+## Skip
+- Skip on a step → the next step's own card, at once, with no word that the skipped one was done; the ring moves to what the next step points at, or goes away if it points at nothing.
+  Test: TutorialTests.skipGoesStraightToTheNextStep
+- Skip only skips the step the card shows → a burst of clicks, or a click while the card is changing, skips one step at most.
+  Test: TutorialTests.aBurstOfSkipsSkipsOneStep
+- A step done, its card fading into what changed → a click where Skip was skips nothing.
+  Test: TutorialTests.skipDuringADoneNoteSkipsNothing
+- Skip on the last step → the last card, Start Browsing, as when every step is done.
+  Test: TutorialTests.skipGoesStraightToTheNextStep
+- Skip on Make a space with only one space → going back to your first space is skipped with it: there's no other space to go back from.
+  Test: TutorialTests.skippingTheOnlySpaceSkipsGoingBack
+- Help › Getting Started after skipping → from the first step, nothing skipped remembered, one guide in the window.
+  Test: TutorialTests.restartAfterSkipsStartsClean
+
+## What covers the card
+- The space editor open during Make a space → the card sits beside it in the page, at its usual height, and goes back to the middle once the editor closes.
+  Test: TutorialTests.theCardIsBesideTheSpaceEditor
+- A Zigzag Mini open during the ⇧-click step → the card sits clear of it, beside, above or below it, in the window; the ring is never under it.
+  Test: TutorialTests.theCardIsBesideZigzagMini
+- Start Browsing on the last card → the space's accent, the same as every primary button; hovered, a lighter step of that color.
+  Test: TutorialTests.startBrowsingStaysInTheSpacesAccent
