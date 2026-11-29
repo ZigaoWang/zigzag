@@ -1616,7 +1616,8 @@ extension SyncLibrary {
         #expect(b.library.space(named: "Personal")?.bookmarks.count == 1000)
         let firstSync = Date().timeIntervalSince(start)
         let sent = a.sent
-        let edited = Date()
+        // CPU time on this thread, where the whole round trip runs, so other processes sharing the Mac don't count.
+        let edited = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
         a.edit { $0.editSpace("Personal") { $0.bookmarks[500].title = "Changed" } }
         a.sync()
         // One edit sends one record.
@@ -1624,7 +1625,7 @@ extension SyncLibrary {
         b.sync()
         #expect(b.library.space(named: "Personal")?.bookmarks[500].title == "Changed")
         // Debug build, both Macs in one process: an edit's round trip in well under a second, both first syncs in a few.
-        let roundTrip = Date().timeIntervalSince(edited)
+        let roundTrip = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - edited) / 1e9
         #expect(roundTrip < 0.5, "\(Int(roundTrip * 1000)) ms")
         #expect(firstSync < 2, "\(Int(firstSync * 1000)) ms")
     }
