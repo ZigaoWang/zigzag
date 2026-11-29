@@ -1,11 +1,14 @@
 # AI apps in the background
 
-Settings › Automation › Run AI apps in the background (#214). Off until you turn it on, and only while Let AI apps use
-Zigzag is on too. AI apps then work in an unseen window of their own, on the AI Apps profile.
+Settings › Automation › AI apps can use › Their own window, in the background (#214; it was the Run AI apps in the
+background switch until #607). Not chosen until you choose it, and only while Let AI apps use Zigzag is on too. AI apps
+then work in an unseen window of their own, on the AI Apps profile.
 
 ## Turning it on
-- Both switches on → AI apps work in the background; either off → they don't.
+- Let AI apps use Zigzag on and their own window chosen → AI apps work in the background; either not → they don't.
   Test: HeadlessTests.onlyWithBothSwitchesOn
+- The old switch → off is All your tabs, on is Their own window; AI apps turned on for the first time start on Only tabs you give them.
+  Test: AIAppsUseTests.migratesTheSetting
 - `--headless` with either switch off → Zigzag says why on stderr and exits; a running copy ignores the request.
   Test: HeadlessTests.notAskedForWhileOff
 - `--headless` with both on and Zigzag closed → no Dock icon or window; your windows wait until you open Zigzag.
@@ -59,6 +62,29 @@ Zigzag is on too. AI apps then work in an unseen window of their own, on the AI 
   Test: NothingOfYoursTests.noDoorToAppsOnThisMac
 - Your Archive → their tabs never go there.
   Test: NothingOfYoursTests.noPlaceInYourArchive
+
+## Your sign-in, when you allow it (#607)
+- In the background → an app can ask for your sign-in to one site with request_sign_in; with any other choice the tool isn't listed.
+  Test: AIAppsUseTests.eachChoiceListsItsTools
+- An app asks → Zigzag's own card in your front window names the app and the site, says what's copied and from which of your profiles (a menu when more than one has it), and quotes the app's reason on a line of its own; with no window of yours, or Zigzag not in front, a notification only brings up the card.
+  Test: SignInGrantTests.allowWaitsASecond
+- Allow → never the default: Return does nothing, Escape is Don't Allow, and Allow takes no click for its first second.
+  Test: SignInGrantTests.allowWaitsASecond
+- Allow → only that site's cookies, with its subdomains', are copied from the chosen profile into the AI Apps profile, as they are; never passwords, passkeys, certificates, storage or other sites.
+  Test: SignInGrantTests.copiesOnlyThatSite
+- A public suffix, an IP address, localhost, a non-web address or Zigzag's own pages → refused, with no card.
+  Test: SignInGrantTests.refusedWithoutACard
+- One app asks again while its card is up → the same card; for another site → refused until you answer.
+  Test: SignInGrantTests.onePendingCard
+- Don't Allow → that app can't ask for that site again for 10 minutes; more than 3 asks a minute → refused.
+  Test: SignInGrantTests.cooldownAfterDontAllow
+  Test: SignInGrantTests.rateLimited
+- Google, Apple, Microsoft or Facebook → one more line saying what else that sign-in opens.
+  Test: SignInGrantTests.theAppsWordsStayOnOneLine
+- The tool's answers and what Settings keeps → never a cookie's name or value; the answer says how many.
+  Test: SignInGrantTests.noValuesAnywhere
+- Settings › Automation › Sign-ins You Gave AI Apps → each site, from which profile and when, with Take Back, which removes the site's cookies and website data from the AI Apps profile; deleting the profile forgets them all.
+  Test: SignInGrantTests.takeBackRemovesTheSitesCookies
 
 ## The profile
 - Settings › Profiles → AI Apps is listed; its name can't be changed.

@@ -1,0 +1,40 @@
+# AI apps: only tabs you give them
+
+Settings › Automation › AI apps can use › Only tabs you give them (#607), while Let AI apps use Zigzag is on. AI apps
+then reach only tabs you give them and the tabs they open.
+
+## The setting
+- AI apps can use → All your tabs, Only tabs you give them, or Their own window, in the background; it replaces the Run AI apps in the background switch.
+  Test: AIAppsUseTests.migratesTheSetting
+- Only tabs you give them → release_tab is listed, request_sign_in isn't, and no tool falls back on the tab in front.
+  Test: AIAppsUseTests.eachChoiceListsItsTools
+
+## Giving a tab
+- A tab's sidebar menu → Give to AI Apps, or Take Back from AI Apps once given; the command bar has both and Take Back All Tabs from AI Apps.
+  Test: GivenTabsTests.privateAndOwnPagesCantBeGiven
+- A private window, Zigzag's own pages, an empty tab or any choice but this one → nothing to give.
+  Test: GivenTabsTests.privateAndOwnPagesCantBeGiven
+- A given tab → a small glyph after its title in the sidebar, in the title's quieter ink, no stock tooltip; clicking it takes the tab back.
+  Test: AIAppsShots.shotsOfTheSettingAndARow
+- A given tab in front → the bar over the page says you gave it to AI apps, with Take Back; while an app uses it, Take Back sits beside Stop.
+  Test: GivenTabsTests.theBarSaysSoWithTakeBack
+
+## What apps reach
+- list_tabs → only tabs you gave and tabs the app opened; nothing of your other tabs, not even their titles.
+  Test: GivenTabsTests.listsOnlyGivenAndOwn
+- Any tool with the id of a tab you didn't give → the same answer as for a closed tab.
+  Test: GivenTabsTests.everyToolRefusesOtherTabs
+- A tool with no id → the only tab there is; with none or several, refused, asking which.
+  Test: GivenTabsTests.noImplicitFrontTab
+- activate_tab → refused; close_tab → only on tabs the app opened.
+  Test: GivenTabsTests.activateRefusedAndCloseOnlyOwn
+- release_tab → the tab is yours again, still open.
+  Test: GivenTabsTests.releaseGivesBack
+- open_tab → in your front window, in the background, counted as the app's; at most 10 of its own at once.
+  Test: GivenTabsTests.openTabIsBackgroundAndGivenWithACap
+
+## When a grant ends
+- Take Back while a tool runs → the tool stops before it acts again.
+  Test: GivenTabsTests.takeBackStopsAnInFlightTool
+- Closing the tab, Stop, another choice in Settings, Reset Key or quitting → every grant ends; none is ever saved.
+  Test: GivenTabsTests.grantEnds

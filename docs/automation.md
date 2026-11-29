@@ -16,7 +16,19 @@ while you have it turned on. Off, nothing listens at all.
 
 ### Turning it on
 
-Open Settings › Automation and turn on **Let AI apps use Zigzag**. Two rows appear under it:
+Open Settings › Automation and turn on **Let AI apps use Zigzag**. Under it, **AI apps can use** says which tabs
+they reach:
+
+- **All your tabs**: every tab in your windows, never private windows.
+- **Only tabs you give them**: only tabs you hand them, and the tabs they open. See
+  [Only tabs you give them](#only-tabs-you-give-them). This is where AI apps start the first time you turn them on.
+- **Their own window, in the background**: a hidden window of their own, on a profile of their own. See
+  [Running in the background](#running-in-the-background).
+
+If you used AI apps before this setting was there, it keeps what you had: Run AI apps in the background off is All
+your tabs, on is Their own window.
+
+Two more rows appear under it:
 
 - **Server address**: `http://127.0.0.1:39217/mcp`. Copy puts it on the clipboard.
 - **Key**: the secret an app sends with every request. Copy Header puts `Authorization: Bearer <key>` on the
@@ -98,8 +110,10 @@ that never send it can't crowd out the apps that do.
 | `scroll` | Scrolls the page, or a part of it (by ref or CSS selector), up or down. |
 | `wait_for` | Waits until some text shows or goes, an element shows or goes, or the page finishes loading. |
 | `press_key` | Presses a key in the page, like Enter, Escape, Tab or an arrow, with Shift, Alt, Ctrl or Meta if wanted, in the element with the focus or one found by ref or CSS selector. |
+| `release_tab` | Gives a tab back to you without closing it. Only listed with Only tabs you give them. |
+| `request_sign_in` | Asks for your sign-in to one site. Only listed while AI apps work in the background. See [Using your sign-in](#using-your-sign-in). |
 
-A tool given no tab acts on the tab in front of you. There is no tool that runs an app's own JavaScript in a page.
+A tool given no tab acts on the tab in front of you (with Only tabs you give them, on the one tab there is). There is no tool that runs an app's own JavaScript in a page.
 
 | Tool | Arguments |
 |---|---|
@@ -118,6 +132,8 @@ A tool given no tab acts on the tab in front of you. There is no tool that runs 
 | `scroll` | `dy` (required: points, positive down, negative up), `id`, and `ref` or `selector` for a part of the page |
 | `wait_for` | one of `text`, `text_gone`, `selector`, `selector_gone` or `load`, and `id`, `timeout_ms` |
 | `press_key` | `key` (required), `id`, `modifiers`, and `ref` or `selector` |
+| `release_tab` | `id` (required) |
+| `request_sign_in` | `site` (required), `reason` (up to 120 characters, shown on the card) |
 
 `id` is a tab's id from `list_tabs`; leave it out for the tab in front. A tool given an argument it doesn't take says
 which ones it takes. Addresses can be written without `https://`, like `example.com`; only http and https pages open.
@@ -232,6 +248,10 @@ field.
   count).
 - See **text a page hides** from you, in `snapshot` and in the names tools give back.
 - Reach **your windows and tabs while they run in the background**: only their own window, on the AI Apps profile.
+- Reach **tabs you didn't give them** with Only tabs you give them: they aren't listed, and any other id gets the
+  same answer as a tab that's closed.
+- See **cookies**. `request_sign_in` copies a site's cookies only when you allow it, and no tool ever gives back a
+  cookie's name or value.
 - Use **Zigzag's own pages** (Settings, History) or **extension pages**. They're listed, so the app knows they're
   there, but every tool on them is refused.
 - Use Zigzag's **error or certificate warning page**. Only you can choose Visit anyway; the app has to go back or
@@ -251,22 +271,46 @@ the tab for five minutes, or its connection ends.
 replaced, and Let AI apps use Zigzag turns off, so nothing listens. A toast says where to turn it back on. When you
 do, copy the setup again and give your apps the new key; the old one opens nothing.
 
+### Only tabs you give them
+
+With **Only tabs you give them**, apps see none of your tabs until you hand one over:
+
+- **Give a tab** from its menu in the sidebar (**Give to AI Apps**) or the command bar (**Give This Tab to AI
+  Apps**). The first time, Zigzag says what it means: the app can read and use the tab, take it to other sites, and
+  it stays signed in as you there. Private windows and Zigzag's own pages can't be given.
+- **A given tab** shows a small glyph after its title in the sidebar. Click the glyph to take the tab back. While
+  it's in front, the bar over the page says "You gave this tab to AI apps" with **Take Back**; while an app uses it,
+  "*App* is using this tab" with **Take Back** beside **Stop**. Take Back is for that tab only; Stop still cuts off
+  every app.
+- **What apps reach**: `list_tabs` lists only tabs you gave and tabs the app opened. Any other id answers as a
+  closed tab would. A tool with no `id` uses the one tab there is; with several, the app has to say which.
+- **Their own tabs**: `open_tab` opens in your front window in the background, never in front of you, and that tab
+  is theirs to use and close. An app can have 10 of its own open at once. `activate_tab` is refused, since your view
+  is yours; `screenshot` works without it. `close_tab` closes only tabs the app opened; `release_tab` gives any of
+  its tabs back to you without closing it.
+- **A grant ends** when you take the tab back (the glyph, the bar, the tab's menu, or **Take Back All Tabs from AI
+  Apps** in the command bar), the app releases it, the tab closes, you press Stop, you choose something else under
+  AI apps can use, you reset the key, or Zigzag quits. Nothing given is kept for the next launch. A tool working in a
+  tab you take back stops before it does anything more.
+
+Downloads from a given tab follow your download rules, as in any of your tabs.
+
 ### Running in the background
 
 AI apps can work with nothing on screen, in a window of their own that no one sees, on a profile of their own. Your
 windows and tabs are then out of their reach: they can't list, read or use them.
 
-Turn on **Run AI apps in the background** in Settings › Automation, under Let AI apps use Zigzag. It's off until
-you turn it on, and it needs AI apps allowed too.
+Choose **Their own window, in the background** under AI apps can use in Settings › Automation. It needs AI apps
+allowed too.
 
-With both on, you can also open Zigzag with **`--headless`**. With Zigzag closed, it opens with no Dock icon, no
+With both, you can also open Zigzag with **`--headless`**. With Zigzag closed, it opens with no Dock icon, no
 menu bar and no window, and your saved windows wait until you open Zigzag yourself:
 
 ```sh
 open -g -a Zigzag --args --headless
 ```
 
-With either switch off, `--headless` does nothing: Zigzag says why on standard error (shown when you run
+Without both, `--headless` does nothing: Zigzag says why on standard error (shown when you run
 `Zigzag.app/Contents/MacOS/Zigzag --headless` itself) and in the system log, and exits with an error.
 
 While AI apps work in the background:
@@ -311,10 +355,37 @@ refused while their window is open). Its space, routes to it and its downloads g
 one, empty, the next time AI apps run in the background.
 
 Opened with `--headless` and nothing else, Zigzag quits on its own 30 minutes after an app last asked it anything
-(never while a download is still coming in), and as soon as either switch is turned off. Opening it with
+(never while a download is still coming in), and as soon as AI apps are turned off or another choice is made. Opening it with
 `--headless` again counts as asking, too. Open it yourself meanwhile (from the Dock, Finder or a link) and it's the Zigzag
 you know, your windows with it; AI apps stay in their window until it quits. macOS only runs it while you're logged
 in.
+
+### Using your sign-in
+
+Their window is signed in to nothing of yours. When an app needs your sign-in to one site, it asks with
+`request_sign_in`, and Zigzag shows a card in your front window:
+
+- It names the app and the site ("Let *App* use your sign-in to github.com?"), says what's copied and from which of
+  your profiles (a menu when more than one has a sign-in there), and quotes the app's reason on a line of its own.
+  Google, Apple, Microsoft and Facebook sign-ins get one more line saying what else they open.
+- Neither answer is the default. Return does nothing, Escape is Don't Allow, and Allow takes no click for its first
+  second. With no window of yours open, or Zigzag not in front, a notification says an app is asking; clicking it
+  only brings up the card.
+- **Allow** copies that site's cookies, with its subdomains' (github.com and gist.github.com, never
+  githubusercontent.com), from the profile you chose into the AI Apps profile. Nothing else: no passwords, passkeys,
+  certificates, stored data or other sites. It's a copy of that moment; when the site later refreshes your sign-in,
+  theirs doesn't follow, and the app can ask again.
+- The app gets told how many cookies were copied, never their names or values.
+- An app can't ask for a public suffix (`com`, `co.uk`, `github.io`), an IP address, `localhost` or Zigzag's own
+  pages, or for a site none of your profiles is signed in to. It has one card up at a time, can't ask for a site
+  you didn't allow again for 10 minutes, and can ask at most 3 times a minute. The tool waits up to 50 seconds for
+  your answer, then says it's still pending; asking again waits on the same card.
+
+Settings › Automation › **Sign-ins You Gave AI Apps** lists each site, which profile it came from and when, with
+**Take Back**. Take Back removes the site's cookies and everything else it stored from the AI Apps profile, and their
+tabs there load again, signed out. The site may still count the session as yours until you sign out of it in your
+own space. Deleting the AI Apps profile takes back every sign-in. Some sites sign one copy out, or both, when the
+same sign-in shows up in two places; if that happens, sign in again in your own space.
 
 ### Resetting the key
 
@@ -345,12 +416,14 @@ every app.
 - **The app can't connect at all.** Check that Let AI apps use Zigzag is on and Zigzag is open: the server runs only
   while it is. Check that the app uses the HTTP transport, not stdio or SSE.
 - **`screenshot` fails.** The tab has to be on screen. Ask the app to switch to it with `activate_tab` first.
-- **A tool says AI apps work in the background and the tab isn't theirs.** Run AI apps in the background is on: they
-  can use only their own window's tabs. Ask the app to use `list_tabs` and `open_tab`, or turn the setting off to
-  give them your windows again.
+- **A tool says AI apps work in the background and the tab isn't theirs.** Their own window is chosen under AI apps
+  can use: they can use only their own window's tabs. Ask the app to use `list_tabs` and `open_tab`, or choose
+  another option to give them your tabs.
+- **An app says it has no tab, or can't find one you see.** Only tabs you give them is chosen. Give it the tab from
+  the tab's menu in the sidebar.
 - **A page's dialog never shows, or a click "did nothing".** In the background no one can answer a page, so its
   `confirm` was dismissed, which a page takes as Cancel. The tool's answer says so under `dialogs`. For a step
-  that needs a yes, turn Run AI apps in the background off and let the app use a window you can see.
+  that needs a yes, choose another option under AI apps can use and let the app use a window you can see.
 - **A tool says a ref changed or isn't on the page.** The page changed since the app's snapshot, or loaded again.
   The app should take a new snapshot and use the refs in it.
 - **A click says something covers the element.** A banner or a dialog is on top of it, as it would be for you. The
