@@ -559,7 +559,9 @@ final class GuidedTour: NSView {
         }
 
         // The card stays over the page, and off the sidebar where it's slid out over the page to point into it.
-        var cardArea = page
+        // A window running past the screen's edge keeps it on the part you can see.
+        let seen = shownOnScreen
+        var cardArea = page.intersection(seen).isNull ? page : page.intersection(seen)
         if let root = controller?.root, root.isSidebarFloatingVisible {
             let sidebar = root.sidebarContainer.convert(root.sidebarContainer.bounds, to: self)
             if root.sidebarOnRight {
@@ -570,39 +572,26 @@ final class GuidedTour: NSView {
                 cardArea = NSRect(x: sidebar.maxX, y: cardArea.minY, width: cardArea.maxX - sidebar.maxX, height: cardArea.height)
             }
         }
-        let size = pillSize(d, room: cardArea.width - Tokens.Space.x8 * 2)
+        let margin = Tokens.Space.x8
+        let size = pillSize(d, room: cardArea.width - margin * 2)
         var frame: NSRect
-        if !d.isFinal {
-            // Right under the address bar while it's open (where your eyes are), otherwise a bar at the bottom middle of
-            // the page, never over what you need to click.
-            if d.target == "bar", hole != .zero {
-                frame = NSRect(x: hole.midX - size.width / 2, y: hole.maxY + Tokens.Space.x3, width: size.width, height: size.height)
-            } else {
-                frame = NSRect(x: windowCentered(size.width, in: cardArea), y: page.maxY - size.height - Tokens.Space.x8, width: size.width, height: size.height)
-                // Never over the +'s menu: beside it instead.
-                if d.target == "addmenu", hole != .zero, frame.intersects(hole) { frame.origin.x = hole.maxX + Tokens.Space.x4 }
-            }
-        } else if hole == .zero {
-            // Where ⌘T's bar opens: centered on the whole window, a little above the middle of the page.
-            frame = NSRect(x: windowCentered(size.width, in: page), y: page.minY + max(Tokens.Space.x12, floor(page.height * 0.18)),
+        if d.isFinal {
+            // Where ⌘T's bar opens: centered on the window, a little above the middle of the page.
+            frame = NSRect(x: windowCentered(size.width, in: cardArea), y: cardArea.minY + max(Tokens.Space.x12, floor(cardArea.height * 0.18)),
                            width: size.width, height: size.height)
-        } else if d.target == "bar" || d.target == "editor" {
-            // Right under the bar or the editor: next to what you're looking at.
-            frame = NSRect(x: d.target == "bar" ? hole.midX - size.width / 2 : hole.minX, y: hole.maxY + Tokens.Space.x3, width: size.width, height: size.height)
-        } else if d.target == "mini", let sidebar = controller?.root.sidebarContainer.frame, sidebar.width > size.width * 0.8 {
-            // Zigzag Mini sits over the middle of the page, so the pill waits in the sidebar, clear of it.
-            frame = NSRect(x: sidebar.midX - size.width / 2, y: bounds.midY - size.height / 2, width: size.width, height: size.height)
-        } else if hole.width > page.width * 0.6 {
-            // The page itself: the pill sits inside it, bottom right, clear of links.
-            frame = NSRect(x: page.maxX - size.width - Tokens.Space.x6, y: page.maxY - size.height - Tokens.Space.x6, width: size.width, height: size.height)
+        } else if d.target == "bar", hole != .zero {
+            // Right under the address bar while it's open, where your eyes are.
+            frame = NSRect(x: hole.midX - size.width / 2, y: hole.maxY + Tokens.Space.x3, width: size.width, height: size.height)
         } else {
-            // Beside the lit place, to its right, level with it; to its left when there's no room on the right (a
-            // sidebar on the right).
-            frame = NSRect(x: hole.maxX + Tokens.Space.x4, y: hole.midY - size.height / 2, width: size.width, height: size.height)
-            if frame.maxX > bounds.width - Tokens.Space.x4 { frame.origin.x = hole.minX - Tokens.Space.x4 - size.width }
+            // Otherwise a bar at the bottom middle of the page, never over what you need to click.
+            frame = NSRect(x: windowCentered(size.width, in: cardArea), y: cardArea.maxY - size.height - margin, width: size.width, height: size.height)
+            // Never over the +'s menu: beside it instead.
+            if d.target == "addmenu", hole != .zero, frame.intersects(hole) { frame.origin.x = hole.maxX + Tokens.Space.x4 }
         }
-        frame.origin.x = min(max(Tokens.Space.x4, frame.origin.x), bounds.width - size.width - Tokens.Space.x4)
-        frame.origin.y = min(max(Tokens.Space.x2, frame.origin.y), bounds.height - size.height - Tokens.Space.x4)
+        // Whole, on the part of the window you can see.
+        let room = seen.insetBy(dx: Tokens.Space.x4, dy: Tokens.Space.x4)
+        frame.origin.x = min(max(room.minX, frame.origin.x), room.maxX - size.width)
+        frame.origin.y = min(max(room.minY, frame.origin.y), room.maxY - size.height)
         // With Reduce Motion the card simply appears in its new place.
         if animated, card.frame != frame, !Tokens.Motion.reduceMotion {
             Tokens.Motion.animate(motion, evenFromKeyboard: true, moves: true) { self.card.animator().frame = frame }
@@ -715,10 +704,18 @@ final class GuidedTour: NSView {
         }
     }
 
-    /// Like ⌘T's bar: centered on the whole window, not just the page beside the sidebar, but kept inside the page.
+    /// Like ⌘T's bar: centered on the window (the part of it on screen), not just the page beside the sidebar, but
+    /// kept inside the page.
     private func windowCentered(_ width: CGFloat, in page: NSRect) -> CGFloat {
         let margin = Tokens.Space.x8
-        return min(max(page.minX + margin, floor(bounds.midX - width / 2)), page.maxX - width - margin)
+        return min(max(page.minX + margin, floor(shownOnScreen.midX - width / 2)), page.maxX - width - margin)
+    }
+
+    /// The part of the window on its screen, here: all of it, unless it runs past the screen's edge.
+    private var shownOnScreen: NSRect {
+        guard let window, let screen = window.screen else { return bounds }
+        let shown = bounds.intersection(convert(window.convertFromScreen(screen.visibleFrame), from: nil))
+        return shown.width < Tokens.Tour.minCardWidth || shown.height < Tokens.Space.x16 ? bounds : shown
     }
 
     private func layoutPill(_ d: Display, in size: NSSize) {
