@@ -29,6 +29,7 @@
   Test: AppBundledExtensionsTests.oneAppOffersItsSafariAndChromeExtensionsSeparately
   Test: AppBundledExtensionsTests.everyOfferNamesItsBrowserAndItsApp
 - A Safari web extension from an app → read inside its .appex where it is, never copied, so the app's signature and updates stay its own; a bundle declaring Safari's older native point isn't offered.
+  Test: AppBundledExtensionsTests.anAppexIsRecordedWhereItIs
   Test: AppBundledExtensionsTests.refusesANativeSafariExtensionEvenWithAManifest
 
 ## Updates
