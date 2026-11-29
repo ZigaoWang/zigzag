@@ -814,12 +814,46 @@
       if (has) setMember(['runtime', 'onInstalled'], 'hasListener', (listener) => has(guarded.get(listener) || listener));
     }
 
+    const menuNames = ['contextMenus', 'menus'].filter((name) => api[name] && typeof api[name].create === 'function');
+    // A Firefox add-on's menu URL patterns may use any scheme (uBlock's 'abp:*'); WebKit refuses the item, so it's retried without them (#629).
+    {
+      const urlKeys = ['targetUrlPatterns', 'documentUrlPatterns'];
+      const readable = (pattern) => pattern === '<all_urls>' || /^(\*|https?|wss?|ftp|file|webkit-extension):\/\/[^/]*\/.*$/.test(String(pattern));
+      const unreadable = (props) => !!props && typeof props === 'object' && urlKeys.some((key) => Array.isArray(props[key]) && props[key].some((pattern) => !readable(pattern)));
+      const nowhere = 'https://nowhere.invalid/*';
+      const narrowed = (props) => {
+        const copy = { ...props };
+        for (const key of urlKeys) {
+          if (!Array.isArray(copy[key])) continue;
+          const kept = copy[key].filter(readable);
+          copy[key] = kept.length || !copy[key].length ? kept : [nowhere];
+        }
+        return copy;
+      };
+      const done = new WeakSet();
+      for (const name of menuNames) {
+        for (const [op, at] of [['create', 0], ['update', 1]]) {
+          const original = api[name][op];
+          if (typeof original !== 'function' || done.has(original)) continue;
+          const call = original.bind(api[name]);
+          const patterned = (...args) => {
+            if (globalThis.__zigzagFirefoxPackage !== true || !unreadable(args[at])) return call(...args);
+            try { return call(...args); } catch (error) {
+              const again = args.slice();
+              again[at] = narrowed(args[at]);
+              try { return call(...again); } catch (e) { throw error; }
+            }
+          };
+          done.add(patterned);
+          setMember([name], op, patterned);
+        }
+      }
+    }
     // contextMenus: Chrome keeps menu items across restarts; WebKit drops them on quit. Event-driven backgrounds add them
     // only on install, so Downie's vanished after relaunch (#239). Zigzag records creates, updates and removes
     // (contextMenusKept) and restores them once on start, skipping IDs the extension already re-added. With nothing saved
     // yet, it sends onInstalled "chrome_update" so the extension re-adds its items.
     const keptMenus = globalThis.__zigzagContextMenus;
-    const menuNames = ['contextMenus', 'menus'].filter((name) => api[name] && typeof api[name].create === 'function');
     if (keptMenus && menuNames.length) {
       // Nothing from a private window's page is saved.
       let isPrivate = false;

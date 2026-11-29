@@ -1815,4 +1815,20 @@ struct FirefoxBuildPageTests {
             """)
         #expect(title == "string true")
     }
+
+    /// contextmenu.js's subscribeToList item: Firefox takes 'abp:*' in targetUrlPatterns, WebKit refused the item.
+    @Test func aMenuItemWithAnAbpPatternIsCreated() async throws {
+        let manifest = #"{"manifest_version":2,"name":"F","version":"1.0","permissions":["menus"],"browser_specific_settings":{"gecko":{"id":"f@example.org"}}}"#
+        let title = try await Self.page(manifest, script: """
+            let answer;
+            try {
+              browser.menus.create({ id: 'uBlock0-subscribeToList', title: 'Subscribe', contexts: ['link'], targetUrlPatterns: ['abp:*', 'https://subscribe.adblockplus.org/*'] });
+              browser.menus.create({ id: 'only-abp', title: 'Only abp', contexts: ['link'], targetUrlPatterns: ['abp:*'] });
+              browser.menus.update('only-abp', { targetUrlPatterns: ['abp:*', 'https://example.com/*'] });
+              answer = 'created';
+            } catch (e) { answer = 'threw ' + e.message; }
+            document.title = answer;
+            """)
+        #expect(title == "created")
+    }
 }

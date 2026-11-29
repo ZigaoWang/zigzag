@@ -169,6 +169,8 @@
   Test: ExtensionScriptTests.theSurfacesEnumSurvivesWebKitRemakingTheNamespace
 - A Firefox add-on's page that keeps a copy of `browser.runtime.getURL` and calls it on another object → gets the extension's root, as in Firefox.
   Test: FirefoxBuildPageTests.aCopyTakenAsThePageLoadsAnswersTheRoot
+- A Firefox add-on's `menus.create` or `menus.update` with a URL pattern WebKit can't read, like `abp:*` → the item is still made with the patterns it can; one left with none matches no link.
+  Test: FirefoxBuildPageTests.aMenuItemWithAnAbpPatternIsCreated
 
 ## Windows
 - An extension's `windows.create` with `state: 'minimized'` → the window goes straight to the Dock, never shown in front or focused, as in Chrome.
