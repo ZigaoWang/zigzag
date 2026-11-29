@@ -1208,9 +1208,9 @@ final class BackgroundSwatch: InteractiveView {
         Tokens.Motion.withoutAnimation {
             effectiveAppearance.performAsCurrentDrawingAppearance {
                 // The slot stays its size under the pointer; its outline and glyph darken.
-                let circle = bounds.insetBy(dx: 2, dy: 2)
+                let circle = bounds.insetBy(dx: 1.5, dy: 1.5)
                 outline.frame = bounds
-                outline.path = CGPath(ellipseIn: circle.insetBy(dx: 0.6, dy: 0.6), transform: nil)
+                outline.path = CGPath(ellipseIn: circle, transform: nil)
                 outline.strokeColor = (isHovered ? Tokens.Color.textSecondary : Tokens.Color.textTertiary).cgColor
                 outline.isHidden = image != nil
                 picture.frame = circle
@@ -1353,7 +1353,8 @@ final class SpaceLookEditor: NSView {
     let backgroundSwatch = BackgroundSwatch()
     private let backgroundLabel = SpaceLookEditor.rowLabel(String(localized: "Background", comment: "Tooltip and accessibility label of the swatch in a space's editor that chooses the picture its empty page shows."))
     /// Puts back the colors the space was made with.
-    private let defaultsButton = TextButton.form(String(localized: "Use Default Colors", comment: "Item in a space's context menu, and a button in the space editor: puts back the colors the space had when it was made."))
+    /// Quiet, so while there's nothing to put back it reads as dimmed words, not a faded pill.
+    private let defaultsButton = TextButton(title: String(localized: "Use Default Colors", comment: "Item in a space's context menu, and a button in the space editor: puts back the colors the space had when it was made."), font: Tokens.Font.control())
     private let shadeLabel = SpaceLookEditor.rowLabel(String(localized: "Shade", comment: "A slider in the space editor: how light or deep the color is."))
     private let shadeSlider = LookSlider(.shade)
     /// Between the colors and how the window shows them.
@@ -1505,7 +1506,7 @@ final class SpaceLookEditor: NSView {
     }
 
     static func rowLabel(_ text: String) -> Label {
-        Label(text, font: Tokens.Font.body(.light), color: Tokens.Color.textSecondary)
+        Label(text, font: Tokens.Font.body(), color: Tokens.Color.textPrimary)
     }
 
     /// Where the knob starts for a space that follows the Mac: about how it looks right now, so nothing jumps.
@@ -1788,10 +1789,13 @@ final class SpaceLookEditor: NSView {
         }
         y = row(grainLabel, grainSlider, y: y, height: sliderHeight) + Tokens.Space.x3
         y = name(backgroundLabel, y: y, height: sliderHeight)
-        backgroundSwatch.frame = NSRect(x: labelWidth, y: y + (sliderHeight - swatchSize) / 2, width: swatchSize, height: swatchSize)
+        // The same circle as the second color's slot above it.
+        backgroundSwatch.frame = NSRect(x: labelWidth, y: y + (sliderHeight - chipSize) / 2, width: chipSize, height: chipSize)
         y += sliderHeight + Tokens.Space.x3
         let size = defaultsButton.intrinsicContentSize
-        defaultsButton.frame = NSRect(x: 0, y: y, width: min(size.width, width), height: size.height)
+        // Its words start on the labels' edge.
+        let buttonX = Label.inset - defaultsButton.textInset
+        defaultsButton.frame = NSRect(x: buttonX, y: y, width: min(size.width, width - buttonX), height: size.height)
     }
 
     /// Places a row's name: beside a control `height` tall, or on a line of its own above it. Returns where the
