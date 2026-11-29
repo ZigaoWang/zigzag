@@ -272,7 +272,7 @@ final class ExtensionInstalls {
 
     /// Pins it or unpins it: decided from what's true now, whoever asks.
     func togglePin(_ id: String) {
-        changePins(pins.contains(id) ? pins.unpinning(id) : pins.pinning(id))
+        changePins(pins.contains(id) ? pins.unpinning(id) : pins.pinning(id, loaded: Set(profile.extensions.contexts.map(\.uniqueIdentifier))))
     }
 
     /// The showing pins dropped into a new order.

@@ -19,3 +19,5 @@
 ## Extensions
 - Your extensions in Site Controls → pinned ones first, then those that work on this site, then the rest, by name in each.
   Test: SiteExtensionsTests.pinnedAndWorkingOnesComeFirst
+- Pinned extensions the address bar has no spot for → before the other pinned ones, the last to fall out of the bar first.
+  Test: SiteExtensionsTests.pinsOutOfTheBarComeFirst

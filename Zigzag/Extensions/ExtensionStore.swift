@@ -16,9 +16,15 @@ struct ExtensionPins: Equatable {
 
     func contains(_ id: String) -> Bool { ids.contains(id) }
 
-    /// A new pin goes on the left, so the ones already there don't move.
-    func pinning(_ id: String) -> ExtensionPins {
-        contains(id) ? self : ExtensionPins(ids: [id] + ids)
+    /// A new pin goes on the left, so the ones already there don't move. With the bar full (counting only
+    /// `loaded`), it takes the leftmost spot in the bar and the pin there falls out, still pinned (#596).
+    func pinning(_ id: String, loaded: Set<String>? = nil) -> ExtensionPins {
+        guard !contains(id) else { return self }
+        let showing = shown(among: loaded ?? Set(ids))
+        guard showing.count == Self.limit, let at = ids.firstIndex(of: showing[1]) else { return ExtensionPins(ids: [id] + ids) }
+        var new = ids
+        new.insert(id, at: at)
+        return ExtensionPins(ids: new)
     }
 
     func unpinning(_ id: String) -> ExtensionPins {
@@ -31,6 +37,9 @@ struct ExtensionPins: Equatable {
 
     /// The pins that get a button: those loaded, nearest Site Controls first in line for the limit.
     func shown(among loaded: Set<String>) -> [String] { Array(ids.filter(loaded.contains).suffix(Self.limit)) }
+
+    /// The loaded pins the bar has no spot for, the last to fall out first.
+    func notShown(among loaded: Set<String>) -> [String] { Array(ids.filter(loaded.contains).dropLast(Self.limit).reversed()) }
 
     /// The showing pins in a new order. They take the places the showing pins held, so a pin that's hidden or off
     /// keeps its own; one that went away meanwhile is left out.

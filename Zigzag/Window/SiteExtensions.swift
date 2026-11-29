@@ -135,11 +135,13 @@ final class SiteExtensionsSection: NSView {
     }
 
     /// The order they're shown in: pinned to the address first, then those that work on this site, then the rest, by
-    /// name in each (#384).
-    static func ordered(_ items: [Item], pinned: Set<String>) -> [Item] {
-        func rank(_ item: Item) -> Int { pinned.contains(item.id) ? 0 : item.access == .runs ? 1 : 2 }
+    /// name in each (#384). Pins the bar has no spot for (`notShown`) lead, in that order (#596).
+    static func ordered(_ items: [Item], pinned: Set<String>, notShown: [String] = []) -> [Item] {
+        func rank(_ item: Item) -> Int { notShown.contains(item.id) ? 0 : pinned.contains(item.id) ? 1 : item.access == .runs ? 2 : 3 }
         return items.sorted { a, b in
-            rank(a) != rank(b) ? rank(a) < rank(b) : a.name.localizedStandardCompare(b.name) == .orderedAscending
+            if rank(a) != rank(b) { return rank(a) < rank(b) }
+            if rank(a) == 0 { return (notShown.firstIndex(of: a.id) ?? 0) < (notShown.firstIndex(of: b.id) ?? 0) }
+            return a.name.localizedStandardCompare(b.name) == .orderedAscending
         }
     }
 

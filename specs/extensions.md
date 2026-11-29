@@ -107,9 +107,11 @@
   Test: DarkPagesTests.anExtensionsPopupFollowsTheMacNotItsWindow
 - Pinning → any number; a new pin goes to the left of the others.
   Test: AddressTests.anyNumberArePinnedAndThreeShow
-- More than three pinned → the address bar shows the three nearest Site Controls, as before; the rest are reachable in Site Controls, where pinned extensions come first with the pin mark.
+- More than three pinned → the address bar shows three; the three already there stay until you pin another.
   Test: AddressTests.anyNumberArePinnedAndThreeShow
-  Test: SiteExtensionsTests.pinnedAndWorkingOnesComeFirst
+- Pinning with three already in the bar → the new pin shows at once, in the bar's leftmost spot; the pin that was there falls out, still pinned, and is first in Site Controls' extensions with the pin mark.
+  Test: AddressTests.anyNumberArePinnedAndThreeShow
+  Test: SiteExtensionsTests.pinsOutOfTheBarComeFirst
 - A chrome-extension://<id>/… address, typed or given by an extension → opens that extension's page; an extension that isn't installed → "This extension isn't here".
   Test: ChromeExtensionAddressTests.chromesAddressBecomesZigzagsOwn
 - A website's link to a chrome-extension:// address → goes nowhere; only Zigzag and the extension's own pages open them.

@@ -45,6 +45,13 @@ struct SiteExtensionsTests {
         #expect(SiteExtensionsSection.ordered(all, pinned: []).map(\.id) == ["ext1", "ext2", "ext4", "ext0", "ext3"])
     }
 
+    /// Pins the address bar has no spot for come first, the last to fall out at the top, then the bar's own (#596).
+    @Test func pinsOutOfTheBarComeFirst() {
+        let all = items(6)
+        let ordered = SiteExtensionsSection.ordered(all, pinned: ["ext0", "ext1", "ext2", "ext3", "ext4"], notShown: ["ext4", "ext1"])
+        #expect(ordered.map(\.id) == ["ext4", "ext1", "ext0", "ext2", "ext3", "ext5"])
+    }
+
     @Test func noneIsOneQuietRow() {
         section([]) { s in
             #expect(s.height(for: column) == PanelLinkRow.height)

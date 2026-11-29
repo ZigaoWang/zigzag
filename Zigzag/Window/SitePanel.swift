@@ -907,7 +907,7 @@ final class SitePanel: FloatingPanelView {
         // Pinned ones first, then those that work on this site, then the rest (#384); by name in each, so a tile is
         // always where it was, whatever order they were loaded in.
         let pins = installs.pins
-        items = SiteExtensionsSection.ordered(items, pinned: Set(pins.ids))
+        items = SiteExtensionsSection.ordered(items, pinned: Set(pins.ids), notShown: pins.notShown(among: Set(items.map(\.id))))
         #if DEBUG
         if Self.debugExtensionCount > 0, !items.isEmpty {
             let real = items

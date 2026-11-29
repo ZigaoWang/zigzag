@@ -66,9 +66,20 @@ struct AddressTests {
     /// Any number can be pinned (#596); the address bar shows three, and the rest are in Site Controls.
     @Test func anyNumberArePinnedAndThreeShow() {
         #expect(ExtensionPins.limit == 3)
-        let pins = ExtensionPins(ids: ["a", "b", "c"]).pinning("d").pinning("e")
-        #expect(pins.ids == ["e", "d", "a", "b", "c"])
-        #expect(pins.shown(among: ["a", "b", "c", "d", "e"]) == ["a", "b", "c"])
+        let loaded: Set<String> = ["a", "b", "c", "d", "e"]
+        // Three already showing stay as they are.
+        #expect(ExtensionPins(ids: ["a", "b", "c"]).shown(among: loaded) == ["a", "b", "c"])
+        // A new pin takes the leftmost spot in the bar; the one there falls out, still pinned.
+        let four = ExtensionPins(ids: ["a", "b", "c"]).pinning("d", loaded: loaded)
+        #expect(four.shown(among: loaded) == ["d", "b", "c"])
+        #expect(four.notShown(among: loaded) == ["a"])
+        // The last to fall out is first among the rest.
+        let five = four.pinning("e", loaded: loaded)
+        #expect(five.shown(among: loaded) == ["e", "b", "c"])
+        #expect(five.notShown(among: loaded) == ["d", "a"])
+        #expect(Set(five.ids) == loaded)
+        // An extension that's off takes no spot: with two showing, a new pin just joins them.
+        #expect(ExtensionPins(ids: ["a", "b", "c"]).pinning("d", loaded: ["a", "b", "d"]).shown(among: ["a", "b", "d"]) == ["d", "a", "b"])
     }
 
     @Test func aNewPinGoesLeftAndPinningTwiceChangesNothing() {
