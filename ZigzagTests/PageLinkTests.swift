@@ -146,6 +146,15 @@ struct PageLinkTests {
         #expect(!ExternalLinks.isEverydayClick(clickedHere: false, linkClick: true, sourceIsMainFrame: true, fromPDF: false))
     }
 
+    /// A link no app opens says so only when you clicked it or typed it, from any frame of a page in front (#609).
+    @Test func aLinkNoAppOpensSaysSoOnlyWhenYouAskedForIt() {
+        #expect(ExternalLinks.saysNoApp(isClick: true, byYou: false, isShowing: true))
+        #expect(ExternalLinks.saysNoApp(isClick: false, byYou: true, isShowing: true))
+        // A page's own redirect, or a tab you can't see: nothing.
+        #expect(!ExternalLinks.saysNoApp(isClick: false, byYou: false, isShowing: true))
+        #expect(!ExternalLinks.saysNoApp(isClick: true, byYou: false, isShowing: false))
+    }
+
     @Test func aFrameWithNoHostIsNotThePage() {
         // The page itself or a same-site frame.
         #expect(!ExternalLinks.isForeign(askerHost: nil, pageHost: "zoom.us"))

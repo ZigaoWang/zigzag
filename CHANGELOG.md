@@ -38,6 +38,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Open pinned tabs and favorites get a soft fill, with no outline or ring; pages that aren't open sit flat, as in Safari and Chrome. ([#577](https://github.com/ZigaoWang/zigzag/issues/577))
 
 ### Fixed
+- Clicking a link for an app that isn't on your Mac, like a wemeet: link without Tencent Meeting, says so over the page, as Safari does, in a tab, Zigzag Mini or an installed app. Before, the click did nothing. A page's own redirect to such a link still shows nothing. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
 - With Sidebar from the screen edge on, the edge brings the sidebar out over a Zigzag Mini or an installed app in front too, as it does over other apps. Before, it did nothing there. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Transparency at the most on Clear glass shows the desktop through the window, as it says. The glass had a gray haze and laid the space's color on twice, so the sidebar looked solid.
 - In a Markdown file on your Mac, clicking a link to another file on your Mac opens it, and Back and Forward between the two show each again. Before, the click did nothing. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))

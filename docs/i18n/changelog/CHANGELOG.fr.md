@@ -37,6 +37,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Les onglets épinglés et les favoris ouverts ont un fond discret, sans contour ni anneau ; les pages qui ne sont pas ouvertes restent à plat, comme dans Safari et Chrome. ([#577](https://github.com/ZigaoWang/zigzag/issues/577))
 
 ### Corrections
+- Cliquer sur un lien destiné à une app absente de ton Mac, comme un lien wemeet: sans Tencent Meeting, l’indique désormais au-dessus de la page, comme Safari, dans un onglet, dans Zigzag Mini ou dans une app installée. Avant, le clic ne faisait rien. Une page qui redirige d’elle-même vers un tel lien n’affiche toujours rien. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
 - Avec Barre latérale depuis le bord de l’écran activée, le bord fait aussi sortir la barre latérale au-dessus d’un Zigzag Mini ou d’une app installée au premier plan, comme au-dessus des autres apps. Avant, il ne se passait rien. Merci à [Lakeland97](https://github.com/Lakeland97). ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Transparence au maximum avec le verre Transparent laisse maintenant voir le bureau à travers la fenêtre, comme annoncé. Le verre avait un voile gris et appliquait deux fois la couleur de l’espace, si bien que la barre latérale semblait opaque.
 - Dans un fichier Markdown de ton Mac, cliquer sur un lien vers un autre fichier de ton Mac l’ouvre, et Précédent et Suivant affichent à nouveau chacun d’eux. Avant, le clic ne faisait rien. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))

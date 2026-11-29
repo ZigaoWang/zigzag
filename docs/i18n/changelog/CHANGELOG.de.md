@@ -37,6 +37,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Offene fixierte Tabs und Favoriten bekommen eine dezente Fläche, ohne Rand oder Ring; Seiten, die nicht offen sind, bleiben flach, wie in Safari und Chrome. ([#577](https://github.com/ZigaoWang/zigzag/issues/577))
 
 ### Behoben
+- Ein Klick auf einen Link für eine App, die nicht auf deinem Mac ist, etwa einen wemeet:-Link ohne Tencent Meeting, sagt das jetzt über der Seite, wie in Safari, in einem Tab, in Zigzag Mini oder in einer installierten App. Vorher passierte beim Klick nichts. Leitet eine Seite von sich aus zu so einem Link weiter, erscheint weiterhin nichts. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
 - Mit „Seitenleiste vom Bildschirmrand“ bringt der Rand die Seitenleiste jetzt auch über einem Zigzag Mini oder einer installierten App im Vordergrund heraus, wie über anderen Apps. Vorher passierte dort nichts. Danke an [Lakeland97](https://github.com/Lakeland97). ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Transparenz ganz oben mit Glas Klar zeigt jetzt wirklich den Schreibtisch durch das Fenster. Das Glas hatte einen grauen Schleier und trug die Farbe des Space doppelt auf, sodass die Seitenleiste deckend aussah.
 - In einer Markdown-Datei auf deinem Mac öffnet ein Klick auf einen Link zu einer anderen Datei auf deinem Mac diese, und Zurück und Vorwärts zeigen beide wieder an. Vorher passierte beim Klick nichts. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))

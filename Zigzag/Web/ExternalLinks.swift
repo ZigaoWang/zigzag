@@ -98,8 +98,10 @@ enum ExternalLinks {
             ?? WindowManager.shared.keyController
         guard let app = NSWorkspace.shared.urlForApplication(toOpen: url) else {
             Diagnostics.note("No app for a link", site: webView.url?.host(), "\(scheme):", isPrivate: !webView.configuration.websiteDataStore.isPersistent)
-            if isMainFrame, webView.window != nil, let controller {
-                Toast.show(String(localized: "No app on this Mac opens “\(scheme):” links", comment: "Toast when a page opens a link no app handles. The placeholder is the link's scheme, like “zoommtg”."), symbol: "questionmark.app", duration: 3, in: controller)
+            // As in Safari, only for a link you clicked or typed, in the window showing it (Mini and app windows too).
+            if saysNoApp(isClick: isClick, byYou: byYou, isShowing: webView.window != nil),
+               let host = WindowManager.shared.promptHost(for: webView.window) ?? (popup != nil ? controller : nil) {
+                host.promptToast(String(localized: "No app on this Mac opens “\(scheme):” links", comment: "Toast when a page opens a link no app handles. The placeholder is the link's scheme, like “zoommtg”."), symbol: "questionmark.app", duration: 3)
             }
             return
         }
@@ -242,6 +244,12 @@ enum ExternalLinks {
         if stored == "allow" { return .open }
         if byYou || (clickedHere && everyday.contains(scheme)) { return .open }
         return .ask
+    }
+
+    /// Whether a link no app opens says so: only one you clicked (in any frame) or typed, on a page you can see,
+    /// never a page's own redirect.
+    static func saysNoApp(isClick: Bool, byYou: Bool, isShowing: Bool) -> Bool {
+        isShowing && (isClick || byYou)
     }
 
     /// Only a clicked link in the front page's own document, never a frame, a script on your click, or a PDF.

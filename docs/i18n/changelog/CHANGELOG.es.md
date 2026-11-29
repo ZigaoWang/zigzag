@@ -37,6 +37,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Las pestañas fijadas y los favoritos abiertos tienen un fondo suave, sin contorno ni anillo; las páginas que no están abiertas quedan planas, como en Safari y Chrome. ([#577](https://github.com/ZigaoWang/zigzag/issues/577))
 
 ### Correcciones
+- Hacer clic en un enlace para una app que no está en tu Mac, como un enlace wemeet: sin Tencent Meeting, ahora lo indica sobre la página, como Safari, en una pestaña, en Zigzag Mini o en una app instalada. Antes, el clic no hacía nada. Si una página redirige por su cuenta a un enlace así, sigue sin mostrarse nada. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
 - Con Barra lateral desde el borde de la pantalla activada, el borde saca la barra lateral también sobre un Zigzag Mini o una app instalada en primer plano, como sobre otras apps. Antes no hacía nada ahí. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Transparencia al máximo con el cristal Transparente ahora deja ver el escritorio a través de la ventana, como dice. El cristal tenía un velo gris y aplicaba dos veces el color del espacio, así que la barra lateral parecía opaca.
 - En un archivo Markdown de tu Mac, hacer clic en un enlace a otro archivo de tu Mac lo abre, y Atrás y Adelante vuelven a mostrar cada uno. Antes, el clic no hacía nada. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))

@@ -37,6 +37,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Abas fixadas e favoritos abertos ganham um fundo suave, sem contorno nem anel; páginas que não estão abertas ficam planas, como no Safari e no Chrome. ([#577](https://github.com/ZigaoWang/zigzag/issues/577))
 
 ### Corrigido
+- Clicar em um link de um app que não está no seu Mac, como um link wemeet: sem o Tencent Meeting, agora avisa isso sobre a página, como o Safari, em uma aba, no Zigzag Mini ou em um app instalado. Antes, o clique não fazia nada. Quando uma página redireciona sozinha para um link assim, continua não aparecendo nada. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
 - Com Barra lateral na borda da tela ativada, a borda mostra a barra lateral também sobre um Zigzag Mini ou um app instalado em primeiro plano, como sobre outros apps. Antes, nada acontecia ali. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Transparência no máximo com o vidro Transparente agora mostra a mesa através da janela, como promete. O vidro tinha um véu cinza e aplicava a cor do espaço duas vezes, então a barra lateral parecia opaca.
 - Em um arquivo Markdown no seu Mac, clicar em um link para outro arquivo no seu Mac o abre, e Voltar e Avançar mostram cada um de novo. Antes, o clique não fazia nada. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))

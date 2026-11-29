@@ -16,6 +16,8 @@
   Test: SitePermissionsPolicyTests.screenSharingOffersThreeActionsAndKeepsThem
 - A link to an app (zoommtg:) → Cancel or Open, with "Always allow <site> to open <app>".
   Test: PermissionPromptTests.theAppQuestionPutsCancelFirstAndOpenLast
+- A link you click or type that no app on the Mac opens (wemeet: without Tencent Meeting) → a notice over the page naming the kind of link, in a tab, Zigzag Mini or an installed app; a page's own redirect to one → nothing.
+  Test: PageLinkTests.aLinkNoAppOpensSaysSoOnlyWhenYouAskedForIt
 - A pop-up the page opens without a click → asks where: this tab, a new tab or Zigzag Mini, or not at all; a clicked one opens at once.
   Test: SitePermissionsPolicyTests.everyPopupActionIsADistinctStandingAnswer
 - The pop-up question's filled answer → one click (or Return) answers with the choice it shows.

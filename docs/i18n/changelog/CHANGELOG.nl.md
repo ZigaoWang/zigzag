@@ -37,6 +37,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Open vastgezette tabbladen en favorieten krijgen een subtiele achtergrond, zonder rand of ring; pagina's die niet open zijn blijven vlak, net als in Safari en Chrome. ([#577](https://github.com/ZigaoWang/zigzag/issues/577))
 
 ### Opgelost
+- Een klik op een link voor een app die niet op je Mac staat, zoals een wemeet:-link zonder Tencent Meeting, meldt dat nu boven de pagina, zoals Safari, in een tabblad, in Zigzag Mini of in een geïnstalleerde app. Eerder deed de klik niets. Stuurt een pagina uit zichzelf door naar zo’n link, dan verschijnt er nog steeds niets. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
 - Met Navigatiekolom vanaf de schermrand aan brengt de rand de navigatiekolom nu ook tevoorschijn boven een Zigzag Mini of een geïnstalleerde app op de voorgrond, zoals boven andere apps. Eerder gebeurde daar niets. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Transparantie op het maximum met Helder glas laat nu echt het bureaublad door het venster zien. Het glas had een grijze waas en bracht de kleur van de space twee keer aan, waardoor de navigatiekolom dekkend leek.
 - In een Markdown-bestand op je Mac opent een klik op een link naar een ander bestand op je Mac dat bestand, en Vorige en Volgende tonen ze allebei weer. Eerder deed de klik niets. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))

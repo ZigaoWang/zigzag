@@ -37,6 +37,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - I pannelli fissati e i preferiti aperti hanno uno sfondo leggero, senza bordo né anello; le pagine non aperte restano piatte, come in Safari e Chrome. ([#577](https://github.com/ZigaoWang/zigzag/issues/577))
 
 ### Correzioni
+- Un clic su un link per un’app che non è sul tuo Mac, come un link wemeet: senza Tencent Meeting, ora lo dice sopra la pagina, come Safari, in un pannello, in Zigzag Mini o in un’app installata. Prima il clic non faceva nulla. Se una pagina reindirizza da sola a un link del genere, non compare ancora nulla. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
 - Con Barra laterale dal bordo dello schermo attiva, il bordo fa uscire la barra laterale anche sopra uno Zigzag Mini o un’app installata in primo piano, come sopra le altre app. Prima lì non succedeva nulla. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Trasparenza al massimo con il vetro Trasparente ora mostra davvero la scrivania attraverso la finestra. Il vetro aveva un velo grigio e applicava due volte il colore dello spazio, così la barra laterale sembrava opaca.
 - In un file Markdown sul tuo Mac, un clic su un link a un altro file sul tuo Mac lo apre, e Indietro e Avanti mostrano di nuovo ciascuno dei due. Prima il clic non faceva nulla. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))

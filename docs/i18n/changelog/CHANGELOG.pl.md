@@ -37,6 +37,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Otwarte przypięte karty i ulubione dostają delikatne tło, bez obramowania i pierścienia; strony, które nie są otwarte, pozostają płaskie, jak w Safari i Chrome. ([#577](https://github.com/ZigaoWang/zigzag/issues/577))
 
 ### Naprawiono
+- Kliknięcie linku do aplikacji, której nie ma na Twoim Macu, na przykład linku wemeet: bez Tencent Meeting, pokazuje teraz o tym informację nad stroną, jak w Safari, w karcie, w Zigzag Mini lub w zainstalowanej aplikacji. Wcześniej kliknięcie nic nie robiło. Gdy strona sama przekierowuje do takiego linku, nadal nic się nie pokazuje. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
 - Gdy Pasek boczny od krawędzi ekranu jest włączony, krawędź wysuwa pasek boczny także nad Zigzag Mini lub zainstalowaną aplikacją na pierwszym planie, tak jak nad innymi aplikacjami. Wcześniej nic się tam nie działo. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Przezroczystość na maksimum przy szkle Przezroczyste pokazuje teraz biurko przez okno, tak jak obiecuje. Szkło miało szarą mgiełkę i nakładało kolor przestrzeni dwa razy, więc pasek boczny wyglądał na nieprzezroczysty.
 - W pliku Markdown na Twoim Macu kliknięcie linku do innego pliku na Macu otwiera go, a Wstecz i Dalej znów pokazują każdy z nich. Wcześniej kliknięcie nic nie robiło. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))

@@ -37,6 +37,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Açık sabitlenmiş sekmeler ve favoriler kenarlık ya da halka olmadan hafif bir zemin alır; açık olmayan sayfalar Safari ve Chrome'daki gibi düz kalır. ([#577](https://github.com/ZigaoWang/zigzag/issues/577))
 
 ### Düzeltmeler
+- Mac’inizde olmayan bir uygulamanın bağlantısına tıklamak, örneğin Tencent Meeting yokken bir wemeet: bağlantısı, artık Safari’deki gibi sayfanın üzerinde bunu söyler; sekmede, Zigzag Mini’de ve yüklü bir uygulamada. Önceden tıklamak hiçbir şey yapmıyordu. Bir sayfa kendiliğinden böyle bir bağlantıya yönlendirdiğinde yine hiçbir şey gösterilmez. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
 - Ekran kenarından kenar çubuğu açıkken, kenar artık önde bir Zigzag Mini ya da yüklü bir uygulama varken de diğer uygulamaların üzerinde olduğu gibi kenar çubuğunu getirir. Önceden orada hiçbir şey olmuyordu. [Lakeland97](https://github.com/Lakeland97) için teşekkürler. ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - Şeffaf camda Saydamlık en yüksekteyken masaüstü artık söylendiği gibi pencerenin arkasından görünüyor. Camda gri bir pus vardı ve space'in rengini iki kez uyguluyordu, bu yüzden kenar çubuğu opak görünüyordu.
 - Mac’inizdeki bir Markdown dosyasında, Mac’inizdeki başka bir dosyaya giden bağlantıya tıklamak o dosyayı açar; Geri ve İleri ikisini de yeniden gösterir. Önceden tıklamak hiçbir şey yapmıyordu. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))

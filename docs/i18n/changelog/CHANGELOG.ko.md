@@ -37,6 +37,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 열려 있는 고정된 탭과 즐겨찾기에는 테두리나 링 없이 은은한 배경이 깔립니다. 열려 있지 않은 페이지는 Safari와 Chrome처럼 평평하게 표시됩니다. ([#577](https://github.com/ZigaoWang/zigzag/issues/577))
 
 ### 수정 사항
+- Tencent Meeting 없이 wemeet: 링크를 클릭할 때처럼, Mac에 없는 앱의 링크를 클릭하면 Safari처럼 페이지 위에 그렇게 알려 줍니다. 탭, Zigzag Mini, 설치한 앱 모두에서 알려 줍니다. 이전에는 클릭해도 아무 일도 일어나지 않았습니다. 페이지가 스스로 그런 링크로 이동할 때는 여전히 아무것도 표시되지 않습니다. ([#609](https://github.com/ZigaoWang/zigzag/issues/609))
 - 화면 가장자리에서 사이드바 표시가 켜져 있으면, Zigzag Mini나 설치한 앱이 앞에 있을 때도 다른 앱 위에서처럼 가장자리에서 사이드바가 나옵니다. 이전에는 아무 일도 일어나지 않았습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - 투명 유리에서 투명도를 최대로 하면 이제 이름대로 창 너머로 데스크탑이 보입니다. 유리에 회색 막이 끼고 스페이스 색상이 두 번 칠해져서 사이드바가 불투명해 보였습니다.
 - Mac에 있는 Markdown 파일에서 Mac의 다른 파일로 가는 링크를 클릭하면 그 파일이 열리고, 뒤로와 앞으로로 두 페이지를 다시 볼 수 있습니다. 이전에는 클릭해도 아무 일도 일어나지 않았습니다. ([#594](https://github.com/ZigaoWang/zigzag/issues/594))

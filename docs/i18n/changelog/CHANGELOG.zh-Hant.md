@@ -42,6 +42,7 @@
 - 開著的已固定分頁和收藏會有一層淺色底，沒有邊框也沒有圈；沒開的頁面保持平的，和 Safari、Chrome 一樣。 ([#577](https://github.com/ZigaoWang/zigzag/issues/577))
 
 ### 修正
+- 點按的連結要用 Mac 上沒有的 App 打開時，例如沒裝騰訊會議時的 wemeet: 連結，現在會像 Safari 一樣在頁面上方說明，標籤頁、Zigzag Mini 和已安裝的 App 裡都是。以前點按沒有任何反應。頁面自己跳轉到這類連結時，仍然不會顯示任何內容。([#609](https://github.com/ZigaoWang/zigzag/issues/609))
 - 開啟「從螢幕邊緣拉出側邊欄」後，前面是 Zigzag Mini 或已安裝的 App 時，推到螢幕邊緣也會拉出側邊欄，和在其他 App 上方一樣。以前這時沒有反應。感謝 [Lakeland97](https://github.com/Lakeland97)。([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - 「透明」玻璃下把「透明度」拉到最大，現在真的能透過視窗看到桌面了。之前玻璃帶著一層灰霧，還把空間的顏色疊了兩次，側邊欄看起來就像不透明的。
 - 在 Mac 上的 Markdown 檔案中，點按指向 Mac 上另一個檔案的連結會打開它，用「上一頁」和「下一頁」在兩者之間切換也都能再次顯示。以前點按沒有任何反應。([#594](https://github.com/ZigaoWang/zigzag/issues/594))

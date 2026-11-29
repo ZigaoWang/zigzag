@@ -45,6 +45,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 打开的固定标签页和收藏会有一层浅色底，没有边框也没有圈；没打开的页面保持平的，和 Safari、Chrome 一样。 ([#577](https://github.com/ZigaoWang/zigzag/issues/577))
 
 ### 修复
+- 点按的链接要用 Mac 上没有的应用打开时，比如没装腾讯会议时的 wemeet: 链接，现在会像 Safari 一样在页面上方说明，标签页、Zigzag Mini 和已安装的应用里都是。以前点按没有任何反应。页面自己跳转到这类链接时，仍然不会显示任何内容。([#609](https://github.com/ZigaoWang/zigzag/issues/609))
 - 打开“从屏幕边缘拉出边栏”后，前面是 Zigzag Mini 或已安装的应用时，推到屏幕边缘也会拉出边栏，和在其他应用上方一样。以前这时没有反应。感谢 [Lakeland97](https://github.com/Lakeland97)。([#613](https://github.com/ZigaoWang/zigzag/issues/613))
 - “透明”玻璃下把“透明度”拉到最大，现在真的能透过窗口看到桌面了。之前玻璃带着一层灰雾，还把空间的颜色叠了两遍，边栏看起来就像不透明的。
 - 在 Mac 上的 Markdown 文件中，点按指向 Mac 上另一个文件的链接会打开它，用“后退”和“前进”在两者之间切换也都能再次显示。以前点按没有任何反应。([#594](https://github.com/ZigaoWang/zigzag/issues/594))
