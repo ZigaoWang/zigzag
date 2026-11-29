@@ -35,6 +35,9 @@ final class TabManager {
     private var newTabReturns: [UUID: UUID] = [:]
     /// Set while a selection is Zigzag's own (a new tab, after a close), which keeps `openedSinceSwitch`.
     private var selectingQuietly = false
+    #if DEBUG
+    var closedTabCount: Int { closedTabs.count }
+    #endif
     private var closedTabs: [ClosedTab] {
         get { store.closedTabs }
         _modify { yield &store.closedTabs }
@@ -1661,13 +1664,16 @@ final class TabManager {
     }
 
     /// Keeps a closed tab for ⇧⌘T and ⌘Z, within the limit.
-    private func remember(_ closed: ClosedTab) {
+    private func remember(_ closed: ClosedTab?) {
+        guard let closed else { return }
         closedTabs.append(closed)
         if closedTabs.count > closedLimit { closedTabs.removeFirst(closedTabs.count - closedLimit) }
     }
 
-    private func closedRecord(of tab: Tab, at index: Int, split pair: SplitPair?) -> ClosedTab {
-        ClosedTab(tab, at: index, split: pair, childIDs: tabs(in: tab.spaceID).filter { $0.parentID == tab.id }.map(\.id))
+    /// None for a tab an AI app opened (#607): Reopen Closed Tab would bring its page back in your profile.
+    private func closedRecord(of tab: Tab, at index: Int, split pair: SplitPair?) -> ClosedTab? {
+        guard !tab.keepsToAIApps else { return nil }
+        return ClosedTab(tab, at: index, split: pair, childIDs: tabs(in: tab.spaceID).filter { $0.parentID == tab.id }.map(\.id))
     }
 
     /// Returns the ordinary tabs' ids in the order they closed: reopening in reverse puts each back where it was.

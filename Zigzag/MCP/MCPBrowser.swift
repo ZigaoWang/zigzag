@@ -351,7 +351,11 @@ enum MCPBrowser {
         // While AI apps work in the background, in their own window, never one of yours.
         let controller = Headless.isActive ? Headless.openWindow() : windows.first ?? WindowManager.shared.newWindow(showCommandBar: false)
         let tab = controller.tabManager.newTab(url: nil, select: !background && !wasGivenOnly)
-        if wasGivenOnly { AgentControl.shared.noteOpened(tab) }
+        if wasGivenOnly {
+            // In your window, but on the AI Apps profile: signed in only where you allowed it, never as you.
+            tab.keepsToAIApps = true
+            AgentControl.shared.noteOpened(tab)
+        }
         AgentControl.shared.touch(tab, by: client)
         tab.load(url)
         await waitForLoad(tab, from: nil, expectStart: true)

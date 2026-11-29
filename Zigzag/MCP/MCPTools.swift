@@ -117,7 +117,7 @@ nonisolated enum MCPTools {
 
     private static let givenWords: [String: String] = [
         "list_tabs": "Lists the tabs the person gave you, and the tabs you opened: id, title, url, its window and space. Their other tabs aren't listed and can't be used.",
-        "open_tab": "Opens a web page (http or https) in a new tab of the person's front window, in the background (never in front of them), and waits for it to load. You can have \(openedCap) of your own tabs open at once, and open \(opensPerMinute) a minute.",
+        "open_tab": "Opens a web page (http or https) in a new tab of the person's front window, in the background (never in front of them), and waits for it to load. It's on the AI Apps profile, not the person's: signed in only to sites they let you use with request_sign_in. You can have \(openedCap) of your own tabs open at once, and open \(opensPerMinute) a minute.",
         "activate_tab": "Not available while the person gives you tabs: their view is theirs. Use a tab by its id; screenshot works without switching to it.",
         "close_tab": "Closes a tab you opened. A tab the person gave you can't be closed: use release_tab to give it back.",
         "screenshot": "A PNG picture of the page, without switching the person's view to it.",

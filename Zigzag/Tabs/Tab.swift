@@ -90,6 +90,9 @@ final class Tab: NSObject {
     }
     /// Set when this tab is the live page behind a favorite tile.
     var isFavorite = false { didSet { if isFavorite != oldValue { settleProfile() } } }
+    /// Opened by an AI app while you give them tabs (#607): its page stays in the AI Apps profile, whatever space
+    /// it's in, so it's signed in to nothing of yours.
+    var keepsToAIApps = false { didSet { if keepsToAIApps != oldValue { settleProfile() } } }
     /// The tab this one sits under in the list (nested tabs); nil at the top level. Pinned pages and favorites never
     /// have one. TabManager keeps it right (see TabTree).
     var parentID: UUID?
@@ -245,6 +248,7 @@ final class Tab: NSObject {
     /// The profile its page belongs in: its space's, or for a favorite, the profile the favorite is kept in,
     /// whichever of that profile's spaces it was last opened from.
     var homeProfile: Profile {
+        if keepsToAIApps { return Profiles.shared.profile(Library.shared.profileID(ofSpace: Library.shared.headlessSpace().id)) }
         let favorite = isFavorite ? bookmarkID.flatMap { Library.shared.isFavorite($0) ? $0 : nil } : nil
         return Profiles.shared.profile(Library.shared.directory.profileID(ofPageIn: spaceID, favorite: favorite))
     }

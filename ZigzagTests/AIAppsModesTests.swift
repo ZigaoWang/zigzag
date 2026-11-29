@@ -206,6 +206,31 @@ struct GivenTabsTests {
         }
     }
 
+    /// An app's own tab is in the AI Apps profile, never yours: none of your cookies, wherever it moves, and it
+    /// doesn't come back after quitting or with Reopen Closed Tab.
+    @Test func appTabsAreNotSignedInAsYou() async throws {
+        try await withWindow { controller, manager in
+            let yours = Profiles.shared.profile(forSpace: manager.currentSpaceID)
+            let cookie = try #require(HTTPCookie(properties: [.name: "yours", .value: "secret", .domain: "127.0.0.1", .path: "/"]))
+            await yours.store.httpCookieStore.setCookie(cookie)
+            let result = await MCPBrowser.run(.openTab(URL(string: "http://127.0.0.1:9/")!, background: true), client: app)
+            #expect(!result.isError)
+            let opened = try #require(manager.allTabs.first { AgentControl.shared.isOpenedByApps($0.id) })
+            #expect(opened.profile.isHeadless && opened.spaceID == manager.currentSpaceID)
+            let store = try #require(opened.webView?.configuration.websiteDataStore)
+            #expect(store !== yours.store)
+            let cookies = await store.httpCookieStore.allCookies()
+            #expect(!cookies.contains { $0.name == "yours" })
+            opened.settleProfile()
+            #expect(opened.profile.isHeadless)
+            #expect(!WindowManager.savesTab(opened))
+            let closedBefore = manager.closedTabCount
+            manager.close(opened)
+            #expect(manager.closedTabCount == closedBefore)
+            await yours.store.httpCookieStore.deleteCookie(cookie)
+        }
+    }
+
     /// At most 10 new tabs a minute for all apps together, on top of 10 open at once.
     @Test func newTabsPerMinute() async throws {
         var rate = AgentControl.OpenRate()

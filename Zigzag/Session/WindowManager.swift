@@ -138,6 +138,9 @@ nonisolated final class SessionFileWriter: @unchecked Sendable {
 final class WindowManager {
     static let shared = WindowManager()
 
+    /// Kept for the next launch: a tab with a page, unless an AI app opened it (#607).
+    static func savesTab(_ tab: Tab) -> Bool { tab.url != nil && !tab.keepsToAIApps }
+
     private(set) var controllers: [BrowserWindowController] = []
     private weak var lastKey: BrowserWindowController?
     private let saveDebouncer = Debouncer(delay: 1.5, maxWait: 10)
@@ -478,8 +481,8 @@ final class WindowManager {
         let spaces = Library.shared.spaces.map { space in
             let tabs = manager.tabs(in: space.id)
             // New tabs with no page aren't kept: the tabs under one come back a level up, as if it had closed.
-            let parents = SessionState.savedParents(manager.treeNodes(in: space.id), keeping: Set(tabs.filter { $0.url != nil }.map(\.id)))
-            return SessionState.SpaceTabs(spaceID: space.id, tabs: withTabs ? tabs.filter { $0.url != nil }.map { state($0, parent: parents[$0.id]) } : [],
+            let parents = SessionState.savedParents(manager.treeNodes(in: space.id), keeping: Set(tabs.filter(Self.savesTab).map(\.id)))
+            return SessionState.SpaceTabs(spaceID: space.id, tabs: withTabs ? tabs.filter(Self.savesTab).map { state($0, parent: parents[$0.id]) } : [],
                                           selectedTabID: manager.selectedTab(in: space.id)?.id)
         }
         let bookmarkTabs = withTabs ? manager.bookmarkTabs.map { SessionState.BookmarkTabState(bookmarkID: $0.key, tab: state($0.value)) } : []
