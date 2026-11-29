@@ -5,6 +5,10 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-30
+
+Files open in a tab, from Markdown and code to Word and Pages documents; PDFs take highlights and notes; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.
+
 ### New
 - An Open file type can keep its files in Temporary Files: Zigzag's own folder inside the system temporary folder, which macOS clears. The downloads folder, shown by its name, keeps a file where Save downloads to says, and Other Folder saves it to the rule's own folder. A download still coming in can be clicked in the downloads panel to open when it finishes. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#612](https://github.com/ZigaoWang/zigzag/issues/612))
 - Blocking a permission in Site Controls now reaches the site's pages that are open, without a reload: the camera and microphone end, location stops, WebRTC's calls close and notifications go. Allowing location again works on the open page too, and a permission just allowed says in one line where it can be changed. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#545](https://github.com/ZigaoWang/zigzag/issues/545))
@@ -1861,6 +1865,7 @@ Thanks to [@evannotfound](https://github.com/evannotfound) for reporting #1, #2,
 - The first public release: signed and notarized, with updates that install themselves.
 
 [Unreleased]: https://github.com/ZigaoWang/zigzag/compare/v0.9.5...HEAD
+[1.0.0]: https://github.com/ZigaoWang/zigzag/compare/v0.10.1...HEAD
 [0.10.0]: https://github.com/ZigaoWang/zigzag/compare/v0.9.5...HEAD
 [0.9.5]: https://github.com/ZigaoWang/zigzag/compare/v0.9.4...v0.9.5
 [0.9.4]: https://github.com/ZigaoWang/zigzag/compare/v0.9.3...v0.9.4

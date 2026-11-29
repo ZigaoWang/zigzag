@@ -4,6 +4,10 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-30
+
+Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; PDF’lere vurgu ve not eklenebilir; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.
+
 ### Yeni Özellikler
 - Aç eylemindeki bir dosya türü, dosyalarını Geçici dosyalarda tutabilir: macOS’un boşalttığı sistem geçici klasörü içindeki Zigzag’a ait klasör. İndirilenler klasörü, dosyayı İndirilenleri kaydet konumuna göre tutar; “Başka klasör” ise kuralın kendi klasörüne kaydeder. Henüz indirilmekte olan bir dosya, indirmeler panelinde tıklanarak bitince açılabilir. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#612](https://github.com/ZigaoWang/zigzag/issues/612))
 - Site Ayarları’nda bir izni engellemek artık sitenin açık sayfalarına yeniden yükleme olmadan ulaşıyor: kamera ve mikrofon kapanır, konum durur, WebRTC aramaları kapanır ve bildirimler gider. Konuma yeniden izin vermek açık sayfada da çalışır ve yeni verilen bir izin, nereden değiştirilebileceğini tek satırda söyler. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#545](https://github.com/ZigaoWang/zigzag/issues/545))

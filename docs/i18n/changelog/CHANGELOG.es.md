@@ -4,6 +4,10 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-30
+
+Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; los PDF admiten resaltados y notas; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.
+
 ### Nuevo
 - Un tipo de archivo con Abrir puede guardar sus archivos en Archivos temporales: la carpeta propia de Zigzag dentro de la carpeta temporal del sistema, que macOS vacía. La carpeta de descargas guarda el archivo donde indica Guardar descargas en, y Otra carpeta lo guarda en la carpeta de la regla. Un archivo que aún se está descargando se puede pulsar en el panel de descargas para abrirlo al terminar. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#612](https://github.com/ZigaoWang/zigzag/issues/612))
 - Bloquear un permiso en Ajustes del sitio ahora llega a las páginas abiertas del sitio, sin recargar: la cámara y el micrófono se detienen, la ubicación se detiene, las llamadas de WebRTC se cierran y las notificaciones desaparecen. Volver a permitir la ubicación también funciona en la página abierta, y un permiso recién concedido indica en una línea dónde se puede cambiar. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#545](https://github.com/ZigaoWang/zigzag/issues/545))

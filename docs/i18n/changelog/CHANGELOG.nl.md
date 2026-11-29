@@ -4,6 +4,10 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-30
+
+Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; pdf’s krijgen markeringen en notities; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.
+
 ### Nieuw
 - Een bestandstype met Openen kan zijn bestanden in Tijdelijke bestanden bewaren: Zigzags eigen map in de tijdelijke map van het systeem, die macOS leegt. De downloadmap bewaart een bestand waar Bewaar downloads in staat, en Andere map bewaart het in de eigen map van de regel. Een download die nog binnenkomt kan in het downloadpaneel worden aangeklikt om na voltooiing te openen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#612](https://github.com/ZigaoWang/zigzag/issues/612))
 - Een toestemming blokkeren in de website-instellingen geldt nu meteen voor de geopende pagina’s van de website, zonder herladen: de camera en microfoon stoppen, de locatie stopt, WebRTC-gesprekken worden gesloten en meldingen verdwijnen. Locatie weer toestaan werkt ook op de geopende pagina, en een net verleende toestemming zegt in één regel waar je die kunt wijzigen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#545](https://github.com/ZigaoWang/zigzag/issues/545))

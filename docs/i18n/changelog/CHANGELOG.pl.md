@@ -4,6 +4,10 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-30
+
+Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; w plikach PDF można dodawać wyróżnienia i notatki; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.
+
 ### Nowe
 - Typ pliku z opcją Otwórz może przechowywać pliki w Plikach tymczasowych: własnym folderze Zigzaga w systemowym folderze tymczasowym, który macOS czyści. Przy folderze pobranych plików plik trafia tam, gdzie wskazuje Zapisz pobrane w, a przy „Inny folder” — do folderu reguły. Trwające pobieranie można kliknąć w panelu pobierania, aby otworzyło się po zakończeniu. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#612](https://github.com/ZigaoWang/zigzag/issues/612))
 - Zablokowanie uprawnienia w panelu „Ustawienia witryny” działa teraz od razu na otwarte strony witryny, bez ponownego ładowania: kamera i mikrofon się wyłączają, lokalizacja się zatrzymuje, połączenia WebRTC się zamykają, a powiadomienia znikają. Ponowne zezwolenie na lokalizację działa też na otwartej stronie, a właśnie przyznane uprawnienie mówi w jednym wierszu, gdzie można je zmienić. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#545](https://github.com/ZigaoWang/zigzag/issues/545))

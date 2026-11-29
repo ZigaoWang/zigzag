@@ -4,6 +4,10 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-30
+
+Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les PDF acceptent surlignages et notes ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.
+
 ### Nouveautés
 - Un type de fichier ouvert peut conserver ses fichiers dans Fichiers temporaires : le dossier propre à Zigzag dans le dossier temporaire du système, que macOS vide. Le dossier des téléchargements conserve le fichier là où Enregistrer les téléchargements indique, et Autre dossier l’enregistre dans le dossier de la règle. Un téléchargement en cours peut être cliqué dans le panneau des téléchargements pour s’ouvrir à la fin. Merci à [Lakeland97](https://github.com/Lakeland97). ([#612](https://github.com/ZigaoWang/zigzag/issues/612))
 - Bloquer une autorisation dans Réglages du site s’applique désormais aux pages ouvertes du site, sans les recharger : la caméra et le micro s’arrêtent, la localisation s’arrête, les appels WebRTC se ferment et les notifications disparaissent. Autoriser de nouveau la localisation fonctionne aussi sur la page ouverte, et une autorisation tout juste accordée indique en une ligne où la modifier. Merci à [Lakeland97](https://github.com/Lakeland97). ([#545](https://github.com/ZigaoWang/zigzag/issues/545))

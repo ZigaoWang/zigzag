@@ -4,6 +4,10 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-30
+
+I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e Pages; i PDF accettano evidenziazioni e note; le passkey compaiono sotto i campi di accesso; e le app di IA possono ricevere solo i pannelli che dai loro. Lo scorrimento, i controlli del sito, la barra laterale e i pannelli di Zigzag sono più calmi e allineati ovunque.
+
 ### Novità
 - Un tipo di file aperto può tenere i suoi file in File temporanei: la cartella di Zigzag nella cartella temporanea di sistema, che macOS svuota. La cartella dei download tiene il file dove indica Salva download in, e Altra cartella lo salva nella cartella della regola. Un download ancora in corso può essere cliccato nel pannello dei download per aprirlo al termine. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#612](https://github.com/ZigaoWang/zigzag/issues/612))
 - Bloccare un permesso nei Controlli del sito ora vale subito per le pagine aperte del sito, senza ricaricarle: fotocamera e microfono si fermano, la posizione si ferma, le chiamate WebRTC si chiudono e le notifiche spariscono. Consentire di nuovo la posizione funziona anche nella pagina aperta, e un permesso appena concesso indica in una riga dove cambiarlo. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#545](https://github.com/ZigaoWang/zigzag/issues/545))
