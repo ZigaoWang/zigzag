@@ -43,3 +43,7 @@ then reach only tabs you give them and the tabs they open.
   Test: GivenTabsTests.takenBackDuringAWaitTellsNothing
 - Closing the tab, Stop, another choice in Settings, Reset Key or quitting → every grant ends; none is ever saved.
   Test: GivenTabsTests.grantEnds
+
+## In every choice
+- list_tabs and every tool's answer → only websites and empty tabs; never a file, a viewer showing one or Zigzag's own pages, nor their titles or addresses.
+  Test: ListedTabsTests.onlyWebPagesAreListed

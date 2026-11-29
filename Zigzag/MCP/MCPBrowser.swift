@@ -312,7 +312,7 @@ enum MCPBrowser {
     static func listTabs() -> [JSON] {
         var rows: [JSON] = []
         for (index, controller) in windows.enumerated() {
-            for tab in tabs(of: controller) {
+            for tab in tabs(of: controller) where MCPSafety.isShown(url: tab.url, isPrivate: tab.isPrivate) {
                 rows.append(info(tab, in: controller, window: index + 1))
             }
         }
@@ -322,17 +322,19 @@ enum MCPBrowser {
     static func info(_ tab: Tab, in controller: BrowserWindowController, window: Int? = nil) -> JSON {
         let manager = controller.tabManager
         let number = window ?? ((windows.firstIndex { $0 === controller } ?? 0) + 1)
+        // A file or one of Zigzag's own pages: its title and address are never given.
+        let shown = MCPSafety.isShown(url: tab.url, isPrivate: tab.isPrivate)
         var row: [String: JSON] = [
             "id": .int(Scripting.id(for: tab.id)),
-            "title": .string(tab.displayTitle),
-            "url": .string(tab.url?.absoluteString ?? ""),
+            "title": .string(shown ? tab.displayTitle : ""),
+            "url": .string(shown ? tab.url?.absoluteString ?? "" : ""),
             "active": .bool(manager.selectedTab === tab),
             "window": .int(number),
             "space": .string(Library.shared.space(tab.spaceID)?.name ?? ""),
             "loading": .bool(tab.isLoading),
         ]
         if tab.isFavorite { row["favorite"] = true } else if tab.bookmarkID != nil { row["pinned"] = true }
-        // Listed, but not to be used: Settings, History, an extension's page, a stopped tab.
+        // Not to be used: a stopped tab, or (never listed) Settings, History, an extension's page, a file.
         if let refusal = MCPSafety.refusal(url: tab.url, isPrivate: tab.isPrivate, stopped: AgentControl.shared.isStopped(tab.id),
                                            outsideHeadless: outsideHeadless(tab), needsPage: false) {
             row["usable"] = false

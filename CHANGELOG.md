@@ -72,6 +72,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - On a touch display, two fingers swiping across a page go back or forward even when the first rolls up or down a little as your hand lands, instead of scrolling the page up and down. Help › Report a Problem now also lists how your last five touch gestures on a page were read, with no addresses. It works every time, also when the second finger lands a moment after the first, in full screen and on pages like YouTube, which keep a sideways swipe only where they can scroll that way. ([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 - A page held near 60 fps on a 120 Hz display is measured again there, and one that scrolls slower held than at the full rate, like a heavy bilibili home page, goes back to the full rate once you stop scrolling and isn't held again. Thanks to [Kronight](https://github.com/Kronight) for reporting it. ([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - A file moved or deleted while the downloads panel is open is noticed without reopening it: its row says Moved or deleted, and its button offers to download it again. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#616](https://github.com/ZigaoWang/zigzag/pull/616))
+- AI apps no longer see files you open in Zigzag, or Zigzag's own pages like Settings and History, in their list of your tabs: a file's address named your Mac's user name and folders. They only ever see websites. ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
 
 ## [0.10.1] - 2026-11-29
 

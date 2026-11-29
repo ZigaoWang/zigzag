@@ -54,7 +54,7 @@ final class AgentControl {
     /// Whether you can give this tab: an everyday window's website, never a private window's, nor their own profile's.
     static func canGive(_ tab: Tab, isPrivate: Bool) -> Bool {
         guard !isPrivate, !tab.isPrivate, !tab.profile.isHeadless, let url = tab.url else { return false }
-        return MCPSafety.refusal(url: url, isPrivate: false, needsPage: false) == nil
+        return MCPSafety.isShown(url: url, isPrivate: false)
     }
 
     func isGiven(_ id: UUID) -> Bool { given.contains(id) || openedByApps.contains(id) }

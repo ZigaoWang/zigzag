@@ -93,7 +93,7 @@ that never send it can't crowd out the apps that do.
 
 | Tool | What it does |
 |---|---|
-| `list_tabs` | Lists the open tabs, front window first: id, title, address, whether it's the tab in front, its window and space. Private windows are never listed. |
+| `list_tabs` | Lists the open tabs, front window first: id, title, address, whether it's the tab in front, its window and space. Only websites: private windows, files and Zigzag's own pages are never listed. |
 | `open_tab` | Opens an http or https page in a new tab of the front window, in front or in the background. |
 | `activate_tab` | Switches to a tab, and to its space. |
 | `close_tab` | Closes a tab. |
@@ -252,8 +252,8 @@ field.
   same answer as a tab that's closed.
 - See **cookies**. `request_sign_in` copies a site's cookies only when you allow it, and no tool ever gives back a
   cookie's name or value.
-- Use **Zigzag's own pages** (Settings, History) or **extension pages**. They're listed, so the app knows they're
-  there, but every tool on them is refused.
+- See or use **Zigzag's own pages** (Settings, History), **extension pages** or **files** you open in Zigzag. They
+  aren't listed, and every tool on them is refused.
 - Use Zigzag's **error or certificate warning page**. Only you can choose Visit anyway; the app has to go back or
   open another page.
 - Open anything but a website. Only http and https addresses open; `file:`, `javascript:`, `data:` and Zigzag's own

@@ -361,6 +361,59 @@ struct GivenTabsTests {
     }
 }
 
+/// With all your tabs, apps see only websites: never a file, a viewer showing one, or Zigzag's own pages.
+@MainActor
+@Suite(.serialized)
+struct ListedTabsTests {
+    private let app = MCPClient(key: "listed-tabs-test", name: "Test App")
+
+    @Test func onlyWebPagesAreListed() async throws {
+        let defaults = UserDefaults.standard
+        let saved = [AIAppsUse.accessKey, AIAppsUse.backgroundKey, AIAppsUse.key].map { ($0, defaults.object(forKey: $0)) }
+        defer {
+            for (key, value) in saved { defaults.set(value, forKey: key) }
+            MCPBrowser.testWindows = nil
+            AgentControl.shared.reset()
+        }
+        defaults.set(true, forKey: AIAppsUse.accessKey)
+        AIAppsUse.write(.allTabs)
+        AgentControl.shared.reset()
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        // Never created: only their addresses matter.
+        let folder = URL(fileURLWithPath: home).appendingPathComponent("ListedTabsTest-\(UUID().uuidString)")
+        let web = manager.newTab(url: URL(string: "https://web.example/"), spaceID: space, select: true)
+        let markdown = manager.newTab(url: FilePage.address(for: folder.appendingPathComponent("Notes.md")), select: false)
+        let pdf = manager.newTab(url: folder.appendingPathComponent("Report.pdf"), select: false)
+        let settings = manager.newTab(url: URL(string: "zigzag://settings"), select: false)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        defer { controller.window?.close() }
+        MCPBrowser.testWindows = [controller]
+        @MainActor func said(_ result: MCPToolResult) -> String {
+            result.content.compactMap { $0["text"]?.string }.joined() + (result.structured?.text ?? "")
+        }
+        #expect(MCPBrowser.listTabs().compactMap { $0["id"]?.int } == [Scripting.id(for: web.id)])
+        var answers = [said(await MCPBrowser.run(.listTabs, client: app))]
+        for tab in [markdown, pdf, settings] {
+            let id = Scripting.id(for: tab.id)
+            for command: MCPCommand in [.read(id, maxChars: 500), .activate(id), .close(id), .releaseTab(id)] {
+                let result = await MCPBrowser.run(command, client: app)
+                #expect(result.isError, "\(command)")
+                answers.append(said(result))
+            }
+        }
+        for answer in answers {
+            #expect(!answer.contains("file://") && !answer.contains(home) && !answer.contains("Notes.md") && !answer.contains("Report.pdf"), "\(answer)")
+        }
+        #expect(answers[0].contains("web.example"))
+        #expect(!markdown.isClosed && !pdf.isClosed && !settings.isClosed)
+    }
+}
+
 /// request_sign_in (#607): what may be asked, how often, and that only that site's cookies move, never their values.
 @MainActor
 @Suite(.serialized)

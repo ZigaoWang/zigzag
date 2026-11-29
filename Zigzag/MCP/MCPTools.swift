@@ -397,6 +397,10 @@ nonisolated enum MCPSafety {
         }
     }
 
+    /// A tab apps may see at all, in list_tabs or any answer: a website or an empty tab, never private, Zigzag's own
+    /// pages, an extension's page or a file (whose address names your folders).
+    static func isShown(url: URL?, isPrivate: Bool) -> Bool { refusal(url: url, isPrivate: isPrivate, needsPage: false) == nil }
+
     static func message(_ refusal: Refusal) -> String {
         switch refusal {
         case .privateWindow: "That tab is in a private window. Zigzag keeps AI apps out of private windows."

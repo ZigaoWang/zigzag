@@ -76,6 +76,7 @@
 - 在觸控顯示器上，手放下時第一根手指即使稍微上下移動，兩根手指橫掃網頁也能返回或前往，不會再讓網頁上下捲動。「輔助說明 › 回報問題」現在也會列出你在網頁上最近五次觸控手勢是如何辨識的，不含任何網址。第二根手指晚一點落下、全螢幕，以及 YouTube 這類網頁上都每次有效；這類網頁只在能往那個方向捲動的地方才接管橫掃。([#581](https://github.com/ZigaoWang/zigzag/issues/581))
 - 在 120 Hz 顯示器上被壓到 60 fps 左右的網頁，現在會在壓低後再測一次；像較重的 bilibili 首頁這樣壓低後捲動反而比滿速更慢的網頁，會在你停止捲動後回到滿速，之後也不會再被壓低。感謝 [Kronight](https://github.com/Kronight) 的回報。([#602](https://github.com/ZigaoWang/zigzag/issues/602))
 - 下載面板開啟時，檔案被移動或刪除也會被發現，無需重新開啟：該列會顯示「已移動或刪除」，按鈕則可以重新下載。感謝 [Lakeland97](https://github.com/Lakeland97)。([#616](https://github.com/ZigaoWang/zigzag/pull/616))
+- AI 應用程式列出你的標籤頁時，不再包括你在 Zigzag 中打開的檔案，以及「設定」「瀏覽記錄」等 Zigzag 自己的頁面：檔案的位址會透露 Mac 的使用者名稱和檔案夾名稱。AI 應用程式只能看到網站。 ([#633](https://github.com/ZigaoWang/zigzag/issues/633))
 
 ## [0.10.1] - 2026-11-29
 
