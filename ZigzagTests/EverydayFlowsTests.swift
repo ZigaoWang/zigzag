@@ -1504,6 +1504,92 @@ import WebKit
         }
     }
 
+    /// #625: a page that moves to its own routes (pushState, as GitHub does) is pictured as each route is left, by a
+    /// click or by itself, so a swipe back shows that route's picture from the first frame to the one it settles on.
+    @Test func swipingBackToAPushStateRouteShowsItsPictureEveryFrame() async throws {
+        try #require(NSEvent.isSwipeTrackingFromScrollEventsEnabled && SwipeNavigator.isOn, "swiping between pages is off on this Mac")
+        let colors = ["/app/home": "#ff0000", "/app/one": "#00ff00", "/app/two": "#0000ff"]
+        let app = """
+        <title>App</title><body style='margin:0;height:100vh'><script>
+        const colors = \(String(decoding: try JSONEncoder().encode(colors), as: UTF8.self))
+        function show() { document.title = location.pathname; document.body.style.background = colors[location.pathname] }
+        function go(path) { history.pushState({}, '', path); show() }
+        addEventListener('popstate', show); show()
+        </script>
+        """
+        let server = try LocalPageServer { _, path in path.hasPrefix("/app") ? .html(app) : LocalPageServer.Reply(status: "404 Not Found") }
+        let base = try await server.start()
+        defer { server.stop() }
+        let home = base.appendingPathComponent("app/home")
+        try await pageWindow(home) { controller, tab in
+            #expect(await settled(tab, at: home))
+            let page = try #require(tab.webView as? BrowserWebView)
+            let window = try #require(page.window)
+            /// The route a picture shows, by its color in the middle.
+            @MainActor func pictured(_ image: CGImage?) -> String? {
+                guard let image, let pixel = image.cropping(to: CGRect(x: image.width / 2, y: image.height / 2, width: 1, height: 1)),
+                      let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+                context.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+                guard let data = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+                let hex = "#" + [data[0], data[1], data[2]].map { $0 > 128 ? "ff" : "00" }.joined()
+                return colors.first { $0.value == hex }?.key
+            }
+            // To /app/one, then a click on it at once and on to /app/two: only the click can picture /app/one.
+            _ = try await page.evaluateJavaScript("go('/app/one')")
+            #expect(await until { tab.title == "/app/one" })
+            let spot = page.convert(NSPoint(x: page.bounds.midX, y: page.bounds.midY), to: nil)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                let click = try #require(NSEvent.mouseEvent(with: type, location: spot, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+                if type == .leftMouseDown { page.mouseDown(with: click) } else { page.mouseUp(with: click) }
+            }
+            _ = try await page.evaluateJavaScript("go('/app/two')")
+            #expect(await until { tab.title == "/app/two" })
+            let one = try #require(page.backForwardList.backItem)
+            #expect(one.url.path == "/app/one")
+            #expect(await until { page.snapshots.entry(for: one)?.image != nil }, "the route left is pictured")
+            #expect(pictured(page.snapshots.entry(for: one)?.image) == "/app/one", "pictured as itself")
+            // Long enough for /app/two's own picture, so its route is pictured by itself too.
+            try await Task.sleep(for: .milliseconds(1500))
+            let two = try #require(page.backForwardList.currentItem)
+            #expect(pictured(page.snapshots.entry(for: two)?.image) == "/app/two", "a route is pictured once it has drawn")
+            let swipe = page.swipeNavigator
+            let room: (left: Bool, right: Bool) = (false, false)
+            let start = ProcessInfo.processInfo.systemUptime
+            var frames: [String] = []
+            @MainActor func record(_ label: String) {
+                guard let stage = controller.root.card.debugSwipeStage else { frames.append("\(label): none"); return }
+                let shows = stage.debugShowsPicture ? pictured(stage.debugPicture) ?? "unknown picture" : "placeholder"
+                frames.append("\(label): \(shows)")
+            }
+            _ = swipe.handle(try scroll(phase: 1, dx: 2, at: start), room: room)
+            record("down")
+            var step = 0
+            while !swipe.isArmed, step < 60 {
+                step += 1
+                _ = swipe.handle(try scroll(phase: 2, dx: 6, at: start + Double(step) * 0.05), room: room)
+                CATransaction.flush()
+                record("step \(step)")
+            }
+            #expect(swipe.isArmed, "it arms")
+            _ = swipe.handle(try scroll(phase: 4, at: start + Double(step + 1) * 0.05), room: room)
+            record("let go")
+            let lift = Date()
+            while controller.root.card.debugSwipeStage != nil, Date().timeIntervalSince(lift) < 3 {
+                try await Task.sleep(for: .milliseconds(16))
+                if controller.root.card.debugSwipeStage != nil { record("after \(Int(Date().timeIntervalSince(lift) * 1000)) ms") }
+            }
+            #expect(controller.root.card.debugSwipeStage == nil, "the picture gives way to the page")
+            // Before the first frame that moves the page, nothing shows yet; from there on, the picture every frame.
+            let shown = frames.drop { $0.hasSuffix(": none") }
+            #expect(shown.count > 5, "the slide shows: \(frames)")
+            let wrong = shown.filter { !$0.hasSuffix(": /app/one") }
+            #expect(wrong.isEmpty, "every frame shows /app/one's picture: \(wrong)")
+            #expect(await settled(tab, at: base.appendingPathComponent("app/one")), "back on /app/one")
+        }
+    }
+
     /// tabs.md: "⇧-click or Open Link in Zigzag Mini → a Zigzag Mini centered over the window's page" and "⌘O in a
     /// Mini opened from a page → the same live page becomes a tab right after the one it came from".
     @Test func aLinkInMiniComesBackToTheWindowAsATab() async throws {

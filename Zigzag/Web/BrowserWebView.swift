@@ -231,6 +231,8 @@ final class BrowserWebView: WKWebView {
 
     override func mouseDown(with event: NSEvent) {
         owner?.scrolledSinceSave = true
+        // A page that moves itself may leave on this click: pictured first, as WebKit gets the click after.
+        if owner?.movesItself == true { owner?.keepPictureForSwipes() }
         forgetComposition()
         if event.modifierFlags.contains(.control) { readSelectionForMenu() }
         super.mouseDown(with: event)

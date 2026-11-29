@@ -1621,17 +1621,23 @@ final class Tab: NSObject {
     /// Pictures the page showing now for a swipe back or forward to it later (`SwipeSnapshots`): Reader, a PDF or
     /// Settings as they cover it.
     /// Pictures the page as it is in `delay`, unless a swipe is under way or the page is loading then.
-    func refreshPictureForSwipes(after delay: TimeInterval) {
-        pictureRefresh?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            guard let self, let webView = self.webView as? BrowserWebView, webView.window != nil, !webView.isLoading,
-                  !webView.swipeNavigator.isBusy else { return }
-            self.keepPictureForSwipes()
+    func refreshPictureForSwipes(after delays: TimeInterval...) {
+        pictureRefresh.forEach { $0.cancel() }
+        pictureRefresh = delays.map { delay in
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, let webView = self.webView as? BrowserWebView, webView.window != nil, !webView.isLoading,
+                      !webView.swipeNavigator.isBusy else { return }
+                self.keepPictureForSwipes()
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+            return work
         }
-        pictureRefresh = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
-    private var pictureRefresh: DispatchWorkItem?
+    private var pictureRefresh: [DispatchWorkItem] = []
+
+    /// The page has moved to another of its own routes since it loaded (pushState): it can leave by a click with no
+    /// navigation to picture it before.
+    private(set) var movesItself = false
 
     /// WebKit says when a page has drawn enough to show (`_webView:renderingProgressDidChange:`), for a swipe's
     /// picture to wait for. Private API, set only where WebKit has it.
@@ -1647,10 +1653,13 @@ final class Tab: NSObject {
         (webView as? BrowserWebView)?.swipeNavigator.renderingProgress(events)
     }
 
-    /// Back or Forward to a page of the same document (`_WKSameDocumentNavigationType`, 0 is anchor, 3 pop state).
+    /// Another page of the same document (`_WKSameDocumentNavigationType`: 0 anchor, 1 push, 2 replace, 3 pop state).
     @objc(_webView:navigation:didSameDocumentNavigation:)
     func webView(_ webView: WKWebView, navigation: WKNavigation?, didSameDocumentNavigation type: Int) {
         (webView as? BrowserWebView)?.swipeNavigator.sameDocumentArrived()
+        movesItself = true
+        // Pictured once the route has drawn, and again for one whose content came after its address.
+        refreshPictureForSwipes(after: 0.3, 1.2)
     }
 
     func keepPictureForSwipes() {
@@ -2798,6 +2807,7 @@ extension Tab: WKNavigationDelegate {
         loadTimings.committed(navigation)
         isLeavingPage = false
         leftTitle = nil
+        movesItself = false
         // A page swiped away from is replaced: the new one shows in place once it has drawn.
         (webView as? BrowserWebView)?.swipeNavigator.pageCommitted()
         DarkPages.pageCommitted(in: webView)
