@@ -136,7 +136,7 @@ enum ArchivePage {
             .replacingOccurrences(of: "%LANG%", with: Bundle.main.preferredLocalizations.first ?? "en")
             .replacingOccurrences(of: "%PAGETITLE%", with: escape(title))
             .replacingOccurrences(of: "%CLEAR%", with: escape(clearTitle))
-            .replacingOccurrences(of: "%SETTINGS%", with: escape(String(localized: "Open Settings", comment: "Button on the Archive page while archiving is off: opens Settings › Tabs.")))
+            .replacingOccurrences(of: "%SETTINGS%", with: escape(String(localized: "Turn On in Settings…", comment: "Button on the Archive page while archiving is off: opens Settings › Tabs, where Archive tabs you haven’t used is turned on.")))
             .replacingOccurrences(of: "%WORDS%", with: words)
             .replacingOccurrences(of: "%STYLE%", with: PageStyle.css(theme: HistoryPage.theme(for: webView)))
             .replacingOccurrences(of: "%TITLE%", with: PageStyle.title(escape(title)))
@@ -151,7 +151,7 @@ enum ArchivePage {
             "restore": String(localized: "Open in \("{space}")", comment: "Tooltip of a row on the Archive page: the tab opens again in the space it came from. The placeholder is the space's name."),
             "noMatch": String(localized: "No archived tabs match “\("{query}")”.", comment: "On the Archive page when a search finds nothing. The placeholder is what was typed."),
             "empty": String(localized: "Tabs you haven’t used in a while show up here.", comment: "On the Archive page while it's empty and archiving is on."),
-            "off": String(localized: "Archived tabs show up here when Settings › Tabs › Archive tabs you haven’t used is on.", comment: "On the Archive page while archiving is off. Name the setting as it reads in Settings › Tabs."),
+            "off": String(localized: "Tabs you haven’t used for a while are kept here once archiving is on.", comment: "On the Archive page while archiving is off, above a button that opens Settings › Tabs."),
         ]
         let json = (try? JSONSerialization.data(withJSONObject: words, options: [.sortedKeys])).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
         return json.replacingOccurrences(of: "</", with: "<\\/")
@@ -193,7 +193,7 @@ main { max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; }
 .empty { text-align: center; padding: var(--no-match-top) 0; color: var(--muted); }
 .empty.searching svg { display: none; }
 .empty svg { width: var(--empty-mark); height: auto; color: var(--text); opacity: var(--empty-mark-opacity); display: block; margin: 0 auto var(--empty-gap); }
-.empty #emptyText { max-width: var(--empty-width); margin: 0 auto; }
+.empty #emptyText { max-width: var(--empty-width); margin: 0 auto; text-wrap: balance; }
 .empty .button { margin-top: var(--empty-action-gap); }
 </style>
 </head>

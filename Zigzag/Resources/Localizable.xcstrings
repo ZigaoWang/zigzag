@@ -42261,89 +42261,6 @@
         }
       }
     },
-    "Archived tabs show up here when Settings › Tabs › Archive tabs you haven’t used is on." : {
-      "comment" : "On the Archive page while archiving is off. Name the setting as it reads in Settings › Tabs.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Archivierte Tabs erscheinen hier, wenn „Einstellungen“ › „Tabs“ › „Nicht verwendete Tabs archivieren“ eingeschaltet ist."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las pestañas archivadas aparecen aquí cuando Ajustes › Pestañas › Archivar pestañas que no uses está activado."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les onglets archivés apparaissent ici lorsque Réglages › Onglets › Archiver les onglets inutilisés est activé."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I pannelli archiviati compaiono qui quando è attiva l’opzione Impostazioni › Pannelli › Archivia i pannelli che non usi."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「設定 › タブ › 使っていないタブをアーカイブ」がオンのとき、アーカイブしたタブがここに表示されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "설정 › 탭 › ‘사용하지 않는 탭 보관’을 켜면 보관된 탭이 여기에 표시됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gearchiveerde tabbladen verschijnen hier wanneer “Archiveer tabbladen die je niet hebt gebruikt” aan staat in Instellingen › Tabbladen."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zarchiwizowane karty pojawiają się tutaj, gdy w „Ustawienia” › „Karty” włączona jest opcja „Archiwizuj nieużywane karty”."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As abas arquivadas aparecem aqui quando Ajustes › Abas › Arquivar abas que você não usa está ativado."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Архивированные вкладки появятся здесь, когда включён параметр «Настройки» › «Вкладки» › «Архивировать неиспользуемые вкладки»."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ayarlar › Sekmeler › Kullanmadığınız sekmeleri arşivle açıkken arşivlenen sekmeler burada görünür."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开“设置 › 标签页 › 归档闲置的标签页”后，归档的标签页会出现在这里。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開啟「設定 › 分頁 › 封存閒置的分頁」後，封存的分頁會出現在這裡。"
-          }
-        }
-      }
-    },
     "Area" : {
       "comment" : "Capture's toolbar: drag over the page to pick an area.",
       "localizations" : {
@@ -77548,89 +77465,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟於"
-          }
-        }
-      }
-    },
-    "Open Settings" : {
-      "comment" : "Button on the Archive page while archiving is off: opens Settings › Tabs.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einstellungen öffnen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir Ajustes"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir les Réglages"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri Impostazioni"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定を開く"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "설정 열기"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open instellingen"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otwórz ustawienia"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir Ajustes"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Открыть настройки"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ayarları Aç"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开设置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開啟設定"
           }
         }
       }
@@ -226640,6 +226474,172 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geçici dosyalar, yani dosya macOS’un temizlediği geçici klasörde saklanır."
+          }
+        }
+      }
+    },
+    "Tabs you haven’t used for a while are kept here once archiving is on." : {
+      "comment" : "On the Archive page while archiving is off, above a button that opens Settings › Tabs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabs, die du länger nicht verwendet hast, werden hier aufbewahrt, sobald das Archivieren eingeschaltet ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí se guardan las pestañas que llevas un tiempo sin usar cuando el archivado está activado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les onglets que vous n’avez pas utilisés depuis un moment sont conservés ici une fois l’archivage activé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qui vengono conservati i pannelli che non usi da un po’, una volta attivata l’archiviazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アーカイブをオンにすると、しばらく使っていないタブがここに保管されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보관을 켜면 한동안 사용하지 않은 탭이 여기에 보관됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabbladen die je een tijd niet hebt gebruikt, worden hier bewaard zodra archiveren aan staat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy archiwizacja jest włączona, karty, których od dawna nie używasz, trafiają tutaj."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As abas que você não usa há um tempo ficam guardadas aqui quando o arquivamento está ativado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда архивирование включено, здесь хранятся вкладки, которыми вы давно не пользовались."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arşivleme açıkken bir süredir kullanmadığınız sekmeler burada saklanır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开归档后，闲置一段时间的标签页会保存在这里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟封存後，閒置一段時間的分頁會保存在這裡。"
+          }
+        }
+      }
+    },
+    "Turn On in Settings…" : {
+      "comment" : "Button on the Archive page while archiving is off: opens Settings › Tabs, where Archive tabs you haven’t used is turned on.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den Einstellungen einschalten …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar en Ajustes…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer dans les Réglages…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva in Impostazioni…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定でオンにする…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정에서 켜기…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schakel in bij Instellingen…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Włącz w Ustawieniach…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativar em Ajustes…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включить в Настройках…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar’da Aç…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在设置中打开…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在設定中開啟…"
           }
         }
       }
