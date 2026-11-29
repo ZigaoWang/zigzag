@@ -249,8 +249,7 @@ enum DownloadRuleSheet {
             actionRows.append(FormSheet.Row(label: String(localized: "Keep in", comment: "Label of the choice in a per-extension destination's sheet: where an Open rule keeps the file until the Mac's app opens it."),
                                             view: keepIn))
             let folder = FilledField(placeholder: String(localized: "Choose a folder…", comment: "Placeholder of the folder field in a per-extension destination's sheet."))
-            // New Save types default to the downloads folder. An Open rule on Custom starts from the folder it stores;
-            // Default and Temporary Files name none.
+            // New Save types start at the downloads folder; Open shows its stored folder.
             folder.stringValue = action.kind == .openFile
                 ? action.folderPath
                 : (action.folderPath.isEmpty && existing == nil ? DownloadManager.folder.path : action.folderPath)
@@ -505,8 +504,7 @@ enum DownloadRuleSheet {
             sheetRef?.revalidate()
         }
         sheet.heldUpNote = { heldUpNote() }
-        // Keep in only applies to Open; the folder applies to Save, and to Open on Custom. Default and Temporary Files
-        // hide it.
+        // Keep in shows for Open; the folder for Save and for Open on Custom.
         if let whereTo = destinationField, let folderActionRow {
             let folderRow = matchRows.count + folderActionRow
             let openRow = openPlaceActionRow.map { matchRows.count + $0 }
@@ -517,7 +515,6 @@ enum DownloadRuleSheet {
                 if let openRow { sheet.setHidden(!isOpen, forRow: openRow) }
                 let index = keepIn?.selectedIndex ?? -1
                 let custom = isOpen && openPlaceChoices.indices.contains(index) && openPlaceChoices[index] == .custom
-                // The folder only applies to Save, and to Open on Custom.
                 sheet.setHidden(isOpen && !custom, forRow: folderRow)
                 sheet.revalidate()
             }

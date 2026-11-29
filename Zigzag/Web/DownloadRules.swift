@@ -10,8 +10,7 @@ import WebKit
 nonisolated enum DownloadDestination: Equatable, Sendable {
     /// Empty means the default folder.
     case folder(String)
-    /// Saved, then opened in the Mac's default app for its type. `temporary` keeps it in Zigzag's own folder inside
-    /// the system temporary directory, which macOS clears, rather than in the rule's folder.
+    /// Saved, then opened in the Mac's default app; `temporary` saves into Temporary Files.
     case open(temporary: Bool)
 
     var isOpen: Bool {
@@ -397,8 +396,7 @@ nonisolated struct DownloadRuleAction: Codable, Equatable, Sendable {
         /// Destination, not a handoff: saves into the rule's folder. Applied when WebKit makes the download
         /// (`DownloadDestination`).
         case saveToFolder
-        /// Destination: saves to the rule's folder, or to the system temporary folder, then opens in the Mac's default
-        /// app for the type. Choosing a specific app is a handoff instead.
+        /// Destination: saves, then opens in the Mac's default app for the type. A specific app is a handoff instead.
         case openFile
 
         /// Destinations never cancel the download and are made from the per-extension panel, not Add Rule's Custom…
@@ -456,8 +454,7 @@ nonisolated struct DownloadRuleAction: Codable, Equatable, Sendable {
         /// The menu's order: Default first, then Temporary Files, then Custom.
         static var menuChoices: [OpenPlace?] { [nil, .temporary, .custom] }
 
-        /// What a choice reads in a menu. Default is Save downloads to. Keyed, since Default is also the first
-        /// profile's name, which is a different word to translate.
+        /// A choice's menu title. Default is keyed apart from the first profile's name.
         static func title(_ choice: OpenPlace?) -> String {
             choice?.title ?? String(localized: "openPlace.default", defaultValue: "Default",
                                     comment: "Choice of where an Open rule keeps its file until the Mac's app opens it: wherever Save downloads to already puts downloads. Not the first profile's name.")
@@ -614,7 +611,7 @@ nonisolated struct DownloadRuleAction: Codable, Equatable, Sendable {
         rpcStyle = value(String.self, .rpcStyle).flatMap(RPCStyle.init(rawValue:)) ?? .json
         folderPath = value(String.self, .folderPath) ?? ""
         openPlace = value(String.self, .openPlace).flatMap(OpenPlace.init(rawValue:))
-        // Temporary Files has no folder of its own: a stale one must not apply if the rule is later switched back.
+        // A stale folder never comes back if the rule is switched to Custom.
         if openPlace == .temporary { folderPath = "" }
     }
 }

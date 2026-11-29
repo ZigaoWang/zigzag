@@ -29,8 +29,7 @@ final class DownloadItem {
     /// The file this download replaces once it's done; until then it goes to a hidden file beside it, so a failed
     /// or canceled download never costs you the one you had.
     fileprivate var replaces: URL?
-    /// Set by a rule's Open, or by a click on the row while it is still coming in: hand the finished file to its
-    /// default app. Not saved with the item.
+    /// Set by a rule's Open or a click on the row: open the finished file in its default app. Not saved.
     fileprivate(set) var opensWhenFinished = false
     /// A File handoff waiting for this download; nil for a URL handoff. Not saved with the item.
     fileprivate(set) var fileHandoff: PendingFileHandoff?
@@ -372,7 +371,7 @@ final class DownloadManager: NSObject {
     }
 
     func cancel(_ item: DownloadItem) {
-        // You stopped it, so the promise a click made goes with it: a retry starts a new download, and nothing opens.
+        // Stopped: nothing opens later.
         item.fileHandoff = nil
         item.opensWhenFinished = false
         if item.state == .paused {
@@ -502,8 +501,7 @@ final class DownloadManager: NSObject {
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
-    /// A click on a row: a finished file opens, one still coming in is opened when it gets here, and one that can never
-    /// open says nothing. False when the click promised nothing, so a caller can tell.
+    /// A click on a row: opens a finished file, or one still coming in when it finishes. False when nothing will open.
     @discardableResult
     func open(_ item: DownloadItem) -> Bool {
         switch item.state {
@@ -518,8 +516,7 @@ final class DownloadManager: NSObject {
         }
     }
 
-    /// Opens the file when it finishes, as a click on a row that is still coming in does. False for a type that can
-    /// never open, which is never given a promise it cannot keep, and for one that isn't coming in.
+    /// Opens the file when it finishes. False for a refused type or a download not coming in.
     @discardableResult
     func queueToOpen(_ item: DownloadItem) -> Bool {
         guard item.state == .downloading || item.state == .paused,
@@ -661,16 +658,13 @@ final class DownloadManager: NSObject {
         return candidate
     }
 
-    /// Where an Open rule that chose Temporary Files keeps its file: Zigzag's own folder inside the system temporary
-    /// directory, owner-only (0700), which macOS clears when it sees fit. Never the temporary directory's root, and
-    /// not a folder any other feature owns.
+    /// Temporary Files for an Open rule: Zigzag's own 0700 folder in the system temporary directory, which macOS clears.
     static var openFolder: URL {
         Paths.privateDirectory("Open Downloads", in: FileManager.default.temporaryDirectory)
     }
 
-    /// A destination rule's save location: its folder, de-duplicated, or for an Open rule the folder it saves into or
-    /// Zigzag's temporary folder, then opened. Nil when no folder is named or it's gone, so the setting decides as if
-    /// no rule matched. `canOpen` is false in a private window for a rule not allowed there: still saved, never opened.
+    /// A destination rule's save location, de-duplicated. Nil when its folder is gone, so the setting decides as if no
+    /// rule matched. `canOpen` is false in a private window for a rule not allowed there: still saved, never opened.
     static func place(for destination: DownloadDestination, folder: String, filename: String,
                       avoiding taken: Set<String> = [], canOpen: Bool = true) -> (destination: URL, openWhenFinished: Bool)? {
         switch destination {
@@ -686,7 +680,7 @@ final class DownloadManager: NSObject {
             if temporary {
                 return (uniqueDestination(for: filename, in: openFolder, avoiding: taken), mayOpen)
             }
-            // The rule's folder, or Downloads when it names none, as an Open rule did before the choice existed.
+            // Custom's folder, or Save downloads to on Default.
             let path = (folder as NSString).expandingTildeInPath
             guard !path.isEmpty else { return (uniqueDestination(for: filename, avoiding: taken), mayOpen) }
             var isFolder: ObjCBool = false
