@@ -20,6 +20,8 @@ export TEST_RUNNER_ZIGZAG_TEST_VAULT=memory
 # Suites run in a process of their own with every string pseudo-localized from launch (docs/i18n/README.md).
 pseudo=(PseudoLocalizedLayoutTests)
 xcb=(xcodebuild -project Zigzag.xcodeproj -scheme Zigzag -destination 'platform=macOS' -derivedDataPath "$dd")
+# ZZ_JOBS caps the compile jobs, so a build leaves room for whoever is using the Mac.
+[ -n "${ZZ_JOBS:-}" ] && xcb+=(-jobs "$ZZ_JOBS")
 
 if ! "${xcb[@]}" build-for-testing -allowProvisioningUpdates > "$logs/build.log" 2>&1; then
   grep -E "error:|BUILD FAILED" "$logs/build.log" | head -30
