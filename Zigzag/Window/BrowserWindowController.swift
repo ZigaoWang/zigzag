@@ -2030,7 +2030,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         menu.addItem(SidebarMenus.Item(String(localized: "Manage Extensions…", comment: "Item at the bottom of the extensions menu: opens Settings › Extensions."), symbol: "puzzlepiece.extension") { [weak self] in
             if let self { SettingsPage.open(.extensions, in: self) }
         })
-        let get = SidebarMenus.Submenu(String(localized: "Get Extensions", comment: "Item at the bottom of the extensions menu: a submenu of the Chrome Web Store and Firefox Add-ons."),
+        let get = SidebarMenus.Submenu(String(localized: "Get Extensions", comment: "Item at the bottom of the extensions menu: a submenu of the Chrome Web Store, Firefox Add-ons and Apple's list of Safari extensions."),
                                        ExtensionStore.Shop.allCases.map { shop in
             SidebarMenus.Item(shop.title) { [weak self] in self?.tabManager.newTab(url: shop.url) }
         })

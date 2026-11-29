@@ -92035,7 +92035,7 @@
       }
     },
     "Get Extensions" : {
-      "comment" : "Button in Settings › Extensions: opens a menu of the Chrome Web Store and Firefox Add-ons.\nItem at the bottom of the extensions menu: a submenu of the Chrome Web Store and Firefox Add-ons.\nRow in the Extensions section of Site Controls when you have none: opens the Chrome Web Store.",
+      "comment" : "Button in Settings › Extensions: opens a menu of the Chrome Web Store, Firefox Add-ons and Apple's list of Safari extensions.\nItem at the bottom of the extensions menu: a submenu of the Chrome Web Store, Firefox Add-ons and Apple's list of Safari extensions.\nRow in the Extensions section of Site Controls when you have none: opens the Chrome Web Store.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
