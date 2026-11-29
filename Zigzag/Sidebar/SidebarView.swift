@@ -27,21 +27,13 @@ final class AddressView: InteractiveView {
     static func button(_ symbol: String, toolTip: String) -> IconButton {
         IconButton(symbol: symbol, size: buttonSide, symbolSize: Tokens.Sidebar.addressGlyph, toolTip: toolTip)
     }
-    /// In the field, each button is its glyph's ink plus `glyphRoom` a side, `fieldInset` from the field's rim, so
-    /// every glyph sits `rowInset` from the next and from the field's end, as the host does from its start.
+    /// In the field, buttons are squares `fieldInset` from the field's rim on every side, side by side, so glyphs
+    /// sit about as far from each other as the last does from the field's end.
     static let fieldInset = Tokens.Space.x1
-    static let glyphRoom = Tokens.Sidebar.rowInset - fieldInset
-    /// Box to box in the field, so glyph to glyph is `rowInset`.
-    static let fieldGap = Tokens.Sidebar.rowInset - glyphRoom * 2
-    /// A button's width in the field: its ink and the room each side, on the half point.
-    static func fieldWidth(of button: IconButton) -> CGFloat {
-        fieldWidth(ink: button.image != nil ? button.imageSide : Tokens.Symbol.inkSize(button.symbol, size: button.symbolSize).width)
-    }
-    static func fieldWidth(ink: CGFloat) -> CGFloat { ((ink + glyphRoom * 2) * 2).rounded() / 2 }
+    static var fieldSide: CGFloat { Tokens.Sidebar.addressHeight - fieldInset * 2 }
     /// From the field's end to Site Controls' middle, where reload stands above it.
-    static var siteControlsCenterFromEnd: CGFloat {
-        fieldInset + fieldWidth(ink: Tokens.Symbol.inkSize("slider.horizontal.3", size: Tokens.Sidebar.addressGlyph).width) / 2
-    }
+    static var siteControlsCenterFromEnd: CGFloat { fieldInset + fieldSide / 2 }
+
     /// One button per device the page is using, each a toggle: pressed while the page has it, a slash while it's
     /// muted. A click mutes or picks it up again without ending the call.
     let cameraButton = AddressView.button("video.fill", toolTip: String(localized: "Camera", comment: "Tooltip of the address bar's camera button, which shows while a page uses the camera."))
@@ -661,17 +653,17 @@ final class AddressView: InteractiveView {
         let trailing = others + showing.map(\.button) + endButtons
         var right = bounds.width - end
         for (index, button) in trailing.enumerated().reversed() {
-            let width = buttonsOnly ? side : Self.fieldWidth(of: button)
+            let square = bounds.height - end * 2
             let frame = buttonsOnly ? NSRect(x: right - side, y: inset, width: side, height: side)
-                : NSRect(x: right - width, y: end, width: width, height: bounds.height - end * 2)
+                : NSRect(x: right - square, y: end, width: square, height: square)
             // Concentric with the field's corners; unframed, the button's own radius.
             button.radius = buttonsOnly ? Tokens.Radius.control : Tokens.Sidebar.addressRadius - end
             // The field's rim around it presses it too: top to bottom, out to the field's end, half the gap to a
             // neighbor.
-            let half = buttonsOnly ? 1 : Self.fieldGap / 2
+            let half: CGFloat = buttonsOnly ? 1 : 0
             button.pressOutset = NSEdgeInsets(top: end, left: half, bottom: end, right: index == trailing.count - 1 ? end : half)
             place(button, at: frame, animated: animated)
-            right = frame.minX - (buttonsOnly ? 2 : Self.fieldGap)
+            right = frame.minX - half * 2
         }
         if showingChanged || pinFramesBefore != showing.map(\.button.frame) { onPinsMoved?() }
 
