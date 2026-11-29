@@ -649,15 +649,15 @@ final class GuidedTour: NSView {
         var size = pillSize(d, room: cardArea.width - margin * 2)
         var frame: NSRect
         if d.isFinal {
-            // Where ⌘T's bar opens: centered on the window, a little above the middle of the page.
-            frame = NSRect(x: windowCentered(size.width, in: cardArea), y: cardArea.minY + max(Tokens.Space.x12, floor(cardArea.height * 0.18)),
+            // Centered on the page, its middle a little above the page's.
+            frame = NSRect(x: pageCentered(size.width, in: cardArea), y: cardArea.minY + max(Tokens.Space.x12, floor(cardArea.height * 0.4 - size.height / 2)),
                            width: size.width, height: size.height)
         } else if d.target == "bar", hole != .zero {
             // Right under the address bar while it's open, where your eyes are.
             frame = NSRect(x: hole.midX - size.width / 2, y: hole.maxY + Tokens.Space.x3, width: size.width, height: size.height)
         } else {
             // Otherwise a bar at the bottom middle of the page, never over what you need to click.
-            frame = NSRect(x: windowCentered(size.width, in: cardArea), y: cardArea.maxY - size.height - margin, width: size.width, height: size.height)
+            frame = NSRect(x: pageCentered(size.width, in: cardArea), y: cardArea.maxY - size.height - margin, width: size.width, height: size.height)
             // Never over the +'s menu: beside it instead.
             if d.target == "addmenu", hole != .zero, frame.intersects(hole) { frame.origin.x = hole.maxX + Tokens.Space.x4 }
         }
@@ -794,11 +794,10 @@ final class GuidedTour: NSView {
         }
     }
 
-    /// Like ⌘T's bar: centered on the window (the part of it on screen), not just the page beside the sidebar, but
-    /// kept inside the page.
-    private func windowCentered(_ width: CGFloat, in page: NSRect) -> CGFloat {
+    /// Centered on the page it sits on (the part of it on screen), kept inside it.
+    private func pageCentered(_ width: CGFloat, in page: NSRect) -> CGFloat {
         let margin = Tokens.Space.x8
-        return min(max(page.minX + margin, floor(shownOnScreen.midX - width / 2)), page.maxX - width - margin)
+        return min(max(page.minX + margin, floor(page.midX - width / 2)), page.maxX - width - margin)
     }
 
     /// The part of the window on its screen, here: all of it, unless it runs past the screen's edge.
