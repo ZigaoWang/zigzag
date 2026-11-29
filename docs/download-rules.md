@@ -12,8 +12,8 @@ before the first handoff rule, so a catch-all handoff below can't take a file a 
 can be switched off without being deleted, and moved up or down. Whatever nothing matches is saved where downloads
 go, as before.
 
-**Test a Rule**, at the bottom, takes a link or a file's address and says which entry would take it, and what it
-would do.
+**Test an address**, at the bottom once there's a file type or a rule, takes a link or a file's address and says
+which entry would take it, and what it would do.
 
 ## File types
 

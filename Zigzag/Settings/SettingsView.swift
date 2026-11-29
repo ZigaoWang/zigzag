@@ -4253,7 +4253,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private static var siteSearchHeading: String { String(localized: "Site Search", comment: "A heading in Settings › Search, over the sites you can search from the address bar by typing their keyword and pressing Tab.") }
     private static var downloadRulesHeading: String { String(localized: "Hand Off Downloads and Links", comment: "A heading in Settings › Downloads, over the rules that send a download or a link to another app.") }
     private static var downloadTypesHeading: String { String(localized: "File Types", comment: "A heading in Settings › Downloads, over the file types and where their downloads go.") }
-    private static var downloadTestHeading: String { String(localized: "Test a Rule", comment: "A heading in Settings › Downloads, over the address field that shows which rule would take it.") }
     private static var connectHeading: String { String(localized: "Connect an App", comment: "A heading in Settings › Automation: how to connect an AI app to Zigzag over MCP.") }
     private static var localServersHeading: String { String(localized: "Local Servers", comment: "A heading in Settings › Developer: development servers running on this Mac.") }
     private static var trustedCertificatesHeading: String { String(localized: "Trusted Certificates", comment: "A heading in Settings › Developer: local servers whose certificate you chose to trust, so Zigzag doesn't warn again.") }
@@ -4306,7 +4305,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private func groups(of pane: SettingsPane) -> [(title: String?, group: FormGroup)] {
         switch pane {
         case .general: [(nil, generalGroup)] + (webAppsGroup.rows.isEmpty ? [] : [(Self.webAppsHeading, webAppsGroup)]) + [(Self.updatesHeading, versionGroup)]
-        case .downloads: [(nil, downloadPlaceGroup), (Self.downloadTypesHeading, downloadTypesGroup), (Self.downloadRulesHeading, downloadRulesGroup), (Self.downloadTestHeading, downloadTestGroup)]
+        case .downloads: [(nil, downloadPlaceGroup), (Self.downloadTypesHeading, downloadTypesGroup), (Self.downloadRulesHeading, downloadRulesGroup)] + (DownloadRulesStore.shared.rules.isEmpty ? [] : [(nil, downloadTestGroup)])
         case .appearance: [(nil, appearanceGroup)]
         case .tabs: [(nil, tabsGroup)]
         case .search: [(nil, searchGroup), (Self.siteSearchHeading, siteSearchGroup)]
@@ -4476,7 +4475,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             section(nil, downloadPlaceGroup)
             section(Self.downloadTypesHeading, downloadTypesGroup, accessory: addFileTypeButton)
             section(Self.downloadRulesHeading, downloadRulesGroup, accessory: addDownloadRuleButton)
-            section(Self.downloadTestHeading, downloadTestGroup)
+            // Nothing to test until there's a rule or a file type.
+            if !DownloadRulesStore.shared.rules.isEmpty { section(nil, downloadTestGroup) }
         case .search:
             section(nil, searchGroup)
             section(Self.siteSearchHeading, siteSearchGroup, accessory: addSiteSearchButton)
@@ -4653,8 +4653,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         // File types have their own list below; only handoff rules here.
         let rules = DownloadRulesStore.shared.rules.filter { !$0.action.kind.isDestination }
         guard !rules.isEmpty else {
-            let empty = FormRow(title: String(localized: "No rules yet", comment: "In Settings › Downloads, when no rule has been made."),
-                                detail: String(localized: "Everything else is saved by Zigzag, as before.", comment: "Under “No rules yet” in Settings › Downloads."),
+            // One quiet line, as an empty list says it, not a setting with its control missing.
+            let empty = FormRow(title: "", detail: String(localized: "No rules. Downloads are saved by Zigzag.", comment: "In Settings › Downloads, when no rule has been made."),
                                 control: NSView())
             empty.keywords = String(localized: "add rule aria2 motrix rtorrent mpv", comment: "Words that find the empty download rules list with Find a setting. Not shown.")
             downloadRulesGroup.add(empty)
@@ -4793,9 +4793,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         downloadTypesGroup.removeAllRows()
         let rules = DownloadRulesStore.shared.rules.filter { $0.action.kind.isDestination }
         guard !rules.isEmpty else {
-            let empty = FormRow(title: String(localized: "No file types yet", comment: "In Settings › Downloads, when no file type has a destination of its own."),
-                                detail: String(localized: "Every download is saved to the folder above, whatever kind of file it is.",
-                                               comment: "Under “No file types yet” in Settings › Downloads."),
+            let empty = FormRow(title: "", detail: String(localized: "No file types. Every download goes to the folder above.",
+                                                          comment: "In Settings › Downloads, when no file type has a destination of its own."),
                                 control: NSView())
             empty.keywords = String(localized: "extension type pdf epub save destination", comment: "Words that find the empty file types list with Find a setting. Not shown.")
             downloadTypesGroup.add(empty)
@@ -4856,7 +4855,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         guard let row = downloadRuleTestRow else { return }
         let typed = downloadRuleTest.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !typed.isEmpty else {
-            row.detailText = ""
+            row.detailText = String(localized: "Type an address to see which rule takes it.", comment: "Under the test address in Settings › Downloads, before anything is typed.")
             return
         }
         // Scheme-less input is https, as in the address bar.
