@@ -1626,8 +1626,11 @@ extension SyncLibrary {
         #expect(b.library.space(named: "Personal")?.bookmarks[500].title == "Changed")
         // Debug build, both Macs in one process: an edit's round trip in well under a second, both first syncs in a few.
         let roundTrip = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - edited) / 1e9
-        #expect(roundTrip < 0.5, "\(Int(roundTrip * 1000)) ms")
-        #expect(firstSync < 2, "\(Int(firstSync * 1000)) ms")
+        // Timing limits hold on our Macs; GitHub's runners are slower (ZIGZAG_CI).
+        if ProcessInfo.processInfo.environment["ZIGZAG_CI"] == nil {
+            #expect(roundTrip < 0.5, "\(Int(roundTrip * 1000)) ms")
+            #expect(firstSync < 2, "\(Int(firstSync * 1000)) ms")
+        }
     }
 
     // MARK: Many removals at once
