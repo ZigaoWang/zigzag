@@ -668,6 +668,31 @@ struct ExtensionScriptTests {
         #expect(ExtensionShims.shim(for: "anyextensionidaaaaaaaaaaaaaaaaaa")?.backgroundPrelude?.contains(ExtensionShims.motrixPrelude) == false)
     }
 
+    /// uBlock Origin keeps `vAPI.getURL = browser.runtime.getURL` and builds its messaging origin from
+    /// `vAPI.getURL('').slice(0, -1)`; a detached WebKit copy answered undefined, so `vAPI.messaging` was never set and
+    /// the rest of its background never ran (#629, #636). A copy must answer as the runtime's own does, and the root
+    /// stays WebKit's — the extension's own pages are recognised by it.
+    @Test func aCopiedGetURLStillAnswersTheExtensionsOwnPages() {
+        let context = JSContext()!
+        context.exceptionHandler = { _, exception in Issue.record("\(exception?.toString() ?? "")") }
+        context.evaluateScript("var __background = true, __page = null, __backgroundPort = null; var __toBackground = () => {}, __connectToBackground = () => {};")
+        context.evaluateScript(Self.fakeWorld)
+        // As WebKit defines it: `browser` is the same object as `chrome`, an own property of the global.
+        context.evaluateScript("Object.defineProperty(globalThis, 'browser', { value: chrome, configurable: true, writable: true, enumerable: true });")
+        context.evaluateScript(ExtensionBridgeScript.differences)
+        context.evaluateScript("__flush()")
+        // As uBlock Origin holds it, then calls it on a plain object.
+        context.evaluateScript("var vAPI = {}; vAPI.getURL = browser.runtime.getURL;")
+        #expect(context.evaluateScript("vAPI.getURL('').toString()")?.toString() == "webkit-extension://x/")
+        #expect(context.evaluateScript("vAPI.getURL('popup.html').toString()")?.toString() == "webkit-extension://x/popup.html")
+        // The receiver-independent shape uBlock Origin builds from it.
+        #expect(context.evaluateScript("typeof vAPI.getURL('').slice(0, -1)")?.toString() == "string")
+        #expect(context.evaluateScript("vAPI.getURL('/').toString()")?.toString() == "webkit-extension://x//")
+        // Called bound or not, the extension's own answer is unchanged.
+        #expect(context.evaluateScript("browser.runtime.getURL('').toString()")?.toString() == "webkit-extension://x/")
+        #expect(context.evaluateScript("chrome.runtime.getURL === browser.runtime.getURL")?.toBool() == true)
+    }
+
     @Test func chromesNamedConstantsAreThere() {
         // Coupert's background reads chrome.tabs.TabStatus.LOADING first thing; WebKit has none of these.
         let context = JSContext()!

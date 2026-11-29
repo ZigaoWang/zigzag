@@ -244,6 +244,20 @@
       extras.set(standIn, own);
       return setMemberIn(root, path.slice(0, -1), path[path.length - 1], standIn);
     };
+    // runtime.getURL answers only for the runtime object it belongs to. Chrome's and Firefox's answer whichever object
+    // they're called on, and an extension may keep a copy and call it elsewhere: uBlock Origin does
+    // (`vAPI.getURL = browser.runtime.getURL`) and builds its messaging origin from `vAPI.getURL('').slice(0, -1)`, which
+    // threw, left `vAPI.messaging` undefined, and stopped the rest of its background — context menus, commands, alarms and
+    // admin storage never attached, and its popup stayed empty (#629, #636). Bound, so a copy still answers the root.
+    // It must stay WebKit's `webkit-extension://<id>/`: the extension's own pages are recognised by it below.
+    for (const root of roots) {
+      const runtime = root && root.runtime;
+      if (!runtime || typeof runtime.getURL !== 'function') continue;
+      const bound = runtime.getURL.bind(runtime);
+      if (runtime.getURL === bound) continue;
+      try { Object.defineProperty(runtime, 'getURL', { value: bound, configurable: true, writable: true, enumerable: true }); } catch (e) {}
+      if (runtime.getURL !== bound) setMember(['runtime'], 'getURL', bound);
+    }
     // Removes a member from chrome and browser where Chrome has none. A property that can't be deleted is hidden behind a
     // proxy of its holder: absent to `in`, `typeof` and reads; everything else passes through.
     const removeMember = (path, key) => {
