@@ -1404,8 +1404,6 @@ final class Tab: NSObject {
         if changedPage, !wv.isLoading { self.recordHistory(url, title: wv.title, countsVisit: false) }
         // Its language too, once the new page has drawn: it never finishes loading to be read then (#218).
         if changedPage, !wv.isLoading { self.checkLanguage(of: wv, after: 1.5) }
-        // A route of the same page, once it has drawn: a swipe back to it shows it as you last saw it.
-        if changedPage, !wv.isLoading { self.refreshPictureForSwipes(after: 1) }
         // Another site: never the last site's icon. Its own if it's known, otherwise none until the page offers one.
         if siteChanged {
             self.favicon = FaviconStore.shared.cachedIcon(for: url)
@@ -2897,8 +2895,7 @@ extension Tab: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         Freezes.mark("page loaded")
         loadTimings.finished(navigation)
-        (webView as? BrowserWebView)?.swipeNavigator.pageLoaded()
-        // Pictured as it now is, so a swipe back to it shows the page as you last saw it.
+        // Pictured as it now is: a page that changes its own address is left before it can be pictured.
         refreshPictureForSwipes(after: 0.3)
         // Back, Forward and reload end here too, even where the address stays the same.
         navigatedSinceSave = true
