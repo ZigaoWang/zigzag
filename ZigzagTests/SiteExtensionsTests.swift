@@ -52,11 +52,18 @@ struct SiteExtensionsTests {
         #expect(ordered.map(\.id) == ["ext4", "ext1", "ext0", "ext2", "ext3", "ext5"])
     }
 
-    @Test func noneIsOneQuietRow() {
+    /// With none beside a site, Get Extensions is one row under the Extensions heading, so it isn't read as a site setting.
+    @Test func noneIsOneRowUnderItsHeading() {
         section([]) { s in
-            #expect(s.height(for: column) == PanelLinkRow.height)
+            #expect(s.hasHeading)
+            #expect(s.height(for: column) == s.bodyTop + PanelLinkRow.height)
             #expect(shown(s).isEmpty)
             #expect(s.debugState["shown"] as? Int == 0)
+        }
+        // On its own, Get Extensions and Manage are the whole list, with no heading over them.
+        section([], whole: true) { s in
+            #expect(!s.hasHeading)
+            #expect(s.height(for: column) == PanelLinkRow.height * 2 + PanelLinkRow.gap)
         }
     }
 
