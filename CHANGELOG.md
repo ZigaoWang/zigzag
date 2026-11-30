@@ -124,6 +124,11 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - The extensions grid in Site Controls lines up with both edges of the panel's text, “Couldn’t get the certificate” has Try Again, a download shows Pause only once its file starts to come, and Trusted Certificates in Settings › Developer says None yet when empty. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - In Settings › Developer, Feature Flags has the same small heading as the sections above it, and the button by Trusted Certificates says Add Server…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
+## [0.10.2] - 2026-12-01
+
+### Fixed
+- Opening and reopening tabs no longer makes Zigzag beachball. Each new tab started its own copy of WebKit's background setup and kept it, so every tab took longer to open, and after a while other apps on the Mac could stall too. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+
 ## [0.10.1] - 2026-11-29
 
 Fixes for 0.10.0: swiping back and forward is smooth again, with no freeze, flash or empty name, and the History menu lists each page once.
@@ -1891,9 +1896,11 @@ Thanks to [@evannotfound](https://github.com/evannotfound) for reporting #1, #2,
 ### New
 - The first public release: signed and notarized, with updates that install themselves.
 
-[Unreleased]: https://github.com/ZigaoWang/zigzag/compare/v0.9.5...HEAD
+[Unreleased]: https://github.com/ZigaoWang/zigzag/compare/v0.10.2...HEAD
 [1.0.0]: https://github.com/ZigaoWang/zigzag/compare/v0.10.1...HEAD
-[0.10.0]: https://github.com/ZigaoWang/zigzag/compare/v0.9.5...HEAD
+[0.10.2]: https://github.com/ZigaoWang/zigzag/compare/v0.10.1...v0.10.2
+[0.10.1]: https://github.com/ZigaoWang/zigzag/compare/v0.10.0...v0.10.1
+[0.10.0]: https://github.com/ZigaoWang/zigzag/compare/v0.9.5...v0.10.0
 [0.9.5]: https://github.com/ZigaoWang/zigzag/compare/v0.9.4...v0.9.5
 [0.9.4]: https://github.com/ZigaoWang/zigzag/compare/v0.9.3...v0.9.4
 [0.9.3]: https://github.com/ZigaoWang/zigzag/compare/v0.9.2...v0.9.3

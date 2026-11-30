@@ -123,6 +123,11 @@ Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documen
 - Het raster met extensies in Sitebediening sluit aan op beide randen van de tekst, ‘Kon het certificaat niet ophalen’ heeft Probeer opnieuw, een download toont Pauzeer pas als het bestand begint binnen te komen, en Vertrouwde certificaten in Instellingen › Ontwikkelaar zegt dat er nog geen zijn als de lijst leeg is. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - In Instellingen › Ontwikkelaar heeft Feature flags dezelfde kleine kop als de secties erboven, en de knop bij Vertrouwde certificaten heet Voeg server toe…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
+## [0.10.2] - 2026-12-01
+
+### Opgelost
+- Tabbladen openen en opnieuw openen laat Zigzag niet meer vastlopen. Elk nieuw tabblad startte een eigen kopie van de achtergrondinrichting van WebKit en hield die vast, waardoor elk tabblad trager openging en na een tijd ook andere apps op de Mac konden haperen. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+
 ## [0.10.1] - 2026-11-29
 
 Oplossingen voor 0.10.0: terug- en vooruitvegen loopt weer soepel, zonder haperen, flitsen of lege naam, en het menu Geschiedenis toont elke pagina één keer.

@@ -123,6 +123,11 @@ I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e P
 - La griglia delle estensioni nei controlli del sito si allinea a entrambi i bordi del testo, «Impossibile ottenere il certificato» offre Riprova, un download mostra Pausa solo quando il file inizia ad arrivare, e Certificati attendibili in Impostazioni › Sviluppatore dice che non ce ne sono ancora quando è vuoto. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - In Impostazioni › Sviluppatore, Flag delle funzionalità ha lo stesso piccolo titolo delle sezioni sopra, e il pulsante accanto a Certificati attendibili dice Aggiungi server…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
+## [0.10.2] - 2026-12-01
+
+### Correzioni
+- Aprire e riaprire i pannelli non blocca più Zigzag. Ogni nuovo pannello avviava una propria copia della configurazione in background di WebKit e la teneva, così ogni pannello si apriva più lentamente e dopo un po’ anche altre app del Mac potevano bloccarsi. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+
 ## [0.10.1] - 2026-11-29
 
 Correzioni per 0.10.0: scorrere avanti e indietro torna fluido, senza blocchi, lampi o nomi vuoti, e il menu Cronologia mostra ogni pagina una sola volta.

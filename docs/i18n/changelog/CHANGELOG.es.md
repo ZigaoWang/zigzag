@@ -123,6 +123,11 @@ Los archivos se abren en una pestaña, desde Markdown y código hasta documentos
 - La cuadrícula de extensiones en Controles del sitio se alinea con los dos bordes del texto, «No se pudo obtener el certificado» tiene Reintentar, una descarga muestra Pausar solo cuando el archivo empieza a llegar, y Certificados de confianza en Ajustes › Desarrollador dice que aún no hay ninguno cuando está vacío. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - En Ajustes › Desarrollador, Indicadores de funciones tiene el mismo encabezado pequeño que las secciones de arriba, y el botón junto a Certificados de confianza dice Añadir servidor…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
+## [0.10.2] - 2026-12-01
+
+### Correcciones
+- Abrir y volver a abrir pestañas ya no deja Zigzag colgado. Cada pestaña nueva iniciaba su propia copia de la configuración de fondo de WebKit y la conservaba, así que cada pestaña tardaba más en abrirse y, con el tiempo, otras apps del Mac también podían atascarse. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+
 ## [0.10.1] - 2026-11-29
 
 Correcciones para 0.10.0: deslizar para retroceder y avanzar vuelve a ser fluido, sin bloqueos, destellos ni nombres vacíos, y el menú Historial muestra cada página una vez.

@@ -123,6 +123,11 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; k
 - Siatka rozszerzeń w ustawieniach strony sięga obu krawędzi tekstu, „Nie udało się pobrać certyfikatu” ma Spróbuj ponownie, pobieranie pokazuje Wstrzymaj dopiero, gdy plik zaczyna spływać, a Zaufane certyfikaty w Ustawieniach › Programista mówią, że jeszcze ich nie ma, gdy lista jest pusta. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - W Ustawieniach › Programista sekcja Flagi funkcji ma ten sam mały nagłówek co sekcje nad nią, a przycisk przy Zaufanych certyfikatach to Dodaj serwer…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
+## [0.10.2] - 2026-12-01
+
+### Naprawiono
+- Otwieranie i ponowne otwieranie kart nie zawiesza już Zigzaga. Każda nowa karta uruchamiała własną kopię zaplecza WebKitu i ją zatrzymywała, więc każda karta otwierała się wolniej, a po pewnym czasie mogły się zacinać także inne aplikacje na Macu. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+
 ## [0.10.1] - 2026-11-29
 
 Poprawki do 0.10.0: przesuwanie wstecz i dalej znów jest płynne, bez zacięć, mignięć i pustych nazw, a menu Historia pokazuje każdą stronę raz.

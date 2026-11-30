@@ -123,6 +123,11 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - A grade de extensões nos Controles do site se alinha às duas bordas do texto, “Não foi possível obter o certificado” tem Tentar de novo, um download só mostra Pausar quando o arquivo começa a chegar, e Certificados confiáveis em Ajustes › Desenvolvedor diz que ainda não há nenhum quando está vazio. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Em Ajustes › Desenvolvedor, Recursos experimentais tem o mesmo título pequeno das seções acima, e o botão ao lado de Certificados confiáveis diz Adicionar servidor…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
+## [0.10.2] - 2026-12-01
+
+### Corrigido
+- Abrir e reabrir abas não trava mais o Zigzag. Cada aba nova iniciava sua própria cópia da estrutura de fundo do WebKit e a mantinha, então cada aba demorava mais para abrir e, depois de um tempo, outros apps do Mac também podiam travar. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+
 ## [0.10.1] - 2026-11-29
 
 Correções para 0.10.0: deslizar para voltar e avançar está fluido de novo, sem travar, piscar ou nome vazio, e o menu Histórico mostra cada página uma vez.

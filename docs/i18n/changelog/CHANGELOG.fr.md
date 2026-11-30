@@ -123,6 +123,11 @@ Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Wo
 - La grille des extensions dans les réglages du site s’aligne sur les deux bords du texte, « Impossible d’obtenir le certificat » propose Réessayer, un téléchargement n’affiche Pause qu’une fois que le fichier commence à arriver, et Certificats approuvés dans Réglages › Développeur indique qu’il n’y en a pas encore quand la liste est vide. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Dans Réglages › Développeur, Indicateurs de fonctionnalités a le même petit titre que les sections au-dessus, et le bouton près de Certificats approuvés dit Ajouter un serveur…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
+## [0.10.2] - 2026-12-01
+
+### Corrections
+- Ouvrir et rouvrir des onglets ne bloque plus Zigzag. Chaque nouvel onglet lançait sa propre copie de la configuration en arrière-plan de WebKit et la gardait, si bien que chaque onglet mettait plus de temps à s’ouvrir et qu’au bout d’un moment d’autres apps du Mac pouvaient aussi se figer. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+
 ## [0.10.1] - 2026-11-29
 
 Corrections pour 0.10.0 : balayer pour reculer et avancer redevient fluide, sans blocage, flash ni nom vide, et le menu Historique affiche chaque page une seule fois.

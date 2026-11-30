@@ -123,6 +123,11 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Site Denetimleri'ndeki uzantı ızgarası metnin iki kenarıyla hizalanıyor, “Sertifika alınamadı” için Yeniden Dene var, bir indirme Duraklat'ı ancak dosya gelmeye başlayınca gösteriyor ve Ayarlar › Geliştirici'deki Güvenilen Sertifikalar boşken henüz olmadığını söylüyor. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Ayarlar › Geliştirici'de Özellik Bayrakları, üstündeki bölümlerle aynı küçük başlığı taşıyor ve Güvenilen Sertifikalar yanındaki düğme artık Sunucu Ekle… diyor. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
+## [0.10.2] - 2026-12-01
+
+### Düzeltmeler
+- Sekme açmak ve kapatılan sekmeyi yeniden açmak artık Zigzag'i kilitlemiyor. Her yeni sekme WebKit'in arka plan yapısının kendi kopyasını başlatıp tutuyordu; bu yüzden her sekme daha geç açılıyor ve bir süre sonra Mac'teki başka uygulamalar da takılabiliyordu. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+
 ## [0.10.1] - 2026-11-29
 
 0.10.0 için düzeltmeler: geri ve ileri kaydırma yeniden akıcı; donma, yanıp sönme veya boş ad yok. Geçmiş menüsü her sayfayı bir kez gösteriyor.

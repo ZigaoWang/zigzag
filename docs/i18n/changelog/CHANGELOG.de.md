@@ -123,6 +123,11 @@ Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-
 - Das Erweiterungsraster in den Website-Einstellungen schließt an beiden Rändern des Textes ab, „Zertifikat konnte nicht abgerufen werden“ hat „Erneut versuchen“, ein Download zeigt „Pause“ erst, wenn die Datei zu kommen beginnt, und „Vertrauenswürdige Zertifikate“ unter Einstellungen › Entwickler sagt „Noch keine“, wenn die Liste leer ist. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - In Einstellungen › Entwickler hat „Feature-Flags“ dieselbe kleine Überschrift wie die Abschnitte darüber, und die Taste bei „Vertrauenswürdige Zertifikate“ heißt „Server hinzufügen …“. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
+## [0.10.2] - 2026-12-01
+
+### Behoben
+- Tabs öffnen und wieder öffnen lässt Zigzag nicht mehr hängen. Jeder neue Tab startete eine eigene Kopie der Hintergrundeinrichtung von WebKit und behielt sie, sodass jeder Tab langsamer aufging und nach einer Weile auch andere Apps auf dem Mac stocken konnten. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+
 ## [0.10.1] - 2026-11-29
 
 Korrekturen für 0.10.0: Vor- und Zurückwischen läuft wieder flüssig, ohne Hänger, Aufblitzen oder leeren Namen, und das Menü „Verlauf“ zeigt jede Seite nur einmal.
