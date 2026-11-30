@@ -651,6 +651,7 @@ enum SnapshotStore {
     static func load(_ id: UUID) -> NSImage? {
         if let image = memory[id] { return image }
         let url = file(id)
+        DiskWatch.note()
         guard let image = NSImage(contentsOf: url) else { return nil }
         // Whether it's blank, from the file's small thumbnail: the picture itself stays undecoded until it's shown.
         // Worked out off the main thread: every restored tab reads its picture as Zigzag opens (#89).
@@ -687,8 +688,11 @@ enum SnapshotStore {
         // The bitmap is taken here, cheaply; turning it into a JPEG happens off the main thread.
         guard let bitmap = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
         let url = file(id)
-        DispatchQueue.global(qos: .utility).async { writeJPEG(bitmap, to: url) }
+        disk.async { writeJPEG(bitmap, to: url) }
     }
+
+    /// Writes and removals in order, off the main thread.
+    private static let disk = DispatchQueue(label: "app.zigzag.snapshots", qos: .utility)
 
     nonisolated private static func writeJPEG(_ bitmap: CGImage, to url: URL) {
         guard let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil) else { return }
@@ -699,16 +703,23 @@ enum SnapshotStore {
     static func remove(_ id: UUID) {
         memory[id] = nil
         recent.removeAll { $0 == id }
-        try? FileManager.default.removeItem(at: file(id))
+        let url = file(id)
+        disk.async { try? FileManager.default.removeItem(at: url) }
     }
 
     /// Drops snapshot files for tabs that no longer exist.
     static func prune(keeping ids: Set<UUID>) {
-        let files = (try? FileManager.default.contentsOfDirectory(at: Paths.snapshots, includingPropertiesForKeys: nil)) ?? []
-        for file in files {
-            if let id = UUID(uuidString: file.deletingPathExtension().lastPathComponent), !ids.contains(id) {
-                try? FileManager.default.removeItem(at: file)
+        let folder = Paths.snapshots
+        disk.async {
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            for file in files {
+                if let id = UUID(uuidString: file.deletingPathExtension().lastPathComponent), !ids.contains(id) {
+                    try? FileManager.default.removeItem(at: file)
+                }
             }
         }
     }
+
+    /// Waits for the writes and removals still queued.
+    static func finishWriting() { disk.sync {} }
 }
