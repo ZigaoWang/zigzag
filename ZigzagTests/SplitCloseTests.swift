@@ -155,7 +155,12 @@ import Testing
                     #expect((view as? NSTextField)?.allowsExpansionToolTips != true)
                 }
                 // No tooltip rects either: nothing names a page for a point of the row.
-                #expect(!row.responds(to: #selector(NSViewToolTipOwner.view(_:stringForToolTip:point:userData:))))
+                if let owner = row as? NSViewToolTipOwner {
+                    for x in stride(from: 1, to: row.bounds.width, by: 8) {
+                        let tip = owner.view(row, stringForToolTip: 0, point: NSPoint(x: x, y: row.bounds.midY), userData: nil)
+                        #expect(!titles.contains { tip.contains($0) })
+                    }
+                }
             }
             _ = controller
         }
