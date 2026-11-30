@@ -12,6 +12,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
+### 修复
+- 其他 App 在前面时，在调度中心或 App Exposé 中点按 Zigzag 的窗口，它会立即来到前面。此前，另一个 App 的窗口会先在它上面闪现一下。([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+
 ## [0.10.2] - 2026-12-01
 
 ### 修复

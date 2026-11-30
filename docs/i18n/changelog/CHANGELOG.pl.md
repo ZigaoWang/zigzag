@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Kliknięcie okna Zigzaga w Mission Control lub App Exposé, gdy z przodu jest inna aplikacja, od razu wysuwa je na wierzch. Wcześniej przez chwilę było nad nim widać okno tej drugiej aplikacji. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+
 ## [0.10.2] - 2026-12-01
 
 ### Naprawiono

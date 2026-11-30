@@ -4,6 +4,9 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
+### 수정 사항
+- 다른 앱이 앞에 있을 때 Mission Control이나 App Exposé에서 Zigzag 윈도우를 클릭하면 바로 앞으로 나옵니다. 이전에는 잠깐 다른 앱의 윈도우가 위에 보였습니다. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+
 ## [0.10.2] - 2026-12-01
 
 ### 수정 사항

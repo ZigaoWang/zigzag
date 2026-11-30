@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Cliquer sur une fenêtre de Zigzag dans Mission Control ou App Exposé alors qu'une autre app est au premier plan l'amène devant tout de suite. Avant, la fenêtre de l'autre app s'affichait un instant par-dessus. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+
 ## [0.10.2] - 2026-12-01
 
 ### Corrections

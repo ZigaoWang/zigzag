@@ -4,6 +4,9 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ## [Unreleased]
 
+### 修正
+- 別のアプリが前面にあるときに Mission Control や App Exposé で Zigzag のウインドウをクリックすると、すぐに前面に出るようになりました。以前は一瞬、別のアプリのウインドウが上に表示されていました。([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+
 ## [0.10.2] - 2026-12-01
 
 ### 修正

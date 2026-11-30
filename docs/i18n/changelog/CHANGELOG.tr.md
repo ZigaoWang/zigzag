@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- Önde başka bir uygulama varken Mission Control'de ya da App Exposé'de bir Zigzag penceresine tıklamak onu hemen öne getiriyor. Önceden bir an diğer uygulamanın penceresi üstünde görünüyordu. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+
 ## [0.10.2] - 2026-12-01
 
 ### Düzeltmeler

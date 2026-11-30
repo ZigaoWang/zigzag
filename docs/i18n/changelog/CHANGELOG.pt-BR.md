@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- Clicar em uma janela do Zigzag no Mission Control ou no App Exposé com outro app na frente a traz para a frente na hora. Antes, a janela do outro app aparecia por cima por um instante. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+
 ## [0.10.2] - 2026-12-01
 
 ### Corrigido

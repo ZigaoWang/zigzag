@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- Clicking a Zigzag window in Mission Control or App Exposé while another app is in front brings it forward at once. Before, the other app's window showed over it for a moment first. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+
 ## [0.10.2] - 2026-12-01
 
 ### Fixed

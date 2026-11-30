@@ -186,6 +186,13 @@
 - Show a mini player when you leave Zigzag on, and lock the screen with a video playing → it stays in its page.
   No test yet.
 
+## Coming forward
+- With another app in front, click a Zigzag window in Mission Control or App Exposé → it comes forward at once, never
+  held unseen as for a link's wake to Zigzag Mini, so the other app's window doesn't show over it first.
+  Test: MiniLinkWakeTests.eachWayZigzagComesForward
+  Test: MiniLinkWakeTests.missionControlNeverWaits
+  Test: MiniLinkWakeTests.theMissionControlShieldIsFound
+
 ## Handoff
 - The key window's tab on an http or https page → offered to your other devices; never a private window, Zigzag's own pages, a file, an error page or this Mac's own address.
   Test: HandoffTests.onlyAWebPageAnotherDeviceCanOpenIsOffered

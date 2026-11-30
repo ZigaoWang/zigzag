@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Ein Klick auf ein Zigzag-Fenster in Mission Control oder App Exposé, während eine andere App vorne ist, holt es sofort nach vorne. Vorher war kurz das Fenster der anderen App darüber zu sehen. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+
 ## [0.10.2] - 2026-12-01
 
 ### Behoben

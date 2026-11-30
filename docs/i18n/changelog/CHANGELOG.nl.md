@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Klik je in Mission Control of App Exposé op een Zigzag-venster terwijl een andere app vooraan staat, dan komt het meteen naar voren. Eerst was het venster van de andere app even erboven te zien. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+
 ## [0.10.2] - 2026-12-01
 
 ### Opgelost
