@@ -33,6 +33,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在发送文件较慢的网站上点击下载，下载面板会立刻显示它并写着“正在开始…”；它开始期间再点一次，会显示这个下载，而不是把文件下载两次。选了“每次询问”时，存储表单会在你点击的窗口上、在最前面打开。([#648](https://github.com/ZigaoWang/zigzag/issues/648))
 - 页面忙着的时候自己进入睡眠的标签页（比如 Mac 内存不足时），现在也会保留页面的 sessionStorage，所以把登录信息放在那里的 Microsoft 365 等网站，回来时不会再要你重新登录。感谢 [retorquere](https://github.com/retorquere) 一直帮忙跟进。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - 打开有很多标签页的 Zigzag 时，标签页的前进后退记录、图片和图标都在后台读取；新标签页不再到磁盘上找它不可能有的图片；命令栏里什么都没输入时的历史记录也在后台读取。会话 Cookie 和 sessionStorage 也在后台保存，退出时仍会等最后一次保存完成。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- 下载的文件名更稳了：只差大小写的两个名字，在不区分大小写的磁盘上会各有各的名字；对磁盘来说太长的名字会缩短，扩展名保留；以点开头的名字保存时去掉点，网站没法留下隐藏文件；扩展要覆盖的东西替换不了时，存在它旁边，而不是存到下载文件夹。感谢 [Lakeland97](https://github.com/Lakeland97)。([#635](https://github.com/ZigaoWang/zigzag/issues/635))
 
 ## [1.0.0] - 2026-11-30
 
