@@ -237,12 +237,30 @@ import WebKit
         #expect(await until { sleeper.webView?.title?.hasSuffix(" v1") == true && sleeper.webView?.isLoading == false })
         manager.select(other)
         sleeper.webView?.evaluateJavaScript("for (const t = Date.now(); Date.now() - t < 3500;) {}", completionHandler: nil)
-        sleeper.suspend(because: "Mac low on memory")
+        sleeper.suspend(because: TabSleep.memoryReason)
         #expect(await until(8) { sleeper.isAsleep })
         #expect(sleeper.pageState?.session?.items == [["k", "v1"]])
         manager.select(sleeper)
         #expect(await until { server.served >= 2 && sleeper.webView?.isLoading == false && sleeper.webView?.title?.isEmpty == false })
         #expect(sleeper.webView?.title == "in v1")
+    }
+
+    /// A page that doesn't answer still goes to sleep for memory, within the wait for it.
+    @Test func aPageThatNeverAnswersStillSleepsForMemory() async throws {
+        let server = try VersionServer()
+        defer { server.stop() }
+        let page = try await server.start().appendingPathComponent("session")
+        let (manager, sleeper, other, controller) = try sessionTabs(on: page)
+        defer { manager.invalidate(); controller.window?.close() }
+        #expect(await until { sleeper.webView?.title?.hasPrefix("v") == true && sleeper.webView?.isLoading == false })
+        manager.select(other)
+        sleeper.webView?.evaluateJavaScript("for (const t = Date.now(); Date.now() - t < 20000;) {}", completionHandler: nil)
+        let start = Date()
+        sleeper.suspend(because: TabSleep.memoryReason)
+        #expect(await until(13) { sleeper.isAsleep })
+        #expect(Date().timeIntervalSince(start) >= 9)
+        #expect(Tab.answerWait(chosen: false, because: "unseen for an hour") == 30)
+        #expect(Tab.answerWait(chosen: true, because: TabSleep.memoryReason) == 2)
     }
 
     /// WebKit's network process ends while the tab is open: reloaded, its page still has its session cookie.

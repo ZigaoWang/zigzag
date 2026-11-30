@@ -17,6 +17,9 @@ import Foundation
 /// or not. When memory is critically short it's the last to go: one at a time, and only once nothing else is left to
 /// sleep, since a Mac that runs out ends a page itself, maybe the one you're looking at.
 nonisolated enum TabSleep {
+    /// Why a tab slept when memory was short, as `Tab.suspend` is told.
+    static let memoryReason = "Mac low on memory"
+
     struct Candidate: Sendable {
         let id: UUID
         /// How long since you last looked at it.

@@ -818,11 +818,15 @@ final class Tab: NSObject {
             self?.sleep(webView, ticket: ticket, state: state, because: reason, chosen: chosen, refused: refused)
         }
         // A page stuck in a loop (what EnergyWatch sleeps) never answers: what was read as you left it decides.
-        // Sleeping on its own, a busy page is waited for, so its sessionStorage goes with it (#502).
-        guard chosen || reason == EnergyWatch.sleepReason else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.answerWait(chosen: chosen, because: reason)) { [weak self] in
             MainActor.assumeIsolated { self?.sleep(webView, ticket: ticket, state: self?.pageState, because: reason, chosen: chosen, refused: refused) }
         }
+    }
+
+    /// How long `suspend` waits for the page's answer, which carries its sessionStorage (#502).
+    static func answerWait(chosen: Bool, because reason: String?) -> TimeInterval {
+        if chosen || reason == EnergyWatch.sleepReason { return 2 }
+        return reason == TabSleep.memoryReason ? 10 : 30
     }
 
     /// The asking for `suspend` still waiting, so whichever of the page's answer and the wait for it comes first decides.

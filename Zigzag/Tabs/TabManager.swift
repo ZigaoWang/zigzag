@@ -2834,7 +2834,7 @@ final class TabManager {
             // A favorite or a site kept awake sleeps only for memory, however long unseen.
             let shielded = tab.isFavorite || KeepAwake.isOn(for: tab.url)
             let reason = unseen > TabSleep.idle && !shielded ? "unseen for an hour"
-                : memory != .normal ? "Mac low on memory" : "more than \(TabSleep.crowd) tabs awake"
+                : memory != .normal ? TabSleep.memoryReason : "more than \(TabSleep.crowd) tabs awake"
             // A few at a time; one you've gone back to meanwhile stays awake.
             TabSleep.queue.add(tab.id) { [weak tab] in
                 guard let tab, Self.mayStillSleep(tab) else { return }
