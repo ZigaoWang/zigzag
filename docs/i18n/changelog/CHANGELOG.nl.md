@@ -30,6 +30,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Klik je in Mission Control of App Exposé op een Zigzag-venster terwijl een andere app vooraan staat, dan komt het meteen naar voren. Eerst was het venster van de andere app even erboven te zien. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
 - Met donkere pagina’s in een licht venster staat de titel boven een pdf licht op het donker rond de pagina’s in plaats van donker op donker, en de knoppen in de pdf-balk staan gelijkmatig, een actieve rond en los van de volgende. ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
 - Compatibiliteitsmodus onder Meer voor deze website zegt waarvoor hij is zolang hij uit staat, en de certificaatpagina toont een teken naast Controleren… en wanneer hij het certificaat niet kan ophalen, zodat de tekst op zijn plaats blijft. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- Het raster met extensies in Sitebediening sluit aan op beide randen van de tekst, ‘Kon het certificaat niet ophalen’ heeft Probeer opnieuw, een download toont Pauzeer pas als het bestand begint binnen te komen, en Vertrouwde certificaten in Instellingen › Ontwikkelaar zegt dat er nog geen zijn als de lijst leeg is. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
 ## [1.0.0] - 2026-11-30
 

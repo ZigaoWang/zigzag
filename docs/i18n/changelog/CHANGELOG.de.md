@@ -30,6 +30,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ein Klick auf ein Zigzag-Fenster in Mission Control oder App Exposé, während eine andere App vorne ist, holt es sofort nach vorne. Vorher war kurz das Fenster der anderen App darüber zu sehen. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
 - Mit dunklen Seiten in einem hellen Fenster ist der Titel über einem PDF hell auf dem Dunkel um seine Seiten statt dunkel auf dunkel, und die Tasten der PDF-Leiste sitzen gleichmäßig darin, eine aktive rund und mit Abstand zur nächsten. ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
 - Der Kompatibilitätsmodus unter „Mehr für diese Website“ sagt, wofür er da ist, solange er aus ist, und die Zertifikatseite zeigt ein Zeichen neben „Wird geprüft …“ und wenn sie das Zertifikat nicht bekommt, sodass der Text an einer Stelle bleibt. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- Das Erweiterungsraster in den Website-Einstellungen schließt an beiden Rändern des Textes ab, „Zertifikat konnte nicht abgerufen werden“ hat „Erneut versuchen“, ein Download zeigt „Pause“ erst, wenn die Datei zu kommen beginnt, und „Vertrauenswürdige Zertifikate“ unter Einstellungen › Entwickler sagt „Noch keine“, wenn die Liste leer ist. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
 ## [1.0.0] - 2026-11-30
 

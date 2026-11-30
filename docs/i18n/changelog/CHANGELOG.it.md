@@ -30,6 +30,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un clic su una finestra di Zigzag in Mission Control o App Exposé, con un'altra app in primo piano, la porta subito davanti. Prima la finestra dell'altra app compariva sopra per un attimo. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
 - Con le pagine scure in una finestra chiara, il titolo sopra un PDF è chiaro sullo scuro attorno alle pagine invece che scuro su scuro, e i pulsanti della barra del PDF sono distribuiti in modo uniforme, uno attivo rotondo e staccato dal successivo. ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
 - La modalità compatibilità in Altro per questo sito dice a cosa serve finché è disattivata, e la pagina del certificato mostra un simbolo accanto a Controllo in corso… e quando non riesce a ottenere il certificato, così il testo resta al suo posto. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- La griglia delle estensioni nei controlli del sito si allinea a entrambi i bordi del testo, «Impossibile ottenere il certificato» offre Riprova, un download mostra Pausa solo quando il file inizia ad arrivare, e Certificati attendibili in Impostazioni › Sviluppatore dice che non ce ne sono ancora quando è vuoto. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
 ## [1.0.0] - 2026-11-30
 

@@ -30,6 +30,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Kliknięcie okna Zigzaga w Mission Control lub App Exposé, gdy z przodu jest inna aplikacja, od razu wysuwa je na wierzch. Wcześniej przez chwilę było nad nim widać okno tej drugiej aplikacji. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
 - Przy ciemnych stronach w jasnym oknie tytuł nad plikiem PDF jest jasny na ciemnym tle wokół stron zamiast ciemny na ciemnym, a przyciski paska PDF są równo rozmieszczone, aktywny okrągły i z odstępem od następnego. ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
 - Tryb zgodności w sekcji Więcej dla tej witryny mówi, do czego służy, gdy jest wyłączony, a strona certyfikatu pokazuje znak obok Sprawdzanie… i gdy nie może pobrać certyfikatu, więc tekst zostaje w jednym miejscu. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- Siatka rozszerzeń w ustawieniach strony sięga obu krawędzi tekstu, „Nie udało się pobrać certyfikatu” ma Spróbuj ponownie, pobieranie pokazuje Wstrzymaj dopiero, gdy plik zaczyna spływać, a Zaufane certyfikaty w Ustawieniach › Programista mówią, że jeszcze ich nie ma, gdy lista jest pusta. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
 ## [1.0.0] - 2026-11-30
 
