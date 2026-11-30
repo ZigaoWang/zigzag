@@ -388,11 +388,44 @@ struct FileViewerShots {
         let viewer = try #require(tab.pdfViewer)
         if viewer.darkGround != nil { viewer.debug("dark") }
         #expect(tab.pageColor == nil)
+        try await Task.sleep(for: .seconds(0.5))
+        try await save(window: try #require(controller.window), page: nil, "pdf-light-pages")
         viewer.debug("dark")
         let ground = try #require(tab.pageColor)
         #expect(DarkPages.isDark(ground))
+        try await Task.sleep(for: .seconds(0.5))
+        try await save(window: try #require(controller.window), page: nil, "pdf-dark-pages-light-window")
         viewer.debug("dark")
         #expect(tab.pageColor == nil)
+    }
+
+    /// The PDF bar: one margin all round and between its buttons, each round so a lit one is concentric with the
+    /// capsule's ends and never touches the next.
+    @Test func thePDFBarsButtonsSitEvenly() async throws {
+        let folder = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pdf = folder.appendingPathComponent("Paper.pdf")
+        try SafePDFTests.pdf(pages: 12).write(to: pdf)
+        let (controller, tab, manager) = try await window(dark: true)
+        defer { controller.window?.close(); manager.invalidate() }
+        tab.load(pdf)
+        for _ in 0..<200 where tab.pdfViewer?.document == nil { try await Task.sleep(for: .milliseconds(50)) }
+        let viewer = try #require(tab.pdfViewer)
+        try await Task.sleep(for: .seconds(0.6))
+        let (bounds, items) = viewer.debugBar
+        let inset = items[0].frame.minX
+        #expect(inset > 0)
+        for item in items {
+            #expect(item.frame.minY == inset && bounds.height - item.frame.maxY == inset, "\(item.frame)")
+            #expect(item.radius == item.frame.height / 2, "\(item)")
+        }
+        for (a, b) in zip(items, items.dropFirst()) { #expect(b.frame.minX - a.frame.maxX == inset, "\(a.frame) \(b.frame)") }
+        #expect(bounds.width - items[items.count - 1].frame.maxX == inset)
+        viewer.debug("dark")
+        viewer.debug("twoup")
+        try await Task.sleep(for: .seconds(0.5))
+        try await save(window: try #require(controller.window), page: nil, "pdf-bar-lit-dark")
+        viewer.debug("twoup")
     }
 
     /// The size of the page's dark ink in WebKit's own picture of it, in points.

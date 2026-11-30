@@ -492,6 +492,12 @@ final class PDFViewerView: NSView {
     }
 
     #if DEBUG
+    /// The bar and its buttons, in the bar's terms, and each button's corner radius.
+    var debugBar: (bounds: NSRect, items: [(frame: NSRect, radius: CGFloat)]) {
+        layoutSubtreeIfNeeded()
+        return (bar.bounds, barItems.map { ($0.frame, $0.layer?.cornerRadius ?? 0) })
+    }
+
     /// DebugBridge's `pdf` command: the bar's buttons, a page, or a search, from a test copy.
     func debug(_ command: String) {
         let parts = command.split(separator: " ", maxSplits: 1).map(String.init)
