@@ -214,6 +214,8 @@ struct ContentPolishShots {
                     item.started = Date().addingTimeInterval(-3600)
                 } else {
                     DownloadManager.shared.debugSetState(.downloading, of: item)
+                    // Under way: its file chosen and bytes coming, so it can pause.
+                    DownloadManager.shared.debugSetDestination(FileManager.default.temporaryDirectory.appendingPathComponent("ContentPolishShots-\(UUID().uuidString).pdf"), of: item)
                     DownloadManager.shared.debugSetProgress(14_200_000, of: 38_500_000, speed: 2_400_000, on: item)
                     DownloadManager.shared.debugPromiseOpen(promised, on: item)
                 }
@@ -231,6 +233,14 @@ struct ContentPolishShots {
                 #expect(controls.count == 2, "\(controls.map { type(of: $0) })")
                 #expect(row.debugPromiseShown)
             }
+            // Still starting, nothing come yet: Cancel alone.
+            let starting = DownloadItem(filename: "Starting.pdf", sourceURL: URL(string: "https://example.com/starting.pdf"), isPrivate: false)
+            DownloadManager.shared.debugSetState(.downloading, of: starting)
+            let startingRow = DownloadRowView(frame: NSRect(x: 8, y: 8, width: 316, height: height))
+            startingRow.configure(starting)
+            startingRow.layoutSubtreeIfNeeded()
+            #expect(starting.isStarting)
+            #expect(Self.all(startingRow).filter { $0 !== startingRow && !$0.isHidden && $0 is InteractiveView }.count == 1)
             // An empty file says its size in numbers, as Finder does.
             #expect(rows[2].debugStatus.hasPrefix("0 bytes"), "\(rows[2].debugStatus)")
             #endif
