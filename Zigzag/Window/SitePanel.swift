@@ -250,7 +250,7 @@ final class SitePanel: FloatingPanelView {
             let connection = Self.connection(scheme: address.scheme, onlySecureContent: tab.webView?.hasOnlySecureContent ?? true,
                                              certificateException: tab.usesCertificateException,
                                              hasCertificate: !tab.showsErrorPage)
-            let opens = address.scheme == "https" && tab.webView?.serverTrust != nil
+            let opens = Self.opensCertificate(scheme: address.scheme, errorPage: tab.showsErrorPage)
             connectionLine = ConnectionLine(connection.value, warns: connection.warns, opens: opens) { [weak self] in self?.showCertificate() }
             if let reason = connection.reason {
                 connectionNote.stringValue = reason
@@ -675,7 +675,7 @@ final class SitePanel: FloatingPanelView {
         let connection = Self.connection(scheme: url.scheme, onlySecureContent: tab.webView?.hasOnlySecureContent ?? true,
                                          certificateException: tab.usesCertificateException,
                                          hasCertificate: !tab.showsErrorPage)
-        let opens = url.scheme == "https" && tab.webView?.serverTrust != nil
+        let opens = Self.opensCertificate(scheme: url.scheme, errorPage: tab.showsErrorPage)
         let line = ConnectionLine(connection.value, warns: connection.warns, opens: opens) { [weak self] in self?.showCertificate() }
         guard line.debugText != old.debugText || (connection.reason ?? "") != (connectionNote.isHidden ? "" : connectionNote.stringValue) else { return }
         line.frame = old.frame
@@ -694,21 +694,48 @@ final class SitePanel: FloatingPanelView {
         resize()
     }
 
-    /// The certificate, read from the trust WebKit checked the page with.
+    /// Every https page has a certificate to show, whether or not WebKit reported one; Zigzag's own warning page has none.
+    static func opensCertificate(scheme: String?, errorPage: Bool) -> Bool { scheme?.lowercased() == "https" && !errorPage }
+
+    /// How a certificate WebKit didn't report is asked of the site; tests put their own in.
+    static var fetchCertificate: @Sendable (URL, [ProxyConfiguration]) async -> CertificateDetails? = { origin, proxies in
+        await CertificateDetails.fetch(origin, proxies: proxies)
+    }
+
+    /// Certificates asked of the site while the panel is open, by origin.
+    private var fetchedCertificates: [String: Task<CertificateDetails?, Never>] = [:]
+
+    /// The certificate, read from the trust WebKit checked the page with, or asked of the site when WebKit has none.
     private func showCertificate() {
-        guard page != .connection, let trust = tab.webView?.serverTrust else { return }
+        guard page != .connection else { return }
+        let trust = tab.webView?.serverTrust
+        guard trust != nil || Self.opensCertificate(scheme: url.scheme, errorPage: tab.showsErrorPage) else { return }
         let certificate = CertificatePage()
         // Choosing another certificate in the chain changes how much there is to show (#220).
         certificate.onResize = { [weak self] in self?.resize() }
         content.addSubview(certificate)
         certificatePage = certificate
         show(.connection)
-        // WebKit checked it already; its answer is read off the main thread, as one never checked is checked there.
-        nonisolated(unsafe) let checked = trust
+        let details: Task<CertificateDetails?, Never>
+        if let trust {
+            // WebKit checked it already; its answer is read off the main thread, as one never checked is checked there.
+            nonisolated(unsafe) let checked = trust
+            details = Task.detached { CertificateDetails.from(checked) }
+        } else {
+            let origin = SiteOrigin.of(url) ?? url.absoluteString
+            if let asked = fetchedCertificates[origin] {
+                details = asked
+            } else {
+                let fetch = Self.fetchCertificate, address = url
+                let proxies = tab.webView?.configuration.websiteDataStore.proxyConfigurations ?? tab.profile.store.proxyConfigurations
+                details = Task.detached { await fetch(address, proxies) }
+                fetchedCertificates[origin] = details
+            }
+        }
         Task { [weak self, weak certificate] in
-            let details = await Task.detached { CertificateDetails.from(checked) }.value
+            let got = await details.value
             guard let self, let certificate, self.certificatePage === certificate else { return }
-            certificate.details = details
+            if let got { certificate.details = got } else { certificate.showUnavailable() }
             self.resize()
         }
     }

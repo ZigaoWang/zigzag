@@ -18,6 +18,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con diverse estensioni attive, aprire, cambiare e caricare i pannelli non fa più accedere Zigzag alla sua cartella delle estensioni sul disco a ogni controllo delle impostazioni di un’estensione, cosa che poteva rallentare la finestra. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Aprire un file PowerPoint in un pannello non blocca più Zigzag: Quick Look disegna le diapositive in un processo a parte, e un documento che non può mostrare lo dice in pochi secondi invece di lasciare il pannello vuoto. ([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 - Zigzag lavora meno sul disco nel thread principale mentre lo usi: la barra laterale non cerca più di nuovo sul disco le icone delle pagine fissate che ha già cercato, i tuoi spazi e le schede fissate vengono salvati in background, l’immagine di una scheda chiusa viene eliminata in background e il pannello dei download controlla ogni file una volta a ogni aggiornamento invece che più volte. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Connessione sicura nei controlli del sito apre il certificato su ogni pagina https, anche sui siti serviti da un service worker, come i forum Discourse tipo linux.do: se WebKit non ha il certificato, Zigzag lo chiede al sito e lo dice se non riesce a ottenerlo.
 
 ## [1.0.0] - 2026-11-30
 

@@ -18,6 +18,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Met meerdere extensies aan raakt Zigzag bij het openen, wisselen en laden van tabbladen niet meer bij elke controle van de instellingen van een extensie zijn extensiemap op schijf aan, wat het venster kon ophouden. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Een PowerPoint-bestand openen in een tabblad laat Zigzag niet meer vastlopen: Quick Look tekent de dia's in een eigen proces, en een document dat het niet kan tonen, zegt dat binnen enkele seconden in plaats van het tabblad leeg te laten. ([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 - Zigzag doet minder schijfwerk op de hoofdthread terwijl je het gebruikt: de navigatiekolom zoekt de symbolen van vastgezette pagina's waarnaar hij al heeft gezocht niet opnieuw op de schijf, je spaces en vastgezette tabbladen worden op de achtergrond bewaard, de afbeelding van een gesloten tabblad wordt op de achtergrond verwijderd en het downloadpaneel controleert elk bestand bij het bijwerken één keer in plaats van meerdere keren. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Beveiligde verbinding in Website-instellingen opent het certificaat op elke https-pagina, ook op sites die een service worker levert, zoals Discourse-forums als linux.do: heeft WebKit het certificaat niet, dan vraagt Zigzag het aan de site en zegt het als dat niet lukt.
 
 ## [1.0.0] - 2026-11-30
 

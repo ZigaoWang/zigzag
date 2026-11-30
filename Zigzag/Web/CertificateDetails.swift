@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Network
 import Security
 
 /// What a page's connection proves, read from the trust WebKit checked it with (`WKWebView.serverTrust`): the chain
@@ -57,6 +58,59 @@ nonisolated struct CertificateDetails: Equatable, Sendable {
             failure = error.map { CFErrorCopyDescription($0) as String }
         }
         return CertificateDetails(chain: certificates.map(summary), isTrusted: trusted, failure: trusted ? nil : failure)
+    }
+
+    /// The certificate of an https origin, asked of the site itself: for a page WebKit showed without one (from a
+    /// service worker or memory). A HEAD with no cookies, through the profile's proxies; nil if no handshake came.
+    static func fetch(_ origin: URL, proxies: [ProxyConfiguration]) async -> CertificateDetails? {
+        guard origin.scheme?.lowercased() == "https", let host = origin.host(), !host.isEmpty else { return nil }
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = host
+        components.port = origin.port
+        components.path = "/"
+        guard let url = components.url else { return nil }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieAcceptPolicy = .never
+        configuration.urlCache = nil
+        configuration.timeoutIntervalForRequest = 8
+        configuration.timeoutIntervalForResource = 10
+        configuration.proxyConfigurations = proxies
+        let capture = TrustCapture(host: host)
+        let session = URLSession(configuration: configuration, delegate: capture, delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: url)
+        request.httpMethod = "HEAD"
+        _ = try? await session.data(for: request)
+        return capture.trust.map(from)
+    }
+
+    /// Keeps the first server trust the handshake shows for the host, and lets the system decide as usual.
+    private final class TrustCapture: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+        private let host: String
+        private let lock = NSLock()
+        private var captured: SecTrust?
+
+        init(host: String) { self.host = host }
+
+        var trust: SecTrust? { lock.withLock { captured } }
+
+        func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
+                        completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+            let space = challenge.protectionSpace
+            if space.authenticationMethod == NSURLAuthenticationMethodServerTrust, space.host.lowercased() == host.lowercased(),
+               let trust = space.serverTrust {
+                lock.withLock { if captured == nil { captured = trust } }
+            }
+            completionHandler(.performDefaultHandling, nil)
+        }
+
+        // Only the origin's own certificate: never follows a redirect elsewhere.
+        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+            completionHandler(nil)
+        }
     }
 
     /// One certificate as the panel shows it.

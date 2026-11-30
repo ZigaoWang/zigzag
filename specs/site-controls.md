@@ -9,6 +9,8 @@
   Test: SitePanelLayoutTests.anAskedPermissionIsOnTheFirstPageToo
 - Opened by a finger → its rows 44 points tall; opened by the mouse, as before.
   Test: SitePanelLayoutTests.aFingerGetsTallRows
+- Secure connection on an https page WebKit showed without a certificate (a service worker's, as on Discourse sites like linux.do) → still opens the certificate, asked of the site once while the panel is open; if it can't be had, the page says so.
+  Test: CertificateTrustTests.siteControlsAskTheSiteForACertificateWebKitDidntReport
 
 ## More for This Site
 - Keep tabs awake, User agent, Keep full screen in the window, Apps on this Mac and Open in → on More for This Site, a page of the panel with a way back, its line on the first page whenever one of them applies.

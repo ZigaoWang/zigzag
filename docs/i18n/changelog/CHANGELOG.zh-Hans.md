@@ -26,6 +26,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 开着好几个扩展时，打开、切换和载入标签页不会再让 Zigzag 每查一次扩展设置就去访问磁盘上的扩展文件夹，之前这可能让窗口卡住。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 在标签页里打开 PowerPoint 文件不再让 Zigzag 卡死：Quick Look 会在独立的进程里绘制幻灯片，显示不了的文稿也会在几秒内说明，不再留下空白标签页。([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 - Zigzag 在使用时于主线程上做的磁盘工作更少了：边栏不再到磁盘上重新查找已经找过的固定页面图标，空间和固定标签页在后台保存，关闭的标签页的图片在后台删除，下载面板每次更新时只检查一次每个文件，而不是好几次。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- 网站设置里的“安全连接”在所有 https 页面上都能打开证书，包括由 Service Worker 提供的网站，比如 linux.do 这类 Discourse 论坛：WebKit 没有证书时，Zigzag 会向网站获取，拿不到时会直接说明。
 
 ## [1.0.0] - 2026-11-30
 

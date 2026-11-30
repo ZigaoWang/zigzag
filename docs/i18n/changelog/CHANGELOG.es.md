@@ -18,6 +18,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Con varias extensiones activas, abrir, cambiar y cargar pestañas ya no hace que Zigzag acceda a su carpeta de extensiones en el disco cada vez que consulta los ajustes de una extensión, lo que podía frenar la ventana. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Abrir un archivo de PowerPoint en una pestaña ya no bloquea Zigzag: Quick Look dibuja las diapositivas en un proceso propio, y un documento que no puede mostrar lo indica en segundos en lugar de dejar la pestaña en blanco. ([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 - Zigzag hace menos trabajo de disco en el hilo principal mientras lo usas: la barra lateral ya no vuelve a buscar en el disco los iconos de las páginas fijadas que ya buscó, tus espacios y pestañas fijadas se guardan en segundo plano, la imagen de una pestaña cerrada se borra en segundo plano y el panel de descargas comprueba cada archivo una vez al actualizarse en lugar de varias. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Conexión segura en los ajustes del sitio abre el certificado en cualquier página https, también en sitios servidos por un service worker, como los foros de Discourse tipo linux.do: si WebKit no tiene el certificado, Zigzag se lo pide al sitio y avisa si no puede obtenerlo.
 
 ## [1.0.0] - 2026-11-30
 

@@ -18,6 +18,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Avec plusieurs extensions activées, ouvrir, changer et charger des onglets ne fait plus accéder Zigzag à son dossier d’extensions sur le disque à chaque vérification des réglages d’une extension, ce qui pouvait ralentir la fenêtre. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Ouvrir un fichier PowerPoint dans un onglet ne bloque plus Zigzag : Quick Look dessine les diapositives dans un processus à part, et un document qu'il ne peut pas afficher le signale en quelques secondes au lieu de laisser l'onglet vide. ([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 - Zigzag sollicite moins le disque sur le fil principal pendant que vous l’utilisez : la barre latérale ne cherche plus à nouveau sur le disque les icônes des pages épinglées qu’elle a déjà cherchées, vos espaces et onglets épinglés sont enregistrés en arrière-plan, l’image d’un onglet fermé est supprimée en arrière-plan, et le panneau des téléchargements vérifie chaque fichier une fois à chaque mise à jour au lieu de plusieurs. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Connexion sécurisée dans les réglages du site ouvre le certificat sur toute page https, y compris sur les sites servis par un service worker, comme les forums Discourse tels que linux.do : quand WebKit n’a pas le certificat, Zigzag le demande au site et le dit s’il ne peut pas l’obtenir.
 
 ## [1.0.0] - 2026-11-30
 

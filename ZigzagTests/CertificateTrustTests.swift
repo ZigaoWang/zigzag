@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 import WebKit
 @testable import Zigzag
@@ -214,6 +215,63 @@ struct CertificateTrustTests {
         #expect(warning.value == SitePanel.notSecure && warning.warns)
         let plain = SitePanel.connection(scheme: "http", onlySecureContent: false, certificateException: false)
         #expect(plain.value == SitePanel.notSecure && plain.reason == nil)
+    }
+
+    /// A page with no certificate from WebKit (a service worker's): the panel asks the site, once per origin.
+    @Test func siteControlsAskTheSiteForACertificateWebKitDidntReport() async throws {
+        let data = try #require(Data(base64Encoded: CertificateProblemTests.routerCertificate))
+        let certificate = try #require(SecCertificateCreateWithData(nil, data as CFData))
+        var made: SecTrust?
+        SecTrustCreateWithCertificates(certificate, SecPolicyCreateSSL(true, "router.example" as CFString), &made)
+        nonisolated(unsafe) let trust = try #require(made)
+        let asked = OSAllocatedUnfairLock<[URL]>(initialState: [])
+        let fetch = SitePanel.fetchCertificate
+        defer { SitePanel.fetchCertificate = fetch }
+        SitePanel.fetchCertificate = { origin, _ in
+            asked.withLock { $0.append(origin) }
+            return CertificateDetails.from(trust)
+        }
+        let tab = Tab(url: try #require(URL(string: "about:blank")), title: "Router", spaceID: Library.shared.spaces[0].id)
+        tab.ensureWebView()
+        tab.debugShow(try #require(URL(string: "https://router.example/forum")))
+        #expect(tab.webView?.serverTrust == nil)
+        let panel = try #require(SitePanel.forTesting(tab: tab))
+        defer { panel.close() }
+        #expect((panel.debugState["connection"] as? String)?.hasSuffix(" >") == true)
+        func trustLine() -> String { ((panel.debugState["certificate"] as? [String: Any])?["trust"] as? String) ?? "" }
+        func chain() -> [String] { ((panel.debugState["certificate"] as? [String: Any])?["chain"] as? [String]) ?? [] }
+        func settle() async { for _ in 0..<100 where trustLine() == "Checking…" || trustLine().isEmpty { try? await Task.sleep(for: .milliseconds(20)) } }
+        panel.debugPage("connection")
+        #expect(panel.debugState["page"] as? String == "connection")
+        await settle()
+        #expect(chain().first?.hasPrefix("router.example") == true)
+        #expect(trustLine() == "Certificate isn’t trusted")
+        panel.debugPage("main")
+        panel.debugPage("connection")
+        await settle()
+        #expect(chain().first?.hasPrefix("router.example") == true)
+        #expect(asked.withLock { $0 } == [URL(string: "https://router.example/forum")!])
+    }
+
+    @Test func siteControlsSayWhenTheCertificateCouldntBeHad() async throws {
+        let fetch = SitePanel.fetchCertificate
+        defer { SitePanel.fetchCertificate = fetch }
+        SitePanel.fetchCertificate = { _, _ in nil }
+        let tab = Tab(url: try #require(URL(string: "about:blank")), title: "Offline", spaceID: Library.shared.spaces[0].id)
+        tab.ensureWebView()
+        tab.debugShow(try #require(URL(string: "https://offline.example/")))
+        let panel = try #require(SitePanel.forTesting(tab: tab))
+        defer { panel.close() }
+        panel.debugPage("connection")
+        func trustLine() -> String { ((panel.debugState["certificate"] as? [String: Any])?["trust"] as? String) ?? "" }
+        for _ in 0..<100 where trustLine() == "Checking…" { try? await Task.sleep(for: .milliseconds(20)) }
+        #expect(trustLine() == "Couldn’t get the certificate")
+    }
+
+    /// The fetch itself: nothing for an address that isn't https, and no answer from a closed port is nil, not a hang.
+    @Test func askingForACertificateGivesUpPlainly() async throws {
+        #expect(await CertificateDetails.fetch(try #require(URL(string: "http://example.com/")), proxies: []) == nil)
+        #expect(await CertificateDetails.fetch(try #require(URL(string: "https://127.0.0.1:9/")), proxies: []) == nil)
     }
 }
 

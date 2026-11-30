@@ -19,6 +19,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With several extensions on, opening, switching and loading tabs no longer makes Zigzag touch its extensions folder on disk each time it checks an extension's settings, which could hold up the window. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Opening a PowerPoint file in a tab no longer hangs Zigzag: Quick Look draws the slides in a process of its own, and a document it can't show says so within seconds instead of leaving the tab blank. ([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 - Zigzag does less disk work on the main thread while you use it: the sidebar no longer looks on disk again for the icons of pinned pages it already looked for, your spaces and pinned tabs are saved in the background, a closed tab's picture is deleted in the background, and the downloads panel checks each file once as it updates instead of several times. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Secure connection in Site Controls opens the certificate on every https page, also on sites served by a service worker, like Discourse forums such as linux.do: when WebKit doesn't have the certificate, Zigzag asks the site for it, and says so if it can't get it.
 
 ## [1.0.0] - 2026-11-30
 

@@ -79,6 +79,16 @@ final class CertificatePage: NSView {
         choose(0)
     }
 
+    /// The site couldn't be asked for its certificate (offline, timed out): said plainly in place of "Checking…".
+    func showUnavailable() {
+        details = nil
+        trust.textColor = Tokens.Color.textSecondary
+        trust.stringValue = String(localized: "Couldn’t get the certificate", comment: "On the certificate page of the site panel, when Zigzag asked the site for its certificate and got no answer (offline, timed out).")
+        trustIcon.image = nil
+        needsLayout = true
+        onResize?()
+    }
+
     private static func name(of role: CertificateDetails.Role) -> String {
         switch role {
         case .site: String(localized: "Site", comment: "Beside the site's own certificate in the chain on the certificate page of the site panel.")
