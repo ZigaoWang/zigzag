@@ -14,6 +14,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Attivare Pannelli aperti o Estensioni in Sincronizza con iCloud non mostra più l’errore di iCloud “Cannot create new type” finché iCloud non li accetta. Le impostazioni dicono che non possono ancora essere sincronizzati, tutto il resto continua a sincronizzarsi e partono da soli appena iCloud li accetta. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 - Il proxy impostato da un’estensione smette di valere appena la disattivi o la rimuovi, anche se non era ancora partita. Prima le pagine continuavano a passare da lì finché Zigzag non veniva riavviato. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 - Aprire e riaprire i pannelli non blocca più Zigzag. Ogni nuovo pannello avviava una propria copia della configurazione in background di WebKit e la teneva, così ogni pannello si apriva più lentamente e dopo un po’ anche altre app del Mac potevano bloccarsi. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+- I blocchi mentre Zigzag aspetta una risposta da WebKit o da un’altra parte di macOS ora vengono annotati in Aiuto › Segnala un problema, così come un blocco che non finisce mai: viene annotato dopo 3 secondi, quindi c’è anche quello da cui hai forzato l’uscita. Prima venivano presi per Zigzag in attesa di lavoro e tralasciati. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

@@ -14,6 +14,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - iCloud와 동기화에서 열린 탭이나 확장 프로그램을 켰을 때, iCloud가 아직 받지 않는 동안 iCloud의 “Cannot create new type” 오류가 더 이상 표시되지 않습니다. 설정에는 아직 동기화할 수 없다고 표시되고, 나머지는 계속 동기화되며, iCloud가 받기 시작하면 자동으로 동기화됩니다. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 - 확장 프로그램이 설정한 프록시는 이제 그 확장 프로그램을 끄거나 제거하는 즉시, 아직 시작되지 않았더라도 해제됩니다. 이전에는 Zigzag를 다시 시작할 때까지 페이지가 계속 그 프록시를 거쳤습니다. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 - 탭을 열거나 닫은 탭을 다시 열어도 Zigzag가 더 이상 멈추지 않습니다. 새 탭마다 WebKit의 백그라운드 구성을 따로 시작해 계속 붙잡고 있어서, 탭을 열 때마다 느려지고 시간이 지나면 Mac의 다른 앱까지 멈출 수 있었습니다. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+- Zigzag가 WebKit이나 macOS의 다른 부분의 응답을 기다리는 동안의 멈춤이 이제 도움말 › 문제 보고에 기록되며, 끝나지 않는 멈춤도 3초 후에 기록되어 강제 종료한 경우도 남습니다. 이전에는 Zigzag가 할 일을 기다리는 것으로 여겨져 빠졌습니다. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

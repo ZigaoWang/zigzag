@@ -14,6 +14,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Wenn Offene Tabs oder Erweiterungen unter „Mit iCloud synchronisieren“ eingeschaltet werden, zeigt Zigzag nicht mehr den iCloud-Fehler „Cannot create new type“, solange iCloud sie noch nicht annimmt. Die Einstellungen sagen, dass sie noch nicht synchronisiert werden können, alles andere wird weiter synchronisiert, und sie starten von selbst, sobald iCloud sie annimmt. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 - Ein Proxy, den eine Erweiterung festgelegt hat, endet jetzt, sobald du die Erweiterung ausschaltest oder entfernst, auch wenn sie noch nicht gestartet war. Vorher liefen Seiten weiter über ihn, bis Zigzag neu gestartet wurde. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 - Tabs öffnen und wieder öffnen lässt Zigzag nicht mehr hängen. Jeder neue Tab startete eine eigene Kopie der Hintergrundeinrichtung von WebKit und behielt sie, sodass jeder Tab langsamer aufging und nach einer Weile auch andere Apps auf dem Mac stocken konnten. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+- Hänger, während Zigzag auf eine Antwort von WebKit oder einem anderen Teil von macOS wartet, werden jetzt unter Hilfe › Problem melden festgehalten, ebenso ein Hänger, der nie endet: Er wird nach 3 Sekunden notiert, sodass auch einer drin ist, aus dem du Zigzag sofort beenden musstest. Bisher galten sie als Warten auf Arbeit und fehlten. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

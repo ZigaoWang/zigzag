@@ -22,6 +22,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在“与 iCloud 同步”下打开“打开的标签页”或“扩展”时，iCloud 还不接受它们期间不再显示 iCloud 的“Cannot create new type”错误。设置会说明它们暂时还无法同步，其余内容照常同步，等 iCloud 接受后会自动开始同步。([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 - 扩展设置的代理，现在在你关闭或移除该扩展时立即失效，即使它这次还没启动。此前，页面会一直走这个代理，直到重启 Zigzag。([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 - 打开标签页或重新打开关闭的标签页时，Zigzag 不再卡住转圈。之前每个新标签页都会单独启动一份 WebKit 后台组件并一直保留，所以标签页越开越慢，时间久了 Mac 上的其他 App 也可能卡住。([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+- Zigzag 等待 WebKit 或 macOS 其他部分回应时的卡顿，现在会记进“帮助 › 报告问题”；一直不结束的卡顿也会在 3 秒后记下，所以强制退出的那次也在里面。以前它们被当成 Zigzag 在等事情做，没有记下。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

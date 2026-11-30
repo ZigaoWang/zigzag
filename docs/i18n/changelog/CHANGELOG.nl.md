@@ -14,6 +14,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als je Open tabbladen of Extensies aanzet onder Synchroniseer met iCloud, toont Zigzag niet meer de iCloud-fout ‘Cannot create new type’ zolang iCloud ze nog niet aanneemt. De instellingen zeggen dat ze nog niet kunnen worden gesynchroniseerd, de rest wordt gewoon gesynchroniseerd, en ze beginnen vanzelf zodra iCloud ze aanneemt. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 - Een proxy die een extensie heeft ingesteld, verdwijnt nu zodra je die extensie uitzet of verwijdert, ook als ze nog niet was gestart. Eerder bleven pagina's erdoorheen gaan tot Zigzag opnieuw was gestart. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 - Tabbladen openen en opnieuw openen laat Zigzag niet meer vastlopen. Elk nieuw tabblad startte een eigen kopie van de achtergrondinrichting van WebKit en hield die vast, waardoor elk tabblad trager openging en na een tijd ook andere apps op de Mac konden haperen. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+- Haperingen terwijl Zigzag wacht op antwoord van WebKit of een ander deel van macOS worden nu vastgelegd onder Help › Meld een probleem, net als een hapering die nooit eindigt: die wordt na 3 seconden genoteerd, zodat ook een hapering waarbij je Zigzag geforceerd stopte erin staat. Eerder golden ze als Zigzag dat op werk wachtte en ontbraken ze. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

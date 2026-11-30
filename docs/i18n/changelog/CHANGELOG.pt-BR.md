@@ -14,6 +14,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Ativar Abas abertas ou Extensões em Sincronizar com o iCloud não mostra mais o erro do iCloud “Cannot create new type” enquanto o iCloud ainda não as aceita. Os ajustes dizem que elas ainda não podem ser sincronizadas, todo o resto continua sincronizando, e elas começam sozinhas assim que o iCloud as aceitar. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 - O proxy definido por uma extensão agora deixa de valer assim que você desativa ou remove a extensão, mesmo que ela ainda não tenha iniciado. Antes, as páginas continuavam passando por ele até o Zigzag ser reiniciado. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 - Abrir e reabrir abas não trava mais o Zigzag. Cada aba nova iniciava sua própria cópia da estrutura de fundo do WebKit e a mantinha, então cada aba demorava mais para abrir e, depois de um tempo, outros apps do Mac também podiam travar. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+- Os travamentos enquanto o Zigzag espera a resposta do WebKit ou de outra parte do macOS agora são anotados em Ajuda › Relatar um problema, assim como um travamento que nunca termina: ele é anotado após 3 segundos, então também aparece um do qual você forçou a saída. Antes, eram tomados pelo Zigzag esperando algo para fazer e ficavam de fora. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

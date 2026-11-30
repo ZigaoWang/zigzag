@@ -14,6 +14,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Activer Onglets ouverts ou Extensions sous Synchroniser avec iCloud n’affiche plus l’erreur d’iCloud « Cannot create new type » tant qu’iCloud ne les accepte pas encore. Les réglages indiquent qu’ils ne peuvent pas encore être synchronisés, tout le reste continue de se synchroniser, et ils démarrent d’eux-mêmes dès qu’iCloud les accepte. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 - Le proxy défini par une extension est retiré dès que vous la désactivez ou la supprimez, même si elle n’avait pas encore démarré. Avant, les pages passaient encore par lui jusqu’au redémarrage de Zigzag. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 - Ouvrir et rouvrir des onglets ne bloque plus Zigzag. Chaque nouvel onglet lançait sa propre copie de la configuration en arrière-plan de WebKit et la gardait, si bien que chaque onglet mettait plus de temps à s’ouvrir et qu’au bout d’un moment d’autres apps du Mac pouvaient aussi se figer. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+- Les blocages pendant que Zigzag attend une réponse de WebKit ou d’une autre partie de macOS sont désormais notés dans Aide › Signaler un problème, tout comme un blocage qui ne finit jamais : il est noté au bout de 3 secondes, donc celui dont vous avez forcé la fermeture y figure aussi. Avant, ils passaient pour Zigzag en attente de travail et étaient omis. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 
