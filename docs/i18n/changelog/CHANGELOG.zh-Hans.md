@@ -12,6 +12,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-01
+
 ### 修复
 - 打开标签页或重新打开关闭的标签页时，Zigzag 不再卡住转圈。之前每个新标签页都会单独启动一份 WebKit 后台组件并一直保留，所以标签页越开越慢，时间久了 Mac 上的其他 App 也可能卡住。([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 

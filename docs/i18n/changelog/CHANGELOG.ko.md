@@ -4,6 +4,8 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-01
+
 ### 수정 사항
 - 탭을 열거나 닫은 탭을 다시 열어도 Zigzag가 더 이상 멈추지 않습니다. 새 탭마다 WebKit의 백그라운드 구성을 따로 시작해 계속 붙잡고 있어서, 탭을 열 때마다 느려지고 시간이 지나면 Mac의 다른 앱까지 멈출 수 있었습니다. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 

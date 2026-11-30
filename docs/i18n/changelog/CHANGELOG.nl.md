@@ -4,6 +4,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-01
+
 ### Opgelost
 - Tabbladen openen en opnieuw openen laat Zigzag niet meer vastlopen. Elk nieuw tabblad startte een eigen kopie van de achtergrondinrichting van WebKit en hield die vast, waardoor elk tabblad trager openging en na een tijd ook andere apps op de Mac konden haperen. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 

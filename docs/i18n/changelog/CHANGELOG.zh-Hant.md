@@ -9,6 +9,8 @@
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-01
+
 ### 修正
 - 打開分頁或重新打開關閉的分頁時，Zigzag 不再卡住轉圈。先前每個新分頁都會各自啟動一份 WebKit 背景元件並一直保留，所以分頁越開越慢，時間久了 Mac 上的其他 App 也可能卡住。([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 

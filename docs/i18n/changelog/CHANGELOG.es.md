@@ -4,6 +4,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-01
+
 ### Correcciones
 - Abrir y volver a abrir pestañas ya no deja Zigzag colgado. Cada pestaña nueva iniciaba su propia copia de la configuración de fondo de WebKit y la conservaba, así que cada pestaña tardaba más en abrirse y, con el tiempo, otras apps del Mac también podían atascarse. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 

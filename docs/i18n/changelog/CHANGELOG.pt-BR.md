@@ -4,6 +4,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-01
+
 ### Corrigido
 - Abrir e reabrir abas não trava mais o Zigzag. Cada aba nova iniciava sua própria cópia da estrutura de fundo do WebKit e a mantinha, então cada aba demorava mais para abrir e, depois de um tempo, outros apps do Mac também podiam travar. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 

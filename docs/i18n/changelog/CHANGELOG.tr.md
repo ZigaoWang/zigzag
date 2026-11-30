@@ -4,6 +4,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-01
+
 ### Düzeltmeler
 - Sekme açmak ve kapatılan sekmeyi yeniden açmak artık Zigzag'i kilitlemiyor. Her yeni sekme WebKit'in arka plan yapısının kendi kopyasını başlatıp tutuyordu; bu yüzden her sekme daha geç açılıyor ve bir süre sonra Mac'teki başka uygulamalar da takılabiliyordu. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 
