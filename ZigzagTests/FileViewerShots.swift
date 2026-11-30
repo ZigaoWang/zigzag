@@ -374,6 +374,27 @@ struct FileViewerShots {
         #expect(viewer.pdfView.autoScales && abs(viewer.pdfView.scale - fit) < 0.001)
     }
 
+    /// Dark pages in a light window: the card and the pane's strip take the dark around the pages, so the PDF's title
+    /// over it is drawn light, never dark on dark.
+    @Test func aPDFsDarkPagesGiveTheCardTheirDark() async throws {
+        let folder = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pdf = folder.appendingPathComponent("Syllabus.pdf")
+        try SafePDFTests.pdf(pages: 1).write(to: pdf)
+        let (controller, tab, manager) = try await window(dark: false)
+        defer { controller.window?.close(); manager.invalidate() }
+        tab.load(pdf)
+        for _ in 0..<200 where tab.pdfViewer?.document == nil { try await Task.sleep(for: .milliseconds(50)) }
+        let viewer = try #require(tab.pdfViewer)
+        if viewer.darkGround != nil { viewer.debug("dark") }
+        #expect(tab.pageColor == nil)
+        viewer.debug("dark")
+        let ground = try #require(tab.pageColor)
+        #expect(DarkPages.isDark(ground))
+        viewer.debug("dark")
+        #expect(tab.pageColor == nil)
+    }
+
     /// The size of the page's dark ink in WebKit's own picture of it, in points.
     private func ink(_ web: WKWebView) async throws -> CGSize {
         let picture = try await web.takeSnapshot(configuration: nil)

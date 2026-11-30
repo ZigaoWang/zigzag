@@ -117,8 +117,10 @@ final class Tab: NSObject {
     private(set) var darkPage: DarkPages.State?
     /// The page's own color, for what's drawn in it around the page: its card's ground and the bar above it. Its
     /// background (a site's theme color can be its header's, and stay light on a page that turned dark), else its
-    /// theme color. None with no page, or under what covers it with a color of its own (a PDF, Settings).
+    /// theme color. None with no page, or under what covers it with a color of its own (Settings, a PDF's light
+    /// pages); a PDF's dark pages give the dark around them.
     var pageColor: NSColor? {
+        if let pdfViewer, quickLookViewer == nil, settingsView == nil { return pdfViewer.darkGround }
         guard let webView, pdfViewer == nil, quickLookViewer == nil, settingsView == nil else { return nil }
         return Self.pageColor(dark: darkPage, under: webView.underPageBackgroundColor, theme: themeColor)
     }
@@ -3512,6 +3514,7 @@ extension Tab {
         // Its PDF's connection to the helper ends with it.
         pdfViewer?.document?.close()
         pdfViewer = viewer
+        viewer?.onDarkGroundChange = { [weak self] in self?.changed.send(.darkPage) }
         changed.send(.pdf)
     }
 }

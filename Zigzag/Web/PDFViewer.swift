@@ -316,6 +316,12 @@ final class PDFViewerView: NSView {
 
     private static func around(dark: Bool) -> NSColor { dark ? Tokens.Color.pdfBackdropDarkPages : backdrop }
 
+    /// Around dark pages, the color the card and the pane's strip take from the PDF, so the title over it reads light
+    /// even in a light window; nil around light pages, which sit on the card's own ground.
+    private(set) var darkGround: NSColor?
+    /// The pages went dark or light.
+    var onDarkGroundChange: (() -> Void)?
+
     /// Dark pages: each page drawn dark by the helper (soft dark paper, light ink, its colors kept), and no page
     /// shadows, which would glow.
     private func applyDarkPages() {
@@ -328,6 +334,11 @@ final class PDFViewerView: NSView {
         let around = Self.around(dark: dark)
         pdfView.backdrop = around
         layer?.backgroundColor = cgColor(around)
+        let ground = dark ? around : nil
+        if ground != darkGround {
+            darkGround = ground
+            onDarkGroundChange?()
+        }
         thumbnails.reload()
     }
 
