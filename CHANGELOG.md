@@ -31,6 +31,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Clicking a Zigzag window in Mission Control or App Exposé while another app is in front brings it forward at once. Before, the other app's window showed over it for a moment first. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
 - With dark pages on in a light window, a PDF's title above it reads light on the dark around its pages instead of dark on dark, and the PDF bar's buttons sit evenly in it, a lit one round and clear of the next. ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
 - Compatibility mode on More for This Site says when it's for while it's off, and the certificate page shows a mark beside Checking… and when it can't get the certificate, so its words stay in one place. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- The certificate page in Site Controls shows a mark beside Checking… and when it can't get the certificate, so its words stay in one place. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - The extensions grid in Site Controls lines up with both edges of the panel's text, “Couldn’t get the certificate” has Try Again, a download shows Pause only once its file starts to come, and Trusted Certificates in Settings › Developer says None yet when empty. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
 ## [1.0.0] - 2026-11-30
