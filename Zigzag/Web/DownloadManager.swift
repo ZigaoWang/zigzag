@@ -1059,7 +1059,7 @@ extension DownloadManager: WKDownloadDelegate {
                (try? fileManager.moveItem(at: temporary, to: target)) != nil {
                 item.destination = target
             } else {
-                let beside = Self.uniqueDestination(for: target.lastPathComponent)
+                let beside = Self.uniqueDestination(for: target.lastPathComponent, in: target.deletingLastPathComponent())
                 if (try? fileManager.moveItem(at: temporary, to: beside)) != nil { item.destination = beside }
             }
             item.replaces = nil
