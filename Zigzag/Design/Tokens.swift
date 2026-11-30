@@ -1632,11 +1632,6 @@ enum Tokens {
         /// The least a palette look's clear glass covers in a dark window (`SpaceInfo.clearTint`): its deep tint keeps
         /// light text readable over a light desktop.
         static let clearNightCover: CGFloat = 0.68
-        /// A blank page in a palette space on glass: fainter than `wash`, near white by day and near the page's dark at night.
-        static let glassPageLightness = 0.982
-        static let glassPageChroma = 0.012
-        static let glassPageDarkLightness = 0.228
-        static let glassPageDarkChroma = 0.018
         /// A floating panel: near white with a breath of the space by day, a deep gray of it at night.
         static let panelLightness = 0.975
         static let panelChroma = 0.02

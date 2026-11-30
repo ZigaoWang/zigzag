@@ -22,7 +22,8 @@ enum ViewportPage {
     /// space whose picture changed is a different address, never a cached document with the old photo.
     /// `ground` is the card's color as the window draws it (`ground(_:)`), which may be a look still being edited; with
     /// it the address is the whole page, and a picture shows only if the address names one.
-    static func blankURL(for space: UUID, isPrivate: Bool, picture: String? = nil, ground: String? = nil) -> URL {
+    /// `glass`: the window's frame is see-through, so the wordmark takes the sidebar's plain ink.
+    static func blankURL(for space: UUID, isPrivate: Bool, picture: String? = nil, ground: String? = nil, glass: Bool = false) -> URL {
         var components = URLComponents(url: blank, resolvingAgainstBaseURL: false)!
         components.queryItems = [URLQueryItem(name: "space", value: space.uuidString)]
         if isPrivate { components.queryItems?.append(URLQueryItem(name: "private", value: "1")) }
@@ -32,6 +33,7 @@ enum ViewportPage {
         if let ground {
             components.queryItems?.append(URLQueryItem(name: "ground", value: ground))
         }
+        if glass, !isPrivate { components.queryItems?.append(URLQueryItem(name: "glass", value: "1")) }
         return components.url!
     }
 
@@ -41,7 +43,7 @@ enum ViewportPage {
     /// What a blank address asks for, as it was written: the space's id (nil if the address names none), whether the
     /// window is private, the picture's stored name if the address carries one Zigzag kept, and the ground's light and
     /// dark colors if it gives them. Only a blank address is answered; any other host reads as no request at all.
-    static func blankRequest(in url: URL) -> (space: UUID?, isPrivate: Bool, picture: String?, ground: (light: String, dark: String)?)? {
+    static func blankRequest(in url: URL) -> (space: UUID?, isPrivate: Bool, picture: String?, ground: (light: String, dark: String)?, glass: Bool)? {
         guard url.host() == blankHost else { return nil }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let space = items.first { $0.name == "space" }?.value.flatMap(UUID.init(uuidString:))
@@ -50,7 +52,8 @@ enum ViewportPage {
         let colors = items.first { $0.name == "ground" }?.value?.split(separator: ",").map(String.init) ?? []
         let isHex = { (s: String) in s.count == 8 && s.allSatisfy(\.isHexDigit) }
         let ground = colors.count == 2 && colors.allSatisfy(isHex) ? (light: "#" + colors[0], dark: "#" + colors[1]) : nil
-        return (space, isPrivate, picture, ground)
+        let glass = !isPrivate && items.first { $0.name == "glass" }?.value == "1"
+        return (space, isPrivate, picture, ground, glass)
     }
 
     /// The document an address asks for. `space` resolves the id the address names; it is a parameter so a test can
@@ -60,7 +63,7 @@ enum ViewportPage {
         let request = blankRequest(in: url)
         let isPrivate = request?.isPrivate == true
         if let ground = request?.ground {
-            return blankHTML(ground: ground, picture: isPrivate ? nil : request?.picture)
+            return blankHTML(ground: ground, picture: isPrivate ? nil : request?.picture, glass: request?.glass == true)
         }
         return blankHTML(for: request?.space.flatMap(space), isPrivate: isPrivate,
                          picture: isPrivate ? nil : request?.picture)
@@ -80,11 +83,12 @@ enum ViewportPage {
     static func blankHTML(for space: SpaceInfo?, isPrivate: Bool, picture named: String? = nil) -> String {
         let ground = EmptyPage.ground(for: space, isPrivate: isPrivate)
         return blankHTML(ground: (ground.css(dark: false), ground.css(dark: true)),
-                         picture: isPrivate ? nil : (named ?? EmptyPage.picture(for: space, isPrivate: isPrivate)))
+                         picture: isPrivate ? nil : (named ?? EmptyPage.picture(for: space, isPrivate: isPrivate)),
+                         glass: EmptyPage.onGlass(for: space, isPrivate: isPrivate))
     }
 
     /// The page for a ground given as CSS colors, light and dark, and the stored picture on it, if any.
-    static func blankHTML(ground: (light: String, dark: String), picture: String?) -> String {
+    static func blankHTML(ground: (light: String, dark: String), picture: String?, glass: Bool = false) -> String {
         // Images decoded before they paint, so the page never shows less than the native card under it.
         let name = picture?.addingPercentEncoding(withAllowedCharacters: Self.nameCharacters) ?? ""
         let photo = picture == nil ? "" : "<img class=\"photo\" alt=\"\" decoding=\"sync\" src=\"\(HistoryPage.scheme)://\(pictureHost)?name=\(name)\">"
@@ -95,7 +99,7 @@ enum ViewportPage {
         .photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
         \(markPlacement)
         """
-        return document(style: style, body: photo + mark(onPicture: picture != nil))
+        return document(style: style, body: photo + mark(picture != nil ? .picture : glass ? .glass : .ground))
     }
 
     /// Letters, digits and the marks a stored picture's name is made of (`SpaceBackground.freshName`), so the name in
@@ -117,10 +121,13 @@ enum ViewportPage {
     /// the same pixels.
     static let markHost = "blank-mark"
 
+    /// What the mark lies on: the frame's own color (engraved), a picture (white), or a see-through frame (plain ink).
+    enum MarkInk: String { case ground, picture, glass }
+
     /// The mark in both appearances and at both screen scales; CSS shows the one for the appearance.
-    private static func mark(onPicture: Bool) -> String {
+    private static func mark(_ ink: MarkInk) -> String {
         func url(dark: Bool, scale: Int) -> String {
-            "\(HistoryPage.scheme)://\(markHost)?on=\(onPicture ? "picture" : "ground")&dark=\(dark ? 1 : 0)&scale=\(scale)"
+            "\(HistoryPage.scheme)://\(markHost)?on=\(ink.rawValue)&dark=\(dark ? 1 : 0)&scale=\(scale)"
         }
         func image(dark: Bool) -> String {
             "<img class=\"\(dark ? "dark" : "light")\" alt=\"\" decoding=\"sync\" srcset=\"\(url(dark: dark, scale: 1)) 1x, \(url(dark: dark, scale: 2)) 2x\">"
@@ -128,24 +135,25 @@ enum ViewportPage {
         return "<div class=\"mark\">\(image(dark: false))\(image(dark: true))</div>"
     }
 
-    /// What a mark address asks for: on a picture or a ground, dark or light, and at 1x or 2x.
-    static func markRequest(in url: URL) -> (onPicture: Bool, dark: Bool, scale: Int)? {
+    /// What a mark address asks for: what it lies on, dark or light, and at 1x or 2x.
+    static func markRequest(in url: URL) -> (ink: MarkInk, dark: Bool, scale: Int)? {
         guard url.host() == markHost else { return nil }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
         guard let scale = value("scale").flatMap(Int.init), [1, 2].contains(scale) else { return nil }
-        return (value("on") == "picture", value("dark") == "1", scale)
+        return (value("on").flatMap(MarkInk.init(rawValue:)) ?? .ground, value("dark") == "1", scale)
     }
 
     private static var marks: [String: Data] = [:]
 
     /// `EmptySpaceMark` drawn as a PNG, as it draws in the window.
-    static func markPNG(onPicture: Bool, dark: Bool, scale: Int) -> Data? {
-        let key = "\(onPicture) \(dark) \(scale) \(Tokens.Contrast.isIncreased)"
+    static func markPNG(_ ink: MarkInk, dark: Bool, scale: Int) -> Data? {
+        let key = "\(ink) \(dark) \(scale) \(Tokens.Contrast.isIncreased)"
         if let kept = marks[key] { return kept }
         let view = EmptySpaceMark(frame: NSRect(origin: .zero, size: EmptySpaceMark.size))
         view.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-        view.onPicture = onPicture
+        view.onPicture = ink == .picture
+        view.onGlass = ink == .glass
         guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int((view.bounds.width * CGFloat(scale)).rounded(.up)),
                                          pixelsHigh: Int(view.bounds.height) * scale, bitsPerSample: 8, samplesPerPixel: 4,
                                          hasAlpha: true, isPlanar: false, colorSpaceName: .calibratedRGB, bytesPerRow: 0, bitsPerPixel: 0)?

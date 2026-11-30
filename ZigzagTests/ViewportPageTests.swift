@@ -28,10 +28,11 @@ struct ViewportPageTests {
         // The page draws over the native mark once it loads, so the two have to be the same pixels to swap unseen.
         let html = ViewportPage.blankHTML(for: nil, isPrivate: false)
         #expect(html.contains(String(format: "width:%.3fpx;height:%.3fpx", EmptySpaceMark.size.width, EmptySpaceMark.size.height)))
-        let png = try #require(ViewportPage.markPNG(onPicture: false, dark: false, scale: 2))
+        let png = try #require(ViewportPage.markPNG(.ground, dark: false, scale: 2))
         let rep = try #require(NSBitmapImageRep(data: png))
         #expect(rep.pixelsHigh == Int(EmptySpaceMark.size.height) * 2)
-        #expect(ViewportPage.markRequest(in: URL(string: "zigzag://blank-mark?on=picture&dark=1&scale=2")!)! == (true, true, 2))
+        #expect(ViewportPage.markRequest(in: URL(string: "zigzag://blank-mark?on=picture&dark=1&scale=2")!)! == (.picture, true, 2))
+        #expect(ViewportPage.markRequest(in: URL(string: "zigzag://blank-mark?on=glass&dark=0&scale=1")!)! == (.glass, false, 1))
         #expect(ViewportPage.markRequest(in: URL(string: "zigzag://blank-mark?on=ground&dark=0&scale=9")!) == nil)
     }
 
@@ -48,6 +49,20 @@ struct ViewportPageTests {
         let bad = ViewportPage.blankURL(for: id, isPrivate: false, ground: "red;}body{x,11223344")
         #expect(ViewportPage.blankRequest(in: bad)?.ground == nil)
         #expect(ViewportPage.ground(.white).count == 17)
+    }
+
+    @Test func onASeeThroughFrameThePageIsClearAndTheMarkTakesThePlainInk() {
+        // The card shows the window's glass through the page: no ground of its own, and the mark the sidebar's ink.
+        let id = UUID()
+        let url = ViewportPage.blankURL(for: id, isPrivate: false, ground: ViewportPage.ground(.clear), glass: true)
+        #expect(ViewportPage.blankRequest(in: url)?.glass == true)
+        let html = ViewportPage.html(for: url) { _ in nil }
+        #expect(html.contains("--ground:#00000000"))
+        #expect(html.contains("blank-mark?on=glass&dark=1&scale=2 2x"))
+        // A private window never takes it.
+        #expect(ViewportPage.blankRequest(in: ViewportPage.blankURL(for: id, isPrivate: true, glass: true))?.glass == false)
+        let light = ViewportPage.markPNG(.glass, dark: false, scale: 1)
+        #expect(light != nil && light != ViewportPage.markPNG(.ground, dark: false, scale: 1))
     }
 
     @Test func theBlankPageLoadsNothingButZigzags() {
@@ -88,7 +103,9 @@ struct ViewportPageTests {
         // lookup that read a window (or the Library) instead of the address could not draw this space at all: it is
         // not in the Library, and no window is key here.
         let wanted = SpaceInfo(name: "Sky", color: .sky)
-        let other = SpaceInfo(name: "Mint", color: .mint)
+        // Every space's ground is clear now, so the other one differs by its picture.
+        var other = SpaceInfo(name: "Mint", color: .mint)
+        other.backgroundImage = "x.jpg"
         let html = ViewportPage.html(for: ViewportPage.blankURL(for: wanted.id, isPrivate: false)) { id in
             id == wanted.id ? wanted : other
         }

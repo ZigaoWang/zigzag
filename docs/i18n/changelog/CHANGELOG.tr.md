@@ -4,6 +4,10 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Değişiklikler
+- Adres çubuğundaki üçün ötesinde sabitlenen genişletmeler artık sabitlenenlerin sonundaki » düğmesinin arkasında, böylece sabitlenen her genişletme bir tık uzakta: onları simgeleri ve rozetleriyle listeler, birini kendi düğmesi gibi açar ve arkasındakilerden biri sizi beklediğinde uyarı noktasını gösterir. Sabitlenmemiş genişletmeler Site Ayarları’nda kalır. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- Açık sekmesi olmayan bir alan, boş sayfasını artık kenar çubuğuyla aynı yüzeyde gösteriyor: şeffaf camda aynı saydam cam ve renk, buzlu ve opak alanlarda aynı renk; böylece pencere, üzerinde ZIGZAG yazısıyla tek parça görünüyor. Resmi olan bir alan resmini korur, gizli pencereler de düz sayfalarını korur. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ### Düzeltmeler
 - Parola yöneticilerinin bu Mac'teki uygulamalarından eklenen Safari uzantıları artık parola yöneticisi sayılıyor: Dashlane, 1Password, Bitwarden ya da başka biri açıkken Zigzag, Chrome uzantılarında olduğu gibi doldurmayı ve kaydetmeyi önermeyi bırakıyor. Bulduğu için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
 - uBlock Origin'in Firefox sürümü başlangıcını tamamlıyor. Zigzag artık bir eklentinin sitelere betiklerini eklemesi için Firefox'un yolunu destekliyor; uBlock bunu her sitedeki filtreleri için kullanıyor. Ayrıca bağlantılarını eşleştiremediği bir menü öğesini reddetmek yerine tutuyor. Önceden arka planı yarıda duruyor, açılır penceresi ve panosu boş kalıyordu. [farfromrefug](https://github.com/farfromrefug) kullanıcısına teşekkürler. ([#629](https://github.com/ZigaoWang/zigzag/issues/629))

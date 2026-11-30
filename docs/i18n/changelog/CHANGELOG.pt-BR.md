@@ -4,6 +4,10 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Alterado
+- Extensões fixadas além das três da barra de endereço agora ficam atrás de um botão » no fim das fixadas, então todas ficam a um clique: ele as lista com ícones e selos, abre cada uma como o próprio botão dela e mostra o ponto de atenção quando alguma precisa de você. Extensões não fixadas continuam em Ajustes do site. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- Um espaço sem abas abertas agora mostra sua página vazia na mesma superfície da barra lateral: no vidro transparente, o mesmo vidro e a mesma cor; em espaços foscos ou opacos, a mesma cor, para que a janela pareça uma peça só com o logotipo ZIGZAG em cima. Um espaço com imagem a mantém, e as janelas privadas mantêm sua página simples. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ### Corrigido
 - As extensões do Safari dos gerenciadores de senhas, adicionadas pelos apps deles neste Mac, contam como gerenciadores de senhas: com Dashlane, 1Password, Bitwarden ou outro ativado, o Zigzag para de preencher e de oferecer salvar, como faz com as extensões do Chrome deles. Agradecimentos a [Lakeland97](https://github.com/Lakeland97) por encontrar isso. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
 - A versão para Firefox do uBlock Origin termina de iniciar. O Zigzag agora tem a forma do Firefox de um complemento adicionar seus scripts aos sites, que o uBlock usa para seus filtros em cada site, e mantém um item de menu cujos links não consegue reconhecer em vez de recusá-lo. Antes, o segundo plano parava no meio do caminho e o pop-up e o painel ficavam vazios. Agradecimentos a [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))

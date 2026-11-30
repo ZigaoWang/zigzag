@@ -9,6 +9,10 @@
 
 ## [Unreleased]
 
+### 變更
+- 超出網址列三個之外固定的延伸功能，現在會收進固定按鈕末端的 » 按鈕裡，每個固定的延伸功能都只需點一下：它會列出這些延伸功能及其圖像和標記，點一個就像點它自己的按鈕一樣打開，其中有延伸功能需要你處理時還會顯示提醒圓點。未固定的延伸功能仍在網站設定裡。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- 沒有打開標籤頁的空間，其空白頁現在與側邊欄是同一個表面：透明玻璃下是同樣的透亮玻璃和顏色，霧面或不透明的空間則是同樣的顏色，整個視窗渾然一體，中間是 ZIGZAG 字標。設了圖片的空間仍顯示圖片，私密視窗仍是純色頁面。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ### 修正
 - 從這台 Mac 上的 App 加入的密碼管理器 Safari 延伸功能現在也算作密碼管理器：Dashlane、1Password、Bitwarden 等開啟時，Zigzag 會像對它們的 Chrome 延伸功能一樣，不再填入，也不再提示儲存。感謝 [Lakeland97](https://github.com/Lakeland97) 發現這個問題。([#632](https://github.com/ZigaoWang/zigzag/issues/632))
 - Firefox 版 uBlock Origin 現在能完整啟動。Zigzag 支援了 Firefox 讓附加元件向網站加入指令碼的方式，uBlock 用它來為每個網站套用過濾規則；對於 Zigzag 無法比對其連結的選單項目，也會保留而不是拒絕。先前，它的背景會在啟動途中停下，彈出視窗和控制面板一直是空的。感謝 [farfromrefug](https://github.com/farfromrefug)。([#629](https://github.com/ZigaoWang/zigzag/issues/629))

@@ -101,8 +101,20 @@ final class PageCardView: NSView {
         guard let pageColor, pageColor.alphaComponent > 0.01 else { return nil }
         return pageColor
     }
-    /// The card's ground: the page's own colour, a PDF's backdrop, or the plain card.
-    private var ground: NSColor { solidPageColor ?? (pageSize != nil ? Tokens.Color.pdfBackdrop : Tokens.Color.cardBackground) }
+    /// The card's ground: the page's own colour, a PDF's backdrop, or the plain card; none while it shows the frame.
+    private var ground: NSColor {
+        if showsFrame { return .clear }
+        return solidPageColor ?? (pageSize != nil ? Tokens.Color.pdfBackdrop : Tokens.Color.cardBackground)
+    }
+    /// Empty, with no ground of its own (`EmptyPage.showsFrame`): the window's frame shows through it, the same glass or
+    /// color as the sidebar, kept apart by a hairline edge and no shadow, which would show through it.
+    var showsFrame = false {
+        didSet {
+            guard showsFrame != oldValue else { return }
+            refreshColors()
+            refreshGround()
+        }
+    }
     /// A hairline around a page at a size of its own, so its edges show on any backdrop, light page or dark.
     private let pageOutline = ColorView(color: Tokens.Color.cardEdge)
     /// The page's part of the card, in the superview's terms: under the band.
@@ -289,7 +301,7 @@ final class PageCardView: NSView {
         #if DEBUG
         if GlassVariant.now.dropsCardShadow { return false }
         #endif
-        return !edgeToEdge
+        return !edgeToEdge && !showsFrame
     }
 
     #if DEBUG
@@ -772,7 +784,7 @@ final class PageCardView: NSView {
             edge.borderColor = cgColor(isUsedByApp ? Brand.Theme.current.accent : Tokens.Color.cardEdge)
             // Meeting the window's edges, the page's own edge is its outline: a drawn one runs along the window's edge
             // and round the corners as an extra line.
-            edge.borderWidth = isAttached && !isUsedByApp ? 0 : Tokens.Metric.hairline
+            edge.borderWidth = isAttached && !isUsedByApp && !showsFrame ? 0 : Tokens.Metric.hairline
             header.alphaValue = headerAlpha
             layer?.shadowColor = cgColor(isAttached ? Tokens.Color.sheetContact : Tokens.Color.cardShadow)
             layer?.shadowOpacity = castsShadow ? 1 : 0
@@ -791,7 +803,7 @@ final class PageCardView: NSView {
         let pageColor = pageColor
         Self.paintGround(of: webView, pageColor)
         // The pane's strip lies on the card's ground: its ink follows that, not a clear color the card can't wear.
-        header.ground = ground
+        header.ground = showsFrame ? Tokens.Color.cardBackground : ground
     }
 
     private static let setGround = NSSelectorFromString("_setBackgroundColor:")

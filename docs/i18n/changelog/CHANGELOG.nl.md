@@ -4,6 +4,10 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Gewijzigd
+- Extensies die je voorbij de drie in de adresbalk vastzet, staan nu achter een »-knop aan het eind van de vastgezette knoppen, zodat elke vastgezette extensie één klik weg is: hij toont ze met hun symbool en badge, opent er een zoals zijn eigen knop dat doet en toont de aandachtsstip als er een iets van je nodig heeft. Niet-vastgezette extensies blijven in Website-instellingen. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- Een ruimte zonder open tabblad toont zijn lege pagina nu in hetzelfde oppervlak als de zijbalk: bij helder glas hetzelfde doorzichtige glas en dezelfde kleur, bij mat glas en dekkende ruimtes dezelfde kleur, zodat het venster als één geheel oogt met het ZIGZAG-woordmerk erop. Een ruimte met een afbeelding houdt die, en privévensters houden hun effen pagina. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ### Opgelost
 - Safari-extensies van wachtwoordbeheerders, toegevoegd vanuit hun apps op deze Mac, tellen als wachtwoordbeheerder: staat Dashlane, 1Password, Bitwarden of een andere aan, dan vult Zigzag niet meer in en biedt het niet meer aan te bewaren, net als bij hun Chrome-extensies. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor het vinden. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
 - De Firefox-versie van uBlock Origin start helemaal op. Zigzag heeft nu de manier van Firefox waarmee een add-on zijn scripts aan sites toevoegt, die uBlock gebruikt voor zijn filters op elke site, en houdt een menu-onderdeel waarvan het de links niet kan herkennen, in plaats van het te weigeren. Eerder stopte de achtergrond halverwege en bleven de pop-up en het dashboard leeg. Met dank aan [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))

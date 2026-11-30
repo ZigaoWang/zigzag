@@ -5,6 +5,10 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Changed
+- Extensions pinned past the address bar's three now go behind a » button at the end of its pins, so every pinned extension is one click away: it lists them with their icons and badges, opens one as its own button does, and shows the attention dot when one behind it needs you. Unpinned extensions stay in Site Controls. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- A space with no tab open now shows its empty page in the sidebar's own surface: on clear glass the same see-through glass and color, on frosted and solid spaces the same color, so the window reads as one piece with the ZIGZAG wordmark on it. A space with a picture keeps it, and private windows keep their plain page. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ### Fixed
 - Password managers' Safari extensions, added from their apps on this Mac, count as password managers: with Dashlane, 1Password, Bitwarden or another one's on, Zigzag stops filling and offering to save, as it does for their Chrome extensions. Thanks to [Lakeland97](https://github.com/Lakeland97) for finding it. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
 - The Firefox version of uBlock Origin gets through its start. Zigzag now has Firefox's way for an add-on to add its scripts to sites, which uBlock uses for its filters on each site, and keeps a menu item whose links it can't match instead of refusing it. Before, its background stopped partway and its popup and dashboard stayed empty. Thanks to [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))

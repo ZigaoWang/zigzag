@@ -4,6 +4,10 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Modifiche
+- Le estensioni fissate oltre le tre della barra degli indirizzi ora stanno dietro un pulsante » alla fine di quelle fissate, così ognuna è a un clic: le elenca con icone e badge, ne apre una come fa il suo pulsante e mostra il punto di avviso quando una di quelle ha bisogno di te. Le estensioni non fissate restano in Controlli del sito. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- Uno spazio senza schede aperte mostra ora la sua pagina vuota con la stessa superficie della barra laterale: sul vetro chiaro lo stesso vetro trasparente e lo stesso colore, sugli spazi smerigliati e opachi lo stesso colore, così la finestra appare come un unico pezzo con il logo ZIGZAG sopra. Uno spazio con un'immagine la mantiene, e le finestre private mantengono la loro pagina semplice. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ### Correzioni
 - Le estensioni Safari dei gestori di password, aggiunte dalle loro app su questo Mac, contano come gestori di password: con Dashlane, 1Password, Bitwarden o un altro attivo, Zigzag smette di compilare e di proporre il salvataggio, come per le loro estensioni Chrome. Grazie a [Lakeland97](https://github.com/Lakeland97) per averlo trovato. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
 - La versione per Firefox di uBlock Origin completa l’avvio. Zigzag ora ha il modo di Firefox con cui un componente aggiuntivo aggiunge i suoi script ai siti, che uBlock usa per i filtri di ogni sito, e mantiene una voce di menu i cui link non sa riconoscere invece di rifiutarla. Prima il suo processo in background si fermava a metà, e il popup e la dashboard restavano vuoti. Grazie a [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))

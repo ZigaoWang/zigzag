@@ -12,6 +12,10 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
+### 更改
+- 超出地址栏三个之外固定的扩展，现在会收进固定按钮末尾的 » 按钮里，每个固定的扩展都只需点一下：它会列出这些扩展及其图标和标记，点一个就像点它自己的按钮一样打开，其中有扩展需要你处理时还会显示提醒圆点。未固定的扩展仍在网站设置里。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- 没有打开标签页的空间，其空白页现在与边栏是同一个表面：透明玻璃下是同样的透亮玻璃和颜色，磨砂或不透明的空间则是同样的颜色，整个窗口浑然一体，中间是 ZIGZAG 字标。设了图片的空间仍显示图片，隐私窗口仍是纯色页面。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ### 修复
 - 从这台 Mac 上的应用添加的密码管理器 Safari 扩展现在也算作密码管理器：Dashlane、1Password、Bitwarden 等开着时，Zigzag 会像对它们的 Chrome 扩展一样，不再填充，也不再提示保存。感谢 [Lakeland97](https://github.com/Lakeland97) 发现这个问题。([#632](https://github.com/ZigaoWang/zigzag/issues/632))
 - Firefox 版 uBlock Origin 现在能完整启动。Zigzag 支持了 Firefox 让附加组件向网站添加脚本的方式，uBlock 用它来为每个网站应用过滤规则；对于 Zigzag 无法匹配其链接的菜单项，也会保留而不是拒绝。此前，它的后台会在启动途中停下，弹出窗口和控制面板一直是空的。感谢 [farfromrefug](https://github.com/farfromrefug)。([#629](https://github.com/ZigaoWang/zigzag/issues/629))

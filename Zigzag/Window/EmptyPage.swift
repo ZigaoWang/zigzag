@@ -2,23 +2,23 @@ import AppKit
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Empty space page: a tint of the space's color (the sidebar color a few steps lighter, deep at night) or the picture
-/// chosen in the space editor (Background), with the wordmark (`EmptySpaceMark`) on top.
+/// Empty space page: the sidebar's own surface (the window's frame, glass and wash, showing through the card) or the
+/// picture chosen in the space editor (Background), with the wordmark (`EmptySpaceMark`) on top.
 enum EmptyPage {
-    /// Page card background with no page: `Theme.wash`, the space tint used by Settings and Passwords columns, halfway
-    /// between frame and white. White, grays, black and near-neutral spaces have no hue and keep the plain card, as do
-    /// private windows (always the same dark gray, so they're recognizable).
+    /// Page card background with no page: clear, so the card is the same glass or color as the sidebar beside it. A
+    /// private window keeps the plain card (always the same dark gray, so it's recognizable), as does no space at all.
     static func ground(for space: SpaceInfo?, isPrivate: Bool) -> NSColor {
-        guard !isPrivate, let space else { return Tokens.Color.cardBackground }
-        let theme = Brand.Theme.of(space)
-        guard let hue = theme.surfaceHue else { return Tokens.Color.cardBackground }
-        // A palette color on glass: a fainter tint, so the window reads as one piece of glass.
-        if space.isSeeThrough, SpaceLook.presets.contains(where: { $0.seeThrough > 0 && $0.matches(space) })
-            || SpaceColor.palette.contains(where: { $0.defaultLook?.matches(space) == true }) {
-            return Tokens.Color.dynamic(light: SpaceColor.tone(hue: hue, lightness: Tokens.Frame.glassPageLightness, chroma: Tokens.Frame.glassPageChroma),
-                                        dark: SpaceColor.tone(hue: hue, lightness: Tokens.Frame.glassPageDarkLightness, chroma: Tokens.Frame.glassPageDarkChroma))
-        }
-        return theme.wash
+        showsFrame(for: space, isPrivate: isPrivate) ? .clear : Tokens.Color.cardBackground
+    }
+
+    /// Whether the empty card shows the window's frame through it rather than a ground of its own.
+    static func showsFrame(for space: SpaceInfo?, isPrivate: Bool) -> Bool { !isPrivate && space != nil }
+
+    /// Whether the wordmark lies on a see-through frame, whose ground can't be known: it takes the sidebar's plain ink
+    /// there, as the sidebar's own words do.
+    static func onGlass(for space: SpaceInfo?, isPrivate: Bool) -> Bool {
+        guard let space, showsFrame(for: space, isPrivate: isPrivate) else { return false }
+        return SpaceFrameView.frameColors(of: space, isPrivate: false).clear
     }
 
     /// The space's picture, never in a private window.

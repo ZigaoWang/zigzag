@@ -4,6 +4,10 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Modifications
+- Les extensions épinglées au-delà des trois de la barre d’adresse passent désormais derrière un bouton » au bout des épinglées, pour que chacune soit à un clic : il les liste avec leurs icônes et badges, ouvre chacune comme son propre bouton et affiche le point d’alerte quand l’une d’elles a besoin de vous. Les extensions non épinglées restent dans Réglages du site. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- Un espace sans onglet ouvert affiche désormais sa page vide dans la même surface que la barre latérale : sur le verre clair, le même verre transparent et la même couleur ; sur les espaces dépolis ou opaques, la même couleur. La fenêtre forme ainsi un seul ensemble, avec le logo ZIGZAG dessus. Un espace avec une image la garde, et les fenêtres privées gardent leur page simple. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ### Corrections
 - Les extensions Safari des gestionnaires de mots de passe, ajoutées depuis leurs apps sur ce Mac, comptent comme gestionnaires de mots de passe : avec Dashlane, 1Password, Bitwarden ou un autre activé, Zigzag cesse de remplir et de proposer d’enregistrer, comme pour leurs extensions Chrome. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir trouvé. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
 - La version Firefox d’uBlock Origin termine son démarrage. Zigzag a maintenant le moyen qu’offre Firefox à un module pour ajouter ses scripts aux sites, que uBlock utilise pour ses filtres sur chaque site, et garde un élément de menu dont il ne peut pas reconnaître les liens au lieu de le refuser. Avant, son arrière-plan s’arrêtait en cours de route, et sa fenêtre et son tableau de bord restaient vides. Merci à [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))

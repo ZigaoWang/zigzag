@@ -4,6 +4,10 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ## [Unreleased]
 
+### 変更
+- アドレスバーの3つを超えて固定した機能拡張は、固定ボタンの最後にある » ボタンの中に入るようになり、固定したものすべてにワンクリックで届きます。アイコンとバッジ付きで一覧になり、選ぶと固定ボタンと同じように開き、中のどれかが操作を必要とするときは注意のドットが付きます。固定していない機能拡張は、これまでどおりサイトコントロールにあります。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- タブを開いていないスペースの空のページが、サイドバーと同じ面で表示されるようになりました。クリアガラスでは同じ透けるガラスと色、すりガラスや不透明のスペースでは同じ色になり、ウインドウ全体がひとつながりに見え、その上に ZIGZAG のロゴが載ります。画像を設定したスペースはその画像のまま、プライベートウインドウは無地のページのままです。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ### 修正
 - このMacのアプリから追加したパスワードマネージャのSafari拡張機能も、パスワードマネージャとして扱われるようになりました。Dashlane、1Password、Bitwardenなどがオンのとき、Chrome拡張機能と同じく、Zigzagは入力も保存の提案もしません。見つけてくれた[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#632](https://github.com/ZigaoWang/zigzag/issues/632))
 - Firefox 版の uBlock Origin が最後まで起動するようになりました。アドオンがサイトにスクリプトを追加する Firefox の仕組みに Zigzag が対応し、uBlock はこれをサイトごとのフィルタに使います。また、Zigzag が照合できないリンクを指定したメニュー項目も拒否せずに残します。これまでは、バックグラウンドが途中で止まり、ポップアップとダッシュボードが空のままでした。[farfromrefug](https://github.com/farfromrefug) さん、ありがとうございます。([#629](https://github.com/ZigaoWang/zigzag/issues/629))

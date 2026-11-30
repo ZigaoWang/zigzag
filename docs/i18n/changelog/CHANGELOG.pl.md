@@ -4,6 +4,10 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Zmieniono
+- Rozszerzenia przypięte ponad trzy w pasku adresu trafiają teraz pod przycisk » na końcu przypiętych, więc każde przypięte jest o jedno kliknięcie: pokazuje je z ikonami i plakietkami, otwiera każde tak jak jego własny przycisk i pokazuje kropkę uwagi, gdy któreś z nich czeka na ciebie. Nieprzypięte rozszerzenia zostają w Ustawieniach witryny. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- Przestrzeń bez otwartej karty pokazuje teraz pustą stronę w tej samej powierzchni co pasek boczny: przy przezroczystym szkle to samo przezroczyste szkło i ten sam kolor, w przestrzeniach matowych i nieprzezroczystych ten sam kolor, więc okno wygląda jak jedna całość z logo ZIGZAG na środku. Przestrzeń z obrazem zachowuje go, a okna prywatne zachowują swoją zwykłą stronę. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ### Naprawiono
 - Rozszerzenia Safari menedżerów haseł, dodane z ich aplikacji na tym Macu, liczą się jako menedżery haseł: gdy Dashlane, 1Password, Bitwarden lub inny jest włączony, Zigzag przestaje wypełniać i proponować zapisanie, tak jak przy ich rozszerzeniach Chrome. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za znalezienie tego. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
 - Wersja uBlock Origin dla Firefoksa uruchamia się do końca. Zigzag ma teraz sposób Firefoksa, w jaki dodatek dodaje swoje skrypty do witryn, którego uBlock używa do filtrów na każdej witrynie, i zachowuje element menu z linkami, których nie umie dopasować, zamiast go odrzucać. Wcześniej jego tło zatrzymywało się w połowie, a okienko i panel pozostawały puste. Dziękujemy [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))

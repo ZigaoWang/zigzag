@@ -390,6 +390,54 @@ struct PanelPolishShots {
         }
     }
 
+    /// The empty card on clear glass, frosted and solid: no ground or shadow of its own, so it is the sidebar's surface.
+    @Test func emptyWindowShowsTheSidebarsSurface() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let kinds: [(name: String, translucency: Double?, clearGlass: Bool?)] = [("clear", 0.6, nil), ("frosted", 0.6, false), ("solid", nil, nil)]
+        for kind in kinds {
+            var look = Library.shared.addSpace(name: kind.name, color: .slate)
+            look.translucency = kind.translucency
+            look.clearGlass = kind.clearGlass
+            Library.shared.setLook(look)
+            for dark in [false, true] {
+                let manager = TabManager(spaceID: look.id)
+                defer { manager.invalidate() }
+                let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 720))
+                defer { controller.window?.close() }
+                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                let root = controller.root
+                root.layoutSubtreeIfNeeded()
+                Self.pump(1.5)
+                let content = try #require(controller.window?.contentView)
+                try Self.save(content, "empty-window-\(kind.name)", dark: dark)
+                #expect(root.isEmpty)
+                #expect(root.card.showsFrame, "\(kind.name)")
+                #expect((root.card.debugSurface.layer?.backgroundColor?.alpha ?? 1) == 0, "\(kind.name) card")
+                #expect((root.emptyBackdrop.layer?.backgroundColor?.alpha ?? 1) == 0, "\(kind.name) backdrop")
+                #expect(root.card.layer?.shadowOpacity == 0, "\(kind.name) shadow")
+                let space = try #require(Library.shared.space(look.id))
+                #expect(root.emptyHint.onGlass == SpaceFrameView.frameColors(of: space, isPrivate: false).clear, "\(kind.name) ink")
+                // The window's glass reaches under the card.
+                #expect(root.glassFrame == root.bounds)
+                // Drawn in the window, the card's corner and the sidebar's edge at the same height are the same color.
+                let rep = try #require(root.bitmapImageRepForCachingDisplay(in: root.bounds))
+                root.cacheDisplay(in: root.bounds, to: rep)
+                let card = root.card.convert(root.card.bounds, to: root)
+                let y = card.maxY - 40
+                func pixel(_ x: CGFloat) -> NSColor? {
+                    let scale = CGFloat(rep.pixelsWide) / root.bounds.width
+                    let row = root.isFlipped ? y : root.bounds.height - y
+                    return rep.colorAt(x: Int(x * scale), y: Int(row * scale))?.usingColorSpace(.sRGB)
+                }
+                let onCard = try #require(pixel(card.minX + 40)), onSidebar = try #require(pixel(4))
+                let gap = max(abs(onCard.redComponent - onSidebar.redComponent), abs(onCard.greenComponent - onSidebar.greenComponent),
+                              abs(onCard.blueComponent - onSidebar.blueComponent))
+                #expect(gap < 0.03, "\(kind.name) \(dark ? "dark" : "light"): card \(onCard) sidebar \(onSidebar)")
+            }
+        }
+    }
+
     // MARK: - History and Archive
 
     private final class Loading: NSObject, WKNavigationDelegate {

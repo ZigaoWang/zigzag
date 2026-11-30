@@ -1076,11 +1076,14 @@ extension EdgeSidebar: MiniDockHosting {
     }
 }
 
-/// The page's place beside the sidebar after a space switch: the new space's empty page, its tint or picture and the
+/// The page's place beside the sidebar after a space switch: the new space's empty page, its color or picture and the
 /// wordmark, as a window shows a space with no tab. A window of its own above the panel, like the page's, so a row's
-/// page folds in over it.
+/// page folds in over it. Over a page rather than the window's frame, it wears the edge sidebar's own glass and color.
 final class EdgeBlankPage {
     let window: NSWindow
+    private let frost = NSVisualEffectView()
+    private var liquidGlass: NSView?
+    private let tint = CALayer()
     private let backdrop = EmptyPageBackdrop()
     private let mark = EmptySpaceMark()
     private(set) var spaceID: UUID?
@@ -1102,6 +1105,17 @@ final class EdgeBlankPage {
         content.layer?.cornerRadius = Tokens.Radius.large
         content.layer?.cornerCurve = .continuous
         content.layer?.masksToBounds = true
+        frost.blendingMode = .behindWindow
+        frost.material = .sidebar
+        frost.state = .active
+        frost.isHidden = true
+        content.addSubview(frost)
+        let tinted = NSView()
+        tinted.wantsLayer = true
+        tinted.layer?.addSublayer(tint)
+        tint.actions = ["backgroundColor": NSNull(), "bounds": NSNull(), "position": NSNull()]
+        content.addSubview(tinted)
+        self.tinted = tinted
         content.addSubview(backdrop)
         content.addSubview(mark)
         window.contentView = content
@@ -1110,15 +1124,55 @@ final class EdgeBlankPage {
         self.window = window
     }
 
+    private var tinted: NSView?
+
+    /// The space's color over glass as the edge sidebar's card lays it (`SidebarContainer`): Liquid Glass where the
+    /// window's glass is clear, the frosting where it's see-through otherwise, its solid color where it's neither.
+    private func dressGround(for space: SpaceInfo, in bounds: NSRect) {
+        let colors = SpaceFrameView.frameColors(of: space, isPrivate: false)
+        let isGlass = !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+            && !(SpaceInfo.hasClearGlass && ProcessInfo.processInfo.isLowPowerModeEnabled)
+        let liquid = isGlass && SpaceInfo.hasClearGlass && colors.clear && space.usesClearGlass
+        var color = colors.color.cgColor
+        let look = window.contentView?.effectiveAppearance ?? space.windowAppearance
+        look.performAsCurrentDrawingAppearance { color = colors.color.cgColor }
+        let cover = look.isDark ? Tokens.Frame.floatingCoverDark : Tokens.Frame.floatingCover
+        if isGlass, color.alpha > 0 { color = color.copy(alpha: SidebarContainer.floatingAlpha(of: color.alpha, cover: cover)) ?? color }
+        if #available(macOS 26.0, *), liquid {
+            let glass = liquidGlass as? NSGlassEffectView ?? {
+                let made = NSGlassEffectView()
+                made.style = .regular
+                made.cornerRadius = 0
+                window.contentView?.addSubview(made, positioned: .below, relativeTo: tinted)
+                liquidGlass = made
+                return made
+            }()
+            glass.isHidden = false
+            glass.frame = bounds
+        } else {
+            liquidGlass?.isHidden = true
+        }
+        frost.isHidden = liquid || (!isGlass && color.alpha > 0.99)
+        frost.frame = bounds
+        tinted?.frame = bounds
+        Tokens.Motion.withoutAnimation {
+            tint.frame = bounds
+            tint.backgroundColor = color
+        }
+    }
+
     func show(_ space: SpaceInfo, at frame: NSRect, over parent: NSWindow, covered: Bool) {
         spaceID = space.id
         let kept = Library.shared.space(space.id) ?? space
         backdrop.isActive = true
         backdrop.show(ground: EmptyPage.ground(for: kept, isPrivate: false),
                       picture: EmptyPage.picture(for: kept, isPrivate: false), animated: false)
+        mark.onGlass = EmptyPage.onGlass(for: kept, isPrivate: false)
+        window.appearance = kept.windowAppearance
         window.level = parent.level
         window.setFrame(frame, display: false)
         let bounds = NSRect(origin: .zero, size: frame.size)
+        dressGround(for: kept, in: bounds)
         backdrop.frame = bounds
         let size = EmptySpaceMark.size
         mark.frame = NSRect(x: round(bounds.midX - size.width / 2), y: round(bounds.midY - size.height / 2),

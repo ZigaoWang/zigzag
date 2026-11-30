@@ -81,7 +81,7 @@ enum HistoryPage {
                 data = Data(ViewportPage.html(for: url).utf8)
                 type = "text/html"
             } else if let mark = ViewportPage.markRequest(in: url),
-                      let png = ViewportPage.markPNG(onPicture: mark.onPicture, dark: mark.dark, scale: mark.scale) {
+                      let png = ViewportPage.markPNG(mark.ink, dark: mark.dark, scale: mark.scale) {
                 data = png
                 type = "image/png"
             } else if let name = ViewportPage.pictureName(in: url),

@@ -30,6 +30,8 @@ final class BlankPageView: NSView {
         var picture: String?
         /// The ground in both appearances (`ViewportPage.ground`), so a space whose color changed is served again.
         var ground: String
+        /// Whether the window's frame is see-through, which the mark's ink follows.
+        var glass: Bool
         /// The appearance it was drawn in: WebKit left the mark undrawn when the page changed appearance in place.
         var dark = false
     }
@@ -59,7 +61,7 @@ final class BlankPageView: NSView {
     /// `ground` is the color the native backdrop is drawn in, so the page matches it while a look is being edited.
     func request(space: SpaceInfo, isPrivate: Bool, ground: NSColor) {
         asked = Look(space: space.id, isPrivate: isPrivate, picture: EmptyPage.picture(for: space, isPrivate: isPrivate),
-                     ground: ViewportPage.ground(ground))
+                     ground: ViewportPage.ground(ground), glass: EmptyPage.onGlass(for: space, isPrivate: isPrivate))
         sync()
     }
 
@@ -92,7 +94,7 @@ final class BlankPageView: NSView {
         // it has already been drawn for the space arrived at.
         setCovered(false)
         page.load(URLRequest(url: ViewportPage.blankURL(for: asked.space, isPrivate: asked.isPrivate,
-                                                        picture: asked.picture, ground: asked.ground)))
+                                                        picture: asked.picture, ground: asked.ground, glass: asked.glass)))
     }
 
     private func load(_ look: Look) {
@@ -106,13 +108,15 @@ final class BlankPageView: NSView {
         page.autoresizingMask = [.width, .height]
         // The card's ground is the page's own, so WebKit's white is never seen between the two.
         page.setValue(false, forKey: "drawsBackground")
+        // Clear where the card shows the window's glass through the page.
+        page.underPageBackgroundColor = .clear
         page.setAccessibilityElement(false)
         page.navigationDelegate = self
         page.alphaValue = 0
         addSubview(page)
         self.page = page
         page.load(URLRequest(url: ViewportPage.blankURL(for: look.space, isPrivate: look.isPrivate,
-                                                        picture: look.picture, ground: look.ground)))
+                                                        picture: look.picture, ground: look.ground, glass: look.glass)))
     }
 
     /// Drawn or not, and not while a swipe paints the wash. The swap is instant, not faded: the page draws the same mark

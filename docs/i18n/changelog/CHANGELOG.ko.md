@@ -4,6 +4,10 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
+### 변경 사항
+- 주소 막대의 세 개를 넘어 고정한 확장 프로그램은 이제 고정된 버튼 끝의 » 버튼 안에 들어가서, 고정한 확장 프로그램 모두 한 번의 클릭으로 열 수 있습니다. 아이콘과 배지와 함께 목록으로 보여 주고, 고정 버튼처럼 열며, 그중 하나가 조치를 기다리면 알림 점이 표시됩니다. 고정하지 않은 확장 프로그램은 사이트 제어에 그대로 있습니다. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- 탭이 열려 있지 않은 스페이스의 빈 페이지가 이제 사이드바와 같은 면으로 표시됩니다. 투명 유리에서는 같은 비치는 유리와 색상, 반투명 유리나 불투명 스페이스에서는 같은 색상이라 창 전체가 한 덩어리로 보이고, 그 위에 ZIGZAG 워드마크가 놓입니다. 사진이 있는 스페이스는 사진을 그대로 유지하고, 개인 정보 보호 창은 단색 페이지를 유지합니다. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ### 수정 사항
 - 이 Mac의 앱에서 추가한 암호 관리자의 Safari 확장 프로그램도 암호 관리자로 인식됩니다. Dashlane, 1Password, Bitwarden 등이 켜져 있으면 Chrome 확장 프로그램과 마찬가지로 Zigzag가 자동 입력과 저장 제안을 멈춥니다. 찾아 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
 - Firefox 버전의 uBlock Origin이 끝까지 시작됩니다. 이제 Zigzag가 부가 기능이 사이트에 스크립트를 추가하는 Firefox의 방식을 지원하며, uBlock은 이를 사이트별 필터에 사용합니다. 또 Zigzag가 일치시킬 수 없는 링크를 지정한 메뉴 항목도 거부하지 않고 유지합니다. 이전에는 백그라운드가 중간에 멈춰 팝업과 대시보드가 비어 있었습니다. [farfromrefug](https://github.com/farfromrefug) 님께 감사드립니다. ([#629](https://github.com/ZigaoWang/zigzag/issues/629))

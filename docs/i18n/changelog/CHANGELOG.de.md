@@ -4,6 +4,10 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Geändert
+- Erweiterungen, die über die drei in der Adressleiste hinaus fixiert sind, liegen jetzt hinter einer »-Taste am Ende der fixierten Tasten, sodass jede fixierte Erweiterung einen Klick entfernt ist: Sie listet sie mit Symbol und Kennzeichen auf, öffnet eine wie ihre eigene Taste und zeigt den Hinweispunkt, wenn eine dahinter dich braucht. Nicht fixierte Erweiterungen bleiben in den Website-Einstellungen. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
+- Ein Bereich ohne offenen Tab zeigt seine leere Seite jetzt in derselben Fläche wie die Seitenleiste: bei klarem Glas dasselbe durchsichtige Glas und dieselbe Farbe, bei mattem Glas und deckenden Bereichen dieselbe Farbe, sodass das Fenster wie aus einem Stück wirkt, mit dem ZIGZAG-Schriftzug darauf. Ein Bereich mit Bild behält es, private Fenster behalten ihre schlichte Seite. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ### Behoben
 - Safari-Erweiterungen von Passwortmanagern, aus ihren Apps auf diesem Mac hinzugefügt, gelten als Passwortmanager: Ist Dashlane, 1Password, Bitwarden oder ein anderer aktiv, füllt Zigzag nichts mehr aus und bietet kein Sichern mehr an, wie bei ihren Chrome-Erweiterungen. Danke an [Lakeland97](https://github.com/Lakeland97) fürs Finden. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
 - Die Firefox-Version von uBlock Origin startet vollständig. Zigzag hat jetzt Firefox' Weg, mit dem ein Add-on seine Skripte zu Websites hinzufügt und den uBlock für seine Filter auf jeder Website nutzt, und behält einen Menüeintrag, dessen Links es nicht zuordnen kann, statt ihn abzulehnen. Bisher hielt sein Hintergrund mittendrin an, und Pop-up und Dashboard blieben leer. Danke an [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))

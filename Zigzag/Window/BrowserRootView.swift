@@ -431,8 +431,8 @@ final class BrowserRootView: SpaceFrameView {
     /// Called as the edge sidebar starts to slide over the page or back (`show`, duration): the docked Mini has to be
     /// out of its way for the whole slide, and come back only after it has tucked away.
     var onInPageMiniSlide: ((Bool, TimeInterval) -> Void)?
-    /// With no tab open, the page card stays, empty, its own color apart from the sidebar's, with the wordmark on
-    /// it (#210): the window still reads as a sidebar and a page, as it does with a page open.
+    /// With no tab open, the page card stays, empty, with the wordmark on it (#210): the same glass or color as the
+    /// sidebar showing through it, a hairline keeping it apart (#649).
     ///
     /// The wordmark is a page Zigzag serves (`ViewportPage`, `zigzag://blank`), shown in the card the one way every
     /// other page is. The native mark and ground below stay for the moment before the page has drawn, which is also
@@ -445,8 +445,10 @@ final class BrowserRootView: SpaceFrameView {
     var isEmpty = false {
         didSet {
             guard oldValue != isEmpty else { return }
+            card.showsFrame = isEmpty && emptyShowsFrame
             // The bar above the page takes the page's color, and there's none now.
             refreshGlassFrame()
+            refreshGlassOcclusion()
             emptyBackdrop.isActive = isEmpty
             showBlankPage(isEmpty)
             // The native mark only shows while the served page hasn't drawn over it.
@@ -468,6 +470,8 @@ final class BrowserRootView: SpaceFrameView {
 
     /// The look the empty card was last asked for, so the served page made later draws the same one.
     private var emptyLook: (space: SpaceInfo, isPrivate: Bool, ground: NSColor)?
+    /// Whether the empty card shows the window's frame through it (`EmptyPage.showsFrame`).
+    private var emptyShowsFrame = false
 
     /// Shows `space`'s empty page tint and picture; none in a private window.
     func showEmptyPage(of space: SpaceInfo, isPrivate: Bool, animated: Bool) {
@@ -476,6 +480,13 @@ final class BrowserRootView: SpaceFrameView {
         let ground = EmptyPage.ground(for: space, isPrivate: isPrivate)
         emptyBackdrop.show(ground: ground, picture: EmptyPage.picture(for: kept, isPrivate: isPrivate), animated: animated && window?.isVisible == true)
         emptyLook = (kept, isPrivate, ground)
+        emptyHint.onGlass = EmptyPage.onGlass(for: kept, isPrivate: isPrivate)
+        emptyShowsFrame = EmptyPage.showsFrame(for: kept, isPrivate: isPrivate)
+        if card.showsFrame != (isEmpty && emptyShowsFrame) {
+            card.showsFrame = isEmpty && emptyShowsFrame
+            refreshGlassFrame()
+            refreshGlassOcclusion()
+        }
         blankPage?.request(space: kept, isPrivate: isPrivate, ground: ground)
     }
 
@@ -2497,6 +2508,8 @@ final class BrowserRootView: SpaceFrameView {
     /// sidebar alone; the page covers the rest, and a live blur under it would cost the window server a fresh blur
     /// of the whole window every frame the page changes (a video, an animation). Otherwise the whole window.
     override var glassFrame: NSRect {
+        // The empty card shows the frame through it: glass under all of it.
+        if card.showsFrame, !card.isHidden { return bounds }
         // Edge to edge under the bar above the page, only the bar shows the frame, as in Zigzag Mini.
         if chromeBarShown, isEdgeToEdge, !card.isHidden { return topBarFrame }
         // Beside the sidebar, a bar on the page's card covers its row too; a bar on the frame needs glass under it.
@@ -2519,7 +2532,7 @@ final class BrowserRootView: SpaceFrameView {
     }
 
     /// Nothing to see through: the page runs edge to edge, or the tab overview covers the window with its own glass.
-    override var glassIsCovered: Bool { (isEdgeToEdge && (!chromeBarShown || paintsTopBar) && !card.isHidden) || glassCovered }
+    override var glassIsCovered: Bool { (isEdgeToEdge && (!chromeBarShown || paintsTopBar) && !card.isHidden && !card.showsFrame) || glassCovered }
 
     override func layout() {
         super.layout()
@@ -3680,6 +3693,8 @@ final class EmptySpaceMark: NSView {
     /// On a space picture (`EmptyPageBackdrop`) the engraving isn't legible, so the text draws white with a soft shadow
     /// (`Color.markOnPicture`).
     var onPicture = false { didSet { if onPicture != oldValue { needsDisplay = true } } }
+    /// On a see-through frame the engraving can't read over every desktop, so the text draws in the sidebar's quiet ink.
+    var onGlass = false { didSet { if onGlass != oldValue { needsDisplay = true } } }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -3709,6 +3724,14 @@ final class EmptySpaceMark: NSView {
             context.setFillColor(fill)
             context.fillPath()
             context.restoreGState()
+            return
+        }
+        if onGlass {
+            var fill = NSColor.black.cgColor
+            effectiveAppearance.performAsCurrentDrawingAppearance { fill = Tokens.Color.textSecondary.cgColor }
+            context.addPath(ink)
+            context.setFillColor(fill)
+            context.fillPath()
             return
         }
         let below = CGMutablePath(); below.addPath(ink, transform: CGAffineTransform(translationX: 0, y: -1))
@@ -3752,6 +3775,8 @@ final class SwipePageView: NSView {
     /// The tab shown; nil for a space's empty page.
     private(set) var shownTab: UUID?
     private(set) var worn = PageCardView.Look()
+    /// Showing an empty page with no ground of its own: the frame shows through, so it wears a hairline and no shadow.
+    private var showsFrame = false
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -3803,20 +3828,25 @@ final class SwipePageView: NSView {
     func wear(_ look: PageCardView.Look) {
         guard look != worn else { return }
         worn = look
+        dress()
+    }
+
+    private func dress() {
+        let look = worn
         Tokens.Motion.withoutAnimation {
             for part in [surface.layer, edge].compactMap({ $0 }) {
                 part.cornerRadius = look.radius
                 part.maskedCorners = look.corners
             }
-            edge.borderColor = look.edgeColor
-            edge.borderWidth = look.edgeWidth
-            edge.opacity = look.edgeOpacity
+            edge.borderColor = showsFrame ? cgColor(Tokens.Color.cardEdge) : look.edgeColor
+            edge.borderWidth = showsFrame ? Tokens.Metric.hairline : look.edgeWidth
+            edge.opacity = showsFrame ? 1 : look.edgeOpacity
             layer?.shadowColor = look.shadowColor
-            layer?.shadowOpacity = look.shadowOpacity
+            layer?.shadowOpacity = showsFrame ? 0 : look.shadowOpacity
             layer?.shadowRadius = look.shadowRadius
             layer?.shadowOffset = look.shadowOffset
             ambient.shadowColor = look.ambientColor
-            ambient.shadowOpacity = look.ambientOpacity
+            ambient.shadowOpacity = showsFrame ? 0 : look.ambientOpacity
             ambient.shadowRadius = look.ambientRadius
             ambient.shadowOffset = .zero
         }
@@ -3850,7 +3880,10 @@ final class SwipePageView: NSView {
             picture.backgroundColor = nil
             let kept = Library.shared.space(space.id) ?? space
             backdrop.show(ground: EmptyPage.ground(for: kept, isPrivate: false), picture: EmptyPage.picture(for: kept, isPrivate: false), animated: false)
+            mark.onGlass = EmptyPage.onGlass(for: kept, isPrivate: false)
         }
+        let frame = tab == nil && EmptyPage.showsFrame(for: space, isPrivate: false)
+        if frame != showsFrame { showsFrame = frame; dress() }
         needsLayout = true
     }
 }
