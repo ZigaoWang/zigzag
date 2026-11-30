@@ -1483,7 +1483,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private let localServersGroup = FormGroup()
     /// Local servers whose certificate you chose to trust for good, with Remove for each.
     private let trustedCertificatesGroup = FormGroup()
-    private let trustedCertificatesAddSite = PillButton(title: String(localized: "Add Site…", comment: "Button beside Trusted Certificates in Settings › Developer: opens the sheet that opens a local server so its certificate can be trusted."))
+    private let trustedCertificatesAddSite = PillButton(title: String(localized: "Add Server…", comment: "Button beside Trusted Certificates in Settings › Developer: opens the sheet that opens a local server so its certificate can be trusted."))
     private let addSiteButton = PillButton(title: String(localized: "Add Site…", comment: "Button beside Sites in Developer Mode in Settings › Developer: opens the sheet that turns Developer Mode on for a site."))
     private var developerToken: SignalToken?
     private var trustedCertificatesToken: SignalToken?
