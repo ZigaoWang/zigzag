@@ -28,6 +28,7 @@
 - 指標停在網站設定等 Zigzag 面板上時，下面的收藏標題、頁面連結之類的提示和懸停效果不會再透出來了。
 - 在傳送檔案較慢的網站上點擊下載，下載面板會立刻顯示它並寫著「正在開始…」；它開始期間再點一次，會顯示這個下載，而不是把檔案下載兩次。選了「每次詢問」時，儲存表單會在你點擊的視窗上、在最前面打開。([#648](https://github.com/ZigaoWang/zigzag/issues/648))
 - 頁面忙碌時自己進入睡眠的標籤頁（例如 Mac 記憶體不足時），現在也會保留頁面的 sessionStorage，所以把登入資訊放在那裡的 Microsoft 365 等網站，回來時不會再要你重新登入。感謝 [retorquere](https://github.com/retorquere) 一直幫忙追蹤。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
+- 打開有很多標籤頁的 Zigzag 時，標籤頁的上一頁下一頁記錄、圖片和圖像都在背景讀取；新標籤頁不再到磁碟上找它不可能有的圖片；指令列裡什麼都沒輸入時的瀏覽記錄也在背景讀取。工作階段 Cookie 和 sessionStorage 也在背景儲存，結束時仍會等最後一次儲存完成。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

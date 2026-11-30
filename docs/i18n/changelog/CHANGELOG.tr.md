@@ -23,6 +23,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Site Ayarları ve Zigzag'in diğer panellerinin altındakilerin, örneğin bir favorinin başlığının ya da sayfadaki bir bağlantının ipuçları ve vurguları, işaretçi paneldeyken artık panelin üzerinde görünmüyor.
 - Dosyayı yavaş gönderen bir siteden indirme, indirmeler panelinde hemen “Başlatılıyor…” olarak görünüyor ve başlarken yeniden tıklamak dosyayı iki kez indirmek yerine o indirmeyi gösteriyor. Her Seferinde Sor açıkken kaydetme sayfası, tıkladığınız pencerede önde açılıyor. ([#648](https://github.com/ZigaoWang/zigzag/issues/648))
 - Mac’in belleği azaldığında olduğu gibi, sayfası meşgulken kendiliğinden uyuyan bir sekme sayfasının sessionStorage’ını korur; böylece oturumunu orada tutan Microsoft 365 ve diğer siteler geri döndüğünde yeniden giriş yapmanı istemez. Pes etmediği için [retorquere](https://github.com/retorquere)’e teşekkürler. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
+- Zigzag çok sayıda sekmeyle açılırken sekmelerin geri ve ileri listeleri, resimleri ve simgeleri arka planda okunuyor, yeni bir sekme sahip olamayacağı bir resmi artık diskte aramıyor ve komut çubuğunda hiçbir şey yazılmamışken geçmiş arka planda okunuyor. Oturum çerezleri ve sessionStorage da arka planda kaydediliyor ve çıkış yine son kaydı bekliyor. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

@@ -23,6 +23,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - I suggerimenti e l’evidenziazione di ciò che sta sotto i controlli del sito e gli altri pannelli di Zigzag, come il titolo di un preferito o un link della pagina, non trapelano più attraverso il pannello mentre il puntatore è sopra.
 - Un download da un sito lento a inviare il file compare subito nel pannello dei download, con “Avvio…”, e un secondo clic mentre parte mostra quello invece di scaricare il file due volte. Con Chiedi ogni volta, il foglio per salvare si apre in primo piano, sulla finestra in cui hai fatto clic. ([#648](https://github.com/ZigaoWang/zigzag/issues/648))
 - Una scheda che va in sospensione da sola mentre la sua pagina è occupata, come succede quando il Mac ha poca memoria, conserva il sessionStorage della pagina, così Microsoft 365 e gli altri siti che ci tengono il tuo accesso non ti chiedono di accedere di nuovo quando ci torni. Grazie a [retorquere](https://github.com/retorquere) per la costanza. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
+- Aprendo Zigzag con molte schede, i loro elenchi avanti e indietro, le immagini e le icone vengono letti in background, una nuova scheda non cerca più sul disco un’immagine che non può avere e la cronologia senza nulla digitato nella barra dei comandi viene letta in background. Anche i cookie di sessione e sessionStorage vengono salvati in background, e l’uscita attende comunque l’ultimo salvataggio. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

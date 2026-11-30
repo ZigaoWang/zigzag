@@ -23,6 +23,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Podpowiedzi i podświetlenia tego, co leży pod ustawieniami witryny i innymi panelami Zigzaga, jak tytuł ulubionej lub link na stronie, nie przebijają już przez panel, gdy wskaźnik jest na nim.
 - Pobieranie ze strony, która wolno wysyła plik, od razu pojawia się w panelu pobranych z napisem „Rozpoczynanie…”, a ponowne kliknięcie w trakcie startu pokazuje to pobieranie zamiast pobierać plik dwa razy. Przy Pytaj za każdym razem arkusz zapisu otwiera się na wierzchu, w oknie, w którym kliknięto. ([#648](https://github.com/ZigaoWang/zigzag/issues/648))
 - Karta, która sama usypia, gdy jej strona jest zajęta, jak przy małej ilości pamięci w Macu, zachowuje sessionStorage strony, więc Microsoft 365 i inne witryny, które trzymają tam Twoje logowanie, nie każą logować się ponownie po powrocie. Dzięki dla [retorquere](https://github.com/retorquere) za wytrwałość. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
+- Przy otwieraniu Zigzag z wieloma kartami ich listy wstecz i dalej, obrazy i ikony są odczytywane w tle, nowa karta nie szuka już na dysku obrazu, którego nie może mieć, a historia bez wpisanego tekstu na pasku poleceń jest odczytywana w tle. Ciasteczka sesji i sessionStorage również są zapisywane w tle, a zamykanie nadal czeka na ostatni zapis. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

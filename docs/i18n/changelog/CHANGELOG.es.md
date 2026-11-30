@@ -23,6 +23,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Los textos de ayuda y el resaltado de lo que hay debajo de los ajustes del sitio y otros paneles de Zigzag, como el título de un favorito o un enlace de la página, ya no se ven a través del panel mientras el puntero está encima.
 - Una descarga de un sitio lento en enviar el archivo aparece al momento en el panel de descargas, con “Iniciando…”, y volver a hacer clic mientras empieza muestra esa descarga en vez de bajar el archivo dos veces. Con Preguntar cada vez, la hoja para guardar se abre delante, en la ventana donde hiciste clic. ([#648](https://github.com/ZigaoWang/zigzag/issues/648))
 - Una pestaña que se duerme sola mientras su página está ocupada, como pasa cuando al Mac le falta memoria, conserva el sessionStorage de su página, así que Microsoft 365 y otros sitios que guardan ahí tu inicio de sesión no te piden iniciar sesión otra vez al volver. Gracias a [retorquere](https://github.com/retorquere) por no rendirse. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
+- Al abrir Zigzag con muchas pestañas, sus listas de atrás y adelante, imágenes e iconos se leen en segundo plano, una pestaña nueva ya no busca en el disco una imagen que no puede tener y el historial sin nada escrito en la barra de comandos se lee en segundo plano. Las cookies de sesión y sessionStorage también se guardan en segundo plano, y al salir se sigue esperando el último guardado. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 
