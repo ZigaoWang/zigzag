@@ -12,7 +12,7 @@ import os
 /// that long goes to "stalls.log" in the data folder, with what ran, for measuring.
 nonisolated final class Freezes: @unchecked Sendable {
     static let shared = Freezes()
-    private let beat = OSAllocatedUnfairLock(initialState: (last: Date(), counts: false))
+    private let beat = OSAllocatedUnfairLock(initialState: (last: Date(), counts: false, stopped: false))
     /// Wakes the watcher when Zigzag comes to the front.
     private let wake = DispatchSemaphore(value: 0)
     private var timer: Timer?
@@ -25,15 +25,34 @@ nonisolated final class Freezes: @unchecked Sendable {
     private let lookEvery: TimeInterval
     /// Debug: every stall over `threshold` is logged, whether Zigzag is in front or not.
     private let measuring: Bool
+    /// Watches whether or not Zigzag is in front (tests).
+    private let always: Bool
+    /// Where the stacks go: Freezes.log, or a test's own file.
+    let log: URL
     private static let maxLooks = 12
+    /// A freeze still going this long is written down while it lasts, and again at the second, so one that never
+    /// ends (Zigzag force quit) is in the log too.
+    static let stillFrozenAfter: [TimeInterval] = [3, 10]
+
+    /// For tests: a watcher of its own, writing to `log`, that doesn't wait for Zigzag to come to the front.
+    init(log: URL, threshold: TimeInterval = 1, tick: TimeInterval = 0.25, lookEvery: TimeInterval = 0.5) {
+        self.log = log
+        self.threshold = threshold
+        self.tick = tick
+        self.lookEvery = lookEvery
+        measuring = false
+        always = true
+    }
 
     private init() {
+        log = Self.file
         #if DEBUG
         if let ms = ProcessInfo.processInfo.environment["ZIGZAG_STALL_MS"].flatMap(Double.init), ms > 0 {
             threshold = ms / 1000
             tick = min(0.01, threshold / 4)
             lookEvery = max(threshold / 2, 0.02)
             measuring = true
+            always = true
             return
         }
         #endif
@@ -41,6 +60,7 @@ nonisolated final class Freezes: @unchecked Sendable {
         tick = 0.25
         lookEvery = 0.5
         measuring = false
+        always = false
     }
 
     func start() {
@@ -48,9 +68,10 @@ nonisolated final class Freezes: @unchecked Sendable {
         started = true
         // Called at launch, on the main thread: it says which thread it is, for the looks at its stack.
         MainThreadStack.prepare()
+        let isShared = self === Freezes.shared
         DispatchQueue.main.async { [self] in
-            MainActor.assumeIsolated { Stalls.shared.start() }
-            if measuring { MainActor.assumeIsolated { resume() }; return }
+            if isShared { MainActor.assumeIsolated { Stalls.shared.start() } }
+            if always { MainActor.assumeIsolated { resume() }; return }
             let center = NotificationCenter.default
             self.tokens = [
                 center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
@@ -69,11 +90,18 @@ nonisolated final class Freezes: @unchecked Sendable {
         watcher.start()
     }
 
+    /// Ends the watch for good (tests).
+    @MainActor func stop() {
+        rest()
+        beat.withLock { $0.stopped = true }
+        wake.signal()
+    }
+
     @MainActor private func resume() {
         guard timer == nil else { return }
-        beat.withLock { $0 = (Date(), true) }
+        beat.withLock { $0.last = Date(); $0.counts = true }
         let timer = Timer(timeInterval: tick, repeats: true) { [weak self] _ in
-            self?.beat.withLock { $0 = (Date(), true) }
+            self?.beat.withLock { $0.last = Date(); $0.counts = true }
         }
         timer.tolerance = tick / 5
         RunLoop.main.add(timer, forMode: .common)
@@ -91,8 +119,10 @@ nonisolated final class Freezes: @unchecked Sendable {
         var frozenSince: Date?
         var looks: [[UInt]] = []
         var nextLook = Date.distantFuture
+        var written = 0
         while true {
-            let (last, counts) = beat.withLock { $0 }
+            let (last, counts, stopped) = beat.withLock { $0 }
+            if stopped { return }
             guard counts || frozenSince != nil else {
                 // In the background: wait to be woken, not on a clock.
                 wake.wait()
@@ -106,6 +136,7 @@ nonisolated final class Freezes: @unchecked Sendable {
                 frozenSince = last
                 looks = [MainThreadStack.capture()]
                 nextLook = now.addingTimeInterval(lookEvery)
+                written = 0
             } else if !counts {
                 frozenSince = nil
                 looks = []
@@ -115,33 +146,42 @@ nonisolated final class Freezes: @unchecked Sendable {
                     looks.append(MainThreadStack.capture())
                     nextLook = now.addingTimeInterval(lookEvery)
                 }
+                // Written while it lasts: one that never ends is never reported below.
+                if let since = frozenSince, written < Self.stillFrozenAfter.count, now.timeIntervalSince(since) >= Self.stillFrozenAfter[written] {
+                    if report(now.timeIntervalSince(since), since: since, looks: looks, ongoing: true) { written += 1 } else { written = Self.stillFrozenAfter.count }
+                }
             } else if let since = frozenSince {
                 frozenSince = nil
                 let length = last.timeIntervalSince(since)
-                // Longer than this is the Mac asleep, not Zigzag stuck.
-                if length >= threshold, length < 120 { report(length, looks: looks) }
+                // Longer than this is the Mac asleep, not Zigzag stuck, unless it was seen stuck (a look found work).
+                let seenStuck = looks.contains { !$0.isEmpty && !MainThreadStack.isIdle(MainThreadStack.frames($0)) }
+                if length >= threshold, length < 120 || seenStuck { report(length, since: since, looks: looks, ongoing: false) }
                 looks = []
             }
         }
     }
 
-    private func report(_ length: TimeInterval, looks: [[UInt]]) {
+    /// Notes a freeze, ended or (`ongoing`) still going; false when every look found it only waiting for work.
+    /// A freeze's entry while it lasts is replaced by the next one written for it.
+    @discardableResult
+    private func report(_ length: TimeInterval, since: Date, looks: [[UInt]], ongoing: Bool) -> Bool {
         let named = looks.map(MainThreadStack.frames)
         // Every look found it waiting for work: the tick was late (the Mac busy, Zigzag in the background), but
         // nothing was stuck, and nothing was in your way.
-        if !named.isEmpty, named.allSatisfy(MainThreadStack.isIdle) { return }
+        if !named.isEmpty, named.allSatisfy(MainThreadStack.isIdle) { return false }
         let chosen = MainThreadStack.mostCommon(named)
         let running = chosen.map { MainThreadStack.summary($0) } ?? ""
-        if measuring {
+        if measuring, !ongoing {
             Self.append("\(Date().formatted(.iso8601)) \(Int(length * 1000)) ms  \(running)\n", to: Paths.support.appendingPathComponent("stalls.log"), keep: 400_000)
         }
-        guard length >= 1 else { return }
-        Diagnostics.note("Zigzag froze", String(format: "for %.1f s", length) + (running.isEmpty ? "" : ", in \(running)"), limit: 400)
-        if let chosen {
-            let lines = chosen.prefix(40).map { "  \($0.text)" }.joined(separator: "\n")
-            let header = "\(Date().formatted(.iso8601)) froze for \(String(format: "%.1f", length)) s (\(looks.count) looks)\n"
-            Self.append(header + lines + "\n\n", to: Self.file, keep: 40_000)
-        }
+        guard length >= 1 else { return true }
+        let seconds = String(format: "%.1f", length)
+        Diagnostics.note("Zigzag froze", (ongoing ? "still frozen after \(seconds) s" : "for \(seconds) s") + (running.isEmpty ? "" : ", in \(running)"), limit: 400)
+        let lines = chosen.map { $0.prefix(40).map { "  \($0.text)" }.joined(separator: "\n") } ?? "  (no stack read)"
+        let started = "\(since.formatted(.iso8601)) froze"
+        let header = started + (ongoing ? ", still frozen after \(seconds) s" : " for \(seconds) s") + " (\(looks.count) looks)\n"
+        Self.append(header + lines + "\n\n", to: log, keep: 40_000, replacing: started + ", still frozen")
+        return true
     }
 
     // MARK: Short stalls
@@ -160,8 +200,13 @@ nonisolated final class Freezes: @unchecked Sendable {
     static var recentStacks: String { (try? String(contentsOf: file, encoding: .utf8)) ?? "" }
 
     /// Adds to a log, keeping only its last `keep` bytes or so.
-    private static func append(_ text: String, to url: URL, keep: Int) {
+    /// `replacing`: an entry starting with this, last in the file, goes first.
+    private static func append(_ text: String, to url: URL, keep: Int, replacing: String? = nil) {
         var data = (try? Data(contentsOf: url)) ?? Data()
+        if let replacing, let old = data.range(of: Data(replacing.utf8), options: .backwards),
+           old.lowerBound == data.startIndex || data[old.lowerBound - 1] == UInt8(ascii: "\n") {
+            data = data.prefix(upTo: old.lowerBound)
+        }
         data.append(Data(text.utf8))
         if data.count > keep, let cut = data.dropFirst(data.count - keep).firstIndex(of: UInt8(ascii: "\n")) {
             data = data.suffix(from: cut + 1)
