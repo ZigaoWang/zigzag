@@ -6013,6 +6013,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private func reloadTrustedCertificates() {
         trustedCertificatesGroup.removeAllRows()
         let sites = CertificateExceptions.rememberedSites
+        // Empty, it says so as the lists beside it do, rather than leaving a gap under its heading.
+        if sites.isEmpty {
+            trustedCertificatesGroup.add(FormRow(title: String(localized: "None yet", comment: "A row in Settings › Developer, shown when no site is in Developer Mode."),
+                                                 detail: String(localized: "Servers whose certificate you trust show up here.", comment: "Explanation under “None yet” in Settings › Developer › Trusted Certificates."),
+                                                 control: NSView()))
+        }
         list("developer certificates", in: trustedCertificatesGroup, summary: String(localized: "\(sites.count) servers", comment: "Heads the folded list of trusted certificates in Settings › Developer, there when more than three are listed: how many local servers."),
              words: sites.map(\.name)) {
             sites.map { site in
