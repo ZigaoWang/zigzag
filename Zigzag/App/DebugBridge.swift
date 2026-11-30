@@ -4626,7 +4626,7 @@ enum PerfBench {
     /// `WebKitSetup.makeConfiguration` with none of a tab's own work.
     private static func bareWebView(over page: WKWebView, with: Set<String> = [], profile: Profile) -> WKWebView {
         overlay?.removeFromSuperview()
-        let configuration = with.contains("config") ? WebKitSetup.makeConfiguration(for: profile) : WKWebViewConfiguration()
+        let configuration = with.contains("config") ? WebKitSetup.makeConfiguration(for: profile) : WebKitSetup.newConfiguration()
         if !with.contains("config") {
             configuration.websiteDataStore = with.contains("store") ? profile.store : .nonPersistent()
             configuration.applicationNameForUserAgent = WebKitSetup.applicationNameForUserAgent
