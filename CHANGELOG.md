@@ -33,6 +33,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Compatibility mode on More for This Site says when it's for while it's off, and the certificate page shows a mark beside Checking… and when it can't get the certificate, so its words stay in one place. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - The certificate page in Site Controls shows a mark beside Checking… and when it can't get the certificate, so its words stay in one place. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - The extensions grid in Site Controls lines up with both edges of the panel's text, “Couldn’t get the certificate” has Try Again, a download shows Pause only once its file starts to come, and Trusted Certificates in Settings › Developer says None yet when empty. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- In Settings › Developer, Feature Flags has the same small heading as the sections above it, and the button by Trusted Certificates says Add Server…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
 ## [1.0.0] - 2026-11-30
 

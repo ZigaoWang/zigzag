@@ -32,6 +32,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bu Site İçin Diğer altındaki Uyumluluk modu kapalıyken ne işe yaradığını söylüyor; sertifika sayfası da Denetleniyor… yanında ve sertifikayı alamadığında bir işaret gösteriyor, böylece yazı yerinde kalıyor. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Site Denetimleri'ndeki sertifika sayfası Denetleniyor… yanında ve sertifikayı alamadığında bir işaret gösteriyor, böylece yazı yerinde kalıyor. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Site Denetimleri'ndeki uzantı ızgarası metnin iki kenarıyla hizalanıyor, “Sertifika alınamadı” için Yeniden Dene var, bir indirme Duraklat'ı ancak dosya gelmeye başlayınca gösteriyor ve Ayarlar › Geliştirici'deki Güvenilen Sertifikalar boşken henüz olmadığını söylüyor. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- Ayarlar › Geliştirici'de Özellik Bayrakları, üstündeki bölümlerle aynı küçük başlığı taşıyor ve Güvenilen Sertifikalar yanındaki düğme artık Sunucu Ekle… diyor. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
 ## [1.0.0] - 2026-11-30
 

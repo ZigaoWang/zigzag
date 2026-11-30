@@ -32,6 +32,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Le mode de compatibilité, dans Plus pour ce site, dit à quoi il sert tant qu’il est désactivé, et la page du certificat montre un symbole à côté de Vérification… et quand elle n’obtient pas le certificat, pour que le texte reste en place. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - La page du certificat dans les réglages du site montre un symbole à côté de Vérification… et quand elle n’obtient pas le certificat, pour que le texte reste en place. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - La grille des extensions dans les réglages du site s’aligne sur les deux bords du texte, « Impossible d’obtenir le certificat » propose Réessayer, un téléchargement n’affiche Pause qu’une fois que le fichier commence à arriver, et Certificats approuvés dans Réglages › Développeur indique qu’il n’y en a pas encore quand la liste est vide. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- Dans Réglages › Développeur, Indicateurs de fonctionnalités a le même petit titre que les sections au-dessus, et le bouton près de Certificats approuvés dit Ajouter un serveur…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
 ## [1.0.0] - 2026-11-30
 

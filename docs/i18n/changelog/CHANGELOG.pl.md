@@ -32,6 +32,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Tryb zgodności w sekcji Więcej dla tej witryny mówi, do czego służy, gdy jest wyłączony, a strona certyfikatu pokazuje znak obok Sprawdzanie… i gdy nie może pobrać certyfikatu, więc tekst zostaje w jednym miejscu. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Strona certyfikatu w ustawieniach strony pokazuje znak obok Sprawdzanie… i gdy nie może pobrać certyfikatu, więc tekst zostaje w jednym miejscu. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Siatka rozszerzeń w ustawieniach strony sięga obu krawędzi tekstu, „Nie udało się pobrać certyfikatu” ma Spróbuj ponownie, pobieranie pokazuje Wstrzymaj dopiero, gdy plik zaczyna spływać, a Zaufane certyfikaty w Ustawieniach › Programista mówią, że jeszcze ich nie ma, gdy lista jest pusta. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- W Ustawieniach › Programista sekcja Flagi funkcji ma ten sam mały nagłówek co sekcje nad nią, a przycisk przy Zaufanych certyfikatach to Dodaj serwer…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
 ## [1.0.0] - 2026-11-30
 
