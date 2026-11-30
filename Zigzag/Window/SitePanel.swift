@@ -714,6 +714,17 @@ final class SitePanel: FloatingPanelView {
         content.addSubview(certificate)
         certificatePage = certificate
         show(.connection)
+        // Couldn't get it: Try Again forgets the failed answer and asks once more.
+        certificate.onRetry = { [weak self, weak certificate] in
+            guard let self, let certificate else { return }
+            self.fetchedCertificates[SiteOrigin.of(self.url) ?? self.url.absoluteString] = nil
+            self.fillCertificate(certificate, trust: nil)
+        }
+        fillCertificate(certificate, trust: trust)
+    }
+
+    /// Reads the certificate from WebKit's trust, or asks the site for it, and shows the answer on `certificate`.
+    private func fillCertificate(_ certificate: CertificatePage, trust: SecTrust?) {
         let details: Task<CertificateDetails?, Never>
         if let trust {
             // WebKit checked it already; its answer is read off the main thread, as one never checked is checked there.

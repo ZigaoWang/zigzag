@@ -268,6 +268,42 @@ struct CertificateTrustTests {
         #expect(trustLine() == "Couldn’t get the certificate")
     }
 
+    /// Couldn't get it is no dead end: Try Again asks the site once more and shows what it sends.
+    @Test func tryAgainAsksTheSiteOnceMore() async throws {
+        let data = try #require(Data(base64Encoded: CertificateProblemTests.routerCertificate))
+        let certificate = try #require(SecCertificateCreateWithData(nil, data as CFData))
+        var made: SecTrust?
+        SecTrustCreateWithCertificates(certificate, SecPolicyCreateSSL(true, "router.example" as CFString), &made)
+        nonisolated(unsafe) let trust = try #require(made)
+        let calls = OSAllocatedUnfairLock(initialState: 0)
+        let fetch = SitePanel.fetchCertificate
+        defer { SitePanel.fetchCertificate = fetch }
+        SitePanel.fetchCertificate = { _, _ in
+            calls.withLock { $0 += 1; return $0 } == 1 ? nil : CertificateDetails.from(trust)
+        }
+        let tab = Tab(url: try #require(URL(string: "about:blank")), title: "Router", spaceID: Library.shared.spaces[0].id)
+        tab.ensureWebView()
+        tab.debugShow(try #require(URL(string: "https://router.example/")))
+        let panel = try #require(SitePanel.forTesting(tab: tab))
+        defer { panel.close() }
+        panel.debugPage("connection")
+        func trustLine() -> String { ((panel.debugState["certificate"] as? [String: Any])?["trust"] as? String) ?? "" }
+        func page() -> CertificatePage? {
+            var views: [NSView] = [panel]
+            while let view = views.popLast() { if let page = view as? CertificatePage { return page }; views += view.subviews }
+            return nil
+        }
+        for _ in 0..<100 where trustLine() == "Checking…" { try? await Task.sleep(for: .milliseconds(20)) }
+        #expect(trustLine() == "Couldn’t get the certificate")
+        let shown = try #require(page())
+        #expect(shown.debugOffersRetry)
+        shown.debugRetry()
+        for _ in 0..<100 where trustLine() == "Checking…" || trustLine() == "Couldn’t get the certificate" { try? await Task.sleep(for: .milliseconds(20)) }
+        #expect(trustLine() == "Certificate isn’t trusted")
+        #expect(!shown.debugOffersRetry)
+        #expect(calls.withLock { $0 } == 2)
+    }
+
     /// The fetch itself: nothing for an address that isn't https, and no answer from a closed port is nil, not a hang.
     @Test func askingForACertificateGivesUpPlainly() async throws {
         #expect(await CertificateDetails.fetch(try #require(URL(string: "http://example.com/")), proxies: []) == nil)

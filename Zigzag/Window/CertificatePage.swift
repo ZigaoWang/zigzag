@@ -25,6 +25,18 @@ final class CertificatePage: NSView {
     private var fields: [(name: Label, value: Label)] = []
     /// The SHA-256 label and its fingerprint, wrapped to the layout width.
     private var fingerprint: (label: Label, value: String)?
+    /// Asks the site again, after it couldn't be reached; set by the panel.
+    var onRetry: (() -> Void)?
+    /// Under "Couldn't get the certificate": asks again, so it isn't a dead end.
+    private lazy var retryRow: PanelLinkRow = {
+        let row = PanelLinkRow(String(localized: "Try Again", comment: "Row on the certificate page of the site panel, under “Couldn’t get the certificate”: asks the site for its certificate again.")) { [weak self] in
+            self?.showChecking()
+            self?.onRetry?()
+        }
+        row.isHidden = true
+        addSubview(row)
+        return row
+    }()
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -64,6 +76,7 @@ final class CertificatePage: NSView {
     private func rebuild() {
         chainRows.forEach { $0.removeFromSuperview() }
         guard let details else { return }
+        retryRow.isHidden = true
         trust.textColor = Tokens.Color.textPrimary
         trust.stringValue = details.isTrusted
             ? String(localized: "Certificate is valid", comment: "On the certificate page of the site panel: macOS trusts the site's certificate.")
@@ -89,6 +102,23 @@ final class CertificatePage: NSView {
         trust.stringValue = String(localized: "Couldn’t get the certificate", comment: "On the certificate page of the site panel, when Zigzag asked the site for its certificate and got no answer (offline, timed out).")
         trustIcon.image = Tokens.Symbol.image("network.slash", size: Tokens.Symbol.row)
         trustIcon.contentTintColor = Tokens.Color.icon
+        retryRow.isHidden = onRetry == nil
+        needsLayout = true
+        onResize?()
+    }
+
+    #if DEBUG
+    var debugOffersRetry: Bool { !retryRow.isHidden && retryRow.superview != nil }
+    func debugRetry() { showChecking(); onRetry?() }
+    #endif
+
+    /// Back to Checking… while the site is asked again.
+    private func showChecking() {
+        trust.textColor = Tokens.Color.textSecondary
+        trust.stringValue = String(localized: "Checking…", comment: "On the certificate page of the site panel, while the certificate is read.")
+        trustIcon.image = Tokens.Symbol.image("seal", size: Tokens.Symbol.row)
+        trustIcon.contentTintColor = Tokens.Color.textTertiary
+        retryRow.isHidden = true
         needsLayout = true
         onResize?()
     }
@@ -175,6 +205,12 @@ final class CertificatePage: NSView {
             y += 2
             place(failure, NSRect(x: trustX - Label.inset, y: y, width: w + Label.inset * 2, height: h))
             y += h
+        }
+
+        if !retryRow.isHidden {
+            y += Tokens.Space.x3
+            place(retryRow, NSRect(x: pad - PanelLinkRow.outset, y: y, width: inner + PanelLinkRow.outset * 2, height: PanelLinkRow.height))
+            y += PanelLinkRow.height
         }
 
         if !chainRows.isEmpty {
