@@ -414,7 +414,10 @@ final class PasswordCapture: NSObject, WKScriptMessageHandler {
             named.generatedFor = ""
             named.modified = Date()
             named.lastUsed = Date()
-            try? await store.update(named)
+            // It stays saved as a generated password either way; only its name for the account is missing.
+            do { try await store.update(named) } catch {
+                Diagnostics.note("Couldn't name a generated password", site: origin.host, Diagnostics.describe(error as NSError))
+            }
             await dropEarlierStandIns(origin: origin, account: name, settled: generated, in: store)
         } else {
             // Which of the site's accounts it's for is yours to say; it stays, listed as a generated password.
