@@ -15,7 +15,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ### 更改
 - 超出地址栏三个之外固定的扩展，现在会收进固定按钮末尾的 » 按钮里，每个固定的扩展都只需点一下：它会列出这些扩展及其图标和标记，点一个就像点它自己的按钮一样打开，其中有扩展需要你处理时还会显示提醒圆点。未固定的扩展仍在网站设置里。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
 - 没有打开标签页的空间，其空白页现在与边栏是同一个表面：透明玻璃下是同样的透亮玻璃和颜色，磨砂或不透明的空间则是同样的颜色，整个窗口浑然一体，中间是 ZIGZAG 字标。设了图片的空间仍显示图片，隐私窗口仍是纯色页面。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- 网站设置更短了，只显示最常改的内容：页面操作排成一行，下面是缩放、广告拦截、深色网页和权限。网站请求过的权限，比如通知或摄像头，都在权限页面里，权限一行会计入它们。兼容模式移到“此网站的更多设置”，对该网站开启时会显示在第一页。“管理”放在扩展标题的右端。
+- 网站设置更短了，只显示最常改的内容：页面操作排成一行，下面是缩放、广告拦截、深色网页和权限。网站请求过的权限，比如通知或摄像头，都在权限页面里，权限一行会计入它们。兼容模式移到“此网站的更多设置”，对该网站开启时会显示在第一页。“管理”放在扩展标题的右端。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
 
 ### 修复
 - 从这台 Mac 上的应用添加的密码管理器 Safari 扩展现在也算作密码管理器：Dashlane、1Password、Bitwarden 等开着时，Zigzag 会像对它们的 Chrome 扩展一样，不再填充，也不再提示保存。感谢 [Lakeland97](https://github.com/Lakeland97) 发现这个问题。([#632](https://github.com/ZigaoWang/zigzag/issues/632))
@@ -27,9 +27,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 开着好几个扩展时，打开、切换和载入标签页不会再让 Zigzag 每查一次扩展设置就去访问磁盘上的扩展文件夹，之前这可能让窗口卡住。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 在标签页里打开 PowerPoint 文件不再让 Zigzag 卡死：Quick Look 会在独立的进程里绘制幻灯片，显示不了的文稿也会在几秒内说明，不再留下空白标签页。([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 - Zigzag 在使用时于主线程上做的磁盘工作更少了：边栏不再到磁盘上重新查找已经找过的固定页面图标，空间和固定标签页在后台保存，关闭的标签页的图片在后台删除，下载面板每次更新时只检查一次每个文件，而不是好几次。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-- 网站设置里的“安全连接”在所有 https 页面上都能打开证书，包括由 Service Worker 提供的网站，比如 linux.do 这类 Discourse 论坛：WebKit 没有证书时，Zigzag 会向网站获取，拿不到时会直接说明。
-- 网站设置里的连接状态不再是一整行灰条，而是网站名下面的一行小字：指针移上去会变亮并出现箭头，面板顶部也更矮了。
-- 指针停在网站设置等 Zigzag 面板上时，下面的收藏标题、页面链接之类的提示和悬停效果不会再透出来了。
+- 网站设置里的“安全连接”在所有 https 页面上都能打开证书，包括由 Service Worker 提供的网站，比如 linux.do 这类 Discourse 论坛：WebKit 没有证书时，Zigzag 会向网站获取，拿不到时会直接说明。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
+- 网站设置里的连接状态不再是一整行灰条，而是网站名下面的一行小字：指针移上去会变亮并出现箭头，面板顶部也更矮了。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
+- 指针停在网站设置等 Zigzag 面板上时，下面的收藏标题、页面链接之类的提示和悬停效果不会再透出来了。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
 - 在发送文件较慢的网站上点击下载，下载面板会立刻显示它并写着“正在开始…”；它开始期间再点一次，会显示这个下载，而不是把文件下载两次。选了“每次询问”时，存储表单会在你点击的窗口上、在最前面打开。([#648](https://github.com/ZigaoWang/zigzag/issues/648))
 - 页面忙着的时候自己进入睡眠的标签页（比如 Mac 内存不足时），现在也会保留页面的 sessionStorage，所以把登录信息放在那里的 Microsoft 365 等网站，回来时不会再要你重新登录。感谢 [retorquere](https://github.com/retorquere) 一直帮忙跟进。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - 打开有很多标签页的 Zigzag 时，标签页的前进后退记录、图片和图标都在后台读取；新标签页不再到磁盘上找它不可能有的图片；命令栏里什么都没输入时的历史记录也在后台读取。会话 Cookie 和 sessionStorage 也在后台保存，退出时仍会等最后一次保存完成。([#651](https://github.com/ZigaoWang/zigzag/issues/651))

@@ -12,7 +12,7 @@
 ### 變更
 - 超出網址列三個之外固定的延伸功能，現在會收進固定按鈕末端的 » 按鈕裡，每個固定的延伸功能都只需點一下：它會列出這些延伸功能及其圖像和標記，點一個就像點它自己的按鈕一樣打開，其中有延伸功能需要你處理時還會顯示提醒圓點。未固定的延伸功能仍在網站設定裡。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
 - 沒有打開標籤頁的空間，其空白頁現在與側邊欄是同一個表面：透明玻璃下是同樣的透亮玻璃和顏色，霧面或不透明的空間則是同樣的顏色，整個視窗渾然一體，中間是 ZIGZAG 字標。設了圖片的空間仍顯示圖片，私密視窗仍是純色頁面。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- 網站設定更短了，只顯示最常改的項目：頁面動作排成一列，下面是縮放、廣告阻擋、深色網頁和權限。網站要求過的權限，例如通知或相機，都在權限頁面裡，權限一列會計入它們。相容模式移到「此網站的更多設定」，對該網站開啟時會顯示在第一頁。「管理」放在延伸功能標題的右端。
+- 網站設定更短了，只顯示最常改的項目：頁面動作排成一列，下面是縮放、廣告阻擋、深色網頁和權限。網站要求過的權限，例如通知或相機，都在權限頁面裡，權限一列會計入它們。相容模式移到「此網站的更多設定」，對該網站開啟時會顯示在第一頁。「管理」放在延伸功能標題的右端。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
 
 ### 修正
 - 從這台 Mac 上的 App 加入的密碼管理器 Safari 延伸功能現在也算作密碼管理器：Dashlane、1Password、Bitwarden 等開啟時，Zigzag 會像對它們的 Chrome 延伸功能一樣，不再填入，也不再提示儲存。感謝 [Lakeland97](https://github.com/Lakeland97) 發現這個問題。([#632](https://github.com/ZigaoWang/zigzag/issues/632))
@@ -24,9 +24,9 @@
 - 開著好幾個延伸功能時，打開、切換和載入標籤頁不會再讓 Zigzag 每查一次延伸功能設定就去存取磁碟上的延伸功能資料夾，之前這可能讓視窗卡住。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 在分頁裡打開 PowerPoint 檔案不再讓 Zigzag 卡住：Quick Look 會在獨立的程序裡繪製投影片，無法顯示的文件也會在幾秒內說明，不再留下空白分頁。([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 - Zigzag 在使用時於主執行緒上做的磁碟工作更少了：側邊欄不再到磁碟上重新查找已經找過的固定頁面圖像，空間和固定標籤頁在背景儲存，關閉的標籤頁的圖片在背景刪除，下載面板每次更新時只檢查一次每個檔案，而不是好幾次。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-- 網站設定裡的「安全連線」在所有 https 頁面上都能打開憑證，包括由 Service Worker 提供的網站，例如 linux.do 這類 Discourse 論壇：WebKit 沒有憑證時，Zigzag 會向網站取得，拿不到時會直接說明。
-- 網站設定裡的連線狀態不再是一整列灰條，而是網站名稱下方的一行小字：指標移上去會變亮並出現箭頭，面板頂部也更矮了。
-- 指標停在網站設定等 Zigzag 面板上時，下面的收藏標題、頁面連結之類的提示和懸停效果不會再透出來了。
+- 網站設定裡的「安全連線」在所有 https 頁面上都能打開憑證，包括由 Service Worker 提供的網站，例如 linux.do 這類 Discourse 論壇：WebKit 沒有憑證時，Zigzag 會向網站取得，拿不到時會直接說明。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
+- 網站設定裡的連線狀態不再是一整列灰條，而是網站名稱下方的一行小字：指標移上去會變亮並出現箭頭，面板頂部也更矮了。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
+- 指標停在網站設定等 Zigzag 面板上時，下面的收藏標題、頁面連結之類的提示和懸停效果不會再透出來了。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
 - 在傳送檔案較慢的網站上點擊下載，下載面板會立刻顯示它並寫著「正在開始…」；它開始期間再點一次，會顯示這個下載，而不是把檔案下載兩次。選了「每次詢問」時，儲存表單會在你點擊的視窗上、在最前面打開。([#648](https://github.com/ZigaoWang/zigzag/issues/648))
 - 頁面忙碌時自己進入睡眠的標籤頁（例如 Mac 記憶體不足時），現在也會保留頁面的 sessionStorage，所以把登入資訊放在那裡的 Microsoft 365 等網站，回來時不會再要你重新登入。感謝 [retorquere](https://github.com/retorquere) 一直幫忙追蹤。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - 打開有很多標籤頁的 Zigzag 時，標籤頁的上一頁下一頁記錄、圖片和圖像都在背景讀取；新標籤頁不再到磁碟上找它不可能有的圖片；指令列裡什麼都沒輸入時的瀏覽記錄也在背景讀取。工作階段 Cookie 和 sessionStorage 也在背景儲存，結束時仍會等最後一次儲存完成。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
