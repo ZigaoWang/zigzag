@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// A floating panel over the sidebar takes every press and scroll inside it; nothing behind it hears them (#216).
@@ -54,6 +55,46 @@ struct PanelClickTests {
         #expect(!FloatingPanelView.isBareSurface(s.row))
         #expect(!FloatingPanelView.isBareSurface(nil))
         #expect(!s.panel.mouseDownCanMoveWindow)
+    }
+
+    /// A sidebar row's tooltip never shows through the panel: under it, the row gives none; beside it, its own.
+    @Test func tooltipsUnderThePanelStayHidden() throws {
+        let s = scene()
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 600, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = try #require(s.root.superview)
+        s.row.toolTip = "docs: changelog"
+        #expect(s.row.toolTip == "docs: changelog")
+        let under = s.row.convert(NSPoint(x: 100, y: 150), from: s.root)
+        let beside = s.row.convert(NSPoint(x: 100, y: 450), from: s.root)
+        #expect(s.row.view(s.row, stringForToolTip: 0, point: under, userData: nil) == "")
+        #expect(s.row.view(s.row, stringForToolTip: 0, point: beside, userData: nil) == "docs: changelog")
+        s.row.toolTip = nil
+        #expect(s.row.view(s.row, stringForToolTip: 0, point: beside, userData: nil) == "")
+    }
+
+    /// While the pointer is on a panel over a page, the page hears no moves; off the panel, it hears them again.
+    @Test func aPageUnderThePanelHearsNoMoves() throws {
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 600, height: 600), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let root = FlippedView(frame: NSRect(x: 0, y: 0, width: 600, height: 600))
+        window.contentView = root
+        let page = WKWebView(frame: root.bounds)
+        root.addSubview(page)
+        let overlay = PassthroughView(frame: root.bounds)
+        root.addSubview(overlay)
+        let panel = FloatingPanelView(frame: NSRect(x: 40, y: 40, width: 240, height: 300))
+        overlay.addSubview(panel)
+        func ignores() -> Bool { page.value(forKey: "_ignoresMouseMoveEvents") as? Bool ?? false }
+        let onPanel = root.convert(NSPoint(x: 100, y: 100), to: nil), offPanel = root.convert(NSPoint(x: 400, y: 500), to: nil)
+        #expect(FloatingPanelView.panel(at: onPanel, in: window) === panel)
+        #expect(FloatingPanelView.panel(at: offPanel, in: window) == nil)
+        FloatingPanelView.quietPages([page], at: onPanel, in: window)
+        #expect(ignores() && FloatingPanelView.isQuiet(page))
+        FloatingPanelView.quietPages([page], at: offPanel, in: window)
+        #expect(!ignores() && !FloatingPanelView.isQuiet(page))
     }
 }
 

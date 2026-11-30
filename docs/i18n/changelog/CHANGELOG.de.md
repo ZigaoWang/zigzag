@@ -20,6 +20,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Zigzag arbeitet während der Nutzung weniger mit der Festplatte im Hauptthread: Die Seitenleiste sucht Symbole angehefteter Seiten, nach denen sie schon gesucht hat, nicht erneut auf der Festplatte, deine Spaces und angehefteten Tabs werden im Hintergrund gesichert, das Bild eines geschlossenen Tabs wird im Hintergrund gelöscht, und die Download-Liste prüft jede Datei beim Aktualisieren einmal statt mehrmals. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - „Sichere Verbindung“ in den Website-Einstellungen öffnet auf jeder https-Seite das Zertifikat, auch auf Websites, die ein Service Worker ausliefert, etwa Discourse-Foren wie linux.do: Hat WebKit das Zertifikat nicht, fragt Zigzag die Website danach und sagt es, wenn es nicht klappt.
 - Die Verbindung in den Website-Einstellungen ist eine kleine Zeile unter dem Namen der Website statt einer grauen Zeile: Beim Zeigen darauf wird sie heller und zeigt einen Pfeil, und der obere Teil ist kürzer.
+- Tooltips und Hover-Effekte von dem, was unter den Website-Einstellungen und Zigzags anderen Bereichen liegt, etwa der Titel eines Favoriten oder ein Link auf der Seite, scheinen nicht mehr durch, während der Zeiger darauf ist.
 
 ## [1.0.0] - 2026-11-30
 

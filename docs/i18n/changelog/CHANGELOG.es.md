@@ -20,6 +20,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Zigzag hace menos trabajo de disco en el hilo principal mientras lo usas: la barra lateral ya no vuelve a buscar en el disco los iconos de las páginas fijadas que ya buscó, tus espacios y pestañas fijadas se guardan en segundo plano, la imagen de una pestaña cerrada se borra en segundo plano y el panel de descargas comprueba cada archivo una vez al actualizarse en lugar de varias. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Conexión segura en los ajustes del sitio abre el certificado en cualquier página https, también en sitios servidos por un service worker, como los foros de Discourse tipo linux.do: si WebKit no tiene el certificado, Zigzag se lo pide al sitio y avisa si no puede obtenerlo.
 - La conexión en los ajustes del sitio es una línea pequeña bajo el nombre del sitio en lugar de una fila gris: se ilumina con una flecha al pasar el puntero, y la parte de arriba del panel es más baja.
+- Los textos de ayuda y el resaltado de lo que hay debajo de los ajustes del sitio y otros paneles de Zigzag, como el título de un favorito o un enlace de la página, ya no se ven a través del panel mientras el puntero está encima.
 
 ## [1.0.0] - 2026-11-30
 

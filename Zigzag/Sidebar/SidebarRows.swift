@@ -1922,11 +1922,12 @@ final class SpaceHeaderView: InteractiveView {
         profileLabel.frame = NSRect(x: bounds.width - SidebarRowView.inset + Label.inset - width, y: round(labelY), width: width, height: lh)
         updateProfileArea()
         // Cut short, the whole name is under the pointer (#189).
-        removeAllToolTips()
+        if let profileTipTag { removeToolTip(profileTipTag) }
+        profileTipTag = nil
         profileTip = nil
         if let profileName, !profileLabel.isHidden, width < ceil(profileLabel.textWidth) {
             profileTip = profileName as NSString
-            addToolTip(profileLabel.frame, owner: profileTip!, userData: nil)
+            profileTipTag = addToolTip(profileLabel.frame, owner: profileTip!, userData: nil)
         }
     }
     /// How far in from its box the first letter's ink starts, so the name's ink, not its box, meets the icon column.
@@ -2001,6 +2002,7 @@ final class SpaceHeaderView: InteractiveView {
     #endif
     /// What the cut profile name's tooltip says; a tooltip doesn't keep its owner.
     private var profileTip: NSString?
+    private var profileTipTag: NSView.ToolTipTag?
 
     /// The least room worth showing a profile's name in: a few letters before it's cut short.
     static let profileRoom: CGFloat = 28

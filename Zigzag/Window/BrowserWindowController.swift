@@ -1537,6 +1537,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: work)
     }
 
+    /// The pages of the tab on screen, a split's each.
+    var shownPages: [WKWebView] { tabManager.selectedTab.map { tabManager.panes(of: $0) }?.compactMap(\.webView) ?? [] }
+
     /// WebKit hears of the pointer only when it moves: a page moved under a still pointer gets a move where it is,
     /// so its hover, the cursor and the link address follow at once (#645).
     func refreshPageHover() {

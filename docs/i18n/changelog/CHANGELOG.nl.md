@@ -20,6 +20,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Zigzag doet minder schijfwerk op de hoofdthread terwijl je het gebruikt: de navigatiekolom zoekt de symbolen van vastgezette pagina's waarnaar hij al heeft gezocht niet opnieuw op de schijf, je spaces en vastgezette tabbladen worden op de achtergrond bewaard, de afbeelding van een gesloten tabblad wordt op de achtergrond verwijderd en het downloadpaneel controleert elk bestand bij het bijwerken één keer in plaats van meerdere keren. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Beveiligde verbinding in Website-instellingen opent het certificaat op elke https-pagina, ook op sites die een service worker levert, zoals Discourse-forums als linux.do: heeft WebKit het certificaat niet, dan vraagt Zigzag het aan de site en zegt het als dat niet lukt.
 - De verbinding in Website-instellingen is een kleine regel onder de naam van de site in plaats van een grijze rij: hij licht op met een pijltje als je erop wijst, en de bovenkant van het paneel is lager.
+- Tooltips en hover van wat onder Website-instellingen en de andere panelen van Zigzag ligt, zoals de titel van een favoriet of een link op de pagina, schijnen niet meer door het paneel terwijl de aanwijzer erop staat.
 
 ## [1.0.0] - 2026-11-30
 

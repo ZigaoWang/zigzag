@@ -21,6 +21,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Zigzag does less disk work on the main thread while you use it: the sidebar no longer looks on disk again for the icons of pinned pages it already looked for, your spaces and pinned tabs are saved in the background, a closed tab's picture is deleted in the background, and the downloads panel checks each file once as it updates instead of several times. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Secure connection in Site Controls opens the certificate on every https page, also on sites served by a service worker, like Discourse forums such as linux.do: when WebKit doesn't have the certificate, Zigzag asks the site for it, and says so if it can't get it.
 - The connection in Site Controls is a small line under the site's name instead of a gray row: it brightens with a chevron when you point at it, and the panel's top is shorter.
+- Tooltips and hover from what's under Site Controls and Zigzag's other panels, like a favorite's title or a link on the page, no longer show through the panel while the pointer is on it.
 
 ## [1.0.0] - 2026-11-30
 

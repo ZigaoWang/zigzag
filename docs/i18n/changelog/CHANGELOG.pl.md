@@ -20,6 +20,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Zigzag wykonuje mniej pracy z dyskiem w wątku głównym podczas używania: pasek boczny nie szuka ponownie na dysku ikon przypiętych stron, których już szukał, twoje przestrzenie i przypięte karty są zapisywane w tle, obraz zamkniętej karty jest usuwany w tle, a panel pobierania sprawdza każdy plik raz przy każdej aktualizacji zamiast kilka razy. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Bezpieczne połączenie w ustawieniach witryny otwiera certyfikat na każdej stronie https, także na witrynach podawanych przez service worker, jak fora Discourse, np. linux.do: gdy WebKit nie ma certyfikatu, Zigzag prosi o niego witrynę i mówi, jeśli nie da się go pobrać.
 - Połączenie w ustawieniach witryny to mały wiersz pod nazwą witryny zamiast szarego paska: po najechaniu rozjaśnia się i pokazuje strzałkę, a góra panelu jest niższa.
+- Podpowiedzi i podświetlenia tego, co leży pod ustawieniami witryny i innymi panelami Zigzaga, jak tytuł ulubionej lub link na stronie, nie przebijają już przez panel, gdy wskaźnik jest na nim.
 
 ## [1.0.0] - 2026-11-30
 

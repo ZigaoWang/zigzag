@@ -181,7 +181,7 @@ enum HoverHold {
     }
 }
 
-class InteractiveView: NSView {
+class InteractiveView: NSView, NSViewToolTipOwner {
     /// Hover shows and goes at once, both ways: a fade on something you sweep past a hundred times a day only reads
     /// as lag (https://emilkowal.ski/ui/you-dont-need-animations#frequency-of-use).
     var isHovered = false {
@@ -706,6 +706,39 @@ class InteractiveView: NSView {
             found = isDrawnControlElement && hit.map(Self.isDecoration) == true ? self : hit
         }
         return found
+    }
+
+    // MARK: Tooltip
+
+    /// Its tooltip, given by `view(_:stringForToolTip:point:userData:)` rather than AppKit's own, which shows through
+    /// a floating panel over it (#216).
+    private var tip: String?
+    private var tipTag: NSView.ToolTipTag?
+
+    override var toolTip: String? {
+        get { tip }
+        set {
+            tip = newValue
+            refreshTip()
+        }
+    }
+
+    private func refreshTip() {
+        if let tipTag { removeToolTip(tipTag) }
+        tipTag = nil
+        guard let tip, !tip.isEmpty, !bounds.isEmpty else { return }
+        tipTag = addToolTip(bounds, owner: self, userData: nil)
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        if tip != nil { refreshTip() }
+    }
+
+    /// Nothing while a floating panel it isn't part of is under the pointer.
+    func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
+        guard let tip else { return "" }
+        return isCoveredByPanel(at: convert(point, to: nil)) ? "" : tip
     }
 
     // MARK: Keyboard

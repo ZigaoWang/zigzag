@@ -571,6 +571,59 @@ class FloatingPanelView: NSView {
     /// responder or has a mouseDown of its own. Words that are only words (a label) are surface.
     static func isBareSurface(_ hit: NSView?) -> Bool { bareSurfacePanel(hit) != nil }
 
+    /// The floating panel under a point in a window, if any.
+    static func panel(at windowPoint: NSPoint, in window: NSWindow) -> FloatingPanelView? {
+        guard let frame = window.contentView?.superview else { return nil }
+        var view = frame.hitTest(frame.convert(windowPoint, from: nil))
+        while let current = view {
+            if let panel = current as? FloatingPanelView { return panel }
+            view = current.superview
+        }
+        return nil
+    }
+
+    /// Pages that hear no pointer moves while the pointer is on a panel over them.
+    private static let quietPages = NSHashTable<WKWebView>.weakObjects()
+    private static let ignoresMoves = NSSelectorFromString("_setIgnoresMouseMoveEvents:")
+
+    /// The pointer moved in a window: while it's on a panel, the pages under that point stop hearing moves, so
+    /// nothing on them hovers, changes the cursor or shows a tooltip through the panel; off it, they hear them again.
+    static func quietPages(_ pages: [WKWebView], at windowPoint: NSPoint, in window: NSWindow) {
+        guard panel(at: windowPoint, in: window) != nil else {
+            for page in quietPages.allObjects { setIgnoresMoves(page, false) }
+            quietPages.removeAllObjects()
+            return
+        }
+        for page in pages where page.window === window && !quietPages.contains(page)
+            && page.visibleRect.contains(page.convert(windowPoint, from: nil)) {
+            // A last move off the page first, so whatever the pointer was on stops hovering and its tooltip goes.
+            leave(page)
+            setIgnoresMoves(page, true)
+            quietPages.add(page)
+        }
+    }
+
+    static func isQuiet(_ page: WKWebView) -> Bool { quietPages.contains(page) }
+
+    private static func setIgnoresMoves(_ page: WKWebView, _ ignores: Bool) {
+        guard page.responds(to: ignoresMoves) else { return }
+        typealias Setter = @convention(c) (AnyObject, Selector, Bool) -> Void
+        unsafeBitCast(page.method(for: ignoresMoves), to: Setter.self)(page, ignoresMoves, ignores)
+    }
+
+    /// A move well outside the page, given to each of its tracking areas that asks for moves.
+    private static func leave(_ page: WKWebView) {
+        guard let window = page.window else { return }
+        let away = page.convert(NSPoint(x: -10_000, y: -10_000), to: nil)
+        guard let event = NSEvent.mouseEvent(with: .mouseMoved, location: away, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                             windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0) else { return }
+        let moved = #selector(NSResponder.mouseMoved(with:))
+        for area in page.trackingAreas where area.options.contains(.mouseMoved) {
+            guard let owner = area.owner as? NSObject, owner.responds(to: moved) else { continue }
+            owner.perform(moved, with: event)
+        }
+    }
+
     /// The panel whose bare surface was hit, or nil for a hit on its controls (`isBareSurface`).
     static func bareSurfacePanel(_ hit: NSView?) -> FloatingPanelView? {
         var view = hit

@@ -20,6 +20,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Zigzag sollicite moins le disque sur le fil principal pendant que vous l’utilisez : la barre latérale ne cherche plus à nouveau sur le disque les icônes des pages épinglées qu’elle a déjà cherchées, vos espaces et onglets épinglés sont enregistrés en arrière-plan, l’image d’un onglet fermé est supprimée en arrière-plan, et le panneau des téléchargements vérifie chaque fichier une fois à chaque mise à jour au lieu de plusieurs. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Connexion sécurisée dans les réglages du site ouvre le certificat sur toute page https, y compris sur les sites servis par un service worker, comme les forums Discourse tels que linux.do : quand WebKit n’a pas le certificat, Zigzag le demande au site et le dit s’il ne peut pas l’obtenir.
 - La connexion dans les réglages du site est une petite ligne sous le nom du site au lieu d’une rangée grise : elle s’éclaire avec un chevron au survol, et le haut du panneau est plus court.
+- Les info-bulles et le survol de ce qui se trouve sous les réglages du site et les autres panneaux de Zigzag, comme le titre d’un favori ou un lien de la page, ne transparaissent plus quand le pointeur est sur le panneau.
 
 ## [1.0.0] - 2026-11-30
 

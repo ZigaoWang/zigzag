@@ -273,6 +273,9 @@ final class BrowserWindow: NSWindow {
             sidebarHasTheClick = false
         }
         if dropsSpentClick(event) { return }
+        if event.type == .mouseMoved, let controller = windowController as? BrowserWindowController {
+            FloatingPanelView.quietPages(controller.shownPages, at: event.locationInWindow, in: self)
+        }
         if event.type == .leftMouseDown {
             lastLeftMouseDown = ProcessInfo.processInfo.systemUptime
             notePress(at: event.locationInWindow)
