@@ -2,6 +2,7 @@ import AppKit
 import CoreText
 import Network
 import os
+import PDFKit
 import Testing
 import WebKit
 @testable import Zigzag
@@ -132,6 +133,23 @@ import WebKit
         let darkPaper = Self.pixel(dark, x: 70, y: 70), darkRed = Self.pixel(dark, x: 10, y: 10)
         #expect(darkPaper[0] < 50 && darkPaper[1] < 50 && darkPaper[2] < 50, "\(darkPaper)")
         #expect(darkRed[0] > darkRed[1] + 60 && darkRed[0] > darkRed[2] + 60, "\(darkRed)")
+    }
+
+    /// A highlight made in Preview or another app is drawn on its page as that app left it: Zigzag shows PDFs and
+    /// marks nothing up itself.
+    @Test @MainActor func aPDFsOwnHighlightsShowOnItsPage() async throws {
+        let made = try #require(PDFDocument(data: Self.pdf(pages: 1)))
+        let page = try #require(made.page(at: 0))
+        let marked = CGRect(x: 100, y: 150, width: 100, height: 30)
+        let highlight = PDFAnnotation(bounds: marked, forType: .highlight, withProperties: nil)
+        highlight.color = NSColor(srgbRed: 1, green: 0.85, blue: 0.2, alpha: 1)
+        page.addAnnotation(highlight)
+        let document = SafePDF(data: try #require(made.dataRepresentation()))
+        _ = try #require(await document.open())
+        // Shown from the top: the page is 400 points tall, so the highlight runs from 220 to 250.
+        let image = try #require(await document.render(page: 0, rect: CGRect(x: 100, y: 220, width: 100, height: 30), scale: 1, dark: false))
+        let middle = Self.pixel(image, x: 50, y: 15)
+        #expect(middle[0] > 230 && middle[1] > 180 && middle[2] < 120, "\(middle)")
     }
 
     @Test @MainActor func aTurnedPageIsShownTurned() async throws {
@@ -967,10 +985,6 @@ nonisolated private final class FakePDFHelper: NSObject, PDFRendering, @unchecke
             Thread.sleep(forTimeInterval: stringsTime)
             reply(RemotePDFStrings([""]), true)
         }
-    }
-
-    func save(_ highlights: RemoteHighlights, reply: @escaping @Sendable (RemotePDFData?, Bool) -> Void) {
-        run("save") { reply(RemotePDFData(Data("%PDF-fake".utf8)), true) }
     }
 }
 

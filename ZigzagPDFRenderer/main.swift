@@ -16,9 +16,6 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
     private var sizes: [CGSize] = []
     /// Where each page asked for dark paints its pictures, found once (`PictureAreas`).
     private var pictures: [Int: [[CGPoint]]] = [:]
-    /// The file's own highlights, taken off their pages as `open` found them (Zigzag draws highlights itself), with
-    /// the note each one opens and the page it was on. `save` puts back the ones Zigzag still has.
-    private var kept: [(highlight: PDFAnnotation, popup: PDFAnnotation?, page: Int)] = []
 
     func ownInstance() { Listener.shared.isOwnInstance() }
 
@@ -27,7 +24,6 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
             document = nil
             sizes = []
             pictures = [:]
-            kept = []
             #if DEBUG
             // Tests only: a PDF that brings the helper down, and one that keeps it busy, to see each fail alone.
             if data.starts(with: Data("%PDF-ZIGZAG-TEST-CRASH".utf8)) { exit(1) }
@@ -48,18 +44,6 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
                 guard side.contains(size.width), side.contains(size.height) else { reply(nil); return }
                 sizes.append(size)
             }
-            var highlights: [RemoteHighlight] = []
-            for index in 0..<document.pageCount {
-                guard let page = document.page(at: index) else { continue }
-                for annotation in page.annotations where annotation.type == "Highlight" && kept.count < PDFLimits.maxHighlights {
-                    guard let found = Self.highlight(annotation, on: page, size: sizes[index], index: index, original: kept.count) else { continue }
-                    let popup = annotation.popup.flatMap { popup in page.annotations.contains { $0 === popup } ? popup : nil }
-                    if let popup { page.removeAnnotation(popup) }
-                    page.removeAnnotation(annotation)
-                    kept.append((annotation, popup, index))
-                    highlights.append(found)
-                }
-            }
             self.document = document
             self.sizes = sizes
             var packed = Data(capacity: sizes.count * 16)
@@ -70,98 +54,8 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
             let title = (document.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String)
                 .map(PDFLimits.clippedTitle)
             reply(RemotePDFInfo(pageCount: sizes.count, sizes: packed, title: title, outline: outline(of: document),
-                                allowsCopying: document.allowsCopying, allowsCommenting: document.allowsCommenting, highlights: highlights))
+                                allowsCopying: document.allowsCopying))
         }
-    }
-
-    func save(_ highlights: RemoteHighlights, reply: @escaping @Sendable (RemotePDFData?, Bool) -> Void) {
-        run(PDFLimits.saveTime) { [self] in
-            guard let document else { reply(nil, false); return }
-            guard highlights.isWellFormed(pages: sizes.count), let list = highlights.highlights else { reply(nil, true); return }
-            var added: [(PDFAnnotation, PDFPage)] = []
-            for wanted in list {
-                guard let page = document.page(at: wanted.page) else { continue }
-                let color = NSColor(srgbRed: wanted.red, green: wanted.green, blue: wanted.blue, alpha: 1)
-                let annotation: PDFAnnotation
-                var popup: PDFAnnotation?
-                if kept.indices.contains(wanted.original), kept[wanted.original].page == wanted.page {
-                    // The file's own: kept as it was (its author, dates, look), with its color and note as they are now.
-                    annotation = kept[wanted.original].highlight
-                    popup = kept[wanted.original].popup
-                    if !Self.same(annotation.color, color) { annotation.color = color }
-                } else {
-                    guard let made = Self.newHighlight(wanted.lines, on: page, size: sizes[wanted.page], color: color) else { continue }
-                    annotation = made
-                }
-                if (annotation.contents ?? "") != wanted.note { annotation.contents = wanted.note.isEmpty ? nil : wanted.note }
-                page.addAnnotation(annotation)
-                added.append((annotation, page))
-                if let popup, !wanted.note.isEmpty {
-                    page.addAnnotation(popup)
-                    added.append((popup, page))
-                }
-            }
-            let data = document.dataRepresentation()
-            // Off the pages again: they're drawn by Zigzag, and the next save starts from the same place.
-            for (annotation, page) in added { page.removeAnnotation(annotation) }
-            guard let data else { reply(nil, true); return }
-            let file = RemotePDFData(data)
-            reply(file.isWellFormed ? file : nil, true)
-        }
-    }
-
-    /// A highlight annotation as Zigzag reads it: the lines it covers in the page's shown space (its quadrilaterals,
-    /// else its bounds), its color and its note.
-    static func highlight(_ annotation: PDFAnnotation, on page: PDFPage, size: CGSize, index: Int, original: Int) -> RemoteHighlight? {
-        let transform = page.transform(for: .cropBox)
-        func shown(_ rect: CGRect) -> CGRect {
-            let up = rect.applying(transform)
-            return CGRect(x: up.minX, y: size.height - up.maxY, width: up.width, height: up.height)
-        }
-        let bounds = annotation.bounds
-        let points = (annotation.quadrilateralPoints ?? []).map(\.pointValue)
-        var lines: [CGRect] = []
-        var start = 0
-        while start + 3 < points.count, lines.count < PDFLimits.maxHighlightRects {
-            let quad = points[start..<start + 4]
-            let xs = quad.map(\.x), ys = quad.map(\.y)
-            if let minX = xs.min(), let maxX = xs.max(), let minY = ys.min(), let maxY = ys.max() {
-                lines.append(shown(CGRect(x: bounds.minX + minX, y: bounds.minY + minY, width: maxX - minX, height: maxY - minY)))
-            }
-            start += 4
-        }
-        if lines.isEmpty { lines = [shown(bounds)] }
-        lines = lines.map(\.standardized).filter { [$0.minX, $0.minY, $0.width, $0.height].allSatisfy(\.isFinite) }
-        guard !lines.isEmpty else { return nil }
-        let rgb = (annotation.color.usingColorSpace(.sRGB) ?? NSColor(srgbRed: 1, green: 0.85, blue: 0.3, alpha: 1))
-        func unit(_ value: CGFloat) -> Double { min(max(Double(value), 0), 1) }
-        let note = PDFLimits.clipped(annotation.contents ?? "", to: PDFLimits.maxNote)
-        let found = RemoteHighlight(page: index, lines: lines, red: unit(rgb.redComponent), green: unit(rgb.greenComponent),
-                                    blue: unit(rgb.blueComponent), note: note, original: original)
-        return found.isWellFormed(pages: index + 1) ? found : nil
-    }
-
-    /// A new highlight over `lines` (in the page's shown space): one quadrilateral a line, as Preview writes them.
-    static func newHighlight(_ lines: [CGRect], on page: PDFPage, size: CGSize, color: NSColor) -> PDFAnnotation? {
-        let back = page.transform(for: .cropBox).inverted()
-        let rects = lines.map { line in
-            CGRect(x: line.minX, y: size.height - line.maxY, width: line.width, height: line.height).applying(back).standardized
-        }
-        guard let first = rects.first else { return nil }
-        let bounds = rects.dropFirst().reduce(first) { $0.union($1) }
-        let annotation = PDFAnnotation(bounds: bounds, forType: .highlight, withProperties: nil)
-        annotation.quadrilateralPoints = rects.flatMap { rect in
-            [CGPoint(x: rect.minX - bounds.minX, y: rect.maxY - bounds.minY), CGPoint(x: rect.maxX - bounds.minX, y: rect.maxY - bounds.minY),
-             CGPoint(x: rect.minX - bounds.minX, y: rect.minY - bounds.minY), CGPoint(x: rect.maxX - bounds.minX, y: rect.minY - bounds.minY)]
-        }.map { NSValue(point: $0) }
-        annotation.color = color
-        annotation.modificationDate = Date()
-        return annotation
-    }
-
-    private static func same(_ a: NSColor, _ b: NSColor) -> Bool {
-        guard let a = a.usingColorSpace(.sRGB), let b = b.usingColorSpace(.sRGB) else { return false }
-        return abs(a.redComponent - b.redComponent) < 0.002 && abs(a.greenComponent - b.greenComponent) < 0.002 && abs(a.blueComponent - b.blueComponent) < 0.002
     }
 
     func render(page index: Int, x: Double, y: Double, width: Double, height: Double, scale: Double, dark: Bool,

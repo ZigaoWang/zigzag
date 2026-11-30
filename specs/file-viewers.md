@@ -145,27 +145,6 @@
 - The list runs no scripts: sorting and hidden files are links to the same list, and it can send the tab only to itself or to Quick Look for a file in it.
   Test: FileViewerTests.aFolderPageSendsItsTabOnlyToItselfOrItsFiles
 
-## PDF highlights and notes
-- Select text in a PDF, then Highlight in the bar or the right-click menu → it's highlighted in the color picked last; the dot beside Highlight picks among five calm colors, and picking one with text selected highlights it in that color.
-  Test: PDFHighlightTests.aLocalPDFTakesEachChangeAndUndoTakesItBack
-  Test: PDFHighlightTests.theHighlighterHighlightsWhatYouSelectNext
-- Highlight with nothing selected → highlighting stays on: the next text you select becomes a highlight, until you click Highlight again or press Esc.
-  Test: PDFHighlightTests.theHighlighterHighlightsWhatYouSelectNext
-- Click a highlight, then Delete, or Remove Highlight in its right-click menu → it goes; its menu also changes its color.
-  Test: PDFHighlightTests.aPickedHighlightGoesWithDelete
-- Add Note… on a highlight → a note, kept as you close its panel; a small marker by the highlight's first line opens it again.
-  Test: PDFHighlightTests.aLocalPDFTakesEachChangeAndUndoTakesItBack
-- A PDF on your Mac → each change goes into the file as it's made, as standard annotations Preview shows; opened again, the highlights and notes are there.
-  Test: PDFHighlightTests.highlightsAreSavedIntoThePDFAndComeBack
-  Test: PDFHighlightTests.aLocalPDFTakesEachChangeAndUndoTakesItBack
-- Each change written into a PDF on your Mac → written off the main thread, so a big PDF or a slow disk doesn't hold up the window.
-  Test: PDFHighlightTests.aLocalPDFTakesEachChangeAndUndoTakesItBack
-- ⌘Z → takes back the last highlight, color or note, in the file too; ⇧⌘Z does it again.
-  Test: PDFHighlightTests.aLocalPDFTakesEachChangeAndUndoTakesItBack
-- A PDF from the web, or a file that can't be written → highlights stay until it's closed; Save a Copy… or the bar's download keeps them, and closing its tab asks first.
-  Test: PDFHighlightTests.aWebPDFAsksBeforeItsHighlightsGo
-- Such a PDF closed any other way (Close Other Tabs, picked rows, Unload Page, deleting its space, closing the window, quitting) → it asks as ⌘W does, one PDF at a time on its own tab, and Cancel closes nothing; its tab doesn't sleep until they're saved or let go.
-  Test: PDFHighlightTests.everyWayAWebPDFClosesAsksFirst
-- Highlights are written by the sandboxed PDF helper; Zigzag only checks they're a PDF's bytes and writes them to the file you opened.
-  Test: PDFHighlightTests.whatTheHelperWritesIsCheckedFirst
-  Test: SafePDFTests.theAppHasNoPDFReaderOfItsOwn
+## PDF annotations
+- A PDF with highlights or notes made in Preview or another app → they show on its pages as that app drew them; Zigzag only shows PDFs and adds no highlights or notes of its own. Download keeps the file to mark up elsewhere.
+  Test: SafePDFTests.aPDFsOwnHighlightsShowOnItsPage

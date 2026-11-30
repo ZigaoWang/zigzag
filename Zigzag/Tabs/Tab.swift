@@ -161,9 +161,6 @@ final class Tab: NSObject {
     /// PDFs ours couldn't open on this page (a failed fetch, a password): WebKit's viewer stays for them, rather
     /// than ours trying again and flashing its blank over it.
     private var pdfFailed: Set<URL> = []
-    /// Highlights on PDFs this tab showed that aren't saved anywhere (a PDF from the web): back on the same PDF
-    /// (Back, Reload), they're there again. Only in memory, and gone with the tab.
-    private var unsavedPDFHighlights: [URL: [PDFHighlight]] = [:]
     /// The main frame's last navigation: anything but Back or Forward builds the viewer again, even for the same
     /// address (Reload); and a form's reply, sent by POST, is never fetched a second time, so WebKit's viewer shows it.
     private var pdfFreshLoad = false
@@ -778,7 +775,7 @@ final class Tab: NSObject {
 
     /// What keeps its page awake when you'd put it to sleep (Suspend Page), as it keeps it from sleeping on its own.
     enum StaysAwake: Equatable {
-        case sound, call, miniPlayer, pictureInPicture, typedText, highlights
+        case sound, call, miniPlayer, pictureInPicture, typedText
 
         /// Said in the toast when it stays awake.
         var note: String {
@@ -788,14 +785,12 @@ final class Tab: NSObject {
             case .miniPlayer: String(localized: "Not put to sleep while it plays in the mini player", comment: "Toast after Suspend Page in a tab's menu: the page stays awake because its video plays in the window's mini player.")
             case .pictureInPicture: String(localized: "Not put to sleep while its video is in Picture in Picture", comment: "Toast after Suspend Page in a tab's menu: the page stays awake because its video floats in Picture in Picture.")
             case .typedText: String(localized: "Not put to sleep while it has text you typed", comment: "Toast after Suspend Page in a tab's menu: the page stays awake so what you typed into it isn't lost.")
-            case .highlights: String(localized: "Not put to sleep while its PDF has highlights that aren’t saved", comment: "Toast after Suspend Page in a tab's menu: the page stays awake because its PDF, from the web, has highlights or notes not saved anywhere, which sleep would lose.")
             }
         }
     }
 
     /// Why it can't be put to sleep now, nil when it can. Text you typed is known only once the page is asked.
     var staysAwake: StaysAwake? {
-        if hasUnsavedPDFHighlights { return .highlights }
         guard let webView else { return nil }
         if isInMiniPlayer { return .miniPlayer }
         if webView.cameraCaptureState != .none || webView.microphoneCaptureState != .none { return .call }
@@ -804,16 +799,13 @@ final class Tab: NSObject {
         return nil
     }
 
-    /// Its PDF has highlights or notes not saved anywhere (one from the web): closing asks, and it doesn't sleep.
-    var hasUnsavedPDFHighlights: Bool { pdfViewer?.hasUnsavedHighlights == true }
-
     /// Releases the web view but keeps everything needed to bring it back. Not while something you typed is in it.
     /// `because`: why, for Help › Report a Problem. `chosen`: you asked (Suspend Page): a page still loading sleeps
     /// too, and `refused` hears what kept it awake.
     func suspend(because reason: String? = nil, chosen: Bool = false, refused: ((StaysAwake) -> Void)? = nil) {
         guard let webView else { return }
         if chosen, let why = staysAwake { refused?(why); return }
-        guard !isPlayingAudio, !isInMiniPlayer, !hasUnsavedPDFHighlights else { return }
+        guard !isPlayingAudio, !isInMiniPlayer else { return }
         sleepTicket += 1
         let ticket = sleepTicket
         readPageState(includingSession: true) { [weak self] state in
@@ -3502,7 +3494,7 @@ extension Tab {
                 self.setPDFViewer(nil)
                 return
             }
-            viewer.show(document, info: info, kept: self.unsavedPDFHighlights[url])
+            viewer.show(document, info: info)
             // The PDF's own title, when it has one, rather than its file name.
             if let name = info.title {
                 viewer.documentTitle = name
@@ -3512,16 +3504,13 @@ extension Tab {
         }
     }
 
-    func setPDFViewer(_ viewer: PDFViewerView?) {
+    fileprivate func setPDFViewer(_ viewer: PDFViewerView?) {
         guard viewer !== pdfViewer else { return }
         // The old viewer's fetch has nowhere to go.
         pdfTask?.cancel()
         pdfTask = nil
-        if let old = pdfViewer, old.document != nil {
-            unsavedPDFHighlights[old.url] = old.hasUnsavedHighlights ? old.highlights : nil
-        }
-        // Its PDF's connection to the helper ends with it, once its highlights are saved.
-        pdfViewer?.leave()
+        // Its PDF's connection to the helper ends with it.
+        pdfViewer?.document?.close()
         pdfViewer = viewer
         changed.send(.pdf)
     }

@@ -16,6 +16,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 超出地址栏三个之外固定的扩展，现在会收进固定按钮末尾的 » 按钮里，每个固定的扩展都只需点一下：它会列出这些扩展及其图标和标记，点一个就像点它自己的按钮一样打开，其中有扩展需要你处理时还会显示提醒圆点。未固定的扩展仍在网站设置里。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
 - 没有打开标签页的空间，其空白页现在与边栏是同一个表面：透明玻璃下是同样的透亮玻璃和颜色，磨砂或不透明的空间则是同样的颜色，整个窗口浑然一体，中间是 ZIGZAG 字标。设了图片的空间仍显示图片，隐私窗口仍是纯色页面。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - 网站设置更短了，只显示最常改的内容：页面操作排成一行，下面是缩放、广告拦截、深色网页和权限。网站请求过的权限，比如通知或摄像头，都在权限页面里，权限一行会计入它们。兼容模式移到“此网站的更多设置”，对该网站开启时会显示在第一页。“管理”放在扩展标题的右端。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
+- PDF 查看器不再添加高亮和注释：它只负责显示 PDF，在预览或其他 App 里加的高亮和注释照样显示；要标注的话，用下载把文件存下来在那边改。 ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
 
 ### 修复
 - 从这台 Mac 上的应用添加的密码管理器 Safari 扩展现在也算作密码管理器：Dashlane、1Password、Bitwarden 等开着时，Zigzag 会像对它们的 Chrome 扩展一样，不再填充，也不再提示保存。感谢 [Lakeland97](https://github.com/Lakeland97) 发现这个问题。([#632](https://github.com/ZigaoWang/zigzag/issues/632))

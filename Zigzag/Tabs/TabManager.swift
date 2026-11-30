@@ -2824,7 +2824,7 @@ final class TabManager {
             TabSleep.Candidate(id: $0.id, unseen: now.timeIntervalSince($0.lastActivated),
                                mustStay: selectedIDs.contains($0.id) || MiniWindowController.shows($0) || $0.isPlayingAudio
                                    || $0.isInUse || $0.notifiesUser,
-                               hasTypedText: $0.pageState?.hasTypedText == true || $0.hasUnsavedPDFHighlights, isFavorite: $0.isFavorite,
+                               hasTypedText: $0.pageState?.hasTypedText == true, isFavorite: $0.isFavorite,
                                keptAwake: KeepAwake.isOn(for: $0.url), isLoading: $0.isLoading)
         }
         let byID = Dictionary(live.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -2958,7 +2958,7 @@ final class TabManager {
         let now = Date()
         let stale = lists.flatMap { $0 }.filter {
             $0.bookmarkID == nil && !onScreen.contains($0.id) && split(for: $0) == nil && !$0.isPlayingAudio && !$0.isInUse && !$0.notifiesUser
-                && $0.pageState?.hasTypedText != true && !$0.hasUnsavedPDFHighlights && now.timeIntervalSince($0.lastActivated) > limit && $0.url != nil
+                && $0.pageState?.hasTypedText != true && now.timeIntervalSince($0.lastActivated) > limit && $0.url != nil
         }
         guard !stale.isEmpty else { return }
         var archived: [ArchivedTab] = []

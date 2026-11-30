@@ -909,7 +909,8 @@ extension BrowserWindowController: NSMenuItemValidation {
     /// Several tabs closing at once say how many, with the Undo that brings them back, as Clear does.
     func closeManyWithUndoToast(_ tabs: [Tab]) {
         guard !tabs.isEmpty else { return }
-        closeManyWithUndo(tabs) { [weak self] in self?.showClosedToast(tabs.count) }
+        closeManyWithUndo(tabs)
+        showClosedToast(tabs.count)
     }
 
     // MARK: Spaces

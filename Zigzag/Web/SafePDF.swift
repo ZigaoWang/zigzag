@@ -10,7 +10,7 @@ import CryptoKit
 /// over to WebKit's viewer (`onFail`). PDFs that crashed or stalled a helper are remembered for the session by bytes
 /// and source, and fail at once if opened again. The helper serves one request per PDF at a time, so the rest queue
 /// here (`Gate`) and a request's timeout only runs while the helper works on it. Images go before page text, and that
-/// before find's full-text requests, and those before writing highlights into the file.
+/// before find's full-text requests.
 @MainActor
 final class SafePDF {
     nonisolated struct Info: @unchecked Sendable {
@@ -18,10 +18,6 @@ final class SafePDF {
         let title: String?
         let outline: [OutlineItem]
         let allowsCopying: Bool
-        /// Highlights and notes may be added.
-        var allowsCommenting = true
-        /// The file's own highlights, in order (`Highlight.original` counts them).
-        var highlights: [PDFHighlight] = []
     }
 
     nonisolated struct OutlineItem: @unchecked Sendable {
@@ -144,18 +140,6 @@ final class SafePDF {
         return Self.pageText(from: text, pageSize: info.pageSizes[page])
     }
 
-    /// The PDF as a file with these highlights in it, in place of its own: what's saved, or nil if the helper
-    /// couldn't write it. Only ever bytes for the file, checked to look like a PDF.
-    func save(_ highlights: [PDFHighlight]) async -> Data? {
-        guard let info else { return nil }
-        let remote = RemoteHighlights(highlights.map(\.remote))
-        guard remote.isWellFormed(pages: info.pageSizes.count) else { return nil }
-        let reply: RemotePDFData? = await ask(PDFLimits.saveTime, .save) { proxy, reply in proxy.save(remote, reply: reply) }
-        guard let reply else { return nil }
-        guard reply.isWellFormed else { reject(); return nil }
-        return reply.data
-    }
-
     /// Every page's text, for find.
     func strings() async -> [String]? {
         guard let info else { return nil }
@@ -182,8 +166,7 @@ final class SafePDF {
             OutlineItem(title: $0.title, level: $0.level, page: $0.page >= 0 ? $0.page : nil, y: $0.y.isNaN ? nil : $0.y)
         }
         let title = remote.title?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return Info(pageSizes: pageSizes, title: title?.isEmpty == false ? title : nil, outline: outline, allowsCopying: remote.allowsCopying,
-                    allowsCommenting: remote.allowsCommenting, highlights: remote.highlights.map(PDFHighlight.init(remote:)))
+        return Info(pageSizes: pageSizes, title: title?.isEmpty == false ? title : nil, outline: outline, allowsCopying: remote.allowsCopying)
     }
 
     /// A link may cover at most this much of its page: one over most of it would open on any click there.
@@ -383,7 +366,7 @@ final class SafePDF {
 @MainActor
 private final class Gate {
     enum Priority: Int {
-        case save, find, text, picture, open
+        case find, text, picture, open
     }
 
     private var busy = false

@@ -66,13 +66,6 @@ final class MultilineField: NSView, NSTextViewDelegate {
     /// Focuses it once in a window.
     func focus() { window?.makeFirstResponder(textView) }
 
-    /// Its typing's steps out of the window's undo, for a field that's going away: ⌘Z then undoes what it was for.
-    func forgetUndo() {
-        guard let undo = textView.undoManager else { return }
-        undo.removeAllActions(withTarget: textView)
-        if let storage = textView.textStorage { undo.removeAllActions(withTarget: storage) }
-    }
-
     override func setAccessibilityLabel(_ label: String?) {
         super.setAccessibilityLabel(label)
         textView.setAccessibilityLabel(label)
