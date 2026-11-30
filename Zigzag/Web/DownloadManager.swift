@@ -699,8 +699,7 @@ final class DownloadManager: NSObject {
 
     /// Makes a site's filename safe: no "/" or ":", no control characters, and no invisible characters that reorder
     /// or hide text (a right-to-left override makes "invoice\u{202E}fdp.exe" read as "invoiceexe.pdf"; zero-width
-    /// spaces hide between letters). One leading dot stays, since it is the file's own name (.env); a name of only
-    /// dots never does. Never empty.
+    /// spaces hide between letters). Never a leading dot, never empty.
     nonisolated static func safeFilename(_ filename: String) -> String {
         let name = DownloadTokens.safeName(filename)
         return name.isEmpty ? "Download" : name

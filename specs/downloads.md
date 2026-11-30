@@ -19,8 +19,8 @@
   Test: DownloadRuleTests.aCaseOnlyCollisionFollowsTheVolume
 - A name at the file system's limit → shortened to fit with its extension whole and the counter included, never cutting a character in half.
   Test: DownloadRuleTests.aNameAtTheLimitIsShortenedToFit
-- A name with one leading dot → kept as it is, so .env stays .env and a second is ".env 2"; a name of only dots is never made.
-  Test: DownloadRuleTests.aLeadingDotIsKeptAndOnlyDotsAreNot
+- A name that starts with a dot → saved without it, as other browsers do, so a site can't leave a hidden file; a name of only dots is never made.
+  Test: DownloadRuleTests.aLeadingDotIsDroppedAndOnlyDotsAreNeverMade
 - An extension's "overwrite" that can't replace what's there (a folder, a package, a link) → saved under a new name beside the file the extension chose, not in Downloads.
   Test: DownloadBesideTests.anOverwriteBlockedByAFolderSavesBesideIt
 

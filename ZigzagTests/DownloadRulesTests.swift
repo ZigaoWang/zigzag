@@ -89,8 +89,7 @@ struct DownloadRuleTests {
         #expect(DownloadTokens.filename(for: file, suggested: "") == "report.pdf")
         #expect(DownloadTokens.filename(for: file, suggested: "../evil/name") == "_-evil-name")
         #expect(DownloadTokens.filename(for: file, suggested: "-rf") == "_-rf")
-        // One leading dot is the file's own name.
-        #expect(DownloadTokens.filename(for: file, suggested: ".hidden") == ".hidden")
+        #expect(DownloadTokens.filename(for: file, suggested: ".hidden") == "hidden")
         #expect(!DownloadTokens.filename(for: file, suggested: "a\u{0}b").contains("\u{0}"))
         // A bidi override is a format character, so it's stripped.
         #expect(DownloadTokens.filename(for: file, suggested: "invoice\u{202E}fdp.exe") == "invoicefdp.exe")
@@ -733,19 +732,15 @@ struct DownloadRuleTests {
         #expect(!shortened.unicodeScalars.contains { $0.value == 0xFFFD })
     }
 
-    /// A single leading dot is the file's own name: .env stays .env, a second is ".env 2", a third ".env 3". A name of
-    /// only dots never comes through.
-    @Test func aLeadingDotIsKeptAndOnlyDotsAreNot() throws {
+    /// A leading dot is dropped, so a site can't leave a hidden file: .env is saved as env, a second as "env 2". A name
+    /// of only dots never comes through.
+    @Test func aLeadingDotIsDroppedAndOnlyDotsAreNeverMade() throws {
         let folder = try FileManager.default.scratchFolder("zz-dot")
         defer { try? FileManager.default.removeItem(at: folder) }
-        #expect(DownloadManager.safeFilename(".env") == ".env")
         let first = DownloadManager.uniqueDestination(for: ".env", in: folder)
-        #expect(first == folder.appendingPathComponent(".env"))
+        #expect(first == folder.appendingPathComponent("env"))
         try Data("a".utf8).write(to: first)
-        let second = DownloadManager.uniqueDestination(for: ".env", in: folder)
-        #expect(second == folder.appendingPathComponent(".env 2"))
-        try Data("b".utf8).write(to: second)
-        #expect(DownloadManager.uniqueDestination(for: ".env", in: folder) == folder.appendingPathComponent(".env 3"))
+        #expect(DownloadManager.uniqueDestination(for: ".env", in: folder) == folder.appendingPathComponent("env 2"))
 
         // A name of only dots is never made.
         for name in [".", "..", "..."] {
@@ -753,7 +748,6 @@ struct DownloadRuleTests {
             let made = DownloadManager.uniqueDestination(for: name, in: folder).lastPathComponent
             #expect(made != "." && made != ".." && !made.isEmpty)
         }
-        // More than one dot still hides the name, as before.
         #expect(DownloadManager.safeFilename("..env") == "env")
     }
 
