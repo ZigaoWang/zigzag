@@ -25,7 +25,7 @@ enum SiteDataBench {
     /// sitedata storage <count>: that many more made-up sites keeping local storage of different sizes, so the list
     /// has sizes to show. Each is a page written here and given the site's address as its base: nothing is fetched.
     static func seedStorage(_ count: Int, in store: WKWebsiteDataStore) async {
-        let configuration = WKWebViewConfiguration()
+        let configuration = WebKitSetup.newConfiguration()
         configuration.websiteDataStore = store
         let webView = WKWebView(frame: .zero, configuration: configuration)
         for i in 0..<count {

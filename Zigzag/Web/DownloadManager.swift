@@ -520,7 +520,7 @@ final class DownloadManager: NSObject {
             return open
         }
         if let helper = helpers[item.id] { return helper }
-        let configuration = WKWebViewConfiguration()
+        let configuration = WebKitSetup.newConfiguration()
         configuration.websiteDataStore = store
         let hidden = WKWebView(frame: .zero, configuration: configuration)
         helpers[item.id] = hidden

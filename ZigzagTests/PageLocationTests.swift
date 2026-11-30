@@ -8,16 +8,19 @@ import WebKit
         #expect(PageLocation.isAvailable)
     }
 
-    /// Every tab shares a process pool, which gets the source once.
+    /// Every tab shares the one process pool, which gets the source once; attaching makes no pool (#653).
     @Test func eachPoolGetsTheSourceOnce() {
-        let first = WKWebViewConfiguration(), second = WKWebViewConfiguration()
-        PageLocation.attach(to: first)
+        let first = WKWebView(frame: .zero, configuration: WebKitSetup.newConfiguration())
+        let second = WKWebView(frame: .zero, configuration: WebKitSetup.newConfiguration())
+        let pools = ProcessPoolTests.livePools()
+        PageLocation.attach(toPoolOf: first)
         let attached = PageLocation.attachedPools
         #expect(attached >= 1)
-        PageLocation.attach(to: first)
-        PageLocation.attach(to: second)
-        let samePool = (first.value(forKey: "processPool") as AnyObject) === (second.value(forKey: "processPool") as AnyObject)
-        #expect(PageLocation.attachedPools == attached + (samePool ? 0 : 1))
+        PageLocation.attach(toPoolOf: first)
+        PageLocation.attach(toPoolOf: second)
+        #expect(PageLocation.attachedPools == attached)
+        #expect(ProcessPoolTests.livePools() == pools)
+        #expect((first.configuration.value(forKey: "processPool") as AnyObject) === WebKitSetup.processPool)
     }
 
     /// Location Services off for the whole Mac: macOS would never ask, so the page gets an error rather than waiting.

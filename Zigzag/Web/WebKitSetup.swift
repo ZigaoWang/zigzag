@@ -27,9 +27,24 @@ enum WebKitSetup {
         if pool.responds(to: share) { _ = pool.perform(share) }
     }
 
+    /// The one process pool every web view shares; WebKit otherwise makes one per web view (#653).
+    static let processPool: AnyObject = (NSClassFromString("WKProcessPool") as! NSObject.Type).init()
+
+    /// A configuration in the shared process pool; every web view Zigzag makes starts from one.
+    static func newConfiguration() -> WKWebViewConfiguration {
+        let configuration = WKWebViewConfiguration()
+        share(configuration)
+        return configuration
+    }
+
+    /// Puts this configuration in the shared process pool. Set by key: the property is deprecated.
+    static func share(_ configuration: WKWebViewConfiguration) {
+        configuration.setValue(processPool, forKey: "processPool")
+    }
+
     /// What a page in this profile is made with: the profile's website data and its extensions.
     static func makeConfiguration(for profile: Profile) -> WKWebViewConfiguration {
-        let configuration = WKWebViewConfiguration()
+        let configuration = newConfiguration()
         configure(configuration, for: profile)
         return configuration
     }

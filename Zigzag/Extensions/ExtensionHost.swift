@@ -228,6 +228,8 @@ final class ExtensionHost: NSObject {
         // clears a store of extension data its controller doesn't know.
         configuration.defaultWebsiteDataStore = profile.store
         configuration.webViewConfiguration.websiteDataStore = profile.store
+        // Extensions' pages and background share the app's one process pool too.
+        WebKitSetup.share(configuration.webViewConfiguration)
         // What extensions' requests tell servers is what Zigzag is, as its network traffic shows: a server that checks
         // (shazam.com's) turns away one that claims Chrome but doesn't look it. Their own code still reads Chrome
         // (bridge.js), since several choose their code path from navigator.userAgent.

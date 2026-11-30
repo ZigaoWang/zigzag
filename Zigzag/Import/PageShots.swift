@@ -54,7 +54,7 @@ import WebKit
     }
 
     private func makeView() -> WKWebView {
-        let configuration = WKWebViewConfiguration()
+        let configuration = WebKitSetup.newConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.mediaTypesRequiringUserActionForPlayback = .all
         let view = WKWebView(frame: NSRect(origin: .zero, size: Self.size), configuration: configuration)

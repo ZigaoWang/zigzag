@@ -1449,7 +1449,7 @@ final class ExtensionFetchRequests {
         }
         // Cancelled, or its extension unloaded, while it waited.
         if cancelled.removeValue(forKey: key) != nil { throw BridgeError("Extension request cancelled.") }
-        let configuration = WKWebViewConfiguration()
+        let configuration = WebKitSetup.newConfiguration()
         configuration.websiteDataStore = store
         configuration.applicationNameForUserAgent = WebKitSetup.applicationNameForUserAgent
         // No extension controller, injected scripts, or remote document: only our own blank page and fetch below.

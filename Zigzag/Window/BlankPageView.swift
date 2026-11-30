@@ -99,7 +99,7 @@ final class BlankPageView: NSView {
 
     private func load(_ look: Look) {
         served = look
-        let configuration = WKWebViewConfiguration()
+        let configuration = WebKitSetup.newConfiguration()
         // The handler that serves every other zigzag:// page serves this one too, without their message bridges:
         // the blank page asks Zigzag for nothing.
         configuration.setURLSchemeHandler(HistoryPage.SchemeHandler.shared, forURLScheme: HistoryPage.scheme)

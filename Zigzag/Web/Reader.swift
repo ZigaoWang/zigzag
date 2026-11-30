@@ -733,7 +733,7 @@ final class ReaderView: NSView {
     /// shared by every reading page would carry a site's cookies from one profile to another, and out of a private
     /// window. Scripts stay off.
     static func configuration(store: WKWebsiteDataStore) -> WKWebViewConfiguration {
-        let configuration = WKWebViewConfiguration()
+        let configuration = WebKitSetup.newConfiguration()
         configuration.defaultWebpagePreferences.allowsContentJavaScript = false
         configuration.websiteDataStore = store
         FeatureFlags.applyOwn(to: configuration.preferences)

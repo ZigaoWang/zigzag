@@ -9,7 +9,7 @@ import WebKit
 final class PageLocation: NSObject, CLLocationManagerDelegate {
     static let shared = PageLocation()
 
-    /// Gives this configuration's process pool the location source; once per pool, since every tab in it shares it.
+    /// Puts the location scripts into this configuration; the pool gets its source from `attach(toPoolOf:)`.
     static func attach(to configuration: WKWebViewConfiguration) {
         let controller = configuration.userContentController
         if !controller.userScripts.contains(where: { $0.source.hasPrefix(watchMarker) }) {
@@ -17,8 +17,12 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
                                                   forMainFrameOnly: false, in: .page))
         }
         PageGuard.attach(to: configuration)
-        // Read by key: the property is deprecated, though every configuration still has one pool.
-        guard let pool = configuration.value(forKey: "processPool") as AnyObject? else { return }
+    }
+
+    /// Gives the process pool this web view uses the location source; once per pool. Read from the made web view,
+    /// since reading a fresh configuration's pool makes WebKit create a new one (#653). By key: it's deprecated.
+    static func attach(toPoolOf webView: WKWebView) {
+        guard let pool = webView.configuration.value(forKey: "processPool") as AnyObject? else { return }
         shared.attach(to: pool)
     }
 

@@ -714,6 +714,7 @@ final class Tab: NSObject {
 
         let webView = BrowserWebView(frame: NSRect(origin: .zero, size: Tokens.Metric.windowDefaultSize), configuration: configuration)
         webView.owner = self
+        PageLocation.attach(toPoolOf: webView)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         // Back and forward by swiping is ours (SwipeNavigator): quicker than WebKit's sliding page.
