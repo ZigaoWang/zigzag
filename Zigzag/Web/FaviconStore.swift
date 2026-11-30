@@ -134,14 +134,10 @@ final class FaviconStore {
         fm.createFile(atPath: ownFirst.path, contents: Data())
     }
 
-    private func file(for key: String) -> URL {
-        Paths.favicons.appendingPathComponent(key.replacingOccurrences(of: "/", with: "_") + ".png")
-    }
+    private func file(for key: String) -> URL { Self.files(forKey: key).own }
 
     /// A site's home-screen icon, kept only while it has no icon of its own: the first own icon found replaces it (#386).
-    private func standInFile(for key: String) -> URL {
-        Paths.favicons.appendingPathComponent(key.replacingOccurrences(of: "/", with: "_") + ".touch.png")
-    }
+    private func standInFile(for key: String) -> URL { Self.files(forKey: key).standIn }
 
     /// Whether the site's kept icon is one of its own, not a home-screen stand-in.
     private func hasOwnIcon(_ key: String) -> Bool {
@@ -200,6 +196,26 @@ final class FaviconStore {
         }
         missing.insert(key)
         return nil
+    }
+
+    /// A site's icon files: its own, and the home-screen stand-in.
+    nonisolated static func files(forKey key: String) -> (own: URL, standIn: URL) {
+        let name = key.replacingOccurrences(of: "/", with: "_")
+        return (Paths.favicons.appendingPathComponent(name + ".png"), Paths.favicons.appendingPathComponent(name + ".touch.png"))
+    }
+
+    /// Icons read ahead off the main thread (`RestoreFiles`), kept as `cachedIcon` would keep them.
+    func take(_ key: String, own: Data?, standIn: Data?) {
+        guard memory[key] == nil, !missing.contains(key) else { return }
+        if let own, let image = NSImage(data: own) {
+            keep(image, for: key)
+            standIns.remove(key)
+        } else if let standIn, let image = NSImage(data: standIn) {
+            keep(image, for: key)
+            standIns.insert(key)
+        } else {
+            missing.insert(key)
+        }
     }
 
     /// The icon kept for a site, as `cachedIcon` has it, but read from disk off the main thread, for a long list
@@ -648,11 +664,34 @@ enum SnapshotStore {
 
     nonisolated static func file(_ id: UUID) -> URL { Paths.snapshots.appendingPathComponent(id.uuidString + ".jpg") }
 
-    static func load(_ id: UUID) -> NSImage? {
+    /// The tabs with a picture on disk, once listed: a new tab's is never looked for there.
+    private static var onDisk: Set<UUID>?
+
+    /// The ids in the folder, listed off the main thread by a restore (`RestoreFiles`).
+    static func listed(_ ids: Set<UUID>) { onDisk = ids.union(memory.keys).union(onDisk ?? []) }
+
+    nonisolated static func ids(inFolder folder: URL = Paths.snapshots) -> Set<UUID> {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return Set(names.compactMap { UUID(uuidString: ($0 as NSString).deletingPathExtension) })
+    }
+
+    /// `data`: the file, read ahead off the main thread.
+    static func load(_ id: UUID, data: Data? = nil) -> NSImage? {
         if let image = memory[id] { return image }
         let url = file(id)
-        DiskWatch.note()
-        guard let image = NSImage(contentsOf: url) else { return nil }
+        let image: NSImage
+        if let data, let read = NSImage(data: data) {
+            image = read
+        } else {
+            if onDisk == nil {
+                DiskWatch.note()
+                onDisk = ids()
+            }
+            guard onDisk?.contains(id) == true else { return nil }
+            DiskWatch.note()
+            guard let read = NSImage(contentsOf: url) else { return nil }
+            image = read
+        }
         // Whether it's blank, from the file's small thumbnail: the picture itself stays undecoded until it's shown.
         // Worked out off the main thread: every restored tab reads its picture as Zigzag opens (#89).
         DispatchQueue.global(qos: .utility).async {
@@ -685,6 +724,7 @@ enum SnapshotStore {
 
     static func save(_ image: NSImage, for id: UUID) {
         remember(image, for: id)
+        onDisk?.insert(id)
         // The bitmap is taken here, cheaply; turning it into a JPEG happens off the main thread.
         guard let bitmap = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
         let url = file(id)
@@ -703,12 +743,14 @@ enum SnapshotStore {
     static func remove(_ id: UUID) {
         memory[id] = nil
         recent.removeAll { $0 == id }
+        onDisk?.remove(id)
         let url = file(id)
         disk.async { try? FileManager.default.removeItem(at: url) }
     }
 
     /// Drops snapshot files for tabs that no longer exist.
     static func prune(keeping ids: Set<UUID>) {
+        onDisk?.formIntersection(ids.union(memory.keys))
         let folder = Paths.snapshots
         disk.async {
             let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []

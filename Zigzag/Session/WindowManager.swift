@@ -1,4 +1,5 @@
 import AppKit
+import os
 
 /// Saved state of every window and tab, written often so a crash loses nothing. With shared tabs (#162), the first
 /// sharing window carries the full list (tabs, open pinned and favorite pages, splits, groups) and the others only
@@ -131,6 +132,62 @@ nonisolated final class SessionFileWriter: @unchecked Sendable {
         guard JSONStore.write(data, to: url) else { return false }
         lastWritten = data
         return true
+    }
+}
+
+/// What restoring tabs reads from disk, read side by side off the main thread before the tabs are made (#651).
+nonisolated struct RestoreFiles: Sendable {
+    var history: [UUID: Data] = [:]
+    var pictures: [UUID: Data] = [:]
+    var icons: [String: (own: Data?, standIn: Data?)] = [:]
+    var picturesOnDisk: Set<UUID> = []
+
+    /// Reads `tabs`' back/forward lists (but `skippingHistory`'s, given already), pictures and site icons, then hands
+    /// the listing and icons to their stores. Waits for the reads, which never run on the main thread.
+    @MainActor static func read(for tabs: [SessionState.TabState], skippingHistory: Set<UUID> = []) -> RestoreFiles {
+        guard !tabs.isEmpty else { return RestoreFiles() }
+        let ids = tabs.map(\.id), historyIDs = ids.filter { !skippingHistory.contains($0) }
+        let keys = Array(Set(tabs.compactMap { $0.url.flatMap(FaviconStore.siteKey(for:)) }))
+        let tabState = Paths.tabState, snapshots = Paths.snapshots
+        let found = OSAllocatedUnfairLock(initialState: RestoreFiles())
+        let group = DispatchGroup()
+        let work = DispatchQueue(label: "app.zigzag.restore-files", qos: .userInitiated, attributes: .concurrent)
+        group.enter()
+        work.async {
+            let listed = SnapshotStore.ids(inFolder: snapshots)
+            found.withLock { $0.picturesOnDisk = listed }
+            for id in ids where listed.contains(id) {
+                group.enter()
+                work.async {
+                    let data = try? Data(contentsOf: SnapshotStore.file(id))
+                    found.withLock { $0.pictures[id] = data }
+                    group.leave()
+                }
+            }
+            group.leave()
+        }
+        for id in historyIDs {
+            group.enter()
+            work.async {
+                let data = try? Data(contentsOf: tabState.appendingPathComponent(id.uuidString))
+                found.withLock { $0.history[id] = data }
+                group.leave()
+            }
+        }
+        for key in keys {
+            group.enter()
+            work.async {
+                let files = FaviconStore.files(forKey: key)
+                let read = (own: try? Data(contentsOf: files.own), standIn: try? Data(contentsOf: files.standIn))
+                found.withLock { $0.icons[key] = read }
+                group.leave()
+            }
+        }
+        group.wait()
+        let files = found.withLock { $0 }
+        SnapshotStore.listed(files.picturesOnDisk)
+        for (key, icon) in files.icons { FaviconStore.shared.take(key, own: icon.own, standIn: icon.standIn) }
+        return files
     }
 }
 
@@ -825,6 +882,8 @@ final class WindowManager {
             var allIDs = Set<UUID>()
             let manager = TabManager(spaceID: windowState.currentSpaceID, store: store)
             let present = Set(manager.allTabs.map(\.id))
+            let files = RestoreFiles.read(for: (windowState.spaces.flatMap(\.tabs) + windowState.bookmarkTabs.map(\.tab)).filter { !present.contains($0.id) },
+                                          skippingHistory: Set(history.keys))
             // A pinned page another window already restored: reuse that tab.
             var sameAs: [UUID: UUID] = [:]
             // Groups before tabs so tabs find theirs.
@@ -835,7 +894,7 @@ final class WindowManager {
             let fallback = Library.shared.space(windowState.currentSpaceID) != nil ? windowState.currentSpaceID : Library.shared.spaces[0].id
             for spaceTabs in windowState.spaces {
                 let space = Library.shared.space(spaceTabs.spaceID) != nil ? spaceTabs.spaceID : fallback
-                let tabs = spaceTabs.tabs.filter { !present.contains($0.id) }.map { restoreTab($0, spaceID: space, history: history[$0.id]) }
+                let tabs = spaceTabs.tabs.filter { !present.contains($0.id) }.map { restoreTab($0, spaceID: space, history: history[$0.id], files: files) }
                 manager.adopt(tabs, in: space)
                 if space == spaceTabs.spaceID, let selected = spaceTabs.selectedTabID { selection[space] = selected }
                 allIDs.formUnion(tabs.map(\.id))
@@ -857,7 +916,7 @@ final class WindowManager {
                     continue
                 }
                 guard !present.contains(bookmarkState.tab.id) else { continue }
-                let tab = restoreTab(bookmarkState.tab, spaceID: spaceID, history: history[bookmarkState.tab.id])
+                let tab = restoreTab(bookmarkState.tab, spaceID: spaceID, history: history[bookmarkState.tab.id], files: files)
                 tab.isFavorite = isFavorite
                 manager.adoptBookmarkTab(tab, bookmarkID: bookmarkState.bookmarkID)
                 allIDs.insert(tab.id)
@@ -869,8 +928,9 @@ final class WindowManager {
             return (manager, allIDs)
     }
 
-    private func restoreTab(_ state: SessionState.TabState, spaceID: UUID, history: Data? = nil) -> Tab {
-        let interaction = history ?? (try? Data(contentsOf: Paths.tabState.appendingPathComponent(state.id.uuidString)))
+    private func restoreTab(_ state: SessionState.TabState, spaceID: UUID, history: Data? = nil, files: RestoreFiles) -> Tab {
+        let interaction = history ?? files.history[state.id]
+        if let data = files.pictures[state.id] { _ = SnapshotStore.load(state.id, data: data) }
         let tab = Tab(id: state.id, url: state.url, title: state.title, spaceID: spaceID, interactionState: interaction,
                       lastActivated: state.lastActivated, createdAt: state.createdAt)
         state.apply(to: tab)
