@@ -36,6 +36,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 打开有很多标签页的 Zigzag 时，标签页的前进后退记录、图片和图标都在后台读取；新标签页不再到磁盘上找它不可能有的图片；命令栏里什么都没输入时的历史记录也在后台读取。会话 Cookie 和 sessionStorage 也在后台保存，退出时仍会等最后一次保存完成。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 下载的文件名更稳了：只差大小写的两个名字，在不区分大小写的磁盘上会各有各的名字；对磁盘来说太长的名字会缩短，扩展名保留；以点开头的名字保存时去掉点，网站没法留下隐藏文件；扩展要覆盖的东西替换不了时，存在它旁边，而不是存到下载文件夹。感谢 [Lakeland97](https://github.com/Lakeland97)。([#635](https://github.com/ZigaoWang/zigzag/issues/635))
 - 其他 App 在前面时，在调度中心或 App Exposé 中点按 Zigzag 的窗口，它会立即来到前面。此前，另一个 App 的窗口会先在它上面闪现一下。([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- 浅色窗口里开着深色页面时，PDF 上方的标题不再是深底深字，而是在页面周围的深色上显示浅色；PDF 工具栏的按钮间距也统一了，选中的按钮是圆的，不会挨着旁边的按钮。 ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
 
 ## [1.0.0] - 2026-11-30
 

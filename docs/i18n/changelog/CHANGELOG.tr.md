@@ -28,6 +28,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Zigzag çok sayıda sekmeyle açılırken sekmelerin geri ve ileri listeleri, resimleri ve simgeleri arka planda okunuyor, yeni bir sekme sahip olamayacağı bir resmi artık diskte aramıyor ve komut çubuğunda hiçbir şey yazılmamışken geçmiş arka planda okunuyor. Oturum çerezleri ve sessionStorage da arka planda kaydediliyor ve çıkış yine son kaydı bekliyor. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - İndirme adları daha sağlam: Yalnızca büyük-küçük harfte ayrılan iki ad, diski bunu ayırt etmeyen bir Mac'te kendi adlarını alır, disk için fazla uzun bir ad uzantısı korunarak kısaltılır, noktayla başlayan bir ad bir site gizli dosya bırakamasın diye noktasız kaydedilir ve bir uzantının üzerine yazması oradakini değiştiremediğinde dosya İndirilenler yerine yanına kaydedilir. [Lakeland97](https://github.com/Lakeland97)'a teşekkürler. ([#635](https://github.com/ZigaoWang/zigzag/issues/635))
 - Önde başka bir uygulama varken Mission Control'de ya da App Exposé'de bir Zigzag penceresine tıklamak onu hemen öne getiriyor. Önceden bir an diğer uygulamanın penceresi üstünde görünüyordu. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- Açık bir pencerede koyu sayfalar açıkken bir PDF'in üstündeki başlık koyu üstüne koyu yerine sayfaların çevresindeki koyuluğun üstünde açık görünür; PDF çubuğunun düğmeleri eşit aralıklı durur, açık olan yuvarlak ve yanındakinden ayrıdır. ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
 
 ## [1.0.0] - 2026-11-30
 
