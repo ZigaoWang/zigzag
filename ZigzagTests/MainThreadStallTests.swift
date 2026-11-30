@@ -498,3 +498,125 @@ struct FaviconDecodeTests {
         #expect(Passkeys.isOurs(WKUserScript(source: "/* zigzag passkeys */\n1", injectionTime: .atDocumentStart, forMainFrameOnly: false)))
     }
 }
+
+/// What runs most often reads nothing from the disk on the main thread and does a bounded amount of work (#651).
+@MainActor @Suite(.serialized) struct HotPathTests {
+    /// A window over its own manager with `count` tabs at an address nothing answers, the first selected.
+    private func inWindow(_ count: Int, _ body: (BrowserWindowController, [Tab]) async throws -> Void) async rethrows {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tabs = (0..<count).map { Tab(url: URL(string: "http://127.0.0.1:9/hot/\($0)"), title: "Page \($0)", spaceID: space) }
+        manager.adopt(tabs, in: space)
+        manager.select(tabs[0])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 100, y: 100, width: 900, height: 700))
+        defer { controller.window?.close() }
+        await settle(0.2)
+        try await body(controller, tabs)
+    }
+
+    @Test func typingThirtyLettersInTheCommandBarReadsNoDisk() async {
+        await inWindow(3) { controller, _ in
+            let bar = controller.commandBar
+            let text = "zigzag hot path typing test ab"
+            #expect(text.count == 30)
+            @MainActor func type() { for i in 1...text.count { bar.debugType(String(text.prefix(i))) } }
+            bar.show(mode: .newTab)
+            // Once first, so each site's icon has been looked for.
+            type()
+            await settle(0.3)
+            bar.debugType("")
+            let before = DiskWatch.count
+            let started = Date()
+            type()
+            let took = Date().timeIntervalSince(started)
+            #expect(DiskWatch.count == before)
+            #expect(took < 1.5, "30 letters took \(Int(took * 1000)) ms")
+            bar.dismiss()
+        }
+    }
+
+    @Test func switchingTenTabsReadsNoDisk() async {
+        await inWindow(10) { controller, tabs in
+            let manager = controller.tabManager
+            // Each page made once first.
+            for tab in tabs { manager.select(tab) }
+            await settle(0.3)
+            manager.select(tabs[0])
+            let before = DiskWatch.count
+            let started = Date()
+            for tab in tabs.dropFirst() { manager.select(tab) }
+            let took = Date().timeIntervalSince(started)
+            #expect(manager.selectedTab === tabs[9])
+            #expect(DiskWatch.count == before)
+            #expect(took < 1.5, "10 switches took \(Int(took * 1000)) ms")
+        }
+    }
+
+    @Test func aTitleChangeAmongAHundredTabsRebuildsNothing() async {
+        await inWindow(100) { controller, tabs in
+            let list = controller.sidebar.list
+            list.reload(animated: false)
+            let reloads = list.debugReloads
+            let before = DiskWatch.count
+            // An unloaded tab renamed, as one from another Mac is.
+            tabs[50].moveUnloaded(to: tabs[50].url!, title: "Renamed")
+            tabs[99].moveUnloaded(to: tabs[99].url!, title: "Renamed too")
+            #expect(list.debugReloads == reloads)
+            #expect(DiskWatch.count == before)
+            // A whole reload makes views only for the rows near sight, and reads nothing.
+            let started = Date()
+            list.reload(animated: false)
+            let took = Date().timeIntervalSince(started)
+            #expect(list.debugRowViews < 60)
+            #expect(DiskWatch.count == before)
+            #expect(took < 0.5, "reloading 100 rows took \(Int(took * 1000)) ms")
+        }
+    }
+
+    @Test func aSmallChangeIsSavedOnceAndOffTheMainThread() async throws {
+        let library = Library.shared
+        let before = library.snapshot
+        defer { library.restore(before); library.saveNow() }
+        let space = library.spaces[0].id
+        let writes = library.debugWrites
+        let touched = DiskWatch.count
+        // A burst of small changes, and the session told of each.
+        for i in 0..<20 {
+            library.renameSpace(space, to: "Hot path \(i)")
+            WindowManager.shared.scheduleSave()
+        }
+        #expect(DiskWatch.count == touched)
+        #expect(library.debugWrites == writes)
+        for _ in 0..<100 where library.debugWrites == writes { await settle(0.05) }
+        #expect(library.debugWrites == writes + 1)
+        library.finishWriting()
+        let saved = try String(contentsOf: Paths.library, encoding: .utf8)
+        #expect(saved.contains("Hot path 19"))
+    }
+
+    @Test func aClosedTabsPictureGoesOffTheMainThread() {
+        let id = UUID()
+        let image = NSImage(size: NSSize(width: 8, height: 8), flipped: false) { rect in
+            NSColor.systemBlue.setFill(); rect.fill(); return true
+        }
+        SnapshotStore.save(image, for: id)
+        SnapshotStore.finishWriting()
+        #expect(FileManager.default.fileExists(atPath: SnapshotStore.file(id).path))
+        let before = DiskWatch.count
+        SnapshotStore.remove(id)
+        #expect(DiskWatch.count == before)
+        SnapshotStore.finishWriting()
+        #expect(!FileManager.default.fileExists(atPath: SnapshotStore.file(id).path))
+    }
+
+    @Test func aPinnedPageWithoutAnIconAsksTheDiskOnce() {
+        let url = URL(string: "http://127.0.0.1:9/no-icon-\(UUID().uuidString.prefix(8))")!
+        _ = FaviconStore.shared.cachedIcon(for: url)
+        let before = DiskWatch.count
+        for _ in 0..<20 { FaviconStore.shared.prefetch(for: url) }
+        #expect(DiskWatch.count == before)
+    }
+}

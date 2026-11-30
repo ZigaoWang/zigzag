@@ -401,6 +401,9 @@ final class SidebarListView: NSView {
 
     func reload(animated: Bool) {
         Freezes.mark("sidebar reload")
+        #if DEBUG
+        debugReloads += 1
+        #endif
         // Re-place the space name after a reload, which may recreate its row at a new size.
         defer { followMarks(); pinHeader() }
         guard drag == nil else { return }
@@ -1544,6 +1547,10 @@ final class SidebarListView: NSView {
     #if DEBUG
     /// The rows the list holds, top to bottom, laid out or not.
     var debugItems: [SidebarItem] { items }
+    /// How many times the whole list was rebuilt.
+    private(set) var debugReloads = 0
+    /// Rows that have a view now.
+    var debugRowViews: Int { rows.count }
 
     /// Folds or opens the pinned section, as its header does.
     func debugToggleFold() { toggleCollapsed() }
