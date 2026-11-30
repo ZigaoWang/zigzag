@@ -519,7 +519,7 @@ struct SiteRoutesTests {
         var c = SitePanelRows.Context()
         #expect(!SitePanelRows.rows(c).contains(.openIn))
         c.manySpaces = true
-        #expect(SitePanelRows.rows(c).last == .openIn)
+        #expect(SitePanelRows.more(c).contains(.openIn))
         c.isPrivate = true
         #expect(!SitePanelRows.rows(c).contains(.openIn))
         c.isPrivate = false
