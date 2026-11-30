@@ -19,7 +19,15 @@ nonisolated enum Paths {
 
     static func file(_ name: String) -> URL { support.appendingPathComponent(name) }
 
+    #if DEBUG
+    /// How many times `directory` or `privateDirectory` ran on the main thread (each touches the disk), for tests.
+    static let directoriesMade = OSAllocatedUnfairLock(initialState: 0)
+    #endif
+
     static func directory(_ name: String) -> URL {
+        #if DEBUG
+        if Thread.isMainThread { directoriesMade.withLock { $0 += 1 } }
+        #endif
         let dir = support.appendingPathComponent(name, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
@@ -46,6 +54,9 @@ nonisolated enum Paths {
     /// An owner-only folder (0700) for browsing traces: page snapshots and back/forward lists. Tightens folders older
     /// builds left world-readable.
     static func privateDirectory(_ name: String, in base: URL = support) -> URL {
+        #if DEBUG
+        if Thread.isMainThread { directoriesMade.withLock { $0 += 1 } }
+        #endif
         let dir = base.appendingPathComponent(name, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         chmod(dir.path, 0o700)

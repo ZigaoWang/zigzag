@@ -1,0 +1,223 @@
+import AppKit
+import Network
+import Testing
+import WebKit
+import os
+@testable import Zigzag
+
+/// Everyday flows stay quick on the main thread with several extensions on: ⌘T and Return, switching tabs and going
+/// to another page never stall it, and what a tab asks of each extension's records touches no disk.
+@MainActor
+@Suite(.serialized)
+struct MainThreadResponsivenessTests {
+    static let extensionCount = 8
+    /// The longest the main thread may be held once the first page is up.
+    static let longestStall = 0.1
+
+    /// What a tab asks about each extension (on, site access, exclusions, its package), and where its pictures are
+    /// read from, is answered without making a folder on the main thread, however many extensions and tabs (#651).
+    @Test func askingAboutExtensionsForATabTouchesNoDisk() throws {
+        let library = Library.shared
+        let info = library.addProfile(name: "Responsiveness test")
+        let installs = Profiles.shared.profile(info.id).installs
+        let ids = (0..<Self.extensionCount).map { String(repeating: Character(UnicodeScalar(UInt8(97 + $0))), count: 32) }
+        defer {
+            for id in ids { installs.remove(id) }
+            library.removeProfile(info.id)
+            library.finishedRemovingProfile(info.id)
+        }
+        for id in ids { installs.save(ExtensionInstalls.State(enabled: true, siteAccess: .all), for: id) }
+        func askForATab() {
+            for id in ids {
+                _ = installs.isEnabled(id)
+                _ = installs.siteAccess(id)
+                _ = installs.excludedSites(id)
+                _ = installs.offSites(id)
+                _ = installs.allowsPrivate(id)
+                _ = ExtensionStore.package(id)
+                _ = ExtensionStore.isUnpacked(id)
+            }
+            // What a sidebar row or a space's page reads its pictures from.
+            _ = SpaceBackground.isKept("none.jpg")
+            _ = PageImageIcon.image(PageImageIcon.prefix + "none.png", points: 16)
+        }
+        askForATab()
+        let made = Paths.directoriesMade.withLock { $0 }
+        let reads = ExtensionStore.reads
+        for _ in 0..<50 { askForATab() }
+        #expect(Paths.directoriesMade.withLock { $0 } == made)
+        #expect(ExtensionStore.reads == reads)
+    }
+
+    /// ⌘T then Return, switching back and forth and going to another page, in a window whose space has several
+    /// extensions running that listen to every tab event: the main thread is never held past `longestStall`, and
+    /// makes no folders.
+    @Test func everydayFlowsWithExtensionsNeverStall() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let server = try FlowPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+
+        // The test host's own extensions folder, not an override, so lookups go the way they do in the app.
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-responsive-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var loaded: [String] = []
+        let before = Library.shared.snapshot
+        let info = Library.shared.addProfile(name: "Responsiveness flows")
+        let profile = Profiles.shared.profile(info.id)
+        defer {
+            for id in profile.installs.installedIDs { profile.extensions.unload(id) }
+            for id in loaded { try? FileManager.default.removeItem(at: ExtensionStore.folder(for: id)) }
+            ExtensionStore.forgetWhatWasRead()
+            Library.shared.removeProfile(info.id)
+            Library.shared.finishedRemovingProfile(info.id)
+            Library.shared.restore(before)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        while !profile.extensions.finishedLoading { await Task.yield() }
+        for index in 0..<Self.extensionCount {
+            let package = folder.appendingPathComponent("Extension \(index)", isDirectory: true)
+            try Self.writeExtension(index, to: package)
+            #expect(await ExtensionStore.loadUnpacked(package, in: profile) != nil)
+            loaded.append(ExtensionStore.unpackedID(for: package))
+        }
+        #expect(profile.extensions.contexts.count == Self.extensionCount)
+
+        let space = Library.shared.addSpace(name: "Responsiveness flows", profile: info.id).id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let first = manager.newTab(url: address.appendingPathComponent("first"), spaceID: space, select: true)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 960, height: 560))
+        defer { controller.window?.close() }
+        controller.window?.orderBack(nil)
+        try await waitUntilLoaded(first)
+
+        let watch = MainThreadWatch()
+        watch.start()
+        let made = Paths.directoriesMade.withLock { $0 }
+        for round in 0..<3 {
+            // ⌘T, type an address, Return.
+            controller.newTab(nil)
+            #expect(controller.commandBar.isVisible)
+            controller.commandBar.debugType(address.appendingPathComponent("typed-\(round)").absoluteString)
+            controller.commandBar.debugEnter()
+            let typed = try #require(manager.selectedTab)
+            #expect(typed !== first)
+            try await waitUntilLoaded(typed)
+            // Back to the first tab and to the new one again.
+            manager.select(first)
+            try await Task.sleep(for: .milliseconds(150))
+            manager.select(typed)
+            try await Task.sleep(for: .milliseconds(150))
+            // Another page in the same tab.
+            typed.load(address.appendingPathComponent("next-\(round)"))
+            try await waitUntilLoaded(typed)
+        }
+        // The extensions' answers to the last events come in too.
+        try await Task.sleep(for: .milliseconds(500))
+        let longest = await watch.stop()
+        #expect(longest < Self.longestStall, "the main thread was held \(Int(longest * 1000)) ms")
+        #expect(Paths.directoriesMade.withLock { $0 } == made)
+    }
+
+    private func waitUntilLoaded(_ tab: Tab, seconds: Double = 15) async throws {
+        let start = Date()
+        try await Task.sleep(for: .milliseconds(50))
+        while tab.webView == nil || tab.webView?.isLoading == true || tab.webView?.url == nil {
+            if Date().timeIntervalSince(start) > seconds { Issue.record("page didn't load"); return }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
+    /// A Chrome extension whose background hears every tab event and asks about the tabs, as password managers
+    /// and user script managers do, with a content script that writes to its storage on each page.
+    private static func writeExtension(_ index: Int, to folder: URL) throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let manifest: [String: Any] = [
+            "manifest_version": 3, "name": "Responsiveness \(index)", "version": "1.0",
+            "permissions": ["tabs", "storage"], "host_permissions": ["<all_urls>"],
+            "background": ["service_worker": "background.js"],
+            "content_scripts": [["matches": ["<all_urls>"], "js": ["content.js"], "all_frames": true, "run_at": "document_start"]],
+        ]
+        try JSONSerialization.data(withJSONObject: manifest).write(to: folder.appendingPathComponent("manifest.json"))
+        let background = """
+        const note = async () => { const tabs = await chrome.tabs.query({}); await chrome.storage.local.set({ tabs: tabs.map(t => t.url) }); };
+        chrome.tabs.onCreated.addListener(note);
+        chrome.tabs.onUpdated.addListener(note);
+        chrome.tabs.onActivated.addListener(note);
+        chrome.runtime.onMessage.addListener((message, sender, reply) => { reply({ seen: message.page }); });
+        """
+        try Data(background.utf8).write(to: folder.appendingPathComponent("background.js"))
+        let content = "chrome.runtime.sendMessage({ page: location.href, padding: 'x'.repeat(20000) }).catch(() => {});"
+        try Data(content.utf8).write(to: folder.appendingPathComponent("content.js"))
+    }
+}
+
+/// How long the main thread kept work waiting, at worst, while it watched: another thread asks it to run a block
+/// every few milliseconds and times how long each took to start.
+nonisolated final class MainThreadWatch: @unchecked Sendable {
+    private let state = OSAllocatedUnfairLock(initialState: (running: false, longest: 0.0))
+
+    func start() {
+        state.withLock { $0 = (true, 0) }
+        let thread = Thread { [self] in
+            while state.withLock({ $0.running }) {
+                let asked = DispatchTime.now().uptimeNanoseconds
+                let ran = DispatchSemaphore(value: 0)
+                DispatchQueue.main.async {
+                    let waited = Double(DispatchTime.now().uptimeNanoseconds - asked) / 1_000_000_000
+                    self.state.withLock { $0.longest = max($0.longest, waited) }
+                    ran.signal()
+                }
+                ran.wait()
+                Thread.sleep(forTimeInterval: 0.005)
+            }
+        }
+        thread.qualityOfService = .userInteractive
+        thread.start()
+    }
+
+    /// Stops watching and gives the longest wait, in seconds.
+    @MainActor func stop() async -> Double {
+        state.withLock { $0.running = false }
+        // Its last block needs the main thread, given back while this waits.
+        try? await Task.sleep(for: .milliseconds(50))
+        return state.withLock { $0.longest }
+    }
+}
+
+/// Every path answers with the same small page.
+nonisolated private final class FlowPageServer: @unchecked Sendable {
+    let listener: NWListener
+    private let queue = DispatchQueue(label: "zigzag.tests.responsiveness-server")
+    private static let html = "<!doctype html><title>Flow</title><p>Flow page</p><iframe srcdoc='<p>frame</p>'></iframe>"
+
+    init() throws {
+        listener = try NWListener(using: .tcp, on: .any)
+        listener.newConnectionHandler = { [queue] connection in
+            connection.start(queue: queue)
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { _, _, _, _ in
+                let html = Self.html
+                let reply = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(html.utf8.count)\r\nConnection: close\r\n\r\n\(html)"
+                connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
+            }
+        }
+    }
+
+    func start() async throws -> URL {
+        try await withCheckedThrowingContinuation { done in
+            listener.stateUpdateHandler = { [listener] state in
+                switch state {
+                case .ready:
+                    listener.stateUpdateHandler = nil
+                    done.resume(returning: URL(string: "http://127.0.0.1:\(listener.port!.rawValue)/")!)
+                case .failed(let error):
+                    listener.stateUpdateHandler = nil
+                    done.resume(throwing: error)
+                default: break
+                }
+            }
+            listener.start(queue: queue)
+        }
+    }
+}
