@@ -167,6 +167,37 @@ struct PanelPolishShots {
         }
     }
 
+    /// Every pane of Settings, light and dark, tall enough to show it whole: each row's leftmost and rightmost visible
+    /// parts, in the window's terms, written beside the pictures so their edges can be compared pane to pane.
+    @Test func everySettingsPane() throws {
+        var edges: [String: [[String: CGFloat]]] = [:]
+        for dark in [false, true] {
+            // Not Passwords: the test host shares the Mac's keychain, and its logins are never pictured.
+            for pane in SettingsPane.allCases where pane != .passwords {
+                let settings = SettingsView(pane: pane)
+                let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 960, height: 1600), styleMask: [.borderless], backing: .buffered, defer: true)
+                window.isReleasedWhenClosed = false
+                defer { window.close() }
+                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                window.contentView = settings
+                settings.layoutSubtreeIfNeeded()
+                Self.pump(0.3)
+                try Self.save(settings, "pane-\(pane.rawValue)", dark: dark)
+                guard !dark else { continue }
+                let rows = Self.all(settings).compactMap { $0 as? FormRow }.filter { !$0.isHidden && $0.window != nil && $0.visibleRect.height > 0 }
+                edges[pane.rawValue] = rows.map { row in
+                    let parts = row.subviews.filter { !$0.isHidden && $0.alphaValue > 0 && $0.frame.width > 0 }
+                    let frame = row.convert(row.bounds, to: nil)
+                    let left = parts.map { row.convert($0.frame, to: nil).minX }.min() ?? frame.minX
+                    let right = parts.map { row.convert($0.frame, to: nil).maxX }.max() ?? frame.maxX
+                    return ["rowMinX": frame.minX, "rowMaxX": frame.maxX, "left": left, "right": right, "height": frame.height]
+                }
+            }
+        }
+        let data = try JSONSerialization.data(withJSONObject: edges, options: [.prettyPrinted, .sortedKeys])
+        try data.write(to: Self.shots.appendingPathComponent("pane-edges.json"))
+    }
+
     // MARK: - Downloads panel
 
     @Test func downloadsPanel() throws {
