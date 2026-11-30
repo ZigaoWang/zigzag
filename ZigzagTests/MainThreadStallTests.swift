@@ -612,6 +612,70 @@ struct FaviconDecodeTests {
         #expect(!FileManager.default.fileExists(atPath: SnapshotStore.file(id).path))
     }
 
+    @Test func historyWithNothingTypedIsReadOffTheMainThread() async {
+        await inWindow(1) { controller, _ in
+            let bar = controller.commandBar
+            let before = DiskWatch.count
+            bar.show(mode: .history)
+            #expect(DiskWatch.count == before)
+            // The recent pages, or the note that there are none, once read.
+            for _ in 0..<100 where (bar.debugState["rows"] as? [[String: Any]])?.isEmpty != false { await settle(0.02) }
+            #expect((bar.debugState["rows"] as? [[String: Any]])?.isEmpty == false)
+            bar.dismiss()
+        }
+    }
+
+    @Test func aNewTabLooksForNoPictureOnDisk() {
+        let space = Library.shared.spaces[0].id
+        // The folder listed once, as at launch.
+        _ = SnapshotStore.load(UUID())
+        let before = DiskWatch.count
+        let tabs = (0..<20).map { _ in Tab(url: nil, spaceID: space) }
+        #expect(DiskWatch.count == before)
+        #expect(tabs.allSatisfy { $0.snapshot == nil })
+    }
+
+    @Test func restoringFiftyTabsReadsTheirFilesOffTheMainThread() throws {
+        let space = Library.shared.spaces[0].id
+        let ids = (0..<50).map { _ in UUID() }
+        let history = { (i: Int) in Data("back and forward \(i)".utf8) }
+        defer {
+            for id in ids {
+                try? FileManager.default.removeItem(at: Paths.tabState.appendingPathComponent(id.uuidString))
+                try? FileManager.default.removeItem(at: SnapshotStore.file(id))
+            }
+        }
+        let context = CGContext(data: nil, width: 40, height: 30, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(red: 0.2, green: 0.4, blue: 0.9, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 40, height: 30))
+        let picture = context.makeImage()!
+        for (i, id) in ids.enumerated() {
+            try history(i).write(to: Paths.tabState.appendingPathComponent(id.uuidString))
+            guard i % 2 == 0 else { continue }
+            let destination = CGImageDestinationCreateWithURL(SnapshotStore.file(id) as CFURL, "public.jpeg" as CFString, 1, nil)!
+            CGImageDestinationAddImage(destination, picture, nil)
+            #expect(CGImageDestinationFinalize(destination))
+        }
+        let states = ids.enumerated().map { i, id in
+            SessionState.TabState(id: id, url: URL(string: "http://restore\(i % 5).invalid/page/\(i)"), title: "Restored \(i)",
+                                  lastActivated: Date(timeIntervalSince1970: 100), createdAt: Date(timeIntervalSince1970: 50))
+        }
+        let window = SessionState.WindowState(frame: [0, 0, 800, 600], sidebarVisible: true, sidebarWidth: 240, currentSpaceID: space,
+                                              spaces: [SessionState.SpaceTabs(spaceID: space, tabs: states, selectedTabID: nil)], bookmarkTabs: [])
+        let before = DiskWatch.count
+        let (manager, restored) = WindowManager.shared.restoredTabs(window)
+        defer { manager.invalidate() }
+        #expect(DiskWatch.count == before)
+        let tabs = manager.tabs(in: space).filter { restored.contains($0.id) }
+        // In the saved order, each with its own back/forward list and picture.
+        #expect(tabs.map(\.id) == ids)
+        for (i, tab) in tabs.enumerated() where tab.webView == nil {
+            #expect(tab.interactionStateForSaving == history(i))
+            #expect((tab.snapshot != nil) == (i % 2 == 0))
+        }
+    }
+
     @Test func aPinnedPageWithoutAnIconAsksTheDiskOnce() {
         let url = URL(string: "http://127.0.0.1:9/no-icon-\(UUID().uuidString.prefix(8))")!
         _ = FaviconStore.shared.cachedIcon(for: url)
