@@ -464,8 +464,10 @@ final class DownloadManager: NSObject {
 
     /// Whether a download can stop for now and go on later: one fetched from a web address. A file the page made
     /// itself (blob:, data:) can only be canceled.
+    /// Not before the file has started to come: until then there is nothing to keep, and Cancel is the one choice.
     func canPause(_ item: DownloadItem) -> Bool {
-        item.state == .downloading && ["http", "https"].contains(item.sourceURL?.scheme?.lowercased() ?? "")
+        item.state == .downloading && !item.isStarting && item.completedBytes > 0
+            && ["http", "https"].contains(item.sourceURL?.scheme?.lowercased() ?? "")
     }
 
     /// Stops a download where it is, keeping what's arrived so far when the server lets it go on from there.

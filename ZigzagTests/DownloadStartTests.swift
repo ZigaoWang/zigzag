@@ -108,6 +108,8 @@ struct DownloadStartTests {
         let first = try #require(setup.announced.first, "not announced within a second")
         #expect(first.at.timeIntervalSince(clicked) < 1)
         #expect(first.item.isStarting)
+        // Nothing has come yet: Cancel is the one choice, no Pause.
+        #expect(!DownloadManager.shared.canPause(first.item))
         try await setup.waitForFinished(1)
         #expect(setup.savedNames == [setup.name])
         // Announced once, not again when its file was chosen.
