@@ -59,6 +59,25 @@ fi
 PUBLISHING=false
 if [[ "${1:-}" == "--publish" || "${1:-}" == "--beta" ]]; then PUBLISHING=true; fi
 
+# A new iCloud record type needs the CloudKit schema deployed to Production first, or released Macs can't save it
+# (#646). Betas count too: they use the production database. Compared with the last stable tag, so a beta that
+# shipped without the deploy doesn't hide it from the next one.
+if $PUBLISHING; then
+  LAST_STABLE=$(git tag -l 'v[0-9]*' --sort=-v:refname | grep -v -- - | head -1 || true)
+  [[ -n "$LAST_STABLE" ]] || { echo "No stable release tag found to compare iCloud record types with."; exit 1; }
+  if ! TYPES_DIFF=$(diff <(zsh scripts/record-types.sh "$LAST_STABLE") <(zsh scripts/record-types.sh)); then
+    if [[ "${CLOUDKIT_SCHEMA_DEPLOYED:-}" == 1 ]]; then
+      echo "iCloud record types changed since $LAST_STABLE; CLOUDKIT_SCHEMA_DEPLOYED=1 says Production has them."
+    else
+      echo "iCloud record types changed since $LAST_STABLE (< there, > now):"
+      print -r -- "$TYPES_DIFF"
+      echo "Deploy the CloudKit schema to Production (CloudKit Console › Schema › Deploy Schema Changes), then run"
+      echo "again with CLOUDKIT_SCHEMA_DEPLOYED=1."
+      exit 1
+    fi
+  fi
+fi
+
 # Sparkle orders updates by build number: one no higher than what either feed already offers would never arrive.
 BUILD=$(awk -F'"' '/CURRENT_PROJECT_VERSION:/ {print $2; exit}' project.yml)
 if $PUBLISHING; then
