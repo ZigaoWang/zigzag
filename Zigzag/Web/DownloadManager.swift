@@ -1189,7 +1189,10 @@ extension DownloadManager: WKDownloadDelegate {
         var url = file
         var values = URLResourceValues()
         values.quarantineProperties = properties
-        try? url.setResourceValues(values)
+        // Without the mark, macOS wouldn't check the file on its first open: noted for Report a Problem.
+        do { try url.setResourceValues(values) } catch {
+            Diagnostics.note("Download not marked as from the web", Diagnostics.describe(error as NSError))
+        }
         // Where it came from, as Safari and Chrome note it: Finder's Get Info shows it under Where From. macOS keeps
         // no addresses in the quarantine note above, so this is where they're kept.
         if !isPrivate {

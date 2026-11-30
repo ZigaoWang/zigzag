@@ -88,3 +88,14 @@ struct SwallowedExceptionTests {
         #expect(ZigzagApplication.jobException(name: "N", reason: nil, thrownAt: [], caughtAt: inJob, crashes: false) == nil)
     }
 }
+
+/// A download macOS couldn't mark as from the web is in Report a Problem: without the mark, its first open isn't checked.
+@MainActor struct QuarantineNoteTests {
+    @Test func aFileThatCantBeMarkedIsNoted() {
+        let started = Date()
+        defer { Diagnostics.forget(since: started) }
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("never-there-\(UUID().uuidString).zip")
+        DownloadManager.markDownloaded(missing, from: URL(string: "https://example.com/a.zip"), page: nil, isPrivate: false)
+        #expect(Diagnostics.events.contains { $0.kind == "Download not marked as from the web" && $0.date >= started })
+    }
+}
