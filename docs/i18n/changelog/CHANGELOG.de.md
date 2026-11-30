@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Tabs öffnen und wieder öffnen lässt Zigzag nicht mehr hängen. Jeder neue Tab startete eine eigene Kopie der Hintergrundeinrichtung von WebKit und behielt sie, sodass jeder Tab langsamer aufging und nach einer Weile auch andere Apps auf dem Mac stocken konnten. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+
 ## [0.10.1] - 2026-11-29
 
 Korrekturen für 0.10.0: Vor- und Zurückwischen läuft wieder flüssig, ohne Hänger, Aufblitzen oder leeren Namen, und das Menü „Verlauf“ zeigt jede Seite nur einmal.

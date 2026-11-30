@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- Opening and reopening tabs no longer makes Zigzag beachball. Each new tab started its own copy of WebKit's background setup and kept it, so every tab took longer to open, and after a while other apps on the Mac could stall too. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+
 ## [0.10.1] - 2026-11-29
 
 Fixes for 0.10.0: swiping back and forward is smooth again, with no freeze, flash or empty name, and the History menu lists each page once.

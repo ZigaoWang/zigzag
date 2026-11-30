@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Correzioni
+- Aprire e riaprire i pannelli non blocca più Zigzag. Ogni nuovo pannello avviava una propria copia della configurazione in background di WebKit e la teneva, così ogni pannello si apriva più lentamente e dopo un po’ anche altre app del Mac potevano bloccarsi. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+
 ## [0.10.1] - 2026-11-29
 
 Correzioni per 0.10.0: scorrere avanti e indietro torna fluido, senza blocchi, lampi o nomi vuoti, e il menu Cronologia mostra ogni pagina una sola volta.

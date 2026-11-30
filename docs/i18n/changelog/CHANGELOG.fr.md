@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Ouvrir et rouvrir des onglets ne bloque plus Zigzag. Chaque nouvel onglet lançait sa propre copie de la configuration en arrière-plan de WebKit et la gardait, si bien que chaque onglet mettait plus de temps à s’ouvrir et qu’au bout d’un moment d’autres apps du Mac pouvaient aussi se figer. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+
 ## [0.10.1] - 2026-11-29
 
 Corrections pour 0.10.0 : balayer pour reculer et avancer redevient fluide, sans blocage, flash ni nom vide, et le menu Historique affiche chaque page une seule fois.

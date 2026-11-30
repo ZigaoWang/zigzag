@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Correcciones
+- Abrir y volver a abrir pestañas ya no deja Zigzag colgado. Cada pestaña nueva iniciaba su propia copia de la configuración de fondo de WebKit y la conservaba, así que cada pestaña tardaba más en abrirse y, con el tiempo, otras apps del Mac también podían atascarse. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+
 ## [0.10.1] - 2026-11-29
 
 Correcciones para 0.10.0: deslizar para retroceder y avanzar vuelve a ser fluido, sin bloqueos, destellos ni nombres vacíos, y el menú Historial muestra cada página una vez.

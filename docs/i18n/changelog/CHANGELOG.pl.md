@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Otwieranie i ponowne otwieranie kart nie zawiesza już Zigzaga. Każda nowa karta uruchamiała własną kopię zaplecza WebKitu i ją zatrzymywała, więc każda karta otwierała się wolniej, a po pewnym czasie mogły się zacinać także inne aplikacje na Macu. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+
 ## [0.10.1] - 2026-11-29
 
 Poprawki do 0.10.0: przesuwanie wstecz i dalej znów jest płynne, bez zacięć, mignięć i pustych nazw, a menu Historia pokazuje każdą stronę raz.

@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Tabbladen openen en opnieuw openen laat Zigzag niet meer vastlopen. Elk nieuw tabblad startte een eigen kopie van de achtergrondinrichting van WebKit en hield die vast, waardoor elk tabblad trager openging en na een tijd ook andere apps op de Mac konden haperen. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
+
 ## [0.10.1] - 2026-11-29
 
 Oplossingen voor 0.10.0: terug- en vooruitvegen loopt weer soepel, zonder haperen, flitsen of lege naam, en het menu Geschiedenis toont elke pagina één keer.
