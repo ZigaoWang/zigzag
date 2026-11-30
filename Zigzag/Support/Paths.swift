@@ -111,6 +111,7 @@ nonisolated enum Paths {
 
 nonisolated enum JSONStore {
     static func load<T: Decodable>(_ type: T.Type, from url: URL) -> T? {
+        DiskWatch.note()
         guard let data = try? Data(contentsOf: url) else {
             // There but can't be read (its permissions, a disk error): set aside too, so a fresh start can't save
             // over it.
@@ -151,6 +152,7 @@ nonisolated enum JSONStore {
 
     @discardableResult
     static func write(_ data: Data, to url: URL) -> Bool {
+        DiskWatch.note()
         do {
             try data.write(to: url, options: .atomic)
             return true
@@ -172,5 +174,19 @@ nonisolated enum JSONStore {
                            duration: 8, in: controller)
             }
         }
+    }
+}
+
+/// Counts Zigzag's own disk calls made on the main thread, in debug builds, for tests.
+nonisolated enum DiskWatch {
+    #if DEBUG
+    static let onMain = OSAllocatedUnfairLock(initialState: 0)
+    static var count: Int { onMain.withLock { $0 } }
+    #endif
+
+    @inline(__always) static func note() {
+        #if DEBUG
+        if Thread.isMainThread { onMain.withLock { $0 += 1 } }
+        #endif
     }
 }

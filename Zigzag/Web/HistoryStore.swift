@@ -421,7 +421,8 @@ nonisolated final class HistoryDatabase: @unchecked Sendable {
 
     /// Done on the queue, after what's already there, waiting for the answer.
     func sync<T>(_ work: (OpaquePointer?) -> T) -> T {
-        queue.sync { work(db) }
+        DiskWatch.note()
+        return queue.sync { work(db) }
     }
 
     /// Done on the queue, after what's already there, without the caller's thread waiting.
