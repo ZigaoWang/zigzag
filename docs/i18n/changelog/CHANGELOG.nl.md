@@ -21,6 +21,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Beveiligde verbinding in Website-instellingen opent het certificaat op elke https-pagina, ook op sites die een service worker levert, zoals Discourse-forums als linux.do: heeft WebKit het certificaat niet, dan vraagt Zigzag het aan de site en zegt het als dat niet lukt.
 - De verbinding in Website-instellingen is een kleine regel onder de naam van de site in plaats van een grijze rij: hij licht op met een pijltje als je erop wijst, en de bovenkant van het paneel is lager.
 - Tooltips en hover van wat onder Website-instellingen en de andere panelen van Zigzag ligt, zoals de titel van een favoriet of een link op de pagina, schijnen niet meer door het paneel terwijl de aanwijzer erop staat.
+- Een download van een site die het bestand traag stuurt, staat meteen in het downloadpaneel met ‘Starten…’, en nog eens klikken terwijl hij start toont die download in plaats van het bestand twee keer te downloaden. Met Elke keer vragen opent het bewaarvenster vooraan, op het venster waarin je klikte. ([#648](https://github.com/ZigaoWang/zigzag/issues/648))
 
 ## [1.0.0] - 2026-11-30
 

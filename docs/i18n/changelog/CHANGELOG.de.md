@@ -21,6 +21,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - „Sichere Verbindung“ in den Website-Einstellungen öffnet auf jeder https-Seite das Zertifikat, auch auf Websites, die ein Service Worker ausliefert, etwa Discourse-Foren wie linux.do: Hat WebKit das Zertifikat nicht, fragt Zigzag die Website danach und sagt es, wenn es nicht klappt.
 - Die Verbindung in den Website-Einstellungen ist eine kleine Zeile unter dem Namen der Website statt einer grauen Zeile: Beim Zeigen darauf wird sie heller und zeigt einen Pfeil, und der obere Teil ist kürzer.
 - Tooltips und Hover-Effekte von dem, was unter den Website-Einstellungen und Zigzags anderen Bereichen liegt, etwa der Titel eines Favoriten oder ein Link auf der Seite, scheinen nicht mehr durch, während der Zeiger darauf ist.
+- Ein Download von einer Website, die die Datei langsam schickt, erscheint sofort in den Downloads mit „Wird gestartet …“, und ein zweiter Klick, während er startet, zeigt diesen Download, statt die Datei doppelt zu laden. Mit „Jedes Mal fragen“ öffnet sich das Sichern-Fenster vorne an dem Fenster, in dem geklickt wurde. ([#648](https://github.com/ZigaoWang/zigzag/issues/648))
 
 ## [1.0.0] - 2026-11-30
 

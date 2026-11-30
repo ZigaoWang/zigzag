@@ -21,6 +21,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Conexión segura en los ajustes del sitio abre el certificado en cualquier página https, también en sitios servidos por un service worker, como los foros de Discourse tipo linux.do: si WebKit no tiene el certificado, Zigzag se lo pide al sitio y avisa si no puede obtenerlo.
 - La conexión en los ajustes del sitio es una línea pequeña bajo el nombre del sitio en lugar de una fila gris: se ilumina con una flecha al pasar el puntero, y la parte de arriba del panel es más baja.
 - Los textos de ayuda y el resaltado de lo que hay debajo de los ajustes del sitio y otros paneles de Zigzag, como el título de un favorito o un enlace de la página, ya no se ven a través del panel mientras el puntero está encima.
+- Una descarga de un sitio lento en enviar el archivo aparece al momento en el panel de descargas, con “Iniciando…”, y volver a hacer clic mientras empieza muestra esa descarga en vez de bajar el archivo dos veces. Con Preguntar cada vez, la hoja para guardar se abre delante, en la ventana donde hiciste clic. ([#648](https://github.com/ZigaoWang/zigzag/issues/648))
 
 ## [1.0.0] - 2026-11-30
 

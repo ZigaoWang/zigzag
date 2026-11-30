@@ -21,6 +21,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Site Ayarları'ndaki Güvenli bağlantı her https sayfasında sertifikayı açıyor; linux.do gibi Discourse forumları gibi bir service worker'ın sunduğu sitelerde de: WebKit'te sertifika yoksa Zigzag siteden istiyor, alamazsa bunu söylüyor.
 - Site Ayarları'ndaki bağlantı, gri bir satır yerine sitenin adının altında küçük bir satır: üzerine gelince parlaklaşıp bir ok gösteriyor ve panelin üst kısmı kısaldı.
 - Site Ayarları ve Zigzag'in diğer panellerinin altındakilerin, örneğin bir favorinin başlığının ya da sayfadaki bir bağlantının ipuçları ve vurguları, işaretçi paneldeyken artık panelin üzerinde görünmüyor.
+- Dosyayı yavaş gönderen bir siteden indirme, indirmeler panelinde hemen “Başlatılıyor…” olarak görünüyor ve başlarken yeniden tıklamak dosyayı iki kez indirmek yerine o indirmeyi gösteriyor. Her Seferinde Sor açıkken kaydetme sayfası, tıkladığınız pencerede önde açılıyor. ([#648](https://github.com/ZigaoWang/zigzag/issues/648))
 
 ## [1.0.0] - 2026-11-30
 

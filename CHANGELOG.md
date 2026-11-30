@@ -22,6 +22,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Secure connection in Site Controls opens the certificate on every https page, also on sites served by a service worker, like Discourse forums such as linux.do: when WebKit doesn't have the certificate, Zigzag asks the site for it, and says so if it can't get it.
 - The connection in Site Controls is a small line under the site's name instead of a gray row: it brightens with a chevron when you point at it, and the panel's top is shorter.
 - Tooltips and hover from what's under Site Controls and Zigzag's other panels, like a favorite's title or a link on the page, no longer show through the panel while the pointer is on it.
+- Clicking a download on a site slow to send it shows it in the downloads panel right away, saying Starting…, and clicking it again while it starts shows that one instead of downloading the file twice. With Ask Each Time, the save sheet opens on the window you clicked in, in front. ([#648](https://github.com/ZigaoWang/zigzag/issues/648))
 
 ## [1.0.0] - 2026-11-30
 

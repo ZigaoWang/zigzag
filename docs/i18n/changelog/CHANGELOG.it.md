@@ -21,6 +21,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Connessione sicura nei controlli del sito apre il certificato su ogni pagina https, anche sui siti serviti da un service worker, come i forum Discourse tipo linux.do: se WebKit non ha il certificato, Zigzag lo chiede al sito e lo dice se non riesce a ottenerlo.
 - La connessione nei controlli del sito è una piccola riga sotto il nome del sito invece di una riga grigia: si illumina con una freccia quando ci passi sopra, e la parte alta del pannello è più bassa.
 - I suggerimenti e l’evidenziazione di ciò che sta sotto i controlli del sito e gli altri pannelli di Zigzag, come il titolo di un preferito o un link della pagina, non trapelano più attraverso il pannello mentre il puntatore è sopra.
+- Un download da un sito lento a inviare il file compare subito nel pannello dei download, con “Avvio…”, e un secondo clic mentre parte mostra quello invece di scaricare il file due volte. Con Chiedi ogni volta, il foglio per salvare si apre in primo piano, sulla finestra in cui hai fatto clic. ([#648](https://github.com/ZigaoWang/zigzag/issues/648))
 
 ## [1.0.0] - 2026-11-30
 
