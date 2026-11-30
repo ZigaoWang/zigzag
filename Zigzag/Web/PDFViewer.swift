@@ -343,6 +343,8 @@ final class PDFViewerView: NSView {
         let around = Self.around(dark: dark)
         pdfView.backdrop = around
         layer?.backgroundColor = cgColor(around)
+        // Over dark pages the bar is dark too, as in a dark window; light pages give it back to the window's look.
+        bar.appearance = dark ? NSAppearance(named: .darkAqua) : nil
         let ground = dark ? around : nil
         if ground != darkGround {
             darkGround = ground
@@ -493,6 +495,8 @@ final class PDFViewerView: NSView {
 
     #if DEBUG
     /// The bar and its buttons, in the bar's terms, and each button's corner radius.
+    var debugBarIsDark: Bool { bar.effectiveAppearance.isDark }
+
     var debugBar: (bounds: NSRect, items: [(frame: NSRect, radius: CGFloat)]) {
         layoutSubtreeIfNeeded()
         return (bar.bounds, barItems.map { ($0.frame, $0.layer?.cornerRadius ?? 0) })

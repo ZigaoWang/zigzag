@@ -388,15 +388,19 @@ struct FileViewerShots {
         let viewer = try #require(tab.pdfViewer)
         if viewer.darkGround != nil { viewer.debug("dark") }
         #expect(tab.pageColor == nil)
+        #expect(!viewer.debugBarIsDark)
         try await Task.sleep(for: .seconds(0.5))
         try await save(window: try #require(controller.window), page: nil, "pdf-light-pages")
         viewer.debug("dark")
         let ground = try #require(tab.pageColor)
         #expect(DarkPages.isDark(ground))
+        // The bar over dark pages is dark, as in a dark window.
+        #expect(viewer.debugBarIsDark)
         try await Task.sleep(for: .seconds(0.5))
         try await save(window: try #require(controller.window), page: nil, "pdf-dark-pages-light-window")
         viewer.debug("dark")
         #expect(tab.pageColor == nil)
+        #expect(!viewer.debugBarIsDark)
     }
 
     /// The PDF bar: one margin all round and between its buttons, each round so a lit one is concentric with the
