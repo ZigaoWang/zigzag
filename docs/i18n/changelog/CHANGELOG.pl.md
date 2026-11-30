@@ -17,6 +17,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Zawieszenia, gdy Zigzag czeka na odpowiedź WebKit lub innej części macOS, są teraz zapisywane w Pomoc › Zgłoś problem, podobnie jak zawieszenie, które się nie kończy: jest zapisywane po 3 sekundach, więc jest tam też to, z którego wymusiłeś zamknięcie. Wcześniej uznawano je za czekanie Zigzag na zadania i pomijano. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Przy kilku włączonych rozszerzeniach otwieranie, przełączanie i wczytywanie kart nie sprawia już, że Zigzag sięga do folderu rozszerzeń na dysku przy każdym sprawdzeniu ustawień rozszerzenia, co mogło wstrzymywać okno. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Otwarcie pliku PowerPoint w karcie nie zawiesza już Zigzaga: Quick Look rysuje slajdy we własnym procesie, a dokument, którego nie może pokazać, mówi o tym w kilka sekund, zamiast zostawiać pustą kartę. ([#652](https://github.com/ZigaoWang/zigzag/issues/652))
+- Zigzag wykonuje mniej pracy z dyskiem w wątku głównym podczas używania: pasek boczny nie szuka ponownie na dysku ikon przypiętych stron, których już szukał, twoje przestrzenie i przypięte karty są zapisywane w tle, obraz zamkniętej karty jest usuwany w tle, a panel pobierania sprawdza każdy plik raz przy każdej aktualizacji zamiast kilka razy. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

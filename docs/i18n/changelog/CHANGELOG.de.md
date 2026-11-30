@@ -17,6 +17,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Hänger, während Zigzag auf eine Antwort von WebKit oder einem anderen Teil von macOS wartet, werden jetzt unter Hilfe › Problem melden festgehalten, ebenso ein Hänger, der nie endet: Er wird nach 3 Sekunden notiert, sodass auch einer drin ist, aus dem du Zigzag sofort beenden musstest. Bisher galten sie als Warten auf Arbeit und fehlten. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Mit mehreren aktiven Erweiterungen greift Zigzag beim Öffnen, Wechseln und Laden von Tabs nicht mehr bei jeder Prüfung der Einstellungen einer Erweiterung auf ihren Ordner auf dem Datenträger zu, was das Fenster aufhalten konnte. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Eine PowerPoint-Datei in einem Tab zu öffnen, lässt Zigzag nicht mehr hängen: Quick Look zeichnet die Folien in einem eigenen Prozess, und ein Dokument, das es nicht zeigen kann, meldet das nach wenigen Sekunden, statt den Tab leer zu lassen. ([#652](https://github.com/ZigaoWang/zigzag/issues/652))
+- Zigzag arbeitet während der Nutzung weniger mit der Festplatte im Hauptthread: Die Seitenleiste sucht Symbole angehefteter Seiten, nach denen sie schon gesucht hat, nicht erneut auf der Festplatte, deine Spaces und angehefteten Tabs werden im Hintergrund gesichert, das Bild eines geschlossenen Tabs wird im Hintergrund gelöscht, und die Download-Liste prüft jede Datei beim Aktualisieren einmal statt mehrmals. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

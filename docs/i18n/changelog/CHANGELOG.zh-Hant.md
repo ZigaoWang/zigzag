@@ -22,6 +22,7 @@
 - Zigzag 等待 WebKit 或 macOS 其他部分回應時的卡頓，現在會記進「輔助說明 › 報告問題」；一直不結束的卡頓也會在 3 秒後記下，所以強制結束的那次也在裡面。以前它們被當成 Zigzag 在等事情做，沒有記下。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 開著好幾個延伸功能時，打開、切換和載入標籤頁不會再讓 Zigzag 每查一次延伸功能設定就去存取磁碟上的延伸功能資料夾，之前這可能讓視窗卡住。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 在分頁裡打開 PowerPoint 檔案不再讓 Zigzag 卡住：Quick Look 會在獨立的程序裡繪製投影片，無法顯示的文件也會在幾秒內說明，不再留下空白分頁。([#652](https://github.com/ZigaoWang/zigzag/issues/652))
+- Zigzag 在使用時於主執行緒上做的磁碟工作更少了：側邊欄不再到磁碟上重新查找已經找過的固定頁面圖像，空間和固定標籤頁在背景儲存，關閉的標籤頁的圖片在背景刪除，下載面板每次更新時只檢查一次每個檔案，而不是好幾次。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 
