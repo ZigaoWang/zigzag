@@ -18,6 +18,7 @@
 - Firefox 版 uBlock Origin 現在能完整啟動。Zigzag 支援了 Firefox 讓附加元件向網站加入指令碼的方式，uBlock 用它來為每個網站套用過濾規則；對於 Zigzag 無法比對其連結的選單項目，也會保留而不是拒絕。先前，它的背景會在啟動途中停下，彈出視窗和控制面板一直是空的。感謝 [farfromrefug](https://github.com/farfromrefug)。([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 - 在「與 iCloud 同步」下開啟「開啟的分頁」或「延伸功能」時，iCloud 還不接受它們期間不再顯示 iCloud 的「Cannot create new type」錯誤。設定會說明它們暫時還無法同步，其餘內容照常同步，等 iCloud 接受後會自動開始同步。([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 - 擴充功能設定的代理伺服器，現在在你關閉或移除該擴充功能時立即失效，即使它這次還沒啟動。先前，頁面會一直經過這個代理伺服器，直到重新啟動 Zigzag。([#647](https://github.com/ZigaoWang/zigzag/issues/647))
+- 打開分頁或重新打開關閉的分頁時，Zigzag 不再卡住轉圈。先前每個新分頁都會各自啟動一份 WebKit 背景元件並一直保留，所以分頁越開越慢，時間久了 Mac 上的其他 App 也可能卡住。([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 
 ## [1.0.0] - 2026-11-30
 

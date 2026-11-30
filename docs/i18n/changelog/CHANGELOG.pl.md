@@ -13,6 +13,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Wersja uBlock Origin dla Firefoksa uruchamia się do końca. Zigzag ma teraz sposób Firefoksa, w jaki dodatek dodaje swoje skrypty do witryn, którego uBlock używa do filtrów na każdej witrynie, i zachowuje element menu z linkami, których nie umie dopasować, zamiast go odrzucać. Wcześniej jego tło zatrzymywało się w połowie, a okienko i panel pozostawały puste. Dziękujemy [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 - Włączenie Otwartych kart lub Rozszerzeń w Synchronizuj z iCloud nie pokazuje już błędu iCloud „Cannot create new type”, dopóki iCloud ich jeszcze nie przyjmuje. Ustawienia mówią, że nie można ich jeszcze synchronizować, reszta synchronizuje się dalej, a one ruszą same, gdy iCloud je przyjmie. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 - Proxy ustawione przez rozszerzenie znika teraz, gdy tylko je wyłączysz lub usuniesz, nawet jeśli jeszcze się nie uruchomiło. Wcześniej strony szły przez nie aż do ponownego uruchomienia Zigzaga. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
+- Otwieranie i ponowne otwieranie kart nie zawiesza już Zigzaga. Każda nowa karta uruchamiała własną kopię zaplecza WebKitu i ją zatrzymywała, więc każda karta otwierała się wolniej, a po pewnym czasie mogły się zacinać także inne aplikacje na Macu. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 
 ## [1.0.0] - 2026-11-30
 

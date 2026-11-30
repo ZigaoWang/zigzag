@@ -21,6 +21,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - Firefox 版 uBlock Origin 现在能完整启动。Zigzag 支持了 Firefox 让附加组件向网站添加脚本的方式，uBlock 用它来为每个网站应用过滤规则；对于 Zigzag 无法匹配其链接的菜单项，也会保留而不是拒绝。此前，它的后台会在启动途中停下，弹出窗口和控制面板一直是空的。感谢 [farfromrefug](https://github.com/farfromrefug)。([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 - 在“与 iCloud 同步”下打开“打开的标签页”或“扩展”时，iCloud 还不接受它们期间不再显示 iCloud 的“Cannot create new type”错误。设置会说明它们暂时还无法同步，其余内容照常同步，等 iCloud 接受后会自动开始同步。([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 - 扩展设置的代理，现在在你关闭或移除该扩展时立即失效，即使它这次还没启动。此前，页面会一直走这个代理，直到重启 Zigzag。([#647](https://github.com/ZigaoWang/zigzag/issues/647))
+- 打开标签页或重新打开关闭的标签页时，Zigzag 不再卡住转圈。之前每个新标签页都会单独启动一份 WebKit 后台组件并一直保留，所以标签页越开越慢，时间久了 Mac 上的其他 App 也可能卡住。([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 
 ## [1.0.0] - 2026-11-30
 

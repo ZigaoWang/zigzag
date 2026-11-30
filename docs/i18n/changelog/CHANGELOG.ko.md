@@ -13,6 +13,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - Firefox 버전의 uBlock Origin이 끝까지 시작됩니다. 이제 Zigzag가 부가 기능이 사이트에 스크립트를 추가하는 Firefox의 방식을 지원하며, uBlock은 이를 사이트별 필터에 사용합니다. 또 Zigzag가 일치시킬 수 없는 링크를 지정한 메뉴 항목도 거부하지 않고 유지합니다. 이전에는 백그라운드가 중간에 멈춰 팝업과 대시보드가 비어 있었습니다. [farfromrefug](https://github.com/farfromrefug) 님께 감사드립니다. ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 - iCloud와 동기화에서 열린 탭이나 확장 프로그램을 켰을 때, iCloud가 아직 받지 않는 동안 iCloud의 “Cannot create new type” 오류가 더 이상 표시되지 않습니다. 설정에는 아직 동기화할 수 없다고 표시되고, 나머지는 계속 동기화되며, iCloud가 받기 시작하면 자동으로 동기화됩니다. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 - 확장 프로그램이 설정한 프록시는 이제 그 확장 프로그램을 끄거나 제거하는 즉시, 아직 시작되지 않았더라도 해제됩니다. 이전에는 Zigzag를 다시 시작할 때까지 페이지가 계속 그 프록시를 거쳤습니다. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
+- 탭을 열거나 닫은 탭을 다시 열어도 Zigzag가 더 이상 멈추지 않습니다. 새 탭마다 WebKit의 백그라운드 구성을 따로 시작해 계속 붙잡고 있어서, 탭을 열 때마다 느려지고 시간이 지나면 Mac의 다른 앱까지 멈출 수 있었습니다. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 
 ## [1.0.0] - 2026-11-30
 

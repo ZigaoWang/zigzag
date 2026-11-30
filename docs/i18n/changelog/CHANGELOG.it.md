@@ -13,6 +13,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - La versione per Firefox di uBlock Origin completa l’avvio. Zigzag ora ha il modo di Firefox con cui un componente aggiuntivo aggiunge i suoi script ai siti, che uBlock usa per i filtri di ogni sito, e mantiene una voce di menu i cui link non sa riconoscere invece di rifiutarla. Prima il suo processo in background si fermava a metà, e il popup e la dashboard restavano vuoti. Grazie a [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 - Attivare Pannelli aperti o Estensioni in Sincronizza con iCloud non mostra più l’errore di iCloud “Cannot create new type” finché iCloud non li accetta. Le impostazioni dicono che non possono ancora essere sincronizzati, tutto il resto continua a sincronizzarsi e partono da soli appena iCloud li accetta. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 - Il proxy impostato da un’estensione smette di valere appena la disattivi o la rimuovi, anche se non era ancora partita. Prima le pagine continuavano a passare da lì finché Zigzag non veniva riavviato. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
+- Aprire e riaprire i pannelli non blocca più Zigzag. Ogni nuovo pannello avviava una propria copia della configurazione in background di WebKit e la teneva, così ogni pannello si apriva più lentamente e dopo un po’ anche altre app del Mac potevano bloccarsi. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 
 ## [1.0.0] - 2026-11-30
 
