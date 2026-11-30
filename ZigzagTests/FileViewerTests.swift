@@ -73,7 +73,7 @@ struct FileViewerTests {
             viewer.frame = NSRect(x: 0, y: 0, width: 900, height: 640)
             window.contentView = viewer
             defer { viewer.close() }
-            let watch = MainThreadWatch()
+            let watch = DocumentMainThreadWatch()
             let start = ContinuousClock.now
             viewer.load(from: WKWebView())
             // A preview or the message within a few seconds.
@@ -963,7 +963,7 @@ struct FileViewerTests {
 }
 
 /// The longest the main thread went without running what was sent to it, pinged from another thread.
-final class MainThreadWatch: @unchecked Sendable {
+final class DocumentMainThreadWatch: @unchecked Sendable {
     private let lock = NSLock()
     private var running = true
     private var worst: Duration = .zero
