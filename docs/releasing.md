@@ -1,6 +1,9 @@
 # Releasing Zigzag
 
-How versions are numbered, what goes into each kind of release, and what has to be true before one ships.
+How versions are numbered, how a version moves from beta to stable, and what has to be true at each step.
+
+Most regressions so far broke on Macs set up unlike the maintainer's: a system proxy, an older macOS, an extension's
+other build, a different trackpad. The steps below are there to catch those before everyone gets them.
 
 ## Version numbers
 
@@ -13,29 +16,74 @@ Zigzag uses semantic versions, `MAJOR.MINOR.PATCH`:
 Before a stable version, its betas are `1.1.0-beta.1`, `beta.2` and so on, on the beta feed (Settings › General › Beta
 updates). The build number (`CURRENT_PROJECT_VERSION`) goes up by one with every build that ships, beta or stable.
 
-## What each release needs
+## Channels
 
-Every release, beta or stable:
+A version goes beta, then release candidate, then stable. Each step has a gate.
+
+### Beta
+
+A beta can go out when:
 
 - `scripts/test.sh` passes in full.
+- The Release build compiles (`scripts/release.sh --beta N` builds it).
 - `python3 scripts/check-strings.py` passes: every shipped language has every string and its release notes.
 - The version's section in `CHANGELOG.md` lists every user-facing change, with its issue link, and every translated
   changelog under `docs/i18n/changelog` has the same items.
 
-A stable minor also needs:
+Betas can take features. Ship them as often as there's something to try.
 
-- At least one beta, and a final beta that takes only fixes (the release candidate).
-- No open issue labeled `regression` or `severity: critical` for that milestone.
-- The release candidate out for long enough with no new regressions reported. A week is the usual minimum.
-- Updating tested from the previous stable, not only from the last beta, and data from older versions still loading.
+### Release candidate
+
+The release candidate is the last beta, and it takes only fixes. Cut it when:
+
+- Betas of this version have been out for a full week with no new regression reported (no new issue labeled
+  `regression` in that week).
+- No open issue labeled `regression` or `severity: critical` is left in the milestone.
+
+Then the quiet period starts: at least 3 days in which the release candidate takes nothing except fixes for
+regressions found in it. A fix during the quiet period is a new release candidate, and the 3 days start again.
+
+### Stable
+
+Stable ships after the quiet period, when:
+
+- The [pre-stable checklist](release-checklist.md) passes, written down in the release's milestone or tracking issue.
+- Updating was tried from the previous stable, not only from the last beta, and data from older versions still loads.
+- iCloud record types haven't changed since the last stable, or the CloudKit schema is deployed to Production.
+  `scripts/release.sh` checks this and stops; once deployed, run it with `CLOUDKIT_SCHEMA_DEPLOYED=1`.
+
+`scripts/release.sh --publish` writes the stable item with Sparkle's phased rollout
+(`sparkle:phasedRolloutInterval` of 86400 seconds): Macs are split into 7 groups, and one more group gets the update
+each day, so everyone has it after about a week. Someone who picks Check for Updates gets it right away. Betas don't
+phase.
+
+Critical updates (`sparkle:criticalUpdate`, which skip the phases and push harder) are for security fixes only.
+
+### Pausing or pulling a stable release
+
+The stable feed is `updates/appcast.xml` on the site server. If a stable release turns out bad:
+
+1. `ssh` to the server and go to the site's `updates` folder.
+2. Keep a copy first: `cp appcast.xml appcast.xml.bak`.
+3. Remove the release's `<item>…</item>` from `appcast.xml`. Macs that haven't updated stop being offered it; Macs
+   that have keep it.
+4. Do the same in `beta.xml` if the stable release was copied there.
+5. Open an issue labeled `regression` and `severity: critical`, fix it in a patch, and release that.
+
+To resume the same release, put the item back from `appcast.xml.bak`. The phases count from its `pubDate`, so groups
+whose day has passed get it at once.
 
 ## Patch releases
 
 A patch fixes what can't wait for the next minor: a crash, lost data, a security problem, or a core feature that broke.
 
+A patch carries only fixes cherry-picked from `main`, nothing else.
+
 - If `main` holds only fixes since the last stable, release from `main`.
-- If `main` already has unfinished features, branch from the last stable tag (`release/1.1`), cherry-pick the fixes,
+- If `main` already has other work, branch from the last stable tag (`release/1.1`), cherry-pick the fixes,
   release from that branch, and keep the fixes on `main` too.
+
+A patch skips the week of betas, but still gets at least one beta and the pre-stable checklist.
 
 ## Bugs and labels
 
@@ -45,3 +93,14 @@ A patch fixes what can't wait for the next minor: a crash, lost data, a security
 - Everything else goes into a minor when it's ready.
 
 Every fixed bug gets a test that fails without the fix, so it stays fixed.
+
+### Regressions
+
+Every regression gets:
+
+- A GitHub issue labeled `regression`, in the milestone of the release that fixes it.
+- A fix with a test that failed before it.
+- A test for the whole class of setup we didn't cover, not only the one report. For a system proxy that was
+  bypassed, that's a test for every way a proxy can be set, not only the one in the report.
+- One line in the issue saying why it wasn't caught, such as "no test ran with a system proxy on". If the answer is
+  a setup nobody tried, add it to the [pre-stable checklist](release-checklist.md).
