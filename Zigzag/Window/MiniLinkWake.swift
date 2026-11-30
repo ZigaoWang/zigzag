@@ -111,7 +111,8 @@ import AppKit
 /// Zigzag Mini then puts them back exactly where they were, and anything else shows them where macOS put them. The
 /// other ways are told apart by what you did last and where the pointer is, never by how long ago (a busy Zigzag can
 /// take a while to hear it woke): ⌘Tab, Spotlight and shortcuts end with a key, and the Dock, a notification or a
-/// Zigzag window sits under the pointer. Unlocking the screen is never a link's wake either. Those are never touched.
+/// Zigzag window sits under the pointer. A window clicked in Mission Control or App Exposé, or unlocking the screen, is
+/// never a link's wake either. Those are never touched.
 enum MiniLinkWake {
     private static var waiting: [NSWindow] = []
     /// Each waiting window's place as Zigzag woke: the window just above it, of any app, top to bottom.
@@ -229,12 +230,16 @@ enum MiniLinkWake {
         return reasonNotToWait(sinceClick: CGEventSource.secondsSinceLastEventType(state, eventType: .leftMouseUp),
                                sinceKey: CGEventSource.secondsSinceLastEventType(state, eventType: .keyDown),
                                sinceModifier: CGEventSource.secondsSinceLastEventType(state, eventType: .flagsChanged),
-                               under: owner.map { ($0.pid == ProcessInfo.processInfo.processIdentifier, $0.name) })
+                               under: owner.map { ($0.pid == ProcessInfo.processInfo.processIdentifier, $0.name) },
+                               inMissionControl: isMissionControlShowing())
     }
 
-    /// The decision on its own: seconds since the last click let go, key pressed and modifier changed, and whose
-    /// window is under the pointer (Zigzag's own, or another app's by name). Nil: a link may be on its way.
-    static func reasonNotToWait(sinceClick: Double, sinceKey: Double, sinceModifier: Double, under owner: (isZigzag: Bool, name: String)?) -> String? {
+    /// The decision on its own: seconds since the last click let go, key pressed and modifier changed, whose window
+    /// is under the pointer (Zigzag's own, or another app's by name), and whether Mission Control or App Exposé is
+    /// up or closing. Nil: a link may be on its way.
+    static func reasonNotToWait(sinceClick: Double, sinceKey: Double, sinceModifier: Double, under owner: (isZigzag: Bool, name: String)?,
+                                inMissionControl: Bool = false) -> String? {
+        if inMissionControl { return "a click in Mission Control" }
         if sinceModifier < sinceClick { return "a modifier last (⌘Tab)" }
         if sinceKey < sinceClick { return "a key last" }
         if owner?.isZigzag == true { return "a click on Zigzag" }
@@ -263,6 +268,23 @@ enum MiniLinkWake {
             return (entry[kCGWindowOwnerPID as String] as? Int32 ?? 0, entry[kCGWindowOwnerName as String] as? String ?? "")
         }
         return nil
+    }
+
+    /// Mission Control and App Exposé cover each screen with a shield window of WindowManager's until they've closed.
+    private static func isMissionControlShowing() -> Bool {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return false }
+        return isMissionControlShowing(in: list, screens: NSScreen.screens.map(\.frame.size))
+    }
+
+    /// Whether `list` (as CGWindowListCopyWindowInfo gives it) has that shield: above normal windows, a whole screen.
+    static func isMissionControlShowing(in list: [[String: Any]], screens: [CGSize]) -> Bool {
+        list.contains { entry in
+            guard (entry[kCGWindowOwnerName as String] as? String) == "WindowManager",
+                  (entry[kCGWindowLayer as String] as? Int ?? 0) > 0,
+                  let bounds = entry[kCGWindowBounds as String] as? [String: CGFloat],
+                  let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { return false }
+            return screens.contains(rect.size)
+        }
     }
 
     private static func onScreenWindowNumbers() -> [Int] {

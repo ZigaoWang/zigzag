@@ -31,6 +31,7 @@
 - 頁面忙碌時自己進入睡眠的標籤頁（例如 Mac 記憶體不足時），現在也會保留頁面的 sessionStorage，所以把登入資訊放在那裡的 Microsoft 365 等網站，回來時不會再要你重新登入。感謝 [retorquere](https://github.com/retorquere) 一直幫忙追蹤。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - 打開有很多標籤頁的 Zigzag 時，標籤頁的上一頁下一頁記錄、圖片和圖像都在背景讀取；新標籤頁不再到磁碟上找它不可能有的圖片；指令列裡什麼都沒輸入時的瀏覽記錄也在背景讀取。工作階段 Cookie 和 sessionStorage 也在背景儲存，結束時仍會等最後一次儲存完成。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 下載的檔名更穩了：只差大小寫的兩個名稱，在不分大小寫的磁碟上會各有各的名稱；對磁碟來說太長的名稱會縮短，副檔名保留；以點開頭的名稱儲存時去掉點，網站沒辦法留下隱藏檔案；延伸功能要覆寫的東西取代不了時，存在它旁邊，而不是存到下載項目。感謝 [Lakeland97](https://github.com/Lakeland97)。([#635](https://github.com/ZigaoWang/zigzag/issues/635))
+- 其他 App 在前面時，在「指揮中心」或 App Exposé 中按一下 Zigzag 的視窗，它會立即來到前面。先前，另一個 App 的視窗會先在它上面閃現一下。([#654](https://github.com/ZigaoWang/zigzag/issues/654))
 
 ## [1.0.0] - 2026-11-30
 

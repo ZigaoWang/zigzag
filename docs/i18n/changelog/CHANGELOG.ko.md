@@ -26,6 +26,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - Mac의 메모리가 부족할 때처럼 페이지가 바쁜 중에 스스로 잠드는 탭도 페이지의 sessionStorage를 유지합니다. 그래서 Microsoft 365처럼 로그인을 그곳에 두는 사이트가 돌아왔을 때 다시 로그인하라고 하지 않습니다. 끝까지 함께해 준 [retorquere](https://github.com/retorquere)님께 감사드립니다. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - 탭이 많은 상태로 Zigzag를 열면 탭의 뒤로 및 앞으로 목록, 그림, 아이콘을 백그라운드에서 읽고, 새 탭은 가질 수 없는 그림을 더 이상 디스크에서 찾지 않으며, 명령 막대에 아무것도 입력하지 않았을 때의 기록도 백그라운드에서 읽습니다. 세션 쿠키와 sessionStorage도 백그라운드에서 저장되며, 종료할 때는 여전히 마지막 저장을 기다립니다. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 다운로드 이름이 더 안정적입니다. 대소문자만 다른 두 이름은 대소문자를 구분하지 않는 디스크의 Mac에서 각자 다른 이름을 받고, 디스크에 너무 긴 이름은 확장자를 남긴 채 줄어들며, 점으로 시작하는 이름은 사이트가 숨김 파일을 남기지 못하도록 점 없이 저장됩니다. 확장 프로그램의 덮어쓰기가 기존 항목을 바꿀 수 없으면 다운로드 폴더가 아니라 그 옆에 저장됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#635](https://github.com/ZigaoWang/zigzag/issues/635))
+- 다른 앱이 앞에 있을 때 Mission Control이나 App Exposé에서 Zigzag 윈도우를 클릭하면 바로 앞으로 나옵니다. 이전에는 잠깐 다른 앱의 윈도우가 위에 보였습니다. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
 
 ## [1.0.0] - 2026-11-30
 

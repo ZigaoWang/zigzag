@@ -35,6 +35,42 @@ struct MiniLinkWakeTests {
         #expect(!waits(click: 0.05, key: 30, modifier: 40, (true, "Zigzag")))
     }
 
+    @Test func missionControlNeverWaits() {
+        // A window clicked in Mission Control or App Exposé, with another app's window under the pointer.
+        #expect(MiniLinkWake.reasonNotToWait(sinceClick: 0.05, sinceKey: 30, sinceModifier: 40, under: (false, "WeChat"), inMissionControl: true) != nil)
+        #expect(waits(click: 0.05, key: 30, modifier: 40, (false, "WeChat")))
+    }
+
+    /// Every way Zigzag is brought forward: only a click ending over another app's window may be a link's wake.
+    @Test func eachWayZigzagComesForward() {
+        let ways: [(String, Double, Double, Double, (Bool, String)?, Bool, Bool)] = [
+            ("a link clicked in another app", 0.05, 30, 40, (false, "WeChat"), false, true),
+            ("⌘Tab", 0.4, 0.3, 0.02, (false, "WeChat"), false, false),
+            ("Spotlight or a shortcut", 0.3, 0.05, 10, (false, "Spotlight"), false, false),
+            ("the Dock", 0.05, 30, 40, (false, "Dock"), false, false),
+            ("a notification", 0.05, 30, 40, (false, "NotificationCenter"), false, false),
+            ("a click on a Zigzag window", 0.05, 30, 40, (true, "Zigzag"), false, false),
+            ("Mission Control or App Exposé", 0.05, 30, 40, (false, "WeChat"), true, false),
+        ]
+        for (way, click, key, modifier, owner, missionControl, holds) in ways {
+            let reason = MiniLinkWake.reasonNotToWait(sinceClick: click, sinceKey: key, sinceModifier: modifier, under: owner, inMissionControl: missionControl)
+            #expect((reason == nil) == holds, "\(way)")
+        }
+    }
+
+    /// Mission Control's shield, as CGWindowListCopyWindowInfo lists it; the wallpaper and a Stage Manager strip aren't it.
+    @Test func theMissionControlShieldIsFound() {
+        func window(_ owner: String, layer: Int, _ size: CGSize) -> [String: Any] {
+            [kCGWindowOwnerName as String: owner, kCGWindowLayer as String: layer,
+             kCGWindowBounds as String: CGRect(origin: .zero, size: size).dictionaryRepresentation as NSDictionary]
+        }
+        let screen = CGSize(width: 1736, height: 1133), screens = [CGSize(width: 1512, height: 982), screen]
+        let usual = [window("Dock", layer: 20, screen), window("WindowManager", layer: -2147483624, screen),
+                     window("WindowManager", layer: 0, CGSize(width: 200, height: 900)), window("WeChat", layer: 0, screen)]
+        #expect(!MiniLinkWake.isMissionControlShowing(in: usual, screens: screens))
+        #expect(MiniLinkWake.isMissionControlShowing(in: usual + [window("WindowManager", layer: 19, screen)], screens: screens))
+    }
+
     /// Where the windows sat as Zigzag went to the background is kept until the next time: a window closed meanwhile
     /// isn't kept alive by it, and drops out of the places a wake puts back.
     @MainActor @Test func theSettledPlacesHoldTheirWindowsWeakly() {
