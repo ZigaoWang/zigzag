@@ -4525,7 +4525,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             // its own search at its right; a line saying when a change takes effect, with Reload All Tabs; then
             // WebKit's flags, the ones for its own engineers folded under Show All.
             let h = Tokens.Page.controlHeight
-            let heading = made(Self.featureFlagsHeading) { Label(Self.featureFlagsHeading, font: Tokens.Font.heading(), color: Tokens.Color.textPrimary) }
+            // The same small heading as every other section's, its caps centered on the controls beside it.
+            let heading = made(Self.featureFlagsHeading) { Label.groupHeading(Self.featureFlagsHeading) }
             var right = pad + contentWidth - Tokens.Page.groupPad
             let searchWidth = min(Tokens.Page.searchWidth - Tokens.Space.x10, max(0, contentWidth / 3))
             flagSearch.frame = NSRect(x: right - searchWidth, y: y, width: searchWidth, height: h)
@@ -4537,7 +4538,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 place(flagsReset)
                 right = flagsReset.frame.minX - Tokens.Space.x2
             }
-            heading.frame = NSRect(x: pad + Tokens.Page.groupPad - Label.inset, y: y + round((h - heading.lineHeight) / 2),
+            let capsBelow = Label.capsBelowMiddle(of: heading.font ?? Tokens.Font.label(), lineHeight: heading.lineHeight)
+            heading.frame = NSRect(x: pad + Tokens.Page.groupPad - Label.inset, y: round(y + h / 2 - heading.lineHeight / 2 - capsBelow),
                                    width: max(0, right - pad - Tokens.Page.groupPad), height: heading.lineHeight)
             place(heading)
             y += h + Tokens.Space.x3
