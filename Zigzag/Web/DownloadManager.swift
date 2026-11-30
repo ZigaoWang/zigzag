@@ -46,7 +46,9 @@ final class DownloadItem {
 
     /// Finished, but the file isn't where it was saved any more (deleted, or moved in Finder).
     var fileIsMissing: Bool {
-        state == .finished && !(destination.map { FileManager.default.fileExists(atPath: $0.path) } ?? false)
+        guard state == .finished else { return false }
+        DiskWatch.note()
+        return !(destination.map { FileManager.default.fileExists(atPath: $0.path) } ?? false)
     }
 
     /// Seconds until done at the current speed, once there's enough to tell.

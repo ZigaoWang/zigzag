@@ -34,8 +34,10 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     var debugStatus: String { status.stringValue }
     var debugPromiseShown: Bool { !promiseMark.isHidden }
     #endif
+    /// Whether its file was gone when the row was last set, looked at once per `configure`.
+    private var fileMissing = false
     private var isFresh: Bool {
-        guard isNewest, let item, item.state == .finished, !item.fileIsMissing else { return false }
+        guard isNewest, let item, item.state == .finished, !fileMissing else { return false }
         return Date().timeIntervalSince(item.started) < 5 * 60
     }
 
@@ -136,6 +138,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
 
     func configure(_ item: DownloadItem) {
         self.item = item
+        fileMissing = item.fileIsMissing
         name.stringValue = item.filename
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
@@ -162,7 +165,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
             actionButton.toolTip = String(localized: "Cancel", comment: "Tooltip of a download's button in the downloads panel: stops the download.")
             pauseButton.symbol = "play"
             pauseButton.toolTip = String(localized: "Resume", comment: "Tooltip of a download's button in the downloads panel: carries on with a paused download.")
-        case .finished where item.fileIsMissing:
+        case .finished where fileMissing:
             // Deleted or moved since: say so, and offer to fetch it again when that's possible.
             let canFetch = ["http", "https"].contains(item.sourceURL?.scheme?.lowercased() ?? "")
             // A handed-off file macOS cleared keeps its handoff sentence first.
@@ -198,7 +201,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         fill.color = item.state == .paused ? Tokens.Color.textTertiary : Tokens.Color.accent
         showIcon(for: item)
         isEnabled = true
-        let missing = item.fileIsMissing
+        let missing = fileMissing
         // Something that needs you reads in the caution color; what's simply gone is quieter.
         status.textColor = item.state == .failed ? Tokens.Color.caution : isFresh ? Brand.Theme.for(self).accent : Tokens.Color.textSecondary
         alphaValue = (item.state == .cancelled || missing) ? 0.6 : 1
@@ -262,7 +265,7 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     /// A finished file's Show in Finder waits for the pointer, so a list of downloads reads as files, not buttons.
     /// Anything that needs you (under way, paused, failed, missing) keeps its button in view.
     private func refreshAction() {
-        let quiet = item?.state == .finished && item?.fileIsMissing == false
+        let quiet = item?.state == .finished && !fileMissing
         actionButton.isHidden = quiet && !isHovered && !hasKeyboardFocus && !actionButton.hasKeyboardFocus
         // Once clicked, the glyph stays, so the click shows it was taken.
         let promised = item?.opensWhenFinished == true
