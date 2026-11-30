@@ -181,7 +181,9 @@ struct PanelPolishShots {
                 window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                 window.contentView = settings
                 settings.layoutSubtreeIfNeeded()
-                Self.pump(0.3)
+                // Lists read in the background (extensions, profiles, sites, what websites keep) settle first.
+                Self.pump([.extensions, .profiles, .privacy, .websiteData].contains(pane) ? 2.5 : 0.3)
+                settings.layoutSubtreeIfNeeded()
                 try Self.save(settings, "pane-\(pane.rawValue)", dark: dark)
                 guard !dark else { continue }
                 let rows = Self.all(settings).compactMap { $0 as? FormRow }.filter { !$0.isHidden && $0.window != nil && $0.visibleRect.height > 0 }
@@ -294,6 +296,54 @@ struct PanelPolishShots {
             try Self.save(content, "command-bar", dark: dark)
             controller.commandBar.dismiss()
         }
+    }
+
+    /// Result rows for open tabs with long titles, light and dark: each row's text ends before its trailing hint, and
+    /// every row keeps the same insets and height.
+    @Test func commandBarLongRows() throws {
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        var geometry: [[String: CGFloat]] = []
+        for dark in [false, true] {
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            let titles = ["Quarterly planning notes for the design review with every team and the long agenda that follows it",
+                          "Planning", "Release planning checklist — beta, release candidate and the phased stable rollout"]
+            let tabs = titles.enumerated().map { i, title in Tab(url: URL(string: "https://example.com/planning/\(i)")!, title: title, spaceID: space) }
+            manager.adopt(tabs, in: space)
+            manager.select(tabs[1])
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 720))
+            defer { controller.window?.close() }
+            controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            controller.root.layoutSubtreeIfNeeded()
+            controller.listNewTab()
+            controller.commandBar.debugType("planning")
+            Self.pump(0.8)
+            let panel = try #require(controller.commandBar.panelView as? FloatingPanelView)
+            panel.layoutSubtreeIfNeeded()
+            let rows = Self.all(panel).compactMap { $0 as? CommandRowView }
+            #expect(rows.count >= 2)
+            #expect(Set(rows.map { $0.frame.height }).count == 1, "rows of one height")
+            for row in rows {
+                let labels = Self.all(row).compactMap { $0 as? NSTextField }.filter { !$0.isHidden && !$0.stringValue.isEmpty }
+                let sorted = labels.sorted { $0.frame.minX < $1.frame.minX }
+                // No text runs into the text after it.
+                for (a, b) in zip(sorted, sorted.dropFirst()) where abs(a.frame.midY - b.frame.midY) < 4 {
+                    #expect(a.frame.maxX <= b.frame.minX + 0.5, "\(a.stringValue) runs into \(b.stringValue)")
+                }
+                if !dark {
+                    let f = row.convert(row.bounds, to: panel)
+                    geometry.append(["minX": f.minX, "maxX": f.maxX, "height": f.height,
+                                     "textMaxX": sorted.map { row.convert($0.frame, to: panel).maxX }.max() ?? 0])
+                }
+            }
+            let content = try #require(controller.window?.contentView)
+            try Self.save(content, "command-bar-long", dark: dark)
+            controller.commandBar.dismiss()
+        }
+        let data = try JSONSerialization.data(withJSONObject: geometry, options: [.prettyPrinted, .sortedKeys])
+        try data.write(to: Self.shots.appendingPathComponent("command-bar-long.json"))
     }
 
     // MARK: - Space editor
