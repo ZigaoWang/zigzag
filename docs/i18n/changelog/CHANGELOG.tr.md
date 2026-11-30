@@ -19,6 +19,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir PowerPoint dosyasını sekmede açmak artık Zigzag'ı kilitlemiyor: Quick Look slaytları kendi işleminde çiziyor, gösteremediği bir belge de sekmeyi boş bırakmak yerine birkaç saniye içinde bunu söylüyor. ([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 - Zigzag, kullanırken ana iş parçacığında daha az disk işi yapıyor: kenar çubuğu daha önce aradığı sabitlenmiş sayfaların simgelerini diskte yeniden aramıyor, alanlarınız ve sabitlenmiş sekmeleriniz arka planda kaydediliyor, kapatılan bir sekmenin resmi arka planda siliniyor ve indirmeler paneli her güncellemede her dosyayı birkaç kez değil bir kez denetliyor. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Site Ayarları'ndaki Güvenli bağlantı her https sayfasında sertifikayı açıyor; linux.do gibi Discourse forumları gibi bir service worker'ın sunduğu sitelerde de: WebKit'te sertifika yoksa Zigzag siteden istiyor, alamazsa bunu söylüyor.
+- Site Ayarları'ndaki bağlantı, gri bir satır yerine sitenin adının altında küçük bir satır: üzerine gelince parlaklaşıp bir ok gösteriyor ve panelin üst kısmı kısaldı.
 
 ## [1.0.0] - 2026-11-30
 

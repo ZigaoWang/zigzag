@@ -19,6 +19,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Abrir um arquivo do PowerPoint em uma aba não trava mais o Zigzag: o Quick Look desenha os slides em um processo próprio, e um documento que ele não consegue mostrar avisa em segundos em vez de deixar a aba em branco. ([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 - O Zigzag faz menos trabalho de disco no thread principal enquanto você o usa: a barra lateral não procura de novo no disco os ícones das páginas fixadas que já procurou, seus espaços e abas fixadas são salvos em segundo plano, a imagem de uma aba fechada é apagada em segundo plano e o painel de downloads verifica cada arquivo uma vez a cada atualização em vez de várias. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Conexão segura nos ajustes do site abre o certificado em qualquer página https, também em sites servidos por um service worker, como fóruns Discourse tipo linux.do: quando o WebKit não tem o certificado, o Zigzag pede ao site e avisa se não conseguir obtê-lo.
+- A conexão nos ajustes do site é uma linha pequena sob o nome do site em vez de uma faixa cinza: ela clareia com uma seta quando você aponta para ela, e o topo do painel ficou mais baixo.
 
 ## [1.0.0] - 2026-11-30
 

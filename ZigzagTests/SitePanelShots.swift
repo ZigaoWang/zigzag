@@ -119,15 +119,10 @@ struct SitePanelShots {
         #expect(close(icon.midY, name.midY, 1))
         #expect(close(more.midY, name.midY, 1))
 
-        // The connection row's wash clears the header by a step.
-        let connection = try #require(g["connection"] as? NSRect)
-        let clearance = connection.minY - max(icon.maxY, name.maxY)
-        log["connectionClearance"] = clearance
-        #expect(clearance >= Tokens.Space.x1 - 0.5, "connection clearance \(clearance)")
-        // Its lock in the site icon's column, centered under the icon.
-        let lockMidX = try #require(g["lockMidX"] as? CGFloat)
-        log["lockMidX"] = lockMidX
-        #expect(close(lockMidX, icon.midX), "lock \(lockMidX) vs icon \(icon.midX)")
+        // The connection, a subtitle of the name: its caps a step under the name's baseline.
+        let caps = try #require(g["connectionCaps"] as? NSRect)
+        log["connection"] = ["capsTop": caps.minY, "nameBaseline": name.maxY, "lockX": (g["connectionLock"] as? NSRect)?.minX ?? 0, "nameX": name.minX]
+        #expect(close(caps.minY - name.maxY, Tokens.Space.x2), "subtitle gap \(caps.minY - name.maxY)")
 
         // This Site: one pitch, caps-centered names, one left and one right edge.
         let rows = try #require(g["rows"] as? [[String: Any]])
@@ -170,6 +165,59 @@ struct SitePanelShots {
         }
         let data = try JSONSerialization.data(withJSONObject: log, options: [.prettyPrinted, .sortedKeys])
         try data.write(to: Self.shots.appendingPathComponent("sitepanel-geometry.json"))
+    }
+
+    /// The connection line: its lock where the name's text starts, as tall as the words' caps and on their baseline;
+    /// hovered, a chevron after the words on their caps' middle; no wash.
+    private func checkConnection(_ panel: SitePanel, hovered: Bool) throws {
+        let g = panel.debugGeometry
+        let name = try #require(g["name"] as? NSRect)
+        let lock = try #require(g["connectionLock"] as? NSRect), caps = try #require(g["connectionCaps"] as? NSRect)
+        #expect(close(lock.minX, name.minX), "lock x \(lock.minX) vs name \(name.minX)")
+        #expect(close(lock.maxY, caps.maxY), "lock bottom \(lock.maxY) vs baseline \(caps.maxY)")
+        #expect(abs(lock.height - caps.height) <= 1, "lock \(lock.height) vs caps \(caps.height)")
+        #expect(caps.minX - lock.maxX > 2 && caps.minX - lock.maxX < Tokens.Space.x2, "lock to words \(caps.minX - lock.maxX)")
+        let chevron = g["connectionChevron"] as? NSRect
+        #expect((chevron != nil) == hovered)
+        if let chevron {
+            #expect(close(chevron.midY, caps.midY), "chevron \(chevron.midY) vs caps \(caps.midY)")
+            #expect(close(chevron.minX - caps.maxX, caps.minX - lock.maxX, 1), "chevron gap \(chevron.minX - caps.maxX)")
+        }
+        let washes = try #require(g["washes"] as? [[String: Any]])
+        let line = try #require(g["connection"] as? NSRect)
+        #expect(!washes.contains { ($0["frame"] as? NSRect) == line })
+    }
+
+    /// The connection line, secure (resting and hovered) and not secure, light and dark: lined up the same way, the
+    /// warning in its color with the open lock.
+    @Test func connectionLine() throws {
+        let space = Library.shared.spaces[0].id
+        // No web view: nothing on the page is known to be insecure, and WebKit has no certificate to give.
+        let secure = Tab(url: try #require(URL(string: "about:blank")), title: "Google", spaceID: space)
+        secure.debugShow(try #require(URL(string: "https://google.com/")))
+        let plain = Tab(url: try #require(URL(string: "about:blank")), title: "Example", spaceID: space)
+        plain.debugShow(try #require(URL(string: "http://example.com/")))
+        for dark in [false, true] {
+            let look = dark ? "dark" : "light"
+            for (tab, name) in [(secure, "connection"), (plain, "notsecure")] {
+                let window = host(dark)
+                defer { window.close() }
+                let panel = try #require(SitePanel.forTesting(tab: tab))
+                defer { panel.close() }
+                window.contentView?.addSubview(panel)
+                panel.frame.origin = NSPoint(x: 40, y: 20)
+                panel.layoutSubtreeIfNeeded()
+                pump()
+                try save(panel, "sitepanel-\(name)-\(look)")
+                try checkConnection(panel, hovered: false)
+                guard tab === secure else { continue }
+                #expect(panel.debugState["connection"] as? String == "Secure connection >")
+                panel.debugHover("connection")
+                try save(panel, "sitepanel-\(name)-hover-\(look)")
+                try checkConnection(panel, hovered: true)
+                panel.debugHover("none")
+            }
+        }
     }
 
     @Test func menuLastItem() throws {

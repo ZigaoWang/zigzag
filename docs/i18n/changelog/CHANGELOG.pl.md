@@ -19,6 +19,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Otwarcie pliku PowerPoint w karcie nie zawiesza już Zigzaga: Quick Look rysuje slajdy we własnym procesie, a dokument, którego nie może pokazać, mówi o tym w kilka sekund, zamiast zostawiać pustą kartę. ([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 - Zigzag wykonuje mniej pracy z dyskiem w wątku głównym podczas używania: pasek boczny nie szuka ponownie na dysku ikon przypiętych stron, których już szukał, twoje przestrzenie i przypięte karty są zapisywane w tle, obraz zamkniętej karty jest usuwany w tle, a panel pobierania sprawdza każdy plik raz przy każdej aktualizacji zamiast kilka razy. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Bezpieczne połączenie w ustawieniach witryny otwiera certyfikat na każdej stronie https, także na witrynach podawanych przez service worker, jak fora Discourse, np. linux.do: gdy WebKit nie ma certyfikatu, Zigzag prosi o niego witrynę i mówi, jeśli nie da się go pobrać.
+- Połączenie w ustawieniach witryny to mały wiersz pod nazwą witryny zamiast szarego paska: po najechaniu rozjaśnia się i pokazuje strzałkę, a góra panelu jest niższa.
 
 ## [1.0.0] - 2026-11-30
 

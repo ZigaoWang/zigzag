@@ -679,8 +679,6 @@ final class SitePanel: FloatingPanelView {
         let line = ConnectionLine(connection.value, warns: connection.warns, opens: opens) { [weak self] in self?.showCertificate() }
         guard line.debugText != old.debugText || (connection.reason ?? "") != (connectionNote.isHidden ? "" : connectionNote.stringValue) else { return }
         line.frame = old.frame
-        line.glyphCenterX = old.glyphCenterX
-        line.textX = old.textX
         replaceSubview(old, with: line)
         connectionLine = line
         if let reason = connection.reason {
@@ -791,16 +789,17 @@ final class SitePanel: FloatingPanelView {
     var debugWashRows: [InteractiveView] {
         func walk(_ view: NSView) -> [InteractiveView] {
             view.subviews.filter { !$0.isHidden }.flatMap { sub -> [InteractiveView] in
-                if sub is PanelLinkRow || sub is ConnectionLine || sub is SiteExtensionRow, let row = sub as? InteractiveView { return [row] }
+                if sub is PanelLinkRow || sub is SiteExtensionRow, let row = sub as? InteractiveView { return [row] }
                 return walk(sub)
             }
         }
         return walk(self).sorted { $0.convert($0.bounds, to: self).minY < $1.convert($1.bounds, to: self).minY }
     }
 
-    /// sitehover more|last|none: shows ⋯'s or the last row's hover, as the pointer would.
+    /// sitehover more|connection|last|none: shows ⋯'s, the connection line's or the last row's hover, as the pointer would.
     func debugHover(_ part: String) {
         moreButton.isHovered = part == "more"
+        connectionLine?.isHovered = part == "connection"
         let rows = debugWashRows
         for row in rows { row.isHovered = part == "last" && row === rows.last }
     }
@@ -820,8 +819,11 @@ final class SitePanel: FloatingPanelView {
                                     "washes": debugWashRows.map { ["frame": frame($0), "radius": $0.layer?.cornerRadius ?? 0] }]
         if !rows.isEmpty { parts["heading"] = caps(siteLabel) }
         if let connectionLine {
-            parts["connection"] = frame(connectionLine)
-            parts["lockMidX"] = frame(connectionLine).minX + connectionLine.debugGlyphCenterX
+            let f = frame(connectionLine), line = connectionLine.debugParts
+            parts["connection"] = f
+            parts["connectionLock"] = line.lock.offsetBy(dx: f.minX, dy: f.minY)
+            parts["connectionCaps"] = line.caps.offsetBy(dx: f.minX, dy: f.minY)
+            if let chevron = line.chevron { parts["connectionChevron"] = chevron.offsetBy(dx: f.minX, dy: f.minY) }
         }
         parts["rows"] = rows.map { row -> [String: Any] in ["frame": frame(row)].merging(row.debugGeometry.mapValues { $0.offsetBy(dx: frame(row).minX, dy: frame(row).minY) as Any }) { a, _ in a } }
         if let previous = actionTiles.last { parts["tiles"] = frame(previous) }
@@ -1713,26 +1715,21 @@ final class SitePanel: FloatingPanelView {
         let headerBottom = max(middle + iconSide / 2, nameY + nameCaps.bottom)
         ended(headerBottom, next: Tokens.Space.x3)
         if let connectionLine {
-            // A row of its own under the name: its lock under the site's icon, its words under the name. Its wash
-            // clears the header by a step.
-            let h = ConnectionLine.height
-            if !dryRun {
-                connectionLine.glyphCenterX = PanelLinkRow.outset + iconSide / 2
-                connectionLine.textX = PanelLinkRow.outset + textX - pad
-            }
-            let probe = Label("E", font: Tokens.Font.body(), color: .clear)
-            let y = headerBottom + Tokens.Space.x1
-            place(connectionLine, NSRect(x: pad - PanelLinkRow.outset, y: y, width: inner + PanelLinkRow.outset * 2, height: h))
-            ended(y + probe.centeredY(in: h) + probe.capsSpan.bottom)
+            // A subtitle of the name: its lock where the name's text starts, its caps a step under the name's baseline.
+            let w = min(connectionLine.fittingWidth, max(0, width - pad - textX))
+            let capsTop = nameY + nameCaps.bottom + Tokens.Space.x2
+            let y = capsTop - connectionLine.capsTop
+            place(connectionLine, NSRect(x: textX, y: y, width: w, height: connectionLine.lineHeight))
+            ended(max(headerBottom, y + connectionLine.baseline))
         }
-        // Why it isn't secure, when that isn't plain to see, under the whole header.
+        // Why it isn't secure, when that isn't plain to see, under the subtitle and in its column.
         if !connectionNote.isHidden {
-            let w = inner + Label.inset * 2
+            let w = width - pad - textX + Label.inset * 2
             let h = ceil(connectionNote.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: w, height: 10_000)).height ?? connectionNote.lineHeight)
             let caps = connectionNote.capsSpan
-            gap = Tokens.Space.x3
+            gap = Tokens.Space.x2
             let y = top(caps.top)
-            place(connectionNote, NSRect(x: pad - Label.inset, y: y, width: w, height: h))
+            place(connectionNote, NSRect(x: textX - Label.inset, y: y, width: w, height: h))
             ended(y + h - connectionNote.lineHeight + caps.bottom)
         }
 
@@ -2653,37 +2650,35 @@ final class ZoomStepper: NSView, NSTextFieldDelegate {
     }
 }
 
-/// Under the site's name at the top of the panel: whether the connection is secure, as a plain row (#221, #384), for
-/// the one thing most people need from it at a glance. The lock sits under the site's icon and the words under its
-/// name. Quiet when it's secure; in the warning color, with the address's open lock, when it isn't (plain http, a
-/// certificate trusted anyway, parts of the page over plain http). On an https page the row is the way into the
-/// certificate, with a chevron at its end and the panel's row wash; plain http only says so.
+/// Under the site's name at the top of the panel: whether the connection is secure, as a subtitle of the name (#221),
+/// for the one thing most people need from it at a glance. Small and quiet, starting where the name's text starts,
+/// its lock as tall as the words' caps and on their baseline. In the warning color, with the address's open lock,
+/// when it isn't secure (plain http, a certificate trusted anyway, parts of the page over plain http). On an https
+/// page it's the way into the certificate: hovered, it brightens and a chevron follows the words.
 final class ConnectionLine: InteractiveView {
-    /// A row of the panel's lists: `PanelLinkRow.height`, taller when a finger opened the panel.
-    static var height: CGFloat { PanelLinkRow.height }
     private let glyph = NSImageView()
     private let label: Label
     private let chevron = NSImageView()
     private let warns: Bool
     private let opens: Bool
-    /// The middle of the lock and the start of the words, in the row's terms: under the site's icon and name.
-    var glyphCenterX: CGFloat = PanelLinkRow.outset + Tokens.Space.x3 { didSet { needsLayout = true } }
-    var textX: CGFloat = PanelLinkRow.outset + Tokens.Space.x6 + Tokens.Space.x3 { didSet { needsLayout = true } }
+    private let symbol: String
+    /// As tall as a row of the panel's lists when a finger opened the panel (`PanelLinkRow.height`).
+    static var height: CGFloat { PanelLinkRow.height }
 
     init(_ text: String, warns: Bool, opens: Bool, run: @escaping () -> Void) {
-        label = Label(text, font: Tokens.Font.body(), color: Tokens.Color.textSecondary)
+        label = Label(text, font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
         label.lineBreakMode = .byTruncatingTail
         self.warns = warns
         self.opens = opens
+        symbol = warns ? SitePanel.notSecureSymbol : "lock"
         super.init(frame: .zero)
-        pressScales = true
-        layer?.cornerRadius = Tokens.Radius.row
+        layer?.cornerRadius = Tokens.Radius.small
         layer?.cornerCurve = .continuous
-        glyph.image = Tokens.Symbol.image(warns ? SitePanel.notSecureSymbol : "lock", size: Tokens.Symbol.inline)
+        glyph.image = Tokens.Symbol.image(symbol, size: Self.glyphSize(symbol, for: label))
         glyph.imageScaling = .scaleNone
-        chevron.image = Tokens.Symbol.image("chevron.right", size: Tokens.Symbol.inline)
+        chevron.image = Tokens.Symbol.image("chevron.right", size: Self.glyphSize("chevron.right", for: label))
         chevron.imageScaling = .scaleNone
-        chevron.isHidden = !opens
+        chevron.isHidden = true
         [glyph, label, chevron].forEach { addSubview($0) }
         isEnabled = opens
         onClick = { _ in run() }
@@ -2692,46 +2687,100 @@ final class ConnectionLine: InteractiveView {
         setAccessibilityRole(opens ? .button : .staticText)
         setAccessibilityLabel(String(localized: "Connection", comment: "VoiceOver name of the line under the site's name in the site panel that says whether the page's connection is secure. On an https page it opens the site's certificate."))
         setAccessibilityValue(text)
+        keyboardFocusChanged = { [weak self] _ in self?.stateDidChange(animated: false) }
         stateDidChange(animated: false)
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
     var debugText: String { label.stringValue + (warns ? " (warns)" : "") + (opens ? " >" : "") }
-    /// The middle of the lock's ink, in the row's terms.
-    var debugGlyphCenterX: CGFloat { glyph.frame.midX + Tokens.Symbol.inkOffset(warns ? SitePanel.notSecureSymbol : "lock", size: side).width }
 
-    private var side: CGFloat { Tokens.Symbol.inline }
-    /// The room above the caps of its words and below their baseline: the panel spaces by the ink.
-    var topSlack: CGFloat { label.centeredY(in: bounds.height > 0 ? bounds.height : Self.height) + label.capsSpan.top }
-    var bottomSlack: CGFloat {
-        let h = bounds.height > 0 ? bounds.height : Self.height
-        return h - label.centeredY(in: h) - label.capsSpan.bottom
+    /// The symbol's size whose ink is as tall as the words' caps.
+    private static func glyphSize(_ name: String, for label: Label) -> CGFloat {
+        let probe: CGFloat = 20
+        let ink = Tokens.Symbol.inkSize(name, size: probe).height
+        let caps = (label.font ?? Tokens.Font.small()).capHeight
+        return ink > 0 ? (probe * caps / ink * 2).rounded() / 2 : caps
     }
-    /// The lock, the words and the chevron, and no more.
-    var fittingWidth: CGFloat { ceil(side + Tokens.Space.x1 + label.inkWidth + (opens ? 2 + side : 0)) }
+
+    private var glyphSide: CGFloat { glyph.image?.size.height ?? 0 }
+    private var chevronSide: CGFloat { chevron.image?.size.height ?? 0 }
+    private var glyphInk: CGSize { Tokens.Symbol.inkSize(symbol, size: Self.glyphSize(symbol, for: label)) }
+    private var chevronInk: CGSize { Tokens.Symbol.inkSize("chevron.right", size: Self.glyphSize("chevron.right", for: label)) }
+    /// Between the lock's ink and the words', and the words' and the chevron's.
+    private static let gap = Tokens.Space.x1 + 1
+
+    /// The words' line with a little room over and under it, so its focus ring clears them; a finger's row tall
+    /// when a finger opened the panel.
+    var lineHeight: CGFloat { SitePanel.touchSized ? Self.height : label.lineHeight + Tokens.Space.x1 }
+    /// Room above the words.
+    private var padding: CGFloat { ((lineHeight - label.lineHeight) / 2).rounded(.down) }
+    /// From the top of the view to the words' caps, and to their baseline.
+    var capsTop: CGFloat { padding + label.capsSpan.top }
+    var baseline: CGFloat { padding + label.capsSpan.bottom }
+    /// The lock, the words and room for the chevron, and no more.
+    var fittingWidth: CGFloat { ceil(glyphInk.width + Self.gap + label.inkWidth + (opens ? Self.gap + chevronInk.width : 0)) }
 
     override func layout() {
         super.layout()
-        // The lock's ink in the middle of the site icon's column, on the words' cap-center line.
-        let ink = Tokens.Symbol.inkOffset(warns ? SitePanel.notSecureSymbol : "lock", size: side)
-        let capsMid = label.centeredY(in: bounds.height) + (label.capsSpan.top + label.capsSpan.bottom) / 2
-        glyph.frame = NSRect(x: (glyphCenterX - side / 2 - ink.width).rounded(), y: (capsMid - side / 2 + ink.height).rounded(), width: side, height: side)
-        // The chevron's ink ends on the text column's edge, as a link row's does.
-        let chevronInk = Tokens.Symbol.inkOffset("chevron.right", size: side).width + Tokens.Symbol.inkSize("chevron.right", size: side).width / 2
-        chevron.frame = NSRect(x: (bounds.width - PanelLinkRow.outset - chevronInk - side / 2).rounded(), y: (bounds.height - side) / 2, width: side, height: side)
-        let right = opens ? chevron.frame.minX - Tokens.Space.x1 : bounds.width - PanelLinkRow.outset
-        label.frame = NSRect(x: textX - Label.inset, y: label.centeredY(in: bounds.height), width: max(0, right - textX) + Label.inset * 2, height: label.lineHeight)
+        let caps = label.capsSpan
+        let labelY = padding
+        // The lock's ink starts the line and sits on the words' baseline.
+        let glyphOffset = Tokens.Symbol.inkOffset(symbol, size: Self.glyphSize(symbol, for: label))
+        let side = glyph.image?.size ?? .zero
+        let glyphInkBottom = labelY + caps.bottom
+        // Image coordinates: ink middle is `offset` from the image's middle, y up; this view runs y down.
+        let glyphY = glyphInkBottom - glyphInk.height / 2 + glyphOffset.height - side.height / 2
+        let glyphX = -(side.width / 2 + glyphOffset.width - glyphInk.width / 2)
+        glyph.frame = NSRect(x: Self.half(glyphX), y: Self.half(glyphY), width: side.width, height: side.height)
+        let textX = glyphInk.width + Self.gap
+        let chevronRoom = opens ? Self.gap + chevronInk.width : 0
+        let textWidth = min(label.inkWidth, max(0, bounds.width - textX - chevronRoom))
+        label.frame = NSRect(x: textX - Label.inset, y: labelY, width: textWidth + Label.inset * 2, height: label.lineHeight)
+        // The chevron right after the words, centered on their caps.
+        let cOffset = Tokens.Symbol.inkOffset("chevron.right", size: Self.glyphSize("chevron.right", for: label))
+        let cSide = chevron.image?.size ?? .zero
+        let capsMid = labelY + (caps.top + caps.bottom) / 2
+        let cInkX = textX + textWidth + Self.gap
+        chevron.frame = NSRect(x: Self.half(cInkX - cSide.width / 2 - cOffset.width + chevronInk.width / 2),
+                               y: Self.half(capsMid - cSide.height / 2 + cOffset.height), width: cSide.width, height: cSide.height)
+    }
+
+    /// On the half point, as a 2x screen draws it.
+    private static func half(_ value: CGFloat) -> CGFloat { (value * 2).rounded() / 2 }
+
+    override func resetCursorRects() {
+        if opens { addCursorRect(bounds, cursor: .pointingHand) }
     }
 
     override func stateDidChange(animated: Bool) {
-        // The row wash where it opens the certificate; plain http only says what it says. Not secure always stands out.
-        if isEnabled { applyRowStyle(animated: animated) } else { layer?.backgroundColor = nil }
-        let ink = warns ? Tokens.Color.caution : Tokens.Color.textSecondary
+        // No wash: hovered, the words and lock brighten and the chevron shows. Not secure always stands out.
+        layer?.backgroundColor = nil
+        let lit = opens && (isHovered || hasKeyboardFocus)
+        let ink = warns ? Tokens.Color.caution : lit ? Tokens.Color.textPrimary : Tokens.Color.textSecondary
         label.textColor = ink
         glyph.contentTintColor = ink
-        chevron.contentTintColor = Tokens.Color.textTertiary
+        chevron.contentTintColor = ink
+        chevron.isHidden = !lit
+        alphaValue = opens && isPressed ? 0.6 : 1
     }
+
+    #if DEBUG
+    /// The lock's ink, the words' caps and the chevron's ink, in the line's terms.
+    var debugParts: (lock: NSRect, caps: NSRect, chevron: NSRect?) {
+        let side = glyph.frame.size
+        let o = Tokens.Symbol.inkOffset(symbol, size: Self.glyphSize(symbol, for: label))
+        let lock = NSRect(x: glyph.frame.midX + o.width - glyphInk.width / 2, y: glyph.frame.minY + side.height / 2 - o.height - glyphInk.height / 2,
+                          width: glyphInk.width, height: glyphInk.height)
+        let caps = label.capsSpan
+        let words = NSRect(x: label.frame.minX + Label.inset, y: label.frame.minY + caps.top, width: label.inkWidth, height: caps.bottom - caps.top)
+        let co = Tokens.Symbol.inkOffset("chevron.right", size: Self.glyphSize("chevron.right", for: label))
+        let cs = chevron.frame.size
+        let chev = chevron.isHidden ? nil : NSRect(x: chevron.frame.midX + co.width - chevronInk.width / 2, y: chevron.frame.minY + cs.height / 2 - co.height - chevronInk.height / 2,
+                                                   width: chevronInk.width, height: chevronInk.height)
+        return (lock, words, chev)
+    }
+    #endif
 }
 
 /// The top of one of the panel's pages: a way back, and its title.

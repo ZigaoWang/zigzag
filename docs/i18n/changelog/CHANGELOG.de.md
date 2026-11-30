@@ -19,6 +19,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Eine PowerPoint-Datei in einem Tab zu öffnen, lässt Zigzag nicht mehr hängen: Quick Look zeichnet die Folien in einem eigenen Prozess, und ein Dokument, das es nicht zeigen kann, meldet das nach wenigen Sekunden, statt den Tab leer zu lassen. ([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 - Zigzag arbeitet während der Nutzung weniger mit der Festplatte im Hauptthread: Die Seitenleiste sucht Symbole angehefteter Seiten, nach denen sie schon gesucht hat, nicht erneut auf der Festplatte, deine Spaces und angehefteten Tabs werden im Hintergrund gesichert, das Bild eines geschlossenen Tabs wird im Hintergrund gelöscht, und die Download-Liste prüft jede Datei beim Aktualisieren einmal statt mehrmals. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - „Sichere Verbindung“ in den Website-Einstellungen öffnet auf jeder https-Seite das Zertifikat, auch auf Websites, die ein Service Worker ausliefert, etwa Discourse-Foren wie linux.do: Hat WebKit das Zertifikat nicht, fragt Zigzag die Website danach und sagt es, wenn es nicht klappt.
+- Die Verbindung in den Website-Einstellungen ist eine kleine Zeile unter dem Namen der Website statt einer grauen Zeile: Beim Zeigen darauf wird sie heller und zeigt einen Pfeil, und der obere Teil ist kürzer.
 
 ## [1.0.0] - 2026-11-30
 
