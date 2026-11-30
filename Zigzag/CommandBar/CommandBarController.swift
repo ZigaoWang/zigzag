@@ -712,7 +712,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         if let keyword { return Array(keywordResults(keyword).prefix(rowsThatFit)) }
         let editing = mode == .editCurrent && typed == host.commandBarTab?.shownURL?.absoluteString
         let query = editing || scope != nil ? "" : typed
-        let pages = query.isEmpty ? [] : history.pages(for: query, limit: CommandRanker.historyLimit(historyOnly: mode == .history))
+        let pages = query.isEmpty ? (mode == .history ? history.recent(limit: 8) : []) : history.pages(for: query, limit: CommandRanker.historyLimit(historyOnly: mode == .history))
         var results = CommandRanker.results(for: query, manager: host.commandBarTabs, profile: host.commandBarProfile, suggestions: suggestions, history: pages,
                                             editingCurrent: mode == .editCurrent, historyOnly: mode == .history,
                                             leavingOutFailed: controller == nil)

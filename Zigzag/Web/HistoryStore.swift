@@ -395,6 +395,11 @@ final class HistoryStore {
         }
     }
 
+    /// `recent`, read off the main thread.
+    func recentPages(limit: Int = 8) async -> [HistoryEntry] {
+        await database.read { HistoryDatabase.query($0, "SELECT url, title, visit_count, last_visit FROM visits ORDER BY last_visit DESC LIMIT \(limit)") { _ in } }
+    }
+
     func recent(limit: Int = 8) -> [HistoryEntry] {
         database.sync { HistoryDatabase.query($0, "SELECT url, title, visit_count, last_visit FROM visits ORDER BY last_visit DESC LIMIT \(limit)") { _ in } }
     }

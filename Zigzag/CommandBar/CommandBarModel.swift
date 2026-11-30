@@ -447,14 +447,15 @@ enum CommandRanker {
 
         if query.isEmpty {
             if historyOnly {
-                for entry in profile.history.recent(limit: 8) {
+                // The pages visited last, as `history` has them once read.
+                for entry in history ?? [] {
                     let title = entry.title.isEmpty ? HistoryStore.fileName(of: entry.url) ?? displayURL(entry.url) : entry.title
                     add(CommandResult(kind: .history(entry.url), title: title,
                                       detail: detail(displayURL(entry.url), under: title), icon: SiteIcons.shownIcon(for: entry.url, privateStore: manager?.privateStore)),
                         key: TabManager.normalize(entry.url))
                 }
-                // No history yet: say what this is for rather than showing nothing.
-                if results.isEmpty {
+                // No history yet: say what this is for rather than showing nothing. Still being read: nothing yet.
+                if results.isEmpty, history != nil {
                     add(CommandResult(kind: .note, title: String(localized: "No history yet", comment: "The command bar searching history, when there is none yet."),
                                       detail: String(localized: "Pages you visit show up here", comment: "Under No history yet, in the command bar searching history."),
                                       symbol: "clock"), key: "empty-history")

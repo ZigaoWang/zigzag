@@ -26,6 +26,8 @@ final class HistoryLookup {
 
     /// A fresh bar: History may have changed since it was last open.
     func reset() {
+        recent = nil
+        askedRecent = false
         pages = nil
         askedPages = nil
         sites = nil
@@ -52,6 +54,23 @@ final class HistoryLookup {
         }
         let meanwhile = pages?.entries.filter { CommandRanker.matches(words, $0.title, $0.url.absoluteString) } ?? []
         return meanwhile.isEmpty ? nil : meanwhile
+    }
+
+    private var recent: [HistoryEntry]?
+    private var askedRecent = false
+
+    /// The pages visited last, for history with nothing typed; nil until they're read.
+    func recent(limit: Int) -> [HistoryEntry]? {
+        if let recent { return recent }
+        guard !askedRecent else { return nil }
+        askedRecent = true
+        Task { [weak self, store] in
+            let entries = await store.recentPages(limit: limit)
+            guard let self, self.askedRecent, self.store === store else { return }
+            self.recent = entries
+            self.onPages?()
+        }
+        return nil
     }
 
     /// Sites to complete `prefix` to, or nil until they're read.
