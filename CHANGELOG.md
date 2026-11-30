@@ -7,6 +7,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Fixed
 - Password managers' Safari extensions, added from their apps on this Mac, count as password managers: with Dashlane, 1Password, Bitwarden or another one's on, Zigzag stops filling and offering to save, as it does for their Chrome extensions. Thanks to [Lakeland97](https://github.com/Lakeland97) for finding it. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
+- The Firefox version of uBlock Origin gets through its start. Zigzag now has Firefox's way for an add-on to add its scripts to sites, which uBlock uses for its filters on each site, and keeps a menu item whose links it can't match instead of refusing it. Before, its background stopped partway and its popup and dashboard stayed empty. Thanks to [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- Turning on Open tabs or Extensions under Sync with iCloud no longer shows iCloud's “Cannot create new type” error while iCloud doesn't take them yet. Settings says they can't sync yet, everything else keeps syncing, and they start on their own once iCloud takes them. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
+- A proxy an extension set now goes as soon as you turn that extension off or remove it, even when it hadn't started yet. Before, pages kept going through it until Zigzag was restarted. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 
 ## [1.0.0] - 2026-11-30
 

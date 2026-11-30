@@ -11,6 +11,9 @@
 
 ### 修正
 - 從這台 Mac 上的 App 加入的密碼管理器 Safari 延伸功能現在也算作密碼管理器：Dashlane、1Password、Bitwarden 等開啟時，Zigzag 會像對它們的 Chrome 延伸功能一樣，不再填入，也不再提示儲存。感謝 [Lakeland97](https://github.com/Lakeland97) 發現這個問題。([#632](https://github.com/ZigaoWang/zigzag/issues/632))
+- Firefox 版 uBlock Origin 現在能完整啟動。Zigzag 支援了 Firefox 讓附加元件向網站加入指令碼的方式，uBlock 用它來為每個網站套用過濾規則；對於 Zigzag 無法比對其連結的選單項目，也會保留而不是拒絕。先前，它的背景會在啟動途中停下，彈出視窗和控制面板一直是空的。感謝 [farfromrefug](https://github.com/farfromrefug)。([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- 在「與 iCloud 同步」下開啟「開啟的分頁」或「延伸功能」時，iCloud 還不接受它們期間不再顯示 iCloud 的「Cannot create new type」錯誤。設定會說明它們暫時還無法同步，其餘內容照常同步，等 iCloud 接受後會自動開始同步。([#646](https://github.com/ZigaoWang/zigzag/issues/646))
+- 擴充功能設定的代理伺服器，現在在你關閉或移除該擴充功能時立即失效，即使它這次還沒啟動。先前，頁面會一直經過這個代理伺服器，直到重新啟動 Zigzag。([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 
 ## [1.0.0] - 2026-11-30
 

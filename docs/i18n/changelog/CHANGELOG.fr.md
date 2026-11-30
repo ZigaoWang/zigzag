@@ -6,6 +6,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Corrections
 - Les extensions Safari des gestionnaires de mots de passe, ajoutées depuis leurs apps sur ce Mac, comptent comme gestionnaires de mots de passe : avec Dashlane, 1Password, Bitwarden ou un autre activé, Zigzag cesse de remplir et de proposer d’enregistrer, comme pour leurs extensions Chrome. Merci à [Lakeland97](https://github.com/Lakeland97) de l’avoir trouvé. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
+- La version Firefox d’uBlock Origin termine son démarrage. Zigzag a maintenant le moyen qu’offre Firefox à un module pour ajouter ses scripts aux sites, que uBlock utilise pour ses filtres sur chaque site, et garde un élément de menu dont il ne peut pas reconnaître les liens au lieu de le refuser. Avant, son arrière-plan s’arrêtait en cours de route, et sa fenêtre et son tableau de bord restaient vides. Merci à [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- Activer Onglets ouverts ou Extensions sous Synchroniser avec iCloud n’affiche plus l’erreur d’iCloud « Cannot create new type » tant qu’iCloud ne les accepte pas encore. Les réglages indiquent qu’ils ne peuvent pas encore être synchronisés, tout le reste continue de se synchroniser, et ils démarrent d’eux-mêmes dès qu’iCloud les accepte. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
+- Le proxy défini par une extension est retiré dès que vous la désactivez ou la supprimez, même si elle n’avait pas encore démarré. Avant, les pages passaient encore par lui jusqu’au redémarrage de Zigzag. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 
 ## [1.0.0] - 2026-11-30
 

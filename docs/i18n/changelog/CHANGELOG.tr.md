@@ -6,6 +6,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Düzeltmeler
 - Parola yöneticilerinin bu Mac'teki uygulamalarından eklenen Safari uzantıları artık parola yöneticisi sayılıyor: Dashlane, 1Password, Bitwarden ya da başka biri açıkken Zigzag, Chrome uzantılarında olduğu gibi doldurmayı ve kaydetmeyi önermeyi bırakıyor. Bulduğu için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
+- uBlock Origin'in Firefox sürümü başlangıcını tamamlıyor. Zigzag artık bir eklentinin sitelere betiklerini eklemesi için Firefox'un yolunu destekliyor; uBlock bunu her sitedeki filtreleri için kullanıyor. Ayrıca bağlantılarını eşleştiremediği bir menü öğesini reddetmek yerine tutuyor. Önceden arka planı yarıda duruyor, açılır penceresi ve panosu boş kalıyordu. [farfromrefug](https://github.com/farfromrefug) kullanıcısına teşekkürler. ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- iCloud ile eşzamanla altında Açık sekmeler veya Genişletmeler açıldığında, iCloud bunları henüz kabul etmezken iCloud’un “Cannot create new type” hatası artık gösterilmiyor. Ayarlar bunların henüz eşzamanlanamadığını söylüyor, geri kalan her şey eşzamanlanmaya devam ediyor ve iCloud kabul ettiğinde kendiliğinden başlıyorlar. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
+- Bir uzantının ayarladığı proxy, uzantıyı kapattığınız ya da kaldırdığınız anda, henüz başlamamış olsa bile artık kalkıyor. Önceden sayfalar Zigzag yeniden başlatılana kadar bu proxy üzerinden gitmeye devam ediyordu. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 
 ## [1.0.0] - 2026-11-30
 

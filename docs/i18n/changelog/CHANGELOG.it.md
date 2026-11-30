@@ -6,6 +6,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Correzioni
 - Le estensioni Safari dei gestori di password, aggiunte dalle loro app su questo Mac, contano come gestori di password: con Dashlane, 1Password, Bitwarden o un altro attivo, Zigzag smette di compilare e di proporre il salvataggio, come per le loro estensioni Chrome. Grazie a [Lakeland97](https://github.com/Lakeland97) per averlo trovato. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
+- La versione per Firefox di uBlock Origin completa l’avvio. Zigzag ora ha il modo di Firefox con cui un componente aggiuntivo aggiunge i suoi script ai siti, che uBlock usa per i filtri di ogni sito, e mantiene una voce di menu i cui link non sa riconoscere invece di rifiutarla. Prima il suo processo in background si fermava a metà, e il popup e la dashboard restavano vuoti. Grazie a [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- Attivare Pannelli aperti o Estensioni in Sincronizza con iCloud non mostra più l’errore di iCloud “Cannot create new type” finché iCloud non li accetta. Le impostazioni dicono che non possono ancora essere sincronizzati, tutto il resto continua a sincronizzarsi e partono da soli appena iCloud li accetta. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
+- Il proxy impostato da un’estensione smette di valere appena la disattivi o la rimuovi, anche se non era ancora partita. Prima le pagine continuavano a passare da lì finché Zigzag non veniva riavviato. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 
 ## [1.0.0] - 2026-11-30
 

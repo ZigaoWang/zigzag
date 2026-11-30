@@ -6,6 +6,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - Safari-extensies van wachtwoordbeheerders, toegevoegd vanuit hun apps op deze Mac, tellen als wachtwoordbeheerder: staat Dashlane, 1Password, Bitwarden of een andere aan, dan vult Zigzag niet meer in en biedt het niet meer aan te bewaren, net als bij hun Chrome-extensies. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor het vinden. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
+- De Firefox-versie van uBlock Origin start helemaal op. Zigzag heeft nu de manier van Firefox waarmee een add-on zijn scripts aan sites toevoegt, die uBlock gebruikt voor zijn filters op elke site, en houdt een menu-onderdeel waarvan het de links niet kan herkennen, in plaats van het te weigeren. Eerder stopte de achtergrond halverwege en bleven de pop-up en het dashboard leeg. Met dank aan [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- Als je Open tabbladen of Extensies aanzet onder Synchroniseer met iCloud, toont Zigzag niet meer de iCloud-fout ‘Cannot create new type’ zolang iCloud ze nog niet aanneemt. De instellingen zeggen dat ze nog niet kunnen worden gesynchroniseerd, de rest wordt gewoon gesynchroniseerd, en ze beginnen vanzelf zodra iCloud ze aanneemt. ([#646](https://github.com/ZigaoWang/zigzag/issues/646))
+- Een proxy die een extensie heeft ingesteld, verdwijnt nu zodra je die extensie uitzet of verwijdert, ook als ze nog niet was gestart. Eerder bleven pagina's erdoorheen gaan tot Zigzag opnieuw was gestart. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 
 ## [1.0.0] - 2026-11-30
 
