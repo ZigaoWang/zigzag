@@ -814,16 +814,36 @@ final class Library {
     private let saveDebouncer = Debouncer(delay: 0.5, maxWait: 5)
 
     func save() {
-        saveDebouncer.call { [self] in saveNow() }
+        saveDebouncer.call { [self] in write(waiting: false) }
     }
 
-    func saveNow() {
+    func saveNow() { write(waiting: true) }
+
+    private func write(waiting: Bool) {
         saveDebouncer.cancel()
-        JSONStore.save(Stored(spaces: SiteRoutes.withLegacySites(spaces, from: siteRoutes), favorites: favorites, siteRoutes: storedRoutes, favoriteSplits: favoriteSplits.isEmpty ? nil : favoriteSplits,
-                              searchEngine: searchEngine, importedFromArc: importedFromArc), to: Paths.library)
+        #if DEBUG
+        debugWrites += 1
+        #endif
+        if let data = JSONStore.encode(Stored(spaces: SiteRoutes.withLegacySites(spaces, from: siteRoutes), favorites: favorites, siteRoutes: storedRoutes,
+                                              favoriteSplits: favoriteSplits.isEmpty ? nil : favoriteSplits,
+                                              searchEngine: searchEngine, importedFromArc: importedFromArc)) {
+            let url = Paths.library
+            // Written on a queue of its own, in order; saveNow waits for it.
+            if waiting { writer.sync { _ = JSONStore.write(data, to: url) } } else { writer.async { JSONStore.write(data, to: url) } }
+        }
         // Only what reached the disk counts as saved: a write that failed is tried again with the next save.
         if directory != savedDirectory, JSONStore.save(directory, to: Paths.profiles) { savedDirectory = directory }
     }
+
+    private let writer = DispatchQueue(label: "app.zigzag.library", qos: .userInitiated)
+
+    /// Waits for the library writes still queued.
+    func finishWriting() { writer.sync {} }
+
+    #if DEBUG
+    /// How many times the library was written.
+    private(set) var debugWrites = 0
+    #endif
 
     private func commit() {
         if holding > 0 { held = true; return }
