@@ -473,7 +473,7 @@ struct PanelPolishShots {
                 const kids = [...document.querySelectorAll('.page-header > .inner > *')].filter((e) => e.offsetParent);
                 const lb = kids[kids.length - 1].getBoundingClientRect(); const lastButton = kids[kids.length - 1].querySelector('.button');
                 const l = lastButton ? lastButton.getBoundingClientRect() : lb;
-                return { inner: r('.page-header > .inner'), search: r('.search'), title: r('.page-title h1'), last: [l.left, l.top, l.width, l.height], width: document.documentElement.clientWidth };
+                return { inner: r('.page-header > .inner'), search: r('.search'), title: r('.page-title h1'), last: [l.left, l.top, l.width, l.height], width: document.documentElement.clientWidth, empty: document.body.classList.contains('none') };
                 """
                 let rects = try #require(try await webView.callAsyncJavaScript(read, contentWorld: .page) as? [String: Any])
                 let inner = try #require(rects["inner"] as? [Double]), search = try #require(rects["search"] as? [Double])
@@ -490,7 +490,9 @@ struct PanelPolishShots {
                 // no rows' × column to hold its Clear in over).
                 #expect(abs(title[0] - gutter) < 0.5, "\(name) title \(title)")
                 let last = try #require(rects["last"] as? [Double])
-                #expect(abs(width - (last[0] + last[2]) - gutter) < 0.5, "\(name) right \(last) \(width)")
+                // History with rows holds its Clear in over their × column (20px and the 10px gap).
+                let heldIn = name == "history" && (rects["empty"] as? Bool) == false ? 30.0 : 0
+                #expect(abs(width - (last[0] + last[2]) - gutter - heldIn) < 0.5, "\(name) right \(last) \(width)")
                 // The title's capitals, 1px under its line's middle, on the search field's middle.
                 #expect(abs((title[1] + Double(page.controlHeight) / 2 + 1) - (search[1] + search[3] / 2)) < 0.5, "\(name) title \(title) \(search)")
                 let picture = try await webView.takeSnapshot(configuration: nil)
