@@ -115,7 +115,9 @@ final class PDFViewerView: NSView {
         // A capsule, as the Reader's bar is, rising those few points from the page's bottom as the PDF opens.
         bar.radius = Self.barHeight / 2
         bar.attachedEdge = .maxY
-        [sidebarButton, pageButton, zoomOutButton, zoomInButton, twoPagesButton, darkButton, saveButton].forEach { bar.addSubview($0) }
+        barItems.forEach { bar.addSubview($0) }
+        // Round in the round bar: lit or hovered, each is a circle concentric with the capsule's ends.
+        [sidebarButton, zoomOutButton, zoomInButton, twoPagesButton, darkButton, saveButton].forEach { $0.radius = Tokens.Metric.iconButton / 2 }
         bar.isHidden = true
         addSubview(bar)
         bar.onLayout = { [weak self] in self?.layoutBar() }
@@ -203,19 +205,26 @@ final class PDFViewerView: NSView {
         bar.frame = NSRect(x: round(side + (bounds.width - side - width) / 2), y: bounds.height - h - Tokens.Space.x4, width: width, height: h)
     }
 
+    /// The bar's buttons, in order; the page number is the one that isn't round.
+    private var barItems: [NSView] { [sidebarButton, pageButton, zoomOutButton, zoomInButton, twoPagesButton, darkButton, saveButton] }
+    /// Round buttons the capsule's own inset from its edge: one margin all round, top, bottom, ends and between, so a
+    /// lit button sits concentric in the capsule and never touches the next.
+    private static var barInset: CGFloat { (barHeight - Tokens.Metric.iconButton) / 2 }
+
     private var barWidth: CGFloat {
-        Tokens.Space.x2 * 2 + Tokens.Metric.iconButton * 6 + pageButton.fittingWidth(pages: pdfView.pageCount) + Tokens.Space.x1 * 2
+        let items = barItems
+        return Self.barInset * CGFloat(items.count + 1) + Tokens.Metric.iconButton * CGFloat(items.count - 1)
+            + pageButton.fittingWidth(pages: pdfView.pageCount)
     }
 
     private func layoutBar() {
-        let b = Tokens.Metric.iconButton, h = bar.bounds.height, y = (h - b) / 2
-        var x = Tokens.Space.x2
-        func place(_ view: NSView, _ width: CGFloat) { view.frame = NSRect(x: x, y: y, width: width, height: b); x += width }
-        place(sidebarButton, b)
-        x += Tokens.Space.x1
-        place(pageButton, pageButton.fittingWidth(pages: pdfView.pageCount))
-        x += Tokens.Space.x1
-        [zoomOutButton, zoomInButton, twoPagesButton, darkButton, saveButton].forEach { place($0, b) }
+        let b = Tokens.Metric.iconButton, inset = Self.barInset
+        var x = inset
+        for item in barItems {
+            let width = item === pageButton ? pageButton.fittingWidth(pages: pdfView.pageCount) : b
+            item.frame = NSRect(x: x, y: inset, width: width, height: b)
+            x += width + inset
+        }
     }
 
     private var shownPage = -1
@@ -735,7 +744,8 @@ private final class PageNumberButton: InteractiveView, NSTextFieldDelegate {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        layer?.cornerRadius = Tokens.Radius.control
+        // A pill, as round as the bar's other buttons.
+        layer?.cornerRadius = Tokens.Metric.iconButton / 2
         label.alignment = .center
         field.alignment = .center
         field.isHidden = true
