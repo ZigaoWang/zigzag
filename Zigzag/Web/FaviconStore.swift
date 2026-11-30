@@ -145,7 +145,11 @@ final class FaviconStore {
 
     /// Whether the site's kept icon is one of its own, not a home-screen stand-in.
     private func hasOwnIcon(_ key: String) -> Bool {
-        (memory[key] != nil && !standIns.contains(key)) || FileManager.default.fileExists(atPath: file(for: key).path)
+        if memory[key] != nil && !standIns.contains(key) { return true }
+        // Looked for already and not there: no need to ask the disk again.
+        if missing.contains(key) { return false }
+        DiskWatch.note()
+        return FileManager.default.fileExists(atPath: file(for: key).path)
     }
 
     /// Sites whose icon in memory is a home-screen stand-in.
@@ -183,6 +187,7 @@ final class FaviconStore {
         guard !missing.contains(key) else { return nil }
         // Only PNGs Zigzag drew and wrote itself (`store`), never a site's bytes: read here as they are, not sent to
         // the picture helper again.
+        DiskWatch.note()
         if let image = NSImage(contentsOf: file(for: key)) {
             keep(image, for: key)
             standIns.remove(key)
@@ -250,10 +255,14 @@ final class FaviconStore {
     /// Loads an icon for a URL we have never visited (bookmarks, imports, history): the site's usual addresses
     /// first, then the icons its page lists, then the ones its front page lists. One fetch per site at a time.
     func prefetch(for url: URL) {
-        guard let key = key(for: url), memory[key] == nil, !inFlight.contains(key),
-              !FileManager.default.fileExists(atPath: file(for: key).path),
-              !FileManager.default.fileExists(atPath: standInFile(for: key).path) else { return }
+        guard let key = key(for: url), memory[key] == nil, !inFlight.contains(key) else { return }
         if let failure = failures[key], failure.next > Date() { return }
+        // Known missing from an earlier look: no disk on every sidebar refresh.
+        if !missing.contains(key) {
+            DiskWatch.note()
+            guard !FileManager.default.fileExists(atPath: file(for: key).path),
+                  !FileManager.default.fileExists(atPath: standInFile(for: key).path) else { return }
+        }
         inFlight.insert(key)
         let done: (Bool) -> Void = { [weak self] found in
             guard let self else { return }
