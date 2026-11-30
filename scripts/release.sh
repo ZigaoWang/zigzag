@@ -256,7 +256,8 @@ if [[ "${1:-}" == "--publish" ]]; then
   # Builds and the feed are served from zigzagbrowser.com (reachable everywhere, no GitHub needed).
   write_notes
   echo "Writing appcast…"
-  "$GENERATE" --download-url-prefix "https://$SITE_HOST/releases/" --release-notes-url-prefix "https://$SITE_HOST/updates/" --full-release-notes-url "https://$SITE_HOST/release-notes/" --link "https://$SITE_HOST/" "$OUT/updates"
+  # Stable rolls out in 7 groups, one more a day, over about a week (docs/releasing.md); betas go to everyone at once.
+  "$GENERATE" --phased-rollout-interval 86400 --download-url-prefix "https://$SITE_HOST/releases/" --release-notes-url-prefix "https://$SITE_HOST/updates/" --full-release-notes-url "https://$SITE_HOST/release-notes/" --link "https://$SITE_HOST/" "$OUT/updates"
   echo "Uploading to $SITE_HOST…"
   again rsync -a "$ZIP" "$DMG" "$SERVER:$SITE_ROOT/releases/"
   again ssh "$SERVER" "ln -sfn Zigzag-$VERSION.dmg $SITE_ROOT/releases/Zigzag-latest.dmg && ln -sfn Zigzag-$VERSION.zip $SITE_ROOT/releases/Zigzag-latest.zip"
