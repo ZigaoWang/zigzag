@@ -82,6 +82,7 @@ enum SessionCookies {
     /// nothing to keep.
     @discardableResult
     nonisolated static func write(_ data: Data?, to url: URL) -> Bool {
+        DiskWatch.note()
         guard let data else { remove(url); return true }
         let manager = FileManager.default
         try? manager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -178,7 +179,6 @@ enum SessionCookies {
     private static var watchers: [UUID: Watcher] = [:]
     private static var waiting: Set<UUID> = []
     private static var generation: [UUID: Int] = [:]
-    private static var written: [UUID: Data] = [:]
     private static var timer: Timer?
     /// Zigzag is quitting: only the quit's own saves run, so none of them is passed over for one that won't finish.
     private static var quitting = false
@@ -244,10 +244,8 @@ enum SessionCookies {
         guard NetworkProcessCookies.noted(store, cookies: cookies, process: process) else { return }
         let kept = KeptCookies.clearsOnQuit(in: id) ? KeptCookies.sites(in: id) : nil
         let chosen = toSave(cookies, keeping: kept)
-        let data = chosen.isEmpty ? nil : encode(chosen)
-        let url = file(in: profile.folder)
-        if let data, data == written[id], FileManager.default.fileExists(atPath: url.path) { return }
-        if write(data, to: url) { written[id] = data }
+        // Encoded and written off the main thread; a quit's save waits for it.
+        await SessionFileQueue.shared.writeAndWait(to: file(in: profile.folder)) { chosen.isEmpty ? nil : encode(chosen) }
     }
 
     /// The saves to run as Zigzag quits, after its cookie clearing: one per profile in use.
@@ -270,8 +268,8 @@ enum SessionCookies {
     static func cleared(site: String?, keeping kept: Set<String> = [], in store: WKWebsiteDataStore) {
         guard let profile = profile(of: store) else { return }
         NetworkProcessCookies.forget(store)
-        forget(site: site, keeping: kept, in: file(in: profile.folder))
-        written[profile.id] = nil
+        let url = file(in: profile.folder)
+        SessionFileQueue.shared.rewrite(url) { forget(site: site, keeping: kept, in: url) }
         Task { await save(profile) }
     }
 
@@ -478,7 +476,6 @@ enum SavedSessionStorage {
     /// Zigzag is quitting and the quit's save is written: nothing after it (tabs closing as windows go) writes over it.
     private static var quitting = false
     private static var scheduled = false
-    private static var written: [UUID: Data] = [:]
 
     /// From launch, before the session's tabs are made.
     static func start(resumes: Bool) {
@@ -521,10 +518,8 @@ enum SavedSessionStorage {
         for profile in Profiles.shared.all where !profile.isHeadless {
             let kept = KeptCookies.clearsOnQuit(in: profile.id) ? KeptCookies.sites(in: profile.id) : nil
             let saved = toSave(tabs.filter { $0.profile === profile }.compactMap { entry(for: $0, read: read) }, keeping: kept)
-            let data = encode(saved)
-            let url = file(in: profile.folder)
-            if data == written[profile.id], (data != nil) == FileManager.default.fileExists(atPath: url.path) { continue }
-            if SessionCookies.write(data, to: url) { written[profile.id] = data }
+            // Encoded and written off the main thread.
+            SessionFileQueue.shared.write(to: file(in: profile.folder)) { encode(saved) }
         }
     }
 
@@ -535,6 +530,7 @@ enum SavedSessionStorage {
         let open = WindowManager.shared.openTabs.filter { !$0.isPrivate && $0.isLoaded }
         capture(open, within: wait) { read in
             saveNow(read: read)
+            SessionFileQueue.shared.finish()
             quitting = true
             done()
         }
@@ -575,6 +571,46 @@ enum SavedSessionStorage {
             NSObject.cancelPreviousPerformRequests(withTarget: self)
             call(read)
         }
+    }
+}
+
+/// Writes the session cookie and sessionStorage files on one queue, in order, only when they changed (#651).
+nonisolated final class SessionFileQueue: @unchecked Sendable {
+    static let shared = SessionFileQueue()
+
+    private let queue = DispatchQueue(label: "app.zigzag.session-files", qos: .utility)
+    /// What each file was last written with; touched only on `queue`.
+    private var written: [URL: Data] = [:]
+
+    /// Writes what `make` gives (nil removes the file), made on the queue.
+    func write(to url: URL, _ make: @escaping @Sendable () -> Data?) {
+        queue.async { self.put(make(), at: url) }
+    }
+
+    /// `write`, returning once it's on disk.
+    func writeAndWait(to url: URL, _ make: @escaping @Sendable () -> Data?) async {
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            queue.async {
+                self.put(make(), at: url)
+                done.resume()
+            }
+        }
+    }
+
+    /// Runs `change` on the file in turn; the next write goes to disk whatever it holds.
+    func rewrite(_ url: URL, _ change: @escaping @Sendable () -> Void) {
+        queue.async {
+            change()
+            self.written[url] = nil
+        }
+    }
+
+    /// Waits for every write queued so far.
+    func finish() { queue.sync {} }
+
+    private func put(_ data: Data?, at url: URL) {
+        if data == written[url], (data != nil) == FileManager.default.fileExists(atPath: url.path) { return }
+        if SessionCookies.write(data, to: url) { written[url] = data }
     }
 }
 

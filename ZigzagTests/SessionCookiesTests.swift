@@ -240,3 +240,58 @@ struct SessionCookiesTests {
         #expect(!String(reflecting: saved).contains("secret-value"))
     }
 }
+
+/// Session cookie and sessionStorage files are written off the main thread, in order, and a quit waits for them (#651).
+@MainActor struct SessionFileQueueTests {
+    private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("SessionFileQueueTests-\(UUID().uuidString)", isDirectory: true)
+
+    private func cookies(_ value: String) -> Data? {
+        SessionCookies.encode([SessionCookies.Saved(name: "sid", value: value, domain: "example.com")])
+    }
+
+    private func storage(_ value: String) -> Data? {
+        SavedSessionStorage.encode([SavedSessionStorage.Saved(tab: UUID(uuidString: "00000000-0000-0000-0000-000000000003")!,
+                                                              url: URL(string: "https://example.com/")!, origin: "https://example.com",
+                                                              items: [["key", value]])])
+    }
+
+    @Test func whatWasWrittenJustBeforeQuitIsOnDiskAfter() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files = SessionFileQueue.shared
+        let cookieFile = SessionCookies.file(in: folder), storageFile = SavedSessionStorage.file(in: folder)
+        let before = DiskWatch.count
+        for i in 0..<50 {
+            let a = cookies("value \(i)"), b = storage("value \(i)")
+            files.write(to: cookieFile) { a }
+            files.write(to: storageFile) { b }
+        }
+        #expect(DiskWatch.count == before)
+        // What the quit waits for.
+        files.finish()
+        #expect(SessionCookies.read(cookieFile).map(\.value) == ["value 49"])
+        #expect(SavedSessionStorage.read(storageFile).map(\.items) == [[["key", "value 49"]]])
+        #expect(try Data(contentsOf: cookieFile) == cookies("value 49"))
+    }
+
+    @Test func aQuitsCookieSaveReturnsOnceWritten() async {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = SessionCookies.file(in: folder), data = cookies("last")
+        await SessionFileQueue.shared.writeAndWait(to: file) { data }
+        #expect(SessionCookies.read(file).map(\.value) == ["last"])
+    }
+
+    @Test func nothingToKeepRemovesTheFileAndClearingWritesItAgain() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files = SessionFileQueue.shared, file = SessionCookies.file(in: folder), data = cookies("kept")
+        files.write(to: file) { data }
+        files.write(to: file) { nil }
+        files.finish()
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+        files.write(to: file) { data }
+        // A site cleared from the file: the same cookies saved again go back to disk.
+        files.rewrite(file) { SessionCookies.forget(site: "example.com", in: file) }
+        files.write(to: file) { data }
+        files.finish()
+        #expect(SessionCookies.read(file).map(\.value) == ["kept"])
+    }
+}

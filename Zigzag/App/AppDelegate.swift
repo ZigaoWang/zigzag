@@ -417,6 +417,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         HistoryStore.finishWriting()
         FaviconStore.finishWriting()
         StrictTransport.finishWriting()
+        SessionFileQueue.shared.finish()
         LiveFolders.shared.saveNow()
         ICloudSync.shared.saveNow()
         // Undo ends with Zigzag, and the icons clearing history set aside for it go now (or at the next start).
