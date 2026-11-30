@@ -116,6 +116,10 @@ A change to README.md is in English too. The maintainers bring its translations 
 
 [docs/releasing.md](docs/releasing.md) explains version numbers, what each kind of release needs, and the bug labels.
 
+If something that used to work breaks, label its issue `regression`. A regression blocks the next stable release.
+Its fix comes with a test that failed before the fix and a test for the kind of setup that wasn't covered, and the
+issue gets one line saying why it wasn't caught. [docs/releasing.md](docs/releasing.md#regressions) has the details.
+
 Add each release's section to [CHANGELOG.md](CHANGELOG.md) in English. The maintainers translate it into every
 language in [docs/i18n/changelog](docs/i18n/changelog) before the release, and the release gate checks each has the
 same points and issue links. [docs/i18n/README.md](docs/i18n/README.md) says where every translated file lives.
