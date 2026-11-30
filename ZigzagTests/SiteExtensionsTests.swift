@@ -86,8 +86,9 @@ struct SiteExtensionsTests {
         }
     }
 
-    /// Four and more are a grid of icons at a fixed pitch: the first icon starts on the text column, as many to a row
-    /// as fit, left to right, and every one of them shows once open; the header's fold is the one way to show fewer.
+    /// Four and more are a grid of icons flush with the text column on both sides: the first column's icon on its left
+    /// edge, the last column's on its right, the same gap across and down, as many to a row as fit, left to right, and
+    /// every one of them shows once open; the header's fold is the one way to show fewer.
     @Test func manyAreAGridOnTheTextColumn() {
         let cases: [(Int, CGFloat)] = [(4, 200), (8, 268), (9, 200), (9, 176), (20, 200), (20, 268)]
         for (count, columnWidth) in cases {
@@ -99,13 +100,16 @@ struct SiteExtensionsTests {
                 let inset = SiteExtensionsLayout.tilePad
                 // The first icon's edge on the text column, which starts `outset` into the section.
                 #expect(grid[0].frame.minX + inset == PanelLinkRow.outset)
-                // The last column's icon inside the column.
-                #expect(grid[min(count, columns) - 1].frame.maxX - inset <= PanelLinkRow.outset + columnWidth)
+                // The last column's icon on the column's right edge, once a row is full.
+                if count >= columns, columns > 1 {
+                    #expect(abs(grid[columns - 1].frame.maxX - inset - (PanelLinkRow.outset + columnWidth)) <= 0.5)
+                }
                 // The same gap across and down.
                 let rows = (count + columns - 1) / columns
                 #expect(Set(grid.map(\.frame.minY)).count == rows)
-                if count > 1 { #expect(grid[1].frame.minX - grid[0].frame.maxX == SiteExtensionsLayout.gap) }
-                if rows > 1 { #expect(grid[columns].frame.minY - grid[0].frame.maxY == SiteExtensionsLayout.gap) }
+                let across = grid[1].frame.minX - grid[0].frame.maxX
+                #expect(across >= SiteExtensionsLayout.gap)
+                if rows > 1 { #expect(abs(grid[columns].frame.minY - grid[0].frame.maxY - across) <= 0.5) }
                 #expect(grid[0].frame.minY == s.bodyTop)
                 #expect(s.height(for: columnWidth) == s.bodyTop + SiteExtensionsLayout.bodyHeight(count: count, width: columnWidth))
             }

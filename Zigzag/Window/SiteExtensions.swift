@@ -37,8 +37,8 @@ enum SiteExtensionAccess: Equatable {
 
 /// How the Extensions section of Site Controls is laid out for a number of extensions and a text column: what the
 /// folded header's strip holds, whether they're rows with their names or a grid of icons, and where each goes (#215).
-/// Everything stands on the panel's text column, as its rows' words do: a row's icon starts on it, and so does the
-/// grid's first icon, the grid going on at a fixed pitch. A row's hover wash reaches `PanelLinkRow.outset` past it on
+/// Everything stands on the panel's text column, as its rows' words do: a row's icon starts on it, and the grid's
+/// first and last columns meet its two edges, the same gap across and down. A row's hover wash reaches `PanelLinkRow.outset` past it on
 /// each side, a tile's `tilePad`.
 enum SiteExtensionsLayout {
     /// A strip icon's target in the folded header, and the room between two.
@@ -56,10 +56,18 @@ enum SiteExtensionsLayout {
     static let tileSide = Tokens.Space.x8
     /// Room on each side of a grid tile's icon.
     static let tilePad = (tileSide - iconSide) / 2
-    /// Between two tiles, across and down.
+    /// The least room between two tiles, across and down.
     static let gap = Tokens.Space.x4
-    /// From one tile to the next, across and down.
+    /// From one tile to the next at the least gap: what decides how many columns fit.
     static let pitch = tileSide + gap
+
+    /// From one tile to the next across a text column `width`, across and down: spread so the last column's icon
+    /// ends on the column's right edge as the first starts on its left.
+    static func pitch(width: CGFloat) -> CGFloat {
+        let columns = columns(width: width)
+        guard columns > 1 else { return pitch }
+        return (width - iconSide) / CGFloat(columns - 1)
+    }
 
     /// Open until you choose: a few extensions are easy to show whole, many fold to their strip.
     static func isOpen(count: Int, chosen: Bool?) -> Bool { chosen ?? (count <= 4) }
@@ -84,11 +92,14 @@ enum SiteExtensionsLayout {
         max(1, Int(floor((width - iconSide) / pitch)) + 1)
     }
 
-    /// Where tile `index` goes, in the section's terms: its icon's left edge on the text column, left to right.
+    /// Where tile `index` goes, in the section's terms: the first column's icon on the text column's left edge, the
+    /// last's on its right, left to right.
     static func tileFrame(_ index: Int, width: CGFloat) -> NSRect {
-        let columns = columns(width: width)
+        let columns = columns(width: width), step = pitch(width: width)
         let row = index / columns, column = index % columns
-        return NSRect(x: PanelLinkRow.outset - tilePad + CGFloat(column) * pitch, y: CGFloat(row) * pitch, width: tileSide, height: tileSide)
+        // On the half point, so an icon lands on whole pixels of a Retina screen.
+        func pixel(_ v: CGFloat) -> CGFloat { (v * 2).rounded() / 2 }
+        return NSRect(x: PanelLinkRow.outset - tilePad + pixel(CGFloat(column) * step), y: pixel(CGFloat(row) * step), width: tileSide, height: tileSide)
     }
 
     /// How tall the extensions themselves are: their rows, or the grid's.
@@ -96,7 +107,7 @@ enum SiteExtensionsLayout {
         guard count > 0 else { return 0 }
         if listed(count: count) { return CGFloat(count) * SiteExtensionRow.height + CGFloat(count - 1) * PanelLinkRow.gap }
         let rows = (count + columns(width: width) - 1) / columns(width: width)
-        return CGFloat(rows) * tileSide + CGFloat(rows - 1) * gap
+        return ((CGFloat(rows - 1) * pitch(width: width)) * 2).rounded() / 2 + tileSide
     }
 }
 
