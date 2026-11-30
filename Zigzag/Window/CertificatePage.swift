@@ -33,6 +33,9 @@ final class CertificatePage: NSView {
         [trustIcon, trust, failure, chainLabel].forEach { addSubview($0) }
         trust.stringValue = String(localized: "Checking…", comment: "On the certificate page of the site panel, while the certificate is read.")
         trust.textColor = Tokens.Color.textSecondary
+        // Every state has its mark, so the words sit in one place from Checking… to the answer.
+        trustIcon.image = Tokens.Symbol.image("seal", size: Tokens.Symbol.row)
+        trustIcon.contentTintColor = Tokens.Color.textTertiary
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
         setAccessibilityLabel(Self.title)
@@ -84,7 +87,8 @@ final class CertificatePage: NSView {
         details = nil
         trust.textColor = Tokens.Color.textSecondary
         trust.stringValue = String(localized: "Couldn’t get the certificate", comment: "On the certificate page of the site panel, when Zigzag asked the site for its certificate and got no answer (offline, timed out).")
-        trustIcon.image = nil
+        trustIcon.image = Tokens.Symbol.image("network.slash", size: Tokens.Symbol.row)
+        trustIcon.contentTintColor = Tokens.Color.icon
         needsLayout = true
         onResize?()
     }
