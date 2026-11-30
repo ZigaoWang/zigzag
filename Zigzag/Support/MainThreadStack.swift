@@ -214,10 +214,15 @@ nonisolated enum MainThreadStack {
         return own.joined(separator: " ← ") + (inside.isEmpty ? "" : " | in " + inside.joined(separator: " → "))
     }
 
-    /// Waiting for something to do, in the run loop: none of Zigzag's code running (the app's `main` aside) and the
-    /// thread asleep in the kernel. A look like this means the main thread wasn't stuck, only late to tick.
+    /// Waiting for something to do, in the run loop: asleep in the kernel on the run loop's own port wait, in one run
+    /// loop (not one Zigzag's code started), with none of Zigzag's code running (the app's `main` aside). A look like
+    /// this means the main thread wasn't stuck, only late to tick. A wait for a reply (XPC, WebKit) is a freeze, even
+    /// in a release build, where every one of Zigzag's frames reads as `main`.
     static func isIdle(_ frames: [Frame]) -> Bool {
         guard let leaf = frames.first?.symbol, leaf.hasPrefix("mach_msg") else { return false }
+        guard let caller = frames.first(where: { !($0.symbol?.hasPrefix("mach_msg") ?? false) }),
+              caller.symbol == "__CFRunLoopServiceMachPort",
+              frames.filter({ $0.symbol == "__CFRunLoopRun" }).count == 1 else { return false }
         return !frames.contains { $0.isApp && $0.symbol != "main" }
     }
 

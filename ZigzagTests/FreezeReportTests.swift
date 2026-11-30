@@ -47,13 +47,36 @@ struct FreezeReportTests {
         #expect(Frame(image: app, symbol: nil, offset: 0x1a2b).text == "\(app)+0x1a2b")
     }
 
+    private func kernelWait(then callers: [Frame]) -> [Frame] {
+        [Frame(image: "libsystem_kernel.dylib", symbol: "mach_msg2_trap", offset: 1),
+         Frame(image: "libsystem_kernel.dylib", symbol: "mach_msg2_internal", offset: 2),
+         Frame(image: "libsystem_kernel.dylib", symbol: "mach_msg_overwrite", offset: 3),
+         Frame(image: "libsystem_kernel.dylib", symbol: "mach_msg", offset: 4)] + callers
+    }
+
+    private var eventLoop: [Frame] {
+        [Frame(image: "CoreFoundation", symbol: "__CFRunLoopServiceMachPort", offset: 5),
+         Frame(image: "CoreFoundation", symbol: "__CFRunLoopRun", offset: 6),
+         Frame(image: "CoreFoundation", symbol: "_CFRunLoopRunSpecificWithOptions", offset: 7),
+         Frame(image: "HIToolbox", symbol: "RunCurrentEventLoopInMode", offset: 8),
+         Frame(image: "AppKit", symbol: "-[NSApplication run]", offset: 9),
+         Frame(image: "AppKit", symbol: "NSApplicationMain", offset: 10), Frame(image: app, symbol: "main", offset: 11)]
+    }
+
     @Test func waitingForWorkIsNotAFreeze() {
-        let idle = [Frame(image: "libsystem_kernel.dylib", symbol: "mach_msg2_trap", offset: 1),
-                    Frame(image: "AppKit", symbol: "NSApplicationMain", offset: 2), Frame(image: app, symbol: "main", offset: 3)]
-        #expect(MainThreadStack.isIdle(idle))
-        let stuck = [Frame(image: "libsystem_kernel.dylib", symbol: "mach_msg2_trap", offset: 1),
-                     Frame(image: app, symbol: "Tab.load", offset: 2), Frame(image: app, symbol: "main", offset: 3)]
-        #expect(!MainThreadStack.isIdle(stuck))
+        #expect(MainThreadStack.isIdle(kernelWait(then: eventLoop)))
+        #expect(!MainThreadStack.isIdle(kernelWait(then: [Frame(image: app, symbol: "Tab.load", offset: 2), Frame(image: app, symbol: "main", offset: 3)])))
+    }
+
+    /// Waiting for a reply is a freeze, also in a release build, where every one of Zigzag's frames reads as `main`
+    /// (#651): such freezes were taken for waiting for work and never noted.
+    @Test func waitingForAReplyIsAFreeze() {
+        let xpc = [Frame(image: "libxpc.dylib", symbol: "xpc_connection_send_message_with_reply_sync", offset: 5),
+                   Frame(image: app, symbol: "main", offset: 6), Frame(image: app, symbol: "main", offset: 7)] + eventLoop.dropFirst(1)
+        #expect(!MainThreadStack.isIdle(kernelWait(then: xpc)))
+        // A run loop of its own, started from Zigzag's code (a modal wait), is not the event loop waiting.
+        let nested = Array(eventLoop.prefix(3)) + [Frame(image: app, symbol: "main", offset: 12)] + eventLoop.dropFirst(1)
+        #expect(!MainThreadStack.isIdle(kernelWait(then: nested)))
     }
 
     @Test func mostLooksDecide() {
