@@ -29,6 +29,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Download-Namen halten mehr aus: Zwei Namen, die sich nur in Groß- und Kleinschreibung unterscheiden, bekommen auf einem Mac, dessen Volume das nicht unterscheidet, eigene Namen, ein zu langer Name wird mit seiner Endung gekürzt, ein Name mit einem Punkt am Anfang wird ohne ihn gespeichert, damit eine Website keine versteckte Datei hinterlässt, und wenn das Überschreiben einer Erweiterung nicht ersetzen kann, was dort liegt, wird daneben gespeichert statt in Downloads. Danke an [Lakeland97](https://github.com/Lakeland97). ([#635](https://github.com/ZigaoWang/zigzag/issues/635))
 - Ein Klick auf ein Zigzag-Fenster in Mission Control oder App Exposé, während eine andere App vorne ist, holt es sofort nach vorne. Vorher war kurz das Fenster der anderen App darüber zu sehen. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
 - Mit dunklen Seiten in einem hellen Fenster ist der Titel über einem PDF hell auf dem Dunkel um seine Seiten statt dunkel auf dunkel, und die Tasten der PDF-Leiste sitzen gleichmäßig darin, eine aktive rund und mit Abstand zur nächsten. ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
+- Der Kompatibilitätsmodus unter „Mehr für diese Website“ sagt, wofür er da ist, solange er aus ist, und die Zertifikatseite zeigt ein Zeichen neben „Wird geprüft …“ und wenn sie das Zertifikat nicht bekommt, sodass der Text an einer Stelle bleibt. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
 ## [1.0.0] - 2026-11-30
 

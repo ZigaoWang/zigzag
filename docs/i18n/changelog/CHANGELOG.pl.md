@@ -29,6 +29,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Nazwy pobieranych plików są pewniejsze: dwie nazwy różniące się tylko wielkością liter dostają własne nazwy na Macu, którego dysk jej nie rozróżnia, zbyt długa nazwa jest skracana z zachowaniem rozszerzenia, nazwa zaczynająca się od kropki jest zapisywana bez niej, żeby strona nie zostawiła ukrytego pliku, a gdy nadpisanie zlecone przez rozszerzenie nie może zastąpić tego, co tam jest, plik trafia obok zamiast do Pobranych. Dziękujemy [Lakeland97](https://github.com/Lakeland97). ([#635](https://github.com/ZigaoWang/zigzag/issues/635))
 - Kliknięcie okna Zigzaga w Mission Control lub App Exposé, gdy z przodu jest inna aplikacja, od razu wysuwa je na wierzch. Wcześniej przez chwilę było nad nim widać okno tej drugiej aplikacji. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
 - Przy ciemnych stronach w jasnym oknie tytuł nad plikiem PDF jest jasny na ciemnym tle wokół stron zamiast ciemny na ciemnym, a przyciski paska PDF są równo rozmieszczone, aktywny okrągły i z odstępem od następnego. ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
+- Tryb zgodności w sekcji Więcej dla tej witryny mówi, do czego służy, gdy jest wyłączony, a strona certyfikatu pokazuje znak obok Sprawdzanie… i gdy nie może pobrać certyfikatu, więc tekst zostaje w jednym miejscu. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
 ## [1.0.0] - 2026-11-30
 

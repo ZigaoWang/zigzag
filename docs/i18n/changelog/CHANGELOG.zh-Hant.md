@@ -34,6 +34,7 @@
 - 下載的檔名更穩了：只差大小寫的兩個名稱，在不分大小寫的磁碟上會各有各的名稱；對磁碟來說太長的名稱會縮短，副檔名保留；以點開頭的名稱儲存時去掉點，網站沒辦法留下隱藏檔案；延伸功能要覆寫的東西取代不了時，存在它旁邊，而不是存到下載項目。感謝 [Lakeland97](https://github.com/Lakeland97)。([#635](https://github.com/ZigaoWang/zigzag/issues/635))
 - 其他 App 在前面時，在「指揮中心」或 App Exposé 中按一下 Zigzag 的視窗，它會立即來到前面。先前，另一個 App 的視窗會先在它上面閃現一下。([#654](https://github.com/ZigaoWang/zigzag/issues/654))
 - 淺色視窗裡開著深色頁面時，PDF 上方的標題不再是深底深字，而是在頁面周圍的深色上顯示淺色；PDF 工具列的按鈕間距也統一了，選中的按鈕是圓的，不會貼著旁邊的按鈕。 ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
+- 「此網站的更多設定」裡的相容模式在關閉時會說明什麼時候用；憑證頁面在「正在檢查…」時和拿不到憑證時也顯示圖示，文字位置不再跳動。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
 ## [1.0.0] - 2026-11-30
 

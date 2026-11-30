@@ -29,6 +29,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Os nomes dos downloads ficaram mais robustos: dois nomes que só diferem em maiúsculas ganham nomes próprios num Mac cujo disco não as diferencia, um nome longo demais é encurtado mantendo a extensão, um nome que começa com ponto é salvo sem ele para que um site não deixe um arquivo oculto, e quando a substituição pedida por uma extensão não consegue substituir o que está lá, o arquivo é salvo ao lado em vez de em Downloads. Obrigado a [Lakeland97](https://github.com/Lakeland97). ([#635](https://github.com/ZigaoWang/zigzag/issues/635))
 - Clicar em uma janela do Zigzag no Mission Control ou no App Exposé com outro app na frente a traz para a frente na hora. Antes, a janela do outro app aparecia por cima por um instante. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
 - Com páginas escuras numa janela clara, o título acima de um PDF fica claro sobre o escuro em volta das páginas em vez de escuro sobre escuro, e os botões da barra do PDF ficam alinhados por igual, um ativo redondo e afastado do próximo. ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
+- O modo de compatibilidade em Mais para este site diz para que serve enquanto está desligado, e a página do certificado mostra um símbolo ao lado de Verificando… e quando não consegue obter o certificado, para o texto ficar no lugar. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
 ## [1.0.0] - 2026-11-30
 

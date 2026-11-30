@@ -29,6 +29,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Downloadnamen houden beter stand: twee namen die alleen in hoofdletters verschillen krijgen elk een eigen naam op een Mac waarvan de schijf dat niet onderscheidt, een te lange naam wordt ingekort met behoud van de extensie, een naam die met een punt begint wordt zonder punt bewaard zodat een site geen verborgen bestand achterlaat, en als het overschrijven van een extensie niet kan vervangen wat er staat, wordt ernaast bewaard in plaats van in Downloads. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#635](https://github.com/ZigaoWang/zigzag/issues/635))
 - Klik je in Mission Control of App Exposé op een Zigzag-venster terwijl een andere app vooraan staat, dan komt het meteen naar voren. Eerst was het venster van de andere app even erboven te zien. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
 - Met donkere pagina’s in een licht venster staat de titel boven een pdf licht op het donker rond de pagina’s in plaats van donker op donker, en de knoppen in de pdf-balk staan gelijkmatig, een actieve rond en los van de volgende. ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
+- Compatibiliteitsmodus onder Meer voor deze website zegt waarvoor hij is zolang hij uit staat, en de certificaatpagina toont een teken naast Controleren… en wanneer hij het certificaat niet kan ophalen, zodat de tekst op zijn plaats blijft. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 
 ## [1.0.0] - 2026-11-30
 
