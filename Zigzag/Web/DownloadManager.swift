@@ -40,6 +40,8 @@ final class DownloadItem {
     /// Bytes a second, smoothed over the last few seconds, for "time left".
     fileprivate(set) var speed: Double = 0
     fileprivate var lastSample: (at: Date, bytes: Int64)?
+    /// Shown in its window already, so choosing its file doesn't show it again.
+    fileprivate var announced = false
 
     /// Why it stopped, in a few plain words, when it failed ("the connection dropped").
     fileprivate(set) var failure: String?
@@ -50,6 +52,9 @@ final class DownloadItem {
         DiskWatch.note()
         return !(destination.map { FileManager.default.fileExists(atPath: $0.path) } ?? false)
     }
+
+    /// Under way but not yet given its file: waiting on the server's answer, a rule or the save sheet.
+    var isStarting: Bool { state == .downloading && destination == nil }
 
     /// Seconds until done at the current speed, once there's enough to tell.
     var secondsLeft: Double? {
@@ -232,8 +237,10 @@ final class DownloadManager: NSObject {
         set { UserDefaults.standard.set(newValue, forKey: "DownloadsAskWhere") }
     }
 
-    /// A download got its file and is under way: the window it came from shows it leaving for Downloads.
+    /// A download was accepted, before its file is chosen: the window it came from shows it leaving for Downloads.
     let started = Signal<(DownloadItem, NSWindow?)>()
+    /// A download clicked again while it was starting: the window shows that one instead of starting another.
+    let broughtForward = Signal<(DownloadItem, NSWindow?)>()
     /// A download that was under way is done: the window it came from shows it there (#586).
     let finished = Signal<DownloadItem>()
     private var windows: [ObjectIdentifier: NSWindow] = [:]
@@ -290,6 +297,8 @@ final class DownloadManager: NSObject {
     func debugPromiseOpen(_ on: Bool, on item: DownloadItem) { item.opensWhenFinished = on }
     /// What was opened, instead of opening it: the finish path, run without a download (`debugFinish`).
     static var debugOpened: ((URL) -> Void)?
+    /// The file chosen in the save sheet, for a test: the sheet isn't shown, and this gets the name and window.
+    static var debugAskWhere: ((String, NSWindow?) -> URL?)?
     /// The last step of `downloadDidFinish`, for a test: the item is finished, and opens if it was promised to.
     func debugFinish(_ item: DownloadItem) {
         item.state = .finished
@@ -357,7 +366,22 @@ final class DownloadManager: NSObject {
         attach(download, to: item)
         items.insert(item, at: 0)
         changed.send(item)
+        // Shown at once, before the server answers; an Add to Firefox file goes to the install sheet instead.
+        if addonsFile == nil { announce(item, in: window) }
         return item
+    }
+
+    private func announce(_ item: DownloadItem, in window: NSWindow?) {
+        item.announced = true
+        started.send((item, window))
+    }
+
+    /// The download of `url` this page started that is still waiting for its file, shown again instead of a second
+    /// one: a second click while the server is slow to answer doesn't save the file twice.
+    func bringForwardStarting(_ url: URL, in webView: WKWebView) -> Bool {
+        guard let item = items.first(where: { $0.isStarting && $0.announced && $0.sourceURL == url && $0.download?.webView === webView }) else { return false }
+        broughtForward.send((item, item.download.flatMap { windows[ObjectIdentifier($0)] } ?? webView.window))
+        return true
     }
 
     /// Follows a download's progress on its row: the first attempt, or the same row after a resume.
@@ -884,7 +908,7 @@ extension DownloadManager: WKDownloadDelegate {
             destination = place.destination
             opensWhenFinished = place.openWhenFinished
         } else if fileHandoff == nil, Self.asksWhereToSave {
-            guard let chosen = await askWhere(name: destination.lastPathComponent, in: window) else {
+            guard let chosen = await askWhere(name: destination.lastPathComponent, in: window ?? download.webView?.window) else {
                 // Cancelled in the sheet: no download, and nothing left in the list.
                 items.removeAll { $0.download === download }
                 changed.send(nil)
@@ -907,7 +931,7 @@ extension DownloadManager: WKDownloadDelegate {
             item.fileHandoff = fileHandoff
             item.window = window
             changed.send(item)
-            started.send((item, window))
+            if !item.announced { announce(item, in: window) }
         }
         return destination
     }
@@ -939,13 +963,19 @@ extension DownloadManager: WKDownloadDelegate {
 
     /// The standard save sheet, on the window the download came from.
     private func askWhere(name: String, in window: NSWindow?) async -> URL? {
+        #if DEBUG
+        if let debugAskWhere = Self.debugAskWhere { return debugAskWhere(name, window) }
+        #endif
         let panel = NSSavePanel()
         panel.nameFieldStringValue = name
         panel.directoryURL = lastFolder ?? Self.folder
         panel.canCreateDirectories = true
         panel.isExtensionHidden = false
         let response: NSApplication.ModalResponse
-        if let window, window.isVisible, window.attachedSheet == nil {
+        if let window, window.isVisible || window.isMiniaturized, window.attachedSheet == nil {
+            // On the window it came from, in front: never left behind another window or in the Dock.
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            if NSApp.isActive { window.makeKeyAndOrderFront(nil) } else { NSApp.requestUserAttention(.informationalRequest) }
             response = await panel.beginSheetModal(for: window)
         } else {
             response = panel.runModal()

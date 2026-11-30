@@ -8,6 +8,8 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
         var status = "200 OK"
         var headers: [String: String] = ["Content-Type": "text/html"]
         var body = Data()
+        /// Seconds before anything is sent back, a server slow to answer.
+        var delay: Double = 0
 
         static func html(_ text: String) -> Reply { Reply(body: Data(text.utf8)) }
     }
@@ -31,7 +33,9 @@ nonisolated final class LocalPageServer: @unchecked Sendable {
                 var head = "HTTP/1.1 \(reply.status)\r\n"
                 for (name, value) in reply.headers { head += "\(name): \(value)\r\n" }
                 head += "Content-Length: \(reply.body.count)\r\nConnection: close\r\n\r\n"
-                connection.send(content: Data(head.utf8) + reply.body, completion: .contentProcessed { _ in connection.cancel() })
+                queue.asyncAfter(deadline: .now() + reply.delay) {
+                    connection.send(content: Data(head.utf8) + reply.body, completion: .contentProcessed { _ in connection.cancel() })
+                }
             }
         }
     }

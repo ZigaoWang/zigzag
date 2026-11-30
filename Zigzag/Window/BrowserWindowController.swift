@@ -323,6 +323,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             guard let self, window == nil || window === self.window else { return }
             self.flyDownload(item)
         })
+        tokens.append(DownloadManager.shared.broughtForward.observe { [weak self] item, window in
+            guard let self, window == nil || window === self.window, !self.flyingDownloads.contains(item.id) else { return }
+            self.revealFinished(item)
+        })
         tokens.append(DownloadManager.shared.finished.observe { [weak self] item in self?.downloadFinished(item) })
         if #available(macOS 15.4, *) {
             tokens.append(ExtensionCenter.changed.observe { [weak self] in self?.scheduleExtensionActions() })

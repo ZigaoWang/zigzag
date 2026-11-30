@@ -152,6 +152,10 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
                 let left = Self.timeLeft($0)
                 return String(localized: "\(amount), \(left)", comment: "Under a download's name in the downloads panel: how much has come, then the time left, like 3.7 of 9 MB, a minute left.")
             } ?? amount
+            // Clicked, and the site hasn't sent the file yet.
+            if item.isStarting {
+                status.stringValue = String(localized: "Starting…", comment: "Under a download's name in the downloads panel: the download was clicked and is waiting for the site to send the file.")
+            }
             actionButton.symbol = "xmark"
             actionButton.toolTip = String(localized: "Cancel", comment: "Tooltip of a download's button in the downloads panel: stops the download.")
             pauseButton.symbol = "pause"

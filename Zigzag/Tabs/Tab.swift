@@ -2231,6 +2231,11 @@ extension Tab: WKNavigationDelegate {
         if let policy = downloads.decide(shouldDownload: navigationAction.shouldPerformDownload, clicked: userInitiated || ownLoad,
                                          isMainFrame: navigationAction.targetFrame?.isMainFrame ?? true,
                                          lastInput: DownloadPolicy.lastInput(in: webView)) {
+            // Clicked again while the server is still answering the first: that one is shown, not a second (#648).
+            if policy == .download, let target = navigationAction.request.url,
+               DownloadManager.shared.bringForwardStarting(target, in: webView) {
+                return (.cancel, preferences)
+            }
             // A download rule may take it; then WebKit makes no download.
             if policy == .download, let target = navigationAction.request.url,
                await handOffIfWanted(target, request: navigationAction.request, appliesToLinks: false, webView: webView,
@@ -2400,6 +2405,7 @@ extension Tab: WKNavigationDelegate {
                 host?.tab(self, openURL: url, disposition: .mini)
                 return (.cancel, preferences)
             case .download:
+                if DownloadManager.shared.bringForwardStarting(url, in: webView) { return (.cancel, preferences) }
                 return (.download, preferences)
             case .page:
                 break

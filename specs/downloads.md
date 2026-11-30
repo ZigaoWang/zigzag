@@ -66,6 +66,14 @@
   Test: DownloadsRingTests.theTrackShowsAndTheProgressStandsApartFromIt
 - A download starting → the panel opens on just that one, with Show All Downloads for the rest; it closes six seconds after the file is done unless you're using it.
   No test yet.
+- A download clicked on a site slow to answer → shown at once, before the site sends the file, its row saying Starting…; it isn't shown a second time when its file is chosen.
+  Test: DownloadStartTests.aClickedDownloadShowsBeforeTheServerAnswers
+- The same download clicked again in the same tab while it's still starting → no second download; the panel shows the one already coming.
+  Test: DownloadStartTests.aSecondClickWhileStartingDoesNotDownloadTwice
+- The same download clicked again once the first has its file → downloaded again, under a name of its own.
+  Test: DownloadStartTests.aRepeatAfterTheFirstStartedDownloadsAgain
+- Ask Each Time → the download is shown first, and the save sheet opens on the window it was clicked in, brought to the front.
+  Test: DownloadStartTests.askEachTimeShowsTheDownloadFirstAndAsksOnItsWindow
 - A download finishing in the window you're using → the panel opens again on just that file, marked Just downloaded, with any still coming in and Show All Downloads for the rest; it closes six seconds later unless you're using it. Over the command bar or another panel it doesn't open.
   Test: DownloadsPanelListTests.aFinishedDownloadIsShownAloneWithTheRestBehindShowAll
 - The panel's width → wide enough for every label, at the narrowest sidebar, in English and Chinese.
