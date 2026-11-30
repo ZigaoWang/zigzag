@@ -749,6 +749,12 @@ struct DownloadRuleTests {
             #expect(made != "." && made != ".." && !made.isEmpty)
         }
         #expect(DownloadManager.safeFilename("..env") == "env")
+        // Dots and spaces mixed are all dropped from the front; nothing left falls back to a name.
+        #expect(DownloadManager.safeFilename(". .bashrc") == "bashrc")
+        #expect(DownloadManager.safeFilename(" . . x") == "x")
+        #expect(DownloadManager.safeFilename("...") == "Download")
+        #expect(DownloadManager.safeFilename(". . .") == "Download")
+        #expect(DownloadManager.safeFilename(" \u{202E} ") == "Download")
     }
 
     /// Destinations need a folder to save into; Open needs nothing.

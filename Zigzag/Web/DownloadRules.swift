@@ -802,9 +802,9 @@ nonisolated enum DownloadTokens {
             }
             scalars.append(scalar == "/" || scalar == "\\" || scalar == ":" ? "-" : scalar)
         }
-        var trimmed = String(scalars).trimmingCharacters(in: .whitespacesAndNewlines)
-        while trimmed.hasPrefix(".") { trimmed.removeFirst() }
-        return trimmed.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Dots and spaces in any mix, so ". .bashrc" can't keep a leading dot.
+        let name = String(scalars).drop { $0 == "." || $0.isWhitespace }
+        return String(name).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// Safe for Downloads, a header or an argument: no folder separators, control characters, leading dot, or leading
