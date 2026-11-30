@@ -21,7 +21,8 @@ nonisolated enum PageImageIcon {
         case unreadable
     }
 
-    static var folder: URL { Paths.directory("Page Icons") }
+    /// Made by `store` when it writes; reading needs no folder made.
+    static var folder: URL { Paths.support.appendingPathComponent("Page Icons", isDirectory: true) }
 
     static func isImage(_ icon: String) -> Bool { name(of: icon) != nil }
 

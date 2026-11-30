@@ -30,7 +30,8 @@ enum EmptyPage {
 /// Space pictures, copied into Zigzag's data folder (`Backgrounds`) so they survive the original being moved, and
 /// scaled down to the largest screen.
 nonisolated enum SpaceBackground {
-    static var folder: URL { Paths.directory("Backgrounds") }
+    /// Made by `store` when it writes; reading needs no folder made.
+    static var folder: URL { Paths.support.appendingPathComponent("Backgrounds", isDirectory: true) }
 
     /// A unique name per choice, so an old picture is never shown in its place.
     static func freshName(for space: UUID) -> String { "\(space.uuidString)-\(UUID().uuidString.prefix(8)).jpg" }
