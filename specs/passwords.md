@@ -67,6 +67,9 @@
   Test: ProfileChoiceTests.choosingAPasswordManagerTurnsZigzagOffAndZigzagComesBackOn
 - A password manager extension you chose, one Zigzag doesn't know by name → counts as on, while it's on: Zigzag stops filling and offering to save, shows no key icon and leaves passkeys to it.
   Test: ProfileChoiceTests.aChosenExtensionZigzagDoesntKnowCountsAsOn
+- A password manager's Safari extension, added from its app (From Apps on This Mac) → known by the app it comes in (1Password, Bitwarden, Dashlane, LastPass, Proton Pass, Keeper, NordPass, Enpass, RoboForm, Strongbox) and counted and listed as its Chrome extension is.
+  Test: ProfileChoiceTests.aPasswordManagersSafariExtensionIsKnownByItsApp
+  Test: ProfileChoiceTests.dashlanesSafariExtensionMakesZigzagStepAside
 - An extension that turns the browser's own password saving off, the Chrome way (chrome.privacy) → listed under Password manager and counted as one, in that profile; once it clears that, or is turned off or removed, it isn't.
   Test: ProfileChoiceTests.anExtensionThatTurnsSavingOffIsAPasswordManager
   Test: ProfileChoiceTests.turningOffOrRemovingAnExtensionForgetsWhatItSet

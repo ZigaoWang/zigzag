@@ -4,6 +4,9 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
+### 수정 사항
+- 이 Mac의 앱에서 추가한 암호 관리자의 Safari 확장 프로그램도 암호 관리자로 인식됩니다. Dashlane, 1Password, Bitwarden 등이 켜져 있으면 Chrome 확장 프로그램과 마찬가지로 Zigzag가 자동 입력과 저장 제안을 멈춥니다. 찾아 주신 [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown과 코드부터 Word와 Pages 문서까지 파일이 탭에서 열립니다. PDF에 하이라이트와 메모를 추가할 수 있고, 패스키가 로그인 필드 아래에 표시되며, AI 앱에는 사용자가 건넨 탭만 허용할 수 있습니다. 쓸어넘기기, 사이트 제어, 사이드바와 Zigzag의 패널이 더 차분해지고 어디서나 가지런히 정렬됩니다.

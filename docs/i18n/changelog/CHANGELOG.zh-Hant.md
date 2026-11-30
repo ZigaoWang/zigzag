@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+### 修正
+- 從這台 Mac 上的 App 加入的密碼管理器 Safari 延伸功能現在也算作密碼管理器：Dashlane、1Password、Bitwarden 等開啟時，Zigzag 會像對它們的 Chrome 延伸功能一樣，不再填入，也不再提示儲存。感謝 [Lakeland97](https://github.com/Lakeland97) 發現這個問題。([#632](https://github.com/ZigaoWang/zigzag/issues/632))
+
 ## [1.0.0] - 2026-11-30
 
 檔案可在分頁中打開，從 Markdown 和程式碼到 Word 和 Pages 文件；PDF 可加上螢光標示和附註；密碼鑰匙會顯示在登入欄位下方；AI 應用程式可以只取得你交給它們的分頁。滑動、網站控制、側邊欄和 Zigzag 的各個面板更沉穩，處處對齊。

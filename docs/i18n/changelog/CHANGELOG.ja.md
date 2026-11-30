@@ -4,6 +4,9 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ## [Unreleased]
 
+### 修正
+- このMacのアプリから追加したパスワードマネージャのSafari拡張機能も、パスワードマネージャとして扱われるようになりました。Dashlane、1Password、Bitwardenなどがオンのとき、Chrome拡張機能と同じく、Zigzagは入力も保存の提案もしません。見つけてくれた[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#632](https://github.com/ZigaoWang/zigzag/issues/632))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown やコードから Word や Pages の書類まで、ファイルがタブで開くようになりました。PDF にハイライトとメモを付けられ、パスキーがサインインフィールドの下に表示され、AI アプリにはあなたが渡したタブだけを使わせることができます。スワイプ、サイトコントロール、サイドバー、Zigzag のパネルは落ち着いた表示になり、どこでも揃っています。

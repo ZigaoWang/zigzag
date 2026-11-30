@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Safari-Erweiterungen von Passwortmanagern, aus ihren Apps auf diesem Mac hinzugefügt, gelten als Passwortmanager: Ist Dashlane, 1Password, Bitwarden oder ein anderer aktiv, füllt Zigzag nichts mehr aus und bietet kein Sichern mehr an, wie bei ihren Chrome-Erweiterungen. Danke an [Lakeland97](https://github.com/Lakeland97) fürs Finden. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
+
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; PDFs nehmen Markierungen und Notizen an; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.

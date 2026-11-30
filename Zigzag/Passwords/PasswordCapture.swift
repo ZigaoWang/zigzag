@@ -624,6 +624,49 @@ enum PasswordManagers {
         "mnilpkfepdibngheginihjpknnopchbn": "Strongbox",
     ]
 
+    /// Safari web extensions from From Apps on This Mac, by the Mac App Store bundle ID of the app they come in (#632).
+    static let safariApps: [String: String] = [
+        "com.1password.safari": "1Password",
+        "com.bitwarden.desktop": "Bitwarden",
+        "com.dashlane.dashlanephonefinal": "Dashlane",
+        "com.lastpass.lastpassforsafari": "LastPass",
+        "me.proton.pass.catalyst": "Proton Pass",
+        "com.keepersecurity.safari.keeperfill": "Keeper",
+        "com.callpod.keepermac.lite": "Keeper",
+        "com.nordpass.safari.app.password.manager": "NordPass",
+        "in.sinew.Enpass-Desktop": "Enpass",
+        "com.sibersystems.RoboFormMac": "RoboForm",
+        "com.markmcguill.strongbox": "Strongbox",
+        "com.markmcguill.strongbox.pro": "Strongbox",
+        "com.markmcguill.strongbox.mac": "Strongbox",
+    ]
+
+    /// A Safari extension's name by its own bundle ID, which starts with its app's.
+    static func safariName(bundleID: String?) -> String? {
+        guard let bundleID else { return nil }
+        var app = bundleID
+        while let dot = app.lastIndex(of: ".") {
+            app = String(app[..<dot])
+            if let name = safariApps[app] { return name }
+        }
+        return nil
+    }
+
+    /// The same for an installed .appex, from its Info.plist.
+    static func safariName(appexAt url: URL) -> String? {
+        guard ExtensionLoader.isAppex(url) else { return nil }
+        return safariName(bundleID: Bundle(url: url)?.bundleIdentifier)
+    }
+
+    /// The known ones, with the Safari ones installed in a profile under their own IDs.
+    static func known(in installs: ExtensionInstalls) -> [String: String] {
+        var all = known
+        for id in installs.installedIDs where all[id] == nil {
+            if let path = ExtensionStore.package(id)?.unpackedPath, let name = safariName(appexAt: URL(fileURLWithPath: path)) { all[id] = name }
+        }
+        return all
+    }
+
     /// The password manager installed and turned on in a profile, by name. Read from what the profile has
     /// installed, not from what's running: asking never starts a profile's extensions, and pages restored at
     /// launch, before extensions finish loading, already get it right.
@@ -631,26 +674,28 @@ enum PasswordManagers {
         guard #available(macOS 15.4, *) else { return nil }
         let installs = profile.installs
         return active(chosen: PasswordFiller.chosenManager(in: profile.id), claimed: PasswordSavingClaims.claimants(in: profile.id),
-                      isOn: { installs.isEnabled($0) && installs.isInstalled($0) }, name: { name(of: $0, in: profile) })
+                      isOn: { installs.isEnabled($0) && installs.isInstalled($0) }, name: { name(of: $0, in: profile) }, known: known(in: installs))
     }
 
     /// The one chosen in Settings while it's on (#513); else, of the known ones and those that turned the browser's
     /// saving off, the first by name.
-    static func active(chosen: String?, claimed: [String], isOn: (String) -> Bool, name: (String) -> String) -> String? {
+    static func active(chosen: String?, claimed: [String], isOn: (String) -> Bool, name: (String) -> String,
+                       known: [String: String] = known) -> String? {
         if let chosen, isOn(chosen) { return known[chosen] ?? name(chosen) }
         return Set(known.keys).union(claimed).filter(isOn).map { known[$0] ?? name($0) }.sorted().first
     }
 
     /// With several on, the first by name, so the answer doesn't change from one time to the next.
-    static func active(among ids: [String]) -> String? { ids.compactMap { known[$0] }.sorted().first }
+    static func active(among ids: [String], known: [String: String] = known) -> String? { ids.compactMap { known[$0] }.sorted().first }
 
     /// The ones the Password manager choice lists by name after iCloud Passwords: known, other than iCloud, sorted by name.
-    static func listed(among ids: [String]) -> [String] {
+    static func listed(among ids: [String], known: [String: String] = known) -> [String] {
         ids.filter { known[$0] != nil && $0 != PasswordFiller.iCloudExtensionID }.sorted { known[$0]! < known[$1]! }
     }
 
     /// The same, with those that turned the browser's saving off and the one chosen listed too, by their own names.
-    static func listed(among ids: [String], claimed: [String], chosen: String?, name: (String) -> String) -> [String] {
+    static func listed(among ids: [String], claimed: [String], chosen: String?, name: (String) -> String,
+                       known: [String: String] = known) -> [String] {
         let named = ids.filter { (known[$0] != nil || claimed.contains($0) || $0 == chosen) && $0 != PasswordFiller.iCloudExtensionID }
             .map { (id: $0, name: known[$0] ?? name($0)) }
         return named.sorted { ($0.name, $0.id) < ($1.name, $1.id) }.map(\.id)
@@ -660,13 +705,15 @@ enum PasswordManagers {
     static func listed(in profile: Profile) -> [String] {
         guard #available(macOS 15.4, *) else { return [] }
         let installs = profile.installs, claimed = PasswordSavingClaims.claimants(in: profile.id), chosen = PasswordFiller.chosenManager(in: profile.id)
+        let known = known(in: installs)
         let ids = Set(known.keys).union(claimed).union([chosen].compactMap { $0 }).filter { installs.isEnabled($0) && installs.isInstalled($0) }
-        return listed(among: Array(ids), claimed: claimed, chosen: chosen, name: { name(of: $0, in: profile) })
+        return listed(among: Array(ids), claimed: claimed, chosen: chosen, name: { name(of: $0, in: profile) }, known: known)
     }
 
     /// The name people know it by: the known one, else what its manifest says.
     static func name(of id: String, in profile: Profile) -> String {
         if let name = known[id] { return name }
+        if let path = ExtensionStore.package(id)?.unpackedPath, let name = safariName(appexAt: URL(fileURLWithPath: path)) { return name }
         if #available(macOS 15.4, *), let name = profile.startedExtensions?.installed[id]?.displayName ?? profile.startedExtensions?.context(for: id)?.webExtension.displayName {
             return name
         }

@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Correcciones
+- Las extensiones de Safari de los gestores de contraseñas, añadidas desde sus apps en este Mac, cuentan como gestores de contraseñas: con Dashlane, 1Password, Bitwarden u otro activo, Zigzag deja de rellenar y de ofrecer guardar, como con sus extensiones de Chrome. Gracias a [Lakeland97](https://github.com/Lakeland97) por encontrarlo. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
+
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; los PDF admiten resaltados y notas; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.

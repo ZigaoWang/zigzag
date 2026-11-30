@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Rozszerzenia Safari menedżerów haseł, dodane z ich aplikacji na tym Macu, liczą się jako menedżery haseł: gdy Dashlane, 1Password, Bitwarden lub inny jest włączony, Zigzag przestaje wypełniać i proponować zapisanie, tak jak przy ich rozszerzeniach Chrome. Podziękowania dla [Lakeland97](https://github.com/Lakeland97) za znalezienie tego. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; w plikach PDF można dodawać wyróżnienia i notatki; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.

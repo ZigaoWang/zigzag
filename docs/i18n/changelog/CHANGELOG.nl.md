@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Safari-extensies van wachtwoordbeheerders, toegevoegd vanuit hun apps op deze Mac, tellen als wachtwoordbeheerder: staat Dashlane, 1Password, Bitwarden of een andere aan, dan vult Zigzag niet meer in en biedt het niet meer aan te bewaren, net als bij hun Chrome-extensies. Met dank aan [Lakeland97](https://github.com/Lakeland97) voor het vinden. ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; pdf’s krijgen markeringen en notities; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

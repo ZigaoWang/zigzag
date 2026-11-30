@@ -387,6 +387,49 @@ struct ProfileChoiceTests {
         #expect(active(litewarden) == nil)
     }
 
+    @Test func aPasswordManagersSafariExtensionIsKnownByItsApp() {
+        // Bitwarden's, as its Xcode project names it; the others under their Mac App Store apps.
+        #expect(PasswordManagers.safariName(bundleID: "com.bitwarden.desktop.safari") == "Bitwarden")
+        #expect(PasswordManagers.safariName(bundleID: "com.dashlane.dashlanephonefinal.safari-extension") == "Dashlane")
+        #expect(PasswordManagers.safariName(bundleID: "com.1password.safari.extension") == "1Password")
+        #expect(PasswordManagers.safariName(bundleID: "com.markmcguill.strongbox.pro.safari") == "Strongbox")
+        // Only inside the app itself: not the app, not a look-alike, not another app.
+        #expect(PasswordManagers.safariName(bundleID: "com.bitwarden.desktop") == nil)
+        #expect(PasswordManagers.safariName(bundleID: "com.bitwarden.desktopx.safari") == nil)
+        #expect(PasswordManagers.safariName(bundleID: "com.example.stopthemadness.safari") == nil)
+        #expect(PasswordManagers.safariName(bundleID: nil) == nil)
+    }
+
+    @Test func dashlanesSafariExtensionMakesZigzagStepAside() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-appex-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func appex(_ name: String, _ bundleID: String) throws -> URL {
+            let url = folder.appendingPathComponent(name, isDirectory: true)
+            try FileManager.default.createDirectory(at: url.appendingPathComponent("Contents"), withIntermediateDirectories: true)
+            let plist: [String: Any] = ["CFBundleIdentifier": bundleID, "CFBundlePackageType": "XPC!"]
+            try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: url.appendingPathComponent("Contents/Info.plist"))
+            return url
+        }
+        let dashlane = try appex("Dashlane Safari Extension.appex", "com.dashlane.dashlanephonefinal.safari-extension")
+        let bitwarden = try appex("safari.appex", "com.bitwarden.desktop.safari")
+        let onePassword = try appex("1Password for Safari Extension.appex", "com.1password.safari.extension")
+        let other = try appex("StopTheMadness Pro for Web Apps.appex", "com.underpassapp.StopTheMadness.extension")
+        #expect(PasswordManagers.safariName(appexAt: dashlane) == "Dashlane")
+        #expect(PasswordManagers.safariName(appexAt: bitwarden) == "Bitwarden")
+        #expect(PasswordManagers.safariName(appexAt: onePassword) == "1Password")
+        #expect(PasswordManagers.safariName(appexAt: other) == nil)
+        // A plain folder is no Safari extension, whatever it holds.
+        #expect(PasswordManagers.safariName(appexAt: folder) == nil)
+        // Its ID comes from its path, never the store's: known through its app, it counts and is listed.
+        let id = ExtensionStore.unpackedID(for: dashlane)
+        let known = PasswordManagers.known.merging([id: "Dashlane"]) { $1 }
+        #expect(PasswordManagers.active(chosen: nil, claimed: [], isOn: { $0 == id }, name: { $0 }) == nil)
+        let active = PasswordManagers.active(chosen: nil, claimed: [], isOn: { $0 == id }, name: { $0 }, known: known)
+        #expect(active == "Dashlane")
+        #expect(!PasswordManagers.zigzagHandles(chosen: nil, managerOn: active != nil))
+        #expect(PasswordManagers.listed(among: [id], claimed: [], chosen: nil, name: { $0 }, known: known) == [id])
+    }
+
     @Test func anExtensionThatTurnsSavingOffIsAPasswordManager() throws {
         let suite = "ProfileChoiceTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))

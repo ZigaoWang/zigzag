@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- Parola yöneticilerinin bu Mac'teki uygulamalarından eklenen Safari uzantıları artık parola yöneticisi sayılıyor: Dashlane, 1Password, Bitwarden ya da başka biri açıkken Zigzag, Chrome uzantılarında olduğu gibi doldurmayı ve kaydetmeyi önermeyi bırakıyor. Bulduğu için teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#632](https://github.com/ZigaoWang/zigzag/issues/632))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; PDF’lere vurgu ve not eklenebilir; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.
