@@ -177,6 +177,10 @@
   Test: UnloadedTabTests.aBigItemDoesntCostTheRestOfTheSession
 - WebKit's network process ends while a tab sleeps (macOS ends it when memory is short) → woken, its page still has its session cookies and its sessionStorage, so it's still signed in.
   Test: UnloadedTabTests.aWokenTabStaysSignedInAfterWebKitsNetworkProcessEnds
+- A page too busy to answer as its tab goes to sleep on its own (for memory, unseen, too many awake) → it sleeps once the page answers, with its sessionStorage; shown again meanwhile, it stays awake.
+  Test: UnloadedTabTests.aBusyPageSleepingForMemoryKeepsItsSessionStorage
+- WebKit's network process ends while a tab is open → reloaded, its page still has its session cookies.
+  Test: UnloadedTabTests.anOpenTabStaysSignedInAfterWebKitsNetworkProcessEnds
 - A sleeping tab woken, or one restored after a relaunch → its page plays nothing with sound until you use it.
   Test: UnloadedTabTests.aWokenOrRestoredPageStartsNoSoundOnItsOwn
 - A sleeping tab woken, or one restored after a relaunch → its page is the site's page now, not a copy kept from before.

@@ -818,6 +818,8 @@ final class Tab: NSObject {
             self?.sleep(webView, ticket: ticket, state: state, because: reason, chosen: chosen, refused: refused)
         }
         // A page stuck in a loop (what EnergyWatch sleeps) never answers: what was read as you left it decides.
+        // Sleeping on its own, a busy page is waited for, so its sessionStorage goes with it (#502).
+        guard chosen || reason == EnergyWatch.sleepReason else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
             MainActor.assumeIsolated { self?.sleep(webView, ticket: ticket, state: self?.pageState, because: reason, chosen: chosen, refused: refused) }
         }
@@ -855,7 +857,7 @@ final class Tab: NSObject {
         // Let a loading page finish (a redirect after wake, #305); retry next time. Not one stuck in a loop.
         guard !webView.isLoading || chosen || reason == EnergyWatch.sleepReason else { return }
         // Shown again while the page was asked: it stays.
-        if chosen, !TabManager.mayStillSleep(self) { return }
+        if chosen || reason != EnergyWatch.sleepReason, !TabManager.mayStillSleep(self) { return }
         captureSnapshot { [weak self] in
             guard let self, self.webView === webView else { return }
             self.pendingInteractionState = webView.interactionState as? Data

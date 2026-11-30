@@ -226,6 +226,44 @@ import WebKit
         #expect(sleeper.webView?.title == "in v1")
     }
 
+    /// A page too busy to answer in time as it goes to sleep for memory: it sleeps once it answers, keeping its
+    /// sessionStorage, and woken it's still signed in (#502).
+    @Test func aBusyPageSleepingForMemoryKeepsItsSessionStorage() async throws {
+        let server = try VersionServer()
+        defer { server.stop() }
+        let page = try await server.start().appendingPathComponent("account")
+        let (manager, sleeper, other, controller) = try sessionTabs(on: page)
+        defer { manager.invalidate(); controller.window?.close() }
+        #expect(await until { sleeper.webView?.title?.hasSuffix(" v1") == true && sleeper.webView?.isLoading == false })
+        manager.select(other)
+        sleeper.webView?.evaluateJavaScript("for (const t = Date.now(); Date.now() - t < 3500;) {}", completionHandler: nil)
+        sleeper.suspend(because: "Mac low on memory")
+        #expect(await until(8) { sleeper.isAsleep })
+        #expect(sleeper.pageState?.session?.items == [["k", "v1"]])
+        manager.select(sleeper)
+        #expect(await until { server.served >= 2 && sleeper.webView?.isLoading == false && sleeper.webView?.title?.isEmpty == false })
+        #expect(sleeper.webView?.title == "in v1")
+    }
+
+    /// WebKit's network process ends while the tab is open: reloaded, its page still has its session cookie.
+    @Test func anOpenTabStaysSignedInAfterWebKitsNetworkProcessEnds() async throws {
+        let server = try VersionServer()
+        defer { server.stop() }
+        let page = try await server.start().appendingPathComponent("account")
+        let (manager, tab, _, controller) = try sessionTabs(on: page)
+        defer { manager.invalidate(); controller.window?.close() }
+        #expect(await until { tab.webView?.title?.hasSuffix(" v1") == true && tab.webView?.isLoading == false })
+        let store = try #require(tab.webView?.configuration.websiteDataStore)
+        await NetworkProcessCookies.note(store)
+        let before = NetworkProcessCookies.process(of: store)
+        #expect(before > 0)
+        store.perform(NSSelectorFromString("_terminateNetworkProcess"))
+        #expect(await until { NetworkProcessCookies.process(of: store) != before })
+        tab.webView?.reload()
+        #expect(await until { server.served >= 2 && tab.webView?.isLoading == false && tab.webView?.title?.isEmpty == false })
+        #expect(tab.webView?.title?.hasPrefix("in ") == true)
+    }
+
     /// The same for a page that arrives after its headers: it's put back once the page runs, not lost at the commit.
     @Test func aWokenSlowPageKeepsItsSessionStorage() async throws {
         let server = try VersionServer()
