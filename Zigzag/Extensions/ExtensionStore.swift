@@ -65,7 +65,9 @@ enum ExtensionStore {
     private static let lastUpdateKey = "ExtensionsLastUpdateCheck"
     private static let removedKey = "RemovedExtensions"
 
-    static var root: URL { rootOverride ?? Paths.directory("Extensions") }
+    static var root: URL { rootOverride ?? madeRoot }
+    /// Made once: every record read goes through `root`, on the main thread.
+    private static let madeRoot = Paths.directory("Extensions")
 
     /// Where the packages live. Zigzag always uses its own folder; a test points this at a temporary one, so
     /// nothing it installs is left behind in yours.
