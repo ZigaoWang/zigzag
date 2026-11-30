@@ -15,6 +15,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir uzantının ayarladığı proxy, uzantıyı kapattığınız ya da kaldırdığınız anda, henüz başlamamış olsa bile artık kalkıyor. Önceden sayfalar Zigzag yeniden başlatılana kadar bu proxy üzerinden gitmeye devam ediyordu. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 - Sekme açmak ve kapatılan sekmeyi yeniden açmak artık Zigzag'i kilitlemiyor. Her yeni sekme WebKit'in arka plan yapısının kendi kopyasını başlatıp tutuyordu; bu yüzden her sekme daha geç açılıyor ve bir süre sonra Mac'teki başka uygulamalar da takılabiliyordu. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 - Zigzag WebKit'ten veya macOS'in başka bir bölümünden yanıt beklerken yaşanan donmalar artık Yardım › Sorun Bildir'de kaydediliyor; hiç bitmeyen bir donma da 3 saniye sonra yazılıyor, böylece zorla çıktığınız donma da orada. Önceden bunlar Zigzag'ın iş beklemesi sanılıp atlanıyordu. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Birkaç uzantı açıkken sekme açmak, sekmeler arasında geçmek ve sekme yüklemek artık Zigzag'in bir uzantının ayarlarını her denetleyişinde diskteki uzantılar klasörüne erişmesine yol açmıyor; bu, pencereyi bekletebiliyordu. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

@@ -15,6 +15,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Proxy ustawione przez rozszerzenie znika teraz, gdy tylko je wyłączysz lub usuniesz, nawet jeśli jeszcze się nie uruchomiło. Wcześniej strony szły przez nie aż do ponownego uruchomienia Zigzaga. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 - Otwieranie i ponowne otwieranie kart nie zawiesza już Zigzaga. Każda nowa karta uruchamiała własną kopię zaplecza WebKitu i ją zatrzymywała, więc każda karta otwierała się wolniej, a po pewnym czasie mogły się zacinać także inne aplikacje na Macu. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 - Zawieszenia, gdy Zigzag czeka na odpowiedź WebKit lub innej części macOS, są teraz zapisywane w Pomoc › Zgłoś problem, podobnie jak zawieszenie, które się nie kończy: jest zapisywane po 3 sekundach, więc jest tam też to, z którego wymusiłeś zamknięcie. Wcześniej uznawano je za czekanie Zigzag na zadania i pomijano. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Przy kilku włączonych rozszerzeniach otwieranie, przełączanie i wczytywanie kart nie sprawia już, że Zigzag sięga do folderu rozszerzeń na dysku przy każdym sprawdzeniu ustawień rozszerzenia, co mogło wstrzymywać okno. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

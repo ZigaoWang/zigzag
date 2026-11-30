@@ -15,6 +15,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - El proxy que fijó una extensión deja de usarse en cuanto la desactivas o la quitas, aunque todavía no se hubiera iniciado. Antes, las páginas seguían pasando por él hasta reiniciar Zigzag. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 - Abrir y volver a abrir pestañas ya no deja Zigzag colgado. Cada pestaña nueva iniciaba su propia copia de la configuración de fondo de WebKit y la conservaba, así que cada pestaña tardaba más en abrirse y, con el tiempo, otras apps del Mac también podían atascarse. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 - Los bloqueos mientras Zigzag espera la respuesta de WebKit o de otra parte de macOS ahora se anotan en Ayuda › Informar de un problema, igual que un bloqueo que nunca termina: se anota a los 3 segundos, así que también está uno del que forzaste la salida. Antes se tomaban por Zigzag esperando algo que hacer y se omitían. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Con varias extensiones activas, abrir, cambiar y cargar pestañas ya no hace que Zigzag acceda a su carpeta de extensiones en el disco cada vez que consulta los ajustes de una extensión, lo que podía frenar la ventana. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

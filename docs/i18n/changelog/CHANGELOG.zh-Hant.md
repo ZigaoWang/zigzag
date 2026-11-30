@@ -20,6 +20,7 @@
 - 擴充功能設定的代理伺服器，現在在你關閉或移除該擴充功能時立即失效，即使它這次還沒啟動。先前，頁面會一直經過這個代理伺服器，直到重新啟動 Zigzag。([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 - 打開分頁或重新打開關閉的分頁時，Zigzag 不再卡住轉圈。先前每個新分頁都會各自啟動一份 WebKit 背景元件並一直保留，所以分頁越開越慢，時間久了 Mac 上的其他 App 也可能卡住。([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 - Zigzag 等待 WebKit 或 macOS 其他部分回應時的卡頓，現在會記進「輔助說明 › 報告問題」；一直不結束的卡頓也會在 3 秒後記下，所以強制結束的那次也在裡面。以前它們被當成 Zigzag 在等事情做，沒有記下。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- 開著好幾個延伸功能時，打開、切換和載入標籤頁不會再讓 Zigzag 每查一次延伸功能設定就去存取磁碟上的延伸功能資料夾，之前這可能讓視窗卡住。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

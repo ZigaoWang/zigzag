@@ -16,6 +16,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A proxy an extension set now goes as soon as you turn that extension off or remove it, even when it hadn't started yet. Before, pages kept going through it until Zigzag was restarted. ([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 - Opening and reopening tabs no longer makes Zigzag beachball. Each new tab started its own copy of WebKit's background setup and kept it, so every tab took longer to open, and after a while other apps on the Mac could stall too. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 - Freezes while Zigzag waits for WebKit or another part of macOS to answer are now noted in Help › Report a Problem, and so is a freeze that never ends: it's written down after 3 seconds, so one you force quit out of is there too. Before, these were taken for Zigzag waiting for something to do and left out. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- With several extensions on, opening, switching and loading tabs no longer makes Zigzag touch its extensions folder on disk each time it checks an extension's settings, which could hold up the window. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 
