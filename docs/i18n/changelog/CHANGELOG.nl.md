@@ -22,6 +22,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De verbinding in Website-instellingen is een kleine regel onder de naam van de site in plaats van een grijze rij: hij licht op met een pijltje als je erop wijst, en de bovenkant van het paneel is lager.
 - Tooltips en hover van wat onder Website-instellingen en de andere panelen van Zigzag ligt, zoals de titel van een favoriet of een link op de pagina, schijnen niet meer door het paneel terwijl de aanwijzer erop staat.
 - Een download van een site die het bestand traag stuurt, staat meteen in het downloadpaneel met ‘Starten…’, en nog eens klikken terwijl hij start toont die download in plaats van het bestand twee keer te downloaden. Met Elke keer vragen opent het bewaarvenster vooraan, op het venster waarin je klikte. ([#648](https://github.com/ZigaoWang/zigzag/issues/648))
+- Een tabblad dat vanzelf gaat slapen terwijl de pagina bezig is, zoals wanneer de Mac weinig geheugen heeft, houdt de sessionStorage van de pagina, zodat Microsoft 365 en andere sites die je aanmelding daar bewaren je niet opnieuw laten aanmelden als je terugkomt. Dank aan [retorquere](https://github.com/retorquere) voor het volhouden. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 
 ## [1.0.0] - 2026-11-30
 

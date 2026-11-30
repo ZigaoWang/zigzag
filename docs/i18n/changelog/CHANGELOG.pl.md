@@ -22,6 +22,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Połączenie w ustawieniach witryny to mały wiersz pod nazwą witryny zamiast szarego paska: po najechaniu rozjaśnia się i pokazuje strzałkę, a góra panelu jest niższa.
 - Podpowiedzi i podświetlenia tego, co leży pod ustawieniami witryny i innymi panelami Zigzaga, jak tytuł ulubionej lub link na stronie, nie przebijają już przez panel, gdy wskaźnik jest na nim.
 - Pobieranie ze strony, która wolno wysyła plik, od razu pojawia się w panelu pobranych z napisem „Rozpoczynanie…”, a ponowne kliknięcie w trakcie startu pokazuje to pobieranie zamiast pobierać plik dwa razy. Przy Pytaj za każdym razem arkusz zapisu otwiera się na wierzchu, w oknie, w którym kliknięto. ([#648](https://github.com/ZigaoWang/zigzag/issues/648))
+- Karta, która sama usypia, gdy jej strona jest zajęta, jak przy małej ilości pamięci w Macu, zachowuje sessionStorage strony, więc Microsoft 365 i inne witryny, które trzymają tam Twoje logowanie, nie każą logować się ponownie po powrocie. Dzięki dla [retorquere](https://github.com/retorquere) za wytrwałość. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 
 ## [1.0.0] - 2026-11-30
 

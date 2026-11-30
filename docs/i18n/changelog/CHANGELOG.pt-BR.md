@@ -22,6 +22,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - A conexão nos ajustes do site é uma linha pequena sob o nome do site em vez de uma faixa cinza: ela clareia com uma seta quando você aponta para ela, e o topo do painel ficou mais baixo.
 - Dicas e destaques do que fica sob os ajustes do site e os outros painéis do Zigzag, como o título de um favorito ou um link da página, não aparecem mais através do painel enquanto o ponteiro está sobre ele.
 - Uma transferência de um site lento para enviar o arquivo aparece na hora no painel de transferências, com “Iniciando…”, e clicar de novo enquanto ela começa mostra essa transferência em vez de baixar o arquivo duas vezes. Com Perguntar Sempre, a folha de salvar abre na frente, na janela em que você clicou. ([#648](https://github.com/ZigaoWang/zigzag/issues/648))
+- Uma aba que dorme sozinha enquanto a página está ocupada, como quando o Mac está com pouca memória, mantém o sessionStorage da página, então o Microsoft 365 e outros sites que guardam seu login ali não pedem para entrar de novo quando você volta. Obrigado a [retorquere](https://github.com/retorquere) pela persistência. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 
 ## [1.0.0] - 2026-11-30
 

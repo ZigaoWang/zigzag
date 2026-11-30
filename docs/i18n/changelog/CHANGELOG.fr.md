@@ -22,6 +22,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - La connexion dans les réglages du site est une petite ligne sous le nom du site au lieu d’une rangée grise : elle s’éclaire avec un chevron au survol, et le haut du panneau est plus court.
 - Les info-bulles et le survol de ce qui se trouve sous les réglages du site et les autres panneaux de Zigzag, comme le titre d’un favori ou un lien de la page, ne transparaissent plus quand le pointeur est sur le panneau.
 - Un téléchargement depuis un site lent à envoyer le fichier apparaît tout de suite dans le panneau des téléchargements, avec « Démarrage… », et cliquer à nouveau pendant qu’il démarre affiche celui-ci au lieu de télécharger le fichier deux fois. Avec Demander à chaque fois, la feuille d’enregistrement s’ouvre au premier plan, sur la fenêtre où vous avez cliqué. ([#648](https://github.com/ZigaoWang/zigzag/issues/648))
+- Un onglet qui s’endort de lui-même pendant que sa page est occupée, comme quand le Mac manque de mémoire, garde le sessionStorage de sa page : Microsoft 365 et les autres sites qui y gardent ta connexion ne te demandent plus de te reconnecter quand tu y reviens. Merci à [retorquere](https://github.com/retorquere) d’avoir persévéré. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 
 ## [1.0.0] - 2026-11-30
 

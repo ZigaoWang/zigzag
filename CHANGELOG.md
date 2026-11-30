@@ -23,6 +23,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - The connection in Site Controls is a small line under the site's name instead of a gray row: it brightens with a chevron when you point at it, and the panel's top is shorter.
 - Tooltips and hover from what's under Site Controls and Zigzag's other panels, like a favorite's title or a link on the page, no longer show through the panel while the pointer is on it.
 - Clicking a download on a site slow to send it shows it in the downloads panel right away, saying Starting…, and clicking it again while it starts shows that one instead of downloading the file twice. With Ask Each Time, the save sheet opens on the window you clicked in, in front. ([#648](https://github.com/ZigaoWang/zigzag/issues/648))
+- A tab that goes to sleep on its own while its page is busy, as happens when the Mac is low on memory, keeps its page's sessionStorage, so Microsoft 365 and other sites that keep your sign-in there don't ask you to sign in again when you come back to it. Thanks to [retorquere](https://github.com/retorquere) for sticking with it. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 
 ## [1.0.0] - 2026-11-30
 

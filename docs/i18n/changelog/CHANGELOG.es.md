@@ -22,6 +22,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - La conexión en los ajustes del sitio es una línea pequeña bajo el nombre del sitio en lugar de una fila gris: se ilumina con una flecha al pasar el puntero, y la parte de arriba del panel es más baja.
 - Los textos de ayuda y el resaltado de lo que hay debajo de los ajustes del sitio y otros paneles de Zigzag, como el título de un favorito o un enlace de la página, ya no se ven a través del panel mientras el puntero está encima.
 - Una descarga de un sitio lento en enviar el archivo aparece al momento en el panel de descargas, con “Iniciando…”, y volver a hacer clic mientras empieza muestra esa descarga en vez de bajar el archivo dos veces. Con Preguntar cada vez, la hoja para guardar se abre delante, en la ventana donde hiciste clic. ([#648](https://github.com/ZigaoWang/zigzag/issues/648))
+- Una pestaña que se duerme sola mientras su página está ocupada, como pasa cuando al Mac le falta memoria, conserva el sessionStorage de su página, así que Microsoft 365 y otros sitios que guardan ahí tu inicio de sesión no te piden iniciar sesión otra vez al volver. Gracias a [retorquere](https://github.com/retorquere) por no rendirse. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 
 ## [1.0.0] - 2026-11-30
 
