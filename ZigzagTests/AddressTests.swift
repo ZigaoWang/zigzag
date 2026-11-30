@@ -419,20 +419,21 @@ struct AddressTests {
         #expect(tile.bounds.contains(tileBadge.frame))
     }
 
-    /// The pin mark on a tile: inside the tile in its corner (top-left beside an attention dot), clear of the icon
-    /// even when the icon fills its square, and never a target.
+    /// The pin mark on a tile: a badge centered on the icon's bottom-right corner, bottom-left beside a count, just
+    /// outside it, so it covers the corner and no more; never a target.
     @Test func aTilesPinMarkIsClearOfTheIconAndTakesNoClicks() {
         let tile = NSRect(x: 100, y: 50, width: SiteExtensionsLayout.tileSide, height: SiteExtensionsLayout.tileSide)
         let side = SiteExtensionsLayout.iconSide
         let icon = NSRect(x: tile.midX - side / 2, y: tile.midY - side / 2, width: side, height: side)
-        for left in [false, true] {
-            let frame = PinMark.frame(on: tile, iconSide: side, left: left)
-            #expect(tile.contains(frame))
-            #expect(!frame.intersects(icon))
-            #expect(frame.width > 0 && frame.minY == tile.minY)
-            #expect(left ? frame.minX == tile.minX : frame.maxX == tile.maxX)
+        for badged in [false, true] {
+            let frame = PinMark.frame(on: tile, iconSide: side, badged: badged)
+            let corner = NSPoint(x: badged ? icon.minX : icon.maxX, y: icon.maxY)
+            #expect(abs(frame.midX - corner.x) <= 1.5 && abs(frame.midY - corner.y) <= 1.5)
+            #expect(!icon.contains(NSPoint(x: frame.midX, y: frame.midY)))
+            // Off the icon's middle: within a third of its side from the corner.
+            #expect(frame.minX >= icon.maxX - side / 3 || frame.maxX <= icon.minX + side / 3)
         }
-        let mark = PinMark(onTile: true)
+        let mark = PinMark()
         #expect(mark.hitTest(NSPoint(x: mark.bounds.midX, y: mark.bounds.midY)) == nil)
         #expect(!mark.isAccessibilityElement())
     }

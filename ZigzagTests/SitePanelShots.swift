@@ -83,6 +83,85 @@ struct SitePanelShots {
         try checkSiteControls(panel)
     }
 
+    /// A square icon in a color, with a letter, standing in for an extension's.
+    private func icon(_ hue: CGFloat, _ letter: String) -> NSImage {
+        NSImage(size: NSSize(width: 32, height: 32), flipped: false) { r in
+            NSColor(hue: hue, saturation: 0.7, brightness: 0.85, alpha: 1).setFill()
+            NSBezierPath(roundedRect: r.insetBy(dx: 2, dy: 2), xRadius: 7, yRadius: 7).fill()
+            let text = NSAttributedString(string: letter, attributes: [.font: NSFont.boldSystemFont(ofSize: 17), .foregroundColor: NSColor.white])
+            let size = text.size()
+            text.draw(at: NSPoint(x: (r.width - size.width) / 2, y: (r.height - size.height) / 2))
+            return true
+        }
+    }
+
+    private func fakeExtensions(_ count: Int) -> [SiteExtensionsSection.Item] {
+        (0..<count).map { i in
+            .init(id: "ext\(i)", name: "Extension \(i)", label: "Extension \(i)", icon: icon(CGFloat(i) / CGFloat(count), String(UnicodeScalar(65 + i)!)),
+                  badge: i == 2 ? "3" : "", needsAttention: false, access: i == count - 1 ? .blocked : .runs, run: { _ in }, menu: { nil })
+        }
+    }
+
+    /// The first page in the cases people meet: a plain site, one in another language, one allowed notifications, one
+    /// in compatibility mode, and three or eight extensions; light and dark.
+    @Test func siteControlsCases() throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 700))
+        defer { controller.window?.close() }
+        let suite = "zigzag-site-panel-shots-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let before = (SitePermissions.defaults, SiteBoosts.defaults)
+        SitePermissions.defaults = defaults
+        SiteBoosts.defaults = defaults
+        let keptOpen = SiteExtensionsSection.chosenOpen
+        defer {
+            (SitePermissions.defaults, SiteBoosts.defaults) = before
+            SitePanel.debugExtensionItems = nil
+            SitePanel.debugPinned = []
+            SiteExtensionsSection.chosenOpen = keptOpen
+            defaults.removeScratchSuite(suite)
+        }
+        SiteExtensionsSection.chosenOpen = true
+        let url = try #require(URL(string: "https://github.com/"))
+        let cases = ["plain", "foreign", "notifications", "compatibility", "ext3", "ext8"]
+        var log: [String: Any] = [:]
+        for name in cases {
+            let tab = Tab(url: try #require(URL(string: "about:blank")), title: "GitHub", spaceID: space)
+            tab.ensureWebView()
+            tab.debugShow(url)
+            SitePanel.debugExtensionItems = fakeExtensions(name == "ext3" ? 3 : 8)
+            SitePanel.debugPinned = ["ext0", "ext2"]
+            tab.debugForeignLanguage(name == "foreign" ? Locale.Language(identifier: "ja") : nil)
+            SitePermissions.setChoice(name == "notifications" ? .allow : .ask, for: .notifications, origin: "https://github.com")
+            SiteCompatibility.set(name == "compatibility", for: url)
+            for dark in [false, true] {
+                let window = host(dark, size: NSSize(width: 800, height: 1100))
+                defer { window.close() }
+                let panel = try #require(SitePanel.forTesting(tab: tab, controller: controller))
+                defer { panel.close() }
+                window.contentView?.addSubview(panel)
+                panel.frame.origin = NSPoint(x: 40, y: 20)
+                panel.layoutSubtreeIfNeeded()
+                pump()
+                panel.debugHover("none")
+                try save(panel, "sitepanel-\(name)-\(dark ? "dark" : "light")")
+                if !dark { log[name] = ["height": panel.frame.height, "extensions": panel.extensionsSection?.debugGeometry ?? [:]] }
+                // The pages things moved to: More for This Site, and Permissions.
+                if name == "plain" || name == "notifications" {
+                    let page = name == "plain" ? "morepage" : "permissions"
+                    panel.debugPage(page)
+                    panel.layoutSubtreeIfNeeded()
+                    pump()
+                    try save(panel, "sitepanel-\(name)-\(page)-\(dark ? "dark" : "light")")
+                }
+            }
+        }
+        let data = try JSONSerialization.data(withJSONObject: log, options: [.prettyPrinted, .sortedKeys])
+        try data.write(to: Self.shots.appendingPathComponent("sitepanel-cases.json"))
+    }
+
     private func checkSiteControls(_ panel: SitePanel) throws {
         let g = panel.debugGeometry
         let bounds = try #require(g["panel"] as? NSRect)

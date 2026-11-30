@@ -82,7 +82,7 @@ struct ExtensionActionIconTests {
         }
     }
 
-    /// In Site Controls' grid a pinned tile's mark sits in its corner, never over its icon, even one that fills it.
+    /// In Site Controls' grid a pinned tile's mark is a badge on its icon's corner, covering no more than the corner.
     @Test func thePinMarkIsClearOfTheIcon() {
         let kept = SiteExtensionsSection.chosenOpen
         defer { SiteExtensionsSection.chosenOpen = kept }
@@ -92,7 +92,7 @@ struct ExtensionActionIconTests {
             .init(id: "ext\(i)", name: "Extension \(i)", label: "Extension \(i)", icon: icon, badge: "", needsAttention: i == 3,
                   access: .runs, run: { _ in }, menu: { nil })
         }
-        let section = SiteExtensionsSection(items: items, isWhole: false, profile: nil, get: {}, manage: {})
+        let section = SiteExtensionsSection(items: items, isWhole: false, get: {}, manage: {})
         section.frame = NSRect(x: 0, y: 0, width: 200 + PanelLinkRow.outset * 2, height: section.height(for: 200))
         section.wirePins(state: { _ in .pinned }, toggle: { _ in }, title: { _ in nil })
         section.layoutSubtreeIfNeeded()
@@ -103,8 +103,11 @@ struct ExtensionActionIconTests {
             let iconFrame = NSRect(x: tile.frame.midX - side / 2, y: tile.frame.midY - side / 2, width: side, height: side)
             #expect(tile is PanelTile)
             #expect(!mark.isHidden)
-            #expect(tile.frame.contains(mark.frame))
-            #expect(!mark.frame.intersects(iconFrame), "\(mark.frame) over \(iconFrame)")
+            // On the icon's bottom-right corner, bottom-left beside a count, its center just outside the icon.
+            let f = mark.frame
+            let cornerX = (tile as? PanelTile)?.badge.isEmpty == false ? iconFrame.minX : iconFrame.maxX
+            #expect(abs(f.midX - cornerX) <= 1.5 && abs(f.midY - iconFrame.maxY) <= 1.5, "\(f) at \(iconFrame)")
+            #expect(!iconFrame.contains(NSPoint(x: f.midX, y: f.midY)))
         }
     }
 

@@ -103,7 +103,7 @@
   Test: SiteExtensionsTests.theMenuPinsAndUnpinsToTheAddress
 - A pinned extension's tile in Site Controls → wears a pin mark.
   Test: SiteExtensionsTests.thePinMarkFollowsThePins
-- The pin mark on a tile → in the tile's corner, never over the extension's icon.
+- The pin mark on a tile → a small badge on the icon's bottom-right corner (bottom-left beside a count), covering the corner only.
   Test: ExtensionActionIconTests.thePinMarkIsClearOfTheIcon
 - An icon an extension sets with setIcon, as 1Password does → its pinned button draws it whole and centered.
   Test: ExtensionActionIconTests.setIconImageDataDrawsWholeAndCentered

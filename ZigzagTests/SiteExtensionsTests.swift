@@ -25,7 +25,7 @@ struct SiteExtensionsTests {
         let kept = SiteExtensionsSection.chosenOpen
         defer { SiteExtensionsSection.chosenOpen = kept }
         SiteExtensionsSection.chosenOpen = open
-        let s = SiteExtensionsSection(items: items, isWhole: whole, profile: nil, get: {}, manage: {})
+        let s = SiteExtensionsSection(items: items, isWhole: whole, get: {}, manage: {})
         let width = column + PanelLinkRow.outset * 2
         s.frame = NSRect(x: 0, y: 0, width: width, height: s.height(for: column))
         s.layoutSubtreeIfNeeded()
@@ -77,62 +77,52 @@ struct SiteExtensionsTests {
                 // Full width, the rows' wash past the column on each side, one under the other.
                 #expect(shown(s).allSatisfy { $0.frame.minX == 0 && $0.frame.width == column + PanelLinkRow.outset * 2 })
                 #expect(Set(shown(s).map(\.frame.minY)).count == count)
-                // A section label's gap under the header's caps, then Manage as the list's next row.
+                // A section label's gap under the header's caps; Manage is at the header's end, not a row.
                 #expect(shown(s).first?.frame.minY == s.bodyTop)
                 #expect(s.bodyTop > 0 && s.bodyTop < SiteExtensionsLayout.headerHeight)
                 #expect(s.height(for: column) == s.bodyTop + CGFloat(count) * SiteExtensionRow.height
-                        + CGFloat(count) * PanelLinkRow.gap + PanelLinkRow.height)
+                        + CGFloat(count - 1) * PanelLinkRow.gap)
             }
         }
     }
 
-    /// Four and more are a grid of icons: the first icon starts on the text column, the last column's ends on its
-    /// right edge, and every one of them shows once open; the header's fold is the one way to show fewer.
+    /// Four and more are a grid of icons at a fixed pitch: the first icon starts on the text column, as many to a row
+    /// as fit, left to right, and every one of them shows once open; the header's fold is the one way to show fewer.
     @Test func manyAreAGridOnTheTextColumn() {
-        let cases: [(Int, CGFloat)] = [(4, 200), (9, 200), (9, 176), (20, 200), (20, 268)]
+        let cases: [(Int, CGFloat)] = [(4, 200), (8, 268), (9, 200), (9, 176), (20, 200), (20, 268)]
         for (count, columnWidth) in cases {
             section(items(count), open: true, column: columnWidth) { s in
                 let grid = tiles(s)
                 #expect(grid.count == count)
                 #expect(shown(s).count == count)
                 let columns = SiteExtensionsLayout.columns(width: columnWidth)
-                let inset = (SiteExtensionsLayout.tileSide - SiteExtensionsLayout.iconSide) / 2
+                let inset = SiteExtensionsLayout.tilePad
                 // The first icon's edge on the text column, which starts `outset` into the section.
                 #expect(grid[0].frame.minX + inset == PanelLinkRow.outset)
-                if count >= columns {
-                    // The last column's icon ends on the column's right edge, to the point.
-                    let last = grid[columns - 1].frame
-                    #expect(abs(last.maxX - inset - (PanelLinkRow.outset + columnWidth)) <= 0.5)
-                }
-                // Tiles never touch: at least the rows' gap apart, across and down.
+                // The last column's icon inside the column.
+                #expect(grid[min(count, columns) - 1].frame.maxX - inset <= PanelLinkRow.outset + columnWidth)
+                // The same gap across and down.
                 let rows = (count + columns - 1) / columns
                 #expect(Set(grid.map(\.frame.minY)).count == rows)
-                if columns > 1 { #expect(grid[1].frame.minX - grid[0].frame.maxX >= SiteExtensionsLayout.minGap - 0.5) }
-                if rows > 1 { #expect(grid[columns].frame.minY - grid[0].frame.maxY >= SiteExtensionsLayout.minGap) }
+                if count > 1 { #expect(grid[1].frame.minX - grid[0].frame.maxX == SiteExtensionsLayout.gap) }
+                if rows > 1 { #expect(grid[columns].frame.minY - grid[0].frame.maxY == SiteExtensionsLayout.gap) }
                 #expect(grid[0].frame.minY == s.bodyTop)
-                #expect(s.height(for: columnWidth) == s.bodyTop
-                        + SiteExtensionsLayout.bodyHeight(count: count, width: columnWidth) + PanelLinkRow.gap + PanelLinkRow.height)
+                #expect(s.height(for: columnWidth) == s.bodyTop + SiteExtensionsLayout.bodyHeight(count: count, width: columnWidth))
             }
         }
     }
 
     @Test func columnsFitTheTextColumn() {
-        // The sidebar at its narrowest, at its usual width, and a 300pt panel.
-        #expect(SiteExtensionsLayout.columns(width: 176) == 5)
-        #expect(SiteExtensionsLayout.columns(width: 200) == 5)
-        #expect(SiteExtensionsLayout.columns(width: 268) == 7)
-        let widths: [CGFloat] = [150, 176, 200, 233, 268]
-        for width in widths {
+        // The sidebar at its narrowest, at its usual width, and a 300pt panel: six there, so eight are six and two.
+        #expect(SiteExtensionsLayout.columns(width: 176) == 4)
+        #expect(SiteExtensionsLayout.columns(width: 200) == 4)
+        #expect(SiteExtensionsLayout.columns(width: 268) == 6)
+        for width: CGFloat in [150, 176, 200, 233, 268] {
             let columns = SiteExtensionsLayout.columns(width: width)
-            let pitch = SiteExtensionsLayout.pitch(width: width, columns: columns)
-            #expect(pitch - SiteExtensionsLayout.tileSide >= SiteExtensionsLayout.minGap)
-            // One more wouldn't fit with its gap.
-            #expect(CGFloat(columns + 1) * SiteExtensionsLayout.tileSide + CGFloat(columns) * SiteExtensionsLayout.minGap > width + SiteExtensionsLayout.tilePad * 2)
-            let gap = SiteExtensionsLayout.rowGap(width: width, columns: columns)
-            #expect(gap >= SiteExtensionsLayout.minGap && gap <= SiteExtensionsLayout.maxRowGap)
-            // Every tile on whole points, the last row's bottom at the grid's.
+            // The last icon fits; one more wouldn't.
+            #expect(CGFloat(columns - 1) * SiteExtensionsLayout.pitch + SiteExtensionsLayout.iconSide <= width)
+            #expect(CGFloat(columns) * SiteExtensionsLayout.pitch + SiteExtensionsLayout.iconSide > width)
             let frames = (0..<20).map { SiteExtensionsLayout.tileFrame($0, width: width) }
-            #expect(frames.allSatisfy { $0.minX == $0.minX.rounded() && $0.minY == $0.minY.rounded() }, "\(width)")
             #expect(frames.last?.maxY == SiteExtensionsLayout.bodyHeight(count: 20, width: width), "\(width)")
         }
         #expect(SiteExtensionsLayout.listed(count: 3))

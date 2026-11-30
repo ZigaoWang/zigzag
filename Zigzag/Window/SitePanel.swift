@@ -839,7 +839,7 @@ final class SitePanel: FloatingPanelView {
          "connection": connectionLine?.debugText ?? "",
          "links": [permissionsRow, zappedRow, styleRow, moreRow].compactMap { $0 }.filter { !$0.isHidden }.map(\.debugTitle),
          "rows": rows.map(\.debugTitle), "more": moreRows.map(\.debugTitle),
-         "permissions": permissionsGroup.rows.map(\.debugTitle), "zaps": zapsGroup.rows.map(\.debugTitle),
+         "permissions": permissionsGroup.rows.map(\.debugTitle), "permissionsValue": permissionsRow?.value ?? "", "zaps": zapsGroup.rows.map(\.debugTitle),
          "touch": Self.touchSized, "order": debugOrder,
          "extensions": extensionsSection?.debugState ?? [:],
          "zoom": zoomStepper.map { ZoomLevels.percent($0.zoom) } ?? "",
@@ -917,6 +917,9 @@ final class SitePanel: FloatingPanelView {
     /// sitextcount <n>: the extensions shown again over and over until there are n, for a look at many without
     /// installing them all; 0 shows them as they are. The copies only show.
     static var debugExtensionCount = 0
+    /// For tests: these extensions instead of the profile's, the ids in `debugPinned` pinned.
+    static var debugExtensionItems: [SiteExtensionsSection.Item]?
+    static var debugPinned: Set<String> = []
     #endif
 
     /// Extensions are listed in a browser window and an app's window.
@@ -948,6 +951,16 @@ final class SitePanel: FloatingPanelView {
 
     /// Your extensions, as their toolbar buttons are: the icon, the badge, and whether each works on this site.
     private func buildExtensions() {
+        #if DEBUG
+        if let items = Self.debugExtensionItems {
+            let section = SiteExtensionsSection(items: items, isWhole: isBlank, get: {}, manage: {})
+            section.wirePins(state: { Self.debugPinned.contains($0) ? .pinned : .unpinned }, toggle: { _ in }, title: { _ in nil })
+            section.onResize = { [weak self] opening in self?.resize(opening: opening) }
+            addSubview(section)
+            extensionsSection = section
+            return
+        }
+        #endif
         // In a private window, only those allowed there, as in Chrome's incognito (ExtensionHost.actions).
         // In Zigzag Mini, none: an extension's popup opens from a browser window's address. An app's window lists
         // them with their menus (#356).
@@ -992,8 +1005,7 @@ final class SitePanel: FloatingPanelView {
             }
         }
         #endif
-        let profile = Library.shared.hasManyProfiles && !tab.isPrivate ? Library.shared.directory.profile(tab.profile.id)?.displayName : nil
-        let section = SiteExtensionsSection(items: items, isWhole: isBlank, profile: profile, get: { [weak self] in
+        let section = SiteExtensionsSection(items: items, isWhole: isBlank, get: { [weak self] in
             // In a space of the page's profile, so what's added is that profile's.
             if let self, let target = self.windowToOpenIn() {
                 target.tabManager.newTab(url: ExtensionStore.webStoreURL, spaceID: self.controller == nil ? target.tabManager.space(for: self.tab.profile) : nil)
@@ -1033,6 +1045,8 @@ final class SitePanel: FloatingPanelView {
 
     /// Compatibility mode is on for this page's site.
     private var compatible: Bool { !isBlank && SiteCompatibility.isOn(for: url) }
+    /// Whether it was on as the panel opened: its row stays where it was while the panel is open.
+    private lazy var compatibleWhenOpened = compatible
 
     /// A choice in the Dark page row's dropdown.
     static func title(of choice: DarkPages.SiteChoice) -> String {
@@ -1111,7 +1125,7 @@ final class SitePanel: FloatingPanelView {
         // JavaScript has a row on every web page, so Permissions is never empty.
         let hasPermissions = origin.map { !SitePermissions.shown(origin: $0, isPrivate: isPrivate || tab.isPrivate).isEmpty } ?? false
         context.hasPermissions = hasPermissions || context.isWeb
-        context.asked = !askedPermissions.isEmpty
+        context.compatible = compatibleWhenOpened
         context.siteChoices = KeepAwake.isOffered(for: url, isPrivate: isPrivate)
         context.clearsCookiesOnQuit = KeptCookies.clearsOnQuit(in: tab.profile.id)
         // Offered on a page with a video, or once chosen; the setting is in Settings › Tabs.
@@ -1170,12 +1184,6 @@ final class SitePanel: FloatingPanelView {
         if moreRows.isEmpty, page == .more { show(.main) }
         buildPermissions()
         buildBoostRows()
-    }
-
-    /// The permissions the site asked for or has its own answer for, which get a row on the first page too.
-    private var askedPermissions: [SitePermission] {
-        guard let origin else { return [] }
-        return SitePermissions.shown(origin: origin, isPrivate: isPrivate || tab.isPrivate).filter { isOwn($0) }
     }
 
     /// A permission's row, Ask, Allow or Block, wherever it shows: a choice in one is shown in the other at once.
@@ -1318,9 +1326,6 @@ final class SitePanel: FloatingPanelView {
                     PageTranslator.setTranslatesAlways(on, language)
                     if on, self?.tab.isTranslated == false { self?.controller?.translatePage() }
                 })
-            case .asked:
-                guard let origin else { break }
-                rows += askedPermissions.map { permissionRow($0, origin: origin) }
             }
         }
         return rows
@@ -1809,8 +1814,8 @@ final class SitePanel: FloatingPanelView {
         y += CGFloat(rows) * (h + gap) - gap
     }
 
-    /// How many actions go on each row, top to bottom: all on one when every name shows whole with room around it,
-    /// otherwise the fewest even rows that keep that room. A layout that would leave one action alone under the others
+    /// How many actions go on each row, top to bottom: all on one when every name shows whole, otherwise the fewest
+    /// even rows that keep room around the names. A layout that would leave one action alone under the others
     /// (two, two, one) takes a row more snugly instead (three over two), its names as close as they show whole.
     static func actionRows(count: Int, width: CGFloat, comfortable: CGFloat, tightest: CGFloat) -> [Int] {
         guard count > 0 else { return [] }
@@ -1822,6 +1827,7 @@ final class SitePanel: FloatingPanelView {
         }
         // Never one left under the rest, nor a single file of them down the panel.
         let even = (1...count).reversed().map(rows).filter { $0.count == 1 || $0.last! > 1 }
+        if width / CGFloat(count) >= tightest { return [count] }
         for need in [comfortable, tightest] {
             if let fits = even.first(where: { width / CGFloat($0[0]) >= need }) { return fits }
         }
@@ -1830,8 +1836,8 @@ final class SitePanel: FloatingPanelView {
     }
 }
 
-/// The mark on a pinned extension's button in Site Controls: a small round chip with a hairline and a filled pin at a
-/// row's end, or the pin alone in a tile's top-right corner (top-left beside an attention dot), clear of the icon. It
+/// The mark on a pinned extension's button in Site Controls: a small round chip with a hairline and a filled pin, at a
+/// row's end or as a badge on a tile icon's bottom-right corner (bottom-left when the tile has a count there). It
 /// only shows what's pinned and takes no clicks: the whole tile opens the extension, and pinning is in its menu.
 final class PinMark: NSView {
     enum State { case unpinned, pinned }
@@ -1844,18 +1850,22 @@ final class PinMark: NSView {
 
     static let symbol = "pin.fill"
 
-    /// Where it goes on a tile, in the tile's superview's terms: the corner square outside the icon centered in it.
-    static func frame(on tile: NSRect, iconSide: CGFloat, left: Bool) -> NSRect {
-        let side = max(0, (tile.width - iconSide) / 2)
-        return NSRect(x: left ? tile.minX : tile.maxX - side, y: tile.minY, width: side, height: side)
+    /// How far the chip's center sits out from the icon's corner, so it covers only the corner.
+    static let cornerOffset: CGFloat = 1
+
+    /// Where it goes on a tile, in the tile's superview's terms: centered on the corner of the icon centered in it.
+    static func frame(on tile: NSRect, iconSide: CGFloat, badged: Bool) -> NSRect {
+        let side = Tokens.Sidebar.pinMark
+        let icon = NSRect(x: tile.midX - iconSide / 2, y: tile.midY - iconSide / 2, width: iconSide, height: iconSide)
+        let center = NSPoint(x: badged ? icon.minX - cornerOffset : icon.maxX + cornerOffset, y: icon.maxY + cornerOffset)
+        return NSRect(x: center.x - side / 2, y: center.y - side / 2, width: side, height: side)
     }
 
-    /// On a tile it's the pin alone: there's no icon under it to set it apart from.
-    init(onTile: Bool = false) {
+    init() {
         let side = Tokens.Sidebar.pinMark
         super.init(frame: NSRect(x: 0, y: 0, width: side, height: side))
         isHidden = true
-        for view in [ground, chip] where !onTile {
+        for view in [ground, chip] {
             view.frame = bounds
             view.layer?.cornerRadius = side / 2
             view.autoresizingMask = [.width, .height]
@@ -2857,9 +2867,9 @@ enum SitePanelSizing {
 /// changed every day are This Site, on the first page; the choices made once for a site wait on More for This Site
 /// (#384).
 enum SitePanelRows {
-    /// The site's switches and menus. `asked` stands for a row each for what the site asked for (the camera, location,
-    /// notifications), which the panel builds from the site's permissions.
-    enum Row: Equatable { case compatibility, zoom, adBlocking, cookieBanners, darkPage, keepAwake, keepCookies, userAgent, fullScreenFills, alwaysTranslate, localApps, openIn, asked }
+    /// The site's switches and menus. What the site asked for (the camera, location, notifications) is on the
+    /// Permissions page.
+    enum Row: Equatable { case compatibility, zoom, adBlocking, cookieBanners, darkPage, keepAwake, keepCookies, userAgent, fullScreenFills, alwaysTranslate, localApps, openIn }
     /// Rows linking to subpages. Permissions, JavaScript and extensions share one (#311, #313); the connection is a
     /// row under the site name (#221).
     enum Link: Equatable { case permissions, zapped, style, more }
@@ -2884,8 +2894,8 @@ enum SitePanelRows {
         var coveredPage = false
         /// The site asked for something, or has an answer kept.
         var hasPermissions = false
-        /// The site asked for a permission or has its own answer for one: those rows are on the first page too.
-        var asked = false
+        /// Compatibility mode is on for the site: its switch is on the first page, so it's seen and undone there.
+        var compatible = false
         /// More than one space to route the site to (#286).
         var manySpaces = false
         /// Number of zapped elements.
@@ -2903,8 +2913,8 @@ enum SitePanelRows {
     /// Every row that applies, This Site's first, then More for This Site's.
     static func rows(_ c: Context) -> [Row] { everyday(c) + more(c) }
 
-    /// This Site, on the first page: how the page looks and what it blocks, what the site asked for, and last, the one
-    /// switch for a site that breaks.
+    /// This Site, on the first page: how the page looks and what it blocks, and last, while it's on, the one switch
+    /// for a site that breaks.
     static func everyday(_ c: Context) -> [Row] {
         var rows: [Row] = []
         if c.isWeb, !c.coveredPage { rows.append(.zoom) }
@@ -2915,9 +2925,8 @@ enum SitePanelRows {
             if c.clearsCookiesOnQuit { rows.append(.keepCookies) }
         }
         if c.foreignLanguage { rows.append(.alwaysTranslate) }
-        if c.asked { rows.append(.asked) }
         // Kept for the site: private windows follow it, as they do allowing ads (#497).
-        if c.isWeb, !c.isPrivate { rows.append(.compatibility) }
+        if c.isWeb, !c.isPrivate, c.compatible { rows.append(.compatibility) }
         return rows
     }
 
@@ -2934,6 +2943,7 @@ enum SitePanelRows {
         if c.localApps { rows.append(.localApps) }
         // Open in: never from a private window, which saves nothing per site.
         if c.isWeb, !c.isPrivate, c.manySpaces { rows.append(.openIn) }
+        if c.isWeb, !c.isPrivate, !c.compatible { rows.append(.compatibility) }
         return rows
     }
 

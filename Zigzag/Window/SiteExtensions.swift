@@ -37,9 +37,9 @@ enum SiteExtensionAccess: Equatable {
 
 /// How the Extensions section of Site Controls is laid out for a number of extensions and a text column: what the
 /// folded header's strip holds, whether they're rows with their names or a grid of icons, and where each goes (#215).
-/// Everything stands on the panel's text column, as its rows' words do: a row's icon starts on it, the grid's first
-/// icon starts on it and its last column's icon ends on its right edge. A row's hover wash reaches
-/// `PanelLinkRow.outset` past it on each side, a tile's `tilePad`.
+/// Everything stands on the panel's text column, as its rows' words do: a row's icon starts on it, and so does the
+/// grid's first icon, the grid going on at a fixed pitch. A row's hover wash reaches `PanelLinkRow.outset` past it on
+/// each side, a tile's `tilePad`.
 enum SiteExtensionsLayout {
     /// A strip icon's target in the folded header, and the room between two.
     static let stripSide = Tokens.Metric.compactIconButton
@@ -52,14 +52,14 @@ enum SiteExtensionsLayout {
     static let listLimit = 3
     /// An icon in the grid: the size of the actions' glyphs above it.
     static let iconSide = Tokens.Space.x5
-    /// Room on each side of a grid tile's icon, for its hover wash.
-    static let tilePad = Tokens.Space.x2
-    /// A grid tile: its icon with `tilePad` on each side, the icon's edge on the text column.
-    static let tileSide = iconSide + tilePad * 2
-    /// The least room between two tiles' washes, as between two rows: a hovered one never touches its neighbor.
-    static let minGap = PanelLinkRow.gap
-    /// The most room between two rows of tiles: a grid that's wide apart across stays together down.
-    static let maxRowGap = Tokens.Space.x2
+    /// A grid tile: its icon with room around it for its hover wash.
+    static let tileSide = Tokens.Space.x8
+    /// Room on each side of a grid tile's icon.
+    static let tilePad = (tileSide - iconSide) / 2
+    /// Between two tiles, across and down.
+    static let gap = Tokens.Space.x4
+    /// From one tile to the next, across and down.
+    static let pitch = tileSide + gap
 
     /// Open until you choose: a few extensions are easy to show whole, many fold to their strip.
     static func isOpen(count: Int, chosen: Bool?) -> Bool { chosen ?? (count <= 4) }
@@ -79,45 +79,31 @@ enum SiteExtensionsLayout {
     /// name themselves under the pointer.
     static func listed(count: Int) -> Bool { count <= listLimit }
 
-    /// The grid's columns across a text column `width`: as many tiles as fit across it and its outsets, `minGap` apart.
+    /// The grid's columns across a text column `width`: as many icons as fit on it at the grid's pitch.
     static func columns(width: CGFloat) -> Int {
-        max(1, Int(floor((width + tilePad * 2 + minGap) / (tileSide + minGap))))
+        max(1, Int(floor((width - iconSide) / pitch)) + 1)
     }
 
-    /// From one column's tile to the next: the room left over is shared between them, so the last column's icon ends
-    /// on the text column's right edge as the first one's starts on its left.
-    static func pitch(width: CGFloat, columns: Int) -> CGFloat {
-        columns > 1 ? (width + tilePad * 2 - tileSide) / CGFloat(columns - 1) : tileSide
-    }
-
-    /// Between two rows of tiles: the room between columns, up to `maxRowGap`.
-    static func rowGap(width: CGFloat, columns: Int) -> CGFloat {
-        min(maxRowGap, max(minGap, pitch(width: width, columns: columns) - tileSide))
-    }
-
-    /// Where tile `index` goes, in the section's terms: its left edge is the text column's less `tilePad`.
+    /// Where tile `index` goes, in the section's terms: its icon's left edge on the text column, left to right.
     static func tileFrame(_ index: Int, width: CGFloat) -> NSRect {
         let columns = columns(width: width)
-        let pitch = pitch(width: width, columns: columns)
         let row = index / columns, column = index % columns
-        return NSRect(x: (PanelLinkRow.outset - tilePad + CGFloat(column) * pitch).rounded(), y: (CGFloat(row) * (tileSide + rowGap(width: width, columns: columns))).rounded(),
-                      width: tileSide, height: tileSide)
+        return NSRect(x: PanelLinkRow.outset - tilePad + CGFloat(column) * pitch, y: CGFloat(row) * pitch, width: tileSide, height: tileSide)
     }
 
     /// How tall the extensions themselves are: their rows, or the grid's.
     static func bodyHeight(count: Int, width: CGFloat) -> CGFloat {
         guard count > 0 else { return 0 }
         if listed(count: count) { return CGFloat(count) * SiteExtensionRow.height + CGFloat(count - 1) * PanelLinkRow.gap }
-        let columns = columns(width: width)
-        let rows = (count + columns - 1) / columns
-        return (CGFloat(rows) * tileSide + CGFloat(rows - 1) * rowGap(width: width, columns: columns)).rounded()
+        let rows = (count + columns(width: width) - 1) / columns(width: width)
+        return CGFloat(rows) * tileSide + CGFloat(rows - 1) * gap
     }
 }
 
 /// The extensions on Site Controls' first page, in reach without another page (#215), under a header in the panel's
 /// section-label voice that folds them away. Folded, the header still carries a strip of their icons, each one click
-/// from its popup. Open, a few are rows with their names and many are a grid of icons, all of them, then Manage
-/// Extensions. Whether it's open is remembered everywhere, once chosen.
+/// from its popup. Open, a few are rows with their names and many are a grid of icons, all of them, with Manage at
+/// the header's end. Whether it's open is remembered everywhere, once chosen.
 final class SiteExtensionsSection: NSView {
     struct Item {
         let id: String
@@ -160,12 +146,14 @@ final class SiteExtensionsSection: NSView {
     var onResize: ((Bool) -> Void)?
 
     private let header = SectionHeader()
-    private let profileLabel = Label("", font: Tokens.Font.label(), color: Tokens.Color.textTertiary)
+    /// At the header's end while open: Settings › Extensions.
+    private let manageLink = HeaderLink()
     private var stripTiles: [PanelTile] = []
     private let stripMore = StripMore()
     /// Each extension's button while open: a row, or a tile of the grid.
     private(set) var buttons: [InteractiveView] = []
     private var pins: [(id: String, button: InteractiveView, mark: PinMark)] = []
+    /// With none yet on a new tab: Manage as a row under Get Extensions.
     private let manageRow: PanelLinkRow
     /// With no extensions yet: one quiet way to the store.
     private let getRow: PanelLinkRow
@@ -173,11 +161,13 @@ final class SiteExtensionsSection: NSView {
     static let title = String(localized: "Extensions", comment: "Section label in Site Controls over your extensions, which folds them away; also the title of the panel on a new tab.")
     static let getTitle = String(localized: "Get Extensions", comment: "Row in the Extensions section of Site Controls when you have none: opens the Chrome Web Store.")
 
-    init(items: [Item], isWhole: Bool, profile: String?, get: @escaping () -> Void, manage: @escaping () -> Void) {
+    static let manageTitle = String(localized: "Manage", comment: "At the end of the Extensions heading in Site Controls: opens Settings › Extensions.")
+
+    init(items: [Item], isWhole: Bool, get: @escaping () -> Void, manage: @escaping () -> Void) {
         self.items = items
         self.isWhole = isWhole
         isOpen = isWhole || SiteExtensionsLayout.isOpen(count: items.count, chosen: Self.chosenOpen)
-        manageRow = PanelLinkRow(String(localized: "Manage Extensions", comment: "Row under the extensions in Site Controls: opens Settings › Extensions."), goes: true, run: manage)
+        manageRow = PanelLinkRow(String(localized: "Manage Extensions", comment: "Tooltip of Manage at the end of the Extensions heading in Site Controls: opens Settings › Extensions."), goes: true, run: manage)
         getRow = PanelLinkRow(Self.getTitle, goes: true, run: get)
         super.init(frame: .zero)
         // Opening, the extensions are uncovered as the section grows, like a drawer, rather than spilling past it.
@@ -188,12 +178,12 @@ final class SiteExtensionsSection: NSView {
         header.isFoldable = !isWhole && !items.isEmpty
         header.isOpen = isOpen
         header.onClick = { [weak self] _ in self?.toggle() }
-        profileLabel.stringValue = profile ?? ""
-        profileLabel.alignment = .right
-        profileLabel.lineBreakMode = .byTruncatingTail
-        profileLabel.isHidden = profile == nil
+        manageLink.title = Self.manageTitle
+        manageLink.toolTip = String(localized: "Manage Extensions", comment: "Tooltip of Manage at the end of the Extensions heading in Site Controls: opens Settings › Extensions.")
+        manageLink.setAccessibilityLabel(manageLink.toolTip)
+        manageLink.onClick = { _ in manage() }
         stripMore.onClick = { [weak self] _ in self?.setOpen(true) }
-        [header, profileLabel, stripMore, manageRow, getRow].forEach { addSubview($0) }
+        [header, manageLink, stripMore, manageRow, getRow].forEach { addSubview($0) }
         let listed = SiteExtensionsLayout.listed(count: items.count)
         for item in items {
             // Its name first, always: an icon alone doesn't say whose it is. Then why it's dimmed, when it is.
@@ -229,7 +219,7 @@ final class SiteExtensionsSection: NSView {
                 button = tile(side: SiteExtensionsLayout.iconSide)
             }
             buttons.append(button)
-            pins.append((item.id, button, PinMark(onTile: !listed)))
+            pins.append((item.id, button, PinMark()))
             stripTiles.append(tile(side: Tokens.Space.x4))
         }
         // Over its button; it takes no clicks.
@@ -295,9 +285,9 @@ final class SiteExtensionsSection: NSView {
         let strip = SiteExtensionsLayout.strip(count: count, room: stripRoom)
         var wanted: [(NSView, Bool)] = [
             (header, hasHeading),
-            (profileLabel, count > 0 && isOpen && !profileLabel.stringValue.isEmpty),
+            (manageLink, count > 0 && isOpen),
             (stripMore, count > 0 && !isOpen && strip.more > 0),
-            (manageRow, count > 0 ? isOpen : isWhole),
+            (manageRow, count == 0 && isWhole),
             (getRow, count == 0),
         ]
         for button in buttons { wanted.append((button, isOpen)) }
@@ -349,7 +339,7 @@ final class SiteExtensionsSection: NSView {
         guard count > 0 else { return isWhole ? PanelLinkRow.height * 2 + PanelLinkRow.gap : bodyTop + PanelLinkRow.height }
         let h = SiteExtensionsLayout.headerHeight
         guard isOpen else { return h }
-        return bodyTop + SiteExtensionsLayout.bodyHeight(count: count, width: width) + PanelLinkRow.gap + PanelLinkRow.height
+        return bodyTop + SiteExtensionsLayout.bodyHeight(count: count, width: width)
     }
 
     /// The header's name in its slot: where its caps start and where they end.
@@ -364,13 +354,14 @@ final class SiteExtensionsSection: NSView {
     /// Under its Extensions heading: always beside a site, so Get Extensions never reads as one of the site's settings.
     var hasHeading: Bool { !items.isEmpty || !isWhole }
 
-    /// Whether its last line is a row with a wash: open, or with none yet.
-    var endsInRow: Bool { isOpen || items.isEmpty }
+    /// Whether its last line is a row with a wash: open as rows, or with none yet. A grid's tiles end it by their icons.
+    var endsInRow: Bool { (isOpen && SiteExtensionsLayout.listed(count: items.count)) || items.isEmpty }
 
     /// The room above its first ink and below its last, which the panel spaces by.
     var topSlack: CGFloat { hasHeading ? headingCaps.top : getRow.topSlack }
     var bottomSlack: CGFloat {
-        if isOpen || items.isEmpty { return manageRow.bottomSlack }
+        if items.isEmpty { return manageRow.bottomSlack }
+        if isOpen { return SiteExtensionsLayout.listed(count: items.count) ? getRow.bottomSlack : SiteExtensionsLayout.tilePad }
         // Folded: the strip's icons, or the header's name when none fit.
         let strip = SiteExtensionsLayout.strip(count: items.count, room: stripRoom)
         let h = SiteExtensionsLayout.headerHeight
@@ -396,11 +387,11 @@ final class SiteExtensionsSection: NSView {
             return
         }
         let side = SiteExtensionsLayout.stripSide
-        // Trailing, on the text column's end: the strip folded; whose they are, open.
-        let room = max(0, width - header.textWidth - Tokens.Space.x2)
+        // Trailing, on the text column's end: the strip folded, Manage open.
         // The strip's icons end on the column, their buttons' padding past it.
         let end = o + width + (side - Tokens.Space.x4) / 2
-        profileLabel.frame = NSRect(x: o + width - room + Label.inset, y: profileLabel.centeredY(in: h), width: room, height: profileLabel.lineHeight)
+        let manageWidth = manageLink.inkWidth + HeaderLink.pad * 2
+        manageLink.frame = NSRect(x: o + width + HeaderLink.pad - manageWidth, y: 0, width: manageWidth, height: h)
         let strip = SiteExtensionsLayout.strip(count: count, room: stripRoom)
         let slots = strip.icons + (strip.more > 0 ? 1 : 0)
         var sx = end - CGFloat(slots) * side - CGFloat(max(0, slots - 1)) * SiteExtensionsLayout.stripGap
@@ -411,7 +402,7 @@ final class SiteExtensionsSection: NSView {
         }
         stripMore.frame = NSRect(x: end - side, y: (h - side) / 2, width: side, height: side)
 
-        // Open: the extensions, then Manage, the next row of their list.
+        // Open: the extensions.
         let top = bodyTop
         if SiteExtensionsLayout.listed(count: count) {
             for (i, button) in buttons.enumerated() {
@@ -422,12 +413,11 @@ final class SiteExtensionsSection: NSView {
                 button.frame = SiteExtensionsLayout.tileFrame(i, width: width).offsetBy(dx: 0, dy: top)
             }
         }
-        row(manageRow, top + SiteExtensionsLayout.bodyHeight(count: count, width: width) + PanelLinkRow.gap)
         for entry in pins {
             if let row = entry.button as? SiteExtensionRow {
                 entry.mark.frame = row.pinFrame.offsetBy(dx: row.frame.minX, dy: row.frame.minY)
             } else if let tile = entry.button as? PanelTile {
-                entry.mark.frame = PinMark.frame(on: tile.frame, iconSide: SiteExtensionsLayout.iconSide, left: tile.isAttention)
+                entry.mark.frame = PinMark.frame(on: tile.frame, iconSide: SiteExtensionsLayout.iconSide, badged: !tile.badge.isEmpty)
             }
         }
     }
@@ -447,6 +437,14 @@ final class SiteExtensionsSection: NSView {
         case "fold": setOpen(false)
         default: break
         }
+    }
+
+    /// Frames as [x, y, width, height], in the panel's terms for the section and in the section's for the rest.
+    var debugGeometry: [String: Any] {
+        func r(_ f: NSRect) -> [CGFloat] { [f.minX, f.minY, f.width, f.height] }
+        return ["frame": r(frame), "buttons": buttons.filter { !$0.isHidden }.map { r($0.frame) },
+                "marks": pins.filter { !$0.mark.isHidden }.map { r($0.mark.frame) }, "header": r(header.frame),
+                "manage": manageLink.isHidden ? [] : r(manageLink.frame), "manageInk": manageLink.isHidden ? [] : r(manageLink.debugInk)]
     }
 
     /// Whether each extension's pin mark shows.
@@ -571,6 +569,40 @@ private final class SectionHeader: InteractiveView {
         let hot = isHovered && isFoldable
         label.textColor = hot ? Tokens.Color.textSecondary : Tokens.Color.textTertiary
         chevron.contentTintColor = hot ? Tokens.Color.textSecondary : Tokens.Color.textTertiary
+    }
+}
+
+/// Words at the end of a section heading that go somewhere: the heading's size and color, brighter under the
+/// pointer, with no wash. Its words end `pad` inside it, so the click target reaches past them.
+private final class HeaderLink: InteractiveView {
+    static let pad = Tokens.Space.x1
+    private let label = Label.section("")
+    var title: String {
+        get { label.stringValue }
+        set { label.stringValue = newValue; needsLayout = true }
+    }
+    var inkWidth: CGFloat { label.inkWidth }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        addSubview(label)
+        setAccessibilityRole(.button)
+        stateDidChange(animated: false)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    #if DEBUG
+    var debugInk: NSRect { NSRect(x: frame.minX + Self.pad, y: frame.minY, width: label.inkWidth, height: frame.height) }
+    #endif
+
+    override func layout() {
+        super.layout()
+        label.frame = NSRect(x: Self.pad - Label.inset, y: label.centeredY(in: bounds.height), width: label.inkWidth + Label.inset * 2, height: label.lineHeight)
+    }
+
+    override func stateDidChange(animated: Bool) {
+        label.textColor = isPressed || isHovered ? Tokens.Color.textPrimary : Tokens.Color.textTertiary
     }
 }
 

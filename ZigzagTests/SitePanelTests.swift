@@ -18,6 +18,12 @@ struct SitePanelTests {
         }
     }
 
+    /// Names that show whole but snugly still keep one row: Share, Copy Link, Capture and Translate across a 300pt panel.
+    @Test func oneRowWhileTheNamesShowWhole() {
+        #expect(rows(4, tightest * 4) == [4])
+        #expect(rows(4, tightest * 4 - 1) == [2, 2])
+    }
+
     /// The narrowest sidebar (a 176pt lane) used to leave Reader alone on a third row.
     @Test func fiveInANarrowPanelAreThreeOverTwo() {
         #expect(rows(5, 176) == [3, 2])
@@ -122,8 +128,9 @@ struct SitePanelLayoutTests {
             let order = panel.debugState["order"] as? [String] ?? []
             #expect(order == ["site", "connection", "This Site", "Permissions", "More for This Site"])
             let rows = panel.debugState["rows"] as? [String] ?? []
-            // Compatibility mode last, for a site that breaks.
-            #expect(rows.last == "\(SitePanel.compatibilityTitle): off")
+            // Compatibility mode, while off, on More for This Site.
+            #expect(!rows.contains { $0.hasPrefix(SitePanel.compatibilityTitle) })
+            #expect((panel.debugState["more"] as? [String] ?? []).last == "\(SitePanel.compatibilityTitle): off")
             #expect(rows.contains("Ad blocking: on"))
             #expect(rows.contains { $0.hasPrefix("Dark page: ") })
         }
@@ -164,23 +171,18 @@ struct SitePanelLayoutTests {
     }
 
     /// What the site asked for is on the first page too, and a choice there is the one the Permissions page shows.
-    @Test func anAskedPermissionIsOnTheFirstPageToo() throws {
+    @Test func anAskedPermissionIsOnThePermissionsPage() throws {
         try withStores {
             let origin = try #require(SiteOrigin.of(url))
-            let before = try panel()
-            #expect(!(before.debugState["rows"] as? [String] ?? []).contains { $0.hasPrefix(SitePermission.camera.title) })
-            before.close()
-            SitePermissions.noteAsked(.camera, origin: origin, isPrivate: false)
+            SitePermissions.noteAsked(.notifications, origin: origin, isPrivate: false)
+            SitePermissions.setChoice(.allow, for: .notifications, origin: origin)
             let panel = try panel()
             defer { panel.close() }
-            let camera = SitePermission.camera.title
-            #expect((panel.debugState["rows"] as? [String] ?? []).contains { $0.hasPrefix(camera + ":") })
-            let allow = try #require(SitePermission.camera.choices.firstIndex(of: .allow))
-            panel.debugChooseRow("\(allow) \(camera)")
-            #expect(SitePermissions.choice(.camera, origin: origin) == .allow)
-            let shown = panel.debugState["permissions"] as? [String] ?? []
-            let mainRow = (panel.debugState["rows"] as? [String] ?? []).first { $0.hasPrefix(camera + ":") }
-            #expect(mainRow != nil && shown.contains(mainRow!))
+            let notifications = SitePermission.notifications.title
+            // Not a row of This Site: Permissions says it in its summary, and the row is on its page.
+            #expect(!(panel.debugState["rows"] as? [String] ?? []).contains { $0.hasPrefix(notifications) })
+            #expect((panel.debugState["permissions"] as? [String] ?? []).contains { $0.hasPrefix(notifications + ":") })
+            #expect(panel.debugState["permissionsValue"] as? String == PermissionChoice.summary([.allow]))
         }
     }
 

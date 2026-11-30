@@ -649,26 +649,25 @@ struct SitePanelRowsTests {
     private typealias Context = SitePanelRows.Context
 
     @Test func anOrdinaryPage() {
-        #expect(SitePanelRows.everyday(Context()) == [.zoom, .adBlocking, .darkPage, .compatibility])
-        #expect(SitePanelRows.more(Context()) == [.keepAwake, .userAgent])
-        #expect(SitePanelRows.rows(Context()) == [.zoom, .adBlocking, .darkPage, .compatibility, .keepAwake, .userAgent])
+        #expect(SitePanelRows.everyday(Context()) == [.zoom, .adBlocking, .darkPage])
+        #expect(SitePanelRows.more(Context()) == [.keepAwake, .userAgent, .compatibility])
+        #expect(SitePanelRows.rows(Context()) == [.zoom, .adBlocking, .darkPage, .keepAwake, .userAgent, .compatibility])
         // The connection is a row under the site's name (#221), not a row into a page.
         #expect(SitePanelRows.links(Context()).isEmpty)
     }
 
-    /// This Site holds what's changed every day, with compatibility mode last for a site that breaks; what's set
-    /// once is on More for This Site (#384); permissions, JavaScript and extensions on the Permissions page (#311, #313).
+    /// This Site holds what's changed every day; what's set once is on More for This Site (#384), compatibility mode
+    /// last; permissions, JavaScript and extensions on the Permissions page (#311, #313).
     @Test func everydaySwitchesFirstAndTheRestOnMore() {
         var c = Context()
         c.cookieBanners = true
         c.clearsCookiesOnQuit = true
         c.foreignLanguage = true
-        c.asked = true
         c.fullScreen = true
         c.localApps = true
         c.manySpaces = true
-        #expect(SitePanelRows.everyday(c) == [.zoom, .adBlocking, .cookieBanners, .darkPage, .keepCookies, .alwaysTranslate, .asked, .compatibility])
-        #expect(SitePanelRows.more(c) == [.keepAwake, .userAgent, .fullScreenFills, .localApps, .openIn])
+        #expect(SitePanelRows.everyday(c) == [.zoom, .adBlocking, .cookieBanners, .darkPage, .keepCookies, .alwaysTranslate])
+        #expect(SitePanelRows.more(c) == [.keepAwake, .userAgent, .fullScreenFills, .localApps, .openIn, .compatibility])
         // Every row is in one place or the other, never both.
         #expect(Set(SitePanelRows.everyday(c).map { "\($0)" }).isDisjoint(with: SitePanelRows.more(c).map { "\($0)" }))
         // Every web page's Permissions page has JavaScript, so it's always reachable; More once it has rows.
@@ -677,13 +676,17 @@ struct SitePanelRowsTests {
         #expect(SitePanelRows.links(c) == [.permissions, .more])
     }
 
-    /// What the site asked for gets rows on the first page only once it asked or has its own answer.
-    @Test func askedPermissionsOnlyOnceAsked() {
+    /// Compatibility mode on for the site: its switch is last on the first page, where it's seen and undone, and
+    /// not on More for This Site.
+    @Test func compatibilityModeOnIsOnTheFirstPage() {
         var c = Context()
-        #expect(!SitePanelRows.everyday(c).contains(.asked))
-        c.asked = true
+        #expect(!SitePanelRows.everyday(c).contains(.compatibility))
+        c.compatible = true
         #expect(SitePanelRows.everyday(c).last == .compatibility)
-        #expect(SitePanelRows.everyday(c).dropLast().last == .asked)
+        #expect(!SitePanelRows.more(c).contains(.compatibility))
+        // Never in a private window, nor on an extension's own page.
+        c.isPrivate = true
+        #expect(!SitePanelRows.rows(c).contains(.compatibility))
     }
 
     /// The full-screen row says what it does, and under it where a video goes with the switch as it is (#385).
@@ -698,7 +701,7 @@ struct SitePanelRowsTests {
         var c = Context()
         c.fullScreen = true
         c.foreignLanguage = true
-        #expect(SitePanelRows.rows(c) == [.zoom, .adBlocking, .darkPage, .alwaysTranslate, .compatibility, .keepAwake, .userAgent, .fullScreenFills])
+        #expect(SitePanelRows.rows(c) == [.zoom, .adBlocking, .darkPage, .alwaysTranslate, .keepAwake, .userAgent, .fullScreenFills, .compatibility])
     }
 
     /// Cookie banners (#175): there once a pop-up was found or a choice kept, under Ad blocking; never in a private
@@ -707,10 +710,10 @@ struct SitePanelRowsTests {
         var c = Context()
         #expect(!SitePanelRows.rows(c).contains(.cookieBanners))
         c.cookieBanners = true
-        #expect(SitePanelRows.everyday(c) == [.zoom, .adBlocking, .cookieBanners, .darkPage, .compatibility])
+        #expect(SitePanelRows.everyday(c) == [.zoom, .adBlocking, .cookieBanners, .darkPage])
         // Apart from ad blocking: there with ad blocking off too.
         c.adBlocking = false
-        #expect(SitePanelRows.everyday(c) == [.zoom, .cookieBanners, .darkPage, .compatibility])
+        #expect(SitePanelRows.everyday(c) == [.zoom, .cookieBanners, .darkPage])
         var privately = c
         privately.isPrivate = true
         #expect(!SitePanelRows.rows(privately).contains(.cookieBanners))
@@ -724,7 +727,7 @@ struct SitePanelRowsTests {
         var c = Context()
         c.fullScreen = true
         c.foreignLanguage = true
-        #expect(SitePanelRows.rows(c) == [.zoom, .adBlocking, .darkPage, .alwaysTranslate, .compatibility, .keepAwake, .userAgent, .fullScreenFills])
+        #expect(SitePanelRows.rows(c) == [.zoom, .adBlocking, .darkPage, .alwaysTranslate, .keepAwake, .userAgent, .fullScreenFills, .compatibility])
     }
 
     @Test func noZoomOverReaderOrAPDF() {
@@ -738,7 +741,7 @@ struct SitePanelRowsTests {
         var c = Context()
         #expect(!SitePanelRows.rows(c).contains(.keepCookies))
         c.clearsCookiesOnQuit = true
-        #expect(SitePanelRows.everyday(c) == [.zoom, .adBlocking, .darkPage, .keepCookies, .compatibility])
+        #expect(SitePanelRows.everyday(c) == [.zoom, .adBlocking, .darkPage, .keepCookies])
         c.isPrivate = true
         c.siteChoices = false
         #expect(!SitePanelRows.rows(c).contains(.keepCookies))

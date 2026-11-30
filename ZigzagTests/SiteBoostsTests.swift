@@ -624,9 +624,12 @@ struct SiteCompatibilityTests {
             let tab = Tab(url: site, title: "Example", spaceID: UUID())
             let first = try #require(SitePanel.forTesting(tab: tab))
             let before = first.debugState["rows"] as? [String] ?? []
+            let beforeMore = first.debugState["more"] as? [String] ?? []
             first.close()
             #expect(before.contains("Ad blocking: on"))
-            #expect(before.contains("\(SitePanel.compatibilityTitle): off"))
+            // Off, it's on More for This Site; on, on the first page, where it's seen and undone.
+            #expect(beforeMore.last == "\(SitePanel.compatibilityTitle): off")
+            #expect(!before.contains { $0.hasPrefix(SitePanel.compatibilityTitle) })
             SiteCompatibility.set(true, for: site)
             let panel = try #require(SitePanel.forTesting(tab: tab))
             let rows = panel.debugState["rows"] as? [String] ?? []

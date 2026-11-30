@@ -648,6 +648,8 @@ final class Tab: NSObject {
     #if DEBUG
     /// For tests: says it shows `url` without loading it.
     func debugShow(_ url: URL) { self.url = url }
+    /// For tests: as if the page were found to be in this language.
+    func debugForeignLanguage(_ language: Locale.Language?) { foreignLanguage = language }
     /// For tests: as if read when you left it with text typed.
     func debugTyped() { if let url { pageState = PageState(url: url, scroll: .zero, hasTypedText: true) } }
     #endif
