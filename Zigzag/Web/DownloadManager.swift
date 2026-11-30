@@ -88,7 +88,7 @@ final class DownloadManager: NSObject {
 
     /// Finished downloads are remembered between launches (never private ones), the newest 50, while the file is there.
     /// Paused ones too, with what WebKit needs to go on from where they stopped.
-    private struct Saved: Codable {
+    private struct Saved: Codable, Sendable {
         var filename: String
         var destination: URL
         var sourceURL: URL?
@@ -139,7 +139,11 @@ final class DownloadManager: NSObject {
 
     private var token: SignalToken?
 
-    private func save() {
+    /// Writes the list in order, off the main thread: a paused download's resume data can be megabytes.
+    private static let writer = DispatchQueue(label: "wang.zigao.zigzag.downloads.save", qos: .utility)
+
+    /// `waiting`: quitting, so the last list is on disk before Zigzag ends.
+    private func save(waiting: Bool = false) {
         let kept = items.filter { !$0.isPrivate && !$0.isForAIApps && [.finished, .paused].contains($0.state) }.prefix(50).compactMap { item in
             item.destination.map {
                 Saved(filename: item.filename, destination: $0, sourceURL: item.sourceURL, started: item.started, totalBytes: item.totalBytes,
@@ -148,7 +152,8 @@ final class DownloadManager: NSObject {
                       profile: item.profile == Profile.defaultID ? nil : item.profile)
             }
         }
-        JSONStore.save(Array(kept), to: Paths.downloads)
+        let list = Array(kept), url = Paths.downloads
+        if waiting { Self.writer.sync { _ = JSONStore.save(list, to: url) } } else { Self.writer.async { JSONStore.save(list, to: url) } }
     }
 
     var activeCount: Int { items.filter { $0.state == .downloading }.count }
@@ -487,7 +492,7 @@ final class DownloadManager: NSObject {
         let finish = { [weak self] in
             guard !countdown.finished else { return }
             countdown.finished = true
-            self?.save()
+            self?.save(waiting: true)
             done()
         }
         for item in items where !item.isPrivate && canPause(item) {
@@ -998,7 +1003,9 @@ extension DownloadManager: WKDownloadDelegate {
             guard let chosen = await askWhere(name: destination.lastPathComponent, in: window) else { return nil }
             destination = chosen
         }
-        try data.write(to: destination, options: .atomic)
+        // Off the main thread: a PDF can be hundreds of megabytes.
+        let target = destination
+        try await Task.detached(priority: .userInitiated) { try data.write(to: target, options: .atomic) }.value
         Self.markDownloaded(destination, from: source, page: source, isPrivate: isPrivate)
         let item = DownloadItem(filename: destination.lastPathComponent, sourceURL: source, isPrivate: isPrivate, profile: profile)
         item.destination = destination

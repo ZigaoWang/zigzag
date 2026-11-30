@@ -684,3 +684,17 @@ struct FaviconDecodeTests {
         #expect(DiskWatch.count == before)
     }
 }
+
+@MainActor struct DownloadListSaveTests {
+    /// A finished download writes the downloads list off the main thread: a paused one's resume data can be megabytes.
+    @Test func aFinishedDownloadWritesItsListOffTheMainThread() {
+        let downloads = DownloadManager.shared
+        let item = DownloadItem(filename: "list-save.bin", sourceURL: nil, isPrivate: false)
+        downloads.debugSetDestination(FileManager.default.temporaryDirectory.appendingPathComponent("list-save.bin"), of: item)
+        downloads.debugSetState(.finished, of: item)
+        defer { downloads.debugRemove(item) }
+        let before = DiskWatch.count
+        downloads.debugAdd(item)
+        #expect(DiskWatch.count == before)
+    }
+}
