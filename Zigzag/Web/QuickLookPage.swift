@@ -255,7 +255,7 @@ final class QuickLookViewerView: NSView {
         self.file = file
         // At its size from the start: Quick Look lays the document out for the frame it's first given.
         let below = NSRect(x: 0, y: Self.headerHeight, width: bounds.width, height: max(0, bounds.height - Self.headerHeight))
-        guard let file, let preview = QLPreviewView(frame: below, style: .normal) else {
+        guard let file, let preview = DocumentPreview(frame: below, style: .normal) else {
             message.isHidden = false
             return
         }
@@ -267,7 +267,45 @@ final class QuickLookViewerView: NSView {
         addSubview(preview, positioned: .below, relativeTo: header)
         needsLayout = true
         waitForZoomTarget()
+        watchLoading(preview)
         if let window, window.firstResponder === self || window.firstResponder === window { window.makeFirstResponder(preview) }
+    }
+
+    /// How long Quick Look gets to start showing a document before the tab says it couldn't.
+    nonisolated static let loadTimeout: Duration = .seconds(10)
+    private var loadWatch: Task<Void, Never>?
+
+    /// Whether the tab shows that the document couldn't be shown.
+    var showsMessage: Bool { !message.isHidden }
+
+    /// No preview in time, or only Quick Look's file icon: the message instead, under the bar with Open in its app.
+    private func watchLoading(_ preview: QLPreviewView) {
+        loadWatch?.cancel()
+        loadWatch = Task { @MainActor [weak self, weak preview] in
+            let start = ContinuousClock.now
+            var generic = 0
+            while ContinuousClock.now - start < Self.loadTimeout {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled, let preview else { return }
+                guard let shown = DocumentPreview.displayBundleID(of: preview) else { continue }
+                // Quick Look shows its icon while it tries another way: given a second to settle.
+                guard shown == DocumentPreview.generic else { return }
+                generic += 1
+                if generic >= 4 { break }
+            }
+            guard !Task.isCancelled, let self, self.preview === preview else { return }
+            self.couldNotShow()
+        }
+    }
+
+    private func couldNotShow() {
+        loadWatch?.cancel()
+        loadWatch = nil
+        spinner.stopAnimation(nil)
+        preview?.close()
+        preview?.removeFromSuperview()
+        preview = nil
+        message.isHidden = false
     }
 
     /// Typing goes to the document, as it went to the page.
@@ -281,6 +319,8 @@ final class QuickLookViewerView: NSView {
     func close() {
         loading?.cancel()
         loading = nil
+        loadWatch?.cancel()
+        loadWatch = nil
         zoomWait?.cancel()
         zoomWait = nil
         if let scrollerToken { NotificationCenter.default.removeObserver(scrollerToken) }
@@ -495,4 +535,40 @@ final class QuickLookViewerView: NSView {
     var debugTitles: [String] { header.debugTitles }
     var debugHeader: FileHeaderView { header }
     #endif
+}
+
+/// Quick Look's view with its older web view, which slides use, kept out of process: in the app it can hang the main thread (#652).
+final class DocumentPreview: QLPreviewView {
+    nonisolated static let legacyWeb = "com.apple.qldisplay.Web"
+    nonisolated static let generic = "com.apple.qldisplay.Generic"
+    private static let acceptSelector = NSSelectorFromString("shouldAcceptDisplayBundleID:")
+    private static let remoteSelector = NSSelectorFromString("shouldRemoteDisplayBundleID:")
+
+    /// The kind of view Quick Look shows the document in, once it has one; empty when Quick Look doesn't say.
+    static func displayBundleID(of preview: QLPreviewView) -> String? {
+        guard preview.responds(to: NSSelectorFromString("displayBundleID")) else { return "" }
+        return preview.value(forKey: "displayBundleID") as? String
+    }
+
+    /// The older web view only where Quick Look can put it in a process of its own.
+    @objc(shouldAcceptDisplayBundleID:) func shouldAccept(_ id: NSString) -> Bool {
+        guard id as String == Self.legacyWeb else { return Self.base(Self.acceptSelector, self, id, otherwise: true) }
+        return QLPreviewView.instancesRespond(to: Self.remoteSelector) && supportsRemoteViews
+    }
+
+    @objc(shouldRemoteDisplayBundleID:) func shouldRemote(_ id: NSString) -> Bool {
+        id as String == Self.legacyWeb || Self.base(Self.remoteSelector, self, id, otherwise: false)
+    }
+
+    private var supportsRemoteViews: Bool {
+        guard responds(to: NSSelectorFromString("windowSupportsRemoteViews")) else { return false }
+        return (value(forKey: "windowSupportsRemoteViews") as? Bool) ?? false
+    }
+
+    /// Quick Look's own answer, for every other kind of view.
+    private static func base(_ selector: Selector, _ view: QLPreviewView, _ id: NSString, otherwise: Bool) -> Bool {
+        guard QLPreviewView.instancesRespond(to: selector), let imp = class_getMethodImplementation(QLPreviewView.self, selector) else { return otherwise }
+        typealias Answer = @convention(c) (AnyObject, Selector, NSString) -> Bool
+        return unsafeBitCast(imp, to: Answer.self)(view, selector, id)
+    }
 }

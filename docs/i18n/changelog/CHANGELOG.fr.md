@@ -16,6 +16,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Ouvrir et rouvrir des onglets ne bloque plus Zigzag. Chaque nouvel onglet lançait sa propre copie de la configuration en arrière-plan de WebKit et la gardait, si bien que chaque onglet mettait plus de temps à s’ouvrir et qu’au bout d’un moment d’autres apps du Mac pouvaient aussi se figer. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 - Les blocages pendant que Zigzag attend une réponse de WebKit ou d’une autre partie de macOS sont désormais notés dans Aide › Signaler un problème, tout comme un blocage qui ne finit jamais : il est noté au bout de 3 secondes, donc celui dont vous avez forcé la fermeture y figure aussi. Avant, ils passaient pour Zigzag en attente de travail et étaient omis. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Avec plusieurs extensions activées, ouvrir, changer et charger des onglets ne fait plus accéder Zigzag à son dossier d’extensions sur le disque à chaque vérification des réglages d’une extension, ce qui pouvait ralentir la fenêtre. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Ouvrir un fichier PowerPoint dans un onglet ne bloque plus Zigzag : Quick Look dessine les diapositives dans un processus à part, et un document qu'il ne peut pas afficher le signale en quelques secondes au lieu de laisser l'onglet vide. ([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 
 ## [1.0.0] - 2026-11-30
 

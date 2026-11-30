@@ -16,6 +16,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 탭을 열거나 닫은 탭을 다시 열어도 Zigzag가 더 이상 멈추지 않습니다. 새 탭마다 WebKit의 백그라운드 구성을 따로 시작해 계속 붙잡고 있어서, 탭을 열 때마다 느려지고 시간이 지나면 Mac의 다른 앱까지 멈출 수 있었습니다. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 - Zigzag가 WebKit이나 macOS의 다른 부분의 응답을 기다리는 동안의 멈춤이 이제 도움말 › 문제 보고에 기록되며, 끝나지 않는 멈춤도 3초 후에 기록되어 강제 종료한 경우도 남습니다. 이전에는 Zigzag가 할 일을 기다리는 것으로 여겨져 빠졌습니다. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 확장 프로그램이 여러 개 켜져 있을 때 탭을 열거나 전환하거나 불러올 때마다 Zigzag가 확장 프로그램 설정을 확인하면서 디스크의 확장 프로그램 폴더에 접근하지 않습니다. 이 때문에 윈도우가 멈출 수 있었습니다. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- 탭에서 PowerPoint 파일을 열어도 Zigzag가 멈추지 않습니다. Quick Look이 슬라이드를 별도의 프로세스에서 그리고, 보여 줄 수 없는 문서는 탭을 비워 두지 않고 몇 초 안에 그렇다고 알려 줍니다. ([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 
 ## [1.0.0] - 2026-11-30
 

@@ -16,6 +16,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Abrir e reabrir abas não trava mais o Zigzag. Cada aba nova iniciava sua própria cópia da estrutura de fundo do WebKit e a mantinha, então cada aba demorava mais para abrir e, depois de um tempo, outros apps do Mac também podiam travar. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 - Os travamentos enquanto o Zigzag espera a resposta do WebKit ou de outra parte do macOS agora são anotados em Ajuda › Relatar um problema, assim como um travamento que nunca termina: ele é anotado após 3 segundos, então também aparece um do qual você forçou a saída. Antes, eram tomados pelo Zigzag esperando algo para fazer e ficavam de fora. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Com várias extensões ativadas, abrir, trocar e carregar abas não faz mais o Zigzag acessar a pasta de extensões no disco a cada verificação dos ajustes de uma extensão, o que podia travar a janela. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Abrir um arquivo do PowerPoint em uma aba não trava mais o Zigzag: o Quick Look desenha os slides em um processo próprio, e um documento que ele não consegue mostrar avisa em segundos em vez de deixar a aba em branco. ([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 
 ## [1.0.0] - 2026-11-30
 

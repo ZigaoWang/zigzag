@@ -16,6 +16,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Tabbladen openen en opnieuw openen laat Zigzag niet meer vastlopen. Elk nieuw tabblad startte een eigen kopie van de achtergrondinrichting van WebKit en hield die vast, waardoor elk tabblad trager openging en na een tijd ook andere apps op de Mac konden haperen. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 - Haperingen terwijl Zigzag wacht op antwoord van WebKit of een ander deel van macOS worden nu vastgelegd onder Help › Meld een probleem, net als een hapering die nooit eindigt: die wordt na 3 seconden genoteerd, zodat ook een hapering waarbij je Zigzag geforceerd stopte erin staat. Eerder golden ze als Zigzag dat op werk wachtte en ontbraken ze. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Met meerdere extensies aan raakt Zigzag bij het openen, wisselen en laden van tabbladen niet meer bij elke controle van de instellingen van een extensie zijn extensiemap op schijf aan, wat het venster kon ophouden. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Een PowerPoint-bestand openen in een tabblad laat Zigzag niet meer vastlopen: Quick Look tekent de dia's in een eigen proces, en een document dat het niet kan tonen, zegt dat binnen enkele seconden in plaats van het tabblad leeg te laten. ([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 
 ## [1.0.0] - 2026-11-30
 

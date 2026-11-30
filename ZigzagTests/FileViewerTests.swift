@@ -53,6 +53,57 @@ struct FileViewerTests {
         }
     }
 
+    @Test func officeDocumentsNeverHoldUpTheApp() async throws {
+        let folder = try scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pptx = folder.appendingPathComponent("Plan.pptx")
+        try Self.presentation(in: folder).write(to: pptx)
+        let docx = folder.appendingPathComponent("Report.docx")
+        try wordDocument().write(to: docx)
+        let xlsx = folder.appendingPathComponent("Budget.xlsx")
+        try spreadsheet(in: folder).write(to: xlsx)
+        let broken = folder.appendingPathComponent("Broken.pptx")
+        try Data("not a deck".utf8).write(to: broken)
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 900, height: 640), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.orderFrontRegardless()
+        for file in [pptx, docx, xlsx, broken] {
+            let viewer = QuickLookViewerView(source: file, name: file.lastPathComponent, isPrivate: true)
+            viewer.frame = NSRect(x: 0, y: 0, width: 900, height: 640)
+            window.contentView = viewer
+            defer { viewer.close() }
+            let watch = MainThreadWatch()
+            let start = ContinuousClock.now
+            viewer.load(from: WKWebView())
+            // A preview or the message within a few seconds.
+            var shown: String?
+            while ContinuousClock.now - start < .seconds(8) {
+                try await Task.sleep(for: .milliseconds(50))
+                shown = viewer.preview.flatMap(DocumentPreview.displayBundleID(of:))
+                if viewer.showsMessage || (shown != nil && shown != DocumentPreview.generic) { break }
+            }
+            try await Task.sleep(for: .seconds(1))
+            let worst = watch.stop()
+            #expect(worst < .milliseconds(250), "\(file.lastPathComponent): main thread held \(worst)")
+            if file == broken {
+                for _ in 0..<100 where !viewer.showsMessage { try await Task.sleep(for: .milliseconds(50)) }
+                #expect(viewer.showsMessage && viewer.preview == nil)
+                continue
+            }
+            #expect(!viewer.showsMessage, "\(file.lastPathComponent)")
+            #expect(shown != nil && shown != DocumentPreview.generic, "\(file.lastPathComponent): \(String(describing: shown))")
+            // Slides draw in Quick Look's process, never with a WebKit 1 view in this one.
+            let legacy: AnyClass? = NSClassFromString("WebView")
+            #expect(!Self.contains(viewer) { legacy.map($0.isKind(of:)) == true }, "\(file.lastPathComponent)")
+            if file == pptx { #expect(shown == DocumentPreview.legacyWeb) }
+        }
+    }
+
+    private static func contains(_ view: NSView, where test: (NSView) -> Bool) -> Bool {
+        test(view) || view.subviews.contains { contains($0, where: test) }
+    }
+
     @Test func aWebDocumentDownloadsThenPreviews() async throws {
         let document = try wordDocument()
         let server = try LocalPageServer { _, path in
@@ -842,7 +893,6 @@ struct FileViewerTests {
 
     /// The smallest Excel workbook: one sheet, two cells, zipped as Excel does.
     private func spreadsheet(in folder: URL) throws -> Data {
-        let parts = folder.appendingPathComponent("xlsx-parts", isDirectory: true)
         let files: [String: String] = [
             "[Content_Types].xml": #"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>"#,
             "_rels/.rels": #"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>"#,
@@ -850,19 +900,90 @@ struct FileViewerTests {
             "xl/_rels/workbook.xml.rels": #"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>"#,
             "xl/worksheets/sheet1.xml": #"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Rent</t></is></c><c r="B1"><v>1200</v></c></row></sheetData></worksheet>"#,
         ]
+        return try Self.zipped(files, in: folder)
+    }
+
+    /// The smallest PowerPoint deck: one slide with a title, zipped as PowerPoint does.
+    static func presentation(in folder: URL, title: String = "Quarterly plan") throws -> Data {
+        let ns = #"xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main""#
+        let rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        let head = #"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>"#
+        func rels(_ items: [(String, String)]) -> String {
+            head + #"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">"#
+                + items.enumerated().map { #"<Relationship Id="rId\#($0.offset + 1)" Type="\#(rel)/\#($0.element.0)" Target="\#($0.element.1)"/>"# }.joined() + "</Relationships>"
+        }
+        func tree(_ shapes: String) -> String {
+            #"<p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>"# + shapes + "</p:spTree></p:cSld>"
+        }
+        let type = "application/vnd.openxmlformats-officedocument"
+        let shape = #"<p:sp><p:nvSpPr><p:cNvPr id="2" name="Title"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="457200" y="1800000"/><a:ext cx="8229600" cy="1200000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="4400"/><a:t>\#(title)</a:t></a:r></a:p></p:txBody></p:sp>"#
+        let colors = [("dk1", "000000"), ("lt1", "FFFFFF"), ("dk2", "1F497D"), ("lt2", "EEECE1"), ("accent1", "4F81BD"), ("accent2", "C0504D"), ("accent3", "9BBB59"),
+                      ("accent4", "8064A2"), ("accent5", "4BACC6"), ("accent6", "F79646"), ("hlink", "0000FF"), ("folHlink", "800080")]
+            .map { #"<a:\#($0.0)><a:srgbClr val="\#($0.1)"/></a:\#($0.0)>"# }.joined()
+        let font = #"<a:latin typeface="Helvetica"/><a:ea typeface=""/><a:cs typeface=""/>"#
+        let fill = #"<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>"#
+        let line = #"<a:ln w="9525">\#(fill)</a:ln>"#
+        let theme = head + #"<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="T"><a:themeElements><a:clrScheme name="T">\#(colors)</a:clrScheme><a:fontScheme name="T"><a:majorFont>\#(font)</a:majorFont><a:minorFont>\#(font)</a:minorFont></a:fontScheme><a:fmtScheme name="T"><a:fillStyleLst>\#(fill)\#(fill)\#(fill)</a:fillStyleLst><a:lnStyleLst>\#(line)\#(line)\#(line)</a:lnStyleLst><a:effectStyleLst>\#(String(repeating: "<a:effectStyle><a:effectLst/></a:effectStyle>", count: 3))</a:effectStyleLst><a:bgFillStyleLst>\#(fill)\#(fill)\#(fill)</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>"#
+        let colorMap = #"<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>"#
+        let files: [String: String] = [
+            "[Content_Types].xml": head + #"<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/presentation.xml" ContentType="\#(type).presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="\#(type).presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="\#(type).presentationml.slideLayout+xml"/><Override PartName="/ppt/slides/slide1.xml" ContentType="\#(type).presentationml.slide+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="\#(type).theme+xml"/></Types>"#,
+            "_rels/.rels": rels([("officeDocument", "ppt/presentation.xml")]),
+            "ppt/presentation.xml": head + #"<p:presentation \#(ns)><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst><p:sldId id="256" r:id="rId2"/></p:sldIdLst><p:sldSz cx="9144000" cy="5143500"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>"#,
+            "ppt/_rels/presentation.xml.rels": rels([("slideMaster", "slideMasters/slideMaster1.xml"), ("slide", "slides/slide1.xml"), ("theme", "theme/theme1.xml")]),
+            "ppt/slideMasters/slideMaster1.xml": head + #"<p:sldMaster \#(ns)>\#(tree(""))\#(colorMap)<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>"#,
+            "ppt/slideMasters/_rels/slideMaster1.xml.rels": rels([("slideLayout", "../slideLayouts/slideLayout1.xml"), ("theme", "../theme/theme1.xml")]),
+            "ppt/slideLayouts/slideLayout1.xml": head + #"<p:sldLayout \#(ns) type="blank">\#(tree(""))<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>"#,
+            "ppt/slideLayouts/_rels/slideLayout1.xml.rels": rels([("slideMaster", "../slideMasters/slideMaster1.xml")]),
+            "ppt/slides/slide1.xml": head + #"<p:sld \#(ns)>\#(tree(shape))<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>"#,
+            "ppt/slides/_rels/slide1.xml.rels": rels([("slideLayout", "../slideLayouts/slideLayout1.xml")]),
+            "ppt/theme/theme1.xml": theme,
+        ]
+        return try zipped(files, in: folder)
+    }
+
+    /// The parts zipped as Office does, with `[Content_Types].xml` first.
+    private static func zipped(_ files: [String: String], in folder: URL) throws -> Data {
+        let parts = folder.appendingPathComponent("parts-\(UUID().uuidString)", isDirectory: true)
         for (path, text) in files {
             let file = parts.appendingPathComponent(path)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data(text.utf8).write(to: file)
         }
-        let zipped = folder.appendingPathComponent("sheet.zip")
+        let zipped = folder.appendingPathComponent("parts-\(UUID().uuidString).zip")
+        defer { try? FileManager.default.removeItem(at: parts); try? FileManager.default.removeItem(at: zipped) }
+        let tops = Set(files.keys.map { String($0.split(separator: "/")[0]) }).subtracting(["[Content_Types].xml"]).sorted()
         let zip = Process()
         zip.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
         zip.currentDirectoryURL = parts
-        zip.arguments = ["-X", "-q", "-r", zipped.path, "[Content_Types].xml", "_rels", "xl"]
+        zip.arguments = ["-X", "-q", "-r", zipped.path, "[Content_Types].xml"] + tops
         try zip.run()
         zip.waitUntilExit()
-        defer { try? FileManager.default.removeItem(at: parts); try? FileManager.default.removeItem(at: zipped) }
         return try Data(contentsOf: zipped)
+    }
+}
+
+/// The longest the main thread went without running what was sent to it, pinged from another thread.
+final class MainThreadWatch: @unchecked Sendable {
+    private let lock = NSLock()
+    private var running = true
+    private var worst: Duration = .zero
+
+    init() {
+        Thread.detachNewThread { [self] in
+            while lock.withLock({ running }) {
+                let sent = ContinuousClock.now
+                let answered = DispatchSemaphore(value: 0)
+                DispatchQueue.main.async { answered.signal() }
+                answered.wait()
+                let took = ContinuousClock.now - sent
+                lock.withLock { worst = max(worst, took) }
+                Thread.sleep(forTimeInterval: 0.02)
+            }
+        }
+    }
+
+    func stop() -> Duration {
+        lock.withLock { running = false }
+        return lock.withLock { worst }
     }
 }

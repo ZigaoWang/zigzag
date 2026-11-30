@@ -16,6 +16,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Aprire e riaprire i pannelli non blocca più Zigzag. Ogni nuovo pannello avviava una propria copia della configurazione in background di WebKit e la teneva, così ogni pannello si apriva più lentamente e dopo un po’ anche altre app del Mac potevano bloccarsi. ([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 - I blocchi mentre Zigzag aspetta una risposta da WebKit o da un’altra parte di macOS ora vengono annotati in Aiuto › Segnala un problema, così come un blocco che non finisce mai: viene annotato dopo 3 secondi, quindi c’è anche quello da cui hai forzato l’uscita. Prima venivano presi per Zigzag in attesa di lavoro e tralasciati. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Con diverse estensioni attive, aprire, cambiare e caricare i pannelli non fa più accedere Zigzag alla sua cartella delle estensioni sul disco a ogni controllo delle impostazioni di un’estensione, cosa che poteva rallentare la finestra. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Aprire un file PowerPoint in un pannello non blocca più Zigzag: Quick Look disegna le diapositive in un processo a parte, e un documento che non può mostrare lo dice in pochi secondi invece di lasciare il pannello vuoto. ([#652](https://github.com/ZigaoWang/zigzag/issues/652))
 
 ## [1.0.0] - 2026-11-30
 

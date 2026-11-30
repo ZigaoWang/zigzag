@@ -287,6 +287,28 @@ struct FileViewerShots {
         #endif
     }
 
+    @Test func aPresentationShowsInQuickLooksOwnProcess() async throws {
+        let folder = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pptx = folder.appendingPathComponent("Plan.pptx")
+        try FileViewerTests.presentation(in: folder).write(to: pptx)
+        for dark in [false, true] {
+            let (controller, tab, manager) = try await window(dark: dark)
+            defer { controller.window?.close(); manager.invalidate() }
+            let window = try #require(controller.window)
+            tab.load(pptx)
+            let viewer = try await previewing(in: tab)
+            let preview = try #require(viewer.preview)
+            for _ in 0..<100 where DocumentPreview.displayBundleID(of: preview) == nil { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(DocumentPreview.displayBundleID(of: preview) == DocumentPreview.legacyWeb)
+            pump(1.5)
+            // Its own pinch, as any document Quick Look draws apart.
+            #expect(!viewer.zooms)
+            #expect(!viewer.showsMessage)
+            try await save(window: window, page: nil, "fileviewer-pptx-\(dark ? "dark" : "light")")
+        }
+    }
+
     @Test func aDocumentQuickLookDrawsApartTakesItsOwnPinch() async throws {
         let folder = try Self.scratch()
         defer { try? FileManager.default.removeItem(at: folder) }

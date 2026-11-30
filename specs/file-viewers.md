@@ -127,6 +127,11 @@
   Test: FileViewerShots.richTextZoomsInItsOwnViewWithThinScrollBars
 - A document Quick Look draws in a process of its own → its own pinch zooms it; ⌘+, ⌘− and ⌘0 are off.
   Test: FileViewerShots.aDocumentQuickLookDrawsApartTakesItsOwnPinch
+- A PowerPoint deck → Quick Look draws its slides in a process of its own; opening any document never holds up the app.
+  Test: FileViewerTests.officeDocumentsNeverHoldUpTheApp
+  Test: FileViewerShots.aPresentationShowsInQuickLooksOwnProcess
+- A document Quick Look can't show, or hasn't started showing after 10 seconds → "This document couldn't be shown." under the bar, with Open in its app.
+  Test: FileViewerTests.officeDocumentsNeverHoldUpTheApp
 
 ## Folders
 - Open a folder on your Mac → a list of its files with name, kind, size and date, instead of WebKit's bare listing; the address bar names the folder.
