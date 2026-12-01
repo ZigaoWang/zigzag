@@ -266,39 +266,33 @@ struct SpaceSwitchLookTests {
         try #require(sidebar.bounds.width > 0 && root.isEmpty)
         let page = root.card.frame, step = page.width + Tokens.Metric.cardInset
         github.debugUseSnapshot(pagePicture(page.size))
-        let funFrame = rgba(fun.inOwnLook(fun.frameColor), in: funLook), schoolFrame = rgba(school.inOwnLook(school.frameColor), in: schoolLook)
 
         shot(controller, "000")
         _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
         try pull(sidebar, from: 0, to: 0.5)
         sidebar.layoutSubtreeIfNeeded()
         let pane = try #require(sidebar.debugShownPane)
-        // Each list on its own space's color and in its ink from the first frame.
-        #expect(close(rgba(sidebar.debugGround(of: pane)), schoolFrame), "School's list on \(rgba(sidebar.debugGround(of: pane)))")
-        #expect(close(rgba(sidebar.debugGround(of: sidebar.list)), funFrame))
+        // Each list in its own ink from the first frame, over the window's one blending color.
         #expect(inked(fields("FreeToken", in: pane), as: schoolLook))
         // School's selected tab comes in beside the empty page, half of the way.
         let incoming = try #require(root.debugSwipeIncoming, "no page coming in")
         #expect(incoming.tab == github.id)
         #expect(abs(incoming.frame.minX - (page.minX + step / 2)) < 1, "\(incoming.frame) for \(page)")
-        #expect(abs(root.debugPageSlide + step / 2) < 1)
+        // The empty page has no card to slide: it stays, its wordmark fading.
+        #expect(abs(root.debugPageSlide) < 0.5)
         // Rows sliding under the pointer don't light up.
         let row = try #require(allViews(pane).compactMap { $0 as? TabRowView }.first)
         row.mouseEntered(with: try entered(row))
         #expect(!row.isHovered)
-        // The two colors run the sidebar's full height, under its buttons, and meet at one line, no bands between.
-        let paneGround = try #require(sidebar.debugGroundFrame(of: pane)), listGround = try #require(sidebar.debugGroundFrame(of: sidebar.list))
-        for ground in [paneGround, listGround] {
-            #expect(ground.minY == 0 && ground.height == sidebar.bounds.height, "\(ground) in \(sidebar.bounds)")
-            #expect(ground.width == sidebar.bounds.width, "\(ground)")
+        // Both lists are drawn only inside the list's column, whatever part of them is out.
+        let column = NSRect(x: Tokens.Sidebar.edge, y: 0, width: sidebar.bounds.width - Tokens.Sidebar.edge * 2, height: sidebar.bounds.height)
+        for shown in [pane, sidebar.list] {
+            let clip = try #require(sidebar.debugListClip(of: shown))
+            #expect(clip.column.minX >= column.minX - 0.5 && clip.column.maxX <= column.maxX + 0.5, "\(clip) for \(column)")
         }
-        #expect(abs(paneGround.minX - listGround.maxX) < 0.5, "\(listGround) then \(paneGround)")
-        #expect(listGround.minX <= 0 && paneGround.maxX >= sidebar.bounds.width)
-        // The buttons over each color take that space's light or dark, so none goes dark on black.
-        let seam = listGround.maxX
+        // Halfway in, the buttons take School's light or dark, as the color under them is more School's by then.
         for button in [sidebar.sidebarButton, sidebar.backButton, sidebar.forwardButton, sidebar.reloadButton, sidebar.downloadsButton, sidebar.newSpaceButton] {
-            let middle = sidebar.convert(NSPoint(x: button.bounds.midX, y: 0), from: button).x
-            #expect(button.effectiveAppearance.isDark == (middle >= seam), "\(button.toolTip ?? "") at \(middle), seam \(seam)")
+            #expect(button.effectiveAppearance.isDark, "\(button.toolTip ?? "")")
         }
         shot(controller, "050")
 
@@ -309,7 +303,6 @@ struct SpaceSwitchLookTests {
         sidebar.layoutSubtreeIfNeeded()
         let arriving = try #require(sidebar.debugShownPane)
         #expect(inked(fields("FreeToken", in: arriving), as: schoolLook))
-        #expect(close(rgba(sidebar.debugGround(of: arriving)), schoolFrame))
         #expect(root.debugSwipeIncoming?.tab == github.id)
         // The downloads circle takes the new ink with its arrow, in the same frame.
         let circle = sidebar.downloadsCircle
@@ -320,7 +313,7 @@ struct SpaceSwitchLookTests {
 
         try await Task.sleep(for: .seconds(2.8))
         sidebar.layoutSubtreeIfNeeded()
-        #expect(sidebar.debugShownPane == nil && sidebar.debugGround(of: sidebar.list) == nil)
+        #expect(sidebar.debugShownPane == nil)
         #expect(inked(fields("FreeToken", in: sidebar.list), as: schoolLook))
         #expect(root.debugSwipeIncoming == nil && abs(root.debugPageSlide) < 0.5)
         shot(controller, "settled")
@@ -463,8 +456,6 @@ struct SpaceSwitchLookTests {
             let pulled = fields("Night tab", in: pane)
             #expect(pulled.allSatisfy { Brand.Theme.for($0) == Brand.Theme.of(night) })
             #expect(inked(pulled, as: nightLook), "night titles at \(share)")
-            #expect(close(rgba(sidebar.debugGround(of: pane)), nightFrame), "night list's color at \(share)")
-            #expect(close(rgba(sidebar.debugGround(of: sidebar.list)), dayFrame), "day list's color at \(share)")
             #expect(controller.root.debugSwipeIncoming?.tab == nightTab.id, "night's page at \(share)")
             if share >= 1 {
                 #expect(close(back, nightFrame), "at 1: \(back)")
@@ -497,7 +488,7 @@ struct SpaceSwitchLookTests {
         sidebar.layoutSubtreeIfNeeded()
         #expect(sidebar.debugShownPane == nil && sidebar.list.effectiveAppearance.isDark)
         #expect(inked(fields("Night tab", in: sidebar.list), as: nightLook))
-        #expect(sidebar.debugGround(of: sidebar.list) == nil && controller.root.debugSwipeIncoming == nil)
+        #expect(controller.root.debugSwipeIncoming == nil)
     }
 
     @Test func theDebugFlickSpeedsUpLiftsAndCoasts() {

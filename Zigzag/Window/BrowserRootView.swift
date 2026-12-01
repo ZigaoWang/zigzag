@@ -536,6 +536,10 @@ final class BrowserRootView: SpaceFrameView {
     private(set) var pagesSlid = false
     /// The way the pages last moved: 1 right, -1 left.
     private var slideSide: CGFloat = 0
+    /// How far the fingers had pulled the next space in, 0 to 1, and how far that moved a page, when they last moved.
+    private var slideShare: CGFloat = 0
+    private var slideOffset: CGFloat = 0
+    private static let fadeKey = "spaceSwipeFade"
     /// Counts slides, so a landing finishing late leaves a newer swipe alone.
     private var slideTurn = 0
     private static let slideKey = "spaceSwipe"
@@ -582,17 +586,26 @@ final class BrowserRootView: SpaceFrameView {
     func slidePages(share: CGFloat, side: CGFloat, incoming tab: Tab?, of space: SpaceInfo) {
         if !pagesSlid { endLanding() }
         let area = pageArea, step = area.width + swipeGap
-        let offset = side * min(max(share, 0), 1) * step
-        if swipeIncoming.superview !== self { addSubview(swipeIncoming, positioned: .below, relativeTo: sidebarContainer) }
+        let share = min(max(share, 0), 1)
+        let offset = side * share * step
+        stack(swipeIncoming, empty: tab == nil)
         swipeIncoming.isHidden = false
         swipeIncoming.layer?.removeAnimation(forKey: "fade")
         Tokens.Motion.withoutAnimation { swipeIncoming.frame = area }
         swipeIncoming.show(tab, of: space)
         swipeIncoming.wear(cardLook)
-        for view in livePageViews { hold(view, at: offset) }
-        hold(swipeIncoming, at: offset - side * step)
+        // A page slides as a card. An empty space has no card to slide: the frame is its page, blending under the
+        // fingers, and only its wordmark changes, the one going fading out where it is as the one coming fades in.
+        for view in livePageViews {
+            hold(view, at: isEmpty ? 0 : offset)
+            fade(view, at: isEmpty ? 1 - share : 1)
+        }
+        hold(swipeIncoming, at: tab == nil ? 0 : offset - side * step)
+        fade(swipeIncoming, at: tab == nil ? share : 1)
         pagesSlid = true
         slideSide = side
+        slideShare = share
+        slideOffset = offset
     }
 
     /// Called off: the page slides back and the one beside it goes back out.
@@ -603,10 +616,15 @@ final class BrowserRootView: SpaceFrameView {
         let turn = slideTurn
         var duration: TimeInterval = 0
         let step = pageArea.width + swipeGap
+        let emptyComing = swipeIncoming.shownTab == nil
         for view in livePageViews + [swipeIncoming] {
-            let shown = Self.shownX(view)
-            let target: CGFloat = view === swipeIncoming ? (shown < 0 ? -step : step) : 0
-            duration = max(duration, move(view, from: shown, to: target, like: nil))
+            let coming = view === swipeIncoming
+            if coming ? emptyComing : isEmpty {
+                duration = max(duration, fade(view, from: coming ? slideShare : 1 - slideShare, to: coming ? 0 : 1, like: nil))
+            } else {
+                let shown = Self.shownX(view)
+                duration = max(duration, move(view, from: shown, to: coming ? (shown < 0 ? -step : step) : 0, like: nil))
+            }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.02) { [weak self] in
             guard let self, self.slideTurn == turn else { return }
@@ -625,14 +643,35 @@ final class BrowserRootView: SpaceFrameView {
         // Landed on the space the other side of the one pulled in (a flick back past home): no picture to carry on.
         guard side == slideSide else { endLanding(); return }
         let step = pageArea.width + swipeGap
-        let from = Self.shownX(swipeIncoming)
-        if swipeLeaving.superview !== self { addSubview(swipeLeaving, positioned: .below, relativeTo: swipeIncoming) }
+        let share = slideShare, offset = slideOffset
+        stack(swipeLeaving, empty: leaving == nil)
         swipeLeaving.isHidden = false
         Tokens.Motion.withoutAnimation { swipeLeaving.frame = pageArea }
         swipeLeaving.show(leaving, of: old)
         swipeLeaving.wear(cardLook)
-        var duration = move(swipeLeaving, from: from + side * step, to: side * step, like: lead)
-        for view in livePageViews + [swipeIncoming] { duration = max(duration, move(view, from: from, to: 0, like: lead)) }
+        var duration: TimeInterval
+        // The page left: a card goes on out the way it was going; an empty space's wordmark finishes fading where it is.
+        if leaving == nil {
+            hold(swipeLeaving, at: 0)
+            duration = fade(swipeLeaving, from: 1 - share, to: 0, like: lead)
+        } else {
+            fade(swipeLeaving, at: 1)
+            duration = move(swipeLeaving, from: offset, to: side * step, like: lead)
+        }
+        if isEmpty {
+            // Arrived on an empty space: its wordmark, already partway in, finishes fading in, on the live page.
+            swipeIncoming.isHidden = true
+            unhold(swipeIncoming)
+            for view in livePageViews {
+                hold(view, at: 0)
+                duration = max(duration, fade(view, from: share, to: 1, like: lead))
+            }
+        } else {
+            for view in livePageViews + [swipeIncoming] {
+                fade(view, at: 1)
+                duration = max(duration, move(view, from: offset - side * step, to: 0, like: lead))
+            }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.02) { [weak self] in
             guard let self, self.slideTurn == turn else { return }
             for view in self.paneCards + [self.emptyHint] { self.unhold(view) }
@@ -708,6 +747,44 @@ final class BrowserRootView: SpaceFrameView {
         clip(view, moving: still)
     }
 
+    /// Puts a sliding page in the stack: a card over the live page, as it slides over it; an empty space's wordmark
+    /// under every card, which slide over it where it fades.
+    private func stack(_ view: SwipePageView, empty: Bool) {
+        let order = { [subviews] (view: NSView) in subviews.firstIndex(of: view) ?? Int.max }
+        let under: NSView = empty ? (paneCards.filter { !$0.isHidden }.min { order($0) < order($1) } ?? card) : sidebarContainer
+        if view.superview === self, order(view) == order(under) - 1 { return }
+        addSubview(view, positioned: .below, relativeTo: under)
+    }
+
+    /// `view` held at `share` of its own opacity, as `hold` holds it in place.
+    private func fade(_ view: NSView, at share: CGFloat) {
+        guard let layer = view.layer else { return }
+        guard share < 1 else { layer.removeAnimation(forKey: Self.fadeKey); return }
+        let still = CABasicAnimation(keyPath: "opacity")
+        still.fromValue = Float(share) * layer.opacity
+        still.toValue = Float(share) * layer.opacity
+        still.duration = Tokens.Motion.hold
+        still.fillMode = .both
+        still.isRemovedOnCompletion = false
+        layer.add(still, forKey: Self.fadeKey)
+    }
+
+    /// Fades `view` from `from` to `to` of its own opacity, on `lead`'s clock and curve when there is one, staying there.
+    @discardableResult
+    private func fade(_ view: NSView, from: CGFloat, to: CGFloat, like lead: CABasicAnimation?) -> TimeInterval {
+        guard let layer = view.layer else { return 0 }
+        let animation = CABasicAnimation(keyPath: "opacity")
+        // A spring's overshoot would flash an opacity past 1: the lead's clock, on a plain ease out.
+        animation.duration = (lead as? CASpringAnimation)?.settlingDuration ?? lead?.duration ?? Tokens.Motion.swipeSettle.duration
+        animation.timingFunction = Tokens.Motion.easeOut
+        animation.fromValue = Float(from) * layer.opacity
+        animation.toValue = Float(to) * layer.opacity
+        animation.fillMode = .both
+        animation.isRemovedOnCompletion = false
+        layer.add(animation, forKey: Self.fadeKey)
+        return animation.duration
+    }
+
     /// Moves `view` from `from` to `to`, on `lead`'s curve and clock when there is one, staying at `to`.
     @discardableResult
     private func move(_ view: NSView, from: CGFloat, to: CGFloat, like lead: CABasicAnimation?) -> TimeInterval {
@@ -754,6 +831,7 @@ final class BrowserRootView: SpaceFrameView {
     private func unhold(_ view: NSView) {
         guard let layer = view.layer else { return }
         layer.removeAnimation(forKey: Self.slideKey)
+        layer.removeAnimation(forKey: Self.fadeKey)
         if layer.mask?.name == Self.slideKey { layer.mask = nil }
     }
 
@@ -762,6 +840,11 @@ final class BrowserRootView: SpaceFrameView {
     var debugSwipeIncoming: (tab: UUID?, frame: NSRect)? {
         guard !swipeIncoming.isHidden, swipeIncoming.superview != nil else { return nil }
         return (swipeIncoming.shownTab, swipeIncoming.frame.offsetBy(dx: Self.shownX(swipeIncoming), dy: 0))
+    }
+    /// The page a landing shows going out, while it shows: its tab (nil: the space's empty page) and where it's drawn.
+    var debugSwipeLeaving: (tab: UUID?, frame: NSRect)? {
+        guard !swipeLeaving.isHidden, swipeLeaving.superview != nil else { return nil }
+        return (swipeLeaving.shownTab, swipeLeaving.frame.offsetBy(dx: Self.shownX(swipeLeaving), dy: 0))
     }
     /// How far the live page is moved by a swipe.
     var debugPageSlide: CGFloat { Self.shownX(card) }
@@ -3775,7 +3858,7 @@ final class SwipePageView: NSView {
     /// The tab shown; nil for a space's empty page.
     private(set) var shownTab: UUID?
     private(set) var worn = PageCardView.Look()
-    /// Showing an empty page with no ground of its own: the frame shows through, so it wears a hairline and no shadow.
+    /// Showing an empty page with no ground of its own: the frame shows through, so it wears no edge or shadow.
     private var showsFrame = false
 
     override init(frame: NSRect) {
@@ -3838,9 +3921,9 @@ final class SwipePageView: NSView {
                 part.cornerRadius = look.radius
                 part.maskedCorners = look.corners
             }
-            edge.borderColor = showsFrame ? cgColor(Tokens.Color.cardEdge) : look.edgeColor
-            edge.borderWidth = showsFrame ? Tokens.Metric.hairline : look.edgeWidth
-            edge.opacity = showsFrame ? 1 : look.edgeOpacity
+            edge.borderColor = look.edgeColor
+            edge.borderWidth = showsFrame ? 0 : look.edgeWidth
+            edge.opacity = look.edgeOpacity
             layer?.shadowColor = look.shadowColor
             layer?.shadowOpacity = showsFrame ? 0 : look.shadowOpacity
             layer?.shadowRadius = look.shadowRadius
