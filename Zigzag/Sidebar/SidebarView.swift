@@ -2061,6 +2061,11 @@ final class SidebarView: NSView {
         swipeGhost?.removeFromSuperview()
         let landing = landingVelocity
         landingVelocity = nil
+        // Set off already as the fingers lifted: from there, on the same clock.
+        let started = landing == nil ? nil : landingStart
+        landingStart = nil
+        landingPane = nil
+        if let started { from = started.offset }
         if swipeState == .tracking { swipeState = .finished }
         swipeEndWork?.cancel()
         swipeOffset = 0
@@ -2112,7 +2117,8 @@ final class SidebarView: NSView {
         let curve = landing == nil ? Tokens.Motion.spaceSwitch : Tokens.Motion.swipeSettle
         let velocity = landing ?? 0
         // The new list arrives from beside the old, at the fingers' speed after a swipe.
-        let duration = Tokens.Motion.slide(incoming.scroll, fromOffsetX: side * width + from, curve: curve, fromKeyboard: true, velocity: velocity)
+        let duration = Tokens.Motion.slide(incoming.scroll, fromOffsetX: side * width + from, curve: curve, fromKeyboard: true,
+                                           velocity: velocity, began: started?.began)
         // The old one leaves the other way, a width over, side by side with it.
         Self.slideOut(scrollView, from: from, to: -side * width, like: incoming.scroll)
         // A swipe keeps both lists solid, as the fingers had them; otherwise the one leaving fades, so the two never
@@ -2341,7 +2347,18 @@ final class SidebarView: NSView {
     }
 
     /// The slide bringing the new space's list in, after a swipe lands: the page follows it on the same curve.
-    var landingSlide: CABasicAnimation? { handOff?.pane.scroll.layer?.animation(forKey: "slide") as? CABasicAnimation }
+    var landingSlide: CABasicAnimation? {
+        (handOff?.pane ?? landingPane)?.scroll.layer?.animation(forKey: "slide") as? CABasicAnimation
+    }
+    #if DEBUG
+    /// When the slide bringing the new list in began, in media time, while it runs.
+    var debugLandingBegan: CFTimeInterval? {
+        guard let layer = (handOff?.pane ?? landingPane)?.scroll.layer, let slide = layer.animation(forKey: "slide"), slide.beginTime > 0 else { return nil }
+        return layer.convertTime(slide.beginTime, to: nil)
+    }
+    #endif
+    /// The pane a landing set off with, before the switch hands it over.
+    private weak var landingPane: SpacePane?
 
     private var neighborWork: DispatchWorkItem?
 
@@ -2740,10 +2757,35 @@ final class SidebarView: NSView {
         if neighbor != nil {
             // The switch slides the new list in from where the neighbor is now (transitionList).
             landingVelocity = velocity
+            startLanding(direction: CGFloat(direction))
             if onSwipeSpace?(direction) == true { Haptics.snap(); return }
             landingVelocity = nil
+            landingStart = nil
+            landingPane = nil
         }
         settleHome(velocity: velocity)
+    }
+
+    /// When the fingers lift to land, the lists set off at once, before the switch's work: the slides `transitionList`
+    /// makes once the space has changed are the same ones, from the same moment, so they carry straight on (#649).
+    private var landingStart: (began: CFTimeInterval, offset: CGFloat)?
+
+    private func startLanding(direction: CGFloat) {
+        guard !Tokens.Motion.reduceMotion, !list.isDragging, handOff == nil else { return }
+        let side: CGFloat = direction < 0 ? -1 : 1
+        let incoming = pane(side)
+        guard !incoming.scroll.isHidden else { return }
+        let began = CACurrentMediaTime(), from = swipeOffset
+        landingStart = (began, from)
+        landingPane = incoming
+        incoming.scroll.layer?.removeAnimation(forKey: "slide")
+        scrollView.layer?.removeAnimation(forKey: "slide")
+        Tokens.Motion.withoutAnimation { incoming.scroll.frame = scrollView.frame }
+        Tokens.Motion.slide(incoming.scroll, fromOffsetX: side * bounds.width + from, curve: Tokens.Motion.swipeSettle,
+                            fromKeyboard: true, velocity: landingVelocity ?? 0, began: began)
+        Self.slideOut(scrollView, from: from, to: -side * bounds.width, like: incoming.scroll)
+        followLists()
+        CATransaction.flush()
     }
 
     private func settleHome(velocity: CGFloat) {

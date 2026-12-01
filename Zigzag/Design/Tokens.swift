@@ -1161,8 +1161,9 @@ enum Tokens {
         /// `velocity`: how fast the view is already moving, in points per second (positive is rightward), so a slide
         /// that takes over from the fingers doesn't stall or lurch. Springs only.
         @discardableResult
+        /// `began`: when the slide started, in media time, for one taking over an identical slide already running.
         static func slide(_ view: NSView, fromOffsetX offset: CGFloat, curve: Curve = snappy, fromKeyboard: Bool = false,
-                          velocity: CGFloat = 0) -> TimeInterval {
+                          velocity: CGFloat = 0, began: CFTimeInterval? = nil) -> TimeInterval {
             guard let layer = view.layer, fromKeyboard || !isKeyboardDriven, !reduceMotion else { return 0 }
             // Interrupting a slide carries on from where it is on screen, not from where it was headed.
             var offset = offset
@@ -1188,8 +1189,9 @@ enum Tokens {
             animation.fromValue = offset
             animation.toValue = 0
             animation.fillMode = .backwards
+            if let began { animation.beginTime = layer.convertTime(began, from: nil) }
             layer.add(animation, forKey: "slide")
-            return animation.duration
+            return animation.duration - (began.map { CACurrentMediaTime() - $0 } ?? 0)
         }
 
         /// Moves a view to `frame` at once, so layout and clicks see the truth, and lets the render server show it

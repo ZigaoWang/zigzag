@@ -640,7 +640,21 @@ final class BrowserRootView: SpaceFrameView {
     /// Landed: the live page shows the new space now. It and the picture over it come in from where the picture was,
     /// on the list's curve (`lead`); the page left, as `leaving` of `old` (its empty page when nil), goes out the other
     /// way; and the picture stays over the live page until that has drawn.
-    func landPages(side: CGFloat, leaving: Tab?, of old: SpaceInfo, like lead: CABasicAnimation?, arrived: Tab?) {
+    /// Landing can start before the switch's work when the page goes card to card: a page leaving, one page arriving.
+    var landsEarly: Bool { pagesSlid && !isEmpty && paneCards.filter { !$0.isHidden }.count == 1 && swipeIncoming.shownTab != nil }
+
+    /// After landing early, the space's own pages once it has switched: any not already moving join the picture's move.
+    func joinEarlyLanding() {
+        guard let lead = swipeIncoming.layer?.animation(forKey: Self.slideKey) as? CABasicAnimation else { return }
+        for view in livePageViews where view.layer?.animation(forKey: Self.slideKey) == nil {
+            guard let copy = lead.copy() as? CABasicAnimation else { continue }
+            view.layer?.add(copy, forKey: Self.slideKey)
+            clip(view, moving: copy)
+        }
+    }
+
+    func landPages(side: CGFloat, leaving: Tab?, of old: SpaceInfo, like lead: CABasicAnimation?, arrived: Tab?, arrivingEmpty: Bool? = nil) {
+        let isEmpty = arrivingEmpty ?? self.isEmpty
         guard pagesSlid else { return }
         pagesSlid = false
         slideTurn += 1
@@ -872,6 +886,11 @@ final class BrowserRootView: SpaceFrameView {
         return (swipeLeaving.shownTab, swipeLeaving.frame.offsetBy(dx: Self.shownX(swipeLeaving), dy: 0))
     }
     var debugPagesMoving: Bool { pagesMoving }
+    /// When the page's landing move began, in media time, while it runs.
+    var debugLandingBegan: CFTimeInterval? {
+        guard let layer = swipeIncoming.layer, let slide = layer.animation(forKey: Self.slideKey), slide.beginTime > 0 else { return nil }
+        return layer.convertTime(slide.beginTime, to: nil)
+    }
     /// How far the live page is moved by a swipe.
     var debugPageSlide: CGFloat { Self.shownX(card) }
     #endif
