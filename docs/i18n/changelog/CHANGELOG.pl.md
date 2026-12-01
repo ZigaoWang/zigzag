@@ -3,21 +3,6 @@
 To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplikacja pokazuje informacje o wersji, której używasz, a [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) pokazuje wszystkie wersje. Wersje sprzed 0.9.6 są po angielsku w [CHANGELOG.md](../../../CHANGELOG.md).
 
 ## [Unreleased]
-### Nowe
-- „Zainstaluj z pliku…” w Ustawieniach › Rozszerzenia przyjmuje też plik .crx rozszerzenia Chrome, na przykład własnego lub starszej wersji, a Zigzag nie aktualizuje go potem z Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
-
-### Naprawiono
-- Wersja uBlock Origin dla Firefoksa znów pokazuje swoje okienko. Gdy dodatek prosi o tłumaczenie bez nazwy, Zigzag odpowiada teraz pustym tekstem, jak Chrome i Firefox, zamiast błędem, który zatrzymywał okienko, zanim cokolwiek narysowało. Dziękujemy [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
-
-### Naprawiono
-- W oknie zainstalowanej aplikacji przycisk „Ustawienia witryny” podąża teraz za zaokrąglonym rogiem okna, a jego panel jest wyrównany pod nim, a adres linku pokazywany po najechaniu leży równo w zaokrąglonym rogu strony. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
-
-### Naprawiono
-- Przesuwanie między przestrzeniami jest płynniejsze na wolniejszych Macach, takich jak MacBook Air: przestrzenie po obu stronach są przygotowywane, gdy okno stoi, więc pierwszy ruch tylko przesuwa, a puszczenie w stronę pustej przestrzeni lub z niej od razu jedzie dalej, zamiast czekać na przełączenie. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
-- Kilka przesunięć z rzędu między przestrzeniami przenosi za każdym razem o jedną przestrzeń, jak na iPhonie: przesunięcie rozpoczęte, gdy poprzednie jeszcze dojeżdża, podejmuje ruch tam, gdzie jest okno, i idzie w stronę ruchu palców, zamiast odskakiwać. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
-
-### Nowe
-- Zakładki, osobno od przypiętych kart: Dodaj stronę do zakładek… w menu Zakładki, menu kontekstowym karty lub pasku poleceń zachowuje stronę, Zakładki › Pokaż zakładki (⌥⌘B) porządkuje je w folderach, opcjonalny pasek zakładek pokazuje je nad stroną (⇧⌘B), a Plik › Importuj z innej przeglądarki… przenosi teraz zakładki z innych przeglądarek do Zakładek zamiast do przestrzeni z przypiętymi kartami, podczas gdy przestrzenie i przypięte karty z Arca trafiają jak dotąd; API zakładek dla rozszerzeń też używa Zakładek. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ## [1.0.0] - 2026-11-30
 
@@ -43,6 +28,8 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; k
 - Gdy aplikacje AI pracują we własnym oknie, aplikacja może poprosić o Twoje logowanie do jednej witryny. Zigzag pokazuje kartę z nazwą aplikacji i witryny i dopiero po Zezwól kopiuje pliki cookie tej witryny z wybranego profilu do profilu AI Apps: nigdy hasła, klucze dostępu ani inne witryny, a aplikacja nigdy nie widzi plików cookie. „Ustawienia” › „Automatyzacja” pokazują, co przekazano, każde z przyciskiem Odbierz. ([#607](https://github.com/ZigaoWang/zigzag/issues/607))
 - Reguła przekazania pliku może trzymać plik w „Pliki tymczasowe”, folderze tymczasowym, który macOS czyści, dzięki „Zapisuj przekazywane pliki w” w jej oknie. Folder pobranych plików, od którego zaczyna każda reguła, zapisuje jak dotąd. Przekazany wiersz mówi w panelu pobierania, dokąd poszedł jego plik, a plik, który nie zostanie przekazany, trafia do folderu Pobrane. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#589](https://github.com/ZigaoWang/zigzag/issues/589))
 - Pobierz rozszerzenia oferuje też własną listę rozszerzeń Safari od Apple, trzecią w menu po Firefox Add-ons. Otwiera się w karcie, w App Store Twojego regionu, a rozszerzenie Safari zainstalowane stamtąd pojawia się w sekcji Z aplikacji na tym Macu w Ustawienia › Rozszerzenia. ([#634](https://github.com/ZigaoWang/zigzag/issues/634))
+- „Zainstaluj z pliku…” w Ustawieniach › Rozszerzenia przyjmuje też plik .crx rozszerzenia Chrome, na przykład własnego lub starszej wersji, a Zigzag nie aktualizuje go potem z Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+- Zakładki, osobno od przypiętych kart: Dodaj stronę do zakładek… w menu Zakładki, menu kontekstowym karty lub pasku poleceń zachowuje stronę, Zakładki › Pokaż zakładki (⌥⌘B) porządkuje je w folderach, opcjonalny pasek zakładek pokazuje je nad stroną (⇧⌘B), a Plik › Importuj z innej przeglądarki… przenosi teraz zakładki z innych przeglądarek do Zakładek zamiast do przestrzeni z przypiętymi kartami, podczas gdy przestrzenie i przypięte karty z Arca trafiają jak dotąd; API zakładek dla rozszerzeń też używa Zakładek. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ### Zmieniono
 - Można teraz przypiąć dowolnie wiele rozszerzeń. Pasek adresu pokazuje trzy: nowo przypięte rozszerzenie od razu się tam pojawia, a to, które ustępuje mu miejsca, pozostaje przypięte, na początku rozszerzeń w Ustawieniach witryny. W menu rozszerzenia jest teraz Przypnij do paska adresu i Odepnij od paska adresu, bo przypięcie obowiązuje na każdej witrynie. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -139,6 +126,10 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; k
 - Siatka rozszerzeń w ustawieniach strony sięga obu krawędzi tekstu, „Nie udało się pobrać certyfikatu” ma Spróbuj ponownie, pobieranie pokazuje Wstrzymaj dopiero, gdy plik zaczyna spływać, a Zaufane certyfikaty w Ustawieniach › Programista mówią, że jeszcze ich nie ma, gdy lista jest pusta. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - W Ustawieniach › Programista sekcja Flagi funkcji ma ten sam mały nagłówek co sekcje nad nią, a przycisk przy Zaufanych certyfikatach to Dodaj serwer…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Anulowanie arkusza zapisu przy Pytaj za każdym razem nie otwiera już pustego panelu pobranych: nic się nie pojawia, dopóki nie wybierzesz miejsca, a anulowane pobieranie nie zostawia śladu. ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
+- Wersja uBlock Origin dla Firefoksa znów pokazuje swoje okienko. Gdy dodatek prosi o tłumaczenie bez nazwy, Zigzag odpowiada teraz pustym tekstem, jak Chrome i Firefox, zamiast błędem, który zatrzymywał okienko, zanim cokolwiek narysowało. Dziękujemy [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- W oknie zainstalowanej aplikacji przycisk „Ustawienia witryny” podąża teraz za zaokrąglonym rogiem okna, a jego panel jest wyrównany pod nim, a adres linku pokazywany po najechaniu leży równo w zaokrąglonym rogu strony. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
+- Przesuwanie między przestrzeniami jest płynniejsze na wolniejszych Macach, takich jak MacBook Air: przestrzenie po obu stronach są przygotowywane, gdy okno stoi, więc pierwszy ruch tylko przesuwa, a puszczenie w stronę pustej przestrzeni lub z niej od razu jedzie dalej, zamiast czekać na przełączenie. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- Kilka przesunięć z rzędu między przestrzeniami przenosi za każdym razem o jedną przestrzeń, jak na iPhonie: przesunięcie rozpoczęte, gdy poprzednie jeszcze dojeżdża, podejmuje ruch tam, gdzie jest okno, i idzie w stronę ruchu palców, zamiast odskakiwać. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
 ## [0.10.2] - 2026-12-01
 

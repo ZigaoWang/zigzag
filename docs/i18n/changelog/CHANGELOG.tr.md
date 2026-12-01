@@ -3,21 +3,6 @@
 Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. Uygulama, kullandığınız sürümün notlarını gösterir; tüm sürümler [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) adresindedir. 0.9.6’dan önceki sürümler [CHANGELOG.md](../../../CHANGELOG.md) dosyasında İngilizcedir.
 
 ## [Unreleased]
-### Yeni Özellikler
-- Ayarlar › Genişletmeler’deki Dosyadan Yükle… artık kendi yaptığınız ya da eski bir sürüm gibi bir Chrome genişletmesinin .crx dosyasını da alıyor ve Zigzag bunu sonra Chrome Web Store’dan güncellemiyor. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
-
-### Düzeltmeler
-- uBlock Origin'in Firefox sürümü açılır penceresini yeniden gösteriyor. Bir eklenti adı olmayan bir çeviri istediğinde Zigzag artık Chrome ve Firefox gibi boş bir metinle yanıt veriyor; önceden verdiği hata, açılır pencereyi hiçbir şey çizmeden durduruyordu. [farfromrefug](https://github.com/farfromrefug)'a teşekkürler. ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
-
-### Düzeltmeler
-- Yüklü bir uygulamanın penceresinde Site Ayarları düğmesi artık pencerenin yuvarlak köşesini izliyor ve paneli tam altında hizalanıyor; bağlantının üzerine gelince görünen adres de sayfanın yuvarlak köşesinde eşit aralıkla duruyor. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
-
-### Düzeltmeler
-- Alanlar arasında kaydırma, MacBook Air gibi daha yavaş Mac'lerde daha akıcı: Pencere dururken iki yandaki alanlar hazırlanır, böylece kaydırmanın ilk hareketi yalnızca taşır; boş bir alana ya da boş bir alandan bırakınca geçişi beklemeden hemen devam eder. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
-- Alanlar arasında art arda kaydırmak, iPhone'daki gibi her seferinde bir alan ilerler: Önceki kaydırma henüz yerine otururken başlayan bir kaydırma, pencerenin bulunduğu yerden devam eder ve parmaklarınızın gittiği yöne gider, geri sekmez. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
-
-### Yeni Özellikler
-- Sabitlenmiş sekmelerden ayrı yer işaretleri: Yer İşaretleri menüsündeki, bir sekmenin bağlam menüsündeki veya komut çubuğundaki Sayfayı Yer İşaretlerine Ekle… bir sayfayı saklar, Yer İşaretleri › Yer İşaretlerini Göster (⌥⌘B) onları klasörlerde düzenler, isteğe bağlı yer işaretleri çubuğu onları sayfanın üstünde gösterir (⇧⌘B) ve Dosya › Başka Bir Tarayıcıdan İçe Aktar… artık diğer tarayıcıların yer işaretlerini sabitlenmiş sekmelerden oluşan bir Space yerine Yer İşaretleri’ne getirir, Arc’ın Space’leri ve sabitlenmiş sekmeleri ise eskisi gibi gelir; uzantıların yer işaretleri API’si de Yer İşaretleri’ni kullanır. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ## [1.0.0] - 2026-11-30
 
@@ -43,6 +28,8 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Yapay zekâ uygulamaları kendi pencerelerinde çalışırken bir uygulama tek bir site için oturumunuzu isteyebilir. Zigzag uygulamayı ve siteyi gösteren bir kart açar ve yalnızca İzin Ver dediğinizde o sitenin çerezlerini seçtiğiniz profilden AI Apps profiline kopyalar: asla parolalar, geçiş anahtarları veya diğer siteler değil, ve uygulama çerezleri hiç görmez. Ayarlar › Otomasyon verdiklerinizi her biri Geri Al ile listeler. ([#607](https://github.com/ZigaoWang/zigzag/issues/607))
 - Dosya devri kuralı, sayfasındaki “Devredilen dosyaları şuraya kaydet” ile dosyasını macOS’un temizlediği geçici klasör olan “Geçici dosyalar”da tutabilir. Her kural İndirilenler klasörüyle başlar ve eskisi gibi kaydeder. Devredilen satır, indirmeler panelinde dosyasının nereye gittiğini söyler; devredilmeyen dosya İndirilenler klasörüne taşınır. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#589](https://github.com/ZigaoWang/zigzag/issues/589))
 - Genişletme Al artık Apple’ın kendi Safari genişletmeleri listesini de sunuyor; menüde Firefox Add-ons’tan sonra üçüncü sırada. Bölgenizin App Store’unda bir sekmede açılır; oradan yüklediğiniz bir Safari genişletmesi Ayarlar › Genişletmeler’deki Bu Mac’teki Uygulamalardan bölümünde görünür. ([#634](https://github.com/ZigaoWang/zigzag/issues/634))
+- Ayarlar › Genişletmeler’deki Dosyadan Yükle… artık kendi yaptığınız ya da eski bir sürüm gibi bir Chrome genişletmesinin .crx dosyasını da alıyor ve Zigzag bunu sonra Chrome Web Store’dan güncellemiyor. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+- Sabitlenmiş sekmelerden ayrı yer işaretleri: Yer İşaretleri menüsündeki, bir sekmenin bağlam menüsündeki veya komut çubuğundaki Sayfayı Yer İşaretlerine Ekle… bir sayfayı saklar, Yer İşaretleri › Yer İşaretlerini Göster (⌥⌘B) onları klasörlerde düzenler, isteğe bağlı yer işaretleri çubuğu onları sayfanın üstünde gösterir (⇧⌘B) ve Dosya › Başka Bir Tarayıcıdan İçe Aktar… artık diğer tarayıcıların yer işaretlerini sabitlenmiş sekmelerden oluşan bir Space yerine Yer İşaretleri’ne getirir, Arc’ın Space’leri ve sabitlenmiş sekmeleri ise eskisi gibi gelir; uzantıların yer işaretleri API’si de Yer İşaretleri’ni kullanır. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ### Değişiklikler
 - Artık istediğiniz kadar genişletmeyi sabitleyebilirsiniz. Adres çubuğu üç tanesini gösterir: yeni sabitlenen bir genişletme hemen orada görünür, yerini bırakan ise sabitli kalır ve Site Ayarları’ndaki genişletmelerin en üstünde yer alır. Sabitleme her sitede geçerli olduğundan, bir genişletmenin menüsünde artık Adres Çubuğuna Sabitle ve Adres Çubuğundan Sabitlemeyi Kaldır yazıyor. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -139,6 +126,10 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Site Denetimleri'ndeki uzantı ızgarası metnin iki kenarıyla hizalanıyor, “Sertifika alınamadı” için Yeniden Dene var, bir indirme Duraklat'ı ancak dosya gelmeye başlayınca gösteriyor ve Ayarlar › Geliştirici'deki Güvenilen Sertifikalar boşken henüz olmadığını söylüyor. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Ayarlar › Geliştirici'de Özellik Bayrakları, üstündeki bölümlerle aynı küçük başlığı taşıyor ve Güvenilen Sertifikalar yanındaki düğme artık Sunucu Ekle… diyor. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Her Seferinde Sor açıkken kaydetme sayfasını iptal etmek artık boş bir indirmeler paneli açmıyor: Nereye kaydedeceğinizi seçene kadar hiçbir şey görünmüyor ve iptal edilen indirme iz bırakmıyor. ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
+- uBlock Origin'in Firefox sürümü açılır penceresini yeniden gösteriyor. Bir eklenti adı olmayan bir çeviri istediğinde Zigzag artık Chrome ve Firefox gibi boş bir metinle yanıt veriyor; önceden verdiği hata, açılır pencereyi hiçbir şey çizmeden durduruyordu. [farfromrefug](https://github.com/farfromrefug)'a teşekkürler. ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- Yüklü bir uygulamanın penceresinde Site Ayarları düğmesi artık pencerenin yuvarlak köşesini izliyor ve paneli tam altında hizalanıyor; bağlantının üzerine gelince görünen adres de sayfanın yuvarlak köşesinde eşit aralıkla duruyor. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
+- Alanlar arasında kaydırma, MacBook Air gibi daha yavaş Mac'lerde daha akıcı: Pencere dururken iki yandaki alanlar hazırlanır, böylece kaydırmanın ilk hareketi yalnızca taşır; boş bir alana ya da boş bir alandan bırakınca geçişi beklemeden hemen devam eder. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- Alanlar arasında art arda kaydırmak, iPhone'daki gibi her seferinde bir alan ilerler: Önceki kaydırma henüz yerine otururken başlayan bir kaydırma, pencerenin bulunduğu yerden devam eder ve parmaklarınızın gittiği yöne gider, geri sekmez. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
 ## [0.10.2] - 2026-12-01
 

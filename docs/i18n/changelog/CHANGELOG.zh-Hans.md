@@ -11,21 +11,6 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes)。
 
 ## [Unreleased]
-### 新功能
-- “设置”›“扩展”里的“从文件安装…”现在也能安装 Chrome 扩展的 .crx 文件，比如自己打包的扩展或旧版本，装好后 Zigzag 不会从 Chrome 网上应用店更新它。 ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
-
-### 修复
-- Firefox 版 uBlock Origin 的弹出窗口又能显示了。附加组件请求一个没有名称的翻译时，Zigzag 现在和 Chrome、Firefox 一样返回空字符串，而不是报错；此前这个错误让弹出窗口什么都没画出来就停下了。感谢 [farfromrefug](https://github.com/farfromrefug)。 ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
-
-### 修复
-- 已安装 App 的窗口里，网站控制按钮现在顺着窗口的圆角，面板在它下方对齐；悬停链接时显示的地址也均匀地落在页面的圆角里。 ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
-
-### 修复
-- 在 MacBook Air 这类较慢的 Mac 上，在空间之间滑动更稳了：窗口静止时就会准备好左右两边的空间，滑动的第一下只需移动；滑向空白空间或从空白空间滑走时，松开手指后会立即继续，不用等切换完成。([#650](https://github.com/ZigaoWang/zigzag/issues/650))
-- 在空间之间连续滑动时，每滑一次就移动一个空间，和 iPhone 上一样：上一次滑动还在落位时开始的新滑动，会从窗口当前的位置接着走，朝手指滑动的方向前进，不再弹回去。([#663](https://github.com/ZigaoWang/zigzag/issues/663))
-
-### 新功能
-- 与固定标签页分开的书签：书签菜单、标签页的右键菜单或命令栏里的“将页面添加到书签…”可以保存页面，书签 › 显示书签（⌥⌘B）可在文件夹中整理，可选的书签栏显示在页面上方（⇧⌘B），文件 › 从其他浏览器导入… 现在会把其他浏览器的书签导入到书签，而不是一个固定标签页的空间，Arc 的空间和固定标签页仍和以前一样导入；扩展的书签 API 也改用书签。([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ## [1.0.0] - 2026-11-30
 
@@ -51,6 +36,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - AI 应用在自己的窗口中工作时，可以请求使用你在某个网站的登录状态。Zigzag 会显示一张写明应用和网站的卡片，只有在你点按“允许”后，才会把该网站的 Cookie 从你选择的个人资料复制到 AI Apps 个人资料：绝不包括密码、通行密钥或其他网站，应用也永远看不到 Cookie。“设置 › 自动化”会列出你交出的登录状态，每项都可以“收回”。 ([#607](https://github.com/ZigaoWang/zigzag/issues/607))
 - 文件转交规则可以在其表单的“转交文件存储到”中，把文件放在“临时文件”里，那是 macOS 会清除的临时文件夹。每条规则一开始都是下载文件夹，照旧保存。转交后的行会在下载面板中说明文件去了哪里，未能转交的文件会移到“下载”文件夹。感谢 [Lakeland97](https://github.com/Lakeland97)。 ([#589](https://github.com/ZigaoWang/zigzag/issues/589))
 - “获取扩展”现在也会打开 Apple 精选的 Safari 扩展列表，在菜单里排在 Firefox 附加组件之后的第三项。它会在标签页中打开你所在地区的 App Store，从那里安装的 Safari 扩展会出现在“设置 › 扩展”的“来自这台 Mac 上的 App”中。 ([#634](https://github.com/ZigaoWang/zigzag/issues/634))
+- “设置”›“扩展”里的“从文件安装…”现在也能安装 Chrome 扩展的 .crx 文件，比如自己打包的扩展或旧版本，装好后 Zigzag 不会从 Chrome 网上应用店更新它。 ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+- 与固定标签页分开的书签：书签菜单、标签页的右键菜单或命令栏里的“将页面添加到书签…”可以保存页面，书签 › 显示书签（⌥⌘B）可在文件夹中整理，可选的书签栏显示在页面上方（⇧⌘B），文件 › 从其他浏览器导入… 现在会把其他浏览器的书签导入到书签，而不是一个固定标签页的空间，Arc 的空间和固定标签页仍和以前一样导入；扩展的书签 API 也改用书签。([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ### 更改
 - 现在可以固定任意数量的扩展。地址栏显示三个：新固定的扩展会马上出现在那里，被挤出来的扩展仍然固定，排在网站设置的扩展最前面。固定对所有网站都有效，所以扩展菜单里的选项改为“固定到地址栏”和“从地址栏取消固定”。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -147,6 +134,10 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 网站控制里的扩展网格左右都和文字对齐；拿不到证书时有“再试一次”；下载要等文件开始传来才显示暂停；设置 › 开发者里的受信任的证书为空时会显示“暂无”。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - 设置 › 开发者里，功能标志的标题和上面各部分一样是小标题；受信任的证书旁边的按钮改为“添加服务器…”。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - 选了“每次询问”时，取消存储表单不会再弹出空的下载面板：选好存储位置之前什么都不显示，取消的下载不留任何痕迹。 ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
+- Firefox 版 uBlock Origin 的弹出窗口又能显示了。附加组件请求一个没有名称的翻译时，Zigzag 现在和 Chrome、Firefox 一样返回空字符串，而不是报错；此前这个错误让弹出窗口什么都没画出来就停下了。感谢 [farfromrefug](https://github.com/farfromrefug)。 ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- 已安装 App 的窗口里，网站控制按钮现在顺着窗口的圆角，面板在它下方对齐；悬停链接时显示的地址也均匀地落在页面的圆角里。 ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
+- 在 MacBook Air 这类较慢的 Mac 上，在空间之间滑动更稳了：窗口静止时就会准备好左右两边的空间，滑动的第一下只需移动；滑向空白空间或从空白空间滑走时，松开手指后会立即继续，不用等切换完成。([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- 在空间之间连续滑动时，每滑一次就移动一个空间，和 iPhone 上一样：上一次滑动还在落位时开始的新滑动，会从窗口当前的位置接着走，朝手指滑动的方向前进，不再弹回去。([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
 ## [0.10.2] - 2026-12-01
 

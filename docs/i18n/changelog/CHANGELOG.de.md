@@ -3,21 +3,6 @@
 Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.md. Die App zeigt die Hinweise zu der Version, die du verwendest, und [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) zeigt alle Versionen. Versionen vor 0.9.6 findest du auf Englisch in [CHANGELOG.md](../../../CHANGELOG.md).
 
 ## [Unreleased]
-### Neu
-- „Aus Datei installieren …“ in Einstellungen › Erweiterungen nimmt jetzt auch die .crx-Datei einer Chrome-Erweiterung, etwa eine selbst gebaute oder eine ältere Version, und Zigzag aktualisiert sie dann nicht aus dem Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
-
-### Behoben
-- Die Firefox-Version von uBlock Origin zeigt ihr Pop-up wieder. Fragt ein Add-on nach einer Übersetzung ohne Namen, antwortet Zigzag jetzt wie Chrome und Firefox mit nichts statt mit einem Fehler, der das Pop-up stoppte, bevor es etwas zeichnete. Danke an [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
-
-### Behoben
-- Im Fenster einer installierten App folgt die Taste der Website-Einstellungen jetzt der abgerundeten Fensterecke und ihr Bereich steht bündig darunter, und die Linkadresse beim Darüberfahren sitzt gleichmäßig in der abgerundeten Ecke der Seite. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
-
-### Behoben
-- Das Wischen zwischen Spaces läuft auf langsameren Macs wie dem MacBook Air ruhiger: Die Spaces links und rechts werden vorbereitet, während das Fenster ruht, sodass die erste Bewegung nur noch bewegt, und beim Loslassen zu einem oder von einem leeren Space geht es sofort weiter, statt auf den Wechsel zu warten. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
-- Mehrmals hintereinander zwischen Spaces wischen wechselt jedes Mal einen Space, wie auf dem iPhone: Ein Wischen, das beginnt, während das letzte noch landet, macht dort weiter, wo das Fenster gerade ist, und geht in die Richtung deiner Finger, statt zurückzuspringen. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
-
-### Neu
-- Lesezeichen, getrennt von fixierten Tabs: Lesezeichen für Seite hinzufügen … im Lesezeichen-Menü, im Kontextmenü eines Tabs oder in der Befehlsleiste behält eine Seite, Lesezeichen › Lesezeichen einblenden (⌥⌘B) ordnet sie in Ordnern, eine optionale Lesezeichenleiste zeigt sie über der Seite (⇧⌘B), und Ablage › Aus anderem Browser importieren … bringt die Lesezeichen anderer Browser jetzt in die Lesezeichen statt in einen Space mit fixierten Tabs, während Arcs Spaces und fixierte Tabs wie bisher kommen; auch die Lesezeichen-API für Erweiterungen nutzt die Lesezeichen. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ## [1.0.0] - 2026-11-30
 
@@ -43,6 +28,8 @@ Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-
 - Während KI-Apps in ihrem eigenen Fenster arbeiten, kann eine App nach deiner Anmeldung bei einer Website fragen. Zigzag zeigt eine Karte mit der App und der Website und kopiert erst nach „Erlauben“ die Cookies dieser Website aus dem gewählten Profil in das Profil AI Apps: nie Passwörter, Passkeys oder andere Websites, und die App sieht die Cookies nie. „Einstellungen“ › „Automation“ listet, was du gegeben hast, jeweils mit „Zurücknehmen“. ([#607](https://github.com/ZigaoWang/zigzag/issues/607))
 - Eine Übergaberegel mit Datei kann ihre Datei in „Temporäre Dateien“ ablegen, dem temporären Ordner, den macOS leert: mit „Übergaben sichern in“ in ihrem Fenster. Der Download-Ordner, womit jede Regel beginnt, sichert wie bisher. Eine übergebene Zeile in der Download-Leiste sagt, wohin ihre Datei ging, und eine Datei, die nicht übergeben wird, kommt in den Ordner „Downloads“. Danke an [Lakeland97](https://github.com/Lakeland97). ([#589](https://github.com/ZigaoWang/zigzag/issues/589))
 - „Erweiterungen laden“ bietet jetzt auch Apples eigene Liste der Safari-Erweiterungen, als dritter Eintrag im Menü nach Firefox-Add-ons. Sie öffnet sich in einem Tab im App Store deiner Region, und eine Safari-Erweiterung, die du dort installierst, erscheint unter „Aus Apps auf diesem Mac“ in „Einstellungen › Erweiterungen“. ([#634](https://github.com/ZigaoWang/zigzag/issues/634))
+- „Aus Datei installieren …“ in Einstellungen › Erweiterungen nimmt jetzt auch die .crx-Datei einer Chrome-Erweiterung, etwa eine selbst gebaute oder eine ältere Version, und Zigzag aktualisiert sie dann nicht aus dem Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+- Lesezeichen, getrennt von fixierten Tabs: Lesezeichen für Seite hinzufügen … im Lesezeichen-Menü, im Kontextmenü eines Tabs oder in der Befehlsleiste behält eine Seite, Lesezeichen › Lesezeichen einblenden (⌥⌘B) ordnet sie in Ordnern, eine optionale Lesezeichenleiste zeigt sie über der Seite (⇧⌘B), und Ablage › Aus anderem Browser importieren … bringt die Lesezeichen anderer Browser jetzt in die Lesezeichen statt in einen Space mit fixierten Tabs, während Arcs Spaces und fixierte Tabs wie bisher kommen; auch die Lesezeichen-API für Erweiterungen nutzt die Lesezeichen. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ### Geändert
 - Jetzt lassen sich beliebig viele Erweiterungen fixieren. Die Adressleiste zeigt drei: Eine neu fixierte Erweiterung erscheint dort sofort, und die, die dafür herausfällt, bleibt fixiert und steht ganz oben unter den Erweiterungen in den Website-Einstellungen. Im Menü einer Erweiterung heißt es jetzt „In Adressleiste fixieren“ und „Aus Adressleiste lösen“, denn eine Fixierung gilt für alle Websites. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -139,6 +126,10 @@ Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-
 - Das Erweiterungsraster in den Website-Einstellungen schließt an beiden Rändern des Textes ab, „Zertifikat konnte nicht abgerufen werden“ hat „Erneut versuchen“, ein Download zeigt „Pause“ erst, wenn die Datei zu kommen beginnt, und „Vertrauenswürdige Zertifikate“ unter Einstellungen › Entwickler sagt „Noch keine“, wenn die Liste leer ist. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - In Einstellungen › Entwickler hat „Feature-Flags“ dieselbe kleine Überschrift wie die Abschnitte darüber, und die Taste bei „Vertrauenswürdige Zertifikate“ heißt „Server hinzufügen …“. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Brichst du bei „Jedes Mal fragen“ das Sichern-Fenster ab, öffnet sich keine leere Downloadliste mehr: Nichts erscheint, bis du einen Ort wählst, und ein abgebrochener Download hinterlässt nichts. ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
+- Die Firefox-Version von uBlock Origin zeigt ihr Pop-up wieder. Fragt ein Add-on nach einer Übersetzung ohne Namen, antwortet Zigzag jetzt wie Chrome und Firefox mit nichts statt mit einem Fehler, der das Pop-up stoppte, bevor es etwas zeichnete. Danke an [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- Im Fenster einer installierten App folgt die Taste der Website-Einstellungen jetzt der abgerundeten Fensterecke und ihr Bereich steht bündig darunter, und die Linkadresse beim Darüberfahren sitzt gleichmäßig in der abgerundeten Ecke der Seite. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
+- Das Wischen zwischen Spaces läuft auf langsameren Macs wie dem MacBook Air ruhiger: Die Spaces links und rechts werden vorbereitet, während das Fenster ruht, sodass die erste Bewegung nur noch bewegt, und beim Loslassen zu einem oder von einem leeren Space geht es sofort weiter, statt auf den Wechsel zu warten. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- Mehrmals hintereinander zwischen Spaces wischen wechselt jedes Mal einen Space, wie auf dem iPhone: Ein Wischen, das beginnt, während das letzte noch landet, macht dort weiter, wo das Fenster gerade ist, und geht in die Richtung deiner Finger, statt zurückzuspringen. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
 ## [0.10.2] - 2026-12-01
 

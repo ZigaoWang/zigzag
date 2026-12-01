@@ -3,21 +3,6 @@
 Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do CHANGELOG.md. O app mostra as notas da versão que você está usando, e [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) mostra todas as versões. As versões anteriores à 0.9.6 estão em inglês no [CHANGELOG.md](../../../CHANGELOG.md).
 
 ## [Unreleased]
-### Novo
-- Instalar de arquivo… em Ajustes › Extensões também aceita o arquivo .crx de uma extensão do Chrome, como uma que você criou ou uma versão mais antiga, e o Zigzag depois não a atualiza pela Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
-
-### Corrigido
-- A versão para Firefox do uBlock Origin volta a mostrar seu pop-up. Quando um complemento pede uma tradução sem nome, o Zigzag agora responde com uma string vazia, como o Chrome e o Firefox, em vez de um erro que parava o pop-up antes de ele mostrar qualquer coisa. Obrigado a [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
-
-### Corrigido
-- Na janela de um app instalado, o botão de Ajustes do site agora acompanha o canto arredondado da janela e o painel se alinha embaixo dele, e o endereço do link mostrado ao passar o ponteiro fica por igual no canto arredondado da página. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
-
-### Corrigido
-- Deslizar entre espaços ficou mais estável em Macs mais lentos, como o MacBook Air: os espaços dos dois lados são preparados enquanto a janela está parada, então o primeiro movimento só move, e soltar indo para um espaço vazio ou saindo dele continua na hora, em vez de esperar a troca. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
-- Vários deslizes seguidos entre espaços mudam um espaço cada, como no iPhone: um deslize que começa enquanto o anterior ainda está chegando continua de onde a janela está e segue para onde seus dedos foram, em vez de voltar. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
-
-### Novo
-- Marcadores, à parte das abas fixadas: Adicionar página aos marcadores… no menu Marcadores, no menu de contexto de uma aba ou na barra de comandos guarda uma página, Marcadores › Mostrar marcadores (⌥⌘B) os organiza em pastas, uma barra de marcadores opcional os mostra acima da página (⇧⌘B), e Arquivo › Importar de outro navegador… agora traz os marcadores de outros navegadores para Marcadores em vez de um espaço de abas fixadas, enquanto os espaços e abas fixadas do Arc chegam como antes; a API de marcadores das extensões também usa Marcadores. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ## [1.0.0] - 2026-11-30
 
@@ -43,6 +28,8 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - Enquanto os apps de IA trabalham na própria janela, um app pode pedir seu login em um site. O Zigzag mostra um cartão com o app e o site e, só ao Permitir, copia os cookies desse site do perfil que você escolher para o perfil AI Apps: nunca senhas, chaves-senha ou outros sites, e o app nunca vê os cookies. Ajustes › Automação lista o que você deu, cada um com Pegar de volta. ([#607](https://github.com/ZigaoWang/zigzag/issues/607))
 - Uma regra de entrega de arquivo pode manter o arquivo em “Arquivos temporários”, a pasta temporária que o macOS esvazia, com “Salvar arquivos entregues em” na sua janela. A pasta de downloads, com que toda regra começa, salva como antes. Uma linha entregue diz no painel de downloads para onde foi seu arquivo, e um arquivo que não é entregue vai para Downloads. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#589](https://github.com/ZigaoWang/zigzag/issues/589))
 - Obter extensões também oferece a lista própria da Apple de extensões do Safari, em terceiro no menu, depois dos Extras do Firefox. Ela abre em uma aba, na App Store da sua região, e uma extensão do Safari que você instala de lá aparece em De apps neste Mac, em Ajustes › Extensões. ([#634](https://github.com/ZigaoWang/zigzag/issues/634))
+- Instalar de arquivo… em Ajustes › Extensões também aceita o arquivo .crx de uma extensão do Chrome, como uma que você criou ou uma versão mais antiga, e o Zigzag depois não a atualiza pela Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+- Marcadores, à parte das abas fixadas: Adicionar página aos marcadores… no menu Marcadores, no menu de contexto de uma aba ou na barra de comandos guarda uma página, Marcadores › Mostrar marcadores (⌥⌘B) os organiza em pastas, uma barra de marcadores opcional os mostra acima da página (⇧⌘B), e Arquivo › Importar de outro navegador… agora traz os marcadores de outros navegadores para Marcadores em vez de um espaço de abas fixadas, enquanto os espaços e abas fixadas do Arc chegam como antes; a API de marcadores das extensões também usa Marcadores. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ### Alterado
 - Agora dá para fixar quantas extensões quiser. A barra de endereço mostra três: uma extensão recém-fixada aparece ali na hora, e a que sai para dar lugar continua fixada, no topo das extensões dos Ajustes do site. No menu de uma extensão agora aparece Fixar na barra de endereço e Desafixar da barra de endereço, porque fixar vale para todos os sites. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -139,6 +126,10 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - A grade de extensões nos Controles do site se alinha às duas bordas do texto, “Não foi possível obter o certificado” tem Tentar de novo, um download só mostra Pausar quando o arquivo começa a chegar, e Certificados confiáveis em Ajustes › Desenvolvedor diz que ainda não há nenhum quando está vazio. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Em Ajustes › Desenvolvedor, Recursos experimentais tem o mesmo título pequeno das seções acima, e o botão ao lado de Certificados confiáveis diz Adicionar servidor…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Cancelar a folha de salvar com Perguntar Sempre não abre mais um painel de transferências vazio: nada aparece até você escolher onde salvar, e uma transferência cancelada não deixa rastro. ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
+- A versão para Firefox do uBlock Origin volta a mostrar seu pop-up. Quando um complemento pede uma tradução sem nome, o Zigzag agora responde com uma string vazia, como o Chrome e o Firefox, em vez de um erro que parava o pop-up antes de ele mostrar qualquer coisa. Obrigado a [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- Na janela de um app instalado, o botão de Ajustes do site agora acompanha o canto arredondado da janela e o painel se alinha embaixo dele, e o endereço do link mostrado ao passar o ponteiro fica por igual no canto arredondado da página. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
+- Deslizar entre espaços ficou mais estável em Macs mais lentos, como o MacBook Air: os espaços dos dois lados são preparados enquanto a janela está parada, então o primeiro movimento só move, e soltar indo para um espaço vazio ou saindo dele continua na hora, em vez de esperar a troca. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- Vários deslizes seguidos entre espaços mudam um espaço cada, como no iPhone: um deslize que começa enquanto o anterior ainda está chegando continua de onde a janela está e segue para onde seus dedos foram, em vez de voltar. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
 ## [0.10.2] - 2026-12-01
 

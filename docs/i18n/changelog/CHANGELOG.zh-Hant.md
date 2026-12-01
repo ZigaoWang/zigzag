@@ -8,21 +8,6 @@
 [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes)。
 
 ## [Unreleased]
-### 新功能
-- 「設定」›「延伸功能」裡的「從檔案安裝…」現在也能安裝 Chrome 延伸功能的 .crx 檔案，例如自己封裝的延伸功能或舊版本，裝好後 Zigzag 不會從 Chrome 線上應用程式商店更新它。 ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
-
-### 修正
-- Firefox 版 uBlock Origin 的彈出視窗又能顯示了。附加元件請求一個沒有名稱的翻譯時，Zigzag 現在和 Chrome、Firefox 一樣回傳空字串，而不是報錯；先前這個錯誤讓彈出視窗什麼都沒畫出來就停下了。感謝 [farfromrefug](https://github.com/farfromrefug)。 ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
-
-### 修正
-- 已安裝 App 的視窗裡，「網站設定」按鈕現在順著視窗的圓角，面板在它下方對齊；懸停連結時顯示的位址也均勻地落在頁面的圓角裡。 ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
-
-### 修正
-- 在 MacBook Air 這類較慢的 Mac 上，在空間之間滑動更穩了：視窗靜止時就會準備好左右兩邊的空間，滑動的第一下只需移動；滑向空白空間或從空白空間滑走時，鬆開手指後會立即繼續，不用等切換完成。([#650](https://github.com/ZigaoWang/zigzag/issues/650))
-- 在空間之間連續滑動時，每滑一次就移動一個空間，和 iPhone 上一樣：上一次滑動還在落位時開始的新滑動，會從視窗目前的位置接著走，朝手指滑動的方向前進，不再彈回去。([#663](https://github.com/ZigaoWang/zigzag/issues/663))
-
-### 新功能
-- 與固定分頁分開的書籤：書籤選單、分頁的右鍵選單或指令列裡的「將頁面加入書籤…」可以留住頁面，書籤 › 顯示書籤（⌥⌘B）可在資料夾中整理，可選的書籤列顯示在頁面上方（⇧⌘B），檔案 › 從其他瀏覽器匯入… 現在會把其他瀏覽器的書籤匯入到書籤，而不是一個固定分頁的空間，Arc 的空間和固定分頁仍和以前一樣匯入；延伸功能的書籤 API 也改用書籤。([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ## [1.0.0] - 2026-11-30
 
@@ -48,6 +33,8 @@
 - AI App 在自己的視窗中工作時，可以要求使用你在某個網站的登入狀態。Zigzag 會顯示一張寫明 App 和網站的卡片，只有在你按下「允許」後，才會把該網站的 Cookie 從你選擇的個人資料複製到 AI Apps 個人資料：絕不包括密碼、通行金鑰或其他網站，App 也永遠看不到 Cookie。「設定 › 自動化」會列出你交出的登入狀態，每項都可以「收回」。 ([#607](https://github.com/ZigaoWang/zigzag/issues/607))
 - 檔案轉交規則可以在其表單的「轉交檔案儲存到」中，把檔案放在「暫存檔案」裡，那是 macOS 會清除的暫存檔案夾。每條規則一開始都是下載資料夾，照舊儲存。轉交後的列會在下載面板中說明檔案去了哪裡，未能轉交的檔案會移到「下載」檔案夾。感謝 [Lakeland97](https://github.com/Lakeland97)。 ([#589](https://github.com/ZigaoWang/zigzag/issues/589))
 - 「取得延伸功能」現在也會打開 Apple 精選的 Safari 延伸功能列表，在選單裡排在 Firefox 附加元件之後的第三項。它會在標籤頁中打開你所在地區的 App Store，從那裡安裝的 Safari 延伸功能會出現在「設定 › 延伸功能」的「來自這台 Mac 上的 App」中。 ([#634](https://github.com/ZigaoWang/zigzag/issues/634))
+- 「設定」›「延伸功能」裡的「從檔案安裝…」現在也能安裝 Chrome 延伸功能的 .crx 檔案，例如自己封裝的延伸功能或舊版本，裝好後 Zigzag 不會從 Chrome 線上應用程式商店更新它。 ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+- 與固定分頁分開的書籤：書籤選單、分頁的右鍵選單或指令列裡的「將頁面加入書籤…」可以留住頁面，書籤 › 顯示書籤（⌥⌘B）可在資料夾中整理，可選的書籤列顯示在頁面上方（⇧⌘B），檔案 › 從其他瀏覽器匯入… 現在會把其他瀏覽器的書籤匯入到書籤，而不是一個固定分頁的空間，Arc 的空間和固定分頁仍和以前一樣匯入；延伸功能的書籤 API 也改用書籤。([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ### 變更
 - 現在可以固定任意數量的延伸功能。網址列顯示三個：新固定的延伸功能會馬上出現在那裡，被擠出來的延伸功能仍然固定，排在網站設定的延伸功能最前面。固定對所有網站都有效，所以延伸功能選單裡的選項改為「固定到網址列」和「從網址列取消固定」。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -144,6 +131,10 @@
 - 網站控制裡的延伸功能格線左右都和文字對齊；拿不到憑證時有「再試一次」；下載要等檔案開始傳來才顯示暫停；設定 › 開發者裡的受信任的憑證為空時會顯示「暫無」。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - 設定 › 開發者裡，功能旗標的標題和上面各部分一樣是小標題；受信任的憑證旁邊的按鈕改為「新增伺服器…」。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - 選了「每次詢問」時，取消儲存表單不會再彈出空的下載面板：選好儲存位置之前什麼都不顯示，取消的下載不留任何痕跡。 ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
+- Firefox 版 uBlock Origin 的彈出視窗又能顯示了。附加元件請求一個沒有名稱的翻譯時，Zigzag 現在和 Chrome、Firefox 一樣回傳空字串，而不是報錯；先前這個錯誤讓彈出視窗什麼都沒畫出來就停下了。感謝 [farfromrefug](https://github.com/farfromrefug)。 ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- 已安裝 App 的視窗裡，「網站設定」按鈕現在順著視窗的圓角，面板在它下方對齊；懸停連結時顯示的位址也均勻地落在頁面的圓角裡。 ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
+- 在 MacBook Air 這類較慢的 Mac 上，在空間之間滑動更穩了：視窗靜止時就會準備好左右兩邊的空間，滑動的第一下只需移動；滑向空白空間或從空白空間滑走時，鬆開手指後會立即繼續，不用等切換完成。([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- 在空間之間連續滑動時，每滑一次就移動一個空間，和 iPhone 上一樣：上一次滑動還在落位時開始的新滑動，會從視窗目前的位置接著走，朝手指滑動的方向前進，不再彈回去。([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
 ## [0.10.2] - 2026-12-01
 

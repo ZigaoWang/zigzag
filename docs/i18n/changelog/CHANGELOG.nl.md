@@ -3,21 +3,6 @@
 Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.md. De app toont de notities bij de versie die je gebruikt, en [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) toont alle versies. Versies vóór 0.9.6 staan in het Engels in [CHANGELOG.md](../../../CHANGELOG.md).
 
 ## [Unreleased]
-### Nieuw
-- Installeer vanuit bestand… in Instellingen › Extensies neemt nu ook het .crx-bestand van een Chrome-extensie, zoals een zelfgemaakte of een oudere versie, en Zigzag werkt die daarna niet bij vanuit de Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
-
-### Opgelost
-- De Firefox-versie van uBlock Origin toont zijn pop-up weer. Vraagt een add-on om een vertaling zonder naam, dan antwoordt Zigzag nu met niets, zoals Chrome en Firefox, in plaats van met een fout die de pop-up stopte voordat die iets tekende. Met dank aan [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
-
-### Opgelost
-- In het venster van een geïnstalleerde app volgt de knop van de website-instellingen nu de afgeronde hoek van het venster en lijnt het paneel eronder uit, en het linkadres dat bij aanwijzen verschijnt zit gelijkmatig in de afgeronde hoek van de pagina. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
-
-### Opgelost
-- Vegen tussen spaces gaat rustiger op tragere Macs zoals de MacBook Air: de spaces aan weerszijden worden klaargezet terwijl het venster stilstaat, zodat de eerste beweging alleen nog beweegt, en loslaten naar of vanaf een lege space gaat meteen verder in plaats van op de wissel te wachten. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
-- Meerdere keren achter elkaar vegen tussen spaces gaat elke keer één space verder, zoals op de iPhone: een veeg die begint terwijl de vorige nog landt, gaat verder vanaf waar het venster is en de kant op van je vingers, in plaats van terug te springen. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
-
-### Nieuw
-- Bladwijzers, los van vastgezette tabbladen: Maak bladwijzer van pagina… in het menu Bladwijzers, het contextmenu van een tabblad of de opdrachtbalk bewaart een pagina, Bladwijzers › Toon bladwijzers (⌥⌘B) ordent ze in mappen, een optionele bladwijzerbalk toont ze boven de pagina (⇧⌘B), en Archief › Importeer vanuit andere browser… zet bladwijzers uit andere browsers nu in Bladwijzers in plaats van in een space met vastgezette tabbladen, terwijl de spaces en vastgezette tabbladen van Arc binnenkomen als voorheen; ook de bladwijzer-API voor extensies gebruikt Bladwijzers. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ## [1.0.0] - 2026-11-30
 
@@ -43,6 +28,8 @@ Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documen
 - Terwijl AI-apps in hun eigen venster werken, kan een app om je aanmelding bij één site vragen. Zigzag toont een kaart met de app en de site, en kopieert pas na Sta toe de cookies van die site uit het profiel dat je kiest naar het profiel AI Apps: nooit wachtwoorden, toegangssleutels of andere sites, en de app ziet de cookies nooit. Instellingen › Automatisering toont wat je gaf, elk met Terugnemen. ([#607](https://github.com/ZigaoWang/zigzag/issues/607))
 - Een regel voor bestandsoverdracht kan zijn bestand in ‘Tijdelijke bestanden’ bewaren, de tijdelijke map die macOS leegt, met ‘Doorgegeven bestanden bewaren in’ in zijn venster. De downloadmap, waarmee elke regel begint, bewaart zoals eerst. Een doorgegeven rij zegt in het downloadpaneel waar zijn bestand heen ging, en een bestand dat niet wordt doorgegeven, gaat naar Downloads. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#589](https://github.com/ZigaoWang/zigzag/issues/589))
 - Haal extensies op biedt nu ook Apples eigen lijst met Safari-extensies, als derde in het menu na Firefox-add-ons. Die opent in een tabblad, in de App Store van je regio, en een Safari-extensie die je daar installeert, staat onder Van apps op deze Mac in Instellingen › Extensies. ([#634](https://github.com/ZigaoWang/zigzag/issues/634))
+- Installeer vanuit bestand… in Instellingen › Extensies neemt nu ook het .crx-bestand van een Chrome-extensie, zoals een zelfgemaakte of een oudere versie, en Zigzag werkt die daarna niet bij vanuit de Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+- Bladwijzers, los van vastgezette tabbladen: Maak bladwijzer van pagina… in het menu Bladwijzers, het contextmenu van een tabblad of de opdrachtbalk bewaart een pagina, Bladwijzers › Toon bladwijzers (⌥⌘B) ordent ze in mappen, een optionele bladwijzerbalk toont ze boven de pagina (⇧⌘B), en Archief › Importeer vanuit andere browser… zet bladwijzers uit andere browsers nu in Bladwijzers in plaats van in een space met vastgezette tabbladen, terwijl de spaces en vastgezette tabbladen van Arc binnenkomen als voorheen; ook de bladwijzer-API voor extensies gebruikt Bladwijzers. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ### Gewijzigd
 - Je kunt nu zoveel extensies vastzetten als je wilt. De adresbalk toont er drie: een nieuw vastgezette extensie verschijnt daar meteen, en de extensie die plaatsmaakt blijft vastgezet, bovenaan de extensies in Website-instellingen. In het menu van een extensie staat nu Zet vast in adresbalk en Maak los van adresbalk, want vastzetten geldt voor elke site. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -139,6 +126,10 @@ Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documen
 - Het raster met extensies in Sitebediening sluit aan op beide randen van de tekst, ‘Kon het certificaat niet ophalen’ heeft Probeer opnieuw, een download toont Pauzeer pas als het bestand begint binnen te komen, en Vertrouwde certificaten in Instellingen › Ontwikkelaar zegt dat er nog geen zijn als de lijst leeg is. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - In Instellingen › Ontwikkelaar heeft Feature flags dezelfde kleine kop als de secties erboven, en de knop bij Vertrouwde certificaten heet Voeg server toe…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Het bewaarvenster annuleren met Elke keer vragen opent niet langer een leeg downloadpaneel: er verschijnt niets tot je kiest waar je bewaart, en een geannuleerde download laat niets achter. ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
+- De Firefox-versie van uBlock Origin toont zijn pop-up weer. Vraagt een add-on om een vertaling zonder naam, dan antwoordt Zigzag nu met niets, zoals Chrome en Firefox, in plaats van met een fout die de pop-up stopte voordat die iets tekende. Met dank aan [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- In het venster van een geïnstalleerde app volgt de knop van de website-instellingen nu de afgeronde hoek van het venster en lijnt het paneel eronder uit, en het linkadres dat bij aanwijzen verschijnt zit gelijkmatig in de afgeronde hoek van de pagina. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
+- Vegen tussen spaces gaat rustiger op tragere Macs zoals de MacBook Air: de spaces aan weerszijden worden klaargezet terwijl het venster stilstaat, zodat de eerste beweging alleen nog beweegt, en loslaten naar of vanaf een lege space gaat meteen verder in plaats van op de wissel te wachten. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- Meerdere keren achter elkaar vegen tussen spaces gaat elke keer één space verder, zoals op de iPhone: een veeg die begint terwijl de vorige nog landt, gaat verder vanaf waar het venster is en de kant op van je vingers, in plaats van terug te springen. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
 ## [0.10.2] - 2026-12-01
 

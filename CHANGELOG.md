@@ -4,21 +4,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) shows them all.
 
 ## [Unreleased]
-### New
-- Install from File… in Settings › Extensions takes a Chrome extension's .crx file too, like one you built or an older version of one, and Zigzag then doesn't update it from the Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
-
-### Fixed
-- The Firefox version of uBlock Origin shows its popup again. Zigzag now answers an add-on's request for a translation with no name with nothing, as Chrome and Firefox do, instead of an error that stopped the popup before it drew anything. Thanks to [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
-
-### Fixed
-- In an installed app's window, Site Controls' button now follows the window's rounded corner and its panel lines up under it, and the link address shown on hover sits evenly in the page's rounded corner. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
-
-### Fixed
-- Swiping between spaces is steadier on slower Macs like the MacBook Air: the spaces on either side are made ready while the window is still, so a swipe's first move only moves things, and letting go to or from an empty space moves on at once instead of waiting for the switch. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
-- Swipes between spaces in a row each move a space, as on iPhone: a swipe started while the last one is still landing picks up from where the window is and goes the way your fingers went, instead of springing back. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
-
-### New
-- Bookmarks, a library apart from pinned tabs: Bookmark Page… in the Bookmarks menu, a tab's right-click menu or the command bar keeps a page, Bookmarks › Show Bookmarks (⌥⌘B) keeps them in folders, an optional bookmarks bar shows them over the page (⇧⌘B), and File › Import from Another Browser… now brings other browsers' bookmarks into Bookmarks instead of a space of pinned tabs, while Arc's spaces and pinned tabs come in as before; extensions' bookmarks API uses Bookmarks too. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ## [1.0.0] - 2026-11-30
 
@@ -44,6 +29,8 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - While AI apps work in their own window, an app can ask for your sign-in to one site. Zigzag shows a card naming the app and the site, and only on Allow copies that site's cookies from the profile you pick into the AI Apps profile: never passwords, passkeys or other sites, and the app never sees the cookies. Settings › Automation lists what you gave, each with Take Back. ([#607](https://github.com/ZigaoWang/zigzag/issues/607))
 - A File handoff rule can keep its file in Temporary Files, the temporary folder macOS clears, with Save handoffs to in its sheet. The downloads folder, what every rule starts on, saves as before. A handed-off row in the downloads panel says where its file went, and a file that isn't handed off moves to Downloads. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#589](https://github.com/ZigaoWang/zigzag/issues/589))
 - Get Extensions offers Apple's own list of Safari extensions too, third in the menu after Firefox Add-ons. It opens in a tab, in your region's App Store, and a Safari extension you install from there shows under From Apps on This Mac in Settings › Extensions. ([#634](https://github.com/ZigaoWang/zigzag/issues/634))
+- Install from File… in Settings › Extensions takes a Chrome extension's .crx file too, like one you built or an older version of one, and Zigzag then doesn't update it from the Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+- Bookmarks, a library apart from pinned tabs: Bookmark Page… in the Bookmarks menu, a tab's right-click menu or the command bar keeps a page, Bookmarks › Show Bookmarks (⌥⌘B) keeps them in folders, an optional bookmarks bar shows them over the page (⇧⌘B), and File › Import from Another Browser… now brings other browsers' bookmarks into Bookmarks instead of a space of pinned tabs, while Arc's spaces and pinned tabs come in as before; extensions' bookmarks API uses Bookmarks too. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ### Changed
 - Any number of extensions can be pinned. The address bar shows three: a new pin takes a spot there at once, and the one it moves out stays pinned, at the top of Site Controls' extensions. Pin to Address and Unpin from Address in an extension's menu are now Pin to Address Bar and Unpin from Address Bar, since a pin is for every site. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -140,6 +127,10 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - The extensions grid in Site Controls lines up with both edges of the panel's text, “Couldn’t get the certificate” has Try Again, a download shows Pause only once its file starts to come, and Trusted Certificates in Settings › Developer says None yet when empty. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - In Settings › Developer, Feature Flags has the same small heading as the sections above it, and the button by Trusted Certificates says Add Server…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Cancelling the save sheet with Ask Each Time no longer opens an empty downloads panel: nothing shows until you choose where to save, and a cancelled download leaves nothing behind. ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
+- The Firefox version of uBlock Origin shows its popup again. Zigzag now answers an add-on's request for a translation with no name with nothing, as Chrome and Firefox do, instead of an error that stopped the popup before it drew anything. Thanks to [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- In an installed app's window, Site Controls' button now follows the window's rounded corner and its panel lines up under it, and the link address shown on hover sits evenly in the page's rounded corner. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
+- Swiping between spaces is steadier on slower Macs like the MacBook Air: the spaces on either side are made ready while the window is still, so a swipe's first move only moves things, and letting go to or from an empty space moves on at once instead of waiting for the switch. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- Swipes between spaces in a row each move a space, as on iPhone: a swipe started while the last one is still landing picks up from where the window is and goes the way your fingers went, instead of springing back. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
 ## [0.10.2] - 2026-12-01
 

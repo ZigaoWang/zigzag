@@ -3,21 +3,6 @@
 Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L’app affiche les notes de la version que vous utilisez, et [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) présente toutes les versions. Les versions antérieures à 0.9.6 sont en anglais dans [CHANGELOG.md](../../../CHANGELOG.md).
 
 ## [Unreleased]
-### Nouveautés
-- Installer depuis un fichier… dans Réglages › Extensions accepte aussi le fichier .crx d’une extension Chrome, comme une extension que vous avez créée ou une ancienne version, et Zigzag ne la met ensuite pas à jour depuis le Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
-
-### Corrections
-- La version Firefox d’uBlock Origin affiche de nouveau sa fenêtre contextuelle. Quand un module demande une traduction sans nom, Zigzag répond maintenant par une chaîne vide, comme Chrome et Firefox, au lieu d’une erreur qui arrêtait la fenêtre avant qu’elle n’affiche quoi que ce soit. Merci à [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
-
-### Corrections
-- Dans la fenêtre d'une app installée, le bouton Réglages du site suit désormais le coin arrondi de la fenêtre et son panneau s'aligne dessous, et l'adresse du lien affichée au survol se place régulièrement dans le coin arrondi de la page. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
-
-### Corrections
-- Le balayage entre espaces est plus régulier sur les Mac plus lents comme le MacBook Air : les espaces de part et d'autre sont préparés pendant que la fenêtre est immobile, si bien que le premier mouvement ne fait que déplacer, et en relâchant vers un espace vide ou depuis un espace vide, le mouvement continue aussitôt au lieu d'attendre le changement. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
-- Plusieurs balayages d'affilée entre espaces changent chacun d'un espace, comme sur iPhone : un balayage commencé pendant que le précédent arrive encore reprend là où se trouve la fenêtre et va dans le sens de vos doigts, au lieu de revenir en arrière. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
-
-### Nouveautés
-- Des signets, à part des onglets épinglés : Ajouter la page aux signets… dans le menu Signets, le menu contextuel d’un onglet ou la barre de commandes garde une page, Signets › Afficher les signets (⌥⌘B) les range dans des dossiers, une barre de signets facultative les affiche au-dessus de la page (⇧⌘B), et Fichier › Importer depuis un autre navigateur… place désormais les signets des autres navigateurs dans Signets plutôt que dans un espace d’onglets épinglés, tandis que les espaces et onglets épinglés d’Arc arrivent comme avant ; l’API de signets des extensions utilise aussi Signets. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ## [1.0.0] - 2026-11-30
 
@@ -43,6 +28,8 @@ Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Wo
 - Quand les apps d’IA travaillent dans leur propre fenêtre, une app peut demander votre connexion à un site. Zigzag affiche une carte qui nomme l’app et le site, et ne copie les cookies de ce site du profil choisi vers le profil AI Apps qu’après Autoriser : jamais les mots de passe, les clés d’identification ni les autres sites, et l’app ne voit jamais les cookies. Réglages › Automatisation liste ce que vous avez confié, chaque élément avec Reprendre. ([#607](https://github.com/ZigaoWang/zigzag/issues/607))
 - Une règle de transfert de fichier peut garder son fichier dans « Fichiers temporaires », le dossier temporaire que macOS vide, avec « Enregistrer les transferts dans » dans sa fenêtre. Le dossier des téléchargements, le choix de départ de chaque règle, enregistre comme avant. Une ligne transférée indique dans le panneau des téléchargements où son fichier est allé, et un fichier qui n’est pas remis va dans Téléchargements. Merci à [Lakeland97](https://github.com/Lakeland97). ([#589](https://github.com/ZigaoWang/zigzag/issues/589))
 - Obtenir des extensions propose aussi la propre liste d’extensions Safari d’Apple, en troisième dans le menu, après Modules complémentaires Firefox. Elle s’ouvre dans un onglet, dans l’App Store de votre région, et une extension Safari installée depuis celui-ci apparaît sous Fournies par des apps de ce Mac, dans Réglages › Extensions. ([#634](https://github.com/ZigaoWang/zigzag/issues/634))
+- Installer depuis un fichier… dans Réglages › Extensions accepte aussi le fichier .crx d’une extension Chrome, comme une extension que vous avez créée ou une ancienne version, et Zigzag ne la met ensuite pas à jour depuis le Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+- Des signets, à part des onglets épinglés : Ajouter la page aux signets… dans le menu Signets, le menu contextuel d’un onglet ou la barre de commandes garde une page, Signets › Afficher les signets (⌥⌘B) les range dans des dossiers, une barre de signets facultative les affiche au-dessus de la page (⇧⌘B), et Fichier › Importer depuis un autre navigateur… place désormais les signets des autres navigateurs dans Signets plutôt que dans un espace d’onglets épinglés, tandis que les espaces et onglets épinglés d’Arc arrivent comme avant ; l’API de signets des extensions utilise aussi Signets. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ### Modifications
 - Tu peux désormais épingler autant d’extensions que tu veux. La barre d’adresse en montre trois : une extension que tu épingles y apparaît tout de suite, et celle qui lui cède sa place reste épinglée, en tête des extensions des Réglages du site. Le menu d’une extension dit maintenant Épingler dans la barre d’adresse et Retirer de la barre d’adresse, car une épingle vaut pour tous les sites. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -139,6 +126,10 @@ Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Wo
 - La grille des extensions dans les réglages du site s’aligne sur les deux bords du texte, « Impossible d’obtenir le certificat » propose Réessayer, un téléchargement n’affiche Pause qu’une fois que le fichier commence à arriver, et Certificats approuvés dans Réglages › Développeur indique qu’il n’y en a pas encore quand la liste est vide. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Dans Réglages › Développeur, Indicateurs de fonctionnalités a le même petit titre que les sections au-dessus, et le bouton près de Certificats approuvés dit Ajouter un serveur…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Annuler la feuille d’enregistrement avec Demander à chaque fois n’ouvre plus un panneau des téléchargements vide : rien n’apparaît avant que vous choisissiez où enregistrer, et un téléchargement annulé ne laisse rien derrière lui. ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
+- La version Firefox d’uBlock Origin affiche de nouveau sa fenêtre contextuelle. Quand un module demande une traduction sans nom, Zigzag répond maintenant par une chaîne vide, comme Chrome et Firefox, au lieu d’une erreur qui arrêtait la fenêtre avant qu’elle n’affiche quoi que ce soit. Merci à [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- Dans la fenêtre d'une app installée, le bouton Réglages du site suit désormais le coin arrondi de la fenêtre et son panneau s'aligne dessous, et l'adresse du lien affichée au survol se place régulièrement dans le coin arrondi de la page. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
+- Le balayage entre espaces est plus régulier sur les Mac plus lents comme le MacBook Air : les espaces de part et d'autre sont préparés pendant que la fenêtre est immobile, si bien que le premier mouvement ne fait que déplacer, et en relâchant vers un espace vide ou depuis un espace vide, le mouvement continue aussitôt au lieu d'attendre le changement. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- Plusieurs balayages d'affilée entre espaces changent chacun d'un espace, comme sur iPhone : un balayage commencé pendant que le précédent arrive encore reprend là où se trouve la fenêtre et va dans le sens de vos doigts, au lieu de revenir en arrière. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
 ## [0.10.2] - 2026-12-01
 

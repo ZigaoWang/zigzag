@@ -3,21 +3,6 @@
 Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md. L’app mostra le note della versione che stai usando e [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) le mostra tutte. Le versioni precedenti alla 0.9.6 sono in inglese in [CHANGELOG.md](../../../CHANGELOG.md).
 
 ## [Unreleased]
-### Novità
-- Installa da file… in Impostazioni › Estensioni accetta anche il file .crx di un’estensione Chrome, come una creata da te o una versione precedente, e Zigzag poi non la aggiorna dal Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
-
-### Correzioni
-- La versione per Firefox di uBlock Origin mostra di nuovo il suo popup. Quando un componente aggiuntivo chiede una traduzione senza nome, Zigzag ora risponde con una stringa vuota, come Chrome e Firefox, invece che con un errore che fermava il popup prima che mostrasse qualcosa. Grazie a [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
-
-### Correzioni
-- Nella finestra di un'app installata, il pulsante dei Controlli del sito ora segue l'angolo arrotondato della finestra e il suo pannello si allinea sotto, e l'indirizzo del link mostrato al passaggio del puntatore sta in modo uniforme nell'angolo arrotondato della pagina. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
-
-### Correzioni
-- Scorrere tra gli spazi è più fluido sui Mac più lenti come il MacBook Air: gli spazi ai lati vengono preparati mentre la finestra è ferma, così il primo movimento sposta soltanto, e rilasciando verso o da uno spazio vuoto si prosegue subito invece di attendere il cambio. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
-- Più scorrimenti di fila tra gli spazi spostano di uno spazio ciascuno, come su iPhone: uno scorrimento iniziato mentre il precedente sta ancora arrivando riparte da dove si trova la finestra e va nella direzione delle tue dita, invece di tornare indietro. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
-
-### Novità
-- Segnalibri, separati dai pannelli fissati: Aggiungi pagina ai segnalibri… nel menu Segnalibri, nel menu contestuale di un pannello o nella barra dei comandi tiene una pagina, Segnalibri › Mostra segnalibri (⌥⌘B) li ordina in cartelle, una barra dei segnalibri facoltativa li mostra sopra la pagina (⇧⌘B), e File › Importa da un altro browser… ora porta i segnalibri degli altri browser in Segnalibri invece che in uno spazio di pannelli fissati, mentre gli spazi e i pannelli fissati di Arc arrivano come prima; anche l’API dei segnalibri per le estensioni usa Segnalibri. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ## [1.0.0] - 2026-11-30
 
@@ -43,6 +28,8 @@ I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e P
 - Mentre le app IA lavorano nella loro finestra, un’app può chiedere il tuo accesso a un sito. Zigzag mostra una scheda con l’app e il sito, e solo con Consenti copia i cookie di quel sito dal profilo che scegli al profilo AI Apps: mai password, passkey o altri siti, e l’app non vede mai i cookie. Impostazioni › Automazione elenca ciò che hai dato, ognuno con Riprendi. ([#607](https://github.com/ZigaoWang/zigzag/issues/607))
 - Una regola di trasferimento di file può tenere il suo file in «File temporanei», la cartella temporanea che macOS svuota, con «Salva i trasferimenti in» nel suo pannello. La cartella dei download, da cui parte ogni regola, salva come prima. Una riga trasferita dice nel pannello dei download dove è andato il suo file, e un file non consegnato passa nella cartella Download. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#589](https://github.com/ZigaoWang/zigzag/issues/589))
 - Ottieni estensioni offre anche l’elenco di estensioni Safari curato da Apple, terzo nel menu dopo Componenti aggiuntivi di Firefox. Si apre in un pannello, nell’App Store della tua regione, e un’estensione Safari installata da lì compare in Dalle app su questo Mac, in Impostazioni › Estensioni. ([#634](https://github.com/ZigaoWang/zigzag/issues/634))
+- Installa da file… in Impostazioni › Estensioni accetta anche il file .crx di un’estensione Chrome, come una creata da te o una versione precedente, e Zigzag poi non la aggiorna dal Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+- Segnalibri, separati dai pannelli fissati: Aggiungi pagina ai segnalibri… nel menu Segnalibri, nel menu contestuale di un pannello o nella barra dei comandi tiene una pagina, Segnalibri › Mostra segnalibri (⌥⌘B) li ordina in cartelle, una barra dei segnalibri facoltativa li mostra sopra la pagina (⇧⌘B), e File › Importa da un altro browser… ora porta i segnalibri degli altri browser in Segnalibri invece che in uno spazio di pannelli fissati, mentre gli spazi e i pannelli fissati di Arc arrivano come prima; anche l’API dei segnalibri per le estensioni usa Segnalibri. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ### Modifiche
 - Ora puoi fissare quante estensioni vuoi. La barra degli indirizzi ne mostra tre: un’estensione appena fissata compare subito lì, e quella che le lascia il posto resta fissata, in cima alle estensioni in Controlli del sito. Nel menu di un’estensione ora si legge Fissa nella barra degli indirizzi e Rimuovi dalla barra degli indirizzi, perché fissarla vale per tutti i siti. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -139,6 +126,10 @@ I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e P
 - La griglia delle estensioni nei controlli del sito si allinea a entrambi i bordi del testo, «Impossibile ottenere il certificato» offre Riprova, un download mostra Pausa solo quando il file inizia ad arrivare, e Certificati attendibili in Impostazioni › Sviluppatore dice che non ce ne sono ancora quando è vuoto. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - In Impostazioni › Sviluppatore, Flag delle funzionalità ha lo stesso piccolo titolo delle sezioni sopra, e il pulsante accanto a Certificati attendibili dice Aggiungi server…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Annullare il foglio per salvare con Chiedi ogni volta non apre più un pannello dei download vuoto: non compare nulla finché non scegli dove salvare, e un download annullato non lascia traccia. ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
+- La versione per Firefox di uBlock Origin mostra di nuovo il suo popup. Quando un componente aggiuntivo chiede una traduzione senza nome, Zigzag ora risponde con una stringa vuota, come Chrome e Firefox, invece che con un errore che fermava il popup prima che mostrasse qualcosa. Grazie a [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
+- Nella finestra di un'app installata, il pulsante dei Controlli del sito ora segue l'angolo arrotondato della finestra e il suo pannello si allinea sotto, e l'indirizzo del link mostrato al passaggio del puntatore sta in modo uniforme nell'angolo arrotondato della pagina. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
+- Scorrere tra gli spazi è più fluido sui Mac più lenti come il MacBook Air: gli spazi ai lati vengono preparati mentre la finestra è ferma, così il primo movimento sposta soltanto, e rilasciando verso o da uno spazio vuoto si prosegue subito invece di attendere il cambio. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- Più scorrimenti di fila tra gli spazi spostano di uno spazio ciascuno, come su iPhone: uno scorrimento iniziato mentre il precedente sta ancora arrivando riparte da dove si trova la finestra e va nella direzione delle tue dita, invece di tornare indietro. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
 ## [0.10.2] - 2026-12-01
 
