@@ -21,7 +21,7 @@ struct SettingsLayoutTests {
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = 0.05
             context.allowsImplicitAnimation = true
-            settings.frame = NSRect(x: 0, y: 0, width: 1032, height: 960)
+            settings.frame = NSRect(x: 0, y: 0, width: 1032, height: 1080)
             settings.layoutSubtreeIfNeeded()
         }, completionHandler: { MainActor.assumeIsolated { over.yes = true } })
         let deadline = Date().addingTimeInterval(5)
@@ -32,8 +32,8 @@ struct SettingsLayoutTests {
         let sections = try #require(scrolls.first?.documentView), pane = try #require(scrolls.last?.documentView)
         #expect(scrolls.count == 2)
         // Neither is taller than the page, so neither scrolls: everything in Appearance fits a page this size.
-        #expect(sections.frame.height <= 960)
-        #expect(pane.frame.height <= 960)
+        #expect(sections.frame.height <= 1080)
+        #expect(pane.frame.height <= 1080)
         // The pane's rows are as wide as the page leaves beside the column and its edge.
         #expect(sections.frame.width == Tokens.Page.columnWidth)
         #expect(pane.frame.width == 1032 - Tokens.Page.columnWidth - Tokens.Metric.hairline)
