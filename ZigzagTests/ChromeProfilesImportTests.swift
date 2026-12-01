@@ -31,8 +31,20 @@ struct ChromeProfilesImportTests {
     static func plan(_ browser: ChromiumImporter.Browser, in root: URL, spaces: [SpaceInfo], profiles: [UUID: UUID] = [:],
                      on target: UUID = Profile.defaultID) -> [(from: ImportBatch.BrowserProfile?, space: SpaceInfo?, name: String, new: [ImportBatch.Bookmark])] {
         let batch = ChromiumImporter.read(browser, [.bookmarks], in: root)
-        return ImportCoordinator.plan(batch.bookmarks, source: browser.name, in: spaces, on: target,
-                                      profileOf: { profiles[$0] ?? Profile.defaultID })
+        // As Dia's profiles are placed: one space for each browser profile, found again by the profile it keeps.
+        var order: [ImportBatch.BrowserProfile?] = []
+        var groups: [ImportBatch.BrowserProfile?: [ImportBatch.Bookmark]] = [:]
+        for bookmark in batch.bookmarks {
+            if groups[bookmark.from] == nil { order.append(bookmark.from) }
+            groups[bookmark.from, default: []].append(bookmark)
+        }
+        var names = spaces
+        return order.map { from in
+            let place = ImportCoordinator.placement(for: from, source: browser.name, in: names, on: target, profileOf: { profiles[$0] ?? Profile.defaultID })
+            if place.space == nil { names.append(SpaceInfo(name: place.name, color: .sky)) }
+            var known = Set((place.space?.bookmarks ?? []).map { TabManager.normalize($0.url) })
+            return (from, place.space, place.name, (groups[from] ?? []).filter { known.insert(TabManager.normalize($0.url)).inserted })
+        }
     }
 
     /// The spaces a plan leaves, as `addBookmarks` makes them.

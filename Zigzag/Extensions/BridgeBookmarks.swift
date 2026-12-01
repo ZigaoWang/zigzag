@@ -1,13 +1,9 @@
 import Foundation
 
-/// `chrome.bookmarks`, over Zigzag's own pinned pages, folders and Favorites.
-///
-/// Chrome's tree, drawn from Zigzag's: under the root, "Favorites" (id "1", the bookmarks bar's place) holds your
-/// favorites, and "Spaces" (id "2") holds a folder for each space with its pinned pages and folders inside. IDs say
-/// what they stand for ("b:" a page, "f:" a folder, "s:" a space), so they stay the same across launches.
-///
-/// Changes go through Library, as the sidebar's do, so they show at once and can be undone the usual way.
-/// Removing a whole space is left to you; an extension can't.
+/// `chrome.bookmarks`, over the profile's bookmarks (#630), as Chrome keeps them: under the root, the Bookmarks Bar
+/// (id "1") and Other Bookmarks (id "2"), each with its bookmarks and folders. Every other id is the item's own, so
+/// it stays the same across launches. Changes go through `BookmarkStore`, so every window and the Bookmarks page
+/// show them at once.
 @available(macOS 15.4, *)
 @MainActor
 final class BridgeBookmarks: BridgeNamespace {
@@ -16,347 +12,49 @@ final class BridgeBookmarks: BridgeNamespace {
     /// The extensions it answers: one profile's.
     unowned let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
-    private var library: Library { .shared }
-    /// The tree as last told to listening extensions, to work out what changed (Library says only that something did).
-    private var lastSeen: [String: Placed]?
+    private var store: BookmarkStore { .shared }
+    private var profile: UUID { host.profile.id }
+    /// The tree as last told to listening extensions, to work out what changed.
+    private var lastSeen: [String: BookmarksAPI.Placed]?
     private var watching: SignalToken?
     private var watchingImports: SignalToken?
 
-    private static let root = "0", favorites = "1", spaces = "2"
-
-    /// A node's place and content, for comparing one moment with the next.
-    private struct Placed: Equatable {
-        let parentId: String
-        let index: Int
-        let title: String
-        let url: String?
-    }
-
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
-        switch fn {
-        case "getTree": return [node(Self.root, depth: .max)]
-        case "getSubTree":
-            guard let id = args.string(0), exists(id) else { throw BridgeError("Can't find bookmark") }
-            return [node(id, depth: .max)]
-        case "get":
-            let ids = (args.first as? [String]) ?? args.string(0).map { [$0] } ?? []
-            guard ids.allSatisfy(exists) else { throw BridgeError("Can't find bookmark") }
-            return ids.map { node($0, depth: 0) }
-        case "getChildren":
-            guard let id = args.string(0), exists(id) else { throw BridgeError("Can't find bookmark") }
-            return children(of: id).map { node($0, depth: 0) }
-        case "getRecent":
-            // Zigzag doesn't date its pins; the newest are the last added in each list, favorites first.
-            let count = max(1, Int(saturating: args.number(0) ?? 10))
-            return allPages().suffix(count).reversed().map { node($0, depth: 0) }
-        case "search":
-            return search(args.first).map { node($0, depth: 0) }
-        case "create":
-            return node(try create(args.object(0)), depth: 0)
-        case "update":
-            guard let id = args.string(0) else { throw BridgeError("Can't find bookmark") }
-            try update(id, args.object(1))
-            return node(id, depth: 0)
-        case "move":
-            guard let id = args.string(0) else { throw BridgeError("Can't find bookmark") }
-            try move(id, args.object(1))
-            return node(id, depth: 0)
-        case "remove", "removeTree":
-            guard let id = args.string(0) else { throw BridgeError("Can't find bookmark") }
-            try remove(id)
-            return nil
-        default:
-            throw BridgeError.unsupported(Self.name, fn)
-        }
-    }
-
-    // MARK: Reading
-
-    private func exists(_ id: String) -> Bool {
-        if [Self.root, Self.favorites, Self.spaces].contains(id) { return true }
-        guard let (kind, uuid) = parse(id) else { return false }
-        switch kind {
-        case "b": return library.bookmark(uuid) != nil && isOurs(bookmark: uuid)
-        case "f": return library.folder(uuid) != nil && spaceID(ofFolder: uuid) != nil
-        case "s": return library.space(uuid) != nil && isOurs(space: uuid)
-        default: return false
-        }
-    }
-
-    /// The spaces an extension is shown, with their pinned pages and folders: its own profile's. Another
-    /// profile's are not its to list, change or hear about.
-    private var spaces: [SpaceInfo] { library.spaces(in: host.profile.id) }
-    private func isOurs(space id: UUID) -> Bool { library.profileID(ofSpace: id) == host.profile.id }
-    private func isOurs(bookmark id: UUID) -> Bool {
-        let favorite = library.isFavorite(id) ? id : nil
-        // One that's in no space and no one's favorite is no profile's.
-        guard let space = library.spaceID(ofBookmark: id) ?? favorite else { return false }
-        return library.directory.profileID(ofPageIn: space, favorite: favorite) == host.profile.id
-    }
-
-    private func parse(_ id: String) -> (String, UUID)? {
-        let parts = id.split(separator: ":", maxSplits: 1).map(String.init)
-        guard parts.count == 2, let uuid = UUID(uuidString: parts[1]) else { return nil }
-        return (parts[0], uuid)
-    }
-
-    /// A node's children, in the order the sidebar shows them.
-    private func children(of id: String) -> [String] {
-        switch id {
-        case Self.root: return [Self.favorites, Self.spaces]
-        case Self.favorites: return library.favorites(in: host.profile.id).map { "b:\($0.id)" }
-        case Self.spaces: return spaces.map { "s:\($0.id)" }
-        default: break
-        }
-        guard let (kind, uuid) = parse(id) else { return [] }
-        if kind == "s" { return listed(in: uuid, folder: nil) }
-        if kind == "f", let folder = library.folder(uuid), let space = spaces.first(where: { $0.folders?.contains { $0.id == uuid } == true }) {
-            return listed(in: space.id, folder: folder.id)
-        }
-        return []
-    }
-
-    /// What sits directly in a space (folder nil) or a folder: pages, and subfolders where their first page falls.
-    private func listed(in spaceID: UUID, folder: UUID?) -> [String] {
-        let folders = library.folders(in: spaceID)
-        let direct = folders.children(of: folder)
-        var result: [String] = [], placed = Set<UUID>()
-        for page in library.bookmarks(in: spaceID) {
-            let holder = library.folderID(containing: page.id)
-            if holder == folder { result.append("b:\(page.id)"); continue }
-            // A page deeper down: the subfolder of this level that holds it goes here, once.
-            if let sub = direct.first(where: { $0.id == holder || folders.descendants(of: $0.id).contains(holder ?? UUID()) }),
-               placed.insert(sub.id).inserted {
-                result.append("f:\(sub.id)")
-            }
-        }
-        // Empty folders, which no page places.
-        for sub in direct where !placed.contains(sub.id) { result.append("f:\(sub.id)") }
-        return result
-    }
-
-    private func parent(of id: String) -> String? {
-        if id == Self.root { return nil }
-        if id == Self.favorites || id == Self.spaces { return Self.root }
-        guard let (kind, uuid) = parse(id) else { return nil }
-        switch kind {
-        case "s": return Self.spaces
-        case "f":
-            guard let folder = library.folder(uuid) else { return nil }
-            if let up = folder.parentID { return "f:\(up)" }
-            return spaces.first { $0.folders?.contains { $0.id == uuid } == true }.map { "s:\($0.id)" }
-        case "b":
-            if library.isFavorite(uuid) { return Self.favorites }
-            if let folder = library.folderID(containing: uuid) { return "f:\(folder)" }
-            return library.spaceID(ofBookmark: uuid).map { "s:\($0)" }
-        default: return nil
-        }
-    }
-
-    private func title(of id: String) -> String {
-        switch id {
-        case Self.root: return ""
-        case Self.favorites: return "Favorites"
-        case Self.spaces: return "Spaces"
-        default: break
-        }
-        guard let (kind, uuid) = parse(id) else { return "" }
-        switch kind {
-        case "b": return library.bookmark(uuid)?.title ?? ""
-        case "f": return library.folder(uuid)?.name ?? ""
-        case "s": return library.space(uuid)?.name ?? ""
-        default: return ""
-        }
-    }
-
-    private func node(_ id: String, depth: Int) -> [String: Any] {
-        var node: [String: Any] = ["id": id, "title": title(of: id), "syncing": false]
-        if let parent = parent(of: id) {
-            node["parentId"] = parent
-            node["index"] = children(of: parent).firstIndex(of: id) ?? 0
-        }
-        if let (kind, uuid) = parse(id), kind == "b", let page = library.bookmark(uuid) {
-            node["url"] = page.url.absoluteString
-        } else {
-            if id == Self.favorites { node["folderType"] = "bookmarks-bar" }
-            if id == Self.spaces { node["folderType"] = "other" }
-            if depth > 0 { node["children"] = children(of: id).map { self.node($0, depth: depth - 1) } }
-        }
-        return node
-    }
-
-    private func allPages() -> [String] {
-        library.favorites(in: host.profile.id).map { "b:\($0.id)" } + spaces.flatMap { $0.bookmarks.map { "b:\($0.id)" } }
-    }
-
-    /// `search("text")` matches title or address, every word; `search({ query, url, title })` as Chrome does.
-    private func search(_ query: Any?) -> [String] {
-        let pages = allPages().compactMap { id -> (String, Bookmark)? in parse(id).flatMap { library.bookmark($0.1) }.map { (id, $0) } }
-        if let text = query as? String {
-            let words = text.lowercased().split(separator: " ").map(String.init)
-            guard !words.isEmpty else { return [] }
-            return pages.filter { _, page in words.allSatisfy { page.title.lowercased().contains($0) || page.url.absoluteString.lowercased().contains($0) } }.map(\.0)
-        }
-        let options = query as? [String: Any] ?? [:]
-        return pages.filter { _, page in
-            if let url = options.string("url"), page.url.absoluteString != url { return false }
-            if let title = options.string("title"), page.title != title { return false }
-            if let text = options.string("query"), !text.isEmpty {
-                let words = text.lowercased().split(separator: " ").map(String.init)
-                return words.allSatisfy { page.title.lowercased().contains($0) || page.url.absoluteString.lowercased().contains($0) }
-            }
-            return true
-        }.map(\.0)
-    }
-
-    // MARK: Changing
-
-    /// Where a new page or folder can go: in Favorites (pages only), a space, or a folder.
-    private func create(_ details: [String: Any]) throws -> String {
-        let parentID = details.string("parentId") ?? Self.spaces
-        let title = details.string("title") ?? ""
-        let index = details.number("index").map { max(0, Int(saturating: $0)) }
-        if let text = details.string("url") {
-            guard let url = URL(string: text), let scheme = url.scheme?.lowercased(), ["http", "https", "file"].contains(scheme) else {
-                throw BridgeError("Bookmarks hold web addresses")
-            }
-            let name = title.isEmpty ? (url.host() ?? text) : title
-            switch parentID {
-            case Self.favorites:
-                return "b:\(library.addFavorite(url: url, title: name, at: index, in: host.profile.id).id)"
-            case Self.root, Self.spaces:
-                guard let first = spaces.first, let page = library.addBookmark(url: url, title: name, to: first.id, at: index) else { throw BridgeError("Couldn't add the bookmark") }
-                return "b:\(page.id)"
-            default:
-                guard let (kind, uuid) = parse(parentID), exists(parentID) else { throw BridgeError("Can't find parent bookmark node") }
-                if kind == "s", let page = library.addBookmark(url: url, title: name, to: uuid, at: index) { return "b:\(page.id)" }
-                if kind == "f", let space = spaceID(ofFolder: uuid), let page = library.addBookmark(url: url, title: name, to: space) {
-                    library.setFolder(of: page.id, to: uuid)
-                    return "b:\(page.id)"
-                }
-                throw BridgeError("Can't find parent bookmark node")
-            }
-        }
-        // A folder.
-        let name = title.isEmpty ? String(localized: "New Folder", comment: "Name of a folder an extension makes without giving it one.") : title
-        switch parentID {
-        case Self.spaces, Self.root:
-            // A space an extension makes is on its own profile.
-            let space = library.addSpace(name: name)
-            library.setProfile(host.profile.id, forSpace: space.id)
-            return "s:\(space.id)"
-        case Self.favorites: throw BridgeError("Favorites hold pages, not folders")
-        default:
-            guard let (kind, uuid) = parse(parentID), exists(parentID) else { throw BridgeError("Can't find parent bookmark node") }
-            if kind == "s", let folder = library.addFolder(named: name, with: [], in: uuid, parent: .some(nil)) { return "f:\(folder.id)" }
-            if kind == "f", let space = spaceID(ofFolder: uuid), let folder = library.addFolder(named: name, with: [], in: space, parent: .some(uuid)) { return "f:\(folder.id)" }
-            throw BridgeError("Can't find parent bookmark node")
-        }
-    }
-
-    private func update(_ id: String, _ changes: [String: Any]) throws {
-        guard let (kind, uuid) = parse(id), exists(id) else { throw BridgeError("Can't modify the root bookmark folders") }
-        let title = changes.string("title")
-        switch kind {
-        case "b":
-            var url: URL?
-            if let text = changes.string("url") {
-                guard let parsed = URL(string: text), let scheme = parsed.scheme?.lowercased(), ["http", "https", "file"].contains(scheme) else { throw BridgeError("Bookmarks hold web addresses") }
-                url = parsed
-            }
-            library.updateBookmark(uuid, title: title, url: url)
-        case "f": if let title { library.renameFolder(uuid, to: title) }
-        case "s": if let title { library.renameSpace(uuid, to: title) }
-        default: throw BridgeError("Can't find bookmark")
-        }
-    }
-
-    private func move(_ id: String, _ destination: [String: Any]) throws {
-        guard let (kind, uuid) = parse(id), exists(id) else { throw BridgeError("Can't modify the root bookmark folders") }
-        let target = destination.string("parentId") ?? parent(of: id) ?? Self.spaces
-        let index = destination.number("index").map { max(0, Int(saturating: $0)) }
-        switch (kind, target) {
-        case ("b", Self.favorites):
-            if library.isFavorite(uuid) { library.moveFavorite(uuid, to: index ?? library.favorites(in: host.profile.id).count) } else { library.makeFavorite(uuid, at: index, in: host.profile.id) }
-        case ("b", _):
-            guard let (parentKind, parentID) = parse(target), exists(target) else { throw BridgeError("Can't find parent bookmark node") }
-            if parentKind == "s" {
-                if library.isFavorite(uuid) { library.pinFavorite(uuid, in: parentID, at: index ?? library.bookmarks(in: parentID).count) }
-                else { library.moveBookmark(uuid, to: index ?? library.bookmarks(in: parentID).count, in: parentID, folder: .some(nil)) }
-            } else if parentKind == "f", let space = spaceID(ofFolder: parentID) {
-                if library.isFavorite(uuid) { library.pinFavorite(uuid, in: space, at: library.bookmarks(in: space).count) }
-                library.moveBookmark(uuid, to: index ?? library.bookmarks(in: space).count, in: space, folder: .some(parentID))
-            } else {
-                throw BridgeError("Can't find parent bookmark node")
-            }
-        case ("f", _):
-            guard let (parentKind, parentID) = parse(target), exists(target) else { throw BridgeError("Folders go in a space or a folder") }
-            if parentKind == "s" { library.moveFolder(uuid, to: index ?? library.bookmarks(in: parentID).count, in: parentID, parent: .some(nil)) }
-            else if parentKind == "f", let space = spaceID(ofFolder: parentID), !library.subfolderIDs(of: uuid).contains(parentID), parentID != uuid {
-                library.moveFolder(uuid, to: index ?? library.bookmarks(in: space).count, in: space, parent: .some(parentID))
-            } else {
-                throw BridgeError("Can't move a folder there")
-            }
-        case ("s", _):
-            library.moveSpace(uuid, to: max(0, min(index ?? library.spaces.count, library.spaces.count - 1)))
-        default:
-            throw BridgeError("Can't find bookmark")
-        }
-    }
-
-    private func remove(_ id: String) throws {
-        guard let (kind, uuid) = parse(id), exists(id) else { throw BridgeError("Can't remove the root bookmark folders") }
-        switch kind {
-        case "b": library.removeBookmark(uuid)
-        // The folder goes; its pages stay pinned where they were, as when you remove one in the sidebar.
-        case "f": library.removeFolder(uuid)
-        case "s": throw BridgeError("Spaces can only be removed in Zigzag")
-        default: throw BridgeError("Can't find bookmark")
-        }
-    }
-
-    private func spaceID(ofFolder id: UUID) -> UUID? {
-        spaces.first { $0.folders?.contains { $0.id == id } == true }?.id
+        await withCheckedContinuation { done in store.whenLoaded { done.resume() } }
+        var tree = store.tree(profile)
+        let before = tree
+        defer { if tree != before { store.set(tree, for: profile) } }
+        return try BookmarksAPI.call(fn, args: args, in: &tree)
     }
 
     // MARK: Events
 
     func startEvents() {
         guard watching == nil else { return }
-        lastSeen = snapshot()
-        watching = library.changed.observe { [weak self] _ in self?.announceChanges() }
-        watchingImports = library.bookmarkImport.observe { [weak self] change in
-            guard let self, change.profile == host.profile.id else { return }
+        lastSeen = BookmarksAPI.snapshot(store.tree(profile))
+        watching = store.changed.observe { [weak self] changed in
+            guard let self, changed == nil || changed == self.profile else { return }
+            self.announceChanges()
+        }
+        watchingImports = store.importing.observe { [weak self] change in
+            guard let self, change.profile == self.profile else { return }
             // Changes made before it belong outside it; its own onCreated events land between the two.
-            announceChanges()
-            host.bridge.emit(change.started ? "bookmarks.onImportBegan" : "bookmarks.onImportEnded", [])
+            self.announceChanges()
+            self.host.bridge.emit(change.started ? "bookmarks.onImportBegan" : "bookmarks.onImportEnded", [])
         }
     }
 
-    private func snapshot() -> [String: Placed] {
-        var all: [String: Placed] = [:]
-        var queue = [Self.root]
-        while let id = queue.popLast() {
-            let kids = children(of: id)
-            for (index, kid) in kids.enumerated() {
-                let url = parse(kid).flatMap { $0.0 == "b" ? library.bookmark($0.1)?.url.absoluteString : nil }
-                all[kid] = Placed(parentId: id, index: index, title: title(of: kid), url: url)
-                queue.append(kid)
-            }
-        }
-        return all
-    }
-
-    /// Library changed: work out what, and tell listening extensions as Chrome would.
+    /// The bookmarks changed: work out what, and tell listening extensions as Chrome would.
     private func announceChanges() {
         guard let before = lastSeen else { return }
-        let after = snapshot()
+        let tree = store.tree(profile)
+        let after = BookmarksAPI.snapshot(tree)
         lastSeen = after
         let bridge = host.bridge
         guard ["bookmarks.onCreated", "bookmarks.onRemoved", "bookmarks.onChanged", "bookmarks.onMoved", "bookmarks.onChildrenReordered"]
             .contains(where: { bridge.isListened($0) }) else { return }
-        for id in after.keys where before[id] == nil {
-            bridge.emit("bookmarks.onCreated", [id, node(id, depth: 0)])
+        for id in after.keys.sorted() where before[id] == nil {
+            bridge.emit("bookmarks.onCreated", [id, BookmarksAPI.node(id, in: tree, depth: 0)])
         }
         for (id, was) in before where after[id] == nil {
             var gone: [String: Any] = ["id": id, "title": was.title, "parentId": was.parentId, "index": was.index]
@@ -365,7 +63,7 @@ final class BridgeBookmarks: BridgeNamespace {
         }
         // A node moved when its parent changed, or its place among the siblings that were there both times did:
         // one page added or removed doesn't count as moving everything after it.
-        func order(_ tree: [String: Placed], _ parent: String, keeping: Set<String>) -> [String] {
+        func order(_ tree: [String: BookmarksAPI.Placed], _ parent: String, keeping: Set<String>) -> [String] {
             tree.filter { $0.value.parentId == parent && keeping.contains($0.key) }.sorted { $0.value.index < $1.value.index }.map(\.key)
         }
         let common = Set(before.keys).intersection(after.keys)
@@ -388,7 +86,7 @@ final class BridgeBookmarks: BridgeNamespace {
     }
 
     /// Each folder's children in order.
-    private static func childOrder(_ tree: [String: Placed]) -> [String: [String]] {
+    private static func childOrder(_ tree: [String: BookmarksAPI.Placed]) -> [String: [String]] {
         Dictionary(grouping: tree, by: \.value.parentId).mapValues { $0.sorted { $0.value.index < $1.value.index }.map(\.key) }
     }
 
@@ -409,5 +107,190 @@ final class BridgeBookmarks: BridgeNamespace {
             let moved = rest.remove(at: index)
             return rest == now.filter { $0 != moved }
         }
+    }
+}
+
+/// Chrome's bookmarks API over a profile's `BookmarkTree`: its ids, nodes, searches and changes, as Chrome answers.
+@MainActor
+enum BookmarksAPI {
+    static let root = "0", bar = "1", other = "2"
+
+    /// A node's place and content, for comparing one moment with the next.
+    struct Placed: Equatable {
+        let parentId: String
+        let index: Int
+        let title: String
+        let url: String?
+    }
+
+    static func call(_ fn: String, args: [Any], in tree: inout BookmarkTree) throws -> Any? {
+        switch fn {
+        case "getTree": return [node(root, in: tree, depth: .max)]
+        case "getSubTree":
+            guard let id = args.string(0), exists(id, in: tree) else { throw BridgeError("Can't find bookmark") }
+            return [node(id, in: tree, depth: .max)]
+        case "get":
+            let ids = (args.first as? [String]) ?? args.string(0).map { [$0] } ?? []
+            guard ids.allSatisfy({ exists($0, in: tree) }) else { throw BridgeError("Can't find bookmark") }
+            return ids.map { node($0, in: tree, depth: 0) }
+        case "getChildren":
+            guard let id = args.string(0), exists(id, in: tree) else { throw BridgeError("Can't find bookmark") }
+            return children(of: id, in: tree).map { node($0, in: tree, depth: 0) }
+        case "getRecent":
+            let count = max(1, Int(saturating: args.number(0) ?? 10))
+            return tree.allPages.sorted { $0.added > $1.added }.prefix(count).map { node($0.id.uuidString, in: tree, depth: 0) }
+        case "search":
+            return search(args.first, in: tree).map { node($0, in: tree, depth: 0) }
+        case "create":
+            return node(try create(args.object(0), in: &tree), in: tree, depth: 0)
+        case "update":
+            guard let id = args.string(0) else { throw BridgeError("Can't find bookmark") }
+            try update(id, args.object(1), in: &tree)
+            return node(id, in: tree, depth: 0)
+        case "move":
+            guard let id = args.string(0) else { throw BridgeError("Can't find bookmark") }
+            try move(id, args.object(1), in: &tree)
+            return node(id, in: tree, depth: 0)
+        case "remove", "removeTree":
+            guard let id = args.string(0) else { throw BridgeError("Can't find bookmark") }
+            try remove(id, tree: fn == "removeTree", in: &tree)
+            return nil
+        default:
+            throw BridgeError.unsupported("bookmarks", fn)
+        }
+    }
+
+    // MARK: Ids
+
+    static func id(of item: UUID, in tree: BookmarkTree) -> String {
+        item == tree.bar ? bar : item == tree.other ? other : item.uuidString
+    }
+
+    static func item(_ id: String, in tree: BookmarkTree) -> UUID? {
+        switch id {
+        case bar: return tree.bar
+        case other: return tree.other
+        default: return UUID(uuidString: id).flatMap { tree[$0] != nil ? $0 : nil }
+        }
+    }
+
+    static func exists(_ id: String, in tree: BookmarkTree) -> Bool { id == root || item(id, in: tree) != nil }
+
+    static func children(of id: String, in tree: BookmarkTree) -> [String] {
+        if id == root { return [bar, other] }
+        guard let folder = item(id, in: tree) else { return [] }
+        return tree.children(of: folder).map { $0.id.uuidString }
+    }
+
+    static func parent(of id: String, in tree: BookmarkTree) -> String? {
+        if id == root { return nil }
+        if id == bar || id == other { return root }
+        return item(id, in: tree).flatMap { tree.parent(of: $0) }.map { self.id(of: $0, in: tree) }
+    }
+
+    static func node(_ id: String, in tree: BookmarkTree, depth: Int) -> [String: Any] {
+        let found = item(id, in: tree).flatMap { tree[$0] }
+        let title = id == root ? "" : found.map { BookmarkStore.name(of: $0.id, in: tree) } ?? ""
+        var node: [String: Any] = ["id": id, "title": title, "syncing": false]
+        if let parent = parent(of: id, in: tree) {
+            node["parentId"] = parent
+            node["index"] = children(of: parent, in: tree).firstIndex(of: id) ?? 0
+        }
+        if let found { node["dateAdded"] = found.added.timeIntervalSince1970 * 1000 }
+        if let url = found?.url {
+            node["url"] = url.absoluteString
+        } else {
+            if id == bar { node["folderType"] = "bookmarks-bar" }
+            if id == other { node["folderType"] = "other" }
+            if depth > 0 { node["children"] = children(of: id, in: tree).map { self.node($0, in: tree, depth: depth - 1) } }
+        }
+        return node
+    }
+
+    /// `search("text")` matches title or address, every word; `search({ query, url, title })` as Chrome does.
+    static func search(_ query: Any?, in tree: BookmarkTree) -> [String] {
+        let pages = tree.allPages
+        func words(_ text: String) -> [String] { text.lowercased().split(separator: " ").map(String.init) }
+        func matches(_ page: BookmarkItem, _ words: [String]) -> Bool {
+            words.allSatisfy { page.title.lowercased().contains($0) || (page.url?.absoluteString.lowercased().contains($0) ?? false) }
+        }
+        if let text = query as? String {
+            let typed = words(text)
+            guard !typed.isEmpty else { return [] }
+            return pages.filter { matches($0, typed) }.map(\.id.uuidString)
+        }
+        let options = query as? [String: Any] ?? [:]
+        return pages.filter { page in
+            if let url = options.string("url"), page.url?.absoluteString != url { return false }
+            if let title = options.string("title"), page.title != title { return false }
+            if let text = options.string("query"), !text.isEmpty { return matches(page, words(text)) }
+            return true
+        }.map(\.id.uuidString)
+    }
+
+    // MARK: Changing
+
+    private static func address(_ text: String) throws -> URL {
+        guard let url = URL(string: text), let scheme = url.scheme?.lowercased(), ["http", "https", "file"].contains(scheme) else {
+            throw BridgeError("Bookmarks hold web addresses")
+        }
+        return url
+    }
+
+    /// A page or folder, in Other Bookmarks unless a parent is given.
+    static func create(_ details: [String: Any], in tree: inout BookmarkTree) throws -> String {
+        let parentID = details.string("parentId") ?? other
+        guard parentID != root, let folder = item(parentID, in: tree), tree[folder]?.isFolder == true else { throw BridgeError("Can't find parent bookmark node") }
+        let title = details.string("title") ?? ""
+        let index = details.number("index").map { max(0, Int(saturating: $0)) }
+        let made: BookmarkItem
+        if let text = details.string("url") {
+            let url = try address(text)
+            made = .page(url, title: title.isEmpty ? (url.host() ?? text) : title)
+        } else {
+            made = .folder(title.isEmpty ? String(localized: "New Folder", comment: "Name of a folder an extension makes without giving it one.") : title)
+        }
+        tree.add(made, to: folder, at: index)
+        return made.id.uuidString
+    }
+
+    static func update(_ id: String, _ changes: [String: Any], in tree: inout BookmarkTree) throws {
+        guard let uuid = item(id, in: tree), !tree.isRoot(uuid) else { throw BridgeError("Can't modify the root bookmark folders") }
+        if let title = changes.string("title") { tree.rename(uuid, to: title) }
+        if let text = changes.string("url") {
+            guard tree[uuid]?.isFolder == false else { throw BridgeError("Folders have no address") }
+            tree.setURL(uuid, to: try address(text))
+        }
+    }
+
+    static func move(_ id: String, _ destination: [String: Any], in tree: inout BookmarkTree) throws {
+        guard let uuid = item(id, in: tree), !tree.isRoot(uuid) else { throw BridgeError("Can't modify the root bookmark folders") }
+        let target = destination.string("parentId").flatMap { item($0, in: tree) } ?? tree.parent(of: uuid)
+        guard let target, tree[target]?.isFolder == true else { throw BridgeError("Can't find parent bookmark node") }
+        let count = tree.children(of: target).count
+        // As Chrome reads it: a place among the siblings before the move.
+        let index = destination.number("index").map { min(max(0, Int(saturating: $0)), count) } ?? count
+        guard tree.move([uuid], to: target, at: index) else { throw BridgeError("Can't move a folder there") }
+    }
+
+    static func remove(_ id: String, tree whole: Bool, in tree: inout BookmarkTree) throws {
+        guard let uuid = item(id, in: tree), !tree.isRoot(uuid) else { throw BridgeError("Can't remove the root bookmark folders") }
+        if !whole, tree[uuid]?.isFolder == true, !tree.children(of: uuid).isEmpty { throw BridgeError("Can't remove non-empty folder (use recursive to remove a tree)") }
+        tree.remove([uuid])
+    }
+
+    // MARK: Comparing
+
+    static func snapshot(_ tree: BookmarkTree) -> [String: Placed] {
+        var all: [String: Placed] = [:]
+        var queue = [root]
+        while let id = queue.popLast() {
+            for (index, kid) in children(of: id, in: tree).enumerated() {
+                let found = item(kid, in: tree).flatMap { tree[$0] }
+                all[kid] = Placed(parentId: id, index: index, title: found.map { BookmarkStore.name(of: $0.id, in: tree) } ?? "", url: found?.url?.absoluteString)
+                queue.append(kid)
+            }
+        }
+        return all
     }
 }

@@ -273,17 +273,6 @@ struct BookmarksHTMLTests {
         #expect(batch.bookmarks.isEmpty)
         #expect(batch.problems.count == 1)
     }
-
-    /// Goes into one new space, like a browser import.
-    @Test func goesIntoASpaceOfItsOwn() throws {
-        let bookmarks = BookmarksHTML.read(try Self.fixture("firefox-bookmarks")).bookmarks
-        let plan = ImportCoordinator.plan(bookmarks, source: "bookmarks.html", in: [SpaceInfo(name: "Personal", color: .sky)],
-                                          on: Profile.defaultID, profileOf: { _ in Profile.defaultID })
-        #expect(plan.count == 1)
-        #expect(plan.first?.space == nil)
-        #expect(plan.first?.name.contains("bookmarks.html") == true)
-        #expect(plan.first?.new.count == bookmarks.count)
-    }
 }
 
 /// Importing the same profile again: what its space already has stays once, and a space deleted since comes back.
@@ -301,6 +290,12 @@ struct ImportAgainTests {
         return space
     }
 
+    /// What a space a browser profile was placed in gains: only the pages it doesn't have yet, once each.
+    static func merged(_ bookmarks: [ImportBatch.Bookmark], into space: SpaceInfo?) -> [ImportBatch.Bookmark] {
+        var known = Set((space?.bookmarks ?? []).map { TabManager.normalize($0.url) })
+        return bookmarks.filter { known.insert(TabManager.normalize($0.url)).inserted }
+    }
+
     /// Where "Chrome (A)"'s bookmarks go among `spaces`, all on the first profile.
     static func place(_ spaces: [SpaceInfo]) -> SpaceInfo? {
         let place = ImportCoordinator.placement(for: nil, source: "Chrome (A)", in: spaces, on: Profile.defaultID, profileOf: { _ in Profile.defaultID })
@@ -310,23 +305,23 @@ struct ImportAgainTests {
 
     @Test func aDeletedSpaceComesBackWithItsPages() {
         #expect(Self.place([Self.personal]) == nil)
-        let first = ImportCoordinator.merged(Self.bookmarks, into: nil)
+        let first = Self.merged(Self.bookmarks, into: nil)
         #expect(first.count == 2)
         // Deleted: only Personal is left, so all of it is new again, its folder too.
         let space = Self.imported(first)
         let left = [Self.personal, space].filter { $0.id != space.id }
         #expect(Self.place(left) == nil)
-        let again = ImportCoordinator.merged(Self.bookmarks, into: Self.place(left))
+        let again = Self.merged(Self.bookmarks, into: Self.place(left))
         #expect(again.map(\.title) == ["Example", "Example Org"])
         #expect(again.last?.folders == ["Work"])
     }
 
     @Test func importingTwiceAddsNothingTwice() {
-        let space = Self.imported(ImportCoordinator.merged(Self.bookmarks, into: nil))
+        let space = Self.imported(Self.merged(Self.bookmarks, into: nil))
         let same = ImportBatch.Bookmark(url: URL(string: "http://www.example.com")!, title: "Same page")
         let found = Self.place([Self.personal, space])
         #expect(found?.id == space.id)
-        #expect(ImportCoordinator.merged(Self.bookmarks + [same], into: found).isEmpty)
+        #expect(Self.merged(Self.bookmarks + [same], into: found).isEmpty)
     }
 
     /// History brought over again says nothing new came, not every page once more.

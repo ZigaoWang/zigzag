@@ -73,6 +73,28 @@ struct BookmarkImportTests {
         #expect(tree.children(of: tree.bar).contains { $0.isFolder && $0.title == "Work" })
     }
 
+    /// File › Import from Another Browser…: a browser's or a file's bookmarks come into Bookmarks, never as a space.
+    @Test func theImportWindowBringsBookmarksIntoBookmarks() async throws {
+        await BookmarkStoreTests.loaded()
+        let store = BookmarkStore.shared
+        let before = store.snapshot, spaces = Library.shared.snapshot
+        defer { store.restore(before); Library.shared.restore(spaces) }
+        let profile = Profiles.shared.default
+        let file = try BookmarksHTMLTests.fixture("firefox-bookmarks")
+        let count = BookmarksHTML.read(file).bookmarks.count
+        let spaceCount = Library.shared.spaces.count
+        let summary = await ImportCoordinator.run(ImportCoordinator.fileSource(file), [.bookmarks], into: profile)
+        #expect(summary.bookmarks == count)
+        #expect(summary.spaces == 0)
+        #expect(Library.shared.spaces.count == spaceCount)
+        let tree = store.tree(profile.id)
+        #expect(tree.children(of: tree.bar).contains { $0.isFolder && $0.title == "Work" })
+        #expect(!tree.pages(in: tree.other).isEmpty)
+        // Again: nothing twice.
+        let again = await ImportCoordinator.run(ImportCoordinator.fileSource(file), [.bookmarks], into: profile)
+        #expect(again.bookmarks == 0)
+    }
+
     /// Arc's sidebar reads the same parsed off the main thread as from its file.
     @Test func arcsSidebarReadsTheSameParsedElsewhere() throws {
         let json = #"{"sidebar": {"containers": [{"global": {}}, {"spaces": [], "items": []}]}}"#
