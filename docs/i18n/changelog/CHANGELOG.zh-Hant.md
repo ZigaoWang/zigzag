@@ -8,6 +8,9 @@
 [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes)。
 
 ## [Unreleased]
+### 新功能
+- 「設定」›「延伸功能」裡的「從檔案安裝…」現在也能安裝 Chrome 延伸功能的 .crx 檔案，例如自己封裝的延伸功能或舊版本，裝好後 Zigzag 不會從 Chrome 線上應用程式商店更新它。 ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+
 ### 修正
 - Firefox 版 uBlock Origin 的彈出視窗又能顯示了。附加元件請求一個沒有名稱的翻譯時，Zigzag 現在和 Chrome、Firefox 一樣回傳空字串，而不是報錯；先前這個錯誤讓彈出視窗什麼都沒畫出來就停下了。感謝 [farfromrefug](https://github.com/farfromrefug)。 ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 

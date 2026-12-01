@@ -3,6 +3,9 @@
 Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L’app affiche les notes de la version que vous utilisez, et [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) présente toutes les versions. Les versions antérieures à 0.9.6 sont en anglais dans [CHANGELOG.md](../../../CHANGELOG.md).
 
 ## [Unreleased]
+### Nouveautés
+- Installer depuis un fichier… dans Réglages › Extensions accepte aussi le fichier .crx d’une extension Chrome, comme une extension que vous avez créée ou une ancienne version, et Zigzag ne la met ensuite pas à jour depuis le Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+
 ### Corrections
 - La version Firefox d’uBlock Origin affiche de nouveau sa fenêtre contextuelle. Quand un module demande une traduction sans nom, Zigzag répond maintenant par une chaîne vide, comme Chrome et Firefox, au lieu d’une erreur qui arrêtait la fenêtre avant qu’elle n’affiche quoi que ce soit. Merci à [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 

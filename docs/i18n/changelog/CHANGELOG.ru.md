@@ -3,6 +3,9 @@
 Это примечания к выпускам Zigzag на русском языке, переведённые из CHANGELOG.md. Приложение показывает примечания к версии, которую вы используете, а на [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) собраны все версии. Версии до 0.9.6 есть только на английском, в [CHANGELOG.md](../../../CHANGELOG.md).
 
 ## [Unreleased]
+### Новое
+- «Установить из файла…» в Настройках › Расширения теперь принимает и файл .crx расширения Chrome, например своего или старой версии, и Zigzag потом не обновляет его из Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+
 ### Исправлено
 - Версия uBlock Origin для Firefox снова показывает своё всплывающее окно. Когда дополнение запрашивает перевод без имени, Zigzag теперь отвечает пустой строкой, как Chrome и Firefox, а не ошибкой, из-за которой окно останавливалось, ничего не нарисовав. Спасибо [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 

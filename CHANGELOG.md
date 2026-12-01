@@ -4,6 +4,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) shows them all.
 
 ## [Unreleased]
+### New
+- Install from File… in Settings › Extensions takes a Chrome extension's .crx file too, like one you built or an older version of one, and Zigzag then doesn't update it from the Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+
 ### Fixed
 - The Firefox version of uBlock Origin shows its popup again. Zigzag now answers an add-on's request for a translation with no name with nothing, as Chrome and Firefox do, instead of an error that stopped the popup before it drew anything. Thanks to [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 

@@ -3,6 +3,9 @@
 CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에는 사용 중인 버전의 노트가 표시되고, [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes)에서 모든 버전을 볼 수 있습니다. 0.9.6 이전 버전은 영어로 [CHANGELOG.md](../../../CHANGELOG.md)에 있습니다.
 
 ## [Unreleased]
+### 새로운 기능
+- 설정 › 확장 프로그램의 파일에서 설치…로 직접 만든 확장 프로그램이나 이전 버전 같은 Chrome 확장 프로그램의 .crx 파일도 추가할 수 있으며, 이렇게 추가한 것은 Chrome 웹 스토어에서 업데이트되지 않습니다. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+
 ### 수정 사항
 - Firefox 버전의 uBlock Origin 팝업이 다시 표시됩니다. 부가 기능이 이름 없는 번역을 요청하면 이제 Zigzag가 Chrome과 Firefox처럼 빈 문자열로 답합니다. 이전에는 오류가 나서 팝업이 아무것도 그리기 전에 멈췄습니다. [farfromrefug](https://github.com/farfromrefug) 님께 감사드립니다. ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 

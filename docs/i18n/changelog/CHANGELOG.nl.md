@@ -3,6 +3,9 @@
 Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.md. De app toont de notities bij de versie die je gebruikt, en [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) toont alle versies. Versies vóór 0.9.6 staan in het Engels in [CHANGELOG.md](../../../CHANGELOG.md).
 
 ## [Unreleased]
+### Nieuw
+- Installeer vanuit bestand… in Instellingen › Extensies neemt nu ook het .crx-bestand van een Chrome-extensie, zoals een zelfgemaakte of een oudere versie, en Zigzag werkt die daarna niet bij vanuit de Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+
 ### Opgelost
 - De Firefox-versie van uBlock Origin toont zijn pop-up weer. Vraagt een add-on om een vertaling zonder naam, dan antwoordt Zigzag nu met niets, zoals Chrome en Firefox, in plaats van met een fout die de pop-up stopte voordat die iets tekende. Met dank aan [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 

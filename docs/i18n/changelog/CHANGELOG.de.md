@@ -3,6 +3,9 @@
 Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.md. Die App zeigt die Hinweise zu der Version, die du verwendest, und [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) zeigt alle Versionen. Versionen vor 0.9.6 findest du auf Englisch in [CHANGELOG.md](../../../CHANGELOG.md).
 
 ## [Unreleased]
+### Neu
+- „Aus Datei installieren …“ in Einstellungen › Erweiterungen nimmt jetzt auch die .crx-Datei einer Chrome-Erweiterung, etwa eine selbst gebaute oder eine ältere Version, und Zigzag aktualisiert sie dann nicht aus dem Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+
 ### Behoben
 - Die Firefox-Version von uBlock Origin zeigt ihr Pop-up wieder. Fragt ein Add-on nach einer Übersetzung ohne Namen, antwortet Zigzag jetzt wie Chrome und Firefox mit nichts statt mit einem Fehler, der das Pop-up stoppte, bevor es etwas zeichnete. Danke an [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 

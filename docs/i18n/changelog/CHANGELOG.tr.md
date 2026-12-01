@@ -3,6 +3,9 @@
 Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. Uygulama, kullandığınız sürümün notlarını gösterir; tüm sürümler [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) adresindedir. 0.9.6’dan önceki sürümler [CHANGELOG.md](../../../CHANGELOG.md) dosyasında İngilizcedir.
 
 ## [Unreleased]
+### Yeni Özellikler
+- Ayarlar › Genişletmeler’deki Dosyadan Yükle… artık kendi yaptığınız ya da eski bir sürüm gibi bir Chrome genişletmesinin .crx dosyasını da alıyor ve Zigzag bunu sonra Chrome Web Store’dan güncellemiyor. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+
 ### Düzeltmeler
 - uBlock Origin'in Firefox sürümü açılır penceresini yeniden gösteriyor. Bir eklenti adı olmayan bir çeviri istediğinde Zigzag artık Chrome ve Firefox gibi boş bir metinle yanıt veriyor; önceden verdiği hata, açılır pencereyi hiçbir şey çizmeden durduruyordu. [farfromrefug](https://github.com/farfromrefug)'a teşekkürler. ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 

@@ -11,6 +11,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes)。
 
 ## [Unreleased]
+### 新功能
+- “设置”›“扩展”里的“从文件安装…”现在也能安装 Chrome 扩展的 .crx 文件，比如自己打包的扩展或旧版本，装好后 Zigzag 不会从 Chrome 网上应用店更新它。 ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
+
 ### 修复
 - Firefox 版 uBlock Origin 的弹出窗口又能显示了。附加组件请求一个没有名称的翻译时，Zigzag 现在和 Chrome、Firefox 一样返回空字符串，而不是报错；此前这个错误让弹出窗口什么都没画出来就停下了。感谢 [farfromrefug](https://github.com/farfromrefug)。 ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 
