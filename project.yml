@@ -189,6 +189,11 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Owner
             LSItemContentTypes: [wang.zigao.zigzag.backup]
+          # Opened from Finder: the sheet Install from File shows in Settings › Extensions.
+          - CFBundleTypeName: Chrome extension
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.google.chrome.extension]
         # File › Export Your Data…'s backup, which File › Import restores.
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: wang.zigao.zigzag.backup
@@ -196,6 +201,12 @@ targets:
             UTTypeConformsTo: [public.json]
             UTTypeTagSpecification:
               public.filename-extension: [zigzagbackup]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.google.chrome.extension
+            UTTypeDescription: Chrome extension
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [crx]
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: Zigzag/Zigzag.entitlements

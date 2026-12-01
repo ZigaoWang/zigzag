@@ -91,18 +91,21 @@ enum ExtensionStore {
         var kind: String = ExtensionKind.chromium.rawValue
         /// A Firefox package's gecko ID (`browser_specific_settings.gecko.id`), which names it to Firefox.
         var firefoxID: String?
-        fileprivate static let keys = ["version", "pendingVersion", "unpackedPath", "kind", "firefoxID"]
+        /// A Chrome package installed from a .crx file: the store isn't asked to update it.
+        var fromFile: Bool?
+        fileprivate static let keys = ["version", "pendingVersion", "unpackedPath", "kind", "firefoxID", "fromFile"]
 
         init(version: String, pendingVersion: String? = nil, unpackedPath: String? = nil,
-             kind: String = ExtensionKind.chromium.rawValue, firefoxID: String? = nil) {
+             kind: String = ExtensionKind.chromium.rawValue, firefoxID: String? = nil, fromFile: Bool? = nil) {
             self.version = version
             self.pendingVersion = pendingVersion
             self.unpackedPath = unpackedPath
             self.kind = kind
             self.firefoxID = firefoxID
+            self.fromFile = fromFile
         }
 
-        private enum CodingKeys: String, CodingKey { case version, pendingVersion, unpackedPath, kind, firefoxID }
+        private enum CodingKeys: String, CodingKey { case version, pendingVersion, unpackedPath, kind, firefoxID, fromFile }
 
         /// A record that has no `kind` is a Chrome one, as every record written before Firefox packages existed.
         init(from decoder: Decoder) throws {
@@ -112,6 +115,7 @@ enum ExtensionStore {
             unpackedPath = try fields.decodeIfPresent(String.self, forKey: .unpackedPath)
             kind = try fields.decodeIfPresent(String.self, forKey: .kind) ?? ExtensionKind.chromium.rawValue
             firefoxID = try fields.decodeIfPresent(String.self, forKey: .firefoxID)
+            fromFile = try fields.decodeIfPresent(Bool.self, forKey: .fromFile)
         }
     }
 
@@ -236,6 +240,7 @@ enum ExtensionStore {
     }
 
     static func isUnpacked(_ id: String) -> Bool { package(id)?.unpackedPath != nil }
+    static func isFromFile(_ id: String) -> Bool { package(id)?.fromFile == true }
     static func needsApproval(_ id: String) -> Bool { package(id)?.pendingVersion != nil }
 
     /// The profiles that have this extension.
@@ -556,6 +561,12 @@ enum ExtensionStore {
         case unsupported
         /// A browser theme and nothing else: Zigzag draws its own look and doesn't apply one (#454).
         case theme
+        /// A .crx whose signature doesn't cover what's in it.
+        case tampered
+        /// A CRX2 file, which Chrome stopped installing too.
+        case oldCRX
+        /// A file named .crx that isn't one.
+        case notCRX
         /// What to tell the person, in plain words.
         var message: String {
             switch self {
@@ -565,6 +576,9 @@ enum ExtensionStore {
             case .notListed: String(localized: "This extension isn’t in the Chrome Web Store any more.", comment: "Shown when an extension couldn't be installed because the Chrome Web Store no longer has it. Chrome Web Store is Google's name.")
             case .unsupported: String(localized: "This extension doesn’t work in Zigzag yet.", comment: "Shown when an extension couldn't be installed because WebKit can't run it.")
             case .theme: String(localized: "This is a browser theme, and Zigzag doesn’t use browser themes. To change how Zigzag looks, choose Edit Space… on a space and pick its colors.", comment: "Shown instead of installing a theme from the Chrome Web Store or Firefox Add-ons. Edit Space… is the item in a space's right-click menu.")
+            case .tampered: String(localized: "This .crx file’s signature doesn’t match what’s in it. It may be damaged or changed since it was packed, so it wasn’t installed.", comment: "Shown when a .crx file picked in Settings › Extensions fails its signature check. .crx is a file type: keep it as it is.")
+            case .oldCRX: String(localized: "This .crx file uses an old format (CRX2) that Chrome no longer installs either. Pack it again with a current version of Chrome.", comment: "Shown when a picked .crx file is in the old CRX2 format. .crx and CRX2 are file format names: keep them as they are.")
+            case .notCRX: String(localized: "This file isn’t a Chrome extension package (.crx) that Zigzag can read.", comment: "Shown when a picked .crx file isn't a valid package. .crx is a file type: keep it as it is.")
             }
         }
         /// The same, short enough for one line beside the extension's name.
@@ -576,6 +590,7 @@ enum ExtensionStore {
             case .notListed: String(localized: "Not in the Chrome Web Store any more.", comment: "One line beside an extension's name when the Chrome Web Store no longer has it. Chrome Web Store is Google's name.")
             case .unsupported: String(localized: "Doesn’t work in Zigzag yet.", comment: "One line beside an extension's name when WebKit can't run it.")
             case .theme: String(localized: "A browser theme. Zigzag doesn’t use them.", comment: "One line beside a name, in place of installing it, when it's a browser theme rather than an extension.")
+            case .tampered, .notCRX, .oldCRX: String(localized: "Its package is damaged.", comment: "One line beside an extension's name when its update's package is damaged.")
             }
         }
     }
@@ -607,6 +622,10 @@ enum ExtensionStore {
         fileprivate let folder: URL
         let extensionInfo: WKWebExtension
         let report: ExtensionReport
+        /// A .crx the person picked: kept out of the store's updates.
+        var fromFile = false
+        /// Whether that file carries the Chrome Web Store's signature too.
+        var isStoreSigned = false
     }
 
     /// Downloads and verifies a package and reads what it asks for, without installing it.
@@ -693,6 +712,58 @@ enum ExtensionStore {
     /// The folder a Firefox package is unpacked into while it's prepared and verified, before it's installed.
     private static let xpiStagingPrefix = "zigzag-xpi-"
 
+    /// Prepares a Chrome package (.crx) the person chose, as Chrome installs one from a file: the developer's own
+    /// signature must cover it and its key names it; the store's signature isn't required. Not installed yet.
+    @available(macOS 15.4, *)
+    static func prepareInstallCRX(at url: URL) async -> Result<PreparedInstall, InstallError> {
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        guard size <= maxPackageBytes, let data = try? Data(contentsOf: url) else { return .failure(.unpack) }
+        return await prepareInstallCRX(data: data)
+    }
+
+    @available(macOS 15.4, *)
+    static func prepareInstallCRX(data: Data, publisherKeyHash: [UInt8] = CRXPackage.webStoreKeyHash) async -> Result<PreparedInstall, InstallError> {
+        let opened = await Task.detached(priority: .userInitiated) { () -> Result<(CRXPackage, URL, String), InstallError> in
+            let package: CRXPackage
+            do {
+                package = try CRXPackage(file: data, publisherKeyHash: publisherKeyHash)
+            } catch CRXPackage.Failure.crx2 {
+                return .failure(.oldCRX)
+            } catch CRXPackage.Failure.unsigned {
+                return .failure(.tampered)
+            } catch {
+                return .failure(.notCRX)
+            }
+            let staging = FileManager.default.temporaryDirectory.appendingPathComponent("\(crxStagingPrefix)\(UUID().uuidString)")
+            guard extract(package.zip, into: staging), let version = manifestVersion(in: staging) else {
+                try? FileManager.default.removeItem(at: staging)
+                return .failure(.unpack)
+            }
+            return .success((package, staging, version))
+        }.value
+        guard case .success(let (package, staging, version)) = opened else {
+            if case .failure(let error) = opened { return .failure(error) }
+            return .failure(.unpack)
+        }
+        guard let manifest = manifest(in: staging) else {
+            try? FileManager.default.removeItem(at: staging)
+            return .failure(.unpack)
+        }
+        guard !isThemeOnly(manifest) else {
+            try? FileManager.default.removeItem(at: staging)
+            return .failure(.theme)
+        }
+        guard let ext = try? await WKWebExtension(resourceBaseURL: staging) else {
+            try? FileManager.default.removeItem(at: staging)
+            return .failure(.unsupported)
+        }
+        let report = ExtensionReport(extension: ext, manifest: manifest, id: package.id)
+        return .success(PreparedInstall(id: package.id, version: version, kind: .chromium, firefoxID: nil, folder: staging,
+                                        extensionInfo: ext, report: report, fromFile: true, isStoreSigned: package.isStoreSigned))
+    }
+
+    nonisolated private static let crxStagingPrefix = "zigzag-crx-"
+
     /// The 32-character ID a Firefox package installs as. Its gecko ID names it to Firefox and to us: hashed, so the
     /// same extension from any folder is the same record. One with no gecko ID is named by its bytes, so the same
     /// file at two paths is still one record. Chrome's own alphabet (a–p), which `isExtensionID` and the rest of the
@@ -720,14 +791,14 @@ enum ExtensionStore {
         let isNew = !installs.hasRecord(id)
         // Over an install, what was granted before stays while the new version declares it, as in Chrome.
         let asked = isNew ? nil : manifest(in: prepared.folder).map { askedGrants(of: prepared.extensionInfo, manifest: $0) }
-        guard store((prepared.folder, prepared.version), for: id) else { return .failure(.unpack) }
+        guard store((prepared.folder, prepared.version), for: id, replacing: prepared.fromFile) else { return .failure(.unpack) }
         // A package already here keeps its own kind when this one is a Chrome install for the same ID; a legacy
         // record's absent kind reads as Chrome's, and its gecko ID is kept when this package doesn't name one.
         let existing = package(id)
         let kind = prepared.kind == .firefox ? ExtensionKind.firefox
             : (existing.flatMap { ExtensionKind(rawValue: $0.kind) } ?? .chromium)
         save(Package(version: prepared.version, kind: kind.rawValue,
-                     firefoxID: prepared.firefoxID ?? existing.flatMap(\.firefoxID)), for: id)
+                     firefoxID: prepared.firefoxID ?? existing.flatMap(\.firefoxID), fromFile: prepared.fromFile ? true : nil), for: id)
         var next = installs.state(id) ?? ExtensionInstalls.State()
         // Approved just now, from what the sheet showed.
         if let asked {
@@ -933,12 +1004,14 @@ enum ExtensionStore {
         return true
     }
 
-    /// Moves a downloaded package into its version folder.
-    private static func store(_ package: (folder: URL, version: String), for id: String) -> Bool {
+    /// Moves a downloaded package into its version folder. `replacing`: a file's package takes the place of the same
+    /// version already there, since a rebuilt .crx can keep its version.
+    private static func store(_ package: (folder: URL, version: String), for id: String, replacing: Bool = false) -> Bool {
         let target = versionsFolder(for: id).appendingPathComponent(package.version, isDirectory: true)
         defer { forgetWhatWasRead() }
         do {
             try FileManager.default.createDirectory(at: versionsFolder(for: id), withIntermediateDirectories: true)
+            if replacing, FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
             if FileManager.default.fileExists(atPath: target.path) {
                 try FileManager.default.removeItem(at: package.folder)
             } else {
@@ -1068,12 +1141,13 @@ enum ExtensionStore {
         return check
     }
 
-    /// Which records the store is asked about: packages the store delivered. A Firefox one came from a file, and an
-    /// unpacked one is the person's own folder, read where it is.
+    /// Which records the store is asked about: packages the store delivered. A Firefox one came from a file, an
+    /// unpacked one is the person's own folder, read where it is, and a .crx from a file could be an older version
+    /// the store would undo.
     static func updateCandidates(_ ids: [String]) -> [String] {
         ids.filter { id in
             let record = package(id)
-            return record?.unpackedPath == nil && record.flatMap { ExtensionKind(rawValue: $0.kind) } == .chromium
+            return record?.unpackedPath == nil && record?.fromFile != true && record.flatMap { ExtensionKind(rawValue: $0.kind) } == .chromium
         }
     }
 
@@ -1083,7 +1157,7 @@ enum ExtensionStore {
     static func updateIfNewer(_ id: String) async -> UpdateOutcome {
         // A Firefox package came from a file, not the Chrome Web Store: its ID names no listing there, so it is not
         // asked, and nothing pretends a check happened.
-        guard kind(of: id) == .chromium else { return .upToDate }
+        guard kind(of: id) == .chromium, !isFromFile(id) else { return .upToDate }
         guard #available(macOS 15.4, *), let current = package(id) else { return .failed }
         guard let latest = await latestVersion(of: id, current: current.version) else { return .failed }
         guard isVersion(latest, newerThan: current.version) else { return .upToDate }

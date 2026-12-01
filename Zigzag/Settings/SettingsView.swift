@@ -1770,7 +1770,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private let addRouteButton = PillButton(title: String(localized: "Add Rule…", comment: "Add a space routing rule in Settings."))
     private let addProfileButton = PillButton(title: String(localized: "New Profile…", comment: "Button beside Your Profiles in Settings › Profiles: opens the sheet that makes a profile."))
     private let getExtensionsButton = PillButton(title: String(localized: "Get Extensions", comment: "Button in Settings › Extensions: opens a menu of the Chrome Web Store, Firefox Add-ons and Apple's list of Safari extensions."))
-    private let loadUnpackedButton = PillButton(title: String(localized: "Install from File…", comment: "Button in Settings › Extensions: installs an extension from a folder or a Firefox package file (.xpi) on this Mac."))
+    private let loadUnpackedButton = PillButton(title: String(localized: "Install from File…", comment: "Button in Settings › Extensions: installs an extension from a folder, a Firefox package file (.xpi) or a Chrome one (.crx) on this Mac."))
     private let checkUpdatesButton = PillButton(title: String(localized: "Check for Updates", comment: "Button in Settings › Extensions: checks every extension from the Chrome Web Store for a new version now."))
     private var spaceRows: [SpaceSettingsRow] = []
     /// Download rule boxes in order with their rule ids, for drag reordering.
@@ -1788,6 +1788,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         // Its own layer, so it paints the page's surface rather than showing whatever is under it.
         wantsLayer = true
         build()
+        registerForDraggedTypes([.fileURL])
         if self.pane == .extensions { findAppExtensions() }
         token = Library.shared.changed.observe { [weak self] in
             guard let self, self.window != nil else { return }
@@ -3272,9 +3273,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// What a package's record says about where it came from, beyond its version: a Firefox package says it is one, and
     /// so does a Safari web extension, whose Safari-only parts don't run here. Its gecko ID and its signature file tell
     /// the person nothing they can act on, and a signature file's presence isn't a verification, so neither is said. A
-    /// Chrome package adds nothing, as it always has.
+    /// Chrome package adds nothing, as it always has, unless it came from a .crx file.
     static func packageKindDetail(_ id: String) -> [String] {
-        guard ExtensionStore.package(id) != nil, let detail = ExtensionStore.kind(of: id).installedDetail else { return [] }
+        guard ExtensionStore.package(id) != nil else { return [] }
+        if ExtensionStore.isFromFile(id) {
+            return [String(localized: "From a file", comment: "Under an extension's name in Settings › Extensions: it was installed from a .crx file, so Zigzag doesn't update it from the Chrome Web Store.")]
+        }
+        guard let detail = ExtensionStore.kind(of: id).installedDetail else { return [] }
         return [detail]
     }
 
@@ -3367,13 +3372,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = false
         panel.prompt = String(localized: "Install", comment: "Button of the panel that installs an extension from a folder or a package file.")
-        panel.message = String(localized: "Choose a folder that holds the extension’s manifest.json, or a Firefox extension (.xpi) file.",
-                               comment: "Message of the panel that installs an extension from a folder or a .xpi file. manifest.json and .xpi are file names.")
+        panel.message = String(localized: "Choose a folder that holds the extension’s manifest.json, a Chrome extension (.crx) or a Firefox extension (.xpi) file.",
+                               comment: "Message of the panel that installs an extension from a folder, a .crx or a .xpi file. manifest.json, .crx and .xpi are file names.")
         let profile = profile
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let url = panel.url, let self else { return }
-            // A Firefox package is installed from its file; a folder as before.
-            if url.pathExtension.lowercased() == "xpi" { installPickedXPI(url, in: profile); return }
+            // A package is installed from its file; a folder as before.
+            if ExtensionFilePicker.isPackage(url) { installPackageFile(url); return }
             if ExtensionStore.folderIsThemeOnly(url) { noticeCouldNotAdd(ExtensionStore.InstallError.theme.message); return }
             confirmUnpacked(url, from: nil) { [weak self] in
                 if await ExtensionStore.loadUnpacked(url, in: profile) == nil, let host = self {
@@ -3385,26 +3390,35 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
     }
 
-    /// A picked `.xpi`: prepared as the store prepares a package, offered with the store's own sheet, then added.
-    private func installPickedXPI(_ url: URL, in profile: Profile) {
+    /// A picked or dropped `.xpi` or `.crx`: prepared as the store prepares a package, offered with its sheet, then added.
+    func installPackageFile(_ url: URL) {
         guard #available(macOS 15.4, *), let host = window?.contentView else { return }
-        Task { @MainActor in
-            switch await ExtensionStore.prepareInstallXPI(at: url) {
-            case .failure(let error): noticeCouldNotAdd(error.message)
-            case .success(let prepared):
-                ExtensionSheet.offer(prepared, in: profile, over: host, onInstalled: { [weak self] result in
-                    if case .failure(let error) = result { self?.noticeCouldNotAdd(error.message) }
-                    self?.reloadExtensions()
-                })
-            }
-        }
+        ExtensionSheet.installFile(url, in: profile, over: host, onDone: { [weak self] in self?.reloadExtensions() })
     }
 
     /// Why a picked extension file couldn't be added, in the app's own words.
     private func noticeCouldNotAdd(_ message: String) {
-        guard let host = window?.contentView else { return }
-        ConfirmSheet.notice(in: host, title: String(localized: "Couldn’t add this extension", comment: "Title of the notice when a picked extension file can't be added."),
-                            message: message)
+        guard #available(macOS 15.4, *), let host = window?.contentView else { return }
+        ExtensionSheet.noticeCouldNotAdd(message, over: host)
+    }
+
+    // MARK: Dropping a package on Settings › Extensions
+
+    /// The one file dragged in, when Settings › Extensions is showing and it's a package Install from File takes.
+    private func droppedPackage(_ info: NSDraggingInfo) -> URL? {
+        guard pane == .extensions,
+              let urls = info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
+              urls.count == 1, let url = urls.first, ExtensionFilePicker.isPackage(url) else { return nil }
+        return url
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { droppedPackage(sender) == nil ? [] : .copy }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { droppedPackage(sender) == nil ? [] : .copy }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        guard let url = droppedPackage(sender) else { return false }
+        installPackageFile(url)
+        return true
     }
 
     /// The profiles there are, each with what it holds and the ways to change it. The first has no trash: there's

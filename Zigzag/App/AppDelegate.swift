@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pendingWebApps: [URL] = []
     /// Zigzag backups opened from Finder before launch finished.
     private var pendingBackups: [URL] = []
+    private var pendingExtensionFiles: [URL] = []
     private var launched = false
     private var blockerToken: SignalToken?
     private var extensionsToken: SignalToken?
@@ -231,6 +232,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pendingWebApps = []
         pendingBackups.forEach { ImportWindowController.restore($0) }
         pendingBackups = []
+        pendingExtensionFiles.forEach(installExtensionFile)
+        pendingExtensionFiles = []
         // For you, not AI apps: running for them alone, this waits until you open Zigzag.
         let forYou = { [weak self] in
             Updater.shared.start()
@@ -478,18 +481,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             switch Self.documentRoute(url) {
             case .restore:
                 if launched { ImportWindowController.restore(url) } else { pendingBackups.append(url) }
+            case .installExtension:
+                if launched { installExtensionFile(url) } else { pendingExtensionFiles.append(url) }
             case .page: open(url)
             case .ignore: break
             }
         }
     }
 
-    nonisolated enum DocumentRoute: Equatable { case page, restore, ignore }
+    nonisolated enum DocumentRoute: Equatable { case page, restore, installExtension, ignore }
 
-    /// Where a URL handed over as a document goes: a Zigzag backup to the Import window, never a tab.
+    /// Where a URL handed over as a document goes: a Zigzag backup to the Import window, a Chrome extension (.crx) to
+    /// its install sheet, never a tab.
     nonisolated static func documentRoute(_ url: URL) -> DocumentRoute {
         guard opensAsDocument(url) else { return .ignore }
-        return url.isFileURL && url.pathExtension.lowercased() == "zigzagbackup" ? .restore : .page
+        guard url.isFileURL else { return .page }
+        switch url.pathExtension.lowercased() {
+        case "zigzagbackup": return .restore
+        case "crx": return .installExtension
+        default: return .page
+        }
+    }
+
+    /// A .crx opened with Zigzag: Settings › Extensions in your front window, and the same sheet Install from File shows.
+    private func installExtensionFile(_ url: URL) {
+        guard #available(macOS 15.4, *), let controller = frontBrowserWindow() else { return }
+        SettingsPage.open(.extensions, in: controller)
+        // Settings opens in a normal window, never a private one: the sheet goes where it is.
+        guard let window = NSApp.orderedWindows.first(where: { candidate in
+                  WindowManager.shared.controllers.contains { $0.window === candidate && !$0.tabManager.isPrivate } }),
+              let normal = WindowManager.shared.controllers.first(where: { $0.window === window }),
+              let host = window.contentView else { return }
+        NSApp.activate()
+        ExtensionSheet.installFile(url, in: normal.tabManager.profile, over: host)
     }
 
     /// Whether a URL handed over as a document opens: local files always open in a tab; web addresses only when Zigzag

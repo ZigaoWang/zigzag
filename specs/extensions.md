@@ -21,8 +21,19 @@
   Test: AddonsMozillaPageTests.anAMOPackageMustMatchTheHashTheStorePublishes
 - That click → skips the download question and goes straight to the install sheet; a kept download Block for the site still stops it.
   Test: AddonsMozillaPageTests.aCheckedClickAsksOnlyInTheInstallSheet
-- Install from File… in Settings › Extensions → takes a .xpi file or a folder with a manifest.json.
+- Install from File… in Settings › Extensions → takes a .xpi file, a .crx file or a folder with a manifest.json.
   Test: FirefoxInstallTests.installingAnXPIRecordsItsKindGeckoIDAndOpaqueID
+- A .crx file → installs under the ID its developer's key gives it, as in Chrome, when that key's signature covers the file; the Chrome Web Store's signature isn't needed.
+  Test: CRXPackageTests.aFileIsCheckedByItsDevelopersKeyAlone
+  Test: CRXFileInstallTests.aCRXFileInstallsUnderItsKeysIDAndIsntUpdatedFromTheStore
+- A .crx's sheet → says it isn't from the Chrome Web Store (or, signed by the store, that Zigzag won't update it from there) above the usual permission list; Add is never the default, Return does nothing, Escape cancels.
+  Test: CRXFileInstallTests.aCRXFileInstallsUnderItsKeysIDAndIsntUpdatedFromTheStore
+- A damaged or changed .crx, an old CRX2 one, or a file that isn't a package → not installed, and a notice says which.
+  Test: CRXFileInstallTests.aBrokenOrTamperedCRXFileIsRefusedAndSaysWhy
+- A .crx of an extension already installed → its sheet says it replaces the installed version (2.0 → 1.0); once added, it is the file's, and installing from the store again makes it the store's.
+  Test: CRXFileInstallTests.anOlderFileOverAStoreInstallSaysSoAndLeavesTheStore
+- A .crx or .xpi dropped on Settings › Extensions, or a .crx opened with Zigzag from Finder → the same sheet as Install from File….
+  Test: CRXFileInstallTests.aCRXOpenedWithZigzagGoesToItsInstallSheet
 - A .xpi that asks for the proxy permission → its sheet and its row in Settings say Firefox's proxy API won't work in Zigzag.
   Test: FirefoxLimitTests.aFirefoxProxyExtensionSaysItsProxyWontWork
 
@@ -37,8 +48,9 @@
   Test: AppBundledExtensionsTests.refusesANativeSafariExtensionEvenWithAManifest
 
 ## Updates
-- Extensions from the Chrome Web Store → checked once a day; ones from a .xpi or a folder aren't.
+- Extensions from the Chrome Web Store → checked once a day; ones from a .xpi, a .crx or a folder aren't, and a .crx one says From a file in Settings › Extensions.
   Test: FirefoxInstallTests.onlyTheStoresOwnPackagesAreAskedForUpdates
+  Test: CRXFileInstallTests.aCRXFileInstallsUnderItsKeysIDAndIsntUpdatedFromTheStore
 - Check for Updates in Settings › Extensions → checks now and says what happened.
   Test: CRXPackageTests.checkForUpdatesSaysWhatHappened
 - An update that asks for nothing new → replaces the running version; one that asks for more, or changes the search engine, Zigzag's pages or outside messaging → waits for your approval.

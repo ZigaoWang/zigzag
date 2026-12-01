@@ -2,12 +2,18 @@ import AppKit
 import UniformTypeIdentifiers
 import WebKit
 
-/// The kinds of file the extension picker offers: a folder to read in place, or a Firefox package (.xpi). A Chrome
-/// package (.crx) has no install path here, so it isn't offered. Neither file has a system type of its own on every
-/// Mac, so both are named by their extension.
+/// The kinds of file the extension picker offers: a folder to read in place, a Firefox package (.xpi) or a Chrome
+/// one (.crx). Neither file has a system type of its own on every Mac, so both are named by their extension.
 nonisolated enum ExtensionFilePicker {
+    static let packageExtensions = ["xpi", "crx"]
+
     static var types: [UTType] {
-        [.folder] + ["xpi"].compactMap { UTType(filenameExtension: $0) }
+        [.folder] + packageExtensions.compactMap { UTType(filenameExtension: $0) }
+    }
+
+    /// Whether a file is a package Install from File takes, by its extension.
+    static func isPackage(_ url: URL) -> Bool {
+        url.isFileURL && packageExtensions.contains(url.pathExtension.lowercased())
     }
 }
 
@@ -29,6 +35,8 @@ final class ExtensionSheet: FloatingPanelView {
         /// Where it's going, when there's a choice (which profile an extension is added to): a label, the places,
         /// and the one chosen to begin with.
         var destination: Destination?
+        /// False for a package from outside the store: the confirm button is never the default, and Return does nothing.
+        var returnConfirms = true
     }
 
     struct Destination {
@@ -59,6 +67,7 @@ final class ExtensionSheet: FloatingPanelView {
     private var monitor: Any?
     private var onConfirm: () -> Void = {}
     private var onCancel: () -> Void = {}
+    private var returnConfirms = true
 
     static let width: CGFloat = Tokens.Dialog.width
 
@@ -66,7 +75,8 @@ final class ExtensionSheet: FloatingPanelView {
         // The title wraps: an extension's name, or an update's sentence, can be longer than one line.
         header = DialogHeader(title: content.title, subtitle: content.subtitle)
         headingLabel = Label(content.heading, font: Tokens.Font.small(.medium), color: Tokens.Color.textSecondary)
-        confirmButton = PillButton(title: content.confirm, style: .prominent)
+        confirmButton = content.returnConfirms ? PillButton(title: content.confirm, style: .prominent) : PillButton(title: content.confirm)
+        returnConfirms = content.returnConfirms
         cancelButton = PillButton(title: content.cancel, style: .plain)
         super.init(frame: .zero)
         header.wrapsSubtitle = true
@@ -168,7 +178,9 @@ final class ExtensionSheet: FloatingPanelView {
             while let current = view, !(current is WKWebView) { view = current.superview }
             let typing = window.firstResponder is NSTextView || view != nil
             switch event.keyCode {
-            case 36 where !typing, 76 where !typing: sheet.finish(confirmed: true); return nil   // Return, Enter
+            case 36 where !typing, 76 where !typing:   // Return, Enter
+                guard sheet.returnConfirms else { return nil }
+                sheet.finish(confirmed: true); return nil
             case 53: sheet.finish(confirmed: false); return nil      // Escape
             default: return event
             }
@@ -263,8 +275,48 @@ extension ExtensionSheet {
     static func offer(_ prepared: ExtensionStore.PreparedInstall, in profile: Profile, over host: NSView,
                       onInstalled: @escaping @MainActor (Result<String, ExtensionStore.InstallError>) -> Void,
                       onDeclined: @escaping @MainActor () -> Void = {}) {
+        let content = Self.content(for: prepared, installedVersion: ExtensionStore.package(prepared.id)?.version)
+        present(content, over: host, onConfirm: {
+            Task { @MainActor in onInstalled(await ExtensionStore.finishInstall(prepared, in: profile)) }
+        }, onCancel: {
+            ExtensionStore.discard(prepared)
+            onDeclined()
+        })
+    }
+
+    /// A picked or dropped package file (.xpi or .crx): prepared, offered with the install sheet, then added. Every
+    /// way it can fail is said in a notice over `host`.
+    @MainActor
+    static func installFile(_ url: URL, in profile: Profile, over host: NSView, onDone: @escaping @MainActor () -> Void = {}) {
+        Task { @MainActor in
+            let result = url.pathExtension.lowercased() == "crx"
+                ? await ExtensionStore.prepareInstallCRX(at: url) : await ExtensionStore.prepareInstallXPI(at: url)
+            switch result {
+            case .failure(let error):
+                noticeCouldNotAdd(error.message, over: host)
+                onDone()
+            case .success(let prepared):
+                offer(prepared, in: profile, over: host, onInstalled: { result in
+                    if case .failure(let error) = result { noticeCouldNotAdd(error.message, over: host) }
+                    ExtensionCenter.noteChanged()
+                    onDone()
+                })
+            }
+        }
+    }
+
+    /// Why a picked extension file couldn't be added, in the app's own words.
+    @MainActor
+    static func noticeCouldNotAdd(_ message: String, over host: NSView) {
+        ConfirmSheet.notice(in: host, title: String(localized: "Couldn’t add this extension", comment: "Title of the notice when a picked extension file can't be added."),
+                            message: message)
+    }
+
+    /// The sheet for a prepared package. A .crx from a file says it isn't from the Chrome Web Store (or that it won't
+    /// be updated from there), and what it replaces; its Add is never the default.
+    static func content(for prepared: ExtensionStore.PreparedInstall, installedVersion: String?) -> Content {
         let info = prepared.extensionInfo
-        let content = Content(
+        var content = Content(
             icon: info.icon(for: NSSize(width: 40, height: 40)),
             title: info.displayName.map { String(localized: "Add \($0)?", comment: "Title of the sheet that asks before adding an extension. The name is the extension's.") }
                 ?? String(localized: "Add this extension?", comment: "Title of the sheet that asks before adding an extension that has no name."),
@@ -275,11 +327,20 @@ extension ExtensionSheet {
             report: prepared.report,
             confirm: String(localized: "Add Extension", comment: "Button that adds the extension, in the sheet that asks first."),
             cancel: String(localized: "Cancel", comment: "Button that closes a sheet without doing anything."))
-        present(content, over: host, onConfirm: {
-            Task { @MainActor in onInstalled(await ExtensionStore.finishInstall(prepared, in: profile)) }
-        }, onCancel: {
-            ExtensionStore.discard(prepared)
-            onDeclined()
-        })
+        guard prepared.fromFile else { return content }
+        content.subtitle = String(localized: "Chrome extension from a file, version \(prepared.version)",
+                                  comment: "Under the title of the sheet that asks before adding a Chrome extension from a .crx file.")
+        var lines = [prepared.isStoreSigned
+            ? String(localized: "Added from a file, so Zigzag won’t update it from the Chrome Web Store.",
+                     comment: "In the sheet before adding a .crx file that the Chrome Web Store signed. Chrome Web Store is Google's name.")
+            : String(localized: "This file isn’t from the Chrome Web Store. Add it only if you trust where it came from. Zigzag won’t update it.",
+                     comment: "In the sheet before adding a .crx file the Chrome Web Store didn't sign. Chrome Web Store is Google's name.")]
+        if let installedVersion {
+            lines.append(String(localized: "It replaces the version installed now: \(installedVersion) → \(prepared.version).",
+                                comment: "In the sheet before adding a .crx file of an extension already installed. The placeholders are the installed version and the file's, like “2.1 → 1.9”."))
+        }
+        content.note = lines.joined(separator: " ")
+        content.returnConfirms = false
+        return content
     }
 }

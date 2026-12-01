@@ -44,7 +44,8 @@ struct CRXPackageTests {
     // MARK: The store's own signature
 
     /// A package signed by the developer and optionally a stand-in store key.
-    private static func signed(by developer: P256.Signing.PrivateKey, publisher: P256.Signing.PrivateKey?, publisherSignsSomethingElse: Bool = false) throws -> (data: Data, id: String) {
+    static func signed(by developer: P256.Signing.PrivateKey, publisher: P256.Signing.PrivateKey?, publisherSignsSomethingElse: Bool = false,
+                       archive: Data = Data("PK\u{3}\u{4} the zip".utf8)) throws -> (data: Data, id: String) {
         func varint(_ value: Int) -> [UInt8] {
             var value = UInt64(value), out: [UInt8] = []
             while value >= 0x80 { out.append(UInt8(value & 0x7F) | 0x80); value >>= 7 }
@@ -54,7 +55,6 @@ struct CRXPackageTests {
         let developerKey = [UInt8](developer.publicKey.derRepresentation)
         let crxID = Array(SHA256.hash(data: developerKey).prefix(16))
         let signedData = field(1, crxID)
-        let archive = Data("PK\u{3}\u{4} the zip".utf8)
         var message = Data("CRX3 SignedData".utf8) + Data([0])
         var length = UInt32(signedData.count).littleEndian
         message.append(Data(bytes: &length, count: 4))
@@ -89,6 +89,27 @@ struct CRXPackageTests {
         // Defaults to the Chrome Web Store key.
         #expect(throws: CRXPackage.Failure.notFromStore) { try CRXPackage(both.data, expectedID: both.id) }
         #expect(CRXPackage.webStoreKeyHash.map { String(format: "%02x", $0) }.joined() == "61f7f2a6bfcf74cd0bc1fe2497cc9b04254c658f79f2145392867ea8366367cf")
+    }
+
+    /// A .crx from a file: the developer's signature alone names and covers it, as in Chrome; the store's is noted.
+    @Test func aFileIsCheckedByItsDevelopersKeyAlone() throws {
+        let developer = P256.Signing.PrivateKey(), store = P256.Signing.PrivateKey()
+        let storeHash = Array(SHA256.hash(data: store.publicKey.derRepresentation))
+        let alone = try Self.signed(by: developer, publisher: nil)
+        let package = try CRXPackage(file: alone.data, publisherKeyHash: storeHash)
+        #expect(package.id == alone.id)
+        #expect(package.id == CRXPackage.extensionID(Array(SHA256.hash(data: developer.publicKey.derRepresentation).prefix(16))))
+        #expect(!package.isStoreSigned)
+        let both = try Self.signed(by: developer, publisher: store)
+        #expect(try CRXPackage(file: both.data, publisherKeyHash: storeHash).isStoreSigned)
+        // One byte of the zip changed: the developer's signature no longer covers it.
+        var tampered = alone.data
+        tampered[tampered.count - 3] ^= 0xFF
+        #expect(throws: CRXPackage.Failure.unsigned) { try CRXPackage(file: tampered, publisherKeyHash: storeHash) }
+        // CRX2 is named, not just refused.
+        let crx2 = Data(Array("Cr24".utf8) + [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]) + Data("PK".utf8)
+        #expect(throws: CRXPackage.Failure.crx2) { try CRXPackage(file: crx2) }
+        #expect(throws: CRXPackage.Failure.notCRX3) { try CRXPackage(file: Data("PK\u{3}\u{4} just a zip".utf8)) }
     }
 
     @Test func refusesAHeaderWithAnImpossibleLength() {
@@ -150,3 +171,129 @@ struct CRXPackageTests {
 }
 
 private final class Marker {}
+
+/// Installing a .crx from a file (Install from File…, a drop on Settings › Extensions, or opening it with Zigzag).
+@MainActor
+@Suite(.serialized)
+struct CRXFileInstallTests {
+    private final class Workspace {
+        let folder: URL
+        let profile: Profile
+
+        init() throws {
+            folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-crx-install-\(UUID().uuidString)")
+            let root = folder.appendingPathComponent("Extensions", isDirectory: true)
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            profile = Profile(id: UUID())
+            ExtensionStore.rootOverride = root
+            ExtensionStore.forgetWhatWasRead()
+        }
+
+        func cleanUp() {
+            ExtensionStore.rootOverride = nil
+            ExtensionStore.forgetWhatWasRead()
+            try? FileManager.default.removeItem(at: folder)
+            try? FileManager.default.removeItem(at: profile.folder)
+        }
+    }
+
+    private static let developer = P256.Signing.PrivateKey()
+    private static let store = P256.Signing.PrivateKey()
+    private static var storeHash: [UInt8] { Array(SHA256.hash(data: store.publicKey.derRepresentation)) }
+
+    /// A Chrome package of a small MV3 extension at `version`, signed by the test developer.
+    private static func crx(_ version: String, storeSigned: Bool = false) throws -> (data: Data, id: String) {
+        let manifest: [String: Any] = ["manifest_version": 3, "name": "Test", "version": version]
+        return try CRXPackageTests.signed(by: developer, publisher: storeSigned ? store : nil, archive: try XPIArchive.xpi(manifest))
+    }
+
+    @available(macOS 15.4, *)
+    private static func prepared(_ data: Data) async throws -> ExtensionStore.PreparedInstall {
+        switch await ExtensionStore.prepareInstallCRX(data: data, publisherKeyHash: storeHash) {
+        case .success(let prepared): return prepared
+        case .failure(let error): throw error
+        }
+    }
+
+    @Test func aCRXFileInstallsUnderItsKeysIDAndIsntUpdatedFromTheStore() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let work = try Workspace()
+        defer { work.cleanUp() }
+        let file = try Self.crx("1.0")
+        let prepared = try await Self.prepared(file.data)
+        #expect(prepared.id == file.id)
+        #expect(prepared.fromFile && !prepared.isStoreSigned)
+        let content = ExtensionSheet.content(for: prepared, installedVersion: nil)
+        #expect(!content.returnConfirms)
+        #expect(content.note == "This file isn’t from the Chrome Web Store. Add it only if you trust where it came from. Zigzag won’t update it.")
+        guard case .success = await ExtensionStore.finishInstall(prepared, in: work.profile) else {
+            Issue.record("the file didn't install")
+            return
+        }
+        #expect(ExtensionStore.package(file.id)?.fromFile == true)
+        #expect(SettingsView.packageKindDetail(file.id) == ["From a file"])
+        #expect(ExtensionStore.updateCandidates([file.id]).isEmpty)
+        #expect(await ExtensionStore.updateIfNewer(file.id) == .upToDate)
+    }
+
+    @Test func aBrokenOrTamperedCRXFileIsRefusedAndSaysWhy() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let work = try Workspace()
+        defer { work.cleanUp() }
+        var tampered = try Self.crx("1.0").data
+        tampered[tampered.count - 30] ^= 0xFF
+        let crx2 = Data(Array("Cr24".utf8) + [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+        let cases: [(Data, ExtensionStore.InstallError)] = [(tampered, .tampered), (crx2, .oldCRX), (Data("not a package".utf8), .notCRX)]
+        for (data, expected) in cases {
+            switch await ExtensionStore.prepareInstallCRX(data: data, publisherKeyHash: Self.storeHash) {
+            case .success: Issue.record("\(expected) installed")
+            case .failure(let error):
+                #expect(error == expected)
+                #expect(!error.message.isEmpty)
+            }
+        }
+        #expect(ExtensionStore.packageIDs.isEmpty)
+    }
+
+    @Test func anOlderFileOverAStoreInstallSaysSoAndLeavesTheStore() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let work = try Workspace()
+        defer { work.cleanUp() }
+        // The store's 2.0 is installed under the same ID.
+        let newer = try await Self.prepared(try Self.crx("2.0", storeSigned: true).data)
+        var fromStore = newer
+        fromStore.fromFile = false
+        guard case .success = await ExtensionStore.finishInstall(fromStore, in: work.profile) else {
+            Issue.record("the store's version didn't install")
+            return
+        }
+        #expect(ExtensionStore.updateCandidates([newer.id]) == [newer.id])
+
+        let older = try await Self.prepared(try Self.crx("1.0", storeSigned: true).data)
+        #expect(older.id == newer.id && older.isStoreSigned)
+        let content = ExtensionSheet.content(for: older, installedVersion: ExtensionStore.package(older.id)?.version)
+        #expect(content.note == "Added from a file, so Zigzag won’t update it from the Chrome Web Store. It replaces the version installed now: 2.0 → 1.0.")
+        #expect(!content.returnConfirms)
+        guard case .success = await ExtensionStore.finishInstall(older, in: work.profile) else {
+            Issue.record("the file didn't replace it")
+            return
+        }
+        #expect(ExtensionStore.package(older.id)?.version == "1.0")
+        #expect(ExtensionStore.package(older.id)?.fromFile == true)
+        #expect(ExtensionStore.updateCandidates([older.id]).isEmpty)
+        // Installed from the store again, it's the store's once more.
+        var again = try await Self.prepared(try Self.crx("2.0", storeSigned: true).data)
+        again.fromFile = false
+        _ = await ExtensionStore.finishInstall(again, in: work.profile)
+        #expect(ExtensionStore.package(again.id)?.fromFile == nil)
+    }
+
+    @Test func aCRXOpenedWithZigzagGoesToItsInstallSheet() {
+        #expect(AppDelegate.documentRoute(URL(fileURLWithPath: "/tmp/my-extension.crx")) == .installExtension)
+        #expect(AppDelegate.documentRoute(URL(fileURLWithPath: "/tmp/OLD.CRX")) == .installExtension)
+        #expect(AppDelegate.documentRoute(URL(string: "https://example.com/a.crx")!) == .page)
+        #expect(ExtensionFilePicker.isPackage(URL(fileURLWithPath: "/tmp/a.crx")))
+        #expect(ExtensionFilePicker.isPackage(URL(fileURLWithPath: "/tmp/a.xpi")))
+        #expect(!ExtensionFilePicker.isPackage(URL(fileURLWithPath: "/tmp/a.zip")))
+    }
+}

@@ -47407,85 +47407,749 @@
         }
       }
     },
-    "Choose a folder that holds the extension’s manifest.json, or a Firefox extension (.xpi) file." : {
-      "comment" : "Message of the panel that installs an extension from a folder or a .xpi file. manifest.json and .xpi are file names.",
+    "Choose a folder that holds the extension’s manifest.json, a Chrome extension (.crx) or a Firefox extension (.xpi) file." : {
+      "comment" : "Message of the panel that installs an extension from a folder, a .crx or a .xpi file. manifest.json, .crx and .xpi are file names.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle einen Ordner mit der manifest.json der Erweiterung oder eine Firefox-Erweiterung (.xpi-Datei)."
+            "value" : "Wähle einen Ordner mit der manifest.json der Erweiterung, eine Chrome-Erweiterung (.crx-Datei) oder eine Firefox-Erweiterung (.xpi-Datei)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elige una carpeta que contenga el manifest.json de la extensión, o un archivo de extensión de Firefox (.xpi)."
+            "value" : "Elige una carpeta que contenga el manifest.json de la extensión, o un archivo de extensión de Chrome (.crx) o de Firefox (.xpi)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisissez un dossier contenant le fichier manifest.json de l’extension, ou un fichier d’extension Firefox (.xpi)."
+            "value" : "Choisissez un dossier contenant le fichier manifest.json de l’extension, ou un fichier d’extension Chrome (.crx) ou Firefox (.xpi)."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scegli una cartella che contiene il manifest.json dell’estensione, oppure un file di estensione Firefox (.xpi)."
+            "value" : "Scegli una cartella che contiene il manifest.json dell’estensione, oppure un file di estensione Chrome (.crx) o Firefox (.xpi)."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "機能拡張のmanifest.jsonがあるフォルダ、またはFirefoxの機能拡張（.xpi）ファイルを選択してください。"
+            "value" : "機能拡張のmanifest.jsonがあるフォルダ、またはChromeの機能拡張（.crx）かFirefoxの機能拡張（.xpi）のファイルを選択してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "확장 프로그램의 manifest.json이 들어 있는 폴더나 Firefox 확장 프로그램(.xpi) 파일을 선택하세요."
+            "value" : "확장 프로그램의 manifest.json이 들어 있는 폴더나 Chrome 확장 프로그램(.crx) 또는 Firefox 확장 프로그램(.xpi) 파일을 선택하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een map met het manifest.json van de extensie, of een Firefox-extensiebestand (.xpi)."
+            "value" : "Kies een map met het manifest.json van de extensie, of een Chrome-extensiebestand (.crx) of Firefox-extensiebestand (.xpi)."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wybierz folder zawierający plik manifest.json rozszerzenia lub plik rozszerzenia Firefox (.xpi)."
+            "value" : "Wybierz folder zawierający plik manifest.json rozszerzenia lub plik rozszerzenia Chrome (.crx) albo Firefox (.xpi)."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolha uma pasta que contenha o manifest.json da extensão ou um arquivo de extensão do Firefox (.xpi)."
+            "value" : "Escolha uma pasta que contenha o manifest.json da extensão, ou um arquivo de extensão do Chrome (.crx) ou do Firefox (.xpi)."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выберите папку с файлом manifest.json расширения или файл расширения Firefox (.xpi)."
+            "value" : "Выберите папку с файлом manifest.json расширения или файл расширения Chrome (.crx) или Firefox (.xpi)."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Genişletmenin manifest.json dosyasını içeren bir klasör veya bir Firefox genişletmesi (.xpi) dosyası seçin."
+            "value" : "Genişletmenin manifest.json dosyasını içeren bir klasör ya da bir Chrome (.crx) veya Firefox (.xpi) genişletme dosyası seçin."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择一个包含扩展 manifest.json 的文件夹，或一个 Firefox 扩展（.xpi）文件。"
+            "value" : "选择一个包含扩展 manifest.json 的文件夹，或一个 Chrome 扩展（.crx）或 Firefox 扩展（.xpi）文件。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取一個包含延伸功能 manifest.json 的資料夾，或一個 Firefox 延伸功能（.xpi）檔案。"
+            "value" : "選取一個包含延伸功能 manifest.json 的資料夾，或一個 Chrome 延伸功能（.crx）或 Firefox 延伸功能（.xpi）檔案。"
+          }
+        }
+      }
+    },
+    "This .crx file’s signature doesn’t match what’s in it. It may be damaged or changed since it was packed, so it wasn’t installed." : {
+      "comment" : "Shown when a .crx file picked in Settings › Extensions fails its signature check. .crx is a file type: keep it as it is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Signatur dieser .crx-Datei passt nicht zu ihrem Inhalt. Sie ist vielleicht beschädigt oder wurde nach dem Packen verändert, daher wurde sie nicht installiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La firma de este archivo .crx no coincide con su contenido. Puede estar dañado o haberse modificado después de empaquetarse, así que no se instaló."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La signature de ce fichier .crx ne correspond pas à son contenu. Il est peut-être endommagé ou a été modifié après sa création : il n’a donc pas été installé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La firma di questo file .crx non corrisponde al suo contenuto. Potrebbe essere danneggiato o modificato dopo la creazione, quindi non è stato installato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この「.crx」ファイルの署名が中身と一致しません。破損しているか、作成後に変更された可能性があるため、インストールしませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 .crx 파일의 서명이 내용과 일치하지 않습니다. 손상되었거나 패키징 후 변경되었을 수 있어 설치하지 않았습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De handtekening van dit .crx-bestand past niet bij de inhoud. Het is misschien beschadigd of gewijzigd nadat het is ingepakt, dus het is niet geïnstalleerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podpis tego pliku .crx nie zgadza się z jego zawartością. Plik może być uszkodzony lub zmieniony po spakowaniu, więc go nie zainstalowano."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A assinatura deste arquivo .crx não corresponde ao conteúdo. Ele pode estar danificado ou ter sido alterado depois de empacotado, então não foi instalado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подпись этого файла .crx не совпадает с его содержимым. Возможно, он повреждён или изменён после упаковки, поэтому не установлен."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu .crx dosyasının imzası içeriğiyle eşleşmiyor. Hasarlı olabilir ya da paketlendikten sonra değiştirilmiş olabilir, bu yüzden yüklenmedi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个 .crx 文件的签名与其内容不符。它可能已损坏，或在打包后被改动过，所以没有安装。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個 .crx 檔案的簽名與其內容不符。它可能已損壞，或在封裝後被改動過，所以沒有安裝。"
+          }
+        }
+      }
+    },
+    "This .crx file uses an old format (CRX2) that Chrome no longer installs either. Pack it again with a current version of Chrome." : {
+      "comment" : "Shown when a picked .crx file is in the old CRX2 format. .crx and CRX2 are file format names: keep them as they are.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese .crx-Datei hat ein altes Format (CRX2), das auch Chrome nicht mehr installiert. Packe sie mit einer aktuellen Version von Chrome neu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo .crx usa un formato antiguo (CRX2) que Chrome tampoco instala ya. Vuelve a empaquetarlo con una versión actual de Chrome."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier .crx utilise un ancien format (CRX2) que Chrome n’installe plus non plus. Empaquetez-le à nouveau avec une version récente de Chrome."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file .crx usa un formato vecchio (CRX2) che nemmeno Chrome installa più. Crealo di nuovo con una versione recente di Chrome."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この「.crx」ファイルは古い形式（CRX2）で、Chromeでももうインストールできません。最新のChromeでパッケージし直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 .crx 파일은 Chrome에서도 더 이상 설치하지 않는 이전 형식(CRX2)입니다. 최신 버전의 Chrome으로 다시 패키징하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit .crx-bestand gebruikt een oud formaat (CRX2) dat ook Chrome niet meer installeert. Pak het opnieuw in met een recente versie van Chrome."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten plik .crx ma stary format (CRX2), którego Chrome też już nie instaluje. Spakuj go ponownie aktualną wersją Chrome."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este arquivo .crx usa um formato antigo (CRX2) que o Chrome também não instala mais. Empacote-o de novo com uma versão atual do Chrome."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот файл .crx в старом формате (CRX2), который Chrome тоже больше не устанавливает. Упакуйте его заново в актуальной версии Chrome."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu .crx dosyası, Chrome’un da artık yüklemediği eski bir biçimde (CRX2). Güncel bir Chrome sürümüyle yeniden paketleyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个 .crx 文件使用旧格式（CRX2），Chrome 也已不再安装这种格式。请用新版 Chrome 重新打包。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個 .crx 檔案使用舊格式（CRX2），Chrome 也已不再安裝這種格式。請用新版 Chrome 重新封裝。"
+          }
+        }
+      }
+    },
+    "This file isn’t a Chrome extension package (.crx) that Zigzag can read." : {
+      "comment" : "Shown when a picked .crx file isn't a valid package. .crx is a file type: keep it as it is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei ist kein Chrome-Erweiterungspaket (.crx), das Zigzag lesen kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo no es un paquete de extensión de Chrome (.crx) que Zigzag pueda leer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier n’est pas un paquet d’extension Chrome (.crx) que Zigzag peut lire."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file non è un pacchetto di estensione Chrome (.crx) che Zigzag può leggere."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルは、Zigzagで読み込めるChromeの機能拡張パッケージ（.crx）ではありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파일은 Zigzag가 읽을 수 있는 Chrome 확장 프로그램 패키지(.crx)가 아닙니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit bestand is geen Chrome-extensiepakket (.crx) dat Zigzag kan lezen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten plik nie jest pakietem rozszerzenia Chrome (.crx), który Zigzag może odczytać."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este arquivo não é um pacote de extensão do Chrome (.crx) que o Zigzag consiga ler."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот файл не является пакетом расширения Chrome (.crx), который Zigzag может прочитать."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu dosya, Zigzag’in okuyabileceği bir Chrome genişletme paketi (.crx) değil."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个文件不是 Zigzag 能读取的 Chrome 扩展安装包（.crx）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個檔案不是 Zigzag 能讀取的 Chrome 延伸功能安裝包（.crx）。"
+          }
+        }
+      }
+    },
+    "Chrome extension from a file, version %@" : {
+      "comment" : "Under the title of the sheet that asks before adding a Chrome extension from a .crx file.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chrome-Erweiterung aus einer Datei, Version %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extensión de Chrome desde un archivo, versión %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extension Chrome depuis un fichier, version %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estensione Chrome da un file, versione %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルからのChromeの機能拡張、バージョン%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일에서 가져온 Chrome 확장 프로그램, 버전 %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chrome-extensie uit een bestand, versie %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozszerzenie Chrome z pliku, wersja %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extensão do Chrome de um arquivo, versão %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Расширение Chrome из файла, версия %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosyadan Chrome genişletmesi, sürüm %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自文件的 Chrome 扩展，版本 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來自檔案的 Chrome 延伸功能，版本 %@"
+          }
+        }
+      }
+    },
+    "Added from a file, so Zigzag won’t update it from the Chrome Web Store." : {
+      "comment" : "In the sheet before adding a .crx file that the Chrome Web Store signed. Chrome Web Store is Google's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus einer Datei hinzugefügt, daher aktualisiert Zigzag sie nicht aus dem Chrome Web Store."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se añade desde un archivo, así que Zigzag no la actualizará desde Chrome Web Store."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutée depuis un fichier : Zigzag ne la mettra pas à jour depuis le Chrome Web Store."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiunta da un file, quindi Zigzag non la aggiornerà dal Chrome Web Store."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルから追加するため、ZigzagはChromeウェブストアからアップデートしません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일에서 추가하므로 Zigzag가 Chrome 웹 스토어에서 업데이트하지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toegevoegd uit een bestand, dus Zigzag werkt de extensie niet bij vanuit de Chrome Web Store."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodane z pliku, więc Zigzag nie będzie go aktualizować z Chrome Web Store."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionada de um arquivo, então o Zigzag não vai atualizá-la pela Chrome Web Store."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавлено из файла, поэтому Zigzag не будет обновлять его из Chrome Web Store."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosyadan eklendiği için Zigzag bunu Chrome Web Store’dan güncellemez."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是从文件添加的，所以 Zigzag 不会从 Chrome 网上应用店更新它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是從檔案加入的，所以 Zigzag 不會從 Chrome 線上應用程式商店更新它。"
+          }
+        }
+      }
+    },
+    "This file isn’t from the Chrome Web Store. Add it only if you trust where it came from. Zigzag won’t update it." : {
+      "comment" : "In the sheet before adding a .crx file the Chrome Web Store didn't sign. Chrome Web Store is Google's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei stammt nicht aus dem Chrome Web Store. Füge sie nur hinzu, wenn du ihrer Herkunft vertraust. Zigzag aktualisiert sie nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo no es de Chrome Web Store. Añádelo solo si confías en su origen. Zigzag no lo actualizará."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier ne provient pas du Chrome Web Store. Ne l’ajoutez que si vous faites confiance à sa provenance. Zigzag ne le mettra pas à jour."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file non proviene dal Chrome Web Store. Aggiungilo solo se ti fidi della sua provenienza. Zigzag non lo aggiornerà."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルはChromeウェブストアからのものではありません。入手元が信頼できる場合にのみ追加してください。Zigzagはアップデートしません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파일은 Chrome 웹 스토어에서 온 것이 아닙니다. 출처를 신뢰할 수 있을 때만 추가하세요. Zigzag는 이 파일을 업데이트하지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit bestand komt niet uit de Chrome Web Store. Voeg het alleen toe als je de herkomst vertrouwt. Zigzag werkt het niet bij."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten plik nie pochodzi z Chrome Web Store. Dodaj go tylko, jeśli ufasz jego źródłu. Zigzag nie będzie go aktualizować."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este arquivo não é da Chrome Web Store. Adicione-o só se você confiar na origem dele. O Zigzag não vai atualizá-lo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот файл не из Chrome Web Store. Добавляйте его, только если доверяете источнику. Zigzag не будет его обновлять."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu dosya Chrome Web Store’dan değil. Yalnızca nereden geldiğine güveniyorsanız ekleyin. Zigzag bunu güncellemez."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个文件不是来自 Chrome 网上应用店。只有在信任它的来源时才添加。Zigzag 不会更新它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個檔案不是來自 Chrome 線上應用程式商店。只有在信任它的來源時才加入。Zigzag 不會更新它。"
+          }
+        }
+      }
+    },
+    "It replaces the version installed now: %@ → %@." : {
+      "comment" : "In the sheet before adding a .crx file of an extension already installed. The placeholders are the installed version and the file's, like “2.1 → 1.9”.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie ersetzt die jetzt installierte Version: %1$@ → %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sustituye la versión instalada ahora: %1$@ → %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle remplace la version installée : %1$@ → %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sostituisce la versione installata ora: %1$@ → %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在インストールされているバージョンを置き換えます：%1$@ → %2$@。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 설치된 버전을 대체합니다: %1$@ → %2$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit vervangt de nu geïnstalleerde versie: %1$@ → %2$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zastąpi obecnie zainstalowaną wersję: %1$@ → %2$@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ela substitui a versão instalada agora: %1$@ → %2$@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заменяет установленную сейчас версию: %1$@ → %2$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şu anda yüklü sürümün yerine geçer: %1$@ → %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它会替换当前安装的版本：%1$@ → %2$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它會取代目前安裝的版本：%1$@ → %2$@。"
+          }
+        }
+      }
+    },
+    "From a file" : {
+      "comment" : "Under an extension's name in Settings › Extensions: it was installed from a .crx file, so Zigzag doesn't update it from the Chrome Web Store.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus einer Datei"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde un archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depuis un fichier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da un file"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルから"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일에서"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uit een bestand"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z pliku"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De um arquivo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из файла"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosyadan"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來自檔案"
           }
         }
       }
@@ -50873,7 +51537,7 @@
       }
     },
     "Install from File…" : {
-      "comment" : "Button in Settings › Extensions: installs an extension from a folder or a Firefox package file (.xpi) on this Mac.",
+      "comment" : "Button in Settings › Extensions: installs an extension from a folder, a Firefox package file (.xpi) or a Chrome one (.crx) on this Mac.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
