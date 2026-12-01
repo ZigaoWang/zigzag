@@ -2800,6 +2800,172 @@
         }
       }
     },
+    "Show bars above split pages" : {
+      "comment" : "A setting in Settings › Tabs: each page of a split view has a small bar on top with its address and buttons. Off, the bar shows only when the pointer comes to the top of that page.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leisten über geteilten Seiten zeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar barras sobre las páginas divididas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les barres au-dessus des pages partagées"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra le barre sopra le pagine affiancate"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分割したページの上にバーを表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "분할된 페이지 위에 막대 표시"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balken boven gesplitste pagina’s tonen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokazuj paski nad stronami w podziale"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar barras acima das páginas divididas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывать панели над страницами в разделении"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bölünmüş sayfaların üstünde çubukları göster"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在分屏页面上方显示栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在分割頁面上方顯示列"
+          }
+        }
+      }
+    },
+    "split view strip toolbar address hide header pane tile" : {
+      "comment" : "Words that find the Show bars above split pages setting with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "geteilte Ansicht Leiste Symbolleiste Adresse ausblenden Kopfzeile Bereich Kachel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vista dividida barra herramientas dirección ocultar encabezado panel mosaico"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vue partagée barre outils adresse masquer en-tête volet mosaïque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vista divisa barra strumenti indirizzo nascondi intestazione riquadro affianca"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分割 スプリット バー ツールバー アドレス 隠す ヘッダ ペイン タイル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "분할 화면 막대 도구 막대 주소 숨기기 헤더 창 타일"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gesplitste weergave balk werkbalk adres verbergen kop paneel tegel"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "podział widok pasek narzędzia adres ukryj nagłówek panel kafelek"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tela dividida barra ferramentas endereço ocultar cabeçalho painel mosaico"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "разделение вид панель инструменты адрес скрыть заголовок область плитка"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bölünmüş görünüm çubuk araç adres gizle başlık bölme döşeme"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分屏 拆分 栏 工具栏 地址 隐藏 顶栏 窗格 平铺"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分割 分屏 列 工具列 位址 隱藏 頂欄 窗格 並排"
+          }
+        }
+      }
+    },
     "Starting…" : {
       "comment" : "Under a download's name in the downloads panel: the download was clicked and is waiting for the site to send the file.",
       "localizations" : {
@@ -8447,6 +8613,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用儲存的通行密鑰"
+          }
+        }
+      }
+    },
+    "When off, a page's bar shows when you point at its top." : {
+      "comment" : "Explanation under “Show bars above split pages” in Settings › Tabs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn aus, erscheint die Leiste einer Seite, sobald du auf ihren oberen Rand zeigst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si está desactivado, la barra de una página aparece al señalar su parte superior."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé, la barre d’une page apparaît quand vous pointez son haut."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se disattivato, la barra di una pagina appare quando punti la sua parte superiore."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフのときは、ページの上端にポインタを合わせるとバーが表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄면 페이지 위쪽을 가리킬 때 막대가 나타납니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als dit uit staat, verschijnt de balk van een pagina als je naar de bovenkant wijst."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy wyłączone, pasek strony pojawia się po wskazaniu jej górnej krawędzi."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desativado, a barra de uma página aparece quando você aponta para o topo dela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если выключено, панель страницы появляется, когда вы наводите указатель на её верх."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapalıyken bir sayfanın çubuğu, üst kısmına geldiğinizde görünür."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭时，指针移到页面顶部才会显示该页面的栏。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉時，指標移到頁面頂端才會顯示該頁面的列。"
           }
         }
       }

@@ -308,6 +308,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // Low Power Mode on or off: clear glass comes and goes with it.
         PowerSaving.start()
         NotificationCenter.default.addObserver(self, selector: #selector(powerChanged), name: PowerSaving.changed, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(paneStripsChanged), name: PaneStrips.changed, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(placeAddress), name: BrowserRootView.addressPlaceChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(placeSidebarSide), name: BrowserRootView.sidebarSideChanged, object: nil)
         placeAddress()
@@ -766,6 +767,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     @objc private func displayOptionsChanged() { applySpaceColor(animated: false) }
 
     /// Only a change in power saving repaints the glass.
+    /// Show bars above split pages turned on or off: each split page's strip stays or goes at once.
+    @objc private func paneStripsChanged() {
+        root.paneCards.forEach { $0.stripFloats = !PaneStrips.shown && $0.showsHeader }
+    }
+
     @objc private func powerChanged() {
         guard PowerSaving.isOn != paintedPowerSaving else { return }
         paintedPowerSaving = PowerSaving.isOn
@@ -1760,6 +1766,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 card.isFocusedPane = page === tab
                 card.isUnfocusedPane = page !== tab
                 card.showsHeader = true
+                // Settings can have the strips away until the pointer comes to a page's top (#659); one in use stays.
+                card.stripFloats = !PaneStrips.shown
+                card.holdsStrip = { [weak self, weak card] in
+                    guard let self, let card else { return false }
+                    return self.commandBar.editingAnchor?.isDescendant(of: card.header) == true
+                        || (SitePanel.isOpen(in: self.window) && SitePanel.shown?.isAnchored(in: card.header) == true)
+                }
                 // Each pane's header, line and address are its own page's, whichever of them you're in.
                 card.header.show(page)
                 card.showLoading(of: page)
@@ -1792,6 +1805,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             root.card.isFocusedPane = false
             root.card.isUnfocusedPane = false
             root.card.showsHeader = false
+            root.card.stripFloats = false
             cards.dropFirst().forEach(clear)
         }
         func clear(_ card: PageCardView) {
@@ -1802,6 +1816,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             card.isFocusedPane = false
             card.isUnfocusedPane = false
             card.showsHeader = false
+            card.stripFloats = false
         }
         updatePageFullScreenForLayout()
     }

@@ -2738,6 +2738,8 @@ final class BrowserRootView: SpaceFrameView {
     func autohideTravel(at index: Int) -> CGFloat {
         guard tiles != nil else { return maxBarOffset }
         guard paneCards.indices.contains(index) else { return 0 }
+        // A strip Settings keeps away (#659) has no room on its card to give.
+        if paneCards[index].stripFloats, !paneCards[index].liftsHeader { return 0 }
         return cardsForBar.contains { $0 === paneCards[index] } ? topBarFrame.maxY : PaneHeaderView.height
     }
 

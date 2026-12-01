@@ -1647,6 +1647,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private let shareTabsToggle = Toggle()
     private let swipeToggle = Toggle()
     private let pinchToggle = Toggle()
+    private let paneStripsToggle = Toggle()
     private let miniToggle = Toggle()
     private let inPageMiniToggle = Toggle()
     private let energyToggle = Toggle()
@@ -2287,6 +2288,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         tabsGroup.add(FormRow(title: String(localized: "Pinch to show all tabs", comment: "A setting in Settings › Tabs: pinching in on a page opens Show All Tabs."),
                               detail: String(localized: "Pinch in on a page at its usual size, on the trackpad or a touch screen. When off, pinching only zooms.", comment: "Explanation under “Pinch to show all tabs” in Settings › Tabs."),
                               control: pinchToggle))
+        paneStripsToggle.onChange = { on in PaneStrips.shown = on }
+        let paneStripsRow = FormRow(title: String(localized: "Show bars above split pages", comment: "A setting in Settings › Tabs: each page of a split view has a small bar on top with its address and buttons. Off, the bar shows only when the pointer comes to the top of that page."),
+                                    detail: String(localized: "When off, a page's bar shows when you point at its top.", comment: "Explanation under “Show bars above split pages” in Settings › Tabs."),
+                                    control: paneStripsToggle)
+        paneStripsRow.keywords = String(localized: "split view strip toolbar address hide header pane tile", comment: "Words that find the Show bars above split pages setting with Find a setting in Settings. Not shown.")
+        tabsGroup.add(paneStripsRow)
         pinOfferToggle.onChange = { on in BrowserWindowController.offersToPinWanderedPage = on }
         tabsGroup.add(FormRow(title: String(localized: "Offer to pin the page you moved to", comment: "A setting in Settings › Tabs."),
                               detail: String(localized: "After you close a pinned tab that went to another page, like a new chat.", comment: "Explanation under “Offer to pin the page you moved to” in Settings › Tabs."),
@@ -5117,6 +5124,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         ownProfileToggle.isOn = Library.newSpacesGetOwnProfile
         swipeToggle.isOn = SwipeNavigator.isOn
         pinchToggle.isOn = TouchPinch.showsAllTabs
+        paneStripsToggle.isOn = PaneStrips.shown
         miniToggle.isOn = MiniWindowController.opensExternalLinks
         inPageMiniToggle.isOn = InPageMiniSettings.isEnabled
         miniKeys.keys = Shortcuts.allItems.first { $0.action == #selector(AppDelegate.newMiniWindow(_:)) }.map(Shortcuts.caps) ?? []

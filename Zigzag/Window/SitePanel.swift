@@ -35,6 +35,8 @@ final class SitePanel: FloatingPanelView {
     /// are; what needs a browser window (Reader, translating, extensions' popups, the developer tools) stays there.
     private weak var pageHost: SitePanelPageHost?
     private weak var anchor: NSView?
+    /// Opened from something inside `view` (a split page's strip).
+    func isAnchored(in view: NSView) -> Bool { anchor?.isDescendant(of: view) == true }
     /// The button it opened from, shown pressed while it's open: the sidebar's, or a split pane's (#160).
     private weak var opener: IconButton?
     private var monitor: Any?

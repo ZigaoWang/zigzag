@@ -35,7 +35,7 @@ final class PageCardView: NSView {
                 header.isInBar = false
                 header.isOnCard = false
                 header.addressCenter = nil
-                header.alphaValue = headerAlpha
+                header.alphaValue = shownStripAlpha
                 clip.addSubview(header)
                 header.isHidden = !showsHeader
             }
@@ -46,6 +46,28 @@ final class PageCardView: NSView {
     var headerAlpha: CGFloat { isUnfocusedPane ? Tokens.Color.unfocusedPaneAlpha : 1 }
     /// Whether the header takes the top of the card.
     private var headerOnCard: Bool { showsHeader && !liftsHeader }
+    /// Settings has the strips away (`PaneStrips.shown` off, #659): the page runs up to the card's top and the strip
+    /// comes over it, on a backing of its own, only while the pointer is at that top (or a finger taps there).
+    var stripFloats = false {
+        didSet {
+            guard stripFloats != oldValue else { return }
+            stripRevealed = false
+            stripHide?.cancel()
+            updateTrackingAreas()
+            placeStrip()
+            needsLayout = true
+        }
+    }
+    /// The floating strip is over the page now.
+    private(set) var stripRevealed = false
+    /// While true the floating strip stays (its address being edited, its Site Controls or a menu from it open).
+    var holdsStrip: (() -> Bool)?
+    private var stripHide: DispatchWorkItem?
+    private var stripZone: NSTrackingArea?
+    private let stripBacking = ColorView()
+    private var stripTouch: TouchWatch?
+    /// Whether the strip floats over the page rather than taking its own room at the card's top.
+    private var floatsStrip: Bool { stripFloats && headerOnCard }
     /// How far Autohide has slid this pane's strip up out of its card; the page starts that much higher.
     var headerOffset: CGFloat = 0 { didSet { if headerOffset != oldValue { needsLayout = true } } }
     /// The part of the strip that's still on the card, as it slides out.
@@ -236,7 +258,7 @@ final class PageCardView: NSView {
     /// How far down the card the page starts: under the bar's band, a split pane's header and an AI app's strip.
     private var contentTop: CGFloat { band + headerRoom + aiStripRoom }
     /// What the split pane's header takes of the card's top.
-    private var headerRoom: CGFloat { headerOnCard ? PaneHeaderView.height - shownHeaderOffset : 0 }
+    private var headerRoom: CGFloat { headerOnCard && !stripFloats ? PaneHeaderView.height - shownHeaderOffset : 0 }
     /// How far down the card the page starts, for what lays out against it.
     var pageTop: CGFloat { contentTop }
     /// The page's own area as the card last laid it out, without what's docked beside it; whoever says the page's
@@ -620,9 +642,126 @@ final class PageCardView: NSView {
         edge.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
         surface.layer?.addSublayer(edge)
         header.isHidden = true
+        stripBacking.isHidden = true
+        clip.addSubview(stripBacking)
         clip.addSubview(header)
         refreshColors()
     }
+
+    // MARK: Strips away (#659)
+
+    /// Where the strip is: on the card's top under the band, slid up out of the card while a floating one is away.
+    private var stripFrame: NSRect {
+        let away = floatsStrip ? (stripRevealed ? 0 : PaneHeaderView.height) : shownHeaderOffset
+        return NSRect(x: 0, y: bounds.height - band - PaneHeaderView.height + away, width: bounds.width, height: PaneHeaderView.height)
+    }
+
+    /// The strip's strength: dimmed on the pane you're not in, nothing while a floating one is away.
+    private var shownStripAlpha: CGFloat { floatsStrip && !stripRevealed ? 0 : headerAlpha }
+
+    /// The top of the page where the pointer brings a floating strip: the strip's own height under the band.
+    private var stripZoneRect: NSRect {
+        NSRect(x: 0, y: bounds.height - band - PaneHeaderView.height, width: bounds.width, height: PaneHeaderView.height)
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let stripZone { removeTrackingArea(stripZone); self.stripZone = nil }
+        guard stripFloats else { return }
+        let zone = NSTrackingArea(rect: stripZoneRect, options: [.mouseEnteredAndExited, .activeInKeyWindow], owner: self, userInfo: nil)
+        addTrackingArea(zone)
+        stripZone = zone
+        if TouchGestures.isAvailable, stripTouch == nil {
+            let watch = TouchWatch()
+            watch.onDown = { [weak self] point in self?.fingerLanded(at: point) }
+            addGestureRecognizer(watch)
+            stripTouch = watch
+        }
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        guard event.trackingArea === stripZone else { super.mouseEntered(with: event); return }
+        revealStrip(true)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        guard event.trackingArea === stripZone else { super.mouseExited(with: event); return }
+        hideStripSoon()
+    }
+
+    /// A finger at the top of the page shows the strip, as the pointer does; it goes again a moment later.
+    private func fingerLanded(at windowPoint: NSPoint) {
+        guard floatsStrip, stripZoneRect.contains(convert(windowPoint, from: nil)) else { return }
+        revealStrip(true)
+        hideStripSoon(after: PaneStrips.touchLinger)
+    }
+
+    /// Away a moment after the pointer leaves: never while it's back over the top, or the strip is in use.
+    private func hideStripSoon(after delay: TimeInterval = PaneStrips.linger) {
+        stripHide?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.floatsStrip, self.stripRevealed else { return }
+            if !self.hideStripIfIdle(animated: true) { self.hideStripSoon() }
+        }
+        stripHide = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    /// Puts a floating strip away unless the pointer is at the page's top or the strip is in use; true when it went.
+    @discardableResult
+    private func hideStripIfIdle(animated: Bool) -> Bool {
+        // A menu open from it (its ⋯, Back's history) is the strip in use too.
+        let menuOpen = MenuPanel.current != nil || RunLoop.current.currentMode == .eventTracking
+        if pointerAtStrip || menuOpen || holdsStrip?() == true { return false }
+        revealStrip(false, animated: animated)
+        return true
+    }
+
+    private var pointerAtStrip: Bool {
+        guard let window else { return false }
+        return stripZoneRect.contains(convert(window.mouseLocationOutsideOfEventStream, from: nil))
+    }
+
+    /// Slides a floating strip down over the page, or back up out of the card.
+    func revealStrip(_ shown: Bool, animated: Bool = true) {
+        guard floatsStrip else { return }
+        if shown { stripHide?.cancel() }
+        guard shown != stripRevealed else { return }
+        stripRevealed = shown
+        stripBacking.isHidden = false
+        let frame = stripFrame, alpha = shownStripAlpha
+        guard animated, window?.isVisible == true else { placeStrip(); return }
+        Tokens.Motion.animate(shown ? Tokens.Motion.entering : Tokens.Motion.leaving, moves: true, {
+            self.header.animator().frame = frame
+            self.stripBacking.animator().frame = frame
+            self.header.animator().alphaValue = alpha
+            self.stripBacking.animator().alphaValue = shown ? 1 : 0
+        }, completion: { [weak self] in
+            guard let self, !self.stripRevealed else { return }
+            self.stripBacking.isHidden = !self.floatsStrip || !self.stripRevealed
+        })
+    }
+
+    /// The strip and its backing where and as strong as they are now, at once.
+    private func placeStrip() {
+        Tokens.Motion.withoutAnimation {
+            header.frame = stripFrame
+            stripBacking.frame = stripFrame
+            header.alphaValue = shownStripAlpha
+            stripBacking.alphaValue = floatsStrip && stripRevealed ? 1 : 0
+            stripBacking.isHidden = !(floatsStrip && stripRevealed)
+            stripBacking.color = header.ground ?? Tokens.Color.cardBackground
+        }
+    }
+
+    #if DEBUG
+    var debugStripRevealed: Bool { stripRevealed }
+    var debugStripFrame: NSRect { header.frame }
+    var debugStripAlpha: CGFloat { header.alphaValue }
+    var debugStripBacking: NSView { stripBacking }
+    /// The pointer left the page's top just now and the wait is over.
+    func debugHideStripIfIdle() -> Bool { hideStripIfIdle(animated: false) }
+    #endif
 
     required init?(coder: NSCoder) { fatalError() }
 
@@ -681,8 +820,10 @@ final class PageCardView: NSView {
             clip.frame = bounds
             // The clip isn't flipped: the band and then the header are at its top edge, the page fills the rest below.
             if !liftsHeader {
-                header.frame = NSRect(x: 0, y: bounds.height - band - PaneHeaderView.height + shownHeaderOffset,
-                                      width: bounds.width, height: PaneHeaderView.height)
+                header.frame = stripFrame
+                stripBacking.frame = stripFrame
+                stripBacking.isHidden = !(floatsStrip && stripRevealed)
+                if floatsStrip { header.alphaValue = shownStripAlpha }
             }
             // The holder is sized, not the page (it fills the holder beside a docked Web Inspector, and in full screen
             // WebKit sizes it), and only while it's in this card: the mini player or another window may have borrowed it.
@@ -786,7 +927,7 @@ final class PageCardView: NSView {
             // and round the corners as an extra line.
             // Showing the frame, it has no edge of its own: the window reads as one surface (#649).
             edge.borderWidth = (isAttached || showsFrame) && !isUsedByApp ? 0 : Tokens.Metric.hairline
-            header.alphaValue = headerAlpha
+            header.alphaValue = shownStripAlpha
             layer?.shadowColor = cgColor(isAttached ? Tokens.Color.sheetContact : Tokens.Color.cardShadow)
             layer?.shadowOpacity = castsShadow ? 1 : 0
             layer?.shadowRadius = isAttached ? Tokens.Shadow.sheetContact : Tokens.Shadow.cardRadius
@@ -805,6 +946,7 @@ final class PageCardView: NSView {
         Self.paintGround(of: webView, pageColor)
         // The pane's strip lies on the card's ground: its ink follows that, not a clear color the card can't wear.
         header.ground = showsFrame ? Tokens.Color.cardBackground : ground
+        stripBacking.color = header.ground ?? Tokens.Color.cardBackground
     }
 
     private static let setGround = NSSelectorFromString("_setBackgroundColor:")

@@ -614,3 +614,22 @@ final class PaneAddressView: InteractiveView {
         }
     }
 }
+
+/// Settings › Tabs › Show bars above split pages (#659). Off, each split page's strip stays away until the pointer
+/// comes to the top of that page, and the page takes its room.
+enum PaneStrips {
+    private static let key = "ShowsPaneStrips"
+    static let changed = Notification.Name("PaneStripsChanged")
+    /// On unless turned off in Settings.
+    static var shown: Bool {
+        get { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+        set {
+            UserDefaults.standard.set(newValue, forKey: key)
+            NotificationCenter.default.post(name: changed, object: nil)
+        }
+    }
+    /// How long a strip stays after the pointer leaves the top of its page.
+    static let linger: TimeInterval = 0.6
+    /// How long one a finger brought stays.
+    static let touchLinger: TimeInterval = 3
+}

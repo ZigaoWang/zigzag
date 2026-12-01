@@ -306,6 +306,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
 
     /// Where the bar opens while editing an address: the sidebar's address, or a split pane's (`show(anchor:)`).
     private weak var anchor: NSView?
+    /// The address the bar is open over while editing it, if any.
+    var editingAnchor: NSView? { isVisible ? anchor : nil }
 
     /// `anchor`: open over this address instead of the sidebar's (a split pane's), whether or not the sidebar shows.
     func show(mode: Mode, anchor: NSView? = nil) {

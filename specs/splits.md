@@ -81,6 +81,14 @@
   Test: TileLayoutTests.aGroupsOwnLinesComeBackAsTheyWereSaved
 
 ## Pane strips
+- Settings › Tabs › Show bars above split pages, on by default → each page of a split has its strip; off → the strips are away and each page runs up to its card's top.
+  Test: PaneStripsTests.theBarsShowUntilTurnedOff
+- Strips away, the pointer at the top of a page (or a finger tapping there) → that page's strip comes down over the page, the page staying where it is; the other pages' stay away. The pointer gone, it goes again a moment later.
+  Test: PaneStripsTests.thePointerAtAPagesTopBringsItsBarOverThePage
+- Strips away, a strip in use (its address being edited, its Site Controls or a menu from it open) → it stays until that's done.
+  Test: PaneStripsTests.aBarInUseStays
+- Strips away, ⌘L → the address is edited in the command bar as before.
+  Test: PaneStripsTests.openLocationStillEditsTheAddress
 - Click a pane's address → that pane gets focus and the command bar opens over the address to edit it.
   Test: SplitCloseTests.aPanesAddressEditsThatPane
 - Back, Forward and Reload on a strip → act on that pane's page only.
