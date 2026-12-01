@@ -434,7 +434,7 @@ extension WebAppWindowController: TabHost {
     func tabDidRequestClose(_ tab: Tab) { window?.performClose(nil) }
     func tabWantsToReturnToOpener(_ tab: Tab) {}
     func tabWantsToBeShown(_ tab: Tab) { bringForward() }
-    func tab(_ tab: Tab, hoveringLink url: URL?) { linkStatus.show(url, in: overlay.bounds) }
+    func tab(_ tab: Tab, hoveringLink url: URL?) { linkStatus.show(url, in: overlay.bounds, corner: PageCardView.attachedRadius(in: window)) }
 }
 
 // MARK: - Its page's questions

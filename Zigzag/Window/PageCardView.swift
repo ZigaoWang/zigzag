@@ -292,6 +292,8 @@ final class PageCardView: NSView {
 
     /// No corners edge to edge, the window's radius when attached, a card radius when floating.
     private var cornerRadius: CGFloat { edgeToEdge ? 0 : isAttached ? Self.attachedRadius(in: window) : Tokens.Radius.card }
+    /// The radius its corners have now (square ones aside).
+    var currentCornerRadius: CGFloat { cornerRadius }
     #if DEBUG
     /// Debug: override the attached radius (`pagecorner <points>`, `pagecorner window` for the window's).
     static var attachedRadiusOverride: CGFloat?

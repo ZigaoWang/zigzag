@@ -701,6 +701,42 @@ struct PanelPolishShots {
             try Self.saveCorner(root, radius: outer, crop: NSSize(width: 360, height: 160), topRight: true, "app-site-controls", dark: dark)
         }
     }
+
+    /// The link's address in the page's bottom-left corner: in a corner rounder than its ends, the corner's radius
+    /// less the pill's in from both edges, so the two curves run together; `Space.x2` in where the corner is tighter.
+    @Test func linkStatusRunsWithThePageCorner() throws {
+        let own = Tokens.Metric.linkStatusHeight / 2
+        #expect(LinkStatusController.inset(corner: 16) == 16 - own)
+        #expect(LinkStatusController.inset(corner: Tokens.Radius.card) == Tokens.Space.x2)
+        #expect(LinkStatusController.inset(corner: 0) == Tokens.Space.x2)
+        #expect(LinkStatusController.inset(corner: 40) == Tokens.Space.x2)
+        for dark in [false, true] {
+            let window = BrowserWindow(contentRect: NSRect(x: -6000, y: 200, width: 900, height: 640))
+            defer { window.close() }
+            window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let root = WebAppRootView()
+            window.contentView = root
+            root.layoutSubtreeIfNeeded()
+            let outer = PageCardView.attachedRadius(in: window)
+            let status = LinkStatusController(overlay: root.overlay)
+            status.show(try #require(URL(string: "https://example.com/a/link")), in: root.overlay.bounds, corner: outer)
+            Self.pump(0.3)
+            let pill = try #require(root.overlay.subviews.last)
+            let f = pill.convert(pill.bounds, to: root)
+            #expect(abs(root.bounds.maxY - f.maxY - f.minX) < 0.5, "\(f)")
+            #expect(outer <= own || abs(own + f.minX - outer) < 0.5, "\(f) \(outer)")
+            try Self.saveCorner(root, radius: outer, crop: NSSize(width: 260, height: 80), topRight: false, "link-status-corner", dark: dark)
+        }
+    }
+
+    /// The page card and the floating sidebar, a card's inset in from the window, are the window's radius less that
+    /// inset, as macOS draws the window here.
+    @Test func framedCardsAreConcentricWithTheWindow() {
+        let window = BrowserWindow(contentRect: NSRect(x: -6000, y: 200, width: 900, height: 640))
+        defer { window.close() }
+        let outer = PageCardView.attachedRadius(in: window)
+        #expect(abs(outer - Tokens.Metric.cardInset - Tokens.Radius.card) < 0.01, "window radius \(outer)")
+    }
 }
 
 /// A page's window for Site Controls, as an installed app's or Zigzag Mini's is.

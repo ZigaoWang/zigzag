@@ -2072,7 +2072,7 @@ extension MiniWindowController: TabHost {
     }
 
     func tab(_ tab: Tab, hoveringLink url: URL?) {
-        linkStatus.show(url, in: overlay.bounds)
+        linkStatus.show(url, in: overlay.bounds, corner: PageCardView.attachedRadius(in: window))
     }
 }
 

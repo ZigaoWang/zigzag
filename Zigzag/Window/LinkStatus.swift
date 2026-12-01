@@ -41,7 +41,15 @@ final class LinkStatusController {
     /// Whether the pill is up now.
     var isShowing: Bool { visible }
 
-    func show(_ url: URL?, in area: NSRect) {
+    /// How far the pill sits from the area's left and bottom edges: in a corner rounded more than the pill's ends,
+    /// the corner's radius less the pill's, so its curve runs with the corner's; `Space.x2` otherwise.
+    static func inset(corner: CGFloat) -> CGFloat {
+        let own = Tokens.Metric.linkStatusHeight / 2
+        return corner > own ? min(corner - own, Tokens.Space.x2) : Tokens.Space.x2
+    }
+
+    /// `corner`: the radius of the area's bottom-left corner.
+    func show(_ url: URL?, in area: NSRect, corner: CGFloat = 0) {
         guard let url, Self.showsOnHover, let overlay else {
             hideDebouncer.call { [weak self] in self?.hide() }
             return
@@ -52,7 +60,8 @@ final class LinkStatusController {
         let height = Tokens.Metric.linkStatusHeight
         // The pill is the padding wider than the text's ink on each side, the same both ends.
         let width = min(label.inkWidth + Self.padding * 2, area.width * 0.6)
-        pill.frame = NSRect(x: area.minX + Tokens.Space.x2, y: area.maxY - height - Tokens.Space.x2, width: ceil(width), height: height)
+        let inset = Self.inset(corner: corner)
+        pill.frame = NSRect(x: area.minX + inset, y: area.maxY - height - inset, width: ceil(width), height: height)
         pill.needsLayout = true
         if !visible {
             visible = true

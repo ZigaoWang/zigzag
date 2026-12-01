@@ -3796,7 +3796,9 @@ extension BrowserWindowController: TabHost {
     func tab(_ tab: Tab, hoveringLink url: URL?) {
         guard tab === tabManager.selectedTab else { return }
         // Nothing about the page while a panel is over it.
-        linkStatus.show(hasFloatingPanel ? nil : url, in: root.cardFrame)
+        // Edge to edge, the page's corner is the window's own.
+        let corner = root.isEdgeToEdge ? PageCardView.attachedRadius(in: window) : root.card.currentCornerRadius
+        linkStatus.show(hasFloatingPanel ? nil : url, in: root.cardFrame, corner: corner)
     }
 
     /// One floating thing at a time: the command bar, site panel, downloads and space editor each close the
