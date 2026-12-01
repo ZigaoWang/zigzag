@@ -2251,6 +2251,7 @@ final class SidebarView: NSView {
             pane.scroll.reflectScrolledClipView(pane.scroll.contentView)
             Self.fade(pane.fade, for: pane.scroll, list: pane.list)
         }
+        pane.loadedAt = SidebarListView.changes
     }
 
     private func hidePane(_ pane: SpacePane) {
@@ -2361,6 +2362,12 @@ final class SidebarView: NSView {
     private weak var landingPane: SpacePane?
 
     private var neighborWork: DispatchWorkItem?
+
+    // In a window, once things are still, the spaces either side get ready for a swipe, as after a switch.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil { scheduleNeighbors() }
+    }
 
     /// After a switch, once things are still, the spaces either side are put in their panes, out of sight, so the next
     /// swipe finds them made and only has to bring them up to date.
@@ -2696,7 +2703,11 @@ final class SidebarView: NSView {
             return
         }
         if shown.scroll.isHidden {
-            load(shown, space: neighbor)
+            // Filled ahead (prepareNeighbors) and nothing has changed since: shown as it is, with no work.
+            if shown.space != neighbor || shown.loadedAt != SidebarListView.changes || shown.list.subviews.isEmpty
+                || shown.list.frame.width != shown.scroll.contentSize.width {
+                load(shown, space: neighbor)
+            }
             shown.scroll.isHidden = false
         } else if shown.space != neighbor {
             load(shown, space: neighbor)
@@ -3046,6 +3057,8 @@ enum DownloadGlyph {
 @MainActor
 private final class SpacePane {
     let list = SidebarListView()
+    /// `SidebarListView.changes` when the list was last filled.
+    var loadedAt = -1
     let scroll = NSScrollView()
     let fade = CAGradientLayer()
 

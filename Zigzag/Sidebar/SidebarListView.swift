@@ -407,9 +407,15 @@ final class SidebarListView: NSView {
         // Re-place the space name after a reload, which may recreate its row at a new size.
         defer { followMarks(); pinHeader() }
         guard drag == nil else { return }
+        // A window's own list reloads whenever its tabs or spaces change: a list filled ahead for a neighbor space
+        // knows by this whether it may be out of date.
+        if spaceOverride == nil { Self.changes += 1 }
         items = buildItems()
         apply(items: items, animated: animated)
     }
+
+    /// Counts reloads of the lists that show a window's own space.
+    private(set) static var changes = 0
 
     private func apply(items displayed: [SidebarItem], animated: Bool) {
         let layout = frames(for: displayed)
