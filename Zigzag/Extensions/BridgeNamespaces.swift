@@ -2671,3 +2671,41 @@ nonisolated private final class FakeSharedTap: SharedSoundCapture.Tap, @unchecke
     func stop() { timer.cancel() }
 }
 #endif
+
+// MARK: - commandKeys
+
+/// Firefox's `commands.update` and `commands.reset`: an extension changing the keys of one of its own commands, kept
+/// as a change made in Settings › Shortcuts is (ExtensionShortcuts). Keys another command answers to are refused.
+@available(macOS 15.4, *)
+@MainActor
+final class BridgeCommandKeys: BridgeNamespace {
+    static let name = "commandKeys"
+    static let permission = ""
+    unowned let host: ExtensionHost
+    init(host: ExtensionHost) { self.host = host }
+
+    func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
+        let contexts = ExtensionShortcuts.contexts(in: ExtensionCenter.loadedHosts)
+        switch fn {
+        case "update":
+            let details = args.object(0)
+            guard let name = details.string("name"), host.context(for: extensionID)?.commands.contains(where: { $0.id == name }) == true else {
+                throw BridgeError("No command by that name")
+            }
+            // Only the keys can change: a command's description is the manifest's.
+            guard let text = details.string("shortcut") else { return nil }
+            guard let combo = ExtensionShortcuts.combo(fromFirefox: text) else { throw BridgeError("Invalid shortcut: \(text)") }
+            do {
+                try ExtensionShortcuts.set(combo, for: name, of: extensionID, in: contexts)
+            } catch {
+                throw BridgeError((error as? ExtensionShortcuts.Refusal).map(ExtensionShortcuts.message(for:)) ?? error.localizedDescription)
+            }
+            return nil
+        case "reset":
+            guard let name = args.string(0) else { throw BridgeError("No command by that name") }
+            ExtensionShortcuts.reset(name, of: extensionID, in: contexts)
+            return nil
+        default: throw BridgeError.unsupported(Self.name, fn)
+        }
+    }
+}

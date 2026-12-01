@@ -2003,7 +2003,6 @@ function useIframeNavigation(e) {
     add('downloads', { download: unavailable('Downloads from extensions'), onChanged: event() });
     addTo('webNavigation', { onCreatedNavigationTarget: event() });
     addTo('runtime', { onSuspend: event(), requestUpdateCheck: async () => ({ status: 'no_update' }) });
-    addTo('commands', { update: unavailable('Changing shortcuts') });
     addTo('permissions', { addHostAccessRequest: async () => {}, removeHostAccessRequest: async () => {} });
     addTo('storage', { managed: { get: async () => ({}), getBytesInUse: async () => 0, onChanged: event() } });
     """

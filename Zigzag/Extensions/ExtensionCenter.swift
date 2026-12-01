@@ -31,6 +31,9 @@ enum ExtensionCenter {
         Profiles.shared.all.compactMap { $0.isDefault ? $0.extensions : $0.startedExtensions }
     }
 
+    /// The same, for Settings › Shortcuts and the extensions' own `commands.update`.
+    static var loadedHosts: [ExtensionHost] { hosts }
+
     /// The extension an extension's own page belongs to, to name the page and give it its icon. Any profile that has
     /// it loaded will do: the same address is the same extension in each.
     static func webExtension(ofPage url: URL?) -> WKWebExtension? {

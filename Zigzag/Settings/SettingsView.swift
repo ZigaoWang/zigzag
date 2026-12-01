@@ -1512,6 +1512,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private var flagsShowAll = false
     private var flagsToken: SignalToken?
     private var shortcutsToken: SignalToken?
+    private var extensionShortcutsTokens: [SignalToken] = []
     private var translationToken: SignalToken?
     private var sitePanelToken: SignalToken?
     private let tabsGroup = FormGroup()
@@ -1603,6 +1604,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private var layoutIsWanted = false
     /// Settings › Shortcuts: a box for each menu.
     private let shortcutsGroup = FormGroup()
+    /// Extensions' commands, under the menus' shortcuts.
+    private let extensionShortcutsGroup = FormGroup()
+    /// What the extensions' list showed last, so it's built again only when it changes.
+    private var listedExtensionCommands: [String] = []
     private var listedShortcuts: [String] = []
 
     private let engine = DropdownButton()
@@ -2525,6 +2530,18 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             self.reloadShortcuts()
             self.layoutDocument()
         }
+        // An extension's keys changed, or one with commands came or went: its list follows.
+        if #available(macOS 15.4, *) {
+            extensionShortcutsTokens = [ExtensionShortcuts.changed.observe { [weak self] in
+                guard let self, self.pane == .shortcuts || self.isSearching else { return }
+                self.reloadShortcuts()
+                self.layoutDocument()
+            }, ExtensionCenter.changed.observe { [weak self] in
+                guard let self, self.pane == .shortcuts || self.isSearching, self.listedExtensionCommands != self.extensionCommandsNow else { return }
+                self.reloadShortcuts()
+                self.layoutDocument()
+            }]
+        }
     }
 
     /// Automation: AI apps, connecting one, and scripts.
@@ -3133,6 +3150,21 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                                  changed: { [weak self] in self?.siteAccessChanged($0) })
         }
         rows.append(ExtensionPrivateRow.make(id: id, name: name, installs: profile.installs))
+        // Its commands' keys are changed with Zigzag's own, in Settings › Shortcuts.
+        if let commands = profile.extensions.context(for: id)?.commands, !commands.isEmpty {
+            let change = PillButton(title: String(localized: "Change…", comment: "Button beside an extension's Keyboard Shortcuts in Settings › Extensions: opens Settings › Shortcuts, where its keys are."))
+            change.onClick = { [weak self] _ in
+                // Its own box, open, among the shortcuts.
+                self?.folds["shortcuts extension \(id)"] = true
+                self?.show(.shortcuts)
+                self?.reloadShortcuts()
+                self?.layoutDocument()
+            }
+            let row = FormRow(title: String(localized: "Keyboard Shortcuts", comment: "A row in an extension's box in Settings › Extensions: its commands' keys."),
+                              detail: Self.shortcutsSummary(commands.count), control: change)
+            row.keywords = name + " " + String(localized: "shortcut", comment: "A word that finds keyboard shortcuts with Find a setting in Settings. Not shown.")
+            rows.append(row)
+        }
         return fold("extension \(id)", header: extensionRow(id: id, ext: ext), rows: rows, in: count)
     }
 
@@ -3943,6 +3975,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 }
             })
         }
+        reloadExtensionShortcuts(changed: changed)
     }
 
     /// "12 shortcuts", under a menu's name.
@@ -3958,8 +3991,53 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// Makes the rows again only when the menus' shortcuts changed, not at every key typed in the search.
     private func readShortcuts() {
         guard isBuilt(.shortcuts) else { return }
-        if listedShortcuts != shortcutsInMenu { reloadShortcuts() }
+        if listedShortcuts != shortcutsInMenu || listedExtensionCommands != extensionCommandsNow { reloadShortcuts() }
     }
+
+    /// The extensions with commands and their keys, to tell when the list needs building again.
+    private var extensionCommandsNow: [String] {
+        guard #available(macOS 15.4, *) else { return [] }
+        return ExtensionShortcuts.listed(in: ExtensionCenter.loadedHosts).flatMap { listed in
+            listed.commands.map { listed.extensionID + " " + $0.id + " " + Shortcuts.caps(ExtensionShortcuts.combo(of: $0)).joined() }
+        }
+    }
+
+    /// Settings › Shortcuts › Extensions: a box for each extension with commands, each command's keys to change.
+    private func reloadExtensionShortcuts(changed: @escaping () -> Void) {
+        extensionShortcutsGroup.removeAllRows()
+        listedExtensionCommands = extensionCommandsNow
+        guard #available(macOS 15.4, *) else { return }
+        let listed = ExtensionShortcuts.listed(in: ExtensionCenter.loadedHosts)
+        for each in listed {
+            let header = FormRow(title: each.name, detail: Self.shortcutsSummary(each.commands.count), control: NSView())
+            let entries = each.commands.map { (id: $0.id, title: ExtensionShortcuts.title(of: $0), keys: Shortcuts.caps(ExtensionShortcuts.combo(of: $0))) }
+            let contents = ([each.name] + entries.map { ShortcutRow.searchText(title: $0.title, keys: $0.keys) }).joined(separator: " ")
+            let extensionID = each.extensionID
+            extensionShortcutsGroup.add(fold("shortcuts extension \(extensionID)", header: header, contents: contents, in: listed.count) {
+                entries.map { entry -> FoldRow in
+                    let editor = ShortcutRow.Editor(isCustom: {
+                        ExtensionShortcuts.isCustom(commandID: entry.id, of: extensionID)
+                    }, set: { combo in
+                        do {
+                            try ExtensionShortcuts.set(combo, for: entry.id, of: extensionID, in: ExtensionShortcuts.contexts(in: ExtensionCenter.loadedHosts))
+                            return .done(takenFrom: nil)
+                        } catch {
+                            return .refused((error as? ExtensionShortcuts.Refusal).map(ExtensionShortcuts.message(for:)) ?? error.localizedDescription)
+                        }
+                    }, reset: {
+                        ExtensionShortcuts.reset(entry.id, of: extensionID, in: ExtensionShortcuts.contexts(in: ExtensionCenter.loadedHosts))
+                    })
+                    let row = ShortcutRow(title: entry.title, keys: entry.keys, editor: editor)
+                    row.onChange = changed
+                    return row
+                }
+            })
+        }
+    }
+
+    #if DEBUG
+    var debugExtensionShortcutBoxes: [FoldBox] { extensionShortcutsGroup.rows.compactMap { $0 as? FoldBox } }
+    #endif
 
     func controlTextDidChange(_ obj: Notification) {
         if (obj.object as? NSTextField) === settingSearch.field { searchChanged() }
@@ -4309,6 +4387,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// more than one profile (`SettingsPane.websiteData(manyProfiles:)`).
     private var websiteDataGroups: [(title: String?, group: FormGroup)] { [(browsingDataHeading, privacyGroup), (siteDataHeading, siteDataGroup)] }
     private static var otherProfilesHeading: String { String(localized: "In Other Profiles", comment: "A heading in Settings › Extensions: extensions your other profiles have and the one shown doesn't.") }
+    private static var extensionShortcutsHeading: String { String(localized: "Extensions", comment: "A heading in Settings › Shortcuts, over the shortcuts of your extensions' commands.") }
     private static var appExtensionsHeading: String { String(localized: "From Apps on This Mac", comment: "A heading in Settings › Extensions: extensions that come inside apps installed on this Mac, to install from there.") }
     /// What a button says for a moment once it has cleared something.
     private static var cleared: String { String(localized: "Cleared", comment: "Shown on a Clear button in Settings › Privacy for a moment after it clears.") }
@@ -4329,7 +4408,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         case .websiteData: SettingsPane.websiteData(manyProfiles: hasManyProfiles) == .websiteData ? websiteDataGroups : []
         case .translation: [(nil, translationGroup), (Self.alwaysTranslateHeading, alwaysGroup), (Self.neverTranslateHeading, neverGroup)]
         case .extensions: [(installedHeading, extensionsGroup), (Self.appExtensionsHeading, appExtensionsGroup), (Self.otherProfilesHeading, otherProfilesGroup)]
-        case .shortcuts: [(nil, shortcutsGroup)]
+        case .shortcuts: [(nil, shortcutsGroup)] + (extensionShortcutsGroup.rows.isEmpty ? [] : [(Self.extensionShortcutsHeading, extensionShortcutsGroup)])
         case .automation: [(nil, aiGroup)] + (signInsGroup.rows.isEmpty ? [] : [(Self.signInsHeading, signInsGroup)])
             + [(Self.connectHeading, connectGroup), (Self.scriptsHeading, scriptsGroup)]
         case .developer: [(nil, developerToolsGroup), (Self.developmentSitesHeading, developmentSitesGroup), (Self.localServersHeading, localServersGroup), (Self.trustedCertificatesHeading, trustedCertificatesGroup), (Self.pageSizesHeading, pageSizesGroup)]
@@ -4617,6 +4696,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                   message: String(localized: "Every shortcut you changed goes back to its default.", comment: "Message of the sheet that puts every shortcut back."),
                                   action: String(localized: "Reset All", comment: "Button of the sheet that puts every shortcut back.")) {
                         Shortcuts.resetAll()
+                        if #available(macOS 15.4, *) { ExtensionShortcuts.resetAll(in: ExtensionShortcuts.contexts(in: ExtensionCenter.loadedHosts)) }
                         ShortcutRow.lastTaken = nil
                         self?.reloadShortcuts()
                         self?.layoutDocument()
@@ -4624,7 +4704,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 }
                 return resetAll
             }
-            resetAll.isHidden = !Shortcuts.hasChanges
+            resetAll.isHidden = !(Shortcuts.hasChanges || { if #available(macOS 15.4, *) { return ExtensionShortcuts.hasChanges }; return false }())
             let rw = resetAll.fittingWidth, rh = Tokens.Page.controlHeight
             resetAll.frame = NSRect(x: pad + contentWidth - Tokens.Page.groupPad - rw, y: y, width: rw, height: rh)
             place(resetAll)
@@ -4638,6 +4718,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             place(hint)
             y = max(y + rh, hint.frame.maxY) + Tokens.Space.x2
             section(nil, shortcutsGroup)
+            if !extensionShortcutsGroup.rows.isEmpty { section(Self.extensionShortcutsHeading, extensionShortcutsGroup) }
         }
         finish(y)
     }
@@ -6329,6 +6410,15 @@ final class ShortcutRow: InteractiveView, FoldRow {
     var textInset: CGFloat { Tokens.Page.groupPad }
     private var keys: [String] = []
     private let item: NSMenuItem?
+    /// What changing its keys does: a menu item's, or an extension command's.
+    private let editor: Editor?
+    struct Editor {
+        let isCustom: () -> Bool
+        /// Gives the keys; the name of the command they were taken from, or why they can't be had.
+        let set: (Shortcuts.Combo) -> Outcome
+        let reset: () -> Void
+    }
+    enum Outcome { case done(takenFrom: String?), refused(String) }
     private let title: Label
     private let note = Label("", font: Tokens.Font.detail(), color: Tokens.Color.textSecondary)
     private var caps: [KeyCap] = []
@@ -6346,22 +6436,38 @@ final class ShortcutRow: InteractiveView, FoldRow {
     private static weak var recording: ShortcutRow?
 
     /// A row for a menu item, which you can change.
-    init(title text: String, item: NSMenuItem) {
+    convenience init(title text: String, item: NSMenuItem) {
+        let editor = Editor(isCustom: { Shortcuts.isCustom(item) }, set: { combo in
+            if let fixed = Shortcuts.reserved(combo) {
+                return .refused(String(localized: "Used for “\(fixed)”", comment: "In Settings › Shortcuts while recording, when the keys belong to a fixed command; its name."))
+            }
+            if #available(macOS 15.4, *), let other = ExtensionShortcuts.extensionUsing(combo) {
+                return .refused(ExtensionShortcuts.message(for: .otherExtension(other)))
+            }
+            let taken = Shortcuts.set(combo, for: item)
+            return .done(takenFrom: taken.map { $0.title.hasSuffix("…") ? String($0.title.dropLast()) : $0.title })
+        }, reset: { Shortcuts.reset(item) })
+        self.init(title: text, keys: Shortcuts.caps(item), item: item, editor: editor)
+    }
+
+    /// A row for keys that can be changed some other way (an extension's command).
+    init(title text: String, keys: [String], item: NSMenuItem? = nil, editor: Editor) {
         self.item = item
+        self.editor = editor
         title = Label(text, font: Tokens.Font.row(), color: Tokens.Color.textPrimary)
         super.init(frame: NSRect(x: 0, y: 0, width: 492, height: Tokens.Page.groupRowHeight))
-        setup(keys: Shortcuts.caps(item))
+        setup(keys: keys)
         toolTip = String(localized: "Click to change", comment: "Tooltip of a shortcut in Settings › Shortcuts.")
         onClick = { [weak self] _ in self?.startRecording() }
         resetButton.onClick = { [weak self] _ in
-            guard let self, let item = self.item else { return }
-            Shortcuts.reset(item)
+            guard let self, let editor = self.editor else { return }
+            editor.reset()
             self.onChange?()
         }
         removeButton.onClick = { [weak self] _ in
-            guard let self, let item = self.item else { return }
+            guard let self, let editor = self.editor else { return }
             self.stopRecording()
-            Shortcuts.set(Shortcuts.Combo.none, for: item)
+            _ = editor.set(Shortcuts.Combo.none)
             self.onChange?()
         }
     }
@@ -6369,6 +6475,7 @@ final class ShortcutRow: InteractiveView, FoldRow {
     /// A fixed row, like ⌘1–9, which can't be changed.
     init(title text: String, keys: [String]) {
         item = nil
+        editor = nil
         title = Label(text, font: Tokens.Font.row(), color: Tokens.Color.textPrimary)
         super.init(frame: NSRect(x: 0, y: 0, width: 492, height: Tokens.Page.groupRowHeight))
         setup(keys: keys)
@@ -6399,12 +6506,12 @@ final class ShortcutRow: InteractiveView, FoldRow {
         field.addSubview(fieldLabel)
         field.isHidden = true
         addSubview(field)
-        resetButton.isHidden = !(item.map(Shortcuts.isCustom) ?? false)
+        resetButton.isHidden = !(editor?.isCustom() ?? false)
         addSubview(resetButton)
         removeButton.setAccessibilityLabel(String(localized: "Remove Shortcut", comment: "Tooltip of the × beside a shortcut in Settings › Shortcuts: the command is left with no keys."))
         addSubview(removeButton)
         refreshRemove()
-        setAccessibilityRole(item == nil ? .staticText : .button)
+        setAccessibilityRole(editor == nil ? .staticText : .button)
         let name = title.stringValue, shortcut = keys.joined(separator: " ")
         setAccessibilityLabel(keys.isEmpty
             ? String(localized: "\(name): no shortcut", comment: "Accessibility label of a command with no keys in Settings › Shortcuts.")
@@ -6431,7 +6538,7 @@ final class ShortcutRow: InteractiveView, FoldRow {
             x -= w
             field.frame = NSRect(x: x, y: (bounds.height - h) / 2, width: w, height: h)
             fieldLabel.frame = NSRect(x: Tokens.Space.x2, y: fieldLabel.centeredY(in: h), width: w - Tokens.Space.x4, height: fieldLabel.lineHeight)
-        } else if caps.isEmpty && item != nil {
+        } else if caps.isEmpty && editor != nil {
             fieldLabel.stringValue = String(localized: "None", comment: "In place of the keys of a command with no shortcut, in Settings › Shortcuts.")
         } else {
             for cap in caps.reversed() {
@@ -6440,7 +6547,7 @@ final class ShortcutRow: InteractiveView, FoldRow {
                 x -= Tokens.Space.x1
             }
         }
-        if caps.isEmpty && item != nil && !isRecording {
+        if caps.isEmpty && editor != nil && !isRecording {
             // No keys: a quiet "None" where the caps would be.
             let w = fieldLabel.inkWidth + Tokens.Space.x2
             x -= w
@@ -6475,13 +6582,13 @@ final class ShortcutRow: InteractiveView, FoldRow {
         var x = width - pad
         if isRecording {
             x -= 168
-        } else if caps.isEmpty && item != nil {
+        } else if caps.isEmpty && editor != nil {
             x -= fieldLabel.inkWidth + Tokens.Space.x2
         } else {
             x -= caps.map { $0.width + Tokens.Space.x1 }.reduce(0, +)
         }
         // The × shows on hover: its room is kept, so a long name doesn't rewrap under the pointer.
-        if item != nil && !caps.isEmpty { x -= removeButton.frame.width + Tokens.Space.x2 }
+        if editor != nil && !caps.isEmpty { x -= removeButton.frame.width + Tokens.Space.x2 }
         if !resetButton.isHidden { x -= resetButton.frame.width + Tokens.Space.x2 }
         return max(0, x - pad - Tokens.Space.x4)
     }
@@ -6499,14 +6606,14 @@ final class ShortcutRow: InteractiveView, FoldRow {
     }
 
     private func refreshRemove() {
-        let shown = item != nil && !caps.isEmpty && (isHovered || isRecording)
+        let shown = editor != nil && !caps.isEmpty && (isHovered || isRecording)
         guard removeButton.isHidden == shown else { return }
         removeButton.isHidden = !shown
         needsLayout = true
     }
 
     private func refresh() {
-        let editable = item != nil
+        let editable = editor != nil
         let fill: NSColor? = isRecording ? nil : editable && isPressed ? Tokens.Color.pressedFill : editable && isHovered ? Tokens.Color.hoverFill : nil
         hover.color = fill
         caps.forEach { $0.isHidden = isRecording }
@@ -6524,7 +6631,7 @@ final class ShortcutRow: InteractiveView, FoldRow {
     // MARK: Recording
 
     private func startRecording() {
-        guard let item, !isRecording else { return }
+        guard let editor, !isRecording else { return }
         ShortcutRow.recording?.stopRecording()
         ShortcutRow.recording = self
         isRecording = true
@@ -6544,7 +6651,7 @@ final class ShortcutRow: InteractiveView, FoldRow {
                 let plain = event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
                 if plain && event.keyCode == 53 { self.stopRecording(); return nil }
                 if plain && (event.keyCode == 51 || event.keyCode == 117) {
-                    Shortcuts.set(Shortcuts.Combo.none, for: item)
+                    _ = editor.set(Shortcuts.Combo.none)
                     self.finish(taken: nil)
                     return nil
                 }
@@ -6553,13 +6660,13 @@ final class ShortcutRow: InteractiveView, FoldRow {
                     self.fieldLabel.textColor = Tokens.Color.caution
                     return nil
                 }
-                if let fixed = Shortcuts.reserved(combo) {
-                    self.fieldLabel.stringValue = String(localized: "Used for “\(fixed)”", comment: "In Settings › Shortcuts while recording, when the keys belong to a fixed command; its name.")
+                switch editor.set(combo) {
+                case .refused(let why):
+                    self.fieldLabel.stringValue = why
                     self.fieldLabel.textColor = Tokens.Color.caution
-                    return nil
+                case .done(let taken):
+                    self.finish(taken: taken)
                 }
-                let taken = Shortcuts.set(combo, for: item)
-                self.finish(taken: taken)
                 return nil
             }
         }
@@ -6580,9 +6687,8 @@ final class ShortcutRow: InteractiveView, FoldRow {
         fieldLabel.textColor = held.isEmpty ? Tokens.Color.textSecondary : Tokens.Color.textPrimary
     }
 
-    private func finish(taken: NSMenuItem?) {
+    private func finish(taken name: String?) {
         stopRecording()
-        let name = taken.map { $0.title.hasSuffix("…") ? String($0.title.dropLast()) : $0.title }
         if let name { ShortcutRow.lastTaken = (item, name) }
         onChange?()
     }

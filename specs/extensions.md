@@ -205,3 +205,15 @@
   Test: ExtensionWindowTests.aWindowOpenedBehindNeverTakesFocusOrTheFront
 - The window state and focus asked for → placed as Chrome places them; a minimized window stays minimized whatever `focused` says.
   Test: ExtensionWindowTests.aMinimizedOrUnfocusedWindowIsPlacedAsInChrome
+
+## Keyboard shortcuts
+- An extension with commands → its own box under Extensions in Settings › Shortcuts, each command with its keys; the one that opens its button is called Open the extension. Its box in Settings › Extensions has Keyboard Shortcuts, whose Change… opens that box.
+  Test: ExtensionShortcutsTests.settingsListsAnExtensionsCommandsUnderShortcuts
+- Click a command's keys and type new ones, or × to leave it none, ↩ back to the extension's own → kept, and put back each time the extension loads.
+  Test: ExtensionShortcutsTests.keysGivenAreKeptAndPutBackWhenItLoadsAgain
+- Keys a Zigzag command or another extension's command answers to → refused, saying which; nothing changes. A Zigzag command can't take keys an extension uses either.
+  Test: ExtensionShortcutsTests.keysAnotherCommandAnswersToAreRefused
+- A Firefox add-on's `commands.update` and `commands.reset` → change or put back its own command's keys as Settings does, Firefox's shortcut strings read the Mac way (Ctrl and Command are ⌘, MacCtrl is ⌃); keys it can't have are refused with the reason.
+  Test: ExtensionShortcutsTests.firefoxShortcutStringsAreRead
+- Shortcuts work in Zigzag's windows only, as before; Reset All in Settings › Shortcuts puts extensions' keys back too.
+  Test: ExtensionShortcutsTests.keysGivenAreKeptAndPutBackWhenItLoadsAgain

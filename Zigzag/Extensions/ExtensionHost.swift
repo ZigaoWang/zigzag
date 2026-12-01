@@ -565,6 +565,16 @@ final class ExtensionHost: NSObject {
         context(for: id)?.webExtension.displayName ?? installed[id]?.displayName ?? String(localized: "an extension", comment: "Stands in for an extension's name when it has none, inside a sentence like “an extension is listening to this tab”.")
     }
 
+    #if DEBUG
+    /// Tests: an extension made in place, up as if installed, its kept keys put back.
+    func debugAdopt(_ context: WKWebExtensionContext) throws {
+        try controller.load(context)
+        ExtensionShortcuts.restore(context)
+        contexts.append(context)
+        changed.send()
+    }
+    #endif
+
     func unload(_ id: String) {
         guard let context = context(for: id) else {
             // One that never loaded may still hold the proxy kept from its last run (#647).
@@ -600,6 +610,7 @@ final class ExtensionHost: NSObject {
 
     /// Deletes what an extension stored (its storage, registered scripts, rule cache), for removal.
     func removeData(for id: String) {
+        ExtensionShortcuts.forget(id)
         controller.fetchDataRecords(ofTypes: WKWebExtensionController.allExtensionDataTypes) { [weak self] records in
             let mine = records.filter { $0.uniqueIdentifier == id }
             guard !mine.isEmpty else { return }
@@ -640,6 +651,8 @@ final class ExtensionHost: NSObject {
             restoreGrants(for: context, extension: ext)
             context.hasAccessToPrivateData = profile.installs.allowsPrivate(id)
             try controller.load(context)
+            // The keys you gave its commands, which WebKit holds only while it's loaded.
+            ExtensionShortcuts.restore(context)
             contexts.append(context)
             // OldTwitter's request signing: pages made before it was installed or started again get its call too.
             if OldTwitterSolver.isOldTwitter(id: id, manifest: ExtensionStore.manifest(for: id) ?? [:]) {

@@ -550,6 +550,20 @@
     }
   };
 
+  // Firefox's commands.update and commands.reset, for the keys a command answers to (ExtensionShortcuts.swift).
+  // WebKit keeps its API objects weakly, so the ones given these are held.
+  for (const target of new Set([globalThis.chrome, globalThis.browser])) {
+    const commands = target && target.commands;
+    if (!commands) continue;
+    (globalThis.__zigzagHeld = globalThis.__zigzagHeld || []).push(commands);
+    if (typeof commands.update !== 'function') {
+      try { commands.update = (details) => send('commandKeys', 'update', [details || {}]); } catch (e) {}
+    }
+    if (typeof commands.reset !== 'function') {
+      try { commands.reset = (name) => send('commandKeys', 'reset', [String(name)]); } catch (e) {}
+    }
+  }
+
   install('history', {
     search: method('history', 'search'),
     getVisits: method('history', 'getVisits'),
