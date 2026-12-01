@@ -112,10 +112,23 @@ class SpaceFrameView: ColorView {
             setGlass(false)
         }
         setColor(glassy ? .clear : color, animated: false)
-        setGradient(from: color, to: glassy ? end ?? color : end, angle: share < 0.5 ? space.gradientAngle : next.gradientAngle, animated: false)
         let t = Double(min(max(share, 0), 1))
-        setGrain((space.grain ?? 0) * (1 - t) + (next.grain ?? 0) * t, texture: t < 0.5 ? space.texture : next.texture, animated: false)
+        // Nothing switches at a point the fingers can hover over: the gradient turns from one angle to the other (a
+        // space with no gradient has no angle to keep), and the grain keeps the texture of the space that has grain.
+        let angle = a.end == nil ? next.gradientAngle : b.end == nil ? space.gradientAngle
+            : Self.turn(from: space.gradientAngle, to: next.gradientAngle, by: t)
+        setGradient(from: color, to: glassy ? end ?? color : end, angle: angle, animated: false)
+        let grainA = space.grain ?? 0, grainB = next.grain ?? 0
+        let texture = grainA <= 0 ? next.texture : grainB <= 0 ? space.texture : t < 0.5 ? space.texture : next.texture
+        setGrain(grainA * (1 - t) + grainB * t, texture: texture, animated: false)
         return (color, end)
+    }
+
+    /// The angle `share` of the way from `from` to `to`, the short way round, in degrees.
+    static func turn(from: Double, to: Double, by share: Double) -> Double {
+        var delta = (to - from).truncatingRemainder(dividingBy: 360)
+        if delta > 180 { delta -= 360 } else if delta < -180 { delta += 360 }
+        return from + delta * share
     }
 
     /// `frameColors`, fixed as the space's own window resolves them.
