@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Cambios
+- Un PDF de tu Mac ya no tiene botón de descarga: la barra de arriba tiene Abrir en Vista Previa y Mostrar en el Finder, como los demás archivos. Un PDF de la web conserva Descargar. ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
+
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.

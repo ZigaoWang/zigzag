@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Geändert
+- Ein PDF auf deinem Mac hat keine Download-Taste mehr: Die Leiste oben hat „In Vorschau öffnen“ und „Im Finder zeigen“, wie bei anderen Dateien. Ein PDF aus dem Web behält „Laden“. ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
+
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.

@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Modifications
+- Un PDF de votre Mac n’a plus de bouton de téléchargement : sa barre en haut propose Ouvrir dans Aperçu et Afficher dans le Finder, comme les autres fichiers. Un PDF du web garde Télécharger. ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
+
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.

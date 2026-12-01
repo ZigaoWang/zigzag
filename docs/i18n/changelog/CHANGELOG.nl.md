@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Gewijzigd
+- Een pdf op je Mac heeft geen downloadknop meer: de balk bovenaan heeft Open in Voorvertoning en Toon in Finder, zoals bij andere bestanden. Een pdf van het web houdt Download. ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

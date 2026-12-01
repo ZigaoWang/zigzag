@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Alterado
+- Um PDF no seu Mac não tem mais botão de download: a barra no topo tem Abrir em Pré-Visualização e Mostrar no Finder, como os outros arquivos. Um PDF da web continua com Baixar. ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
+
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.
