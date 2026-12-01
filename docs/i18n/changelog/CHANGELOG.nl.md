@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- In het venster van een geïnstalleerde app volgt de knop van de website-instellingen nu de afgeronde hoek van het venster en lijnt het paneel eronder uit, en het linkadres dat bij aanwijzen verschijnt zit gelijkmatig in de afgeronde hoek van de pagina. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

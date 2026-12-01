@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- In an installed app's window, Site Controls' button now follows the window's rounded corner and its panel lines up under it, and the link address shown on hover sits evenly in the page's rounded corner. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.

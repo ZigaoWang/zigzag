@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- Yüklü bir uygulamanın penceresinde Site Ayarları düğmesi artık pencerenin yuvarlak köşesini izliyor ve paneli tam altında hizalanıyor; bağlantının üzerine gelince görünen adres de sayfanın yuvarlak köşesinde eşit aralıkla duruyor. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.

@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Dans la fenêtre d'une app installée, le bouton Réglages du site suit désormais le coin arrondi de la fenêtre et son panneau s'aligne dessous, et l'adresse du lien affichée au survol se place régulièrement dans le coin arrondi de la page. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
+
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.

@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- Na janela de um app instalado, o botão de Ajustes do site agora acompanha o canto arredondado da janela e o painel se alinha embaixo dele, e o endereço do link mostrado ao passar o ponteiro fica por igual no canto arredondado da página. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
+
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.
