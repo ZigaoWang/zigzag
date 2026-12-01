@@ -5,12 +5,14 @@ import Security
 
 /// A Chrome Web Store package (CRX3): protobuf signature header, then a zip. Opening verifies the header's ID matches a
 /// key's hash and that key signs the zip. Like Chrome, the store's own signature is required too; anything else is
-/// refused.
+/// refused. A .crx the person picks (`init(file:)`) needs only the developer's signature, as Chrome's own.
 nonisolated struct CRXPackage {
     let id: String
     let zip: Data
+    /// Whether the store's signature is there and covers it too.
+    let isStoreSigned: Bool
 
-    enum Failure: Error { case notCRX3, malformed, wrongExtension, unsigned, notFromStore }
+    enum Failure: Error { case notCRX3, malformed, wrongExtension, unsigned, notFromStore, crx2 }
 
     /// SHA-256 of the Chrome Web Store signing key, from Chrome's kPublisherKeyHash.
     static let webStoreKeyHash: [UInt8] = [
@@ -20,6 +22,19 @@ nonisolated struct CRXPackage {
 
     /// `publisherKeyHash`: the key required besides the developer's; the store's unless a test signs as the store.
     init(_ data: Data, expectedID: String, publisherKeyHash: [UInt8] = webStoreKeyHash) throws {
+        try self.init(data, expectedID: expectedID as String?, publisherKeyHash: publisherKeyHash)
+        guard isStoreSigned else { throw Failure.notFromStore }
+    }
+
+    /// A package from a file: its ID is the hash of the developer's key, which must sign it; the store's signature may
+    /// be missing. CRX2, which Chrome stopped installing, is named as such.
+    init(file data: Data, publisherKeyHash: [UInt8] = webStoreKeyHash) throws {
+        let bytes = [UInt8](data.prefix(8))
+        if bytes.count == 8, bytes[0..<4] == [0x43, 0x72, 0x32, 0x34], Self.uint32(bytes, at: 4) == 2 { throw Failure.crx2 }
+        try self.init(data, expectedID: nil, publisherKeyHash: publisherKeyHash)
+    }
+
+    private init(_ data: Data, expectedID: String?, publisherKeyHash: [UInt8]) throws {
         let bytes = [UInt8](data)
         guard bytes.count > 12, bytes[0..<4] == [0x43, 0x72, 0x32, 0x34] /* "Cr24" */ else { throw Failure.notCRX3 }
         guard Self.uint32(bytes, at: 4) == 3 else { throw Failure.notCRX3 }
@@ -48,7 +63,7 @@ nonisolated struct CRXPackage {
             throw Failure.malformed
         }
         let id = Self.extensionID(crxID)
-        guard id == expectedID else { throw Failure.wrongExtension }
+        if let expectedID, id != expectedID { throw Failure.wrongExtension }
 
         // What every signature in the header covers.
         var message = Data("CRX3 SignedData".utf8) + Data([0])
@@ -62,7 +77,7 @@ nonisolated struct CRXPackage {
         guard developer.contains(where: { Self.verify($0, message: message) }) else { throw Failure.unsigned }
         // And the store's: a developer-only signature means it didn't come from the store.
         let publisher = proofs.filter { Array(SHA256.hash(data: $0.key)) == publisherKeyHash }
-        guard publisher.contains(where: { Self.verify($0, message: message) }) else { throw Failure.notFromStore }
+        isStoreSigned = publisher.contains(where: { Self.verify($0, message: message) })
         self.id = id
         self.zip = archive
     }
