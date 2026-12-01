@@ -33,6 +33,7 @@ enum MCPBrowser {
         case .requestSignIn(let site, let reason):
             guard Headless.isActive else { return .error("request_sign_in is only there while AI apps work in the background, in a window of their own.") }
             return await SignInRequests.shared.ask(site: site, reason: reason, client: client)
+        case .upload where Headless.isActive: return .error(MCPUploadText.ownWindow)
         default: break
         }
         let found: Found
@@ -70,7 +71,7 @@ enum MCPBrowser {
         AgentControl.shared.began(AIUseDoing(command), on: tab, by: client)
         defer { AgentControl.shared.ended(on: tab.id) }
         let wasGivenOnly = givenOnly
-        let result = await act(command, on: found, since: generation)
+        let result = await act(command, on: found, since: generation, client: client)
         // Taken back while it ran: nothing of where the tab is now.
         if wasGivenOnly, !tab.isClosed, !AgentControl.shared.isGiven(tab.id) { return .error(MCPSafety.message(.notGiven)) }
         return told(result, about: tab)
@@ -82,7 +83,7 @@ enum MCPBrowser {
     }
 
     /// Does what the tool asks on a tab it may use.
-    private static func act(_ command: MCPCommand, on found: Found, since generation: Int) async -> MCPToolResult {
+    private static func act(_ command: MCPCommand, on found: Found, since generation: Int, client: MCPClient) async -> MCPToolResult {
         let tab = found.tab
         switch command {
         case .activate:
@@ -159,9 +160,11 @@ enum MCPBrowser {
                 switch await MCPPageScript.run("click", target.args, in: webView) {
                 case .failure(let error): return .pageError(error.message)
                 case .success(let object):
+                    if let input = object["fileInput"] as? [String: Any] { return .error(MCPUploadText.fileInput(input["ref"] as? String)) }
                     // A click often starts a page load: given a moment to begin, then waited for.
                     await waitForLoad(tab, from: before, grace: 0.6)
                     var result = json(object).object ?? [:]
+                    if AgentControl.shared.takeRefusedChooser(tab.id) { result["file_chooser"] = .string(MCPUploadText.chooserRefused) }
                     result["tab"] = info(tab, in: found.controller)
                     return .data(.object(result))
                 }
@@ -211,10 +214,61 @@ enum MCPBrowser {
                 var result: [String: JSON] = ["pressed": .string(press.name)]
                 result["target"] = target["focused"].flatMap { json($0) } ?? .null
                 result["focused"] = after
+                if AgentControl.shared.takeRefusedChooser(tab.id) { result["file_chooser"] = .string(MCPUploadText.chooserRefused) }
                 result["tab"] = info(tab, in: found.controller)
                 return .data(.object(result))
             }
+        case .upload(_, let target, let paths):
+            return await upload(paths, to: target, in: found, client: client, since: generation)
         case .listTabs, .openTab, .requestSignIn, .releaseTab: return .error("Unexpected.")
+        }
+    }
+
+    /// upload_file: the files checked, the page's file input or drop zone found, the person asked (once per site
+    /// if they say so), and only then the files read and handed to the page.
+    private static func upload(_ paths: [String], to target: MCPTarget?, in found: Found, client: MCPClient, since generation: Int) async -> MCPToolResult {
+        let tab = found.tab
+        let files: [MCPUploadFiles.File]
+        switch await Task.detached(priority: .userInitiated, operation: { MCPUploadFiles.check(paths) }).value {
+        case .failure(let error): return .error(error.message)
+        case .success(let checked): files = checked
+        }
+        return await page(tab, since: generation) { webView in
+            var args = target?.args ?? [:]
+            args["count"] = files.count
+            args["check"] = true
+            let place: [String: Any]
+            switch await MCPPageScript.run("upload", args, in: webView) {
+            case .failure(let error): return .pageError(error.message)
+            case .success(let object): place = object
+            }
+            guard let origin = place["origin"] as? String, let host = webView.url?.host(), !host.isEmpty else {
+                return .error("That page has no site to upload to.")
+            }
+            let site = host.withoutWWW
+            switch await MCPUpload.ask(client: client, origin: origin, site: site, files: files.map(\.name), tab: tab, in: found.controller) {
+            case .declined: return .error(MCPUploadText.declined(site: site))
+            case .unanswered: return .error(MCPUploadText.unanswered(site: site))
+            case .allowed: break
+            }
+            // Answered after a wait: still allowed, on a page a tool may use?
+            if let refusal = refusal(for: tab, webView: webView, since: generation) { return .error(MCPSafety.message(refusal)) }
+            switch await MCPUploadFiles.read(files) {
+            case .failure(let error): return .error(error.message)
+            case .success(let data):
+                args["check"] = nil
+                args["origin"] = origin
+                args["files"] = data.map(\.args)
+            }
+            switch await MCPPageScript.run("upload", args, in: webView) {
+            case .failure(let error): return error.message == "moved" ? .error(MCPUploadText.siteChanged) : .pageError(error.message)
+            case .success(let object):
+                Diagnostics.note("AI app uploaded files", site: host, "\(files.count) to \(object["via"] as? String ?? "")")
+                var result = json(object).object ?? [:]
+                result["names"] = .array(files.map { .string($0.name) })
+                result["tab"] = info(tab, in: found.controller)
+                return .data(.object(result))
+            }
         }
     }
 

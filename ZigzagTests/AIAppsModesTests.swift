@@ -56,7 +56,8 @@ struct AIAppsUseTests {
     @Test func eachChoiceListsItsTools() {
         func names(_ use: AIAppsUse) -> [String] { MCPTools.definitions(for: use).compactMap { $0["name"]?.string } }
         #expect(names(.allTabs) == MCPTools.names)
-        #expect(names(.ownWindow) == MCPTools.names + ["request_sign_in"])
+        // No one is there to allow an upload in their own window.
+        #expect(names(.ownWindow) == MCPTools.names.filter { $0 != "upload_file" } + ["request_sign_in"])
         #expect(names(.givenTabs) == MCPTools.names + ["release_tab"])
         #expect(!names(.allTabs).contains("request_sign_in") && !names(.givenTabs).contains("request_sign_in"))
         // With tabs you give them, no tool says it falls back on the tab in front.

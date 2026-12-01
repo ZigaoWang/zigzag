@@ -97,6 +97,8 @@ final class AIUseStripView: NSView {
 /// What an app is doing in a tab, in plain words, from the tool it's running.
 enum AIUseDoing: Equatable {
     case opening, reading, typing(String?), clicking(String?), scrolling, waiting, picturing, pressing
+    /// The file's name with one, nil with several.
+    case uploading(String?)
 
     init?(_ command: MCPCommand) {
         switch command {
@@ -108,6 +110,7 @@ enum AIUseDoing: Equatable {
         case .waitFor: self = .waiting
         case .screenshot: self = .picturing
         case .pressKey: self = .pressing
+        case .upload(_, _, let paths): self = .uploading(paths.count == 1 ? paths.first.flatMap { Self.name(($0 as NSString).lastPathComponent) } : nil)
         case .listTabs, .activate, .close, .releaseTab, .requestSignIn: return nil
         }
     }
@@ -139,6 +142,8 @@ enum AIUseDoing: Equatable {
         case .waiting: String(localized: "\(app) is waiting for the page", comment: "On the strip over a tab an AI app is using. The placeholder is the app's name: it's waiting for something to show on the page.")
         case .picturing: String(localized: "\(app) is taking a picture of the page", comment: "On the strip over a tab an AI app is using. The placeholder is the app's name: it's taking a screenshot.")
         case .pressing: String(localized: "\(app) is pressing a key", comment: "On the strip over a tab an AI app is using. The placeholder is the app's name: it's pressing a key on the keyboard.")
+        case .uploading(let file?): String(localized: "\(app) is uploading “\(file)”", comment: "On the strip over a tab an AI app is using. The first placeholder is the app's name, the second the name of the file from your Mac it's uploading to the page.")
+        case .uploading(nil): String(localized: "\(app) is uploading files", comment: "On the strip over a tab an AI app is using. The placeholder is the app's name: it's uploading several files from your Mac to the page.")
         }
     }
 }

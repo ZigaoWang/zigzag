@@ -54,7 +54,7 @@ nonisolated enum MCPTools {
              readOnly: true),
         tool("screenshot", "Screenshot", "A PNG picture of the page as it shows now. The tab must be on screen: activate it first.",
              properties: ["id": tabID], readOnly: true),
-        tool("click", "Click", "Clicks an element: by its ref from snapshot, by CSS selector, or by the text it shows (a link, a button). Give one of the three. It's refused when something covers the element, it's disabled, or a dialog is in the way. The click comes from a script, not the person's hand: what a page only allows on a real click (a pop-up window, the clipboard, choosing a file) may not happen, and the page can tell.",
+        tool("click", "Click", "Clicks an element: by its ref from snapshot, by CSS selector, or by the text it shows (a link, a button). Give one of the three. It's refused when something covers the element, it's disabled, or a dialog is in the way. The click comes from a script, not the person's hand: what a page only allows on a real click (a pop-up window, the clipboard) may not happen, and the page can tell. Files are never chosen by clicking: use upload_file.",
              properties: ["id": tabID, "ref": ref(), "selector": ["type": "string", "description": "A CSS selector."],
                           "text": ["type": "string", "description": "Text the element shows, matched exactly first, then in part, ignoring case."]]),
         tool("type", "Type", "Types text into a field, found by its ref from snapshot or by CSS selector (one of the two), or picks a <select>'s option by its text. Never into password fields.",
@@ -85,6 +85,12 @@ nonisolated enum MCPTools {
                           "ref": ref(),
                           "selector": ["type": "string", "description": "A CSS selector for an element to focus first. Leave it and ref out for the element that has the focus."]],
              required: ["key"]),
+        tool("upload_file", "Upload File", "Uploads files from this Mac to the page: sets them on a file input, as choosing them in the Mac's file panel would, or drops them on a zone that takes dropped files. Give the ref (or a CSS selector) of the file input, or of the button, label or drop zone that goes with it; leave both out when the page has one file input. A file input shows in snapshot as a button, and often doesn't show at all: give the button that opens it. The first time on a site, Zigzag asks the person, naming you, the site and the files; nothing is uploaded unless they allow it. Only files: no folders, at most \(MCPUploadFiles.maxFiles) at once, \(MCPUploadFiles.maxMegabytes) MB together, and never from keychains, SSH keys, Zigzag's own data or other browsers' profiles. Waits up to \(Int(MCPUploadFiles.answerWait)) seconds for the person's answer.",
+             properties: ["id": tabID, "ref": ref("The file input, or the button, label or drop zone for it: a ref from snapshot, like e12."),
+                          "selector": ["type": "string", "description": "A CSS selector for the file input or its drop zone."],
+                          "paths": ["type": "array", "minItems": 1, "maxItems": .int(MCPUploadFiles.maxFiles),
+                                    "items": ["type": "string"], "description": "Full paths of the files on this Mac, like /Users/name/Documents/report.pdf. ~/ is the person's home folder."]],
+             required: ["paths"]),
     ]
 
     static let names = definitions.compactMap { $0["name"]?.string }
@@ -110,7 +116,8 @@ nonisolated enum MCPTools {
     static func definitions(for use: AIAppsUse) -> [JSON] {
         switch use {
         case .allTabs: definitions
-        case .ownWindow: definitions + [requestSignIn]
+        // No one there to ask before an upload.
+        case .ownWindow: definitions.filter { $0["name"]?.string != "upload_file" } + [requestSignIn]
         case .givenTabs: givenDefinitions
         }
     }
@@ -157,6 +164,7 @@ nonisolated enum MCPCommand: Equatable, Sendable {
     case scroll(Int?, dy: Double, MCPTarget?)
     case waitFor(Int?, MCPWaitCondition, timeoutMs: Int)
     case pressKey(Int?, MCPKeyPress, MCPTarget?)
+    case upload(Int?, MCPTarget?, paths: [String])
     case releaseTab(Int)
     case requestSignIn(site: String, reason: String?)
 
@@ -167,7 +175,7 @@ nonisolated enum MCPCommand: Equatable, Sendable {
         case .activate(let id), .close(let id), .releaseTab(let id): id
         case .navigate(let id, _), .goBack(let id), .goForward(let id), .reload(let id), .read(let id, _), .links(let id, _),
              .screenshot(let id), .click(let id, _), .type(let id, _, _, _, _), .scroll(let id, _, _): id
-        case .snapshot(let id, _, _, _, _), .waitFor(let id, _, _), .pressKey(let id, _, _): id
+        case .snapshot(let id, _, _, _, _), .waitFor(let id, _, _), .pressKey(let id, _, _), .upload(let id, _, _): id
         }
     }
 
@@ -246,6 +254,15 @@ nonisolated enum MCPCommand: Equatable, Sendable {
                 case .failure(let error): throw error
                 case .success(let press): return .success(.pressKey(try a.id(), press, try a.target(for: name, ["ref", "selector"])))
                 }
+            case "upload_file":
+                guard let list = arguments["paths"]?.array, list.allSatisfy({ $0.string != nil }) else {
+                    throw MCPArgumentError("upload_file needs paths: a list of the files' full paths.")
+                }
+                let paths = list.compactMap(\.string)
+                guard !paths.isEmpty else { throw MCPArgumentError("paths is empty: give at least one file.") }
+                guard paths.count <= MCPUploadFiles.maxFiles else { throw MCPArgumentError("At most \(MCPUploadFiles.maxFiles) files at once.") }
+                guard paths.allSatisfy({ $0.count <= 4_096 }) else { throw MCPArgumentError("A path is too long.") }
+                return .success(.upload(try a.id(), try a.target(for: name, ["ref", "selector"]), paths: paths))
             default: return .failure(.init("Unknown tool: \(name)"))
             }
         } catch let error as MCPArgumentError {

@@ -60,6 +60,32 @@ final class AgentControl {
 
     /// Kept through Stop and Reset Key, like any rate.
     var opens = OpenRate()
+
+    // MARK: Uploads
+
+    /// Sites you let an app upload to without asking again, by the app and the site's origin. Never saved: they end
+    /// with the app's session, Stop, Reset Key, AI apps turned off, or quitting.
+    private(set) var uploadGrants: Set<String> = []
+    private static func grantKey(_ client: MCPClient, _ origin: String) -> String { client.key + "\n" + origin }
+    func mayUpload(_ client: MCPClient, to origin: String) -> Bool { uploadGrants.contains(Self.grantKey(client, origin)) }
+    func allowUploads(_ client: MCPClient, to origin: String) { uploadGrants.insert(Self.grantKey(client, origin)) }
+
+    /// Tabs where an app's click made the page ask for a file, and Zigzag said no in its place: told with the
+    /// click's answer.
+    private var refusedChoosers: Set<UUID> = []
+
+    /// An app is clicking or pressing a key in the tab right now: a file chooser the page asks for is its doing.
+    func isClicking(_ id: UUID) -> Bool {
+        guard let now = activity[id], now.running > 0, !now.done else { return false }
+        switch now.doing {
+        case .clicking?, .pressing?: return true
+        default: return false
+        }
+    }
+
+    func noteRefusedChooser(_ id: UUID) { refusedChoosers.insert(id) }
+    /// Whether a chooser was refused in the tab since last asked.
+    func takeRefusedChooser(_ id: UUID) -> Bool { refusedChoosers.remove(id) != nil }
     /// The most tabs apps may have open of their own at once.
     static var openedCap: Int { MCPTools.openedCap }
 
@@ -226,6 +252,7 @@ final class AgentControl {
         // Stop ends every grant too.
         given = []
         openedByApps = []
+        uploadGrants = []
         // The strip says Done at once, then goes.
         if let client {
             // Every tab any app had is let go too: they're all disconnected.
@@ -240,6 +267,7 @@ final class AgentControl {
 
     /// The app's connection ended: its tabs aren't in use any more.
     func release(_ client: MCPClient) {
+        uploadGrants = uploadGrants.filter { !$0.hasPrefix(client.key + "\n") }
         let before = inUse.count
         inUse = inUse.filter { $0.value.client != client }
         let ending = activity.filter { $0.value.client == client && !$0.value.done }.keys
@@ -255,6 +283,8 @@ final class AgentControl {
         stopped = []
         given = []
         openedByApps = []
+        uploadGrants = []
+        refusedChoosers = []
         generation += 1
         refresh()
     }

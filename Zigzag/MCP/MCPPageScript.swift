@@ -705,6 +705,34 @@ enum MCPPageScript {
       return { error: 'Something covers ' + who + ': ' + said(over) + ' is on top of it. Close it or scroll it out of the way first.' };
     };
 
+    // upload_file: the file input an element stands for (itself, its label's, the only one in it or a few levels up
+    // around it), else the element as a drop zone. With no element, the page's only file input. { input }, { drop }
+    // or { error }.
+    const isFileInput = (el) => el instanceof HTMLInputElement && (el.type || '').toLowerCase() === 'file';
+    const fileInputFor = (el) => {
+      if (!el) {
+        const all = document.querySelectorAll('input[type=file]');
+        if (all.length === 1) return { input: all[0] };
+        return { error: all.length ? 'The page has ' + all.length + ' file inputs: say which, by ref or selector.'
+          : 'The page has no file input. Give the ref of the button or zone it uploads with.' };
+      }
+      if (isFileInput(el)) return { input: el };
+      if (el.localName === 'label' && el.control && isFileInput(el.control)) return { input: el.control };
+      let at = el;
+      for (let up = 0; at && up < 4; up++, at = at.parentElement) {
+        const inside = at.querySelectorAll('input[type=file]');
+        if (inside.length === 1) return { input: inside[0] };
+        if (inside.length > 1) break;
+      }
+      return { drop: el };
+    };
+    const bytesOf = (data) => {
+      if (Uint8Array.fromBase64) return Uint8Array.fromBase64(data);
+      const bin = atob(data), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    };
+
     const answer = await (async () => {
     switch (op) {
     case 'read': {
@@ -754,6 +782,8 @@ enum MCPPageScript {
       const found = resolve(args);
       if (found.error) return found;
       const el = found.el;
+      // A file input isn't clicked: it would open the Mac's file panel. Zigzag tells the app to use upload_file.
+      if (isFileInput(el) || (el.localName === 'label' && el.control && isFileInput(el.control))) return { fileInput: describe(el) };
       const reach = reachable(el, shownRef || 'That element');
       if (reach.error) return reach;
       const target = reach.target;
@@ -1203,6 +1233,49 @@ enum MCPPageScript {
       zz.listed = root && before ? new Set([...before, ...listed]) : listed;
       known = null;
       return { title: clip(document.title, 200), url: String(location.href).slice(0, 2000), nodes, refs, cut: cut || deep, modal: !!modal };
+    }
+    case 'upload': {
+      let el = null;
+      if (args.ref || args.selector) {
+        const found = resolve(args);
+        if (found.error) return found;
+        el = found.el;
+      }
+      const target = fileInputFor(el);
+      if (target.error) return target;
+      const input = target.input, zone = target.drop;
+      if (input) {
+        if (input.matches(':disabled')) return { error: 'That file input is disabled.' };
+        if (input.webkitdirectory) return { error: 'That file input takes a folder. Zigzag uploads files only.' };
+        if (!input.multiple && args.count > 1) return { error: 'That file input takes one file. Upload one at a time.' };
+      } else {
+        const stop = blocked(zone, shownRef || 'That element');
+        if (stop) return stop;
+        if (typeof DragEvent !== 'function' || typeof DataTransfer !== 'function') return { error: 'This page can’t take dropped files. Give its file input’s ref instead.' };
+      }
+      // Asked first, with nothing changed: what it is and where.
+      if (args.check) return { via: input ? 'input' : 'drop', origin: location.origin, element: describe(el || input) };
+      if (args.origin !== location.origin) return { error: 'moved' };
+      const transfer = new DataTransfer();
+      for (const file of args.files) transfer.items.add(new File([bytesOf(file.data)], file.name, { type: file.type, lastModified: file.lastModified }));
+      if (input) {
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        names.clear();
+        return { uploaded: describe(el || input), via: 'input', files: input.files.length };
+      }
+      // Dropped where the person would drop them: the middle of the zone, scrolled into view.
+      zone.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+      const box = zone.getBoundingClientRect();
+      const at = { bubbles: true, cancelable: true, composed: true, view: window, clientX: box.left + box.width / 2,
+                   clientY: box.top + box.height / 2, dataTransfer: transfer };
+      zone.dispatchEvent(new DragEvent('dragenter', at));
+      zone.dispatchEvent(new DragEvent('dragover', at));
+      const taken = !zone.dispatchEvent(new DragEvent('drop', at));
+      names.clear();
+      if (!taken) return { error: 'Nothing on the page took the files dropped on ' + (shownRef || 'that element') + '. Give the ref of its file input, or of the zone that says it takes files.' };
+      return { uploaded: describe(zone), via: 'drop', files: args.files.length };
     }
     case 'state':
       return { title: document.title, url: location.href, readyState: document.readyState };
