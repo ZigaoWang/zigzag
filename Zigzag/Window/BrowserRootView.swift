@@ -588,7 +588,8 @@ final class BrowserRootView: SpaceFrameView {
     /// Mid-swipe: the page `share` of the way out on the side the list moves (`side`, 1 right), and `tab` of `space`
     /// (its empty page when nil) as far in beside it.
     func slidePages(share: CGFloat, side: CGFloat, incoming tab: Tab?, of space: SpaceInfo) {
-        if !pagesSlid { endLanding() }
+        // A new swipe takes over from a landing still under way: its finishing, due later, is no longer this one's.
+        if !pagesSlid { slideTurn += 1; endLanding() }
         let area = pageArea, step = area.width + swipeGap
         let share = min(max(share, 0), 1)
         let offset = side * share * step

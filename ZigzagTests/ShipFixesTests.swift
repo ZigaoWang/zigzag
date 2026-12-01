@@ -829,6 +829,9 @@ struct BookmarkFolderTests {
         // A short flick that way lands; flicking back home doesn't, however far it went.
         #expect(SpaceSwipe.landing(offset: -30, velocity: -900, width: 300) == 1)
         #expect(SpaceSwipe.landing(offset: 200, velocity: -900, width: 300) == 0)
+        // A flick that picks up a swipe still landing counts by its own way, wherever the list was (#650).
+        #expect(SpaceSwipe.landing(offset: -76, velocity: 1700, width: 300, moved: 90) == -1)
+        #expect(SpaceSwipe.landing(offset: 80, velocity: -1700, width: 300, moved: -90) == 1)
     }
 
     @Test func swipeHoldsBackAtTheEnds() {

@@ -2623,6 +2623,8 @@ final class SidebarView: NSView {
     private var swipeSamples: [(time: TimeInterval, dx: CGFloat)] = []
     /// The spaces on either side of the one this gesture started in.
     private var swipeNeighbors: (left: UUID?, right: UUID?) = (nil, nil)
+    /// Where the list was when these fingers picked it up: home, or partway in from a swipe still landing.
+    private var swipeBase: CGFloat = 0
     /// Set while a swipe lands, so the new list carries on at the fingers' speed.
     private var landingVelocity: CGFloat?
     private weak var swipeGhost: NSView?
@@ -2670,6 +2672,9 @@ final class SidebarView: NSView {
         swipeGhost?.removeFromSuperview()
         swipeTravel = SpaceSwipe.travel(toOffset: swipeOffset + shown, width: bounds.width,
                                         hasLeft: swipeNeighbors.left != nil, hasRight: swipeNeighbors.right != nil)
+        // Picked up mid-landing, the list starts away from home: these fingers' own movement is from there.
+        swipeBase = SpaceSwipe.offset(forTravel: swipeTravel, width: bounds.width,
+                                      hasLeft: swipeNeighbors.left != nil, hasRight: swipeNeighbors.right != nil)
         moveSwipe()
     }
 
@@ -2773,7 +2778,8 @@ final class SidebarView: NSView {
         swipeEndWork?.cancel()
         guard swipeState == .tracking else { return }
         swipeState = .finished
-        let direction = cancelled ? 0 : SpaceSwipe.landing(offset: swipeTarget, velocity: velocity, width: bounds.width)
+        let direction = cancelled ? 0 : SpaceSwipe.landing(offset: swipeTarget, velocity: velocity, width: bounds.width,
+                                                           moved: swipeTarget - swipeBase)
         let neighbor = direction < 0 ? swipeNeighbors.left : direction > 0 ? swipeNeighbors.right : nil
         if neighbor != nil {
             // The switch slides the new list in from where the neighbor is now (transitionList).
@@ -2907,12 +2913,17 @@ enum SpaceSwipe {
     }
 
     /// Which way letting go goes: -1 to the space on the left, 1 to the right, 0 back home. A flick decides on its
-    /// own (the way the list is already pulled lands; back toward home doesn't); otherwise it's how far it went.
-    static func landing(offset: CGFloat, velocity: CGFloat, width: CGFloat) -> Int {
+    /// own, by the way these fingers moved it (`moved`, from where they picked it up): on that way lands, back toward
+    /// where it was doesn't. So a flick that picks up a swipe still landing goes on a space more, however far the last
+    /// had to go (#663). Otherwise it's how far it went.
+    static func landing(offset: CGFloat, velocity: CGFloat, width: CGFloat, moved: CGFloat? = nil) -> Int {
+        let moved = moved ?? offset
+        if abs(velocity) >= flickSpeed, moved != 0 {
+            guard (velocity > 0) == (moved > 0) else { return offset != 0 && (velocity > 0) == (offset > 0) ? (offset > 0 ? -1 : 1) : 0 }
+            return velocity > 0 ? -1 : 1
+        }
         guard offset != 0 else { return 0 }
-        let toward = offset > 0 ? -1 : 1
-        if abs(velocity) >= flickSpeed { return (velocity > 0) == (offset > 0) ? toward : 0 }
-        return abs(offset) >= width * landingShare ? toward : 0
+        return abs(offset) >= width * landingShare ? (offset > 0 ? -1 : 1) : 0
     }
 
     /// The fingers' speed at `now`, in points per second, from the movement in the last moment.
