@@ -21,6 +21,10 @@
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
   Test: EverydayFlowsTests.aSpaceSwipeLeavesThePageLive
   Test: SpaceSwipeShots.aSwipeIsOneSurface
+- Mid-swipe the lists and pages follow the fingers one to one, with no work per move beyond moving them: every move takes a few milliseconds at most on the main thread. Letting go, the lists and the page carry on at once from where the fingers left them, on one spring, before the switch's own work.
+  Test: SpaceSwipeShots.aSwipeKeepsUpWithTheFingers
+- On screen, every corner of the window stays as round as at rest through a swipe, glass or solid, and where a sliding page meets the sidebar its corners stay round as the resting page's.
+  Test: SpaceSwipeShots.cornersStayRoundOnScreen
 - Pulled all the way over with the fingers still down, the window already looks as it will once let go: letting go changes nothing on screen but the window's own buttons.
   Test: SpaceSwipeShots.aSwipeIsOneSurface
 - The pages a space swipe slides in and out look exactly like the page card on every frame: its corner radius and curve, its edge and shadows, the content clipped to them, light and dark, with the sidebar docked left or right or hidden, and in a split.

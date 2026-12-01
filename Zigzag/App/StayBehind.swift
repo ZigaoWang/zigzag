@@ -47,6 +47,10 @@ enum StayBehind {
 
     nonisolated(unsafe) private static var alphaKey: UInt8 = 0
 
+    /// Shows a test host's window on screen for real, at its own strength, until it's next ordered in: for a test that
+    /// has to see what the window server composites (glass), with only its own windows (`SpaceSwipeShots`).
+    private(set) static var reveal: (NSWindow) -> Void = { _ in }
+
     /// The test host's windows are wholly clear on screen, wherever a test puts them, so the window server still counts
     /// them as seen (WebKit, occlusion) while no one can. `alphaValue` keeps answering what the app set.
     private static func keepWindowsClear() {
@@ -80,6 +84,7 @@ enum StayBehind {
             realMakeKey?(window, makeKey)
         }
         orderingIn = clear
+        reveal = { window in realSet?(window, setter, window.alphaValue) }
         realSet = replace(setter, with: setBlock).map { unsafeBitCast($0, to: SetAlpha.self) }
         _ = replace(getter, with: getBlock)
         realOrder = replace(order, with: orderBlock).map { unsafeBitCast($0, to: Order.self) }

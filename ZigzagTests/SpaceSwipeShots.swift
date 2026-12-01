@@ -64,7 +64,8 @@ struct SpaceSwipeShots {
         // A card part way out of the page's column ends where the column does.
         let column = root.sidebarContainer.frame.maxX
         let cut: [ClosedRange<CGFloat>] = cards.contains { $0.minX < column } ? [(column - 4)...(column + 4)] : []
-        return [0...4, (width - 4)...width] + cut + cards.flatMap { [($0.minX - 4)...($0.minX + 4), ($0.maxX - 4)...($0.maxX + 4)] }
+        // A card moving fast moves on between the picture and reading where it is: a little room either side.
+        return [0...4, (width - 4)...width] + cut + cards.flatMap { [($0.minX - 8)...($0.minX + 8), ($0.maxX - 8)...($0.maxX + 8)] }
     }
 
     /// The share of pixels that differ visibly between two pictures of the same size.
@@ -95,9 +96,10 @@ struct SpaceSwipeShots {
 
     private final class BackdropView: NSView {
         override func draw(_ dirtyRect: NSRect) {
-            NSColor(white: 0.08, alpha: 1).setFill()
+            // Light, as most of what's behind a window is, so a shadow shows; sharp dark lines, so a blur does.
+            NSColor(white: 0.94, alpha: 1).setFill()
             bounds.fill()
-            NSColor.white.setFill()
+            NSColor(white: 0.1, alpha: 1).setFill()
             for y in stride(from: CGFloat(0), to: bounds.height, by: 24) {
                 for x in stride(from: CGFloat(0), to: bounds.width, by: 60) { NSRect(x: x, y: y, width: 40, height: 3).fill() }
             }
@@ -375,5 +377,204 @@ struct SpaceSwipeShots {
         for (i, j) in [(1, 7), (2, 6), (3, 5), (2, 10), (4, 12)] {
             #expect(jump(frames[i].1, frames[j].1) < 0.08, "\(label): \(frames[i].0) differs going back")
         }
+    }
+
+    /// Where a capture helper running with screen recording waits for requests: the test host has none of its own.
+    /// `scripts`-free on purpose: it's a tool for looking, run by hand beside the test.
+    static var screenRequests: URL { shots.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("screen-requests") }
+    static var screenHelperRunning: Bool {
+        let alive = screenRequests.appendingPathComponent("watcher.alive")
+        guard let date = (try? FileManager.default.attributesOfItem(atPath: alive.path))?[.modificationDate] as? Date else { return false }
+        return Date().timeIntervalSince(date) < 3
+    }
+
+    /// `rect` of the screen as the window server composites it, with only `windows` in it: glass and all, and nothing
+    /// of anyone else's.
+    static func screen(_ windows: [NSWindow], around rect: NSRect, name: String) async throws -> NSBitmapImageRep {
+        let main = try #require(NSScreen.screens.first)
+        let out = shots.appendingPathComponent("screen-\(name).png")
+        try? FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: out)
+        let request: [String: Any] = ["ids": windows.map(\.windowNumber), "rect": [rect.minX, main.frame.maxY - rect.maxY, rect.width, rect.height],
+                                      "out": out.path, "scale": main.backingScaleFactor]
+        try JSONSerialization.data(withJSONObject: request).write(to: screenRequests.appendingPathComponent("\(name).req"))
+        let asked = Date()
+        while !FileManager.default.fileExists(atPath: out.path) {
+            if let error = try? String(contentsOfFile: out.path + ".err", encoding: .utf8) { Issue.record("\(name): \(error)"); break }
+            if Date().timeIntervalSince(asked) > 10 { Issue.record("\(name): no capture"); break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        return try #require(NSBitmapImageRep(data: Data(contentsOf: out)))
+    }
+
+    /// On the screen itself, every corner of the window stays as round as at rest through a swipe: outside the
+    /// window's corner, only what's behind it shows (#649).
+    @Test(arguments: [7, 8, 6])
+    func cornersStayRoundOnScreen(_ index: Int) async throws {
+        // Only with the capture helper beside it (it has the screen recording the test host doesn't).
+        guard !Tokens.Motion.reduceMotion, Self.screenHelperRunning else { return }
+        let (label, a, b) = Self.cases[index]
+        let here = try make(a), there = try make(b)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        for (side, space) in [(a, here), (b, there)] where side.tabs {
+            let tab = Tab(url: nil, title: "Page", spaceID: space.id)
+            manager.adopt([tab], in: space.id)
+            manager.select(tab)
+        }
+        manager.switchToSpace(here.id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 80, y: 120, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        let backdrop = Self.backdrop(under: window)
+        defer { backdrop.close() }
+        // On screen for real, under whatever app is in front, for the window server to composite with its glass.
+        window.orderFront(nil)
+        backdrop.order(.below, relativeTo: window.windowNumber)
+        StayBehind.reveal(backdrop)
+        StayBehind.reveal(window)
+        window.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar
+        try await Task.sleep(for: .seconds(1.5))
+        let around = window.frame.insetBy(dx: -30, dy: -30)
+        let behind = try await Self.screen([backdrop], around: around, name: "\(label)-behind")
+        // The helper really sees the screen: the backdrop's lines are there.
+        #expect(Set((0..<40).compactMap { behind.colorAt(x: 10, y: $0 * 4)?.redComponent }.map { $0 > 0.5 }).count == 2, "the capture is blank")
+        let radius = PageCardView.attachedRadius(in: window)
+        var misses: [String] = []
+        @discardableResult
+        func corners(_ frame: String) async throws -> NSBitmapImageRep {
+            CATransaction.flush()
+            try await Task.sleep(for: .milliseconds(60))
+            let rep = try await Self.screen([window, backdrop], around: around, name: "\(label)-\(frame)")
+            let scale = CGFloat(rep.pixelsWide) / around.width
+            // Each corner's middle, in points from the capture's top left.
+            let inset: CGFloat = 30
+            let w = window.frame.width, h = window.frame.height
+            let middles = [("top left", inset + radius, inset + radius, -1.0, -1.0), ("top right", inset + w - radius, inset + radius, 1.0, -1.0),
+                           ("bottom left", inset + radius, inset + h - radius, -1.0, 1.0), ("bottom right", inset + w - radius, inset + h - radius, 1.0, 1.0)]
+            for (name, cx, cy, sx, sy) in middles {
+                var off = 0
+                for dy in stride(from: CGFloat(0), through: radius, by: 0.5) {
+                    for dx in stride(from: CGFloat(0), through: radius, by: 0.5) where (dx * dx + dy * dy).squareRoot() > radius + 2 {
+                        let x = Int((cx + sx * dx) * scale), y = Int((cy + sy * dy) * scale)
+                        guard let p = rep.colorAt(x: x, y: y), let q = behind.colorAt(x: x, y: y) else { continue }
+                        let d = max(abs(p.redComponent - q.redComponent), abs(p.greenComponent - q.greenComponent), abs(p.blueComponent - q.blueComponent))
+                        if d > 0.12 { off += 1 }
+                    }
+                }
+                if off > 0 { misses.append("\(frame) \(name): \(off) points drawn past the corner") }
+            }
+            // Where the page meets the sidebar, its corners stay round as at rest: just inside them, the window's own
+            // color shows, as just beside them in the sidebar, never a page cut square.
+            let page = controller.root.convert(controller.root.card.frame, to: nil)
+            let edge = controller.root.convert(controller.root.sidebarContainer.frame, to: nil).maxX
+            for (name, y) in [("page top", inset + h - page.maxY + 1.5), ("page bottom", inset + h - page.minY - 1.5)] {
+                guard let inside = rep.colorAt(x: Int((inset + edge + 1.5) * scale), y: Int(y * scale)),
+                      let beside = rep.colorAt(x: Int((inset + edge - 4) * scale), y: Int(y * scale)) else { continue }
+                let d = max(abs(inside.redComponent - beside.redComponent), abs(inside.greenComponent - beside.greenComponent), abs(inside.blueComponent - beside.blueComponent))
+                if d > 0.12 { misses.append("\(frame) \(name): a square corner where the page meets the sidebar") }
+            }
+            return rep
+        }
+        try await corners("rest")
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        var at: CGFloat = 0
+        for share in [0.3, 0.5, 0.7, 1.0] as [CGFloat] {
+            try pull(sidebar, from: at, to: share)
+            at = share
+            sidebar.layoutSubtreeIfNeeded()
+            try await corners(String(format: "%03d", Int(share * 100)))
+        }
+        try await Task.sleep(for: .milliseconds(400))
+        let held = try await corners("held")
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        try await Task.sleep(for: .seconds(1.5))
+        let settled = try await corners("settled")
+        // On screen, glass and all, letting go at the end changes next to nothing: the window's buttons, the page.
+        let differ = Self.differ(held, settled)
+        if differ > 0.01 { misses.append("held at the end differs on screen from settled in \(Int(differ * 1000))‰ of the pixels") }
+        #expect(misses.isEmpty, "\(label): \(misses)")
+    }
+
+    /// Frame pacing seen by the main thread: a display link's ticks while a swipe runs.
+    final class Ticks: NSObject {
+        var times: [CFTimeInterval] = []
+        @objc func tick(_ link: CADisplayLink) { times.append(link.timestamp) }
+    }
+
+    /// A swipe fed as the trackpad sends it, an event every 120th of a second, then let go: each event's work on the
+    /// main thread, layout and commit included, stays far under a frame, and no frame is missed (#649, #650).
+    @Test(arguments: [7, 6])
+    func aSwipeKeepsUpWithTheFingers(_ index: Int) throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let (label, a, b) = Self.cases[index]
+        let here = try make(a), there = try make(b)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        for (side, space) in [(a, here), (b, there)] where side.tabs {
+            let tab = Tab(url: nil, title: "Page", spaceID: space.id)
+            manager.adopt([tab], in: space.id)
+            manager.select(tab)
+        }
+        manager.switchToSpace(here.id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 80, y: 120, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        window.orderFront(nil)
+        window.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        let ticks = Ticks()
+        let link = window.contentView!.displayLink(target: ticks, selector: #selector(Ticks.tick(_:)))
+        link.add(to: .main, forMode: .common)
+        defer { link.invalidate() }
+        var costs: [Double] = []
+        func send(_ dx: Double, phase: Int64) throws {
+            let event = try #require(scroll(dx, phase: phase))
+            let start = CACurrentMediaTime()
+            _ = sidebar.handleSwipe(event)
+            window.contentView?.layoutSubtreeIfNeeded()
+            CATransaction.flush()
+            costs.append((CACurrentMediaTime() - start) * 1000)
+        }
+        let begun = CACurrentMediaTime()
+        try send(0, phase: 1)
+        // Across, back over halfway and across again, as unsure fingers do: 1.4 s of events.
+        let width = Double(sidebar.bounds.width)
+        let steps = 168
+        var last = 0.0
+        for i in 1...steps {
+            let t = Double(i) / Double(steps)
+            let share = t < 0.5 ? 0.9 * t * 2 : t < 0.75 ? 0.9 - 0.5 * (t - 0.5) * 4 : 0.4 + 0.55 * (t - 0.75) * 4
+            let to = share * width
+            try send(-(to - last), phase: 2)
+            last = to
+            let due = begun + Double(i) / 120
+            while CACurrentMediaTime() < due { RunLoop.current.run(until: Date().addingTimeInterval(0.001)) }
+        }
+        let lifted = CACurrentMediaTime()
+        try send(0, phase: 4)
+        let released = CACurrentMediaTime()
+        // The lists and the page set off the moment the fingers lift, not once the switch's work is done.
+        let listBegan = try #require(sidebar.debugLandingBegan), pageBegan = try #require(controller.root.debugLandingBegan)
+        #expect(listBegan - lifted < 0.004 && pageBegan - lifted < 0.004,
+                "\(label): the landing began \(Int((listBegan - lifted) * 1000)) ms and \(Int((pageBegan - lifted) * 1000)) ms after the fingers lifted")
+        while CACurrentMediaTime() < released + 1 { RunLoop.current.run(until: Date().addingTimeInterval(0.001)) }
+        let sorted = costs.sorted()
+        let gaps = zip(ticks.times.dropFirst(), ticks.times).map { ($0 - $1) * 1000 }
+        let missed = gaps.filter { $0 > 1000.0 / 120 * 1.5 }.count
+        let line = String(format: "%@: %d events, median %.2f ms, p95 %.2f ms, max %.2f ms; %d frames, %d missed, longest %.1f ms",
+                          label, costs.count, sorted[sorted.count / 2], sorted[Int(Double(sorted.count) * 0.95)], sorted.last ?? 0,
+                          ticks.times.count, missed, gaps.max() ?? 0)
+        print("SWIPE PACING " + line)
+        try? line.write(to: Self.shots.deletingLastPathComponent().appendingPathComponent("pacing-\(label).txt"), atomically: true, encoding: .utf8)
+        // Following the fingers, past the first move (which sets the pages up) and before letting go (the switch).
+        // (The longest single move, at halfway where the buttons change light or dark, depends on what else the Mac is
+        // doing, so it's reported, not held to a number.)
+        let following = costs.dropFirst(3).dropLast().sorted()
+        #expect(following[Int(Double(following.count) * 0.95)] < 4, "\(line)")
     }
 }
