@@ -22209,6 +22209,89 @@
         }
       }
     },
+    "%@ can’t hear this tab: macOS didn’t let Zigzag record sound. In System Settings › Privacy & Security › Screen & System Audio Recording, turn on Zigzag, then try again." : {
+      "comment" : "Toast when an extension asks to hear a streamed tab but macOS doesn't let Zigzag record the sound it plays. The placeholder is the extension's name; System Settings › Privacy & Security › Screen & System Audio Recording is macOS's own wording.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kann bei diesem Tab nicht mithören: macOS hat Zigzag keine Tonaufnahme erlaubt. Schalte Zigzag unter „Systemeinstellungen“ › „Datenschutz & Sicherheit“ › „Bildschirm- & Systemaudioaufnahme“ ein und versuche es dann erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no puede oír esta pestaña: macOS no dejó que Zigzag grabara sonido. En Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema, activa Zigzag; luego vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne peut pas entendre cet onglet : macOS n’a pas autorisé Zigzag à enregistrer le son. Dans Réglages Système › Confidentialité et sécurité › Enregistrement de l’écran et de l’audio système, activez Zigzag, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non riesce a sentire questo pannello: macOS non ha consentito a Zigzag di registrare l’audio. In Impostazioni di Sistema › Privacy e sicurezza › Registrazione schermo e audio di sistema, attiva Zigzag, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@はこのタブの音声を取得できません。macOSでZigzagによる音声の録音が許可されていません。「システム設定 › プライバシーとセキュリティ › 画面とシステムオーディオ録音」でZigzagをオンにしてから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 이 탭의 사운드를 들을 수 없습니다. macOS에서 Zigzag의 사운드 녹음을 허용하지 않았습니다. 시스템 설정 › 개인정보 보호 및 보안 › 화면 및 시스템 오디오 녹음에서 Zigzag를 켠 다음 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kan dit tabblad niet horen: macOS liet Zigzag geen geluid opnemen. Zet Zigzag aan in Systeeminstellingen › Privacy en beveiliging › Scherm- en systeemaudio-opname en probeer het opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nie słyszy tej karty: macOS nie pozwolił Zigzag nagrywać dźwięku. W „Ustawienia systemowe” › „Prywatność i ochrona” › „Nagrywanie ekranu i dźwięku systemowego” włącz Zigzag, a następnie spróbuj ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ não consegue ouvir esta aba: o macOS não deixou o Zigzag gravar som. Em Ajustes do Sistema › Privacidade e Segurança › Gravação de Tela e Áudio do Sistema, ative o Zigzag; depois tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не может прослушивать эту вкладку: macOS не разрешила Zigzag записывать звук. В разделе «Системные настройки» › «Конфиденциальность и безопасность» › «Запись экрана и системного звука» включите Zigzag, затем повторите попытку."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bu sekmeyi dinleyemiyor: macOS, Zigzag’in ses kaydetmesine izin vermedi. Sistem Ayarları › Gizlilik ve Güvenlik › Ekran ve Sistem Sesi Kaydı bölümünde Zigzag’i açın, sonra yeniden deneyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 无法收听这个标签页：macOS 不允许 Zigzag 录制声音。请在“系统设置 › 隐私与安全性 › 录屏与系统录音”中打开 Zigzag，然后再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 無法擷取此分頁的音訊：macOS 不允許 Zigzag 錄製聲音。請在「系統設定 › 隱私權與安全性 › 螢幕與系統錄音」中開啟 Zigzag，然後再試一次。"
+          }
+        }
+      }
+    },
     "%@ can’t listen to this tab while %@ is. Turn %@ off for this tab, then try again." : {
       "comment" : "Toast when an extension asks to hear a tab another extension is already listening to; only one can at a time, as in Chrome. The first placeholder is the extension that asked, the other two the one listening, like Sound Booster.",
       "localizations" : {

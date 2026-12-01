@@ -163,7 +163,8 @@ final class SharedSoundCapture {
     private var held: [Chunk] = []
     private let startTap: StartTap
     private let queue: DispatchQueue
-    private let deadline: TimeInterval
+    /// Tests set their own; else AudioWork.tapDeadline, read at each start.
+    private let deadline: TimeInterval?
     /// Each tap started counts up: what a tap already taken down still sends is passed over.
     private(set) var generation = 0
     /// The start under way, until it lands, fails, is given up on or the capture pauses.
@@ -171,7 +172,7 @@ final class SharedSoundCapture {
     /// The tap couldn't start (macOS refused, WebKit's audio isn't running, Core Audio didn't answer in time).
     private(set) var failure: Error?
 
-    init(_ sources: [SoundSource], now: TimeInterval, queue: DispatchQueue = AudioWork.queue, deadline: TimeInterval = AudioWork.deadline,
+    init(_ sources: [SoundSource], now: TimeInterval, queue: DispatchQueue = AudioWork.queue, deadline: TimeInterval? = nil,
          startTap: @escaping StartTap) {
         gate = SharedSoundGate(sources, now: now)
         self.queue = queue
@@ -243,7 +244,7 @@ final class SharedSoundCapture {
                 }
             }
         }
-        let deadline = self.deadline
+        let deadline = self.deadline ?? AudioWork.tapDeadline()
         DispatchQueue.main.asyncAfter(deadline: .now() + deadline) { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, self.starting === attempt else { return }

@@ -8,7 +8,19 @@ import os
 nonisolated enum AudioWork {
     static let queue = DispatchQueue(label: "app.zigzag.audio-work", qos: .userInitiated)
     /// How long a start may take before it's given up on.
-    static let deadline: TimeInterval = 1
+    static let deadline: TimeInterval = 3
+    /// A tab capture's first tap on this Mac waits this long instead: macOS asks then whether Zigzag may record the
+    /// sound it plays, and the start may wait on the answer.
+    static let firstTapDeadline: TimeInterval = 60
+    static let tapStartedKey = "TabCaptureTapStarted"
+
+    static func tapDeadline(_ defaults: UserDefaults = .standard) -> TimeInterval {
+        defaults.bool(forKey: tapStartedKey) ? deadline : firstTapDeadline
+    }
+
+    static func noteTapStarted(_ defaults: UserDefaults = .standard) {
+        if !defaults.bool(forKey: tapStartedKey) { defaults.set(true, forKey: tapStartedKey) }
+    }
 
     /// One start: given up on before it ran, it never runs.
     final class Attempt: Sendable {
@@ -29,10 +41,11 @@ nonisolated enum AudioWork {
 /// Samples come mixed to mono, as Float, on a queue of its own, with the host time they were captured at.
 nonisolated final class SystemAudioTap: @unchecked Sendable {
     enum Failure: Error, CustomStringConvertible {
-        case noAudioProcess, status(String, OSStatus)
+        case noAudioProcess, denied, status(String, OSStatus)
         var description: String {
             switch self {
             case .noAudioProcess: return "WebKit's audio isn't playing"
+            case .denied: return "macOS doesn't let Zigzag record the sound it plays"
             case let .status(step, code): return "\(step) failed (\(code))"
             }
         }
@@ -57,6 +70,21 @@ nonisolated final class SystemAudioTap: @unchecked Sendable {
         }
     }
 
+    enum Permission { case allowed, denied, unknown }
+
+    /// Whether macOS lets Zigzag record the sound it plays (Privacy & Security › Screen & System Audio Recording).
+    /// macOS has no public call for it, so this asks TCC's preflight where it's there; unknown otherwise.
+    static func permission() -> Permission {
+        guard let handle = dlopen("/System/Library/PrivateFrameworks/TCC.framework/Versions/A/TCC", RTLD_NOW),
+              let symbol = dlsym(handle, "TCCAccessPreflight") else { return .unknown }
+        typealias Preflight = @convention(c) (CFString, CFDictionary?) -> Int
+        switch unsafeBitCast(symbol, to: Preflight.self)("kTCCServiceAudioCapture" as CFString, nil) {
+        case 0: return .allowed
+        case 1: return .denied
+        default: return .unknown
+        }
+    }
+
     /// Seconds on the clock Core Audio stamps buffers with.
     static func now() -> TimeInterval { seconds(AudioGetCurrentHostTime()) }
     static func seconds(_ hostTime: UInt64) -> TimeInterval { Double(AudioConvertHostTimeToNanos(hostTime)) / 1_000_000_000 }
@@ -64,7 +92,10 @@ nonisolated final class SystemAudioTap: @unchecked Sendable {
     /// Starts hearing the processes' sound; `samples` gets each buffer (mono Float, its sample rate, when it was
     /// captured). `muting` silences those processes on the speakers meanwhile, as Chrome silences a captured tab (the
     /// tap still hears them).
-    func start(pids: [pid_t], muting: Bool, samples: @escaping @Sendable (UnsafeBufferPointer<Float>, Double, TimeInterval) -> Void) throws {
+    func start(pids: [pid_t], muting: Bool, permission: () -> Permission = SystemAudioTap.permission,
+               samples: @escaping @Sendable (UnsafeBufferPointer<Float>, Double, TimeInterval) -> Void) throws {
+        // Turned off in System Settings, a tap would only hear silence.
+        guard permission() != .denied else { throw Failure.denied }
         // A process that hasn't played anything has no audio object yet: the GPU process is the one that must.
         let processes = pids.compactMap { try? Self.audioObject(for: $0) }
         guard !processes.isEmpty else { throw Failure.noAudioProcess }

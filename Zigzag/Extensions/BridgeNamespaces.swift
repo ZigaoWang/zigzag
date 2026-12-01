@@ -2477,16 +2477,25 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
 
     /// Web Audio cannot capture some streamed or protected media. Failing here keeps the original tab's sound
     /// playing without exposing audio from other tabs through WebKit's shared GPU process.
-    private func stopUnavailableCapture(_ id: String) {
+    private func stopUnavailableCapture(_ id: String, because failure: Error? = nil) {
         let tap = taps[id]
         stop(id, because: "audio cannot be captured within this tab")
-        if let tap, let controller = tab(tap.tabID)?.1 { tellUnreachable(tap.extensionID, in: controller) }
+        if let tap, let controller = tab(tap.tabID)?.1 {
+            let name = host.displayName(for: tap.extensionID)
+            let text = Self.unreachableText(name, failure: failure)
+            // Longer for the one that says where to change it.
+            Toast.show(text, symbol: "waveform.slash", duration: text == Self.unreachableText(name) ? 5 : 8, in: controller)
+        }
     }
 
-    /// Says where you're looking that the extension can't hear this tab, and why, instead of it seeming broken.
-    private func tellUnreachable(_ extensionID: String, in controller: BrowserWindowController) {
-        Toast.show(String(localized: "\(host.displayName(for: extensionID)) can’t hear this tab. Its sound is protected or can’t be reached.", comment: "Toast when an extension asks to hear a tab whose sound Zigzag can't hand it (protected video, or sound it can't reach). The placeholder is the extension's name."),
-                   symbol: "waveform.slash", duration: 5, in: controller)
+    /// What you're told where you're looking when the extension can't hear this tab, and why, instead of it seeming
+    /// broken.
+    static func unreachableText(_ name: String, failure: Error? = nil) -> String {
+        if case .denied? = failure as? SystemAudioTap.Failure {
+            return String(localized: "\(name) can’t hear this tab: macOS didn’t let Zigzag record sound. In System Settings › Privacy & Security › Screen & System Audio Recording, turn on Zigzag, then try again.",
+                          comment: "Toast when an extension asks to hear a streamed tab but macOS doesn't let Zigzag record the sound it plays. The placeholder is the extension's name; System Settings › Privacy & Security › Screen & System Audio Recording is macOS's own wording.")
+        }
+        return String(localized: "\(name) can’t hear this tab. Its sound is protected or can’t be reached.", comment: "Toast when an extension asks to hear a tab whose sound Zigzag can't hand it (protected video, or sound it can't reach). The placeholder is the extension's name.")
     }
 
     // MARK: A streamed tab, through WebKit's shared sound
@@ -2554,6 +2563,7 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
         guard (try? ensureReachable(tab, in: controller, by: tap.extensionID)) != nil else { stop(id, because: "it may no longer hear this site"); return }
         guard isListening(tap) else { stop(id, because: "it stopped listening"); return }
         let name = self.host.displayName(for: tap.extensionID)
+                AudioWork.noteTapStarted()
         let now = SystemAudioTap.now()
         let host = self.host.context(for: tap.extensionID)?.baseURL.host()
         let change = shared.update(SoundSource.all(capturing: webView, extensionHost: host), now: now)
@@ -2561,7 +2571,7 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
             ExtensionLog.write("tab capture for \(name): hearing WebKit's sound failed: \(failure)")
             Diagnostics.note("Tab capture sound failed", site: webView.url?.host(), "\(failure)")
             self.host.bridge.emit("tabCapture.onStatusChanged", [["tabId": tab.id.hashValue & 0x7fffffff, "status": "error", "fullscreen": false] as [String: Any]], to: tap.extensionID)
-            stopUnavailableCapture(id)
+            stopUnavailableCapture(id, because: failure)
             return
         }
         switch change {
