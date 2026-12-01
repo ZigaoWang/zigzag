@@ -13,7 +13,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ## [Unreleased]
 
 ### 修复
-- 扩展在听某个标签页的声音时，即使 macOS 的音频服务不再响应，Zigzag 也不会再卡住：一秒后扩展的捕获会结束并说明原因，标签页照常播放。感谢 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- 扩展在听某个标签页的声音时，即使 macOS 的音频服务不再响应，Zigzag 也不会再卡住：几秒后扩展的捕获会结束并说明原因，标签页照常播放。如果 macOS 不允许 Zigzag 录制声音，提示会说明在哪里打开。感谢 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

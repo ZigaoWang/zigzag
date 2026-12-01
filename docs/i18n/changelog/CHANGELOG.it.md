@@ -5,7 +5,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ## [Unreleased]
 
 ### Correzioni
-- Zigzag non si blocca più quando il servizio audio di macOS smette di rispondere mentre un’estensione ascolta un pannello: dopo un secondo la cattura dell’estensione termina indicando il motivo, e il pannello continua a suonare. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Zigzag non si blocca più quando il servizio audio di macOS smette di rispondere mentre un’estensione ascolta un pannello: dopo qualche secondo la cattura dell’estensione termina indicando il motivo, e il pannello continua a suonare. Se macOS non consente a Zigzag di registrare l’audio, l’avviso indica dove attivarlo. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

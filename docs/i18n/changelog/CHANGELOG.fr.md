@@ -5,7 +5,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ## [Unreleased]
 
 ### Corrections
-- Zigzag ne se fige plus quand le service audio de macOS ne répond plus pendant qu’une extension écoute un onglet : au bout d’une seconde, la capture de l’extension s’arrête en indiquant pourquoi, et l’onglet continue de jouer. Merci à [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Zigzag ne se fige plus quand le service audio de macOS ne répond plus pendant qu’une extension écoute un onglet : au bout de quelques secondes, la capture de l’extension s’arrête en indiquant pourquoi, et l’onglet continue de jouer. Si macOS n’autorise pas Zigzag à enregistrer le son, le message indique où l’activer. Merci à [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

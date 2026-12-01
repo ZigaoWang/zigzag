@@ -5,7 +5,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Düzeltmeler
-- Bir uzantı bir sekmeyi dinlerken macOS’un ses hizmeti yanıt vermeyi bıraktığında Zigzag artık donmuyor: bir saniye sonra uzantının yakalaması nedenini belirterek sona eriyor ve sekme çalmaya devam ediyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Bir uzantı bir sekmeyi dinlerken macOS’un ses hizmeti yanıt vermeyi bıraktığında Zigzag artık donmuyor: birkaç saniye sonra uzantının yakalaması nedenini belirterek sona eriyor ve sekme çalmaya devam ediyor. macOS, Zigzag’in ses kaydetmesine izin vermiyorsa bildirim bunun nereden açılacağını söylüyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

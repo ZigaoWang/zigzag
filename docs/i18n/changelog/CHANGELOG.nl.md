@@ -5,7 +5,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ## [Unreleased]
 
 ### Opgelost
-- Zigzag loopt niet meer vast als de audiodienst van macOS niet meer antwoordt terwijl een extensie naar een tabblad luistert: na een seconde stopt de opname van de extensie met de reden erbij, en het tabblad blijft spelen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Zigzag loopt niet meer vast als de audiodienst van macOS niet meer antwoordt terwijl een extensie naar een tabblad luistert: na een paar seconden stopt de opname van de extensie met de reden erbij, en het tabblad blijft spelen. Laat macOS Zigzag geen geluid opnemen, dan staat in de melding waar je dat aanzet. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

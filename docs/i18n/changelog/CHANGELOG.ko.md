@@ -5,7 +5,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ## [Unreleased]
 
 ### 수정 사항
-- 확장 프로그램이 탭의 소리를 듣는 동안 macOS의 오디오 서비스가 응답하지 않아도 Zigzag가 더 이상 멈추지 않습니다. 1초 후 확장 프로그램의 캡처가 이유를 알리며 끝나고, 탭은 계속 재생됩니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- 확장 프로그램이 탭의 소리를 듣는 동안 macOS의 오디오 서비스가 응답하지 않아도 Zigzag가 더 이상 멈추지 않습니다. 몇 초 후 확장 프로그램의 캡처가 이유를 알리며 끝나고, 탭은 계속 재생됩니다. macOS에서 Zigzag의 사운드 녹음을 허용하지 않은 경우 어디에서 켜는지 알려 줍니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 
