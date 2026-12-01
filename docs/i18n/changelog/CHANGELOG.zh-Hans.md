@@ -12,41 +12,6 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
-### 更改
-- Mac 上的 PDF 不再有下载按钮：和其他文件一样，顶部栏里有“在‘预览’中打开”和“在‘访达’中显示”。来自网页的 PDF 仍保留“下载”。 ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
-- 超出地址栏三个之外固定的扩展，现在会收进固定按钮末尾的 » 按钮里，每个固定的扩展都只需点一下：它会列出这些扩展及其图标和标记，点一个就像点它自己的按钮一样打开，其中有扩展需要你处理时还会显示提醒圆点。未固定的扩展仍在网站设置里。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
-- 没有打开标签页的空间，其空白页现在与边栏是同一个表面：透明玻璃下是同样的透亮玻璃和颜色，磨砂或不透明的空间则是同样的颜色，整个窗口浑然一体，中间是 ZIGZAG 字标。设了图片的空间仍显示图片，隐私窗口仍是纯色页面。边栏和页面之间没有分隔线；在空间之间滑动时，整个窗口的颜色从一个空间平滑过渡到下一个，空白页的字标在原处淡入淡出。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- 网站设置更短了，只显示最常改的内容：页面操作排成一行，下面是缩放、广告拦截、深色网页和权限。网站请求过的权限，比如通知或摄像头，都在权限页面里，权限一行会计入它们。兼容模式移到“此网站的更多设置”，对该网站开启时会显示在第一页。“管理”放在扩展标题的右端。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
-- PDF 查看器不再添加高亮和注释：它只负责显示 PDF，在预览或其他 App 里加的高亮和注释照样显示；要标注的话，用下载把文件存下来在那边改。 ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
-- 在页面上捏合以显示所有标签页现在是一个设置：设置 › 标签页里的“双指捏合以显示所有标签页”，默认关闭，触控板和触摸屏上用法一样。以前只有触摸屏会这样，而且一直开着。 ([#658](https://github.com/ZigaoWang/zigzag/issues/658))
-- 分屏时可以把页面上方的栏收起来：在设置 › 标签页里关掉“在分屏页面上方显示栏”，每个页面就会铺到顶部，指针移到页面顶部时它的栏才会盖下来。默认和以前一样是开着的。 ([#659](https://github.com/ZigaoWang/zigzag/issues/659))
-- 扩展的键盘快捷键可以改了：设置 › 快捷键里的“扩展”下列出每个扩展的命令，可以换键、去掉，或改回扩展自带的；设置 › 扩展里每个扩展的框也能直接过去。别的命令已经在用的键会被拒绝，并说明是哪个。Firefox 附加组件可以用 `commands.update` 改自己的快捷键。 ([#660](https://github.com/ZigaoWang/zigzag/issues/660))
-
-### 修复
-- 从这台 Mac 上的应用添加的密码管理器 Safari 扩展现在也算作密码管理器：Dashlane、1Password、Bitwarden 等开着时，Zigzag 会像对它们的 Chrome 扩展一样，不再填充，也不再提示保存。感谢 [Lakeland97](https://github.com/Lakeland97) 发现这个问题。([#632](https://github.com/ZigaoWang/zigzag/issues/632))
-- Firefox 版 uBlock Origin 现在能完整启动。Zigzag 支持了 Firefox 让附加组件向网站添加脚本的方式，uBlock 用它来为每个网站应用过滤规则；对于 Zigzag 无法匹配其链接的菜单项，也会保留而不是拒绝。此前，它的后台会在启动途中停下，弹出窗口和控制面板一直是空的。感谢 [farfromrefug](https://github.com/farfromrefug)。([#629](https://github.com/ZigaoWang/zigzag/issues/629))
-- 在“与 iCloud 同步”下打开“打开的标签页”或“扩展”时，iCloud 还不接受它们期间不再显示 iCloud 的“Cannot create new type”错误。设置会说明它们暂时还无法同步，其余内容照常同步，等 iCloud 接受后会自动开始同步。([#646](https://github.com/ZigaoWang/zigzag/issues/646))
-- 扩展设置的代理，现在在你关闭或移除该扩展时立即失效，即使它这次还没启动。此前，页面会一直走这个代理，直到重启 Zigzag。([#647](https://github.com/ZigaoWang/zigzag/issues/647))
-- 打开标签页或重新打开关闭的标签页时，Zigzag 不再卡住转圈。之前每个新标签页都会单独启动一份 WebKit 后台组件并一直保留，所以标签页越开越慢，时间久了 Mac 上的其他 App 也可能卡住。([#653](https://github.com/ZigaoWang/zigzag/issues/653))
-- Zigzag 等待 WebKit 或 macOS 其他部分回应时的卡顿，现在会记进“帮助 › 报告问题”；一直不结束的卡顿也会在 3 秒后记下，所以强制退出的那次也在里面。以前它们被当成 Zigzag 在等事情做，没有记下。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-- 开着好几个扩展时，打开、切换和载入标签页不会再让 Zigzag 每查一次扩展设置就去访问磁盘上的扩展文件夹，之前这可能让窗口卡住。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-- 在标签页里打开 PowerPoint 文件不再让 Zigzag 卡死：Quick Look 会在独立的进程里绘制幻灯片，显示不了的文稿也会在几秒内说明，不再留下空白标签页。([#652](https://github.com/ZigaoWang/zigzag/issues/652))
-- Zigzag 在使用时于主线程上做的磁盘工作更少了：边栏不再到磁盘上重新查找已经找过的固定页面图标，空间和固定标签页在后台保存，关闭的标签页的图片在后台删除，下载面板每次更新时只检查一次每个文件，而不是好几次。下载列表和从查看器保存的 PDF 也在后台写入。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-- 网站设置里的“安全连接”在所有 https 页面上都能打开证书，包括由 Service Worker 提供的网站，比如 linux.do 这类 Discourse 论坛：WebKit 没有证书时，Zigzag 会向网站获取，拿不到时会直接说明。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
-- 网站设置里的连接状态不再是一整行灰条，而是网站名下面的一行小字：指针移上去会变亮并出现箭头，面板顶部也更矮了。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
-- 指针停在网站设置等 Zigzag 面板上时，下面的收藏标题、页面链接之类的提示和悬停效果不会再透出来了。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
-- 在发送文件较慢的网站上点击下载，下载面板会立刻显示它并写着“正在开始…”；它开始期间再点一次，会显示这个下载，而不是把文件下载两次。选了“每次询问”时，存储表单会在你点击的窗口上、在最前面打开。([#648](https://github.com/ZigaoWang/zigzag/issues/648))
-- 页面忙着的时候自己进入睡眠的标签页（比如 Mac 内存不足时），现在也会保留页面的 sessionStorage，所以把登录信息放在那里的 Microsoft 365 等网站，回来时不会再要你重新登录。感谢 [retorquere](https://github.com/retorquere) 一直帮忙跟进。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
-- 打开有很多标签页的 Zigzag 时，标签页的前进后退记录、图片和图标都在后台读取；新标签页不再到磁盘上找它不可能有的图片；命令栏里什么都没输入时的历史记录也在后台读取。会话 Cookie 和 sessionStorage 也在后台保存，退出时仍会等最后一次保存完成。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-- 下载的文件名更稳了：只差大小写的两个名字，在不区分大小写的磁盘上会各有各的名字；对磁盘来说太长的名字会缩短，扩展名保留；以点开头的名字保存时去掉点，网站没法留下隐藏文件；扩展要覆盖的东西替换不了时，存在它旁边，而不是存到下载文件夹。感谢 [Lakeland97](https://github.com/Lakeland97)。([#635](https://github.com/ZigaoWang/zigzag/issues/635))
-- 其他 App 在前面时，在调度中心或 App Exposé 中点按 Zigzag 的窗口，它会立即来到前面。此前，另一个 App 的窗口会先在它上面闪现一下。([#654](https://github.com/ZigaoWang/zigzag/issues/654))
-- 浅色窗口里开着深色页面时，PDF 上方的标题不再是深底深字，而是在页面周围的深色上显示浅色；PDF 工具栏的按钮间距也统一了，选中的按钮是圆的，不会挨着旁边的按钮。 ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
-- “此网站的更多设置”里的兼容模式在关闭时会说明什么时候用；证书页面在“正在检查…”时和拿不到证书时也显示图标，文字位置不再跳动。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
-- 网站控制里的证书页面在“正在检查…”时和拿不到证书时也显示图标，文字位置不再跳动。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
-- 网站控制里的扩展网格左右都和文字对齐；拿不到证书时有“再试一次”；下载要等文件开始传来才显示暂停；设置 › 开发者里的受信任的证书为空时会显示“暂无”。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
-- 设置 › 开发者里，功能标志的标题和上面各部分一样是小标题；受信任的证书旁边的按钮改为“添加服务器…”。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
-- 选了“每次询问”时，取消存储表单不会再弹出空的下载面板：选好存储位置之前什么都不显示，取消的下载不留任何痕迹。 ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
-
 ## [1.0.0] - 2026-11-30
 
 文件可在标签页中打开，从 Markdown 和代码到 Word 和 Pages 文稿；通行密钥显示在登录栏下方；AI 应用可以只获得你交给它们的标签页。轻扫、网站控制、边栏和 Zigzag 的各个面板更加沉稳，处处对齐。
@@ -100,10 +65,13 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 下载面板会随着下载的增减在按钮上方伸缩，被另一条提示替换的提示会淡入新消息，Zigzag Mini 的工具栏从顶边滑入。“设置 › 外观”中的“减弱动态效果”现在也作用于历史记录和 Zigzag 的其他页面。
 - 在空间之间轻扫时，两个空间的颜色会在整个边栏中左右并排显示，不再分成几条色带，“下载”按钮的圆圈也一直都在。轻扫返回或前进时，移动的页面边缘有一条细线，白色页面叠在白色页面上也能看清。
 - 超出地址栏三个之外固定的扩展，现在会收进固定按钮末尾的 » 按钮里，每个固定的扩展都只需点一下：它会列出这些扩展及其图标和标记，点一个就像点它自己的按钮一样打开，其中有扩展需要你处理时还会显示提醒圆点。未固定的扩展仍在网站设置里。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
-- 超出地址栏三个之外固定的扩展，现在会收进固定按钮末尾的 » 按钮里，每个固定的扩展都只需点一下：它会列出这些扩展及其图标和标记，点一个就像点它自己的按钮一样打开，其中有扩展需要你处理时还会显示提醒圆点。未固定的扩展仍在网站设置里。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
-- 没有打开标签页的空间，其空白页现在与边栏是同一个表面：透明玻璃下是同样的透亮玻璃和颜色，磨砂或不透明的空间则是同样的颜色，整个窗口浑然一体，中间是 ZIGZAG 字标。设了图片的空间仍显示图片，隐私窗口仍是纯色页面。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - 网站设置更短了，只显示最常改的内容：页面操作排成一行，下面是缩放、广告拦截、深色网页和权限。网站请求过的权限，比如通知或摄像头，都在权限页面里，权限一行会计入它们。兼容模式移到“此网站的更多设置”，对该网站开启时会显示在第一页。“管理”放在扩展标题的右端。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
 - PDF 查看器不再添加高亮和注释：它只负责显示 PDF，在预览或其他 App 里加的高亮和注释照样显示；要标注的话，用下载把文件存下来在那边改。 ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
+- Mac 上的 PDF 不再有下载按钮：和其他文件一样，顶部栏里有“在‘预览’中打开”和“在‘访达’中显示”。来自网页的 PDF 仍保留“下载”。 ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
+- 没有打开标签页的空间，其空白页现在与边栏是同一个表面：透明玻璃下是同样的透亮玻璃和颜色，磨砂或不透明的空间则是同样的颜色，整个窗口浑然一体，中间是 ZIGZAG 字标。设了图片的空间仍显示图片，隐私窗口仍是纯色页面。边栏和页面之间没有分隔线；在空间之间滑动时，整个窗口的颜色从一个空间平滑过渡到下一个，空白页的字标在原处淡入淡出。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- 在页面上捏合以显示所有标签页现在是一个设置：设置 › 标签页里的“双指捏合以显示所有标签页”，默认关闭，触控板和触摸屏上用法一样。以前只有触摸屏会这样，而且一直开着。 ([#658](https://github.com/ZigaoWang/zigzag/issues/658))
+- 分屏时可以把页面上方的栏收起来：在设置 › 标签页里关掉“在分屏页面上方显示栏”，每个页面就会铺到顶部，指针移到页面顶部时它的栏才会盖下来。默认和以前一样是开着的。 ([#659](https://github.com/ZigaoWang/zigzag/issues/659))
+- 扩展的键盘快捷键可以改了：设置 › 快捷键里的“扩展”下列出每个扩展的命令，可以换键、去掉，或改回扩展自带的；设置 › 扩展里每个扩展的框也能直接过去。别的命令已经在用的键会被拒绝，并说明是哪个。Firefox 附加组件可以用 `commands.update` 改自己的快捷键。 ([#660](https://github.com/ZigaoWang/zigzag/issues/660))
 
 ### 修复
 - 地址栏设为自动隐藏时，地址栏自己归位、被窗口顶端的指针或 ⌘L 叫回来时，页面不会再在不动的指针下跳一下：页面会滚动同样的距离，你指着的东西留在原处。在页面最顶端页面仍会移动时，网站的悬停效果、指针形状和左下角的链接地址也会立刻跟上，不用等下次移动指针。感谢 [Kronight](https://github.com/Kronight)。([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -144,8 +112,6 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - Firefox 版 uBlock Origin 现在能完整启动。Zigzag 支持了 Firefox 让附加组件向网站添加脚本的方式，uBlock 用它来为每个网站应用过滤规则；对于 Zigzag 无法匹配其链接的菜单项，也会保留而不是拒绝。此前，它的后台会在启动途中停下，弹出窗口和控制面板一直是空的。感谢 [farfromrefug](https://github.com/farfromrefug)。([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 - 在“与 iCloud 同步”下打开“打开的标签页”或“扩展”时，iCloud 还不接受它们期间不再显示 iCloud 的“Cannot create new type”错误。设置会说明它们暂时还无法同步，其余内容照常同步，等 iCloud 接受后会自动开始同步。([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 - 从这台 Mac 上的应用添加的密码管理器 Safari 扩展现在也算作密码管理器：Dashlane、1Password、Bitwarden 等开着时，Zigzag 会像对它们的 Chrome 扩展一样，不再填充，也不再提示保存。感谢 [Lakeland97](https://github.com/Lakeland97) 发现这个问题。([#632](https://github.com/ZigaoWang/zigzag/issues/632))
-- Firefox 版 uBlock Origin 现在能完整启动。Zigzag 支持了 Firefox 让附加组件向网站添加脚本的方式，uBlock 用它来为每个网站应用过滤规则；对于 Zigzag 无法匹配其链接的菜单项，也会保留而不是拒绝。此前，它的后台会在启动途中停下，弹出窗口和控制面板一直是空的。感谢 [farfromrefug](https://github.com/farfromrefug)。([#629](https://github.com/ZigaoWang/zigzag/issues/629))
-- 在“与 iCloud 同步”下打开“打开的标签页”或“扩展”时，iCloud 还不接受它们期间不再显示 iCloud 的“Cannot create new type”错误。设置会说明它们暂时还无法同步，其余内容照常同步，等 iCloud 接受后会自动开始同步。([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 - 扩展设置的代理，现在在你关闭或移除该扩展时立即失效，即使它这次还没启动。此前，页面会一直走这个代理，直到重启 Zigzag。([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 - 打开标签页或重新打开关闭的标签页时，Zigzag 不再卡住转圈。之前每个新标签页都会单独启动一份 WebKit 后台组件并一直保留，所以标签页越开越慢，时间久了 Mac 上的其他 App 也可能卡住。([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 - Zigzag 等待 WebKit 或 macOS 其他部分回应时的卡顿，现在会记进“帮助 › 报告问题”；一直不结束的卡顿也会在 3 秒后记下，所以强制退出的那次也在里面。以前它们被当成 Zigzag 在等事情做，没有记下。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
@@ -165,6 +131,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 网站控制里的证书页面在“正在检查…”时和拿不到证书时也显示图标，文字位置不再跳动。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - 网站控制里的扩展网格左右都和文字对齐；拿不到证书时有“再试一次”；下载要等文件开始传来才显示暂停；设置 › 开发者里的受信任的证书为空时会显示“暂无”。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - 设置 › 开发者里，功能标志的标题和上面各部分一样是小标题；受信任的证书旁边的按钮改为“添加服务器…”。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- 选了“每次询问”时，取消存储表单不会再弹出空的下载面板：选好存储位置之前什么都不显示，取消的下载不留任何痕迹。 ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
 
 ## [0.10.2] - 2026-12-01
 

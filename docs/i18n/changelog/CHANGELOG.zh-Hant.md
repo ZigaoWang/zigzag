@@ -9,41 +9,6 @@
 
 ## [Unreleased]
 
-### 變更
-- Mac 上的 PDF 不再有下載按鈕：和其他檔案一樣，頂部列有「在『預覽程式』中開啟」和「在 Finder 中顯示」。來自網頁的 PDF 仍保留「下載」。 ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
-- 超出網址列三個之外固定的延伸功能，現在會收進固定按鈕末端的 » 按鈕裡，每個固定的延伸功能都只需點一下：它會列出這些延伸功能及其圖像和標記，點一個就像點它自己的按鈕一樣打開，其中有延伸功能需要你處理時還會顯示提醒圓點。未固定的延伸功能仍在網站設定裡。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
-- 沒有打開標籤頁的空間，其空白頁現在與側邊欄是同一個表面：透明玻璃下是同樣的透亮玻璃和顏色，霧面或不透明的空間則是同樣的顏色，整個視窗渾然一體，中間是 ZIGZAG 字標。設了圖片的空間仍顯示圖片，私密視窗仍是純色頁面。側邊欄和頁面之間沒有分隔線；在空間之間滑動時，整個視窗的顏色從一個空間平滑過渡到下一個，空白頁的字標在原處淡入淡出。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- 網站設定更短了，只顯示最常改的項目：頁面動作排成一列，下面是縮放、廣告阻擋、深色網頁和權限。網站要求過的權限，例如通知或相機，都在權限頁面裡，權限一列會計入它們。相容模式移到「此網站的更多設定」，對該網站開啟時會顯示在第一頁。「管理」放在延伸功能標題的右端。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
-- PDF 檢視器不再加入螢光標示和附註：它只負責顯示 PDF，在預覽程式或其他 App 加的標示和附註照樣顯示；要標註的話，用下載把檔案存下來在那邊改。 ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
-- 在頁面上捏合以顯示所有分頁現在是一個設定：設定 › 分頁裡的「雙指捏合以顯示所有分頁」，預設關閉，觸控式軌跡板和觸控螢幕上用法一樣。以前只有觸控螢幕會這樣，而且一直開著。 ([#658](https://github.com/ZigaoWang/zigzag/issues/658))
-- 分割畫面時可以把頁面上方的列收起來：在設定 › 分頁裡關掉「在分割頁面上方顯示列」，每個頁面就會延伸到頂端，指標移到頁面頂端時它的列才會蓋下來。預設和以前一樣是開著的。 ([#659](https://github.com/ZigaoWang/zigzag/issues/659))
-- 延伸功能的鍵盤快速鍵可以改了：設定 › 快速鍵裡的「延伸功能」下列出每個延伸功能的命令，可以換鍵、移除，或改回延伸功能內建的；設定 › 延伸功能裡每個延伸功能的框也能直接過去。別的命令已經在用的鍵會被拒絕，並說明是哪個。Firefox 附加元件可以用 `commands.update` 改自己的快速鍵。 ([#660](https://github.com/ZigaoWang/zigzag/issues/660))
-
-### 修正
-- 從這台 Mac 上的 App 加入的密碼管理器 Safari 延伸功能現在也算作密碼管理器：Dashlane、1Password、Bitwarden 等開啟時，Zigzag 會像對它們的 Chrome 延伸功能一樣，不再填入，也不再提示儲存。感謝 [Lakeland97](https://github.com/Lakeland97) 發現這個問題。([#632](https://github.com/ZigaoWang/zigzag/issues/632))
-- Firefox 版 uBlock Origin 現在能完整啟動。Zigzag 支援了 Firefox 讓附加元件向網站加入指令碼的方式，uBlock 用它來為每個網站套用過濾規則；對於 Zigzag 無法比對其連結的選單項目，也會保留而不是拒絕。先前，它的背景會在啟動途中停下，彈出視窗和控制面板一直是空的。感謝 [farfromrefug](https://github.com/farfromrefug)。([#629](https://github.com/ZigaoWang/zigzag/issues/629))
-- 在「與 iCloud 同步」下開啟「開啟的分頁」或「延伸功能」時，iCloud 還不接受它們期間不再顯示 iCloud 的「Cannot create new type」錯誤。設定會說明它們暫時還無法同步，其餘內容照常同步，等 iCloud 接受後會自動開始同步。([#646](https://github.com/ZigaoWang/zigzag/issues/646))
-- 擴充功能設定的代理伺服器，現在在你關閉或移除該擴充功能時立即失效，即使它這次還沒啟動。先前，頁面會一直經過這個代理伺服器，直到重新啟動 Zigzag。([#647](https://github.com/ZigaoWang/zigzag/issues/647))
-- 打開分頁或重新打開關閉的分頁時，Zigzag 不再卡住轉圈。先前每個新分頁都會各自啟動一份 WebKit 背景元件並一直保留，所以分頁越開越慢，時間久了 Mac 上的其他 App 也可能卡住。([#653](https://github.com/ZigaoWang/zigzag/issues/653))
-- Zigzag 等待 WebKit 或 macOS 其他部分回應時的卡頓，現在會記進「輔助說明 › 報告問題」；一直不結束的卡頓也會在 3 秒後記下，所以強制結束的那次也在裡面。以前它們被當成 Zigzag 在等事情做，沒有記下。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-- 開著好幾個延伸功能時，打開、切換和載入標籤頁不會再讓 Zigzag 每查一次延伸功能設定就去存取磁碟上的延伸功能資料夾，之前這可能讓視窗卡住。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-- 在分頁裡打開 PowerPoint 檔案不再讓 Zigzag 卡住：Quick Look 會在獨立的程序裡繪製投影片，無法顯示的文件也會在幾秒內說明，不再留下空白分頁。([#652](https://github.com/ZigaoWang/zigzag/issues/652))
-- Zigzag 在使用時於主執行緒上做的磁碟工作更少了：側邊欄不再到磁碟上重新查找已經找過的固定頁面圖像，空間和固定標籤頁在背景儲存，關閉的標籤頁的圖片在背景刪除，下載面板每次更新時只檢查一次每個檔案，而不是好幾次。下載列表和從檢視器儲存的 PDF 也在背景寫入。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-- 網站設定裡的「安全連線」在所有 https 頁面上都能打開憑證，包括由 Service Worker 提供的網站，例如 linux.do 這類 Discourse 論壇：WebKit 沒有憑證時，Zigzag 會向網站取得，拿不到時會直接說明。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
-- 網站設定裡的連線狀態不再是一整列灰條，而是網站名稱下方的一行小字：指標移上去會變亮並出現箭頭，面板頂部也更矮了。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
-- 指標停在網站設定等 Zigzag 面板上時，下面的收藏標題、頁面連結之類的提示和懸停效果不會再透出來了。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
-- 在傳送檔案較慢的網站上點擊下載，下載面板會立刻顯示它並寫著「正在開始…」；它開始期間再點一次，會顯示這個下載，而不是把檔案下載兩次。選了「每次詢問」時，儲存表單會在你點擊的視窗上、在最前面打開。([#648](https://github.com/ZigaoWang/zigzag/issues/648))
-- 頁面忙碌時自己進入睡眠的標籤頁（例如 Mac 記憶體不足時），現在也會保留頁面的 sessionStorage，所以把登入資訊放在那裡的 Microsoft 365 等網站，回來時不會再要你重新登入。感謝 [retorquere](https://github.com/retorquere) 一直幫忙追蹤。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
-- 打開有很多標籤頁的 Zigzag 時，標籤頁的上一頁下一頁記錄、圖片和圖像都在背景讀取；新標籤頁不再到磁碟上找它不可能有的圖片；指令列裡什麼都沒輸入時的瀏覽記錄也在背景讀取。工作階段 Cookie 和 sessionStorage 也在背景儲存，結束時仍會等最後一次儲存完成。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-- 下載的檔名更穩了：只差大小寫的兩個名稱，在不分大小寫的磁碟上會各有各的名稱；對磁碟來說太長的名稱會縮短，副檔名保留；以點開頭的名稱儲存時去掉點，網站沒辦法留下隱藏檔案；延伸功能要覆寫的東西取代不了時，存在它旁邊，而不是存到下載項目。感謝 [Lakeland97](https://github.com/Lakeland97)。([#635](https://github.com/ZigaoWang/zigzag/issues/635))
-- 其他 App 在前面時，在「指揮中心」或 App Exposé 中按一下 Zigzag 的視窗，它會立即來到前面。先前，另一個 App 的視窗會先在它上面閃現一下。([#654](https://github.com/ZigaoWang/zigzag/issues/654))
-- 淺色視窗裡開著深色頁面時，PDF 上方的標題不再是深底深字，而是在頁面周圍的深色上顯示淺色；PDF 工具列的按鈕間距也統一了，選中的按鈕是圓的，不會貼著旁邊的按鈕。 ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
-- 「此網站的更多設定」裡的相容模式在關閉時會說明什麼時候用；憑證頁面在「正在檢查…」時和拿不到憑證時也顯示圖示，文字位置不再跳動。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
-- 網站控制裡的憑證頁面在「正在檢查…」時和拿不到憑證時也顯示圖示，文字位置不再跳動。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
-- 網站控制裡的延伸功能格線左右都和文字對齊；拿不到憑證時有「再試一次」；下載要等檔案開始傳來才顯示暫停；設定 › 開發者裡的受信任的憑證為空時會顯示「暫無」。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
-- 設定 › 開發者裡，功能旗標的標題和上面各部分一樣是小標題；受信任的憑證旁邊的按鈕改為「新增伺服器…」。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
-- 選了「每次詢問」時，取消儲存表單不會再彈出空的下載面板：選好儲存位置之前什麼都不顯示，取消的下載不留任何痕跡。 ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
-
 ## [1.0.0] - 2026-11-30
 
 檔案可在分頁中打開，從 Markdown 和程式碼到 Word 和 Pages 文件；密碼鑰匙會顯示在登入欄位下方；AI 應用程式可以只取得你交給它們的分頁。滑動、網站控制、側邊欄和 Zigzag 的各個面板更沉穩，處處對齊。
@@ -97,10 +62,13 @@
 - 下載面板會隨著下載的增減在按鈕上方伸縮，被另一則提示取代的提示會淡入新訊息，Zigzag Mini 的工具列從頂邊滑入。「設定 › 外觀」中的「減少動態效果」現在也作用於瀏覽記錄和 Zigzag 的其他頁面。
 - 在空間之間滑動時，兩個空間的顏色會在整個側邊欄中左右並排顯示，不再分成幾條色帶，「下載項目」按鈕的圓圈也一直都在。滑動返回或前進時，移動的頁面邊緣有一條細線，白色頁面疊在白色頁面上也看得清楚。
 - 超出網址列三個之外固定的延伸功能，現在會收進固定按鈕末端的 » 按鈕裡，每個固定的延伸功能都只需點一下：它會列出這些延伸功能及其圖像和標記，點一個就像點它自己的按鈕一樣打開，其中有延伸功能需要你處理時還會顯示提醒圓點。未固定的延伸功能仍在網站設定裡。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
-- 超出網址列三個之外固定的延伸功能，現在會收進固定按鈕末端的 » 按鈕裡，每個固定的延伸功能都只需點一下：它會列出這些延伸功能及其圖像和標記，點一個就像點它自己的按鈕一樣打開，其中有延伸功能需要你處理時還會顯示提醒圓點。未固定的延伸功能仍在網站設定裡。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
-- 沒有打開標籤頁的空間，其空白頁現在與側邊欄是同一個表面：透明玻璃下是同樣的透亮玻璃和顏色，霧面或不透明的空間則是同樣的顏色，整個視窗渾然一體，中間是 ZIGZAG 字標。設了圖片的空間仍顯示圖片，私密視窗仍是純色頁面。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - 網站設定更短了，只顯示最常改的項目：頁面動作排成一列，下面是縮放、廣告阻擋、深色網頁和權限。網站要求過的權限，例如通知或相機，都在權限頁面裡，權限一列會計入它們。相容模式移到「此網站的更多設定」，對該網站開啟時會顯示在第一頁。「管理」放在延伸功能標題的右端。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
 - PDF 檢視器不再加入螢光標示和附註：它只負責顯示 PDF，在預覽程式或其他 App 加的標示和附註照樣顯示；要標註的話，用下載把檔案存下來在那邊改。 ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
+- Mac 上的 PDF 不再有下載按鈕：和其他檔案一樣，頂部列有「在『預覽程式』中開啟」和「在 Finder 中顯示」。來自網頁的 PDF 仍保留「下載」。 ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
+- 沒有打開標籤頁的空間，其空白頁現在與側邊欄是同一個表面：透明玻璃下是同樣的透亮玻璃和顏色，霧面或不透明的空間則是同樣的顏色，整個視窗渾然一體，中間是 ZIGZAG 字標。設了圖片的空間仍顯示圖片，私密視窗仍是純色頁面。側邊欄和頁面之間沒有分隔線；在空間之間滑動時，整個視窗的顏色從一個空間平滑過渡到下一個，空白頁的字標在原處淡入淡出。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- 在頁面上捏合以顯示所有分頁現在是一個設定：設定 › 分頁裡的「雙指捏合以顯示所有分頁」，預設關閉，觸控式軌跡板和觸控螢幕上用法一樣。以前只有觸控螢幕會這樣，而且一直開著。 ([#658](https://github.com/ZigaoWang/zigzag/issues/658))
+- 分割畫面時可以把頁面上方的列收起來：在設定 › 分頁裡關掉「在分割頁面上方顯示列」，每個頁面就會延伸到頂端，指標移到頁面頂端時它的列才會蓋下來。預設和以前一樣是開著的。 ([#659](https://github.com/ZigaoWang/zigzag/issues/659))
+- 延伸功能的鍵盤快速鍵可以改了：設定 › 快速鍵裡的「延伸功能」下列出每個延伸功能的命令，可以換鍵、移除，或改回延伸功能內建的；設定 › 延伸功能裡每個延伸功能的框也能直接過去。別的命令已經在用的鍵會被拒絕，並說明是哪個。Firefox 附加元件可以用 `commands.update` 改自己的快速鍵。 ([#660](https://github.com/ZigaoWang/zigzag/issues/660))
 
 ### 修正
 - 網址列設為自動隱藏時，網址列自己歸位、被視窗頂端的指標或 ⌘L 叫回來時，頁面不會再在不動的指標下跳一下：頁面會捲動同樣的距離，你指著的東西留在原處。在頁面最頂端頁面仍會移動時，網站的懸停效果、指標形狀和左下角的連結位址也會立刻跟上，不用等下次移動指標。感謝 [Kronight](https://github.com/Kronight)。([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -141,8 +109,6 @@
 - Firefox 版 uBlock Origin 現在能完整啟動。Zigzag 支援了 Firefox 讓附加元件向網站加入指令碼的方式，uBlock 用它來為每個網站套用過濾規則；對於 Zigzag 無法比對其連結的選單項目，也會保留而不是拒絕。先前，它的背景會在啟動途中停下，彈出視窗和控制面板一直是空的。感謝 [farfromrefug](https://github.com/farfromrefug)。([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 - 在「與 iCloud 同步」下開啟「開啟的分頁」或「延伸功能」時，iCloud 還不接受它們期間不再顯示 iCloud 的「Cannot create new type」錯誤。設定會說明它們暫時還無法同步，其餘內容照常同步，等 iCloud 接受後會自動開始同步。([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 - 從這台 Mac 上的 App 加入的密碼管理器 Safari 延伸功能現在也算作密碼管理器：Dashlane、1Password、Bitwarden 等開啟時，Zigzag 會像對它們的 Chrome 延伸功能一樣，不再填入，也不再提示儲存。感謝 [Lakeland97](https://github.com/Lakeland97) 發現這個問題。([#632](https://github.com/ZigaoWang/zigzag/issues/632))
-- Firefox 版 uBlock Origin 現在能完整啟動。Zigzag 支援了 Firefox 讓附加元件向網站加入指令碼的方式，uBlock 用它來為每個網站套用過濾規則；對於 Zigzag 無法比對其連結的選單項目，也會保留而不是拒絕。先前，它的背景會在啟動途中停下，彈出視窗和控制面板一直是空的。感謝 [farfromrefug](https://github.com/farfromrefug)。([#629](https://github.com/ZigaoWang/zigzag/issues/629))
-- 在「與 iCloud 同步」下開啟「開啟的分頁」或「延伸功能」時，iCloud 還不接受它們期間不再顯示 iCloud 的「Cannot create new type」錯誤。設定會說明它們暫時還無法同步，其餘內容照常同步，等 iCloud 接受後會自動開始同步。([#646](https://github.com/ZigaoWang/zigzag/issues/646))
 - 擴充功能設定的代理伺服器，現在在你關閉或移除該擴充功能時立即失效，即使它這次還沒啟動。先前，頁面會一直經過這個代理伺服器，直到重新啟動 Zigzag。([#647](https://github.com/ZigaoWang/zigzag/issues/647))
 - 打開分頁或重新打開關閉的分頁時，Zigzag 不再卡住轉圈。先前每個新分頁都會各自啟動一份 WebKit 背景元件並一直保留，所以分頁越開越慢，時間久了 Mac 上的其他 App 也可能卡住。([#653](https://github.com/ZigaoWang/zigzag/issues/653))
 - Zigzag 等待 WebKit 或 macOS 其他部分回應時的卡頓，現在會記進「輔助說明 › 報告問題」；一直不結束的卡頓也會在 3 秒後記下，所以強制結束的那次也在裡面。以前它們被當成 Zigzag 在等事情做，沒有記下。([#651](https://github.com/ZigaoWang/zigzag/issues/651))
@@ -162,6 +128,7 @@
 - 網站控制裡的憑證頁面在「正在檢查…」時和拿不到憑證時也顯示圖示，文字位置不再跳動。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - 網站控制裡的延伸功能格線左右都和文字對齊；拿不到憑證時有「再試一次」；下載要等檔案開始傳來才顯示暫停；設定 › 開發者裡的受信任的憑證為空時會顯示「暫無」。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - 設定 › 開發者裡，功能旗標的標題和上面各部分一樣是小標題；受信任的憑證旁邊的按鈕改為「新增伺服器…」。 ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- 選了「每次詢問」時，取消儲存表單不會再彈出空的下載面板：選好儲存位置之前什麼都不顯示，取消的下載不留任何痕跡。 ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
 
 ## [0.10.2] - 2026-12-01
 
