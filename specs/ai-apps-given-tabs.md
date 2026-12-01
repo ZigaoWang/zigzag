@@ -54,6 +54,36 @@ then reach only tabs you give them and the tabs they open.
 - list_tabs and every tool's answer → only websites and empty tabs; never a file, a viewer showing one or Zigzag's own pages, nor their titles or addresses.
   Test: ListedTabsTests.onlyWebPagesAreListed
 
+## Uploading files (#666)
+In every choice but their own window, in the background.
+- upload_file → listed with All your tabs and Only tabs you give them; not in their own window, where no one is there to allow it.
+  Test: AIAppsUseTests.eachChoiceListsItsTools
+- upload_file on a tab you didn't give → the same answer as for a closed tab; no one is asked.
+  Test: MCPUploadTests.ungivenTabRefused
+- Allowed → the files are set on the page's file input, as the file panel would, with input and change; a button, label or zone next to a hidden input stands for it.
+  Test: MCPUploadTests.allowedUploadSetsTheFiles
+  Test: MCPUploadPageTests.setsFilesAndFiresInputAndChange
+- A zone that takes dropped files, with no input → the files are dropped on it; a zone nothing takes them on → refused, saying so.
+  Test: MCPUploadPageTests.dropsOnAZone
+- The first upload to a site → Zigzag's question on the tab names the app, the site and each file; neither answer is the default: Return does nothing, Escape is Don't Allow, and Allow takes no click for its first second.
+  Test: MCPUploadTests.theCardNamesTheAppSiteAndFiles
+- Don't Allow, Escape, or no answer in 50 seconds → nothing is read or uploaded, and the app is told in plain words.
+  Test: MCPUploadTests.deniedUploadSendsNothing
+- Don't ask again for this site until Zigzag quits, checked → that app uploads to that site without asking until its session ends, Stop, Reset Key, AI apps off or quitting.
+  Test: MCPUploadTests.allowedUploadSetsTheFiles
+- A folder, a path that isn't whole, a file that isn't there or isn't a regular file, or one the account can't read → refused before anyone is asked, saying why.
+  Test: MCPUploadFilesTests.refusedPaths
+  Test: MCPUploadTests.deniedUploadSendsNothing
+- Keychains, ~/.ssh, ~/.gnupg, Zigzag's own data or another browser's profiles, as given or through a link → refused, saying why, without telling whether the file is there.
+  Test: MCPUploadFilesTests.refusedPaths
+- More than 10 files, or more than 25 MB together → refused, saying so.
+  Test: MCPUploadFilesTests.sizeLimit
+- An app's click on a file input or its label → not clicked; the answer says to use upload_file with its ref. A click or key that makes the page ask for a file → no file panel; the answer says the same.
+  Test: MCPUploadPageTests.aClickOnAFileInputSaysToUpload
+  Test: MCPUploadTests.aClickThatAsksForAFileOpensNoPanel
+- While it uploads → the strip says “*App* is uploading “file””, or uploading files for several.
+  Test: MCPUploadTests.theCardNamesTheAppSiteAndFiles
+
 ## The strip on a page in use (#631)
 In every choice. It replaces the bar that floated over the page.
 - An app runs a tool on a tab → a strip at the top of that tab's page card, in Zigzag's surface and as tall as a file's bar: one sentence with the app's name, cut at 40, in medium weight, saying what it's doing from the tool: “*App* is opening a page”, is reading the page, is typing in “field”, is clicking “name”, is scrolling, is waiting for the page, is taking a picture of the page or is pressing a key; Stop at the right.
