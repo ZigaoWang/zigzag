@@ -1646,6 +1646,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private let vimKeysToggle = Toggle()
     private let shareTabsToggle = Toggle()
     private let swipeToggle = Toggle()
+    private let pinchToggle = Toggle()
     private let miniToggle = Toggle()
     private let inPageMiniToggle = Toggle()
     private let energyToggle = Toggle()
@@ -2282,6 +2283,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         tabsGroup.add(FormRow(title: String(localized: "Swipe to go back and forward", comment: "A setting in Settings › Tabs: two fingers sideways on the trackpad go back or forward."),
                               detail: String(localized: "Two fingers sideways on the trackpad. When off, websites get every swipe.", comment: "Explanation under “Swipe to go back and forward” in Settings › Tabs."),
                               control: swipeToggle))
+        pinchToggle.onChange = { on in TouchPinch.showsAllTabs = on }
+        tabsGroup.add(FormRow(title: String(localized: "Pinch to show all tabs", comment: "A setting in Settings › Tabs: pinching in on a page opens Show All Tabs."),
+                              detail: String(localized: "Pinch in on a page at its usual size, on the trackpad or a touch screen. When off, pinching only zooms.", comment: "Explanation under “Pinch to show all tabs” in Settings › Tabs."),
+                              control: pinchToggle))
         pinOfferToggle.onChange = { on in BrowserWindowController.offersToPinWanderedPage = on }
         tabsGroup.add(FormRow(title: String(localized: "Offer to pin the page you moved to", comment: "A setting in Settings › Tabs."),
                               detail: String(localized: "After you close a pinned tab that went to another page, like a new chat.", comment: "Explanation under “Offer to pin the page you moved to” in Settings › Tabs."),
@@ -5111,6 +5116,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         shareTabsToggle.isOn = TabStore.windowsShareTabs
         ownProfileToggle.isOn = Library.newSpacesGetOwnProfile
         swipeToggle.isOn = SwipeNavigator.isOn
+        pinchToggle.isOn = TouchPinch.showsAllTabs
         miniToggle.isOn = MiniWindowController.opensExternalLinks
         inPageMiniToggle.isOn = InPageMiniSettings.isEnabled
         miniKeys.keys = Shortcuts.allItems.first { $0.action == #selector(AppDelegate.newMiniWindow(_:)) }.map(Shortcuts.caps) ?? []

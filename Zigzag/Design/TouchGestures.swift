@@ -1530,9 +1530,17 @@ enum TouchDoubleTap {
     }
 }
 
-/// Two fingers pinched in on a page at its usual size open Show All Tabs, as on an iPad; pinched out on a card there,
-/// it opens.
+/// Two fingers pinched in on a page at its usual size open Show All Tabs, as on an iPad, when Settings › Tabs allows it;
+/// pinched out on a card there, it opens.
 enum TouchPinch {
+    private static let key = "PinchShowsAllTabs"
+    /// Pinching in shows all tabs, on the trackpad and on a touch screen alike. Off unless turned on in Settings; then
+    /// a pinch only zooms the page.
+    static var showsAllTabs: Bool {
+        get { UserDefaults.standard.object(forKey: key) as? Bool ?? false }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
+
     /// How far in or out the fingers pinch, as the recognizer's magnification, before it counts.
     nonisolated static let threshold: CGFloat = 0.2
 
@@ -1543,6 +1551,23 @@ enum TouchPinch {
     }
 
     nonisolated static func opensCard(magnification: CGFloat) -> Bool { magnification >= threshold }
+
+    /// One trackpad pinch, its steps added up as they come: whether it has just gone far enough in to show all tabs.
+    struct Trackpad {
+        let startZoom: CGFloat
+        private(set) var total: CGFloat = 0
+        private(set) var fired = false
+
+        init(startZoom: CGFloat) { self.startZoom = startZoom }
+
+        /// Adds a step; true once, on the step that takes it far enough in.
+        mutating func add(_ step: CGFloat) -> Bool {
+            total += step
+            guard !fired, opensOverview(magnification: total, startZoom: startZoom) else { return false }
+            fired = true
+            return true
+        }
+    }
 }
 
 /// The hidden sidebar pulled out by a finger from the window's edge, as on an iPad, and pushed back the same way.

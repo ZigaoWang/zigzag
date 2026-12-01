@@ -19,6 +19,22 @@ final class BrowserWebView: WKWebView {
     /// unless it can still scroll that way (`room`).
     func handleSwipe(_ event: NSEvent, room: (left: Bool, right: Bool)) -> Bool { swipe.handle(event, room: room) }
 
+    /// The trackpad pinch under way.
+    private var pinch: TouchPinch.Trackpad?
+
+    /// Pinched in on the trackpad at the page's usual size: Show All Tabs, as a pinch on a touch screen does, when
+    /// Settings allows it. The page zooms as before either way.
+    override func magnify(with event: NSEvent) {
+        super.magnify(with: event)
+        guard TouchPinch.showsAllTabs else { pinch = nil; return }
+        if event.phase.contains(.began) || pinch == nil { pinch = TouchPinch.Trackpad(startZoom: magnification) }
+        if pinch?.add(event.magnification) == true,
+           let controller = window?.windowController as? BrowserWindowController, !controller.desk.isVisible {
+            controller.desk.show()
+        }
+        if event.phase.contains(.ended) || event.phase.contains(.cancelled) { pinch = nil }
+    }
+
     /// Back and forward by a finger in from the page's edge (`PageHolder`).
     var swipeNavigator: SwipeNavigator { swipe }
 

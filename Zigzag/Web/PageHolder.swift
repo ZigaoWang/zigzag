@@ -96,7 +96,8 @@ final class PageHolder: NSView {
 
     /// Two fingers sideways go back or forward; one is the page's own.
     private(set) var pageSwipe: TouchSwipeRecognizer?
-    /// Two fingers pinched in on the page at its usual size open Show All Tabs; the page still zooms as before.
+    /// Two fingers pinched in on the page at its usual size open Show All Tabs when Settings allows it; the page still
+    /// zooms as before.
     private(set) var overviewPinch: TouchPinchRecognizer?
     /// The fingers on the page decided on back or forward.
     private var swiping = false
@@ -331,7 +332,8 @@ final class PageHolder: NSView {
             pinchFired = false
             TouchReport.decided("pinch")
         case .changed:
-            guard !pinchFired, TouchPinch.opensOverview(magnification: pinch.magnification, startZoom: pinchStartZoom) else { return }
+            guard !pinchFired, TouchPinch.showsAllTabs,
+                  TouchPinch.opensOverview(magnification: pinch.magnification, startZoom: pinchStartZoom) else { return }
             pinchFired = true
             touchPinchedIn()
         default: break

@@ -2197,6 +2197,27 @@ struct TouchMovesTests {
         #expect(!TouchPinch.opensCard(magnification: -0.3))
     }
 
+    @Test func pinchingForAllTabsIsOffUntilTurnedOn() {
+        let key = "PinchShowsAllTabs"
+        let saved = UserDefaults.standard.object(forKey: key)
+        defer { UserDefaults.standard.set(saved, forKey: key) }
+        UserDefaults.standard.removeObject(forKey: key)
+        #expect(!TouchPinch.showsAllTabs)
+        TouchPinch.showsAllTabs = true
+        #expect(TouchPinch.showsAllTabs)
+        // A trackpad pinch adds up its steps and shows all tabs once, as far in as a touch pinch.
+        var pinch = TouchPinch.Trackpad(startZoom: 1)
+        let steps = [-0.1, -0.12, -0.3].map { pinch.add($0) }
+        #expect(steps == [false, true, false])
+        // Zoomed in, it zooms back out instead; pinching out never shows them.
+        var zoomed = TouchPinch.Trackpad(startZoom: 1.5)
+        let zoomedOut = zoomed.add(-0.6)
+        #expect(!zoomedOut)
+        var out = TouchPinch.Trackpad(startZoom: 1)
+        let spread = out.add(0.5)
+        #expect(!spread)
+    }
+
     // MARK: Touch-sized menus
 
     @Test func aMenuAFingerOpensHasTouchSizedRows() throws {

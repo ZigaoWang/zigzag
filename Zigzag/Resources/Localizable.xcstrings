@@ -2634,6 +2634,172 @@
         }
       }
     },
+    "Pinch in on a page at its usual size, on the trackpad or a touch screen. When off, pinching only zooms." : {
+      "comment" : "Explanation under “Pinch to show all tabs” in Settings › Tabs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf einer Seite in normaler Größe die Finger zusammenziehen, auf dem Trackpad oder einem Touchscreen. Wenn aus, wird beim Zusammenziehen nur gezoomt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pellizca hacia dentro en una página a su tamaño normal, en el trackpad o en una pantalla táctil. Si está desactivado, pellizcar solo hace zoom."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pincez une page à sa taille habituelle, sur le trackpad ou un écran tactile. Désactivé, le pincement ne fait que zoomer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pizzica una pagina alle sue dimensioni normali, sul trackpad o su uno schermo touch. Se disattivato, pizzicare fa solo lo zoom."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通常の大きさのページで、トラックパッドかタッチスクリーンでピンチイン。オフのときは、ピンチは拡大・縮小だけになります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본 크기의 페이지에서 트랙패드나 터치스크린으로 핀치하여 축소합니다. 끄면 핀치는 확대/축소만 합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Knijp samen op een pagina op normale grootte, op het trackpad of een touchscreen. Als dit uit staat, zoomt knijpen alleen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zsuń palce na stronie w zwykłym rozmiarze, na gładziku lub ekranie dotykowym. Gdy wyłączone, zsuwanie tylko powiększa i pomniejsza."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pince para dentro numa página no tamanho normal, no trackpad ou numa tela sensível ao toque. Desativado, pinçar só faz zoom."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сведите пальцы на странице обычного размера, на трекпаде или сенсорном экране. Если выключено, сведение пальцев только меняет масштаб."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal boyuttaki bir sayfada izleme dörtgeninde ya da dokunmatik ekranda içe doğru kıstırın. Kapalıyken kıstırmak yalnızca yakınlaştırır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在正常大小的页面上用触控板或触摸屏双指捏合。关闭时，捏合只会缩放。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在正常大小的頁面上用觸控式軌跡板或觸控螢幕雙指捏合。關閉時，捏合只會縮放。"
+          }
+        }
+      }
+    },
+    "Pinch to show all tabs" : {
+      "comment" : "A setting in Settings › Tabs: pinching in on a page opens Show All Tabs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Einblenden aller Tabs zusammenziehen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pellizcar para mostrar todas las pestañas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pincer pour afficher tous les onglets"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pizzica per mostrare tutti i pannelli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ピンチですべてのタブを表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "핀치하여 모든 탭 보기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Knijp om alle tabbladen te tonen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zsuń palce, aby pokazać wszystkie karty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinçar para mostrar todas as abas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сведение пальцев показывает все вкладки"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm sekmeleri göstermek için kıstır"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双指捏合以显示所有标签页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雙指捏合以顯示所有分頁"
+          }
+        }
+      }
+    },
     "Starting…" : {
       "comment" : "Under a download's name in the downloads panel: the download was clicked and is waiting for the site to send the file.",
       "localizations" : {
