@@ -2290,18 +2290,49 @@ final class SidebarView: NSView {
         inkChromeOverLists()
     }
 
-    /// The sidebar's buttons, address and dots stay put over the blending color: while the fingers hold the lists, past halfway
-    /// they take the light or dark of the space coming in, as the color under them is more that space's by then. Let
-    /// go, they follow the window, which has the space the lists settle on.
+    /// The sidebar's buttons, address and dots stay put over the blending color: while the fingers hold the lists, past
+    /// halfway they take the light or dark of the space coming in, as the color under them is more that space's by then.
+    /// When that changes their light or dark, they fade out toward halfway and back in after it, with the fingers, so
+    /// the change happens unseen and going back and forth over it never flickers. Let go, they follow the window.
     private func inkChromeOverLists() {
         let chrome: [NSView] = [sidebarButton, backButton, forwardButton, reloadButton, address, downloadsButton, newSpaceButton, updateCard]
             + dots + [theirSpaceDot].compactMap { $0 } + nowPlayingCards
         let width = bounds.width
         let incoming = swipeOffset > 0 ? swipeNeighbors.left : swipeOffset < 0 ? swipeNeighbors.right : nil
-        let look = swipeState == .tracking && width > 0 && abs(swipeOffset) / width >= 0.5
-            ? incoming.flatMap { Library.shared.space($0) }?.windowAppearance : nil
-        for view in chrome where view.isDescendant(of: self) && view.appearance !== look { view.appearance = look }
+        let tracking = swipeState == .tracking && width > 0
+        let share = tracking ? min(abs(swipeOffset) / width, 1) : 0
+        let coming = tracking ? incoming.flatMap { Library.shared.space($0) }?.windowAppearance : nil
+        let look = share >= 0.5 ? coming : nil
+        let changes = coming.map { $0.isDark != (window?.effectiveAppearance.isDark ?? $0.isDark) } ?? false
+        let shown = changes ? min(1, abs(share - 0.5) / Self.inkFade) : 1
+        for view in chrome where view.isDescendant(of: self) {
+            if view.appearance !== look { view.appearance = look }
+            Self.dim(view, to: shown)
+        }
     }
+
+    /// How far either side of halfway the sidebar's buttons take to fade out and back in, as a share of the width.
+    private static let inkFade: CGFloat = 0.2
+    private static let dimKey = "swipeDim"
+
+    /// Holds `view` at `share` of its own opacity, on top of whatever it has, with no animation; 1 lets it be.
+    private static func dim(_ view: NSView, to share: CGFloat) {
+        guard let layer = view.layer else { return }
+        guard share < 0.999 else { layer.removeAnimation(forKey: dimKey); return }
+        let hold = CABasicAnimation(keyPath: "opacity")
+        hold.isAdditive = true
+        hold.fromValue = Float(share - 1) * layer.opacity
+        hold.toValue = hold.fromValue
+        hold.duration = Tokens.Motion.hold
+        hold.fillMode = .both
+        hold.isRemovedOnCompletion = false
+        layer.add(hold, forKey: dimKey)
+    }
+
+    #if DEBUG
+    /// How much of a sidebar button shows, as drawn now.
+    func debugShown(_ view: NSView) -> Float { (view.layer?.presentation() ?? view.layer)?.opacity ?? 1 }
+    #endif
 
     /// While the lists slide under the pointer nothing lights up or opens a preview, until the pointer itself moves.
     private func holdHover() {
