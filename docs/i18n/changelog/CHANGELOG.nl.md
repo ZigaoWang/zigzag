@@ -16,6 +16,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Vegen tussen spaces gaat rustiger op tragere Macs zoals de MacBook Air: de spaces aan weerszijden worden klaargezet terwijl het venster stilstaat, zodat de eerste beweging alleen nog beweegt, en loslaten naar of vanaf een lege space gaat meteen verder in plaats van op de wissel te wachten. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
 - Meerdere keren achter elkaar vegen tussen spaces gaat elke keer één space verder, zoals op de iPhone: een veeg die begint terwijl de vorige nog landt, gaat verder vanaf waar het venster is en de kant op van je vingers, in plaats van terug te springen. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
+### Nieuw
+- Bladwijzers, los van vastgezette tabbladen: Maak bladwijzer van pagina… in het menu Bladwijzers, het contextmenu van een tabblad of de opdrachtbalk bewaart een pagina, Bladwijzers › Toon bladwijzers (⌥⌘B) ordent ze in mappen, een optionele bladwijzerbalk toont ze boven de pagina (⇧⌘B), en Archief › Importeer vanuit andere browser… zet bladwijzers uit andere browsers nu in Bladwijzers in plaats van in een space met vastgezette tabbladen, terwijl de spaces en vastgezette tabbladen van Arc binnenkomen als voorheen; ook de bladwijzer-API voor extensies gebruikt Bladwijzers. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

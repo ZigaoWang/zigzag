@@ -16,6 +16,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Deslizar entre espacios es más estable en Mac más lentos como el MacBook Air: los espacios de cada lado se preparan mientras la ventana está quieta, así que el primer movimiento solo mueve, y al soltar hacia o desde un espacio vacío sigue al instante en lugar de esperar al cambio. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
 - Varios deslizamientos seguidos entre espacios mueven un espacio cada uno, como en el iPhone: un deslizamiento que empieza mientras el anterior aún llega sigue desde donde está la ventana y va hacia donde se movieron tus dedos, en lugar de volver atrás. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
+### Nuevo
+- Marcadores, aparte de las pestañas fijadas: Añadir página a marcadores… en el menú Marcadores, el menú contextual de una pestaña o la barra de comandos guarda una página, Marcadores › Mostrar marcadores (⌥⌘B) los ordena en carpetas, una barra de marcadores opcional los muestra sobre la página (⇧⌘B), y Archivo › Importar desde otro navegador… ahora trae los marcadores de otros navegadores a Marcadores en lugar de a un espacio de pestañas fijadas, mientras que los espacios y pestañas fijadas de Arc llegan como antes; la API de marcadores de las extensiones también usa Marcadores. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
+
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.

@@ -16,6 +16,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Alanlar arasında kaydırma, MacBook Air gibi daha yavaş Mac'lerde daha akıcı: Pencere dururken iki yandaki alanlar hazırlanır, böylece kaydırmanın ilk hareketi yalnızca taşır; boş bir alana ya da boş bir alandan bırakınca geçişi beklemeden hemen devam eder. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
 - Alanlar arasında art arda kaydırmak, iPhone'daki gibi her seferinde bir alan ilerler: Önceki kaydırma henüz yerine otururken başlayan bir kaydırma, pencerenin bulunduğu yerden devam eder ve parmaklarınızın gittiği yöne gider, geri sekmez. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
+### Yeni Özellikler
+- Sabitlenmiş sekmelerden ayrı yer işaretleri: Yer İşaretleri menüsündeki, bir sekmenin bağlam menüsündeki veya komut çubuğundaki Sayfayı Yer İşaretlerine Ekle… bir sayfayı saklar, Yer İşaretleri › Yer İşaretlerini Göster (⌥⌘B) onları klasörlerde düzenler, isteğe bağlı yer işaretleri çubuğu onları sayfanın üstünde gösterir (⇧⌘B) ve Dosya › Başka Bir Tarayıcıdan İçe Aktar… artık diğer tarayıcıların yer işaretlerini sabitlenmiş sekmelerden oluşan bir Space yerine Yer İşaretleri’ne getirir, Arc’ın Space’leri ve sabitlenmiş sekmeleri ise eskisi gibi gelir; uzantıların yer işaretleri API’si de Yer İşaretleri’ni kullanır. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.

@@ -17,6 +17,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Swiping between spaces is steadier on slower Macs like the MacBook Air: the spaces on either side are made ready while the window is still, so a swipe's first move only moves things, and letting go to or from an empty space moves on at once instead of waiting for the switch. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
 - Swipes between spaces in a row each move a space, as on iPhone: a swipe started while the last one is still landing picks up from where the window is and goes the way your fingers went, instead of springing back. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
+### New
+- Bookmarks, a library apart from pinned tabs: Bookmark Page… in the Bookmarks menu, a tab's right-click menu or the command bar keeps a page, Bookmarks › Show Bookmarks (⌥⌘B) keeps them in folders, an optional bookmarks bar shows them over the page (⇧⌘B), and File › Import from Another Browser… now brings other browsers' bookmarks into Bookmarks instead of a space of pinned tabs, while Arc's spaces and pinned tabs come in as before; extensions' bookmarks API uses Bookmarks too. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.

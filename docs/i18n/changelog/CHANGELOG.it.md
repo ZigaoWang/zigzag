@@ -16,6 +16,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Scorrere tra gli spazi è più fluido sui Mac più lenti come il MacBook Air: gli spazi ai lati vengono preparati mentre la finestra è ferma, così il primo movimento sposta soltanto, e rilasciando verso o da uno spazio vuoto si prosegue subito invece di attendere il cambio. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
 - Più scorrimenti di fila tra gli spazi spostano di uno spazio ciascuno, come su iPhone: uno scorrimento iniziato mentre il precedente sta ancora arrivando riparte da dove si trova la finestra e va nella direzione delle tue dita, invece di tornare indietro. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
+### Novità
+- Segnalibri, separati dai pannelli fissati: Aggiungi pagina ai segnalibri… nel menu Segnalibri, nel menu contestuale di un pannello o nella barra dei comandi tiene una pagina, Segnalibri › Mostra segnalibri (⌥⌘B) li ordina in cartelle, una barra dei segnalibri facoltativa li mostra sopra la pagina (⇧⌘B), e File › Importa da un altro browser… ora porta i segnalibri degli altri browser in Segnalibri invece che in uno spazio di pannelli fissati, mentre gli spazi e i pannelli fissati di Arc arrivano come prima; anche l’API dei segnalibri per le estensioni usa Segnalibri. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
+
 ## [1.0.0] - 2026-11-30
 
 I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e Pages; le passkey compaiono sotto i campi di accesso; e le app di IA possono ricevere solo i pannelli che dai loro. Lo scorrimento, i controlli del sito, la barra laterale e i pannelli di Zigzag sono più calmi e allineati ovunque.

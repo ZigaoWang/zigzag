@@ -16,6 +16,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Das Wischen zwischen Spaces läuft auf langsameren Macs wie dem MacBook Air ruhiger: Die Spaces links und rechts werden vorbereitet, während das Fenster ruht, sodass die erste Bewegung nur noch bewegt, und beim Loslassen zu einem oder von einem leeren Space geht es sofort weiter, statt auf den Wechsel zu warten. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
 - Mehrmals hintereinander zwischen Spaces wischen wechselt jedes Mal einen Space, wie auf dem iPhone: Ein Wischen, das beginnt, während das letzte noch landet, macht dort weiter, wo das Fenster gerade ist, und geht in die Richtung deiner Finger, statt zurückzuspringen. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
+### Neu
+- Lesezeichen, getrennt von fixierten Tabs: Lesezeichen für Seite hinzufügen … im Lesezeichen-Menü, im Kontextmenü eines Tabs oder in der Befehlsleiste behält eine Seite, Lesezeichen › Lesezeichen einblenden (⌥⌘B) ordnet sie in Ordnern, eine optionale Lesezeichenleiste zeigt sie über der Seite (⇧⌘B), und Ablage › Aus anderem Browser importieren … bringt die Lesezeichen anderer Browser jetzt in die Lesezeichen statt in einen Space mit fixierten Tabs, während Arcs Spaces und fixierte Tabs wie bisher kommen; auch die Lesezeichen-API für Erweiterungen nutzt die Lesezeichen. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
+
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.

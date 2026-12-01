@@ -16,6 +16,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Le balayage entre espaces est plus régulier sur les Mac plus lents comme le MacBook Air : les espaces de part et d'autre sont préparés pendant que la fenêtre est immobile, si bien que le premier mouvement ne fait que déplacer, et en relâchant vers un espace vide ou depuis un espace vide, le mouvement continue aussitôt au lieu d'attendre le changement. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
 - Plusieurs balayages d'affilée entre espaces changent chacun d'un espace, comme sur iPhone : un balayage commencé pendant que le précédent arrive encore reprend là où se trouve la fenêtre et va dans le sens de vos doigts, au lieu de revenir en arrière. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
 
+### Nouveautés
+- Des signets, à part des onglets épinglés : Ajouter la page aux signets… dans le menu Signets, le menu contextuel d’un onglet ou la barre de commandes garde une page, Signets › Afficher les signets (⌥⌘B) les range dans des dossiers, une barre de signets facultative les affiche au-dessus de la page (⇧⌘B), et Fichier › Importer depuis un autre navigateur… place désormais les signets des autres navigateurs dans Signets plutôt que dans un espace d’onglets épinglés, tandis que les espaces et onglets épinglés d’Arc arrivent comme avant ; l’API de signets des extensions utilise aussi Signets. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
+
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.
