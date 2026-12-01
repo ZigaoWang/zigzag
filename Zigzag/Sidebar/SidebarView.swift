@@ -1403,7 +1403,7 @@ final class SidebarView: NSView {
         for (card, frame) in zip(nowPlayingCards, frames.nowPlaying) { card.frame = frame }
         updateCard.frame = frames.update
         let listBottom = frames.listBottom
-        scrollView.frame = NSRect(x: pad + swipeOffset, y: listTop, width: width - pad * 2, height: listBottom - listTop)
+        scrollView.frame = NSRect(x: pad, y: listTop, width: width - pad * 2, height: listBottom - listTop)
         updateTopSeparator()
         if list.frame.width != scrollView.contentSize.width {
             list.setFrameSize(NSSize(width: scrollView.contentSize.width, height: max(list.frame.height, scrollView.contentSize.height)))
@@ -2135,7 +2135,7 @@ final class SidebarView: NSView {
         let slide = Tokens.Motion.shownSlide(layer) ?? 0
         let drawn = scroll.frame.offsetBy(dx: slide, dy: 0)
         guard let mask = layer.mask, mask.name == Self.columnMask else { return (drawn, drawn) }
-        let back = ((mask.presentation() ?? mask).value(forKeyPath: "transform.translation.x") as? NSNumber).map { CGFloat($0.doubleValue) } ?? 0
+        let back = Tokens.Motion.shownSlide(mask) ?? 0
         let column = mask.frame.offsetBy(dx: drawn.minX + back, dy: 0).intersection(drawn)
         return (drawn, column)
     }
@@ -2645,8 +2645,11 @@ final class SidebarView: NSView {
         // With Reduce Motion nothing slides: the gesture still decides, and the space changes in place.
         guard !Tokens.Motion.reduceMotion else { return }
         swipeOffset = swipeTarget
+        // The lists follow the fingers by their layers alone: frames stay put, so nothing is laid out again and the
+        // window's regions aren't worked out again on every event.
         Tokens.Motion.withoutAnimation {
-            scrollView.frame.origin.x = Tokens.Sidebar.edge + swipeOffset
+            if scrollView.frame.minX != Tokens.Sidebar.edge { scrollView.frame.origin.x = Tokens.Sidebar.edge }
+            Self.hold(scrollView, at: swipeOffset)
             showNeighbor()
         }
         followLists()
@@ -2687,11 +2690,31 @@ final class SidebarView: NSView {
 
     /// Each pane out during a swipe sits a sidebar width beside the list, on its side; one bringing a switch in is
     /// where the list is.
+    /// Holds `view` `x` points over from its frame, as a slide would, with no animation: a swipe's lists follow the
+    /// fingers this way.
+    private static func hold(_ view: NSView, at x: CGFloat) {
+        guard let layer = view.layer else { return }
+        // On whole device pixels, as a frame would be, so the rows' text stays crisp and lands where it rests.
+        let scale = view.window?.backingScaleFactor ?? 2
+        let x = (x * scale).rounded() / scale
+        let still = CABasicAnimation(keyPath: "transform.translation.x")
+        still.fromValue = x
+        still.toValue = x
+        still.duration = Tokens.Motion.hold
+        still.fillMode = .both
+        still.isRemovedOnCompletion = false
+        layer.add(still, forKey: "slide")
+    }
+
     private func placePanes() {
         for (side, pane) in [(CGFloat(-1), panes.left), (1, panes.right)] where !pane.scroll.isHidden {
             var frame = scrollView.frame
-            if handOff?.pane !== pane { frame.origin.x += side * bounds.width }
-            pane.scroll.frame = frame
+            // While the fingers hold it, it's where the list is and its layer carries it beside: a view out of sight
+            // by its frame isn't drawn, and its rows would come in blank.
+            let held = swipeState == .tracking && handOff?.pane !== pane
+            if handOff?.pane !== pane, !held { frame.origin.x += side * bounds.width }
+            if pane.scroll.frame != frame { pane.scroll.frame = frame }
+            if held { Self.hold(pane.scroll, at: side * bounds.width + swipeOffset) }
         }
     }
 
@@ -2731,6 +2754,7 @@ final class SidebarView: NSView {
         onSwipeLook?(nil, 0, 0)
         let out = [panes.left, panes.right].filter { !$0.scroll.isHidden }
         guard offset != 0 else { out.forEach(hidePane); return }
+        for view in [scrollView] + out.map(\.scroll) { view.layer?.removeAnimation(forKey: "slide") }
         Tokens.Motion.withoutAnimation {
             scrollView.frame.origin.x = Tokens.Sidebar.edge
             placePanes()
