@@ -221,6 +221,10 @@ struct SpaceSwipeShots {
             }
             // At rest a page meeting the window covers all but the sidebar, so the glass is only there; while pages
             // slide, the frame shows between and beside them, so the glass is under all of it.
+            // The glass is drawn behind the window, unrounded by it: it keeps the window's own corners.
+            if wanted, let radius = glass["radius"] as? CGFloat, abs(radius - PageCardView.attachedRadius(in: window)) > 0.5 {
+                misses.append("\(frame): glass corners \(radius), the window's \(PageCardView.attachedRadius(in: window))")
+            }
             if wanted, root.debugPagesMoving || root.isEmpty {
                 let shown = (glass["clear"] as? Bool ?? false) ? glass["clearFrame"] as? String : glass["frostedFrame"] as? String
                 if shown != NSStringFromRect(root.bounds) { misses.append("\(frame): glass under \(shown ?? "-") of \(NSStringFromRect(root.bounds))") }
@@ -299,5 +303,77 @@ struct SpaceSwipeShots {
         }
         #expect(manager.currentSpaceID == there.id, "\(label): called off")
         #expect(misses.isEmpty, "\(label): \(misses)")
+    }
+
+    /// Back and forth over halfway, nothing in the sidebar's buttons and address jumps: each frame differs from the
+    /// one before by no more than the fingers' step brings, and the same place looks the same either way (#649).
+    @Test(arguments: [6, 7])
+    func crossingHalfwayNeverJumps(_ index: Int) throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let (label, a, b) = Self.cases[index]
+        let here = try make(a), there = try make(b)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        for (side, space) in [(a, here), (b, there)] where side.tabs {
+            let tab = Tab(url: nil, title: "Page", spaceID: space.id)
+            manager.adopt([tab], in: space.id)
+            manager.select(tab)
+        }
+        manager.switchToSpace(here.id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        let backdrop = Self.backdrop(under: window)
+        defer { backdrop.close() }
+        window.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        let width = sidebar.bounds.width
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        var at: CGFloat = 0
+        func go(_ share: CGFloat) throws {
+            while abs(share * width - at) > 0.5 {
+                let step = max(-20, min(20, share * width - at))
+                _ = sidebar.handleSwipe(try #require(scroll(-Double(step), phase: 2)))
+                at += step
+            }
+            sidebar.layoutSubtreeIfNeeded()
+        }
+        let path: [CGFloat] = [0.4, 0.45, 0.5, 0.55, 0.6, 0.55, 0.5, 0.45, 0.4, 0.45, 0.5, 0.55, 0.6]
+        var frames: [(CGFloat, NSBitmapImageRep)] = []
+        for (n, share) in path.enumerated() {
+            try go(share)
+            let rep = try #require(capture(window, "\(label)-cross-\(n)-\(Int(share * 100))"))
+            frames.append((share, rep))
+        }
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        // The rows of buttons and the address above the lists, and the row of buttons and dots under them.
+        let scale = CGFloat(frames[0].1.pixelsWide) / window.frame.width
+        let bands = [(0, 76), (Int(window.frame.height) - 36, Int(window.frame.height))].map { ($0.0, $0.1) }
+        func jump(_ x: NSBitmapImageRep, _ y: NSBitmapImageRep) -> CGFloat {
+            var most: CGFloat = 0
+            for (top, bottom) in bands {
+                for py in stride(from: Int(CGFloat(top) * scale), to: Int(CGFloat(bottom) * scale), by: 2) {
+                    for px in stride(from: 0, to: Int(width * scale), by: 2) {
+                        // Weighed by how much of each pixel is drawn: a clear one's color means nothing.
+                        guard let p = x.colorAt(x: px, y: py), let q = y.colorAt(x: px, y: py) else { continue }
+                        let (pa, qa) = (p.alphaComponent, q.alphaComponent)
+                        most = max(most, abs(p.redComponent * pa - q.redComponent * qa), abs(p.greenComponent * pa - q.greenComponent * qa),
+                                   abs(p.blueComponent * pa - q.blueComponent * qa), abs(pa - qa))
+                    }
+                }
+            }
+            return most
+        }
+        for i in 1..<frames.count {
+            let step = jump(frames[i - 1].1, frames[i].1)
+            #expect(step < 0.25, "\(label): \(frames[i - 1].0) → \(frames[i].0) jumps \(step)")
+        }
+        // The same share looks the same going either way.
+        for (i, j) in [(1, 7), (2, 6), (3, 5), (2, 10), (4, 12)] {
+            #expect(jump(frames[i].1, frames[j].1) < 0.08, "\(label): \(frames[i].0) differs going back")
+        }
     }
 }

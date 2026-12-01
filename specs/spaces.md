@@ -12,7 +12,8 @@
 - Swipe sideways on the sidebar → the next space slides in with your fingers, its color blending in; calling it off goes back.
   Test: SpaceSwitchLookTests.aSwipeBlendsWithTheFingersAndCallingItOffGoesBack
   Test: EverydayFlowsTests.swipingTheSidebarShowsTheNextSpace
-- Mid-swipe, the window is one surface: its color, or its glass and wash, blends across all of it from one space's to the next with the fingers, never split into strips. Each space's list keeps its own light or dark and colors, sliding inside the sidebar, off the window's edge or under the page; the sidebar's buttons and address take the light or dark of the space coming in once it's more than halfway. With a see-through space on either side, the glass is under the whole window while pages slide, so nothing behind it shows sharp between or beside them.
+- Mid-swipe, the window is one surface: its color, or its glass and wash, blends across all of it from one space's to the next with the fingers, never split into strips. Each space's list keeps its own light or dark and colors, sliding inside the sidebar, off the window's edge or under the page; the sidebar's buttons and address take the light or dark of the space coming in once it's more than halfway, fading out toward halfway and back in after it with the fingers, so going back and forth over halfway never flickers. Nothing else switches at a point either: the gradient turns between the two angles and the grain keeps its texture. The glass keeps the window's rounded corners on every frame. With a see-through space on either side, the glass is under the whole window while pages slide, so nothing behind it shows sharp between or beside them.
+  Test: SpaceSwipeShots.crossingHalfwayNeverJumps
   Test: SpaceSwitchLookTests.aSwipeDrawsEachSpaceInItsOwnColors
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
   Test: SpaceSwipeShots.aSwipeIsOneSurface
