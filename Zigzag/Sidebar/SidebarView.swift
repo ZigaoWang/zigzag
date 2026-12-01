@@ -2260,9 +2260,9 @@ final class SidebarView: NSView {
     private static let columnMask = "listColumn"
 
     /// Mid-switch the lists slide over the window's own color as it blends from one space's to the next, one surface
-    /// (#649): each is clipped to the list's column, so a list going out ends at the column's edge, never past it.
+    /// (#649): each is clipped to the sidebar, so a list going out slides off the window's edge or under the page.
     private func followLists() {
-        let column = NSRect(x: Tokens.Sidebar.edge, y: 0, width: scrollView.frame.width, height: bounds.height)
+        let column = bounds
         for (scroll, _) in listScrolls where !scroll.isHidden {
             guard let layer = scroll.layer else { continue }
             let mask: CALayer
