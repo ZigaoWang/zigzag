@@ -20,6 +20,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - PDF 查看器不再添加高亮和注释：它只负责显示 PDF，在预览或其他 App 里加的高亮和注释照样显示；要标注的话，用下载把文件存下来在那边改。 ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
 - 在页面上捏合以显示所有标签页现在是一个设置：设置 › 标签页里的“双指捏合以显示所有标签页”，默认关闭，触控板和触摸屏上用法一样。以前只有触摸屏会这样，而且一直开着。 ([#658](https://github.com/ZigaoWang/zigzag/issues/658))
 - 分屏时可以把页面上方的栏收起来：在设置 › 标签页里关掉“在分屏页面上方显示栏”，每个页面就会铺到顶部，指针移到页面顶部时它的栏才会盖下来。默认和以前一样是开着的。 ([#659](https://github.com/ZigaoWang/zigzag/issues/659))
+- 扩展的键盘快捷键可以改了：设置 › 快捷键里的“扩展”下列出每个扩展的命令，可以换键、去掉，或改回扩展自带的；设置 › 扩展里每个扩展的框也能直接过去。别的命令已经在用的键会被拒绝，并说明是哪个。Firefox 附加组件可以用 `commands.update` 改自己的快捷键。 ([#660](https://github.com/ZigaoWang/zigzag/issues/660))
 
 ### 修复
 - 从这台 Mac 上的应用添加的密码管理器 Safari 扩展现在也算作密码管理器：Dashlane、1Password、Bitwarden 等开着时，Zigzag 会像对它们的 Chrome 扩展一样，不再填充，也不再提示保存。感谢 [Lakeland97](https://github.com/Lakeland97) 发现这个问题。([#632](https://github.com/ZigaoWang/zigzag/issues/632))
