@@ -10,6 +10,10 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Fixed
 - In an installed app's window, Site Controls' button now follows the window's rounded corner and its panel lines up under it, and the link address shown on hover sits evenly in the page's rounded corner. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
 
+### Fixed
+- Swiping between spaces is steadier on slower Macs like the MacBook Air: the spaces on either side are made ready while the window is still, so a swipe's first move only moves things, and letting go to or from an empty space moves on at once instead of waiting for the switch. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- Swipes between spaces in a row each move a space, as on iPhone: a swipe started while the last one is still landing picks up from where the window is and goes the way your fingers went, instead of springing back. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.

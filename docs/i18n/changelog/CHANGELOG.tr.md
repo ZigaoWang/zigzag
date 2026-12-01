@@ -9,6 +9,10 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Düzeltmeler
 - Yüklü bir uygulamanın penceresinde Site Ayarları düğmesi artık pencerenin yuvarlak köşesini izliyor ve paneli tam altında hizalanıyor; bağlantının üzerine gelince görünen adres de sayfanın yuvarlak köşesinde eşit aralıkla duruyor. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
 
+### Düzeltmeler
+- Alanlar arasında kaydırma, MacBook Air gibi daha yavaş Mac'lerde daha akıcı: Pencere dururken iki yandaki alanlar hazırlanır, böylece kaydırmanın ilk hareketi yalnızca taşır; boş bir alana ya da boş bir alandan bırakınca geçişi beklemeden hemen devam eder. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- Alanlar arasında art arda kaydırmak, iPhone'daki gibi her seferinde bir alan ilerler: Önceki kaydırma henüz yerine otururken başlayan bir kaydırma, pencerenin bulunduğu yerden devam eder ve parmaklarınızın gittiği yöne gider, geri sekmez. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.

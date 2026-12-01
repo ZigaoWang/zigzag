@@ -21,8 +21,11 @@
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
   Test: EverydayFlowsTests.aSpaceSwipeLeavesThePageLive
   Test: SpaceSwipeShots.aSwipeIsOneSurface
-- Mid-swipe the lists and pages follow the fingers one to one, with no work per move beyond moving them: every move takes a few milliseconds at most on the main thread. Letting go, the lists and the page carry on at once from where the fingers left them, on one spring, before the switch's own work.
+- Mid-swipe the lists and pages follow the fingers one to one, with no work per move beyond moving them: every move takes a few milliseconds at most on the main thread. While the window is still, the spaces either side are made ready (their lists, their pages' pictures, the glass), so the first move only moves things. Letting go, the lists and the pages carry on at once from where the fingers left them, on one spring, before the switch's own work, to or from an empty space too.
   Test: SpaceSwipeShots.aSwipeKeepsUpWithTheFingers
+- Swipes in a row: one started while the last is still landing picks the window up from where it is, with no jump, and a flick moves a space the way the fingers went, so quick swipes in a row move through several spaces, one each. At the first or last space a swipe gives a little and comes back.
+  Test: SpaceSwipeShots.swipesInARowEachMoveASpace
+  Test: BookmarkFolderTests.swipeLandsPastAThirdOrOnAFlick
 - On screen, every corner of the window stays as round as at rest through a swipe, glass or solid, and where a sliding page meets the sidebar its corners stay round as the resting page's.
   Test: SpaceSwipeShots.cornersStayRoundOnScreen
 - Pulled all the way over with the fingers still down, the window already looks as it will once let go: letting go changes nothing on screen but the window's own buttons.

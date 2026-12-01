@@ -9,6 +9,10 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Behoben
 - Im Fenster einer installierten App folgt die Taste der Website-Einstellungen jetzt der abgerundeten Fensterecke und ihr Bereich steht bündig darunter, und die Linkadresse beim Darüberfahren sitzt gleichmäßig in der abgerundeten Ecke der Seite. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
 
+### Behoben
+- Das Wischen zwischen Spaces läuft auf langsameren Macs wie dem MacBook Air ruhiger: Die Spaces links und rechts werden vorbereitet, während das Fenster ruht, sodass die erste Bewegung nur noch bewegt, und beim Loslassen zu einem oder von einem leeren Space geht es sofort weiter, statt auf den Wechsel zu warten. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- Mehrmals hintereinander zwischen Spaces wischen wechselt jedes Mal einen Space, wie auf dem iPhone: Ein Wischen, das beginnt, während das letzte noch landet, macht dort weiter, wo das Fenster gerade ist, und geht in die Richtung deiner Finger, statt zurückzuspringen. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
+
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.

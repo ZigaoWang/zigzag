@@ -9,6 +9,10 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Correzioni
 - Nella finestra di un'app installata, il pulsante dei Controlli del sito ora segue l'angolo arrotondato della finestra e il suo pannello si allinea sotto, e l'indirizzo del link mostrato al passaggio del puntatore sta in modo uniforme nell'angolo arrotondato della pagina. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
 
+### Correzioni
+- Scorrere tra gli spazi è più fluido sui Mac più lenti come il MacBook Air: gli spazi ai lati vengono preparati mentre la finestra è ferma, così il primo movimento sposta soltanto, e rilasciando verso o da uno spazio vuoto si prosegue subito invece di attendere il cambio. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- Più scorrimenti di fila tra gli spazi spostano di uno spazio ciascuno, come su iPhone: uno scorrimento iniziato mentre il precedente sta ancora arrivando riparte da dove si trova la finestra e va nella direzione delle tue dita, invece di tornare indietro. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
+
 ## [1.0.0] - 2026-11-30
 
 I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e Pages; le passkey compaiono sotto i campi di accesso; e le app di IA possono ricevere solo i pannelli che dai loro. Lo scorrimento, i controlli del sito, la barra laterale e i pannelli di Zigzag sono più calmi e allineati ovunque.

@@ -9,6 +9,10 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Opgelost
 - In het venster van een geïnstalleerde app volgt de knop van de website-instellingen nu de afgeronde hoek van het venster en lijnt het paneel eronder uit, en het linkadres dat bij aanwijzen verschijnt zit gelijkmatig in de afgeronde hoek van de pagina. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
 
+### Opgelost
+- Vegen tussen spaces gaat rustiger op tragere Macs zoals de MacBook Air: de spaces aan weerszijden worden klaargezet terwijl het venster stilstaat, zodat de eerste beweging alleen nog beweegt, en loslaten naar of vanaf een lege space gaat meteen verder in plaats van op de wissel te wachten. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- Meerdere keren achter elkaar vegen tussen spaces gaat elke keer één space verder, zoals op de iPhone: een veeg die begint terwijl de vorige nog landt, gaat verder vanaf waar het venster is en de kant op van je vingers, in plaats van terug te springen. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

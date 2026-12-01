@@ -9,6 +9,10 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Naprawiono
 - W oknie zainstalowanej aplikacji przycisk „Ustawienia witryny” podąża teraz za zaokrąglonym rogiem okna, a jego panel jest wyrównany pod nim, a adres linku pokazywany po najechaniu leży równo w zaokrąglonym rogu strony. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
 
+### Naprawiono
+- Przesuwanie między przestrzeniami jest płynniejsze na wolniejszych Macach, takich jak MacBook Air: przestrzenie po obu stronach są przygotowywane, gdy okno stoi, więc pierwszy ruch tylko przesuwa, a puszczenie w stronę pustej przestrzeni lub z niej od razu jedzie dalej, zamiast czekać na przełączenie. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- Kilka przesunięć z rzędu między przestrzeniami przenosi za każdym razem o jedną przestrzeń, jak na iPhonie: przesunięcie rozpoczęte, gdy poprzednie jeszcze dojeżdża, podejmuje ruch tam, gdzie jest okno, i idzie w stronę ruchu palców, zamiast odskakiwać. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.

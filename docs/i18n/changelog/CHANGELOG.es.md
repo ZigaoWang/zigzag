@@ -9,6 +9,10 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Correcciones
 - En la ventana de una app instalada, el botón de Ajustes del sitio ahora sigue la esquina redondeada de la ventana y su panel queda alineado debajo, y la dirección del enlace al pasar el puntero queda pareja en la esquina redondeada de la página. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
 
+### Correcciones
+- Deslizar entre espacios es más estable en Mac más lentos como el MacBook Air: los espacios de cada lado se preparan mientras la ventana está quieta, así que el primer movimiento solo mueve, y al soltar hacia o desde un espacio vacío sigue al instante en lugar de esperar al cambio. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
+- Varios deslizamientos seguidos entre espacios mueven un espacio cada uno, como en el iPhone: un deslizamiento que empieza mientras el anterior aún llega sigue desde donde está la ventana y va hacia donde se movieron tus dedos, en lugar de volver atrás. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
+
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.
