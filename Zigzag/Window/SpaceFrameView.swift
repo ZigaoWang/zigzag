@@ -45,6 +45,7 @@ class SpaceFrameView: ColorView {
             window?.isOpaque = !seeThroughWindow
             window?.backgroundColor = seeThroughWindow ? NSWindow.seeThroughBackground : .windowBackgroundColor
             setGlass(clear, clear: liquid, tint: space.frameColor)
+            setGlassLook(nil)
             // See-through, the wash goes in the gradient layer, the one above the frosted desktop (the frame's own
             // color sits under it and would be hidden); a single color washes as a gradient of itself.
             setFrameColor(clear ? .clear : color, animated: animated)
@@ -79,6 +80,11 @@ class SpaceFrameView: ColorView {
         layer.add(fade, forKey: "backgroundColor")
     }
 
+    /// The glass's own light or dark, nil to follow the window's.
+    private func setGlassLook(_ look: NSAppearance?) {
+        for glass in [glassView, clearGlass].compactMap({ $0 }) where glass.appearance !== look { glass.appearance = look }
+    }
+
     /// Counts paints, so a glass waiting to go after a wash leaves a newer paint alone.
     private var glassTurn = 0
 
@@ -104,7 +110,18 @@ class SpaceFrameView: ColorView {
                 window?.isOpaque = false
                 window?.backgroundColor = NSWindow.seeThroughBackground
             }
-            setGlass(true, clear: kind.liquid, tint: SpaceInfo.mix(space.inOwnLook(space.frameColor), next.inOwnLook(next.frameColor), by: share))
+            let tint = SpaceInfo.mix(space.inOwnLook(space.frameColor), next.inOwnLook(next.frameColor), by: share)
+            // Already under the window as this kind: only the tint it reports moves with the fingers, cheaply.
+            if glassWanted, glassLiquid == kind.liquid {
+                let liquid = kind.liquid && SpaceInfo.hasClearGlass
+                windowGlass = WindowGlass(isClear: liquid, tint: liquid ? tint : nil)
+            } else {
+                setGlass(true, clear: kind.liquid, tint: tint)
+            }
+            // The glass is the see-through space's, in its own light or dark from the first move: under a solid
+            // space's color it's covered then, so it never changes as the swipe lands (#649).
+            let owner = a.clear && (!b.clear || share < 0.5) ? space : next
+            setGlassLook(owner.windowAppearance)
         } else if glassWanted {
             // Glass left from a wash that hadn't gone yet: two solid colors cover it all.
             window?.isOpaque = true
@@ -173,6 +190,7 @@ class SpaceFrameView: ColorView {
         let on = on && GlassVariant.now != .noGlass && GlassVariant.now != .seeThroughNoGlass
         #endif
         glassWanted = on
+        glassLiquid = clear
         let liquid = clear && SpaceInfo.hasClearGlass
         windowGlass = on ? WindowGlass(isClear: liquid, tint: liquid ? tint : nil) : nil
         defer { refreshGlassOcclusion() }
@@ -259,6 +277,8 @@ class SpaceFrameView: ColorView {
         }
     }
 
+    /// The kind of glass last asked for: Liquid Glass (`clear`) or the frosting.
+    private var glassLiquid = false
     /// Whether the space wants glass; `refreshGlassOcclusion` keeps it off while the window can't be seen.
     private var glassWanted = false
     /// Follows the window's visibility for as long as the view is in one, so the glass comes back the moment the
