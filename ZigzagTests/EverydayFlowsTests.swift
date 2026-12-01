@@ -682,6 +682,85 @@ import WebKit
         }
     }
 
+    // MARK: Picked rows (specs/tabs.md, Picked rows)
+
+    /// A press near the bottom of the tab list, below its rows.
+    private func pressBelowTheRows(_ controller: BrowserWindowController, clicks: Int = 1, flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
+        let window = try #require(controller.window)
+        let scroll = try #require(controller.sidebar.list.enclosingScrollView)
+        let y = scroll.isFlipped ? scroll.bounds.maxY - 20 : scroll.bounds.minY + 20
+        let point = scroll.convert(NSPoint(x: scroll.bounds.midX, y: y), to: nil)
+        return try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: flags, timestamp: 0,
+                                               windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: clicks, pressure: 1))
+    }
+
+    /// tabs.md: "A press on empty sidebar space … → the picked rows let go"; nothing opens or scrolls, and a
+    /// double-click there still opens a new tab.
+    @Test func aPressOnEmptySidebarSpaceLetsGoOfPickedRows() async throws {
+        let doubleClick = SidebarView.doubleClickOpensNewTab
+        SidebarView.doubleClickOpensNewTab = true
+        defer { SidebarView.doubleClickOpensNewTab = doubleClick }
+        try await inWindow(["A", "B", "C"]) { controller, tabs in
+            let sidebar = controller.sidebar, list = sidebar.list, manager = controller.tabManager
+            let scroll = try #require(list.enclosingScrollView)
+            list.selectAll(nil)
+            #expect(list.marked.count == 3)
+            sidebar.letGoOfPickedRows(for: try pressBelowTheRows(controller, flags: .command))
+            sidebar.letGoOfPickedRows(for: try pressBelowTheRows(controller, flags: .shift))
+            #expect(list.marked.count == 3, "⌘ and ⇧ keep them")
+            let scrolled = scroll.contentView.bounds.origin
+            sidebar.letGoOfPickedRows(for: try pressBelowTheRows(controller))
+            #expect(list.marked.isEmpty)
+            #expect(manager.selectedTab === tabs[0])
+            #expect(manager.tabs(in: space).count == 3)
+            #expect(scroll.contentView.bounds.origin == scrolled)
+            #expect(!controller.commandBar.isVisible)
+            await expectRows(controller, ["*A", "B", "C"])
+            // The second click of a double-click there does what Settings says.
+            list.selectAll(nil)
+            sidebar.mouseDown(with: try pressBelowTheRows(controller, clicks: 2))
+            #expect(list.marked.isEmpty)
+            #expect(controller.commandBar.isVisible && controller.commandBar.mode == .newTab)
+            controller.commandBar.dismiss()
+        }
+    }
+
+    /// tabs.md: "A plain click on a row with rows picked → they let go, and that row's page is selected and shown."
+    @Test func aPlainClickOnARowGoesToJustThatOne() async throws {
+        try await inWindow(["A", "B", "C"]) { controller, tabs in
+            let list = controller.sidebar.list
+            let window = try #require(controller.window)
+            list.selectAll(nil)
+            #expect(list.marked.count == 3)
+            let row = try #require(list.row(for: tabs[2]) as? TabRowView)
+            let point = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
+            let click = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: [], timestamp: 0,
+                                                        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            row.onClick?(click)
+            #expect(list.marked.isEmpty)
+            #expect(controller.tabManager.selectedTab === tabs[2])
+            await expectRows(controller, ["A", "B", "*C"])
+        }
+    }
+
+    /// tabs.md: "Switching spaces → the picked rows let go."
+    @Test func switchingSpacesLetsGoOfPickedRows() async throws {
+        try await inTwoSpaces { controller, _, _, other in
+            let list = controller.sidebar.list
+            let spaces = controller.tabManager.listedSpaces.map(\.id)
+            let number = try #require(spaces.firstIndex(of: other)) + 1
+            let home = try #require(spaces.firstIndex(of: space)) + 1
+            list.selectAll(nil)
+            #expect(list.marked.count == 2)
+            controller.selectSpaceByNumber(spaceItem(number))
+            await expectRows(controller, ["B1", "*B2"])
+            #expect(list.marked.isEmpty)
+            controller.selectSpaceByNumber(spaceItem(home))
+            await expectRows(controller, ["A1", "*A2"])
+            #expect(list.marked.isEmpty)
+        }
+    }
+
     // MARK: Split view (specs/splits.md)
 
     private func menuItem(_ title: String, in menu: NSMenu) -> NSMenuItem? {

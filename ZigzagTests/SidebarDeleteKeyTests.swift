@@ -98,6 +98,27 @@ struct SidebarDeleteKeyTests {
         #expect(host.removed.count == 3)
     }
 
+    @Test func escLetsGoOfPickedRows() {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        let tabs = (0..<3).map { _ in manager.newTab(url: nil, spaceID: space, select: false) }
+        defer { tabs.forEach { $0.close() }; manager.invalidate() }
+        let host = Host(manager)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 400), styleMask: [.borderless], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let list = SidebarListView(frame: NSRect(x: 0, y: 0, width: 240, height: 400))
+        window.contentView?.addSubview(list)
+        list.delegate = host
+        list.reload(animated: false)
+        list.mark(pages: [tabs[0], tabs[1]])
+        #expect(list.marksHaveFocus)
+        list.keyDown(with: key(53))
+        #expect(list.marked.isEmpty)
+        #expect(!list.marksHaveFocus)
+        #expect(host.removed.isEmpty)
+    }
+
     @Test func theRestOfTheDeletePressIsHeldBack() {
         func back(_ type: NSEvent.EventType, _ code: UInt16, _ isRepeat: Bool = false, holding: Bool = true) -> (Bool, Bool) {
             let r = BrowserWindow.holdsBack(type, keyCode: code, isRepeat: isRepeat, holding: holding)

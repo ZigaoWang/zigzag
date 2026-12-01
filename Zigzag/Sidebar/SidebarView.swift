@@ -1230,8 +1230,7 @@ final class SidebarView: NSView {
     /// the bottom): what you'd make here, in the same menu as the +. Not on the address or the buttons above it,
     /// which belong to the page. On the + itself, its own menu.
     func showBlankMenu(for event: NSEvent) -> Bool {
-        let point = convert(event.locationInWindow, from: nil)
-        guard point.y >= (holdsAddress ? address.frame.maxY : contentTop) else { return false }
+        guard isBelowTheTop(event) else { return false }
         if !newSpaceButton.isHidden, newSpaceButton.bounds.contains(newSpaceButton.convert(event.locationInWindow, from: nil)) {
             showAddMenu()
             return true
@@ -1239,6 +1238,17 @@ final class SidebarView: NSView {
         guard let entries = delegate?.sidebarBlankMenu(), !entries.isEmpty else { return false }
         MenuPanel.show(entries, from: self, placement: .at(event.locationInWindow))
         return true
+    }
+
+    /// Below the address or the top row, which belong to the page and the title bar.
+    private func isBelowTheTop(_ event: NSEvent) -> Bool {
+        convert(event.locationInWindow, from: nil).y >= (holdsAddress ? address.frame.maxY : contentTop)
+    }
+
+    /// A plain press on empty sidebar space lets go of picked rows, as in a Finder list; ⌘ and ⇧ keep them.
+    func letGoOfPickedRows(for event: NSEvent) {
+        guard event.modifierFlags.intersection([.command, .shift]).isEmpty, isBelowTheTop(event) else { return }
+        list.clearMarks()
     }
 
     override func rightMouseDown(with event: NSEvent) {
@@ -1259,6 +1269,7 @@ final class SidebarView: NSView {
     /// right-click. Double-click in empty tab space opens a new tab, as in Arc (#262), unless turned off.
     override func mouseDown(with event: NSEvent) {
         if event.modifierFlags.contains(.control), showBlankMenu(for: event) { return }
+        letGoOfPickedRows(for: event)
         let clicks = TouchDoubleTap.clickCount(for: event)
         if clicks == 2, Self.doubleClickOpensNewTab, isInList(event) {
             delegate?.sidebarDoubleClickedBlank()
