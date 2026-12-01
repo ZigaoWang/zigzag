@@ -5,17 +5,24 @@ has its own, in two places as Chrome and Safari keep them: the Bookmarks Bar and
 bookmarks and folders in your order.
 
 ## Bookmarking a page
-- ⌘B, or Bookmarks › Bookmark This Page… → the page is bookmarked at once, and a panel at the top of the page shows its name and folder to change; Done, Return or Esc closes it, Remove takes the bookmark out again.
-  Test: BookmarkEditorTests.commandBBookmarksAtOnceAndThePanelEditsIt
-- ⌘B on a page that's already bookmarked → the same panel for that bookmark, never a second copy.
-  Test: BookmarkEditorTests.aSecondCommandBEditsTheSameBookmark
+- One obvious way to keep a page: the star and ⌘D pin it, as in pinning.md. Bookmarks are the quiet library beside it: "Pin" always means the sidebar and "Bookmark" the library, and where both are offered, Pin comes first.
+  Test: BookmarkEditorTests.pinningAndBookmarkingStayApart
+- Bookmarks › Bookmark Page…, Bookmark Page… right after Pin in a tab's or a pinned tab's right-click menu, in the bookmarks bar's right-click menu, or in the command bar → the page is bookmarked at once, and a panel at the top of the page shows its name and folder to change; Done, Return or Esc closes it, Remove takes the bookmark out again.
+  Test: BookmarkEditorTests.bookmarkPageBookmarksAtOnceAndThePanelEditsIt
+  Test: BookmarkEditorTests.theRowMenusOfferBookmarkPageAfterPin
+- Bookmark Link… right after Pin Link in a page's right-click menu over a link → the link is bookmarked without opening it, with the same panel.
+  No test yet.
+- Bookmark Page… → no keys of its own; Settings › Shortcuts can give it some. ⌘B stays the page's (Bold in Google Docs or Gmail); ⇧⌘B and ⌥⌘B go to a page that uses them first, and to the menu only when it lets them pass.
+  Test: BookmarkEditorTests.theBookmarkKeysGoToThePageFirst
+- Bookmark Page… on a page that's already bookmarked → the same panel for that bookmark, never a second copy.
+  Test: BookmarkEditorTests.bookmarkingAgainEditsTheSameBookmark
+- A pinned page bookmarked, or a bookmarked page pinned → both work and stay apart: bookmarking never pins, pinning never bookmarks, removing one leaves the other, and the star shows only whether it's pinned.
+  Test: BookmarkEditorTests.pinningAndBookmarkingStayApart
 - A new bookmark → goes in the folder you last put one in; at first in the Bookmarks Bar while the bar is shown, else in Other Bookmarks.
   Test: BookmarkStoreTests.aNewBookmarkGoesWhereTheLastOneWent
-- The panel's folder menu → Bookmarks Bar, Other Bookmarks and every folder in them, inside ones indented under their folder, then New Folder… to name one in the folder chosen.
+- The panel's folder menu → Bookmarks Bar, Other Bookmarks and every folder in them, each named with the folders it's in ("Bookmarks Bar › Work"), then New Folder… to name one in the folder chosen.
   Test: BookmarkEditorTests.theFolderMenuListsEveryFolder
-- ⌘D and the star → still Pin Tab, as in pinning.md; pinning a page never bookmarks it, and bookmarking never pins it.
-  Test: BookmarkEditorTests.pinningAndBookmarkingStayApart
-- Bookmark This Page… on Zigzag's own pages (Settings, History, Bookmarks) or a new tab with no page → off.
+- Bookmark Page… on Zigzag's own pages (Settings, History, Bookmarks) or a new tab with no page → off.
   Test: BookmarkEditorTests.zigzagsOwnPagesAreNeverBookmarked
 
 ## The Bookmarks page
@@ -25,9 +32,9 @@ bookmarks and folders in your order.
   Test: BookmarksPageTests.theListIsTheChosenFolderInItsOrder
 - Words typed in its search → bookmarks from every folder with every word in the name or address, in any order, ignoring case, accents and full-width letters, each saying the folder it's in.
   Test: BookmarksPageTests.searchFindsEveryWordInEveryFolder
-- A click on a bookmark → it opens in this tab; ⌘-click or ⌘Return → in tabs behind; a folder opens in the list, and Back to its folder is the folder above it in the column.
+- A click on a bookmark → it opens in this tab; ⌘-click, a middle-click or ⌘Return → in tabs behind; a click on a folder shows it in the list.
   Test: BookmarksPageTests.openingFollowsTheModifier
-- ↑ and ↓ → choose the next or previous row, ⇧ adds the rows between, ⌘-click adds or takes one, ⌘A chooses every row shown.
+- ↑ and ↓ → choose the next or previous row, ⇧ and ⇧-click add the rows between, ⌘A chooses every row shown, Esc lets go.
   Test: BookmarksPageTests.theKeyboardChoosesRows
 - Delete, or Delete in a row's menu → the chosen bookmarks and folders go, with what's in them, and a toast says how many with Undo; ⌘Z brings them back where they were.
   Test: BookmarksPageTests.deletingTakesTheChosenAndUndoPutsThemBack
@@ -46,50 +53,64 @@ bookmarks and folders in your order.
   Test: BookmarksPageTests.thePageFollowsTheWindowAndSaysWhenItsEmpty
 
 ## The bookmarks bar
-- Bookmarks › Show Bookmarks Bar (⇧⌘B) or Settings › Appearance › Bookmarks bar → a row with the Bookmarks Bar's bookmarks and folders on the window's frame, over the page and across its width, under the bar above the page when that's on. Off until turned on, and the choice is kept.
+- Bookmarks › Show Bookmarks Bar (⇧⌘B) or Settings › Appearance › Bookmarks bar → a row with the Bookmarks Bar's bookmarks and folders over the page and across its width, under the bar above the page when that's on. Off until turned on, and the choice is kept.
   Test: BookmarksBarTests.theBarIsOffUntilTurnedOnAndSitsOverThePage
+- The Bookmarks menu or ⇧⌘B with Settings open → its Bookmarks bar switch follows at once.
+  Test: BookmarksBarTests.settingsFollowsTheMenu
 - A bookmark in the bar → its icon and name, cut short past 160pt; a click opens it in this tab, ⌘-click or a middle-click in a tab behind, ⇧⌘-click in a tab in front.
   Test: BookmarksBarTests.aClickOpensByItsModifier
-- A folder in the bar → a click opens its menu: its bookmarks, its folders as submenus, then Open All in Tabs.
+- A folder in the bar → a click opens its menu: its bookmarks, its folders as submenus, then Open All in Tabs; past 300 the rest are on the Bookmarks page, through Show All in Bookmarks.
   Test: BookmarksBarTests.aFolderOpensItsMenu
 - More bookmarks than fit → the rest go in a » menu at the bar's end, in order.
   Test: BookmarksBarTests.whatDoesntFitIsInTheChevronMenu
-- Drag a bookmark along the bar → it stays faint where it was, a line marks where it goes, and let go it moves there; a link, a tab or an address dropped on the bar is bookmarked there; one ⌘Z each.
+- Drag a bookmark along the bar → it stays faint where it was, a line marks where it goes, and let go it moves there, or into a folder let go on its middle; a link or an address dropped on the bar is bookmarked there; one ⌘Z each.
   Test: BookmarksBarTests.dropsReorderAndBookmark
-- A bookmark's right-click → Open in New Tab, Open in New Window, Open in Split View, Copy Link, Edit…, Delete; a folder's → Open All in Tabs, Rename…, Delete; the bar's empty space → Bookmark This Page…, Show Bookmarks, Hide Bookmarks Bar.
+- A tab or pinned page carried from the sidebar onto the bar → its page is bookmarked where the line shows, and it stays where it was in the sidebar; off the bar, the drag goes on as before.
+  Test: BookmarksBarTests.aRowCarriedFromTheSidebarIsBookmarked
+- A bookmark's right-click → Open in New Tab, Open in New Window, Open in Split View, Copy Link, Edit…, Delete; a folder's → Open All in Tabs, Rename…, Delete; the bar's empty space → Bookmark Page…, Show Bookmarks, Hide Bookmarks Bar.
   Test: BookmarksBarTests.itsMenusOfferWhatTheyCanDo
 - The Bookmarks Bar with nothing in it → one quiet line saying bookmarks put there show here.
   Test: BookmarksBarTests.anEmptyBarSaysWhatItsFor
-- Full screen with the page edge to edge, or a page taking The Whole Screen → no bar; it's back after.
+- A page taking The Whole Screen → no bar; it's back after.
   Test: BookmarksBarTests.theBarStaysOutOfFullScreenPages
 - A change anywhere → every window's bar shows it at once.
   Test: BookmarksBarTests.everyWindowsBarFollowsAChange
-- The bar → light or dark and its fills from the space's frame, as the sidebar's rows are; icons on their own glyph line, names centered by their capitals.
+- The bar's place, in every layout (sidebar left, right or hidden, the address in the sidebar or above the page, split view, a narrow window, light and dark) → on one grid with the rows above the page: with the address in the sidebar, its chips on the sidebar's top row's line and the page starting where the sidebar's address does; with the address bar above the page, a second row on the page's card under it, as far from its buttons as they are from the bar's edges and from the page. Its first icon on the column of what leads the row above (the traffic lights, as the sidebar's icons are, or Back's glyph), the same whether the address bar above the page is on or off, so turning it on moves the chips down only; the » ends where that row's last button does. Chips are toolbar buttons' height with their corners, two points apart, names centered by their capitals; on the frame they take the space's ink and washes, on the page's card the page's.
   Test: BookmarksShots.theBarInEveryLayout
 
 ## The command bar
-- Words typed in the command bar → up to three bookmarks with every word in their name or address, after open tabs and pinned pages, each saying Bookmark; Return opens it.
+- Words typed in the command bar → up to three bookmarks with every word in their name or address, after open tabs and pinned pages; the chosen one says Open Bookmark, and Return opens it.
   Test: BookmarkStoreTests.theCommandBarFindsBookmarks
-- Bookmark This Page… and Show Bookmarks → commands in the command bar, named as in the menu bar.
+- Bookmark Page… and Show Bookmarks → commands in the command bar, named as in the menu bar.
   Test: BookmarkStoreTests.theCommandBarOffersTheCommands
 
 ## Importing and exporting
-- Import Bookmarks… in the Bookmarks menu or on the Bookmarks page → the browsers on this Mac that have bookmarks (Chrome and its kin, Safari, Firefox, Zen, Orion, Arc), then Choose File… for an HTML bookmarks file.
+- Import Bookmarks… in the Bookmarks menu or on the Bookmarks page → a sheet listing the browsers on this Mac that have bookmarks (Chrome and its kin, Safari, Firefox, Zen, Orion, Arc), then Bookmarks File… for an HTML bookmarks file.
   Test: BookmarkImportTests.theChoicesAreTheBrowsersThenAFile
 - Importing from a browser → its bookmarks bar comes into the Bookmarks Bar and the rest into Other Bookmarks, with its folders in its order; a toast says how many came.
   Test: BookmarkImportTests.aBrowsersBarComesToTheBarAndTheRestToOther
 - Importing again → only what isn't there yet comes, nothing twice.
   Test: BookmarkImportTests.importingAgainAddsNothingTwice
-- From Arc → each space's pinned tabs as a folder named after the space, their folders inside, and its favorites in an Arc Favorites folder.
+- From Arc → each space's pinned tabs as a folder named after the space, their folders inside, and its favorites in an Arc Favorites folder; Arc's file is read and parsed off the main thread.
   Test: BookmarkImportTests.arcsSpacesComeAsFolders
+  Test: BookmarkImportTests.arcsSidebarReadsTheSameParsedElsewhere
 - An HTML bookmarks file → read as browsers export them, its toolbar folder into the Bookmarks Bar.
   Test: BookmarkImportTests.anHTMLFilesToolbarComesToTheBar
 - Ten thousand bookmarks → read and put in off the main thread, and the window keeps answering throughout.
   Test: BookmarkImportTests.tenThousandBookmarksNeverStallTheWindow
 - Export Bookmarks… → an HTML bookmarks file with the Bookmarks Bar as its toolbar folder, which browsers import and Zigzag reads back as it was.
   Test: BookmarkImportTests.anExportReadsBackAsItWas
-- File › Import from Another Browser… → as before: bookmarks there still come in as a space of pinned tabs in folders.
-  Test: ImportTests.goesIntoASpaceOfItsOwn
+- File › Import from Another Browser… with Bookmarks chosen → Chrome's and its kin's, Safari's, Firefox's, Zen's, Orion's and an HTML file's bookmarks come into Bookmarks, as every browser imports them: the bar into the Bookmarks Bar, the rest into Other Bookmarks, nothing twice. Changed in 1.0: they used to come in as a space of pinned tabs named after the browser. Arc's and Dia's spaces, pinned tabs and folders still come in as spaces and pins.
+  Test: BookmarkImportTests.theImportWindowBringsBookmarksIntoBookmarks
+
+## Extensions
+- An extension's `chrome.bookmarks` → this library, as Chrome has it: the Bookmarks Bar (id 1) and Other Bookmarks (id 2) under the root, with getTree, get, search, getRecent, create, update, move, remove and removeTree; a new bookmark without a parent goes in Other Bookmarks, and a folder with something in it goes only with removeTree. Changed in 1.0: it used to read and change pinned tabs and favorites.
+  Test: BookmarksAPITests.theTreeIsTheBarThenOtherBookmarks
+  Test: BookmarksAPITests.createUpdateMoveAndRemoveChangeTheLibrary
+  Test: BookmarksAPITests.searchAndRecentReadTheLibrary
+- A change from anywhere (a window, the page, an import, another extension) → onCreated, onRemoved, onChanged, onMoved and onChildrenReordered as Chrome sends them, and an import between onImportBegan and onImportEnded; only the extension's own profile's.
+  Test: BookmarksAPITests.aChangeIsSeenAsChromeWouldTellIt
+  Test: BookmarkReorderTests.aSortIsAReorder
 
 ## Saving
 - A change → written a moment later off the main thread, the whole file at once, so a crash leaves the last good copy; quitting writes what's waiting.
@@ -102,7 +123,7 @@ bookmarks and folders in your order.
   Test: BookmarkStoreTests.tenThousandBookmarksAnswerQuickly
 
 ## Private windows
-- A private window → shows the bookmarks bar and opens bookmarks in itself, but adds, moves or removes nothing: no Bookmark This Page…, no Edit, Rename or Delete in the bar's menus, and drops on the bar do nothing. Nothing about it is written.
+- A private window → shows the bookmarks bar and opens bookmarks in itself, but adds, moves or removes nothing: no Bookmark Page… or Bookmark Link…, no Edit, Rename or Delete in the bar's menus, and drops on the bar do nothing. Nothing about it is written.
   Test: BookmarksBarTests.aPrivateWindowOnlyOpensBookmarks
 
 ## Profiles
