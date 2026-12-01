@@ -3,6 +3,8 @@
 ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したものです。Appには使用中のバージョンのノートが表示され、[zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes)ではすべてのバージョンを見られます。0.9.6より前のバージョンは英語で[CHANGELOG.md](../../../CHANGELOG.md)にあります。
 
 ## [Unreleased]
+### 修正
+- Firefox 版の uBlock Origin のポップアップがまた表示されるようになりました。アドオンが名前のない翻訳を求めたとき、Zigzag は Chrome や Firefox と同じく空の文字列を返すようになりました。これまではエラーになり、ポップアップが何も描画しないまま止まっていました。[farfromrefug](https://github.com/farfromrefug) さんに感謝します。 ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 
 ### 修正
 - インストールしたアプリのウインドウで、サイトコントロールのボタンがウインドウの角の丸みに沿い、パネルがその下にそろうようになりました。リンクにポインタを置いたときのアドレス表示も、ページの丸い角に均等な余白で収まります。 ([#662](https://github.com/ZigaoWang/zigzag/issues/662))

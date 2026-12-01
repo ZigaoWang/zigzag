@@ -11,6 +11,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes)。
 
 ## [Unreleased]
+### 修复
+- Firefox 版 uBlock Origin 的弹出窗口又能显示了。附加组件请求一个没有名称的翻译时，Zigzag 现在和 Chrome、Firefox 一样返回空字符串，而不是报错；此前这个错误让弹出窗口什么都没画出来就停下了。感谢 [farfromrefug](https://github.com/farfromrefug)。 ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 
 ### 修复
 - 已安装 App 的窗口里，网站控制按钮现在顺着窗口的圆角，面板在它下方对齐；悬停链接时显示的地址也均匀地落在页面的圆角里。 ([#662](https://github.com/ZigaoWang/zigzag/issues/662))

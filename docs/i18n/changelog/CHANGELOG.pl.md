@@ -3,6 +3,8 @@
 To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplikacja pokazuje informacje o wersji, której używasz, a [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) pokazuje wszystkie wersje. Wersje sprzed 0.9.6 są po angielsku w [CHANGELOG.md](../../../CHANGELOG.md).
 
 ## [Unreleased]
+### Naprawiono
+- Wersja uBlock Origin dla Firefoksa znów pokazuje swoje okienko. Gdy dodatek prosi o tłumaczenie bez nazwy, Zigzag odpowiada teraz pustym tekstem, jak Chrome i Firefox, zamiast błędem, który zatrzymywał okienko, zanim cokolwiek narysowało. Dziękujemy [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 
 ### Naprawiono
 - W oknie zainstalowanej aplikacji przycisk „Ustawienia witryny” podąża teraz za zaokrąglonym rogiem okna, a jego panel jest wyrównany pod nim, a adres linku pokazywany po najechaniu leży równo w zaokrąglonym rogu strony. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))

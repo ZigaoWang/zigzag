@@ -8,6 +8,8 @@
 [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes)。
 
 ## [Unreleased]
+### 修正
+- Firefox 版 uBlock Origin 的彈出視窗又能顯示了。附加元件請求一個沒有名稱的翻譯時，Zigzag 現在和 Chrome、Firefox 一樣回傳空字串，而不是報錯；先前這個錯誤讓彈出視窗什麼都沒畫出來就停下了。感謝 [farfromrefug](https://github.com/farfromrefug)。 ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 
 ### 修正
 - 已安裝 App 的視窗裡，「網站設定」按鈕現在順著視窗的圓角，面板在它下方對齊；懸停連結時顯示的位址也均勻地落在頁面的圓角裡。 ([#662](https://github.com/ZigaoWang/zigzag/issues/662))

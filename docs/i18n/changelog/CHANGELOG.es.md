@@ -3,6 +3,8 @@
 Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.md. La app muestra las notas de la versión que usas, y [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) muestra todas las versiones. Las versiones anteriores a la 0.9.6 están en inglés en [CHANGELOG.md](../../../CHANGELOG.md).
 
 ## [Unreleased]
+### Correcciones
+- La versión de Firefox de uBlock Origin vuelve a mostrar su ventana emergente. Cuando un complemento pide una traducción sin nombre, Zigzag ahora responde con nada, como Chrome y Firefox, en lugar de con un error que detenía la ventana antes de dibujar nada. Gracias a [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 
 ### Correcciones
 - En la ventana de una app instalada, el botón de Ajustes del sitio ahora sigue la esquina redondeada de la ventana y su panel queda alineado debajo, y la dirección del enlace al pasar el puntero queda pareja en la esquina redondeada de la página. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))

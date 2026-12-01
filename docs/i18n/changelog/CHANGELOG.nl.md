@@ -3,6 +3,8 @@
 Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.md. De app toont de notities bij de versie die je gebruikt, en [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) toont alle versies. Versies vóór 0.9.6 staan in het Engels in [CHANGELOG.md](../../../CHANGELOG.md).
 
 ## [Unreleased]
+### Opgelost
+- De Firefox-versie van uBlock Origin toont zijn pop-up weer. Vraagt een add-on om een vertaling zonder naam, dan antwoordt Zigzag nu met niets, zoals Chrome en Firefox, in plaats van met een fout die de pop-up stopte voordat die iets tekende. Met dank aan [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 
 ### Opgelost
 - In het venster van een geïnstalleerde app volgt de knop van de website-instellingen nu de afgeronde hoek van het venster en lijnt het paneel eronder uit, en het linkadres dat bij aanwijzen verschijnt zit gelijkmatig in de afgeronde hoek van de pagina. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))

@@ -3,6 +3,8 @@
 Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do CHANGELOG.md. O app mostra as notas da versão que você está usando, e [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) mostra todas as versões. As versões anteriores à 0.9.6 estão em inglês no [CHANGELOG.md](../../../CHANGELOG.md).
 
 ## [Unreleased]
+### Corrigido
+- A versão para Firefox do uBlock Origin volta a mostrar seu pop-up. Quando um complemento pede uma tradução sem nome, o Zigzag agora responde com uma string vazia, como o Chrome e o Firefox, em vez de um erro que parava o pop-up antes de ele mostrar qualquer coisa. Obrigado a [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 
 ### Corrigido
 - Na janela de um app instalado, o botão de Ajustes do site agora acompanha o canto arredondado da janela e o painel se alinha embaixo dele, e o endereço do link mostrado ao passar o ponteiro fica por igual no canto arredondado da página. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))

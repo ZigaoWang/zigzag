@@ -4,6 +4,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 [zigzagbrowser.com/release-notes](https://zigzagbrowser.com/release-notes) shows them all.
 
 ## [Unreleased]
+### Fixed
+- The Firefox version of uBlock Origin shows its popup again. Zigzag now answers an add-on's request for a translation with no name with nothing, as Chrome and Firefox do, instead of an error that stopped the popup before it drew anything. Thanks to [farfromrefug](https://github.com/farfromrefug). ([#629](https://github.com/ZigaoWang/zigzag/issues/629))
 
 ### Fixed
 - In an installed app's window, Site Controls' button now follows the window's rounded corner and its panel lines up under it, and the link address shown on hover sits evenly in the page's rounded corner. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
