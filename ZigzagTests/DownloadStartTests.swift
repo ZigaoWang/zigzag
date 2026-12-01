@@ -39,7 +39,12 @@ struct DownloadStartTests {
         /// Each file's own name, so another suite's downloads are never counted.
         let name = "slow-\(UUID().uuidString.prefix(8)).bin"
         var announced: [(item: DownloadItem, at: Date)] = []
+        /// Whether each was still waiting for its place when it was shown.
+        var startingWhenShown: [Bool] = []
+        /// Whether a window's list ever held this file's row.
+        var listed = false
         private var token: SignalToken?
+        private var changes: SignalToken?
 
         init(window: NSWindow? = nil) async throws {
             host = WindowHost(window: window)
@@ -52,6 +57,11 @@ struct DownloadStartTests {
             token = DownloadManager.shared.started.observe { [weak self] item, _ in
                 guard let self, item.sourceURL?.lastPathComponent == self.name else { return }
                 self.announced.append((item, Date()))
+                self.startingWhenShown.append(item.isStarting)
+            }
+            changes = DownloadManager.shared.changed.observe { [weak self] _ in
+                guard let self else { return }
+                if DownloadManager.shared.items(isPrivate: false).contains(where: { $0.sourceURL?.lastPathComponent == self.name }) { self.listed = true }
             }
         }
 
@@ -87,6 +97,7 @@ struct DownloadStartTests {
 
         func end() {
             token = nil
+            changes = nil
             DownloadManager.debugAskWhere = nil
             DownloadManager.asksWhereToSave = false
             rows.forEach { DownloadManager.shared.remove($0) }
@@ -147,18 +158,18 @@ struct DownloadStartTests {
         #expect(setup.savedNames == ["\(stem) 2.bin", setup.name])
     }
 
-    /// Ask Each Time: the download is announced before the server answers, and the save sheet is asked for on the
-    /// window it was clicked in.
-    @Test func askEachTimeShowsTheDownloadFirstAndAsksOnItsWindow() async throws {
+    /// Ask Each Time: nothing is shown until a place is chosen in the save sheet, asked for on the window it was
+    /// clicked in; then the download is shown once, with its place, as one without the sheet is.
+    @Test func askEachTimeShowsTheDownloadOnceAPlaceIsChosenAndAsksOnItsWindow() async throws {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         let setup = try await Setup(window: window)
         defer { setup.end() }
         DownloadManager.asksWhereToSave = true
-        var asked: (name: String, window: NSWindow?, announcedFirst: Bool)?
+        var asked: (name: String, window: NSWindow?, shownFirst: Bool)?
         let chosen = setup.folder.appendingPathComponent("chosen.bin")
         DownloadManager.debugAskWhere = { name, window in
-            asked = (name, window, !setup.announced.isEmpty)
+            asked = (name, window, !setup.announced.isEmpty || setup.listed)
             return chosen
         }
         let tab = try await setup.tab()
@@ -167,8 +178,97 @@ struct DownloadStartTests {
         let question = try #require(asked)
         #expect(question.name == setup.name)
         #expect(question.window === window)
-        #expect(question.announcedFirst)
+        #expect(!question.shownFirst)
+        #expect(setup.announced.count == 1)
+        #expect(setup.startingWhenShown == [false])
         #expect(setup.savedNames == ["chosen.bin"])
+    }
+
+    /// Ask Each Time's sheet cancelled: no row, no panel, no flight, no file, even with the bytes already coming.
+    @Test func aCancelledSaveSheetLeavesNoTrace() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        DownloadManager.asksWhereToSave = true
+        var asked = 0
+        DownloadManager.debugAskWhere = { _, _ in
+            asked += 1
+            return nil
+        }
+        let tab = try await setup.tab()
+        try await setup.click(in: tab)
+        for _ in 0..<80 where asked == 0 { try await Task.sleep(for: .milliseconds(50)) }
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(asked == 1)
+        #expect(setup.announced.isEmpty)
+        #expect(!setup.listed)
+        #expect(setup.rows.isEmpty)
+        #expect(setup.savedNames.isEmpty)
+    }
+
+    /// Clicked again while Ask Each Time's sheet is coming: one sheet, nothing shown, no second download.
+    @Test func aSecondClickWhileTheSheetIsComingAsksOnce() async throws {
+        let setup = try await Setup()
+        defer { setup.end() }
+        DownloadManager.asksWhereToSave = true
+        var asked = 0
+        DownloadManager.debugAskWhere = { _, _ in
+            asked += 1
+            return nil
+        }
+        var forward: [DownloadItem] = []
+        let token = DownloadManager.shared.broughtForward.observe { item, _ in forward.append(item) }
+        defer { token.cancel() }
+        let tab = try await setup.tab()
+        try await setup.click(in: tab)
+        try await Task.sleep(for: .milliseconds(500))
+        try await setup.click(in: tab)
+        try await Task.sleep(for: .seconds(Self.slowness + 1))
+        #expect(asked == 1)
+        #expect(forward.isEmpty)
+        #expect(setup.announced.isEmpty)
+        #expect(setup.rows.isEmpty)
+    }
+
+    /// The flight waits until the save sheet has slid away, so it never starts under the sheet.
+    @Test func theFlightWaitsForTheSheetToGo() async {
+        final class ClosingSheet: NSWindow {
+            var visibleUntil = Date()
+            override var isVisible: Bool { Date() < visibleUntil }
+        }
+        let sheet = ClosingSheet(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.titled], backing: .buffered, defer: true)
+        sheet.isReleasedWhenClosed = false
+        sheet.visibleUntil = Date().addingTimeInterval(0.3)
+        let asked = Date()
+        await DownloadManager.untilClosed(sheet)
+        #expect(Date().timeIntervalSince(asked) >= 0.4)
+    }
+
+    /// A panel that opened for a download goes when that download is taken away; one you opened yourself stays.
+    @Test func aPanelOpenedForAGoneDownloadCloses() async throws {
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        controller.root.layoutSubtreeIfNeeded()
+        let anchor = controller.sidebar.downloadsAnchor
+
+        let item = DownloadItem(filename: "gone.bin", sourceURL: nil, isPrivate: false)
+        DownloadManager.shared.debugAdd(item)
+        DownloadsPanel.reveal(from: anchor, in: controller, closingAfter: item)
+        #expect(DownloadsPanel.isOpen)
+        DownloadManager.shared.remove(item)
+        for _ in 0..<20 where DownloadsPanel.isOpen { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(!DownloadsPanel.isOpen)
+
+        DownloadsPanel.show(from: anchor, in: controller)
+        #expect(DownloadsPanel.isOpen)
+        let other = DownloadItem(filename: "other.bin", sourceURL: nil, isPrivate: false)
+        DownloadManager.shared.debugAdd(other)
+        DownloadManager.shared.remove(other)
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(DownloadsPanel.isOpen)
+        DownloadsPanel.closeCurrent()
     }
 }
 

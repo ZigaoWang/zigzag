@@ -569,7 +569,14 @@ final class DownloadsPanelView: FloatingPanelView {
     }
 
     private func checkWatched() {
-        guard let item = watched, item.state != .downloading else { return }
+        guard let item = watched else { return }
+        if !DownloadManager.shared.items.contains(where: { $0 === item }) {
+            watched = nil
+            // Opened only for a download that went away (a cancelled save sheet, a rule's Don't Allow): it goes too.
+            if focused === item, !touched { close() }
+            return
+        }
+        guard item.state != .downloading else { return }
         watched = nil
         // Done: it tidies itself away. Paused or failed: it stays, so you see what happened.
         if item.state == .finished { closeLater() }

@@ -42,6 +42,8 @@ final class DownloadItem {
     fileprivate var lastSample: (at: Date, bytes: Int64)?
     /// Shown in its window already, so choosing its file doesn't show it again.
     fileprivate var announced = false
+    /// Ask Each Time: kept out of the list until its place is chosen, so a cancelled save sheet leaves nothing.
+    fileprivate var waitsForSheet = false
 
     /// Why it stopped, in a few plain words, when it failed ("the connection dropped").
     fileprivate(set) var failure: String?
@@ -158,11 +160,11 @@ final class DownloadManager: NSObject {
 
     var activeCount: Int { items.filter { $0.state == .downloading }.count }
     /// The downloads the Dock shows: all but AI apps'.
-    private var yourActive: [DownloadItem] { items.filter { $0.state == .downloading && !$0.isForAIApps } }
+    private var yourActive: [DownloadItem] { items.filter { $0.state == .downloading && !$0.isForAIApps && !$0.waitsForSheet } }
     var yourActiveCount: Int { yourActive.count }
 
     /// What a window lists: a private window its own downloads, a normal window everything else but AI apps'.
-    func items(isPrivate: Bool) -> [DownloadItem] { items.filter { $0.isPrivate == isPrivate && !$0.isForAIApps } }
+    func items(isPrivate: Bool) -> [DownloadItem] { items.filter { $0.isPrivate == isPrivate && !$0.isForAIApps && !$0.waitsForSheet } }
 
     /// The last private window closed: its finished downloads leave the list (the files stay in Downloads).
     func forgetPrivate() {
@@ -368,11 +370,13 @@ final class DownloadManager: NSObject {
         let item = DownloadItem(filename: download.originalRequest?.url?.lastPathComponent ?? "Download", sourceURL: download.originalRequest?.url,
                                 isPrivate: isPrivate, profile: profile ?? Profiles.shared.profile(ofPage: download.webView).id)
         item.dataStore = download.webView?.configuration.websiteDataStore
+        item.waitsForSheet = addonsFile == nil && destination == nil && Self.asksWhereToSave
         attach(download, to: item)
         items.insert(item, at: 0)
         changed.send(item)
-        // Shown at once, before the server answers; an Add to Firefox file goes to the install sheet instead.
-        if addonsFile == nil { announce(item, in: window) }
+        // Shown at once, before the server answers; an Add to Firefox file goes to the install sheet instead, and
+        // Ask Each Time shows it once a place is chosen.
+        if addonsFile == nil, !item.waitsForSheet { announce(item, in: window) }
         return item
     }
 
@@ -384,7 +388,9 @@ final class DownloadManager: NSObject {
     /// The download of `url` this page started that is still waiting for its file, shown again instead of a second
     /// one: a second click while the server is slow to answer doesn't save the file twice.
     func bringForwardStarting(_ url: URL, in webView: WKWebView) -> Bool {
-        guard let item = items.first(where: { $0.isStarting && $0.announced && $0.sourceURL == url && $0.download?.webView === webView }) else { return false }
+        guard let item = items.first(where: { $0.isStarting && ($0.announced || $0.waitsForSheet) && $0.sourceURL == url && $0.download?.webView === webView }) else { return false }
+        // Its save sheet is up or on its way: that is the answer to the click.
+        if item.waitsForSheet { return true }
         broughtForward.send((item, item.download.flatMap { windows[ObjectIdentifier($0)] } ?? webView.window))
         return true
     }
@@ -989,6 +995,7 @@ extension DownloadManager: WKDownloadDelegate {
             item.opensWhenFinished = item.opensWhenFinished || opensWhenFinished
             item.fileHandoff = fileHandoff
             item.window = window
+            item.waitsForSheet = false
             changed.send(item)
             if !item.announced { announce(item, in: window) }
         }
@@ -1038,12 +1045,19 @@ extension DownloadManager: WKDownloadDelegate {
             if window.isMiniaturized { window.deminiaturize(nil) }
             if NSApp.isActive { window.makeKeyAndOrderFront(nil) } else { NSApp.requestUserAttention(.informationalRequest) }
             response = await panel.beginSheetModal(for: window)
+            await Self.untilClosed(panel)
         } else {
             response = panel.runModal()
         }
         guard response == .OK, let url = panel.url else { return nil }
         lastFolder = url.deletingLastPathComponent()
         return url
+    }
+
+    /// After the sheet has slid away, so the download's flight never starts under it.
+    static func untilClosed(_ sheet: NSWindow) async {
+        for _ in 0..<50 where sheet.isVisible || sheet.sheetParent != nil { try? await Task.sleep(for: .milliseconds(20)) }
+        try? await Task.sleep(for: .milliseconds(150))
     }
 
     /// A regular file, not a folder, a package or a link (looked at without following it).
@@ -1216,6 +1230,8 @@ extension DownloadManager: WKDownloadDelegate {
         chosenDestinations.removeValue(forKey: ObjectIdentifier(download))
         addonsFiles.removeValue(forKey: ObjectIdentifier(download))
         guard let item = item(for: download) else { return }
+        // Failed before Ask Each Time's sheet: listed now, so the failure is seen.
+        item.waitsForSheet = false
         // Pausing cancels the transfer underneath; the row stays paused, with what's needed to go on.
         if item.state == .paused { return }
         // A File handoff never runs for a failed or cancelled download.

@@ -37,6 +37,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Die Zertifikatseite in den Website-Einstellungen zeigt ein Zeichen neben „Wird geprüft …“ und wenn sie das Zertifikat nicht bekommt, sodass der Text an einer Stelle bleibt. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Das Erweiterungsraster in den Website-Einstellungen schließt an beiden Rändern des Textes ab, „Zertifikat konnte nicht abgerufen werden“ hat „Erneut versuchen“, ein Download zeigt „Pause“ erst, wenn die Datei zu kommen beginnt, und „Vertrauenswürdige Zertifikate“ unter Einstellungen › Entwickler sagt „Noch keine“, wenn die Liste leer ist. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - In Einstellungen › Entwickler hat „Feature-Flags“ dieselbe kleine Überschrift wie die Abschnitte darüber, und die Taste bei „Vertrauenswürdige Zertifikate“ heißt „Server hinzufügen …“. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- Brichst du bei „Jedes Mal fragen“ das Sichern-Fenster ab, öffnet sich keine leere Downloadliste mehr: Nichts erscheint, bis du einen Ort wählst, und ein abgebrochener Download hinterlässt nichts. ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
 
 ## [1.0.0] - 2026-11-30
 

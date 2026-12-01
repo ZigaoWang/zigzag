@@ -37,6 +37,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - A página do certificado nos Controles do site mostra um símbolo ao lado de Verificando… e quando não consegue obter o certificado, para o texto ficar no lugar. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - A grade de extensões nos Controles do site se alinha às duas bordas do texto, “Não foi possível obter o certificado” tem Tentar de novo, um download só mostra Pausar quando o arquivo começa a chegar, e Certificados confiáveis em Ajustes › Desenvolvedor diz que ainda não há nenhum quando está vazio. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Em Ajustes › Desenvolvedor, Recursos experimentais tem o mesmo título pequeno das seções acima, e o botão ao lado de Certificados confiáveis diz Adicionar servidor…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- Cancelar a folha de salvar com Perguntar Sempre não abre mais um painel de transferências vazio: nada aparece até você escolher onde salvar, e uma transferência cancelada não deixa rastro. ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
 
 ## [1.0.0] - 2026-11-30
 

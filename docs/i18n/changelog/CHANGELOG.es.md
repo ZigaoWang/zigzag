@@ -37,6 +37,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - La página del certificado en Controles del sitio muestra un icono junto a Comprobando… y cuando no puede obtener el certificado, así el texto no se mueve. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - La cuadrícula de extensiones en Controles del sitio se alinea con los dos bordes del texto, «No se pudo obtener el certificado» tiene Reintentar, una descarga muestra Pausar solo cuando el archivo empieza a llegar, y Certificados de confianza en Ajustes › Desarrollador dice que aún no hay ninguno cuando está vacío. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - En Ajustes › Desarrollador, Indicadores de funciones tiene el mismo encabezado pequeño que las secciones de arriba, y el botón junto a Certificados de confianza dice Añadir servidor…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- Cancelar la hoja para guardar con Preguntar cada vez ya no abre un panel de descargas vacío: no aparece nada hasta que eliges dónde guardar, y una descarga cancelada no deja rastro. ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
 
 ## [1.0.0] - 2026-11-30
 

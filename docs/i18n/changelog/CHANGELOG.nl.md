@@ -37,6 +37,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De certificaatpagina in Sitebediening toont een teken naast Bezig met controleren… en wanneer hij het certificaat niet kan ophalen, zodat de tekst op zijn plaats blijft. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Het raster met extensies in Sitebediening sluit aan op beide randen van de tekst, ‘Kon het certificaat niet ophalen’ heeft Probeer opnieuw, een download toont Pauzeer pas als het bestand begint binnen te komen, en Vertrouwde certificaten in Instellingen › Ontwikkelaar zegt dat er nog geen zijn als de lijst leeg is. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - In Instellingen › Ontwikkelaar heeft Feature flags dezelfde kleine kop als de secties erboven, en de knop bij Vertrouwde certificaten heet Voeg server toe…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- Het bewaarvenster annuleren met Elke keer vragen opent niet langer een leeg downloadpaneel: er verschijnt niets tot je kiest waar je bewaart, en een geannuleerde download laat niets achter. ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
 
 ## [1.0.0] - 2026-11-30
 

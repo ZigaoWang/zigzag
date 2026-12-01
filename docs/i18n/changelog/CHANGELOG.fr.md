@@ -37,6 +37,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - La page du certificat dans les réglages du site montre un symbole à côté de Vérification… et quand elle n’obtient pas le certificat, pour que le texte reste en place. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - La grille des extensions dans les réglages du site s’aligne sur les deux bords du texte, « Impossible d’obtenir le certificat » propose Réessayer, un téléchargement n’affiche Pause qu’une fois que le fichier commence à arriver, et Certificats approuvés dans Réglages › Développeur indique qu’il n’y en a pas encore quand la liste est vide. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - Dans Réglages › Développeur, Indicateurs de fonctionnalités a le même petit titre que les sections au-dessus, et le bouton près de Certificats approuvés dit Ajouter un serveur…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- Annuler la feuille d’enregistrement avec Demander à chaque fois n’ouvre plus un panneau des téléchargements vide : rien n’apparaît avant que vous choisissiez où enregistrer, et un téléchargement annulé ne laisse rien derrière lui. ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
 
 ## [1.0.0] - 2026-11-30
 

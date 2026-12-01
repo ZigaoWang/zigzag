@@ -37,6 +37,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - La pagina del certificato nei controlli del sito mostra un simbolo accanto a Controllo in corso… e quando non riesce a ottenere il certificato, così il testo resta al suo posto. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - La griglia delle estensioni nei controlli del sito si allinea a entrambi i bordi del testo, «Impossibile ottenere il certificato» offre Riprova, un download mostra Pausa solo quando il file inizia ad arrivare, e Certificati attendibili in Impostazioni › Sviluppatore dice che non ce ne sono ancora quando è vuoto. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
 - In Impostazioni › Sviluppatore, Flag delle funzionalità ha lo stesso piccolo titolo delle sezioni sopra, e il pulsante accanto a Certificati attendibili dice Aggiungi server…. ([#656](https://github.com/ZigaoWang/zigzag/issues/656))
+- Annullare il foglio per salvare con Chiedi ogni volta non apre più un pannello dei download vuoto: non compare nulla finché non scegli dove salvare, e un download annullato non lascia traccia. ([#661](https://github.com/ZigaoWang/zigzag/issues/661))
 
 ## [1.0.0] - 2026-11-30
 
