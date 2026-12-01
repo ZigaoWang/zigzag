@@ -286,6 +286,14 @@
 ## Picked rows
 - ⌫, ⌦ or ⌘⌫ with two or more rows picked → picked tabs close and picked pinned pages are removed, once per press.
   Test: SidebarDeleteKeyTests.deleteClosesPickedRowsOnceAndOnlyWhilePicked
+- A press on empty sidebar space, below the rows or anywhere blank under the address, also one that goes on to drag the window → the picked rows let go; nothing opens or scrolls. ⌘- and ⇧-presses there keep them, and a double-click there still does what Settings says.
+  Test: EverydayFlowsTests.aPressOnEmptySidebarSpaceLetsGoOfPickedRows
+- Esc while the picked rows hold the keys → they let go.
+  Test: SidebarDeleteKeyTests.escLetsGoOfPickedRows
+- A plain click on a row with rows picked → they let go, and that row's page is selected and shown.
+  Test: EverydayFlowsTests.aPlainClickOnARowGoesToJustThatOne
+- Switching spaces → the picked rows let go.
+  Test: EverydayFlowsTests.switchingSpacesLetsGoOfPickedRows
 
 ## Between windows
 - Drag a tab into another window's sidebar → it moves there at the drop line and is shown; it isn't a closed tab, so ⇧⌘T has nothing to reopen.
