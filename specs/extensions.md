@@ -118,13 +118,18 @@
   Test: PageCaptureTests.aFailureIsLastErrorForACallback
 
 ## Hearing a tab
-- An extension hearing a streamed tab while macOS's audio service doesn't answer (crashed or stuck) → Zigzag never waits on it and stays responsive; after a second the capture ends, the extension's stream ends with `tabCapture.onStatusChanged` saying error, a note says it can't hear the tab, and the tab plays as usual.
+- An extension hearing a streamed tab while macOS's audio service doesn't answer (crashed or stuck) → Zigzag never waits on it and stays responsive; after 3 seconds the capture ends, the extension's stream ends with `tabCapture.onStatusChanged` saying error, a note says it can't hear the tab, and the tab plays as usual.
   Test: SharedSoundGateTests.aTapThatNeverStartsNeverHoldsTheMainThreadAndIsGivenUp
   Test: SharedSoundGateTests.twoCapturesBehindAStuckDaemonBothGiveUp
+  Test: SharedSoundGateTests.theFirstTapWaitsForMacOSsQuestionThenThreeSeconds
+- The first capture of a streamed tab on a Mac, while macOS asks whether Zigzag may record sound → waits up to a minute for the answer instead, and starts once it's given.
+  Test: SharedSoundGateTests.aFirstTapThatWaitsOnTheQuestionStillStarts
+- macOS not letting Zigzag record sound → the capture ends the same way, and the note says to turn on Zigzag in System Settings › Privacy & Security › Screen & System Audio Recording.
+  Test: SharedSoundGateTests.aDeniedPermissionFailsAndSaysWhereToChangeIt
 - The audio service answering after the capture was given up on, or after the capture ended → what it started is taken down at once and never heard.
   Test: SharedSoundGateTests.aTapThatStartsAfterTheDeadlineIsTakenDown
   Test: SharedSoundGateTests.endingWhileTheTapStartsTakesItDownWhenItLands
-- What the extension plays back while the audio service doesn't answer → dropped after a second, until the capture ends; Zigzag stays responsive.
+- What the extension plays back while the audio service doesn't answer → dropped after 3 seconds, until the capture ends; Zigzag stays responsive.
   Test: NativeAudioOutTests.aPlayerThatNeverStartsDropsThePlaybackNotTheApp
   Test: NativeAudioOutTests.aPlayerThatStartsAfterTheDeadlineIsStopped
 
