@@ -117,6 +117,17 @@
 - A failure with a callback → the callback gets undefined and reads it in runtime.lastError, as in Chrome.
   Test: PageCaptureTests.aFailureIsLastErrorForACallback
 
+## Hearing a tab
+- An extension hearing a streamed tab while macOS's audio service doesn't answer (crashed or stuck) → Zigzag never waits on it and stays responsive; after a second the capture ends, the extension's stream ends with `tabCapture.onStatusChanged` saying error, a note says it can't hear the tab, and the tab plays as usual.
+  Test: SharedSoundGateTests.aTapThatNeverStartsNeverHoldsTheMainThreadAndIsGivenUp
+  Test: SharedSoundGateTests.twoCapturesBehindAStuckDaemonBothGiveUp
+- The audio service answering after the capture was given up on, or after the capture ended → what it started is taken down at once and never heard.
+  Test: SharedSoundGateTests.aTapThatStartsAfterTheDeadlineIsTakenDown
+  Test: SharedSoundGateTests.endingWhileTheTapStartsTakesItDownWhenItLands
+- What the extension plays back while the audio service doesn't answer → dropped after a second, until the capture ends; Zigzag stays responsive.
+  Test: NativeAudioOutTests.aPlayerThatNeverStartsDropsThePlaybackNotTheApp
+  Test: NativeAudioOutTests.aPlayerThatStartsAfterTheDeadlineIsStopped
+
 ## Background
 - A page's message to an extension unanswered after 3 seconds → Zigzag starts that extension's background, at most once every 10 seconds.
   Test: ExtensionStormTests.anUnansweredMessageAsksForTheBackgroundOnce
