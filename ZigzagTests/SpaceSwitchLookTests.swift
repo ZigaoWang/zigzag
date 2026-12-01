@@ -284,8 +284,8 @@ struct SpaceSwitchLookTests {
         let row = try #require(allViews(pane).compactMap { $0 as? TabRowView }.first)
         row.mouseEntered(with: try entered(row))
         #expect(!row.isHovered)
-        // Both lists are drawn only inside the list's column, whatever part of them is out.
-        let column = NSRect(x: Tokens.Sidebar.edge, y: 0, width: sidebar.bounds.width - Tokens.Sidebar.edge * 2, height: sidebar.bounds.height)
+        // Both lists are drawn only inside the sidebar, whatever part of them is out: off the window's edge or under the page.
+        let column = sidebar.bounds
         for shown in [pane, sidebar.list] {
             let clip = try #require(sidebar.debugListClip(of: shown))
             #expect(clip.column.minX >= column.minX - 0.5 && clip.column.maxX <= column.maxX + 0.5, "\(clip) for \(column)")
@@ -294,6 +294,7 @@ struct SpaceSwitchLookTests {
         for button in [sidebar.sidebarButton, sidebar.backButton, sidebar.forwardButton, sidebar.reloadButton, sidebar.downloadsButton, sidebar.newSpaceButton] {
             #expect(button.effectiveAppearance.isDark, "\(button.toolTip ?? "")")
         }
+        #expect(sidebar.address.effectiveAppearance.isDark)
         shot(controller, "050")
 
         try pull(sidebar, from: 0.5, to: 0.8)

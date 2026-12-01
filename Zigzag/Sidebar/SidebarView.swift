@@ -2290,11 +2290,11 @@ final class SidebarView: NSView {
         inkChromeOverLists()
     }
 
-    /// The sidebar's buttons and dots stay put over the blending color: while the fingers hold the lists, past halfway
+    /// The sidebar's buttons, address and dots stay put over the blending color: while the fingers hold the lists, past halfway
     /// they take the light or dark of the space coming in, as the color under them is more that space's by then. Let
     /// go, they follow the window, which has the space the lists settle on.
     private func inkChromeOverLists() {
-        let chrome: [NSView] = [sidebarButton, backButton, forwardButton, reloadButton, downloadsButton, newSpaceButton, updateCard]
+        let chrome: [NSView] = [sidebarButton, backButton, forwardButton, reloadButton, address, downloadsButton, newSpaceButton, updateCard]
             + dots + [theirSpaceDot].compactMap { $0 } + nowPlayingCards
         let width = bounds.width
         let incoming = swipeOffset > 0 ? swipeNeighbors.left : swipeOffset < 0 ? swipeNeighbors.right : nil
