@@ -432,6 +432,32 @@ struct FileViewerShots {
         viewer.debug("twoup")
     }
 
+    /// A PDF on your Mac: the file viewers' bar with Open in its app and Show in Finder, no Download; one from the web keeps it.
+    @Test func aPDFOnYourMacHasOpenAndShowInFinderNotDownload() async throws {
+        let folder = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pdf = folder.appendingPathComponent("Syllabus.pdf")
+        try SafePDFTests.pdf(pages: 3).write(to: pdf)
+        let (controller, tab, manager) = try await window(dark: false)
+        defer { controller.window?.close(); manager.invalidate() }
+        tab.load(pdf)
+        for _ in 0..<200 where tab.pdfViewer?.document == nil { try await Task.sleep(for: .milliseconds(50)) }
+        let viewer = try #require(tab.pdfViewer)
+        try await Task.sleep(for: .seconds(0.6))
+        #expect(!viewer.debugHasDownload)
+        let header = try #require(viewer.debugHeader)
+        #expect(header.openButton?.image != nil)
+        #expect(header.placeButton?.title == String(localized: "Show in Finder", comment: "Button at the top of an Office or Apple document shown in a tab, for a file on the Mac."))
+        // The bar across the top, the pages right under it.
+        #expect(header.frame.minY == 0 && header.frame.width == viewer.bounds.width && header.frame.height == FileHeaderView.height)
+        #expect(viewer.pdfView.frame.minY == header.frame.maxY && viewer.pdfView.frame.maxY == viewer.bounds.height)
+        try await save(window: try #require(controller.window), page: nil, "pdf-on-your-mac")
+
+        let web = PDFViewerView(url: try #require(URL(string: "https://example.com/Syllabus.pdf")), isPrivate: true)
+        #expect(web.debugHasDownload && web.debugHeader == nil)
+        #expect(web.debugBar.items.count == viewer.debugBar.items.count + 1)
+    }
+
     /// The size of the page's dark ink in WebKit's own picture of it, in points.
     private func ink(_ web: WKWebView) async throws -> CGSize {
         let picture = try await web.takeSnapshot(configuration: nil)

@@ -104,6 +104,8 @@
   Test: FileViewerShots.codeMarkdownAndPDFsZoomAsAPageDoes
 - ⌘0 on a PDF → its pages fit the width again, as it opened; Actual Size in its right-click menu shows them at their printed size.
   Test: FileViewerShots.codeMarkdownAndPDFsZoomAsAPageDoes
+- A PDF on your Mac → the same bar at the top, with Open in its app and Show in Finder, and no Download in the PDF's own bar; a PDF from the web keeps Download there.
+  Test: FileViewerShots.aPDFOnYourMacHasOpenAndShowInFinderNotDownload
 
 ## Office and Apple documents
 - Open a Word, Excel, PowerPoint, Pages, Numbers, Keynote or RTF file on your Mac → it shows read-only in the tab in macOS's own Quick Look view, and the address bar names the file.

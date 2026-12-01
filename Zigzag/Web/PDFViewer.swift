@@ -4,7 +4,8 @@ import os
 
 /// PDFs in Zigzag's own viewer, from the web or your Mac: the pages, with our controls in a pill at the bottom: the
 /// pages or contents down the side, where you are (click it to jump), zoom, two pages side by side, dark pages, and
-/// saving. It reopens a PDF where you left off.
+/// Download for one from the web. One on your Mac has the file viewers' bar at the top instead: Open in its app and
+/// Show in Finder. It reopens a PDF where you left off.
 ///
 /// The PDF is never read here: Zigzag runs outside WebKit's sandbox, so the sandboxed PDF helper opens it
 /// (`SafePDF`), and the pages are drawn from what it sends back (`ZigzagPDFView`). Zigzag only holds the bytes, to
@@ -42,6 +43,8 @@ final class PDFViewerView: NSView {
     private let twoPagesButton = IconButton(symbol: "book", toolTip: String(localized: "Two Pages", comment: "Toolbar button tooltip in the PDF viewer. Shows two pages side by side."))
     private let darkButton = IconButton(symbol: "moon", toolTip: String(localized: "Dark Pages", comment: "Toolbar button tooltip in the PDF viewer. Shows the pages dark."))
     private let saveButton = IconButton(symbol: "arrow.down.circle", toolTip: String(localized: "Download PDF", comment: "Toolbar button tooltip in the PDF viewer."))
+    /// The file viewers' bar, for a PDF on your Mac.
+    private let header: FileHeaderView?
     private var showsSidebar = false
     private var saveWork: DispatchWorkItem?
 
@@ -75,6 +78,13 @@ final class PDFViewerView: NSView {
         self.url = url
         self.isPrivate = isPrivate
         self.profile = profile
+        if url.isFileURL {
+            let source = url.withoutFragment
+            let name = source.lastPathComponent.removingPercentEncoding ?? source.lastPathComponent
+            header = FileHeaderView(source: source, name: name, place: .finder, opens: true)
+        } else {
+            header = nil
+        }
         super.init(frame: .zero)
         wantsLayer = true
         layer?.backgroundColor = cgColor(Self.backdrop)
@@ -120,6 +130,7 @@ final class PDFViewerView: NSView {
         [sidebarButton, zoomOutButton, zoomInButton, twoPagesButton, darkButton, saveButton].forEach { $0.radius = Tokens.Metric.iconButton / 2 }
         bar.isHidden = true
         addSubview(bar)
+        header.map(addSubview)
         bar.onLayout = { [weak self] in self?.layoutBar() }
         sidebarButton.onClick = { [weak self] _ in self?.toggleSidebar() }
         zoomOutButton.onClick = { [weak self] _ in self?.zoomOut() }
@@ -127,11 +138,6 @@ final class PDFViewerView: NSView {
         twoPagesButton.onClick = { [weak self] _ in self?.toggleTwoPages() }
         darkButton.onClick = { [weak self] _ in self?.toggleDarkPages() }
         saveButton.onClick = { [weak self] _ in self?.save() }
-        // A PDF already on your Mac has nothing to download; the button saves a copy elsewhere.
-        if url.isFileURL {
-            saveButton.toolTip = String(localized: "Save a Copy…", comment: "Toolbar button tooltip in the PDF viewer. For a PDF already on the Mac.")
-            saveButton.symbol = "square.and.arrow.down"
-        }
         pageButton.onJump = { [weak self] number in self?.jump(toPage: number) }
         pageButton.onDone = { [weak self] in guard let self else { return }; self.window?.makeFirstResponder(self.pdfView) }
         darkPagesToken = DarkPages.changed.observe { [weak self] in self?.followDarkPages() }
@@ -183,16 +189,24 @@ final class PDFViewerView: NSView {
     override func layout() {
         super.layout()
         layoutPanes()
-        let s = NSSize(width: 24, height: 24)
-        spinner.frame = NSRect(x: (bounds.width - s.width) / 2, y: (bounds.height - s.height) / 2, width: s.width, height: s.height)
+        let s = NSSize(width: 24, height: 24), top = headerHeight
+        spinner.frame = NSRect(x: (bounds.width - s.width) / 2, y: top + (bounds.height - top - s.height) / 2, width: s.width, height: s.height)
+    }
+
+    private var headerHeight: CGFloat { header == nil ? 0 : FileHeaderView.height }
+
+    private func pagesFrame(side: CGFloat) -> NSRect {
+        let top = headerHeight
+        return NSRect(x: side, y: top, width: bounds.width - side, height: max(0, bounds.height - top))
     }
 
     private func layoutPanes() {
-        let side = showsSidebar ? Self.sidebarWidth : 0
+        let side = showsSidebar ? Self.sidebarWidth : 0, under = headerHeight, height = max(0, bounds.height - under)
+        header?.frame = NSRect(x: 0, y: 0, width: bounds.width, height: under)
         // The sidebar slides in from the left edge; it waits just off it while closed.
-        sidebar.frame = NSRect(x: side - Self.sidebarWidth, y: 0, width: Self.sidebarWidth, height: bounds.height)
-        sidebarEdge.frame = NSRect(x: side - Tokens.Metric.hairline, y: 0, width: Tokens.Metric.hairline, height: bounds.height)
-        pdfView.frame = NSRect(x: side, y: 0, width: bounds.width - side, height: bounds.height)
+        sidebar.frame = NSRect(x: side - Self.sidebarWidth, y: under, width: Self.sidebarWidth, height: height)
+        sidebarEdge.frame = NSRect(x: side - Tokens.Metric.hairline, y: under, width: Tokens.Metric.hairline, height: height)
+        pdfView.frame = pagesFrame(side: side)
         let switchHeight: CGFloat = sidebarSwitch.isHidden ? 0 : Tokens.Page.controlHeight
         let top = sidebarSwitch.isHidden ? 0 : Tokens.Space.x3 + switchHeight + Tokens.Space.x2
         sidebarSwitch.frame = NSRect(x: Tokens.Space.x3, y: sidebar.bounds.height - Tokens.Space.x3 - switchHeight,
@@ -205,8 +219,11 @@ final class PDFViewerView: NSView {
         bar.frame = NSRect(x: round(side + (bounds.width - side - width) / 2), y: bounds.height - h - Tokens.Space.x4, width: width, height: h)
     }
 
-    /// The bar's buttons, in order; the page number is the one that isn't round.
-    private var barItems: [NSView] { [sidebarButton, pageButton, zoomOutButton, zoomInButton, twoPagesButton, darkButton, saveButton] }
+    /// The bar's buttons, in order; the page number is the one that isn't round. Download only for a PDF from the web.
+    private var barItems: [NSView] {
+        let items: [NSView] = [sidebarButton, pageButton, zoomOutButton, zoomInButton, twoPagesButton, darkButton]
+        return header == nil ? items + [saveButton] : items
+    }
     /// Round buttons the capsule's own inset from its edge: one margin all round, top, bottom, ends and between, so a
     /// lit button sits concentric in the capsule and never touches the next.
     private static var barInset: CGFloat { (barHeight - Tokens.Metric.iconButton) / 2 }
@@ -242,8 +259,28 @@ final class PDFViewerView: NSView {
 
     /// What's on screen, for the tab's picture in the switcher and all-tabs view.
     func snapshot() -> NSImage? {
-        guard pdfView.document != nil else { return nil }
-        return pdfView.snapshot()
+        guard pdfView.document != nil, let pages = pdfView.snapshot() else { return nil }
+        guard let header, let strip = header.snapshot() else { return pages }
+        // Drawn now, not lazily: the picture is drawn later off the main thread. Beside an open sidebar, the PDF's ground.
+        let scale = window?.backingScaleFactor ?? 2
+        guard bounds.width >= 1, bounds.height >= 1,
+              let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(bounds.width * scale), pixelsHigh: Int(bounds.height * scale),
+                                         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                         bytesPerRow: 0, bitsPerPixel: 0) else { return pages }
+        rep.size = bounds.size
+        guard let context = NSGraphicsContext(bitmapImageRep: rep) else { return pages }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context.cgContext, flipped: true)
+        context.cgContext.translateBy(x: 0, y: bounds.height)
+        context.cgContext.scaleBy(x: 1, y: -1)
+        (layer?.backgroundColor.flatMap(NSColor.init(cgColor:)) ?? Self.backdrop).setFill()
+        bounds.fill()
+        strip.draw(in: header.frame, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        pages.draw(in: pdfView.frame, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        NSGraphicsContext.restoreGraphicsState()
+        let image = NSImage(size: bounds.size)
+        image.addRepresentation(rep)
+        return image
     }
 
     // MARK: Moving around
@@ -271,7 +308,7 @@ final class PDFViewerView: NSView {
             let side = self.showsSidebar ? Self.sidebarWidth : 0
             self.sidebar.animator().frame.origin.x = side - Self.sidebarWidth
             self.sidebarEdge.animator().frame.origin.x = side - Tokens.Metric.hairline
-            self.pdfView.animator().frame = NSRect(x: side, y: 0, width: self.bounds.width - side, height: self.bounds.height)
+            self.pdfView.animator().frame = self.pagesFrame(side: side)
             var frame = self.bar.frame
             frame.origin.x = round(side + (self.bounds.width - side - frame.width) / 2)
             self.bar.animator().frame = frame
@@ -420,7 +457,7 @@ final class PDFViewerView: NSView {
     /// Downloaded like any file: into Downloads (or where you choose, with that setting), with the usual flight into
     /// the Downloads button, which opens to show it. The tab stays on the web copy you were reading; opening the file
     /// from Downloads opens it on the same page. A PDF that's already a file on your Mac has nothing to download: Save
-    /// As asks where a copy goes. Either way, the bytes as they came, untouched.
+    /// Page As (⌘S) asks where a copy goes. Either way, the bytes as they came, untouched.
     func save() {
         guard let data, let window else { return }
         let name = url.lastPathComponent.lowercased().hasSuffix(".pdf") ? url.lastPathComponent : "Document.pdf"
@@ -501,6 +538,8 @@ final class PDFViewerView: NSView {
         layoutSubtreeIfNeeded()
         return (bar.bounds, barItems.map { ($0.frame, $0.layer?.cornerRadius ?? 0) })
     }
+    var debugHasDownload: Bool { barItems.contains { $0 === saveButton } && saveButton.superview != nil }
+    var debugHeader: FileHeaderView? { header }
 
     /// DebugBridge's `pdf` command: the bar's buttons, a page, or a search, from a test copy.
     func debug(_ command: String) {
