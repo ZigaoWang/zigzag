@@ -16,6 +16,7 @@
 - 網站設定更短了，只顯示最常改的項目：頁面動作排成一列，下面是縮放、廣告阻擋、深色網頁和權限。網站要求過的權限，例如通知或相機，都在權限頁面裡，權限一列會計入它們。相容模式移到「此網站的更多設定」，對該網站開啟時會顯示在第一頁。「管理」放在延伸功能標題的右端。 ([#655](https://github.com/ZigaoWang/zigzag/issues/655))
 - PDF 檢視器不再加入螢光標示和附註：它只負責顯示 PDF，在預覽程式或其他 App 加的標示和附註照樣顯示；要標註的話，用下載把檔案存下來在那邊改。 ([#657](https://github.com/ZigaoWang/zigzag/issues/657))
 - 在頁面上捏合以顯示所有分頁現在是一個設定：設定 › 分頁裡的「雙指捏合以顯示所有分頁」，預設關閉，觸控式軌跡板和觸控螢幕上用法一樣。以前只有觸控螢幕會這樣，而且一直開著。 ([#658](https://github.com/ZigaoWang/zigzag/issues/658))
+- 分割畫面時可以把頁面上方的列收起來：在設定 › 分頁裡關掉「在分割頁面上方顯示列」，每個頁面就會延伸到頂端，指標移到頁面頂端時它的列才會蓋下來。預設和以前一樣是開著的。 ([#659](https://github.com/ZigaoWang/zigzag/issues/659))
 
 ### 修正
 - 從這台 Mac 上的 App 加入的密碼管理器 Safari 延伸功能現在也算作密碼管理器：Dashlane、1Password、Bitwarden 等開啟時，Zigzag 會像對它們的 Chrome 延伸功能一樣，不再填入，也不再提示儲存。感謝 [Lakeland97](https://github.com/Lakeland97) 發現這個問題。([#632](https://github.com/ZigaoWang/zigzag/issues/632))
