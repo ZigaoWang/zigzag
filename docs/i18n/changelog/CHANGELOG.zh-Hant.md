@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+### 新功能
+- AI App 在你允許後可以把 Mac 上的檔案上傳到網頁，Zigzag 會先在分頁上詢問，寫明是哪個 App、哪個網站和每個檔案。 ([#666](https://github.com/ZigaoWang/zigzag/issues/666))
+
 ### 修正
 - 擴充功能在聽某個分頁的聲音時，即使 macOS 的音訊服務不再回應，Zigzag 也不會再卡住：幾秒後擴充功能的擷取會結束並說明原因，分頁照常播放。如果 macOS 不允許 Zigzag 錄製聲音，提示會說明在哪裡開啟。感謝 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 

@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Nuevo
+- Las apps de IA pueden subir archivos de tu Mac a una página cuando lo permites en la pregunta que Zigzag hace en la pestaña, que indica la app, el sitio y cada archivo. ([#666](https://github.com/ZigaoWang/zigzag/issues/666))
+
 ### Correcciones
 - Zigzag ya no se congela cuando el servicio de audio de macOS deja de responder mientras una extensión escucha una pestaña: al cabo de unos segundos, la captura de la extensión termina e indica el motivo, y la pestaña sigue sonando. Si macOS no deja que Zigzag grabe sonido, el aviso indica dónde activarlo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 

@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Nouveautés
+- Les apps d’IA peuvent envoyer des fichiers de votre Mac vers une page dès que vous l’autorisez, à la question que Zigzag pose dans l’onglet en nommant l’app, le site et chaque fichier. ([#666](https://github.com/ZigaoWang/zigzag/issues/666))
+
 ### Corrections
 - Zigzag ne se fige plus quand le service audio de macOS ne répond plus pendant qu’une extension écoute un onglet : au bout de quelques secondes, la capture de l’extension s’arrête en indiquant pourquoi, et l’onglet continue de jouer. Si macOS n’autorise pas Zigzag à enregistrer le son, le message indique où l’activer. Merci à [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 

@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### New
+- AI apps can upload files from your Mac to a page once you allow it, on a question Zigzag asks on the tab naming the app, the site and each file. ([#666](https://github.com/ZigaoWang/zigzag/issues/666))
+
 ### Fixed
 - Zigzag no longer freezes when macOS's audio service stops answering while an extension listens to a tab: after a few seconds the extension's capture ends and says why, and the tab keeps playing. When macOS doesn't let Zigzag record sound, the note says where to turn it on. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 

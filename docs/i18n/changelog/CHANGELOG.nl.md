@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Nieuw
+- AI-apps kunnen bestanden van je Mac naar een pagina uploaden zodra je het toestaat, op een vraag die Zigzag in het tabblad stelt met de app, de site en elk bestand erbij. ([#666](https://github.com/ZigaoWang/zigzag/issues/666))
+
 ### Opgelost
 - Zigzag loopt niet meer vast als de audiodienst van macOS niet meer antwoordt terwijl een extensie naar een tabblad luistert: na een paar seconden stopt de opname van de extensie met de reden erbij, en het tabblad blijft spelen. Laat macOS Zigzag geen geluid opnemen, dan staat in de melding waar je dat aanzet. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 

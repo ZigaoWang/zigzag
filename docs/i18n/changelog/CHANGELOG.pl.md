@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Nowe
+- Aplikacje AI mogą wysyłać pliki z twojego Maca na stronę, gdy pozwolisz na to w pytaniu, które Zigzag zadaje w karcie, podając aplikację, witrynę i każdy plik. ([#666](https://github.com/ZigaoWang/zigzag/issues/666))
+
 ### Naprawiono
 - Zigzag nie zawiesza się już, gdy usługa dźwięku macOS przestaje odpowiadać, kiedy rozszerzenie słucha karty: po kilku sekundach przechwytywanie rozszerzenia kończy się z podaniem powodu, a karta gra dalej. Gdy macOS nie pozwala Zigzag nagrywać dźwięku, komunikat mówi, gdzie to włączyć. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 

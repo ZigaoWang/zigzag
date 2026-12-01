@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Novo
+- Apps de IA podem enviar arquivos do seu Mac para uma página quando você permite, na pergunta que o Zigzag faz na aba mostrando o app, o site e cada arquivo. ([#666](https://github.com/ZigaoWang/zigzag/issues/666))
+
 ### Corrigido
 - O Zigzag não trava mais quando o serviço de áudio do macOS para de responder enquanto uma extensão ouve uma aba: depois de alguns segundos, a captura da extensão termina dizendo o motivo, e a aba continua tocando. Se o macOS não deixar o Zigzag gravar som, o aviso diz onde ativar. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
