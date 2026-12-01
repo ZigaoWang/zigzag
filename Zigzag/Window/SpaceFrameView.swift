@@ -27,13 +27,29 @@ class SpaceFrameView: ColorView {
         // See-through: the frosted desktop shows through, and the space's color washes over it, thinner the more shows.
         // Only clear glass needs a see-through window, which macOS shows at 80 Hz on a 120 Hz display (#394).
         let (seeThroughWindow, liquid) = Self.glassKind(clear: clear, space)
-        window?.isOpaque = !seeThroughWindow
-        window?.backgroundColor = seeThroughWindow ? NSWindow.seeThroughBackground : .windowBackgroundColor
-        setGlass(clear, clear: liquid, tint: space.frameColor)
-        // See-through, the wash goes in the gradient layer, the one above the frosted desktop (the frame's own color
-        // sits under it and would be hidden); a single color washes as a gradient of itself.
-        setColor(clear ? .clear : color, animated: animated, duration: Tokens.Motion.large)
-        setGradient(from: color, to: clear ? end ?? color : end, angle: space.gradientAngle, animated: animated)
+        glassTurn += 1
+        // Off the glass onto a solid color (the end of a swipe or switch from a see-through space): the wash over the
+        // glass turns to the solid color first, and only then does the glass go, under it, unseen.
+        if animated, !clear, glassWanted, !Tokens.Motion.reduceMotion {
+            let turn = glassTurn
+            setColor(color, animated: false)
+            setGradient(from: color, to: end ?? color, angle: space.gradientAngle, animated: true)
+            DispatchQueue.main.asyncAfter(deadline: .now() + Tokens.Motion.large + 0.05) { [weak self] in
+                guard let self, self.glassTurn == turn else { return }
+                self.window?.isOpaque = !seeThroughWindow
+                self.window?.backgroundColor = seeThroughWindow ? NSWindow.seeThroughBackground : .windowBackgroundColor
+                self.setGlass(false)
+                self.setGradient(from: color, to: end, angle: space.gradientAngle, animated: false)
+            }
+        } else {
+            window?.isOpaque = !seeThroughWindow
+            window?.backgroundColor = seeThroughWindow ? NSWindow.seeThroughBackground : .windowBackgroundColor
+            setGlass(clear, clear: liquid, tint: space.frameColor)
+            // See-through, the wash goes in the gradient layer, the one above the frosted desktop (the frame's own
+            // color sits under it and would be hidden); a single color washes as a gradient of itself.
+            setColor(clear ? .clear : color, animated: animated, duration: Tokens.Motion.large)
+            setGradient(from: color, to: clear ? end ?? color : end, angle: space.gradientAngle, animated: animated)
+        }
         setGrain(isPrivate ? 0 : space.grain ?? 0, texture: space.texture, animated: animated)
         return (color, end)
     }
@@ -49,8 +65,11 @@ class SpaceFrameView: ColorView {
         return (color, end, clear)
     }
 
+    /// Counts paints, so a glass waiting to go after a wash leaves a newer paint alone.
+    private var glassTurn = 0
+
     /// Partway through a swipe: `space`'s color, gradient and grain `share` of the way to `next`'s, following the
-    /// fingers. The mode and the glass stay `space`'s until the switch lands, so nothing restyles mid-swipe.
+    /// fingers. The mode stays `space`'s until the switch lands, so nothing restyles mid-swipe.
     @discardableResult
     func paint(_ space: SpaceInfo, toward next: SpaceInfo, share: CGFloat) -> (color: NSColor, end: NSColor?) {
         // Each space's colors as its own window shows them, light or dark, so the blend runs from one to the other.
@@ -61,9 +80,25 @@ class SpaceFrameView: ColorView {
         layer?.removeAnimation(forKey: "backgroundColor")
         gradientLayer.removeAllAnimations()
         grainLayer.removeAllAnimations()
-        if a.clear { setGlass(true, clear: Self.glassKind(clear: true, space).liquid, tint: SpaceInfo.mix(space.inOwnLook(space.frameColor), next.inOwnLook(next.frameColor), by: share)) }
-        setColor(a.clear ? .clear : color, animated: false)
-        setGradient(from: color, to: a.clear ? end ?? color : end, angle: share < 0.5 ? space.gradientAngle : next.gradientAngle, animated: false)
+        // Either one see-through: the glass is under the whole blend and the color washes over it, so a solid space's
+        // color thins into the other's glass (or thickens out of it) with the fingers, never a glass block beside it.
+        let glassy = a.clear || b.clear
+        glassTurn += 1
+        if glassy {
+            let kind = Self.glassKind(clear: true, a.clear ? space : next)
+            if kind.seeThrough, window?.isOpaque == true {
+                window?.isOpaque = false
+                window?.backgroundColor = NSWindow.seeThroughBackground
+            }
+            setGlass(true, clear: kind.liquid, tint: SpaceInfo.mix(space.inOwnLook(space.frameColor), next.inOwnLook(next.frameColor), by: share))
+        } else if glassWanted {
+            // Glass left from a wash that hadn't gone yet: two solid colors cover it all.
+            window?.isOpaque = true
+            window?.backgroundColor = .windowBackgroundColor
+            setGlass(false)
+        }
+        setColor(glassy ? .clear : color, animated: false)
+        setGradient(from: color, to: glassy ? end ?? color : end, angle: share < 0.5 ? space.gradientAngle : next.gradientAngle, animated: false)
         let t = Double(min(max(share, 0), 1))
         setGrain((space.grain ?? 0) * (1 - t) + (next.grain ?? 0) * t, texture: t < 0.5 ? space.texture : next.texture, animated: false)
         return (color, end)
@@ -210,6 +245,13 @@ class SpaceFrameView: ColorView {
     }
 
     #if DEBUG
+    /// The frame's own color and the wash over it as drawn now: the base color, the wash's colors and its opacity.
+    var debugDrawnWash: (base: CGColor?, wash: [CGColor], opacity: Float) {
+        let base = (layer?.presentation() ?? layer)?.backgroundColor
+        let gradient = gradientLayer.presentation() ?? gradientLayer
+        return (base, (gradient.colors as? [CGColor]) ?? [], gradient.opacity)
+    }
+
     var debugGlass: [String: Any] {
         ["opaque": window?.isOpaque ?? false, "wanted": glassWanted, "frosted": !glassView.isHidden, "frostedAlpha": glassView.alphaValue,
          "clear": clearGlass.map { !$0.isHidden } ?? false, "clearAlpha": clearGlass?.alphaValue ?? -1,
