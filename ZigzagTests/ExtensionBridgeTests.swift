@@ -1838,4 +1838,13 @@ struct FirefoxBuildPageTests {
                                         script: "document.title = typeof browser.contentScripts.register;")
         #expect(title == "function")
     }
+
+    /// uBlock Origin's i18n.js translates every aria-label, empty ones too, before its popup script runs.
+    @Test func anEmptyMessageNameAnswersEmpty() async throws {
+        let title = try await Self.page(#"{"manifest_version":2,"name":"F","version":"1.0","browser_specific_settings":{"gecko":{"id":"f@example.org"}}}"#, script: """
+            let answer; try { answer = JSON.stringify([browser.i18n.getMessage(''), chrome.i18n.getMessage('')]); } catch (e) { answer = 'threw ' + e.message; }
+            document.title = answer;
+            """)
+        #expect(title == #"["",""]"#)
+    }
 }

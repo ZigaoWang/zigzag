@@ -255,6 +255,15 @@
       const runtime = root.runtime;
       if (runtime && typeof runtime.getURL === 'function') setMemberIn(root, ['runtime'], 'getURL', runtime.getURL.bind(runtime));
     }
+    // i18n.getMessage('') answers '' in Chrome and Firefox; WebKit throws. uBlock Origin's i18n.js translates every
+    // aria-label, empty ones too, so its module stopped there, the popup script importing it never ran, and the popup
+    // stayed blank (#629).
+    for (const root of roots) {
+      const i18n = root.i18n;
+      if (!i18n || typeof i18n.getMessage !== 'function') continue;
+      const getMessage = i18n.getMessage.bind(i18n);
+      setMemberIn(root, ['i18n'], 'getMessage', (name, ...rest) => (name === '' ? '' : getMessage(name, ...rest)));
+    }
     // Removes a member from chrome and browser where Chrome has none. A property that can't be deleted is hidden behind a
     // proxy of its holder: absent to `in`, `typeof` and reads; everything else passes through.
     const removeMember = (path, key) => {

@@ -185,6 +185,8 @@
   Test: ExtensionScriptTests.theSurfacesEnumSurvivesWebKitRemakingTheNamespace
 - A Firefox add-on's page that keeps a copy of `browser.runtime.getURL` and calls it on another object → gets the extension's root, as in Firefox.
   Test: FirefoxBuildPageTests.aCopyTakenAsThePageLoadsAnswersTheRoot
+- An extension page that asks `i18n.getMessage('')`, as uBlock Origin's popup does for an empty label → gets an empty string, as in Chrome and Firefox, and the page goes on loading.
+  Test: FirefoxBuildPageTests.anEmptyMessageNameAnswersEmpty
 - A Firefox add-on's `menus.create` or `menus.update` with a URL pattern WebKit can't read, like `abp:*` → the item is still made with the patterns it can; one left with none matches no link.
   Test: FirefoxBuildPageTests.aMenuItemWithAnAbpPatternIsCreated
 - A Firefox add-on → has `browser.contentScripts.register`; a Chrome extension doesn't.
