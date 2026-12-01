@@ -2125,7 +2125,10 @@ final class SidebarView: NSView {
         // compete.
         if landing == nil { Self.fadeOut(scrollView, duration: Tokens.Motion.drawerOut) }
         followLists()
-        DispatchQueue.main.asyncAfter(deadline: .now() + max(duration, landing == nil ? Tokens.Motion.drawerOut : 0) + 0.02, execute: work)
+        // The swap waits for the slide to look done, not for a spring's last fraction of a point: then a swipe soon
+        // after starts on the list itself, not on finishing this swap first (#650).
+        let looksDone = min(duration, curve.duration * 4)
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(looksDone, landing == nil ? Tokens.Motion.drawerOut : 0) + 0.02, execute: work)
     }
 
     /// A switch in progress: the pane bringing the new space in, and the swap to make once it's home.
