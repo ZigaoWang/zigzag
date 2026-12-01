@@ -59,6 +59,21 @@ fi
 PUBLISHING=false
 if [[ "${1:-}" == "--publish" || "${1:-}" == "--beta" ]]; then PUBLISHING=true; fi
 
+# Sparkle compares build numbers, so a build at or under one already on either feed is never offered to Macs past it:
+# 0.10.2 as 183 hid 1.0.0-beta.3 as 182 from anyone switching to betas.
+if $PUBLISHING; then
+  BUILD=$(awk -F'"' '/CURRENT_PROJECT_VERSION:/ {print $2; exit}' project.yml)
+  for feed in appcast beta; do
+    xml=$(curl -fsSL --retry 6 --retry-all-errors --retry-delay 5 --max-time 30 "https://$SITE_HOST/updates/$feed.xml") \
+      || { echo "Couldn't read the $feed feed to check build numbers."; exit 1; }
+    top=$(print -r -- "$xml" | grep -oE '<sparkle:version>[0-9]+' | grep -oE '[0-9]+' | sort -n | tail -1 || true)
+    if [[ -n "$top" ]] && (( BUILD <= top )); then
+      echo "Build $BUILD isn't above $top, already on the $feed feed. Raise CURRENT_PROJECT_VERSION, then release."
+      exit 1
+    fi
+  done
+fi
+
 # A new iCloud record type needs the CloudKit schema deployed to Production first, or released Macs can't save it
 # (#646). Betas count too: they use the production database. Compared with the last stable tag, so a beta that
 # shipped without the deploy doesn't hide it from the next one.
