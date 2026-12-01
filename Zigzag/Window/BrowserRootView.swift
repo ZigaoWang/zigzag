@@ -917,6 +917,23 @@ final class BrowserRootView: SpaceFrameView {
         guard let layer = swipeIncoming.layer, let slide = layer.animation(forKey: Self.slideKey), slide.beginTime > 0 else { return nil }
         return layer.convertTime(slide.beginTime, to: nil)
     }
+    /// When the pages' landing (a move or a fade) began, in media time: the last of them to start, nil while none runs.
+    var debugPageLandingBegan: CFTimeInterval? {
+        let begins = ([swipeIncoming, swipeLeaving] + livePageViews).compactMap { view -> CFTimeInterval? in
+            guard let layer = view.layer else { return nil }
+            let started = [Self.slideKey, Self.fadeKey].compactMap { layer.animation(forKey: $0) }
+                .filter { $0.beginTime > 0 && $0.duration < 1000 }.map { layer.convertTime($0.beginTime, to: nil) }
+            return started.min()
+        }
+        return begins.max()
+    }
+    /// Where `tab`'s page is drawn, from where the page rests: its picture's while one shows it, else the live page's.
+    func debugPageX(of tab: UUID) -> CGFloat? {
+        for view in [swipeIncoming, swipeLeaving] where !view.isHidden && view.superview === self && view.shownTab == tab {
+            return view.frame.minX - card.frame.minX + Self.shownX(view)
+        }
+        return nil
+    }
     /// How far the live page is moved by a swipe.
     var debugPageSlide: CGFloat { Self.shownX(card) }
     #endif

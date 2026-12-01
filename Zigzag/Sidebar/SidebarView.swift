@@ -2136,6 +2136,13 @@ final class SidebarView: NSView {
     #if DEBUG
     /// A space switch is still sliding its list in.
     var debugIsHandingOff: Bool { handOff != nil }
+    /// Whether a swipe is under way: deciding, following the fingers, or its fingers just lifted.
+    var debugSwipeState: String { "\(swipeState)" }
+    /// Where the list showing `space` is drawn, from where a list rests; nil while none shows it.
+    func debugListX(of space: UUID) -> CGFloat? {
+        let shown = listScrolls.filter { scroll, list in !scroll.isHidden && (list.spaceOverride ?? currentSpaceID) == space }
+        return shown.map { scroll, _ in scroll.frame.minX - Tokens.Sidebar.edge + Self.shownSlide(scroll) }.first
+    }
     /// The list showing beside the sidebar's own: the space a swipe pulls in, or a switch slides in.
     var debugShownPane: SidebarListView? { [panes.left, panes.right].first { !$0.scroll.isHidden }?.list }
     /// Where a list is drawn, in the sidebar's terms, and the column it's clipped to there.

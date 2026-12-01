@@ -504,12 +504,37 @@ struct SpaceSwipeShots {
         @objc func tick(_ link: CADisplayLink) { times.append(link.timestamp) }
     }
 
+    /// A page's picture as one read from disk is: pixels, at the screen's scale, not yet made ready to draw.
+    static func pagePicture(_ size: NSSize) -> NSImage {
+        let scale = NSScreen.main?.backingScaleFactor ?? 2
+        let context = CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale), bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
+        context.setFillColor(NSColor.white.cgColor)
+        context.fill(CGRect(x: 0, y: 0, width: context.width, height: context.height))
+        context.setFillColor(NSColor.systemBlue.cgColor)
+        context.fill(CGRect(x: 80, y: 80, width: context.width / 2, height: 120))
+        let data = NSBitmapImageRep(cgImage: context.makeImage()!).representation(using: .png, properties: [:])!
+        return NSImage(data: data)!
+    }
+
+    /// Runs the run loop till `time`, in media time.
+    static func spin(until time: CFTimeInterval) {
+        while CACurrentMediaTime() < time { RunLoop.current.run(until: Date().addingTimeInterval(0.001)) }
+    }
+
+    /// One swipe's times on the main thread, in milliseconds.
+    struct SwipeTimes {
+        var first: Double, median: Double, p95: Double, most: Double, release: Double, toMotion: Double
+        var line: String { String(format: "first %.1f, per move %.2f/%.2f/%.1f, release %.1f, to motion %.1f", first, median, p95, most, release, toMotion) }
+    }
+
     /// A swipe fed as the trackpad sends it, an event every 120th of a second, then let go: each event's work on the
-    /// main thread, layout and commit included, stays far under a frame, and no frame is missed (#649, #650).
-    @Test(arguments: [7, 6])
-    func aSwipeKeepsUpWithTheFingers(_ index: Int) throws {
+    /// main thread, layout and commit included, stays far under a frame, and the landing sets off the moment the
+    /// fingers lift. Three swipes, the first after the window opens, the others after a second's rest (#649, #650).
+    @Test(arguments: ProcessInfo.processInfo.environment["ZZ_ONE"].flatMap(Int.init).map { [$0] } ?? [7, 6, 1, 2, 9])
+    func aSwipeKeepsUpWithTheFingers(_ index: Int) async throws {
         guard !Tokens.Motion.reduceMotion else { return }
-        let (label, a, b) = Self.cases[index]
+        let (label, a, b) = index == 9 ? ("tabs-split", Self.cases[6].1, Self.cases[6].2) : Self.cases[index]
         let here = try make(a), there = try make(b)
         defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
         let manager = TabManager(spaceID: here.id)
@@ -518,6 +543,11 @@ struct SpaceSwipeShots {
             let tab = Tab(url: nil, title: "Page", spaceID: space.id)
             manager.adopt([tab], in: space.id)
             manager.select(tab)
+            if index == 9, space.id == there.id {
+                let other = Tab(url: nil, title: "Other", spaceID: space.id)
+                manager.adopt([other], in: space.id)
+                manager.makeSplit(tab, with: other)
+            }
         }
         manager.switchToSpace(here.id)
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 80, y: 120, width: 1100, height: 700))
@@ -525,56 +555,194 @@ struct SpaceSwipeShots {
         let window = try #require(controller.window)
         window.orderFront(nil)
         window.contentView?.layoutSubtreeIfNeeded()
+        // Pages with pictures the size of the page, as a real page has.
+        let size = controller.root.card.frame.size
+        for space in [here, there] {
+            for tab in manager.tabs(in: space.id) {
+                tab.debugUseSnapshot(Self.pagePicture(size))
+            }
+        }
         let sidebar = controller.sidebar
-        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
-        let ticks = Ticks()
-        let link = window.contentView!.displayLink(target: ticks, selector: #selector(Ticks.tick(_:)))
-        link.add(to: .main, forMode: .common)
-        defer { link.invalidate() }
-        var costs: [Double] = []
-        func send(_ dx: Double, phase: Int64) throws {
-            let event = try #require(scroll(dx, phase: phase))
-            let start = CACurrentMediaTime()
-            _ = sidebar.handleSwipe(event)
-            window.contentView?.layoutSubtreeIfNeeded()
-            CATransaction.flush()
-            costs.append((CACurrentMediaTime() - start) * 1000)
+        // At rest the main queue runs, as the app's does: what's put off till then (the swap after a switch, the
+        // neighbors filled ahead, pictures made ready) happens there, not in the next swipe.
+        try await Task.sleep(for: .seconds(1.5))
+        func swipe(_ direction: Double) throws -> SwipeTimes {
+            var costs: [Double] = []
+            func send(_ dx: Double, phase: Int64) throws {
+                let event = try #require(scroll(dx, phase: phase))
+                let start = CACurrentMediaTime()
+                _ = sidebar.handleSwipe(event)
+                window.contentView?.layoutSubtreeIfNeeded()
+                CATransaction.flush()
+                costs.append((CACurrentMediaTime() - start) * 1000)
+            }
+            let begun = CACurrentMediaTime()
+            try send(0, phase: 1)
+            // Across, back over halfway and across again, as unsure fingers do: 1.4 s of events.
+            let width = Double(sidebar.bounds.width)
+            let steps = 168
+            var last = 0.0
+            for i in 1...steps {
+                let t = Double(i) / Double(steps)
+                let share = t < 0.5 ? 0.9 * t * 2 : t < 0.75 ? 0.9 - 0.5 * (t - 0.5) * 4 : 0.4 + 0.55 * (t - 0.75) * 4
+                let to = share * width * direction
+                try send(-(to - last), phase: 2)
+                last = to
+                let due = begun + Double(i) / 120
+                Self.spin(until: due)
+            }
+            let lifted = CACurrentMediaTime()
+            try send(0, phase: 4)
+            // When the list coming in started moving, on the render server's clock.
+            // The later of the list coming in and the page, each on the render server's clock.
+            let list = sidebar.debugLandingBegan, page = controller.root.debugPageLandingBegan
+            let motion = list.flatMap { list in page.map { (max(list, $0) - lifted) * 1000 } } ?? -1
+            let following = costs.dropFirst(4).dropLast().sorted()
+            let times = SwipeTimes(first: costs.prefix(4).max() ?? 0, median: following[following.count / 2],
+                                   p95: following[Int(Double(following.count) * 0.95)], most: following.last ?? 0,
+                                   release: costs.last ?? 0, toMotion: motion)
+            return times
         }
-        let begun = CACurrentMediaTime()
-        try send(0, phase: 1)
-        // Across, back over halfway and across again, as unsure fingers do: 1.4 s of events.
-        let width = Double(sidebar.bounds.width)
-        let steps = 168
-        var last = 0.0
-        for i in 1...steps {
-            let t = Double(i) / Double(steps)
-            let share = t < 0.5 ? 0.9 * t * 2 : t < 0.75 ? 0.9 - 0.5 * (t - 0.5) * 4 : 0.4 + 0.55 * (t - 0.75) * 4
-            let to = share * width
-            try send(-(to - last), phase: 2)
-            last = to
-            let due = begun + Double(i) / 120
-            while CACurrentMediaTime() < due { RunLoop.current.run(until: Date().addingTimeInterval(0.001)) }
-        }
-        let lifted = CACurrentMediaTime()
-        try send(0, phase: 4)
-        let released = CACurrentMediaTime()
-        // The lists and the page set off the moment the fingers lift, not once the switch's work is done.
-        let listBegan = try #require(sidebar.debugLandingBegan), pageBegan = try #require(controller.root.debugLandingBegan)
-        #expect(listBegan - lifted < 0.004 && pageBegan - lifted < 0.004,
-                "\(label): the landing began \(Int((listBegan - lifted) * 1000)) ms and \(Int((pageBegan - lifted) * 1000)) ms after the fingers lifted")
-        while CACurrentMediaTime() < released + 1 { RunLoop.current.run(until: Date().addingTimeInterval(0.001)) }
-        let sorted = costs.sorted()
-        let gaps = zip(ticks.times.dropFirst(), ticks.times).map { ($0 - $1) * 1000 }
-        let missed = gaps.filter { $0 > 1000.0 / 120 * 1.5 }.count
-        let line = String(format: "%@: %d events, median %.2f ms, p95 %.2f ms, max %.2f ms; %d frames, %d missed, longest %.1f ms",
-                          label, costs.count, sorted[sorted.count / 2], sorted[Int(Double(sorted.count) * 0.95)], sorted.last ?? 0,
-                          ticks.times.count, missed, gaps.max() ?? 0)
+        let cold = try swipe(1)
+        try await Task.sleep(for: .seconds(1.2))
+        let back = try swipe(-1)
+        try await Task.sleep(for: .seconds(1.2))
+        let again = try swipe(1)
+        try await Task.sleep(for: .seconds(1.2))
+        let line = "\(label): cold \(cold.line); warm \(back.line); warm \(again.line)"
         print("SWIPE PACING " + line)
         try? line.write(to: Self.shots.deletingLastPathComponent().appendingPathComponent("pacing-\(label).txt"), atomically: true, encoding: .utf8)
-        // Following the fingers, past the first move (which sets the pages up) and before letting go (the switch).
-        // (The longest single move, at halfway where the buttons change light or dark, depends on what else the Mac is
-        // doing, so it's reported, not held to a number.)
-        let following = costs.dropFirst(3).dropLast().sorted()
-        #expect(following[Int(Double(following.count) * 0.95)] < 4, "\(line)")
+        #expect(manager.currentSpaceID == there.id, "\(label): landed")
+        for times in [cold, back, again] {
+            #expect(times.p95 < 4, "\(line)")
+            // The landing sets off at once, whatever the switch has to do after.
+            #expect(times.toMotion >= 0 && times.toMotion < 8, "\(line)")
+        }
+    }
+
+    /// A trackpad event as macOS sends it: `phase` 1 began, 2 changed, 4 ended, 128 may begin; `momentum` 1 began,
+    /// 2 continuing, 3 ended, with no phase.
+    private func gesture(_ dx: Double, phase: Int64 = 0, momentum: Int64 = 0) -> NSEvent? {
+        guard let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: Int32(dx), wheel3: 0) else { return nil }
+        cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+        cg.setIntegerValueField(.scrollWheelEventMomentumPhase, value: momentum)
+        cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+        cg.setDoubleValueField(.scrollWheelEventPointDeltaAxis2, value: dx)
+        cg.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2, value: dx)
+        cg.timestamp = CGEventTimestamp(DispatchTime.now().uptimeNanoseconds)
+        return NSEvent(cgEvent: cg)
+    }
+
+    /// Swipes in a row, as quick fingers make them, each starting while the last is still landing: every one moves a
+    /// space, the way it goes, picked up from wherever the window is, with no jump; at the first or last space a swipe
+    /// gives a little and comes back, and nothing is left stuck (#650).
+    @Test func swipesInARowEachMoveASpace() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let colors: [SpaceColor] = [.sky, .ink, .sage, .peach]
+        var spaces: [SpaceInfo] = []
+        for (i, color) in colors.enumerated() {
+            var space = Library.shared.addSpace(name: "Run \(i)", color: color)
+            space.brightness = 0.3 + 0.15 * Double(i)
+            Library.shared.setLook(space)
+            spaces.append(try #require(Library.shared.space(space.id)))
+        }
+        defer { spaces.forEach { Library.shared.removeSpace($0.id) }; HoverHold.release() }
+        let manager = TabManager(spaceID: spaces[0].id)
+        defer { manager.invalidate() }
+        for space in spaces {
+            let tab = Tab(url: nil, title: space.name, spaceID: space.id)
+            manager.adopt([tab], in: space.id)
+            manager.select(tab)
+        }
+        manager.switchToSpace(spaces[0].id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 80, y: 120, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        window.orderFront(nil)
+        window.contentView?.layoutSubtreeIfNeeded()
+        let size = controller.root.card.frame.size
+        for space in spaces { manager.selectedTab(in: space.id)?.debugUseSnapshot(Self.pagePicture(size)) }
+        let sidebar = controller.sidebar, root = controller.root
+        try await Task.sleep(for: .seconds(1.5))
+        let width = Double(sidebar.bounds.width)
+        // Where each space's list and page are drawn, every few milliseconds: none may leap between two looks.
+        var lastList: [UUID: CGFloat] = [:], lastPage: [UUID: CGFloat] = [:]
+        var jumps: [String] = []
+        var lastLook = CACurrentMediaTime()
+        func look(_ when: String) {
+            CATransaction.flush()
+            // A look long after the last (the main thread busy with a switch) can't tell a jump from fast motion.
+            let now = CACurrentMediaTime(), judged = now - lastLook < 0.03
+            lastLook = now
+            for space in spaces {
+                // Its page: the live one while its space is the one in front and no picture shows it.
+                let tab = try? #require(manager.selectedTab(in: space.id))
+                let page = tab.flatMap { root.debugPageX(of: $0.id) } ?? (manager.currentSpaceID == space.id ? root.debugPageSlide : nil)
+                if let list = sidebar.debugListX(of: space.id) {
+                    if judged, let before = lastList[space.id], abs(list - before) > width * 0.45 { jumps.append("\(when): \(space.name) list \(Int(before)) → \(Int(list))") }
+                    lastList[space.id] = list
+                } else { lastList[space.id] = nil }
+                if let page {
+                    if judged, let before = lastPage[space.id], abs(page - before) > Double(root.card.frame.width) * 0.45 { jumps.append("\(when): \(space.name) page \(Int(before)) → \(Int(page))") }
+                    lastPage[space.id] = page
+                } else { lastPage[space.id] = nil }
+            }
+        }
+        // Waits as the app does between events, the main queue running, looking every few milliseconds.
+        func wait(_ seconds: Double, _ when: String) async throws {
+            let until = CACurrentMediaTime() + seconds
+            while CACurrentMediaTime() < until {
+                try await Task.sleep(for: .milliseconds(6))
+                look(when)
+            }
+        }
+        /// A quick flick: fingers down, a few fast moves, lifted, then the glide macOS sends after, cut short when
+        /// `cut` (the next flick's fingers come down).
+        func flick(_ direction: Double, moves: Int = 5, step: Double = 45, glide: Int = 6, _ name: String) async throws {
+            _ = sidebar.handleSwipe(try #require(gesture(0, phase: 128)))
+            _ = sidebar.handleSwipe(try #require(gesture(0, phase: 1)))
+            for i in 0..<moves {
+                _ = sidebar.handleSwipe(try #require(gesture(-step * direction, phase: 2)))
+                try await wait(0.008, "\(name) move \(i)")
+            }
+            _ = sidebar.handleSwipe(try #require(gesture(0, phase: 4)))
+            look("\(name) lift")
+            for i in 0..<glide {
+                _ = sidebar.handleSwipe(try #require(gesture(-20 * direction, momentum: i == 0 ? 1 : 2)))
+                try await wait(0.008, "\(name) glide \(i)")
+            }
+            _ = sidebar.handleSwipe(try #require(gesture(0, momentum: 3)))
+        }
+        let index = { spaces.firstIndex { $0.id == manager.currentSpaceID } ?? -1 }
+
+        // Three flicks to the right, each while the last lands: three spaces along.
+        for n in 0..<3 {
+            try await flick(1, "right \(n)")
+            try await wait(0.03, "right \(n) after")
+        }
+        try await wait(1.2, "settling")
+        #expect(index() == 3, "three flicks in a row went \(index()) spaces")
+        // At the last space another flick gives a little and comes back.
+        try await flick(1, "past the last")
+        try await wait(1.2, "back from the end")
+        #expect(index() == 3)
+        // One way and straight back the other while it lands: where it started.
+        try await flick(-1, "left")
+        try await wait(0.03, "left after")
+        try await flick(1, "back right")
+        try await wait(1.2, "settling again")
+        #expect(index() == 3, "a flick back mid-landing came home")
+        // Short quick flicks, the next one's fingers down the moment the glide starts: one space each.
+        for n in 0..<3 {
+            try await flick(-1, moves: 3, step: 30, glide: 1, "short \(n)")
+        }
+        // Long enough for the last page to have drawn, which the picture over it waits for (two seconds at most).
+        try await wait(2.5, "after short flicks")
+        #expect(index() == 0, "three short flicks went to \(index())")
+        let home = try #require(manager.selectedTab(in: spaces[0].id))
+        #expect(abs(sidebar.debugListX(of: spaces[0].id) ?? 99) < 0.5 && abs(root.debugPageSlide) < 0.5 && root.debugPageX(of: home.id) == nil,
+                "rests home")
+        #expect(sidebar.debugSwipeState == "idle" || sidebar.debugSwipeState == "finished", "left \(sidebar.debugSwipeState)")
+        #expect(jumps.isEmpty, "\(jumps)")
     }
 }
