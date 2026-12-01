@@ -2747,7 +2747,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "拡張機能を開く"
+            "value" : "機能拡張を開く"
           }
         },
         "ko" : {
@@ -2795,7 +2795,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打開延伸功能"
+            "value" : "開啟延伸功能"
           }
         }
       }
@@ -3127,7 +3127,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分割 分屏 列 工具列 位址 隱藏 頂欄 窗格 並排"
+            "value" : "分割 分割畫面 列 工具列 位址 隱藏 頂欄 窗格 並排"
           }
         }
       }

@@ -3162,7 +3162,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             }
             let row = FormRow(title: String(localized: "Keyboard Shortcuts", comment: "A row in an extension's box in Settings › Extensions: its commands' keys."),
                               detail: Self.shortcutsSummary(commands.count), control: change)
-            row.keywords = name + " " + String(localized: "shortcut", comment: "A word that finds keyboard shortcuts with Find a setting in Settings. Not shown.")
+            row.keywords = [name, String(localized: "shortcut", comment: "A word that finds keyboard shortcuts with Find a setting in Settings. Not shown.")].joined(separator: " ")
             rows.append(row)
         }
         return fold("extension \(id)", header: extensionRow(id: id, ext: ext), rows: rows, in: count)
