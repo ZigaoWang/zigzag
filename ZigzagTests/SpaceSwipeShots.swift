@@ -67,12 +67,58 @@ struct SpaceSwipeShots {
         return [0...4, (width - 4)...width] + cut + cards.flatMap { [($0.minX - 4)...($0.minX + 4), ($0.maxX - 4)...($0.maxX + 4)] }
     }
 
+    /// The share of pixels that differ visibly between two pictures of the same size.
+    static func differ(_ a: NSBitmapImageRep, _ b: NSBitmapImageRep) -> Double {
+        guard a.pixelsWide == b.pixelsWide, a.pixelsHigh == b.pixelsHigh else { return 1 }
+        var off = 0, total = 0
+        for y in stride(from: 0, to: a.pixelsHigh, by: 2) {
+            for x in stride(from: 0, to: a.pixelsWide, by: 2) {
+                guard let p = a.colorAt(x: x, y: y), let q = b.colorAt(x: x, y: y) else { continue }
+                total += 1
+                let d = max(abs(p.redComponent - q.redComponent), abs(p.greenComponent - q.greenComponent),
+                            abs(p.blueComponent - q.blueComponent), abs(p.alphaComponent - q.alphaComponent))
+                if d > 0.03 { off += 1 }
+            }
+        }
+        return total > 0 ? Double(off) / Double(total) : 1
+    }
+
+    /// A window of sharp black and white lines just under `window`, covering it, for its glass to show.
+    static func backdrop(under window: NSWindow) -> NSWindow {
+        let backdrop = NSWindow(contentRect: window.frame.insetBy(dx: -40, dy: -40), styleMask: .borderless, backing: .buffered, defer: false)
+        backdrop.isReleasedWhenClosed = false
+        backdrop.contentView = BackdropView()
+        backdrop.level = window.level
+        backdrop.order(.below, relativeTo: window.windowNumber)
+        return backdrop
+    }
+
+    private final class BackdropView: NSView {
+        override func draw(_ dirtyRect: NSRect) {
+            NSColor(white: 0.08, alpha: 1).setFill()
+            bounds.fill()
+            NSColor.white.setFill()
+            for y in stride(from: CGFloat(0), to: bounds.height, by: 24) {
+                for x in stride(from: CGFloat(0), to: bounds.width, by: 60) { NSRect(x: x, y: y, width: 40, height: 3).fill() }
+            }
+        }
+    }
+
     private struct Side {
         var name: String
         var clear: Bool
         var color: SpaceColor
         var light: Bool
         var tabs: Bool
+        var tweak: (inout SpaceInfo) -> Void = { _ in }
+    }
+
+    /// A light solid green with a page, and a dark space showing the desktop through it all with grain and a page.
+    private static let green = Side(name: "Green", clear: false, color: .sage, light: true, tabs: true) {
+        $0.brightness = 0.465; $0.appearance = "light"
+    }
+    private static let darkGlass = Side(name: "Dark", clear: true, color: .peach, light: false, tabs: true) {
+        $0.translucency = 1; $0.grain = 0.35; $0.appearance = "dark"; $0.tint = 0.07
     }
 
     private static let cases: [(String, Side, Side)] = [
@@ -82,17 +128,21 @@ struct SpaceSwipeShots {
         ("clear-solid", Side(name: "Glass", clear: true, color: .slate, light: true, tabs: false), Side(name: "School", clear: false, color: .ink, light: false, tabs: false)),
         ("solid-clear", Side(name: "Fun", clear: false, color: .sky, light: true, tabs: false), Side(name: "Glass", clear: true, color: .slate, light: true, tabs: false)),
         ("clear-clear", Side(name: "Glass", clear: true, color: .slate, light: true, tabs: false), Side(name: "Sea", clear: true, color: .sky, light: true, tabs: false)),
+        ("tabs-tabs", Side(name: "Fun", clear: false, color: .sky, light: true, tabs: true), Side(name: "School", clear: false, color: .ink, light: false, tabs: true)),
+        ("green-glass", green, darkGlass),
+        ("glass-green", darkGlass, green),
     ]
 
     private func make(_ side: Side) throws -> SpaceInfo {
         var space = Library.shared.addSpace(name: side.name, color: side.color)
         if side.clear { space.translucency = 0.6 }
         if side.light, !side.clear { space.brightness = 0.12 }
+        side.tweak(&space)
         Library.shared.setLook(space)
         return try #require(Library.shared.space(space.id))
     }
 
-    @Test(arguments: 0..<6)
+    @Test(arguments: 0..<9)
     func aSwipeIsOneSurface(_ index: Int) throws {
         guard !Tokens.Motion.reduceMotion else { return }
         let (label, a, b) = Self.cases[index]
@@ -110,9 +160,12 @@ struct SpaceSwipeShots {
         // checked by what the frame draws rather than by a picture. Solid ones are pictured where the window server
         // draws them, clear to anyone looking (the test host's windows are).
         let glassy = a.clear || b.clear
-        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: glassy ? -6000 : 0, y: glassy ? 200 : 0, width: 1100, height: 700))
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
         defer { controller.window?.close() }
         let window = try #require(controller.window)
+        // A see-through window shows what's behind it: our own backdrop of sharp lines, never anything of yours.
+        let backdrop = Self.backdrop(under: window)
+        defer { backdrop.close() }
         window.contentView?.layoutSubtreeIfNeeded()
         let root = controller.root, sidebar = controller.sidebar
         for space in [here, there] {
@@ -122,20 +175,25 @@ struct SpaceSwipeShots {
         }
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
         try #require(root.isEmpty == !a.tabs)
-        let column = NSRect(x: Tokens.Sidebar.edge, y: 0, width: sidebar.bounds.width - Tokens.Sidebar.edge * 2, height: sidebar.bounds.height)
+        let column = sidebar.bounds
         var misses: [String] = []
 
         /// The frame now: no sharp change along two rows clear of the lists' rows and the wordmark, except at a card's
         /// edge; the lists inside their column; an empty page's wordmark where it lives, whole.
-        func check(_ frame: String) {
+        @discardableResult
+        func check(_ frame: String) -> NSBitmapImageRep? {
             CATransaction.flush()
             RunLoop.current.run(until: Date().addingTimeInterval(1.0 / 30))
             structure(frame)
-            guard !glassy else { return }
-            guard let rep = capture(window, "\(label)-\(frame)") else { misses.append("\(frame): no capture"); return }
+            // Off every screen, a see-through window has nothing behind it: its picture is only what it draws.
+            let rep = capture(window, "\(label)-\(frame)")
+            // A see-through window's own pixels carry its grain at a thin alpha: pictured, but not read row by row.
+            guard !glassy else { return rep }
+            guard let rep else { misses.append("\(frame): no capture"); return nil }
             let width = window.frame.width
             let allowed = edges(root, width: width)
             pixels(rep, width: width, allowed: allowed, frame)
+            return rep
         }
 
         func pixels(_ rep: NSBitmapImageRep, width: CGFloat, allowed: [ClosedRange<CGFloat>], _ frame: String) {
@@ -161,7 +219,9 @@ struct SpaceSwipeShots {
             if !wanted, max(washAlpha, baseAlpha) < 0.99 {
                 misses.append("\(frame): see-through with no glass, wash \(washAlpha) base \(baseAlpha)")
             }
-            if wanted {
+            // At rest a page meeting the window covers all but the sidebar, so the glass is only there; while pages
+            // slide, the frame shows between and beside them, so the glass is under all of it.
+            if wanted, root.debugPagesMoving || root.isEmpty {
                 let shown = (glass["clear"] as? Bool ?? false) ? glass["clearFrame"] as? String : glass["frostedFrame"] as? String
                 if shown != NSStringFromRect(root.bounds) { misses.append("\(frame): glass under \(shown ?? "-") of \(NSStringFromRect(root.bounds))") }
             }
@@ -193,12 +253,24 @@ struct SpaceSwipeShots {
             sidebar.layoutSubtreeIfNeeded()
             check(String(format: "%03d", Int(share * 100)))
         }
+        // All the way over with the fingers still down: the window is already the next space's, as it settles.
+        try pull(sidebar, from: at, to: 1)
+        sidebar.layoutSubtreeIfNeeded()
+        check("100")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.4))
+        let held = check("100h")
         _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
         #expect(manager.currentSpaceID == there.id, "\(label): landed")
         let landed = Date()
         for name in ["l005", "l015", "l030", "l060", "l120", "l250"] {
             RunLoop.current.run(until: landed.addingTimeInterval(Double(name.dropFirst())! / 100))
             check(name)
+        }
+        RunLoop.current.run(until: landed.addingTimeInterval(1.5))
+        if let held, let settled = check("settled") {
+            let differ = Self.differ(held, settled)
+            // Only the window's own buttons, which take the new light or dark as it lands, and the live page's ground.
+            if differ > 0.004 { misses.append("held at the end differs from settled in \(Int(differ * 1000))‰ of the pixels") }
         }
 
         // Called off halfway from here back toward the first space: it goes back with no jump either.
