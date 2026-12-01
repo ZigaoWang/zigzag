@@ -180,7 +180,7 @@ class SpaceFrameView: ColorView {
             glass.isHidden = !on
             // Untinted: the wash over it is the space's color, and a tint here laid the color on twice.
             glass.tintColor = nil
-            if on { glass.frame = glassFrame }
+            if on { place(glass) }
             // The glass draws over the frame's own grain, so it carries its own, kept in step by `setGrain`.
             if glass.contentView == nil {
                 let content = NSView()
@@ -197,7 +197,33 @@ class SpaceFrameView: ColorView {
         #if DEBUG
         if let material = GlassVariant.now.material { glassView.material = material }
         #endif
-        if on { glassView.frame = glassFrame }
+        if on { place(glassView) }
+    }
+
+    /// Puts a glass where it needs to be, its corners rounded as the window's: glass is drawn by the window server
+    /// behind the window, which doesn't round it, so a square corner would show past the window's (#649).
+    private func place(_ glass: NSView) {
+        glass.frame = glassFrame
+        let radius = window.map { PageCardView.attachedRadius(in: $0) } ?? 0
+        if #available(macOS 26.0, *), let liquid = glass as? NSGlassEffectView {
+            if liquid.cornerRadius != radius { liquid.cornerRadius = radius }
+        } else if let frosted = glass as? NSVisualEffectView, glassRadius != radius {
+            glassRadius = radius
+            frosted.maskImage = radius > 0 ? Self.roundedMask(radius: radius) : nil
+        }
+    }
+    private var glassRadius: CGFloat = 0
+
+    private static func roundedMask(radius: CGFloat) -> NSImage {
+        let side = radius * 2 + 1
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+            return true
+        }
+        image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
+        image.resizingMode = .stretch
+        return image
     }
 
     /// The glass the window shows through now, nil while it's solid: what the floating sidebar's glass matches.
@@ -213,9 +239,9 @@ class SpaceFrameView: ColorView {
 
     /// Puts the glass where it needs to be now (after what covers it changes).
     func refreshGlassFrame() {
-        if !glassView.isHidden { glassView.frame = glassFrame }
+        if !glassView.isHidden { place(glassView) }
         if let clearGlass, !clearGlass.isHidden {
-            clearGlass.frame = glassFrame
+            place(clearGlass)
             Tokens.Motion.withoutAnimation { glassGrain.frame = glassGrainBounds }
         }
     }
@@ -270,7 +296,13 @@ class SpaceFrameView: ColorView {
         ["opaque": window?.isOpaque ?? false, "wanted": glassWanted, "frosted": !glassView.isHidden, "frostedAlpha": glassView.alphaValue,
          "clear": clearGlass.map { !$0.isHidden } ?? false, "clearAlpha": clearGlass?.alphaValue ?? -1,
          "clearFrame": NSStringFromRect(clearGlass?.frame ?? .zero), "frostedFrame": NSStringFromRect(glassView.frame), "occlusionVisible": window?.occlusionState.contains(.visible) ?? false,
-         "background": window?.backgroundColor.description ?? ""]
+         "background": window?.backgroundColor.description ?? "", "radius": glassCornerRadius]
+    }
+
+    /// How round the shown glass's corners are.
+    private var glassCornerRadius: CGFloat {
+        if #available(macOS 26.0, *), let liquid = clearGlass as? NSGlassEffectView, !liquid.isHidden { return liquid.cornerRadius }
+        return glassView.isHidden ? -1 : glassRadius
     }
 
     /// The Liquid Glass shown now: whether it's the blurring regular style and whether it carries a tint; nil while there's none.
