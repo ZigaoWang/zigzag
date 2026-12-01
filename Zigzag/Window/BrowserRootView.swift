@@ -534,6 +534,10 @@ final class BrowserRootView: SpaceFrameView {
     let swipeLeaving = SwipePageView()
     /// Whether the pages are moved for a swipe.
     private(set) var pagesSlid = false
+    /// From a swipe's first move until its pages are back where they live: the frame shows between and beside them.
+    private var pagesMoving = false {
+        didSet { if pagesMoving != oldValue { refreshGlassFrame() } }
+    }
     /// The way the pages last moved: 1 right, -1 left.
     private var slideSide: CGFloat = 0
     /// How far the fingers had pulled the next space in, 0 to 1, and how far that moved a page, when they last moved.
@@ -603,6 +607,7 @@ final class BrowserRootView: SpaceFrameView {
         hold(swipeIncoming, at: tab == nil ? 0 : offset - side * step)
         fade(swipeIncoming, at: tab == nil ? share : 1)
         pagesSlid = true
+        pagesMoving = true
         slideSide = side
         slideShare = share
         slideOffset = offset
@@ -686,6 +691,7 @@ final class BrowserRootView: SpaceFrameView {
 
     /// Puts every page back where it lives and takes the pictures away.
     private func endLanding(fading: Bool = false) {
+        pagesMoving = false
         for view in paneCards + [emptyHint] { unhold(view) }
         unhold(swipeLeaving)
         swipeLeaving.isHidden = true
@@ -846,6 +852,7 @@ final class BrowserRootView: SpaceFrameView {
         guard !swipeLeaving.isHidden, swipeLeaving.superview != nil else { return nil }
         return (swipeLeaving.shownTab, swipeLeaving.frame.offsetBy(dx: Self.shownX(swipeLeaving), dy: 0))
     }
+    var debugPagesMoving: Bool { pagesMoving }
     /// How far the live page is moved by a swipe.
     var debugPageSlide: CGFloat { Self.shownX(card) }
     #endif
@@ -2591,8 +2598,9 @@ final class BrowserRootView: SpaceFrameView {
     /// sidebar alone; the page covers the rest, and a live blur under it would cost the window server a fresh blur
     /// of the whole window every frame the page changes (a video, an animation). Otherwise the whole window.
     override var glassFrame: NSRect {
-        // The empty card shows the frame through it: glass under all of it.
+        // The empty card shows the frame through it: glass under all of it. So do pages sliding in a space swipe.
         if card.showsFrame, !card.isHidden { return bounds }
+        if pagesMoving { return bounds }
         // Edge to edge under the bar above the page, only the bar shows the frame, as in Zigzag Mini.
         if chromeBarShown, isEdgeToEdge, !card.isHidden { return topBarFrame }
         // Beside the sidebar, a bar on the page's card covers its row too; a bar on the frame needs glass under it.
