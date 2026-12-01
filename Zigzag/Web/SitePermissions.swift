@@ -966,7 +966,11 @@ final class PermissionPrompt: FloatingPanelView {
     /// When it came up. Allow takes no click for the first half second, so a page can't ask just as you click
     /// (a "click fast" game) and catch that click on Allow.
     private var shownAt = Date.distantFuture
-    var acceptsAllow: Bool { Date().timeIntervalSince(shownAt) > 0.5 }
+    var acceptsAllow: Bool { Date().timeIntervalSince(shownAt) > allowDelay }
+    /// How long Allow takes no click; an AI app's question waits a second, as its others do.
+    private var allowDelay: TimeInterval = 0.5
+    /// No filled answer, and Return answers nothing: for an AI app's question, neither answer is the default.
+    private var hasDefault = true
     private var urlToken: SignalToken?
     private var clickMonitor: Any?
     /// Deny first, alternatives in the middle, the prominent answer last.
@@ -1049,7 +1053,7 @@ final class PermissionPrompt: FloatingPanelView {
                     chooser: [PermissionAction] = [],
                     durations: [String]? = nil,
                     canRemember: Bool = true, remembersByDefault: Bool = false, rememberTitle: String? = nil, detail: String? = nil,
-                    cancellation: QuestionCancellation? = nil,
+                    cancellation: QuestionCancellation? = nil, hasDefault: Bool = true, allowDelay: TimeInterval = 0.5,
                     answered: @escaping () -> PermissionAnswer? = { nil }) async -> PermissionAnswer? {
         let remembers = canRemember && !controller.promptIsPrivate
         if let known = answered() {
@@ -1079,7 +1083,8 @@ final class PermissionPrompt: FloatingPanelView {
                                   symbol: symbol, icon: icon, actions: actions, menu: menu, chooser: chooser,
                                   canRemember: remembers, remembersByDefault: remembersByDefault, rememberTitle: rememberTitle, detail: detail,
                                   durations: durations,
-                                  origin: origin, in: controller, tab: tab, cancellation: cancellation, answered: answered)
+                                  origin: origin, in: controller, tab: tab, cancellation: cancellation,
+                                  hasDefault: hasDefault, allowDelay: allowDelay, answered: answered)
             PendingQuestions.answer(questionID)
             setWaiting(max(0, questionsWaiting(in: controller) - 1), in: controller)
             return answer
@@ -1106,7 +1111,7 @@ final class PermissionPrompt: FloatingPanelView {
                              rememberTitle: String?, detail: String?,
                              durations: [String]? = nil,
                              origin: String?, in controller: PromptHost, tab: Tab?,
-                             cancellation: QuestionCancellation? = nil,
+                             cancellation: QuestionCancellation? = nil, hasDefault: Bool = true, allowDelay: TimeInterval = 0.5,
                              answered: @escaping () -> PermissionAnswer? = { nil }) async -> PermissionAnswer? {
         // The held pop-up is gone.
         guard cancellation?.isCancelled != true else { return nil }
@@ -1158,7 +1163,11 @@ final class PermissionPrompt: FloatingPanelView {
                 prompt.duration.selectedIndex = 0
                 prompt.duration.isHidden = false
             }
-            let ordered = Self.actions(for: actions)
+            prompt.hasDefault = hasDefault
+            prompt.allowDelay = allowDelay
+            let ordered = Self.actions(for: actions).map { action in
+                hasDefault ? action : PermissionAction(id: action.id, title: action.title, isDeny: action.isDeny, isProminent: false)
+            }
             // Cancel says what the close button would.
             prompt.closeButton.isHidden = ordered.contains(where: \.isCancel)
             let row = ordered.map { action -> PillButton in
@@ -1246,7 +1255,9 @@ final class PermissionPrompt: FloatingPanelView {
                 let modified = !event.modifierFlags.intersection([.command, .option, .control]).isEmpty
                 switch Self.keyAction(keyCode: event.keyCode, modified: modified, focused: prompt.hasFocus, shift: event.modifierFlags.contains(.shift)) {
                 case .cancel: prompt.finish(nil); return nil
-                case .primary: prompt.pressPrimary(); return nil
+                case .primary:
+                    guard prompt.hasDefault else { return event }
+                    prompt.pressPrimary(); return nil
                 case .next(let back): prompt.moveFocus(back: back); return nil
                 case .pass: return event
                 }
@@ -1400,6 +1411,7 @@ final class PermissionPrompt: FloatingPanelView {
 
     /// Return: the filled answer, after its first half second like a click.
     private func pressPrimary() {
+        guard hasDefault else { return }
         if answersMenu { answerSplit.chooseShown(); return }
         if let index = orderedActions.lastIndex(where: \.isProminent) {
             press(orderedActions[index])
