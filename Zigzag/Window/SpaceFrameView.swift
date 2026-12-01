@@ -47,7 +47,7 @@ class SpaceFrameView: ColorView {
             setGlass(clear, clear: liquid, tint: space.frameColor)
             // See-through, the wash goes in the gradient layer, the one above the frosted desktop (the frame's own
             // color sits under it and would be hidden); a single color washes as a gradient of itself.
-            setColor(clear ? .clear : color, animated: animated, duration: Tokens.Motion.large)
+            setFrameColor(clear ? .clear : color, animated: animated)
             setGradient(from: color, to: clear ? end ?? color : end, angle: space.gradientAngle, animated: animated)
         }
         setGrain(isPrivate ? 0 : space.grain ?? 0, texture: space.texture, animated: animated)
@@ -63,6 +63,20 @@ class SpaceFrameView: ColorView {
         let color = isPrivate ? SpaceColor.graphite.background : reduced ? space.background : space.frameColor
         let end = isPrivate ? nil : reduced ? space.background2 : space.frameColor2
         return (color, end, clear)
+    }
+
+    /// The frame's own color, faded to from the one on screen when `animated`: a swipe called off or a switch goes
+    /// there from wherever the fingers left it. (`setColor` takes the new color at once, so it has nothing to fade.)
+    private func setFrameColor(_ color: NSColor, animated: Bool) {
+        let shown = layer?.presentation()?.backgroundColor ?? layer?.backgroundColor
+        setColor(color, animated: false)
+        guard animated, let layer, let shown, let now = layer.backgroundColor, !CALayer.sameColor(shown, now) else { return }
+        let fade = CABasicAnimation(keyPath: "backgroundColor")
+        fade.fromValue = shown
+        fade.toValue = now
+        fade.duration = Tokens.Motion.large
+        fade.timingFunction = Tokens.Motion.easeOut
+        layer.add(fade, forKey: "backgroundColor")
     }
 
     /// Counts paints, so a glass waiting to go after a wash leaves a newer paint alone.

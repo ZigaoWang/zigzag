@@ -213,6 +213,14 @@ struct SpaceSwipeShots {
         RunLoop.current.run(until: Date().addingTimeInterval(0.2))
         _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
         let called = Date()
+        // A moment after letting go the color is still on its way back, not already there.
+        RunLoop.current.run(until: called.addingTimeInterval(0.06))
+        CATransaction.flush()
+        let drawn = root.debugDrawnWash
+        let model = (root.layer?.backgroundColor, (root.debugWash))
+        let sameBase = CALayer.sameColor(drawn.base, model.0)
+        let sameWash = drawn.wash.count == model.1.count && zip(drawn.wash, model.1).allSatisfy { CALayer.sameColor($0, $1) }
+        if sameBase && sameWash { misses.append("called off: the color jumped straight back") }
         for name in ["c005", "c015", "c030", "c060", "c120"] {
             RunLoop.current.run(until: called.addingTimeInterval(Double(name.dropFirst())! / 100))
             check("off-\(name)")
