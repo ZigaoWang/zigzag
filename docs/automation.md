@@ -110,6 +110,7 @@ that never send it can't crowd out the apps that do.
 | `scroll` | Scrolls the page, or a part of it (by ref or CSS selector), up or down. |
 | `wait_for` | Waits until some text shows or goes, an element shows or goes, or the page finishes loading. |
 | `press_key` | Presses a key in the page, like Enter, Escape, Tab or an arrow, with Shift, Alt, Ctrl or Meta if wanted, in the element with the focus or one found by ref or CSS selector. |
+| `upload_file` | Uploads files from your Mac to the page, on its file input or a zone that takes dropped files, once you allow it. Not listed while AI apps work in the background. See [Uploading files](#uploading-files). |
 | `release_tab` | Gives a tab back to you without closing it. Only listed with Only tabs you give them. |
 | `request_sign_in` | Asks for your sign-in to one site. Only listed while AI apps work in the background. See [Using your sign-in](#using-your-sign-in). |
 
@@ -132,6 +133,7 @@ A tool given no tab acts on the tab in front of you (with Only tabs you give the
 | `scroll` | `dy` (required: points, positive down, negative up), `id`, and `ref` or `selector` for a part of the page |
 | `wait_for` | one of `text`, `text_gone`, `selector`, `selector_gone` or `load`, and `id`, `timeout_ms` |
 | `press_key` | `key` (required), `id`, `modifiers`, and `ref` or `selector` |
+| `upload_file` | `paths` (required: full paths, up to 10), `id`, and `ref` or `selector` for the file input, its button or drop zone |
 | `release_tab` | `id` (required) |
 | `request_sign_in` | `site` (required), `reason` (up to 120 characters, shown on the card) |
 
@@ -187,8 +189,9 @@ answer's `truncated` is about the snapshot as a whole: true when it was cut to f
 too large to read in full.
 
 Snapshots read the page itself, not frames inside it, which are listed with their site. Clicks come from Zigzag,
-not your hand, so what a page only allows on a real click (a pop-up window, the clipboard, choosing a file) may not
-happen. A click is refused when something covers the element (a cookie banner, for example), when it's disabled, or
+not your hand, so what a page only allows on a real click (a pop-up window, the clipboard) may not
+happen. A click on a file input is refused with a note to use `upload_file`, and a click that makes the page ask for a
+file opens no file panel: the answer says to use `upload_file`. A click is refused when something covers the element (a cookie banner, for example), when it's disabled, or
 when a dialog is in the way. `type` and `press_key` are refused the same way for an element that's disabled or
 behind a dialog, and for one that can't take the keyboard focus (a field the page hides), with a ref or a selector.
 `type` takes a field: for a rich-text editor that's the editor itself, not a paragraph inside it (clearing "the
@@ -233,6 +236,25 @@ inside the page where Zigzag can't see whether the field is one. To put text in 
 input method on (Pinyin, for example), a character key may go to the input method rather than straight into the
 field.
 
+### Uploading files
+
+`upload_file` takes the full paths of files on your Mac and hands them to the page: set on a file input, as choosing
+them in the file panel would (the page hears `input` and `change`), or dropped on a zone that takes dropped files. The
+app gives the ref of the file input, or of the button, label or drop zone that goes with it; a page with one file input
+needs none.
+
+- The first time an app uploads to a site, Zigzag asks on the tab: "Let *App* upload "report.pdf" to example.com?",
+  with every file named. Neither answer is the default: Return does nothing, Escape is Don't Allow, and Allow takes no
+  click for its first second. Check **Don't ask again for this site until Zigzag quits** and that app uploads there
+  without asking until its session ends, you press Stop, reset the key, turn AI apps off or quit.
+- The question shows while the tab is in front of you. The app waits up to 50 seconds; with no answer, nothing goes
+  and the app is told to ask you to look.
+- Only files your account can read, at most 10 at once and 25 MB together. Never a folder, and never from your
+  keychains, `~/.ssh`, `~/.gnupg`, Zigzag's own data or another browser's profiles (Safari, Chrome, Firefox, Arc and
+  the rest), whatever link leads there. The app is told why.
+- Files are read only after you allow it. The strip says "*App* is uploading "report.pdf"".
+- Not while AI apps work in the background: no one is there to ask.
+
 ### What an app can never do
 
 - See or use **private windows**. They aren't listed, and nothing reaches them.
@@ -250,6 +272,7 @@ field.
 - Reach **your windows and tabs while they run in the background**: only their own window, on the AI Apps profile.
 - Reach **tabs you didn't give them** with Only tabs you give them: they aren't listed, and any other id gets the
   same answer as a tab that's closed.
+- Upload a file **without your OK**, or from your keychains, SSH keys, Zigzag's data or other browsers' profiles.
 - See **cookies**. `request_sign_in` copies a site's cookies only when you allow it, and no tool ever gives back a
   cookie's name or value.
 - See or use **Zigzag's own pages** (Settings, History), **extension pages** or **files** you open in Zigzag. They
