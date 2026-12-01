@@ -1,0 +1,143 @@
+import AppKit
+import Testing
+@testable import Zigzag
+
+/// Bookmark Page… and the panel it opens over the page (#630).
+@MainActor @Suite(.serialized)
+struct BookmarkEditorTests {
+    static let site = URL(string: "http://127.0.0.1:9/bookmarks/page")!
+
+    /// A window on a web page, its bookmarks put back afterwards.
+    static func window(on url: URL = site) -> (BrowserWindowController, Tab, () -> Void) {
+        let (controller, done) = BookmarkStoreTests.window()
+        let tab = controller.tabManager.newTab(url: url, select: true)
+        return (controller, tab, {
+            BookmarkPanel.current?.close(keeping: true)
+            done()
+        })
+    }
+
+    @Test func bookmarkPageBookmarksAtOnceAndThePanelEditsIt() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, tab, done) = Self.window()
+        defer { done() }
+        let profile = controller.bookmarkProfile
+        controller.bookmarkPage(nil)
+        let made = try #require(BookmarkStore.shared.bookmarks(of: Self.site, in: profile).first)
+        let panel = try #require(BookmarkPanel.current)
+        #expect(panel.bookmarkID == made.id)
+        #expect(panel.name.stringValue == tab.displayTitle)
+        // A new name and a new folder, kept on Done, as one change.
+        panel.name.stringValue = "Renamed"
+        panel.debugNewFolder("Reading")
+        panel.close(keeping: true)
+        let tree = BookmarkStore.shared.tree(profile)
+        #expect(tree[made.id]?.title == "Renamed")
+        let folder = try #require(tree.parent(of: made.id))
+        #expect(tree[folder]?.title == "Reading")
+        #expect(tree.lastFolder == folder)
+        controller.sidebarUndo.undo()
+        #expect(BookmarkStore.shared.tree(profile)[made.id]?.title == tab.displayTitle)
+        // Remove takes it out.
+        controller.bookmarkPage(nil)
+        try #require(BookmarkPanel.current).close(keeping: false)
+        #expect(BookmarkStore.shared.bookmarks(of: Self.site, in: profile).isEmpty)
+    }
+
+    @Test func bookmarkingAgainEditsTheSameBookmark() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, _, done) = Self.window()
+        defer { done() }
+        let profile = controller.bookmarkProfile
+        controller.bookmarkPage(nil)
+        BookmarkPanel.current?.close(keeping: true)
+        controller.bookmarkPage(nil)
+        #expect(BookmarkStore.shared.bookmarks(of: Self.site, in: profile).count == 1)
+        #expect(BookmarkPanel.current?.bookmarkID == BookmarkStore.shared.bookmarks(of: Self.site, in: profile).first?.id)
+    }
+
+    @Test func theFolderMenuListsEveryFolder() {
+        var tree = BookmarkTree()
+        let work = tree.folder(named: "Work", in: tree.bar)
+        _ = tree.folder(named: "Docs", in: work)
+        _ = tree.folder(named: "Recipes", in: tree.other)
+        let titles = BookmarkPanel.folderChoices(in: tree).map(\.title)
+        let bar = BookmarkStore.barName, other = BookmarkStore.otherName
+        #expect(titles.count == 5)
+        #expect(titles.first == bar)
+        #expect(titles[1].hasPrefix(bar) && titles[1].hasSuffix("Work"))
+        #expect(titles[2].hasSuffix("Docs") && titles[2].contains("Work"))
+        #expect(titles[3] == other)
+        #expect(titles[4].hasPrefix(other) && titles[4].hasSuffix("Recipes"))
+    }
+
+    /// Pins and bookmarks apart: bookmarking never pins and pinning never bookmarks; the star says pinned only. ⌘D is
+    /// Pin Tab, and Bookmark Page… has no keys of its own; the bar and the Bookmarks page keep Chrome's and Safari's.
+    @Test func pinningAndBookmarkingStayApart() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, tab, done) = Self.window()
+        defer { done() }
+        let profile = controller.bookmarkProfile
+        controller.bookmarkPage(nil)
+        BookmarkPanel.current?.close(keeping: true)
+        #expect(tab.bookmarkID == nil)
+        #expect(!controller.sidebar.address.isSaved)
+        // Pinned now: still the one bookmark, and the star says pinned.
+        controller.save(tab, request: .quick)
+        #expect(tab.bookmarkID != nil)
+        #expect(controller.sidebar.address.isSaved)
+        #expect(BookmarkStore.shared.bookmarks(of: Self.site, in: profile).count == 1)
+        // Its bookmark removed: still pinned.
+        controller.deleteBookmarks(BookmarkStore.shared.bookmarks(of: Self.site, in: profile).map(\.id))
+        #expect(tab.bookmarkID != nil)
+        let pin = try #require(Shortcuts.item(for: #selector(BrowserWindowController.toggleBookmark(_:))))
+        #expect(pin.keyEquivalent == "d" && pin.keyEquivalentModifierMask == [.command])
+        let bookmark = try #require(Shortcuts.item(for: #selector(BrowserWindowController.bookmarkPage(_:))))
+        #expect(bookmark.keyEquivalent.isEmpty)
+        #expect(bookmark.title == BrowserWindowController.bookmarkPageTitle)
+    }
+
+    /// Right after Pin in a tab's and a pinned tab's menus, named as in the menu bar.
+    @Test func theRowMenusOfferBookmarkPageAfterPin() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, tab, done) = Self.window()
+        defer { done() }
+        let titles = SidebarMenus.tabMenu(for: tab, controller: controller).items.map(\.title)
+        let at = try #require(titles.firstIndex(of: BrowserWindowController.bookmarkPageTitle))
+        #expect(titles[at - 1] == String(localized: "Pin Tab", comment: "Item in a tab's context menu in the sidebar: pins the page into Pinned, and with ⇧ held, asks which folder."))
+        controller.save(tab, request: .quick)
+        let pinned = try #require(tab.bookmarkID.flatMap(Library.shared.bookmark))
+        let pinnedTitles = SidebarMenus.bookmarkMenu(for: pinned, controller: controller).items.map(\.title)
+        let after = try #require(pinnedTitles.firstIndex(of: BrowserWindowController.bookmarkPageTitle))
+        #expect(pinnedTitles[after - 1] == String(localized: "Unpin Tab", comment: "Item in a pinned tab's context menu in the sidebar: takes it out of Pinned, back among the tabs."))
+        // A private window's menus have neither.
+        let (privateWindow, donePrivate) = BookmarkStoreTests.window(isPrivate: true)
+        defer { donePrivate() }
+        let privateTab = privateWindow.tabManager.newTab(url: Self.site, select: true)
+        #expect(!SidebarMenus.tabMenu(for: privateTab, controller: privateWindow).items.contains { $0.title == BrowserWindowController.bookmarkPageTitle })
+    }
+
+    /// ⇧⌘B and ⌥⌘B on a page that uses them come to the page first; the menu takes them only when it lets them pass.
+    /// ⌘B is no menu item's: always the page's (Bold in Docs and Gmail).
+    @Test func theBookmarkKeysGoToThePageFirst() throws {
+        let menu = MainMenu.build()
+        let bold = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: 0, context: nil,
+                                                 characters: "b", charactersIgnoringModifiers: "b", isARepeat: false, keyCode: 11))
+        #expect(BrowserWindow.menuItem(for: bold, in: menu) == nil)
+        for flags in [NSEvent.ModifierFlags([.command, .shift]), [.command, .option]] {
+            let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+                                                      characters: "b", charactersIgnoringModifiers: "b", isARepeat: false, keyCode: 11))
+            #expect(BrowserWindow.menuItem(for: event, in: menu) != nil, "\(flags)")
+            #expect(!BrowserWindow.browserKeeps(event, in: menu), "\(flags)")
+        }
+        for action in ["bookmarkPage:", "showBookmarks:", "toggleBookmarksBar:"] { #expect(!BrowserWindow.browserActions.contains(action)) }
+    }
+
+    @Test func zigzagsOwnPagesAreNeverBookmarked() {
+        for url in [HistoryPage.url, BookmarksPage.url, SettingsPage.url(for: .general), URL(string: "file:///tmp/a.pdf")!] as [URL?] {
+            #expect(!BookmarkAddress.canBookmark(url), "\(String(describing: url))")
+        }
+        #expect(!BookmarkAddress.canBookmark(nil))
+        #expect(BookmarkAddress.canBookmark(URL(string: "https://example.com")))
+    }
+}

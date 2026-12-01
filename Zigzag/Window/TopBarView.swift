@@ -88,6 +88,15 @@ final class TopBarView: NSView {
         needsLayout = true
     }
 
+    /// The middle of the control at the bar's leading end (the sidebar's toggle, or Back), from the bar's leading
+    /// edge; nil with none there. The bookmarks bar's first icon goes under it.
+    var leadingControlMidX: CGFloat? {
+        let laid = Self.frames(width: bounds.width, buttons: buttons.count, sidebarButton: showsSidebarButton, onRight: sidebarOnRight,
+                               trafficLightsWidth: trafficLightsWidth, leadingInset: leadingInset, trailingInset: trailingInset)
+        if showsSidebarButton, !sidebarOnRight, let toggle = laid.sidebarButton { return toggle.midX }
+        return holdsAddress ? laid.buttons.first?.midX : nil
+    }
+
     /// The least the address keeps beside a page's tools, which give way first.
     static let addressMinWidth: CGFloat = 200
 

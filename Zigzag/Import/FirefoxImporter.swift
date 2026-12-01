@@ -220,9 +220,19 @@ nonisolated enum FirefoxImporter {
         guard FileManager.default.fileExists(atPath: file.path), let db = SQLiteReader(file) else { return [] }
         // Folders first, by id, so each page can say which folders it's in. Firefox's own roots (the menu, the
         // toolbar, Other Bookmarks) have guids ending in "_____" and aren't folders of yours.
-        var folders: [Int64: (name: String, parent: Int64, isRoot: Bool)] = [:]
+        var folders: [Int64: (name: String, parent: Int64, isRoot: Bool, guid: String)] = [:]
         db.rows("SELECT id, title, parent, guid FROM moz_bookmarks WHERE type = 2") { row in
-            folders[row.int(0)] = (row.string(1), row.int(2), row.string(3).hasSuffix("_____") || row.int(0) == row.int(2))
+            folders[row.int(0)] = (row.string(1), row.int(2), row.string(3).hasSuffix("_____") || row.int(0) == row.int(2), row.string(3))
+        }
+        // Under the bookmarks toolbar's root, as Firefox and Zen show it in their bar (#630).
+        func onBar(_ id: Int64) -> Bool {
+            var at = id, steps = 0
+            while let folder = folders[at], steps < 32 {
+                if folder.isRoot { return folder.guid == "toolbar_____" }
+                at = folder.parent
+                steps += 1
+            }
+            return false
         }
         func path(_ id: Int64) -> [String] {
             var names: [String] = [], at = id, steps = 0
@@ -237,7 +247,7 @@ nonisolated enum FirefoxImporter {
         db.rows("SELECT p.url, b.title, b.parent FROM moz_bookmarks b JOIN moz_places p ON p.id = b.fk WHERE b.type = 1 ORDER BY b.parent, b.position") { row in
             guard let url = URL(string: row.string(0)), url.scheme == "http" || url.scheme == "https" else { return }
             let title = row.string(1)
-            result.append(ImportBatch.Bookmark(url: url, title: title.isEmpty ? (url.host() ?? url.absoluteString) : title, folders: path(row.int(2))))
+            result.append(ImportBatch.Bookmark(url: url, title: title.isEmpty ? (url.host() ?? url.absoluteString) : title, folders: path(row.int(2)), onBar: onBar(row.int(2))))
         }
         return result
     }

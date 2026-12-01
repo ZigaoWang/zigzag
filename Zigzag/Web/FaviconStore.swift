@@ -159,6 +159,7 @@ final class FaviconStore {
         // Zigzag's own pages wear a symbol.
         if SettingsPage.isSettings(url) { return Tokens.Symbol.image("gearshape", size: Tokens.Symbol.row) }
         if ArchivePage.isArchive(url) { return Tokens.Symbol.image("archivebox", size: Tokens.Symbol.row) }
+        if BookmarksPage.isBookmarks(url) { return Tokens.Symbol.image("book", size: Tokens.Symbol.row) }
         // A file on this Mac wears its own icon, as Finder shows it: a PDF's, a document's, a folder's. One from the
         // web wears its site's icon, else a symbol of its kind.
         if url.isFileURL { return fileIcon(for: url) }

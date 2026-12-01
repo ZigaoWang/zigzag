@@ -72,6 +72,27 @@ import Testing
     }
 
     /// No two items in the menu bar ship with the same keys, the developer tools' included.
+    /// ⌘D is Pin Tab; Bookmark Page… has no keys of its own (Settings › Shortcuts can give it some); the bar and the
+    /// Bookmarks page keep Chrome's and Safari's ⇧⌘B and ⌥⌘B (#630).
+    @Test func bookmarksKeepChromesKeysAndBookmarkPageHasNone() throws {
+        let main = MainMenu.build()
+        func find(_ action: Selector, in menu: NSMenu) -> NSMenuItem? {
+            for item in menu.items {
+                if item.action == action { return item }
+                if let sub = item.submenu, let found = find(action, in: sub) { return found }
+            }
+            return nil
+        }
+        let page = try #require(find(#selector(BrowserWindowController.bookmarkPage(_:)), in: main))
+        #expect(page.keyEquivalent.isEmpty)
+        let bar = try #require(find(#selector(AppDelegate.toggleBookmarksBar(_:)), in: main))
+        #expect(bar.keyEquivalent == "b" && bar.keyEquivalentModifierMask == [.command, .shift])
+        let show = try #require(find(#selector(AppDelegate.showBookmarks(_:)), in: main))
+        #expect(show.keyEquivalent == "b" && show.keyEquivalentModifierMask == [.command, .option])
+        let pin = try #require(find(#selector(BrowserWindowController.toggleBookmark(_:)), in: main))
+        #expect(pin.keyEquivalent == "d" && pin.keyEquivalentModifierMask == [.command])
+    }
+
     @Test func noTwoMenuBarItemsShareKeys() {
         let main = MainMenu.build()
         MainMenu.setDeveloperTools(true, in: main)
@@ -177,6 +198,7 @@ import Testing
         let bar: [String: Selector] = [
             "clear-cache": #selector(BrowserWindowController.clearCache(_:)), "clear-cookies": #selector(BrowserWindowController.clearCookies(_:)),
             "settings": #selector(AppDelegate.showSettings(_:)), "archive": #selector(AppDelegate.showArchive(_:)),
+            "bookmarks": #selector(AppDelegate.showBookmarks(_:)),
             "passwords": #selector(AppDelegate.showPasswords(_:)), "import": #selector(AppDelegate.importFromBrowser(_:)),
             "export": #selector(AppDelegate.exportData(_:)),
             "feedback": #selector(BrowserWindowController.sendFeedback(_:)), "report": #selector(BrowserWindowController.reportProblem(_:)),

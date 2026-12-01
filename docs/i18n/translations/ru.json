@@ -482,6 +482,12 @@
         "value": "%1$@ — %2$@"
       }
     },
+    "%@ › %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%@ › %@"
+      }
+    },
     "%@, %@": {
       "stringUnit": {
         "state": "translated",
@@ -1504,6 +1510,138 @@
       "stringUnit": {
         "state": "translated",
         "value": "Массив JSON. Токены подставляются."
+      }
+    },
+    "A browser’s bookmarks bar comes into your Bookmarks Bar and the rest into Other Bookmarks. Nothing already here is added twice.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Панель закладок браузера попадает в вашу Панель закладок, а остальное — в Другие закладки. То, что уже есть, дважды не добавляется."
+      }
+    },
+    "Add Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Добавить закладку"
+      }
+    },
+    "Arc Favorites": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Избранное Arc"
+      }
+    },
+    "Bookmark Added": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Закладка добавлена"
+      }
+    },
+    "Bookmark Link…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Добавить ссылку в закладки…"
+      }
+    },
+    "Bookmark Page…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Добавить страницу в закладки…"
+      }
+    },
+    "Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Панель закладок"
+      }
+    },
+    "Bookmarks File…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Файл закладок…"
+      }
+    },
+    "Bookmarks bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Панель закладок"
+      }
+    },
+    "Bookmarks exported": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Закладки экспортированы"
+      }
+    },
+    "Bookmarks in %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Закладки в профиле %@"
+      }
+    },
+    "Bookmarks you put in the Bookmarks Bar show here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Здесь появятся закладки с Панели закладок."
+      }
+    },
+    "Can’t undo: bookmarks have changed since then": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Нельзя отменить: закладки с тех пор изменились"
+      }
+    },
+    "Couldn’t save the bookmarks file": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Не удалось сохранить файл закладок"
+      }
+    },
+    "Delete Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Удалить закладки"
+      }
+    },
+    "Deleted %lld bookmarks": {
+      "variations": {
+        "plural": {
+          "few": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Удалено %lld закладки"
+            }
+          },
+          "many": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Удалено %lld закладок"
+            }
+          },
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Удалена %lld закладка"
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Удалено %lld закладки"
+            }
+          }
+        }
+      }
+    },
+    "Edit Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Изменить закладку"
+      }
+    },
+    "Export Bookmarks…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Экспортировать закладки…"
       }
     },
     "Get new features first and help catch bugs before everyone else. A beta can break.": {
@@ -5966,6 +6104,12 @@
         "value": "Скрыть %@"
       }
     },
+    "Hide Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Скрыть панель закладок"
+      }
+    },
     "Hide Nested Tabs": {
       "stringUnit": {
         "state": "translated",
@@ -6078,6 +6222,18 @@
       "stringUnit": {
         "state": "translated",
         "value": "Импортировать"
+      }
+    },
+    "Import Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Импортировать закладки"
+      }
+    },
+    "Import Bookmarks…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Импортировать закладки…"
       }
     },
     "Import Passwords…": {
@@ -6980,6 +7136,12 @@
         "value": "Ещё"
       }
     },
+    "More Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ещё закладки"
+      }
+    },
     "More Choices": {
       "stringUnit": {
         "state": "translated",
@@ -7020,6 +7182,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Переместить выше %@"
+      }
+    },
+    "Move Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Переместить закладки"
       }
     },
     "Move Bottom Left": {
@@ -7580,6 +7748,12 @@
         "value": "Среди архивированных вкладок нет совпадений с «%@»."
       }
     },
+    "No bookmarks match “%@”.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Нет закладок, совпадающих с «%@»."
+      }
+    },
     "No color": {
       "stringUnit": {
         "state": "translated",
@@ -7868,6 +8042,12 @@
         "value": "Загрузок пока нет"
       }
     },
+    "Nothing in this folder yet.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "В этой папке пока ничего нет."
+      }
+    },
     "Nothing in your history matches": {
       "stringUnit": {
         "state": "translated",
@@ -8144,6 +8324,36 @@
         "value": "Открыть %@ в новом окне"
       }
     },
+    "Open %lld in New Tabs": {
+      "variations": {
+        "plural": {
+          "few": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Открыть %lld в новых вкладках"
+            }
+          },
+          "many": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Открыть %lld в новых вкладках"
+            }
+          },
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Открыть %lld в новой вкладке"
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Открыть %lld в новых вкладках"
+            }
+          }
+        }
+      }
+    },
     "Open %lld tabs?": {
       "variations": {
         "plural": {
@@ -8196,6 +8406,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Открыть приложение"
+      }
+    },
+    "Open Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Открыть закладку"
       }
     },
     "Open Bottom Left": {
@@ -8400,6 +8616,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Открыть в новой вкладке"
+      }
+    },
+    "Open in New Window": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Открыть в новом окне"
       }
     },
     "Open in Split View": {
@@ -8618,6 +8840,12 @@
         "value": "Пароли Orion остаются в Orion. Экспортируйте их там (File › Export › Passwords), затем используйте «Импортировать файл с паролями…»."
       }
     },
+    "Other Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Другие закладки"
+      }
+    },
     "Other questions in this window: %lld": {
       "stringUnit": {
         "state": "translated",
@@ -8628,6 +8856,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Обвести каждый элемент"
+      }
+    },
+    "Pages you bookmark show up here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Здесь появятся страницы, добавленные в закладки."
       }
     },
     "Password, if the service asks": {
@@ -9666,6 +9900,12 @@
         "value": "Удалить всё…"
       }
     },
+    "Remove Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Удалить закладку"
+      }
+    },
     "Remove Data for %@…": {
       "stringUnit": {
         "state": "translated",
@@ -10476,6 +10716,12 @@
         "value": "Поиск по архиву"
       }
     },
+    "Search bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Поиск по закладкам"
+      }
+    },
     "Search engine": {
       "stringUnit": {
         "state": "translated",
@@ -10836,6 +11082,12 @@
         "value": "Показать все вкладки"
       }
     },
+    "Show All in Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Показать все в Закладках"
+      }
+    },
     "Show Applications Folder": {
       "stringUnit": {
         "state": "translated",
@@ -10846,6 +11098,18 @@
       "stringUnit": {
         "state": "translated",
         "value": "Показать архив"
+      }
+    },
+    "Show Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Показать закладки"
+      }
+    },
+    "Show Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Показать панель закладок"
       }
     },
     "Show Certificate": {
@@ -11026,6 +11290,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Показано в другом окне"
+      }
+    },
+    "Shows the bookmarks in your Bookmarks Bar in a row over the page. Bookmarks › Show Bookmarks Bar does the same.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Показывает закладки с Панели закладок в ряд над страницей. То же делает Закладки › Показать панель закладок."
       }
     },
     "Shows the space’s name large and light above its tabs. When off, it’s a plain heading.": {
@@ -14456,6 +14726,30 @@
       "stringUnit": {
         "state": "translated",
         "value": "чёрный чистый чёрный oled amoled тёмный режим"
+      }
+    },
+    "bookmarks bar toolbar favorites row saved": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "закладки панель избранное сохранённые"
+      }
+    },
+    "bookmarks.deleted-one": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Удалено: «%@»"
+      }
+    },
+    "bookmarks.empty-folder": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Пусто"
+      }
+    },
+    "bookmarks.import-from": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Откуда"
       }
     },
     "check for updates": {

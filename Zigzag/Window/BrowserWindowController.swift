@@ -443,6 +443,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             self.pageChange(String(localized: "Move Favorite", comment: "Undo action name, shown in the Edit menu as Undo Move Favorite.")) { Library.shared.moveFavorite(favorite.id, to: index) }
         }
         wirePinnedTiles()
+        root.bookmarksBar.attach(to: self)
         reloadFavorites()
         sidebar.currentSpaceID = tabManager.currentSpaceID
         sidebar.list.reload(animated: false)
@@ -3727,6 +3728,10 @@ extension BrowserWindowController: TabHost {
 
     func tab(_ tab: Tab, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, features: WKWindowFeatures) -> WKWebView? {
         // Pin Link: WebKit named the link the menu was for; it's pinned, and nothing opens.
+        if BrowserWebView.takePendingBookmark(for: tab.webView) {
+            if let url = action.request.url { bookmark(url, title: tab.hoveredLink == url ? tab.hoveredLinkTitle ?? "" : "") }
+            return nil
+        }
         if let shiftHeld = BrowserWebView.takePendingPin(for: tab.webView) {
             if let url = action.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
                 saveLinkToPins(url, title: tab.hoveredLink == url ? tab.hoveredLinkTitle ?? "" : "", shiftHeld: shiftHeld)
@@ -4561,6 +4566,8 @@ extension BrowserWindowController: SidebarDelegate {
     func listZoomPane(_ tab: Tab) { toggleZoom(tab) }
 
     func listDragOverPage(at windowPoint: NSPoint?, item: SidebarItem) {
+        // Over the bookmarks bar: bookmarked where the line shows, not opened beside the page.
+        if root.bookmarksBar.carry(bookmarkable(item) != nil ? windowPoint : nil) { root.splitDropHint.show(nil); return }
         guard let windowPoint, canDropBeside(item), let current = shownTab ?? tabManager.selectedTab else { root.splitDropHint.show(nil); return }
         root.splitDropHint.incoming = carried(item)
         showDropHint(at: windowPoint, beside: current)
@@ -4589,6 +4596,7 @@ extension BrowserWindowController: SidebarDelegate {
     }
 
     func listDropOnPage(_ item: SidebarItem) -> Bool {
+        if let page = bookmarkable(item), root.bookmarksBar.dropCarried(page.url, title: page.title) { return true }
         let drop = root.splitDropHint.drop
         root.splitDropHint.show(nil)
         // The page showing, which after a space flip mid-drag isn't that space's selected tab.

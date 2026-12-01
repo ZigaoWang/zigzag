@@ -339,6 +339,19 @@ enum ArcImporter {
         }
     }
 
+    /// Arc's sidebar file read and parsed as JSON, off the main thread; nil when it can't be.
+    nonisolated static func parsedSidebar() async -> ParsedJSON? {
+        let file = arcSupport.appendingPathComponent("StorableSidebar.json")
+        return await Task.detached(priority: .userInitiated) {
+            (try? Data(contentsOf: file)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }.map(ParsedJSON.init)
+        }.value
+    }
+
+    /// JSON parsed on one thread and read on another, never changed after.
+    nonisolated struct ParsedJSON: @unchecked Sendable {
+        let root: [String: Any]
+    }
+
     private static func readSidebar() throws -> Sidebar {
         try readSidebar(Data(contentsOf: arcSupport.appendingPathComponent("StorableSidebar.json")))
     }
@@ -350,6 +363,11 @@ enum ArcImporter {
 
     static func readSidebar(_ data: Data) throws -> Sidebar {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw FormatError() }
+        return try readSidebar(root: root)
+    }
+
+    /// The file as JSON already parsed, which can be done off the main thread (`parsedSidebar`).
+    static func readSidebar(root: [String: Any]) throws -> Sidebar {
         // Arc keeps more than one copy of the sidebar: one or more classic containers, and, for sync, sidebarSyncState
         // (or firebaseSyncState in older versions). Which one is current varies: with sync on, the synced copy holds
         // everything and a classic one may be stale; with sync off, the synced copy is a small leftover (one person's

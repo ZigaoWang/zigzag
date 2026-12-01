@@ -85,7 +85,7 @@ final class BrowserWebView: WKWebView {
             Self.focusPDF(in: self) { [weak self] in self?.superSelectAll(sender) }
             return
         }
-        guard HistoryPage.isHistory(url) else { super.selectAll(sender); return }
+        guard HistoryPage.isHistory(url) || BookmarksPage.isBookmarks(url) else { super.selectAll(sender); return }
         evaluateJavaScript("window.zigzagSelectAll && window.zigzagSelectAll()") { [weak self] result, _ in
             MainActor.assumeIsolated {
                 if result as? Bool != true { self?.superSelectAll(sender) }
@@ -414,6 +414,35 @@ final class BrowserWebView: WKWebView {
                          "WKMenuItemIdentifierDownloadLinkedFile", "WKMenuItemIdentifierDownloadLinkedFileAs"]
         while at + 1 < menu.items.count, linkItems.contains(menu.items[at + 1].identifier?.rawValue ?? "") { at += 1 }
         menu.insertItem(item, at: at + 1)
+        // Bookmark Link… right after Pin Link: the library, apart from the sidebar (#630).
+        let bookmark = NSMenuItem(title: Self.bookmarkLinkTitle, action: #selector(bookmarkMenuLink(_:)), keyEquivalent: "")
+        bookmark.target = self
+        bookmark.representedObject = item.representedObject
+        bookmark.identifier = NSUserInterfaceItemIdentifier(Self.bookmarkLinkIdentifier)
+        bookmark.image = Tokens.Symbol.image("bookmark")
+        menu.insertItem(bookmark, at: at + 2)
+    }
+
+    static let bookmarkLinkIdentifier = "ZigzagBookmarkLink"
+    static var bookmarkLinkTitle: String {
+        String(localized: "Bookmark Link…", comment: "Item in a page's right-click menu over a link, after Pin Link: bookmarks the link without opening it, then shows its name and folder to change.")
+    }
+
+    /// Bookmark Link… chosen: the link, through WebKit as Pin Link's is, bookmarked without opening it.
+    @objc private func bookmarkMenuLink(_ sender: NSMenuItem) {
+        guard let owner, !owner.isPrivate, WindowManager.shared.controller(for: window) != nil,
+              let original = sender.representedObject as? NSMenuItem, let action = original.action else { return }
+        BrowserWebView.pendingBookmark = (Source(value: self), Date().addingTimeInterval(3))
+        NSApp.sendAction(action, to: original.target, from: original)
+    }
+
+    private static var pendingBookmark: (source: Source, until: Date)?
+
+    /// Whether this page's request for a new web view is Bookmark Link…'s, used up.
+    static func takePendingBookmark(for webView: WKWebView?) -> Bool {
+        guard let mark = pendingBookmark, let webView, mark.source.value === webView, Date() < mark.until else { return false }
+        pendingBookmark = nil
+        return true
     }
 
     /// Pin Link chosen in the page's menu: the link the menu was opened on, pinned without opening it, named after its

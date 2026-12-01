@@ -482,6 +482,12 @@
         "value": "%1$@ — %2$@"
       }
     },
+    "%@ › %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%@ › %@"
+      }
+    },
     "%@, %@": {
       "stringUnit": {
         "state": "translated",
@@ -1102,6 +1108,126 @@
       "stringUnit": {
         "state": "translated",
         "value": "Un tableau JSON. Les jetons sont remplacés par leur valeur."
+      }
+    },
+    "A browser’s bookmarks bar comes into your Bookmarks Bar and the rest into Other Bookmarks. Nothing already here is added twice.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "La barre de signets d’un navigateur arrive dans votre Barre de signets, et le reste dans Autres signets. Rien de ce qui est déjà ici n’est ajouté deux fois."
+      }
+    },
+    "Add Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ajouter un signet"
+      }
+    },
+    "Arc Favorites": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Favoris d’Arc"
+      }
+    },
+    "Bookmark Added": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Signet ajouté"
+      }
+    },
+    "Bookmark Link…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ajouter le lien aux signets…"
+      }
+    },
+    "Bookmark Page…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ajouter la page aux signets…"
+      }
+    },
+    "Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Barre de signets"
+      }
+    },
+    "Bookmarks File…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Fichier de signets…"
+      }
+    },
+    "Bookmarks bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Barre de signets"
+      }
+    },
+    "Bookmarks exported": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Signets exportés"
+      }
+    },
+    "Bookmarks in %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Signets dans %@"
+      }
+    },
+    "Bookmarks you put in the Bookmarks Bar show here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Les signets placés dans la Barre de signets s’affichent ici."
+      }
+    },
+    "Can’t undo: bookmarks have changed since then": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Impossible d’annuler : les signets ont changé depuis"
+      }
+    },
+    "Couldn’t save the bookmarks file": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Impossible d’enregistrer le fichier de signets"
+      }
+    },
+    "Delete Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Supprimer les signets"
+      }
+    },
+    "Deleted %lld bookmarks": {
+      "variations": {
+        "plural": {
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld signet supprimé"
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld signets supprimés"
+            }
+          }
+        }
+      }
+    },
+    "Edit Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Modifier le signet"
+      }
+    },
+    "Export Bookmarks…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Exporter les signets…"
       }
     },
     "Get new features first and help catch bugs before everyone else. A beta can break.": {
@@ -5384,6 +5510,12 @@
         "value": "Masquer %@"
       }
     },
+    "Hide Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Masquer la barre de signets"
+      }
+    },
     "Hide Nested Tabs": {
       "stringUnit": {
         "state": "translated",
@@ -5496,6 +5628,18 @@
       "stringUnit": {
         "state": "translated",
         "value": "Importer"
+      }
+    },
+    "Import Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Importer des signets"
+      }
+    },
+    "Import Bookmarks…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Importer des signets…"
       }
     },
     "Import Passwords…": {
@@ -6386,6 +6530,12 @@
         "value": "Plus"
       }
     },
+    "More Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Plus de signets"
+      }
+    },
     "More Choices": {
       "stringUnit": {
         "state": "translated",
@@ -6426,6 +6576,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Placer au-dessus de la règle %@"
+      }
+    },
+    "Move Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Déplacer les signets"
       }
     },
     "Move Bottom Left": {
@@ -6986,6 +7142,12 @@
         "value": "Aucun onglet archivé ne correspond à « %@ »."
       }
     },
+    "No bookmarks match “%@”.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Aucun signet ne correspond à « %@ »."
+      }
+    },
     "No color": {
       "stringUnit": {
         "state": "translated",
@@ -7274,6 +7436,12 @@
         "value": "Aucun téléchargement pour l’instant"
       }
     },
+    "Nothing in this folder yet.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Rien dans ce dossier pour l’instant."
+      }
+    },
     "Nothing in your history matches": {
       "stringUnit": {
         "state": "translated",
@@ -7550,6 +7718,24 @@
         "value": "Ouvrir %@ dans une nouvelle fenêtre"
       }
     },
+    "Open %lld in New Tabs": {
+      "variations": {
+        "plural": {
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Ouvrir %lld dans un nouvel onglet"
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Ouvrir %lld dans de nouveaux onglets"
+            }
+          }
+        }
+      }
+    },
     "Open %lld tabs?": {
       "variations": {
         "plural": {
@@ -7590,6 +7776,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Ouvrir une app"
+      }
+    },
+    "Open Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ouvrir le signet"
       }
     },
     "Open Bottom Left": {
@@ -7794,6 +7986,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Ouvrir dans un nouvel onglet"
+      }
+    },
+    "Open in New Window": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ouvrir dans une nouvelle fenêtre"
       }
     },
     "Open in Split View": {
@@ -8012,6 +8210,12 @@
         "value": "Les mots de passe d’Orion restent dans Orion. Exportez-les depuis Orion (File › Export › Passwords), puis utilisez Importer un fichier de mots de passe."
       }
     },
+    "Other Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Autres signets"
+      }
+    },
     "Other questions in this window: %lld": {
       "stringUnit": {
         "state": "translated",
@@ -8022,6 +8226,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Entourer chaque élément"
+      }
+    },
+    "Pages you bookmark show up here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Les pages ajoutées aux signets s’affichent ici."
       }
     },
     "Password, if the service asks": {
@@ -9036,6 +9246,12 @@
         "value": "Tout supprimer…"
       }
     },
+    "Remove Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Supprimer le signet"
+      }
+    },
     "Remove Data for %@…": {
       "stringUnit": {
         "state": "translated",
@@ -9846,6 +10062,12 @@
         "value": "Rechercher dans l’archive"
       }
     },
+    "Search bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Rechercher dans les signets"
+      }
+    },
     "Search engine": {
       "stringUnit": {
         "state": "translated",
@@ -10206,6 +10428,12 @@
         "value": "Afficher tous les onglets"
       }
     },
+    "Show All in Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Tout voir dans Signets"
+      }
+    },
     "Show Applications Folder": {
       "stringUnit": {
         "state": "translated",
@@ -10216,6 +10444,18 @@
       "stringUnit": {
         "state": "translated",
         "value": "Afficher l’archive"
+      }
+    },
+    "Show Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Afficher les signets"
+      }
+    },
+    "Show Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Afficher la barre de signets"
       }
     },
     "Show Certificate": {
@@ -10396,6 +10636,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Affiché dans une autre fenêtre"
+      }
+    },
+    "Shows the bookmarks in your Bookmarks Bar in a row over the page. Bookmarks › Show Bookmarks Bar does the same.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Affiche les signets de votre Barre de signets sur une rangée au-dessus de la page. Signets › Afficher la barre de signets fait de même."
       }
     },
     "Shows the space’s name large and light above its tabs. When off, it’s a plain heading.": {
@@ -13736,6 +13982,30 @@
       "stringUnit": {
         "state": "translated",
         "value": "noir pur oled amoled mode sombre"
+      }
+    },
+    "bookmarks bar toolbar favorites row saved": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "signets barre favoris rangée enregistrés"
+      }
+    },
+    "bookmarks.deleted-one": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "« %@ » supprimé"
+      }
+    },
+    "bookmarks.empty-folder": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Vide"
+      }
+    },
+    "bookmarks.import-from": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Depuis"
       }
     },
     "check for updates": {

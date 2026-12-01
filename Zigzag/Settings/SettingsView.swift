@@ -1677,8 +1677,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private let doubleClickTabToggle = Toggle()
     private let linkStatusToggle = Toggle()
     private let shortFloatingToggle = Toggle()
+    private let bookmarksBarToggle = Toggle()
+    #if DEBUG
+    var debugBookmarksBarSwitch: Toggle { bookmarksBarToggle }
+    #endif
     private let pinnedTilesToggle = Toggle()
     private var sideToken: NSObjectProtocol?
+    private var bookmarksBarToken: NSObjectProtocol?
     private let largeNamesToggle = Toggle()
     private let quitToggle = Toggle()
     let syncRows = SyncSettingsRows()
@@ -1822,7 +1827,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    isolated deinit { sideToken.map(NotificationCenter.default.removeObserver) }
+    isolated deinit {
+        sideToken.map(NotificationCenter.default.removeObserver)
+        bookmarksBarToken.map(NotificationCenter.default.removeObserver)
+    }
 
     override var isFlipped: Bool { true }
     /// Covering the page, it takes the keyboard from the web view underneath, so typing goes nowhere unexpected.
@@ -2141,6 +2149,16 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         appearanceGroup.add(FormRow(title: String(localized: "Shorter floating sidebar", comment: "A setting in Settings › Appearance: the sidebar that comes out over the page while hidden is shorter than the window."),
                                     detail: String(localized: "With the sidebar hidden, it comes out over the page at two thirds of the window’s height.", comment: "Explanation under “Shorter floating sidebar” in Settings › Appearance."),
                                     control: shortFloatingToggle))
+        bookmarksBarToggle.onChange = { on in BookmarksBar.isShown = on }
+        // The Bookmarks menu turns it on and off too, with Settings open.
+        bookmarksBarToken = NotificationCenter.default.addObserver(forName: BookmarksBar.shownChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.bookmarksBarToggle.isOn = BookmarksBar.isShown }
+        }
+        let bookmarksRow = FormRow(title: String(localized: "Bookmarks bar", comment: "A setting in Settings › Appearance: the row of bookmarks over the page."),
+                                   detail: String(localized: "Shows the bookmarks in your Bookmarks Bar in a row over the page. Bookmarks › Show Bookmarks Bar does the same.", comment: "Explanation under “Bookmarks bar” in Settings › Appearance."),
+                                   control: bookmarksBarToggle)
+        bookmarksRow.keywords = String(localized: "bookmarks bar toolbar favorites row saved", comment: "Words that find the Bookmarks bar setting with Find a setting in Settings. Not shown.") + " 书签栏"
+        appearanceGroup.add(bookmarksRow)
         largeNamesToggle.onChange = { on in SpaceHeaderView.isLarge = on }
         appearanceGroup.add(FormRow(title: String(localized: "Large space names", comment: "A setting in Settings › Appearance."),
                                     detail: String(localized: "Shows the space’s name large and light above its tabs. When off, it’s a plain heading.", comment: "Explanation under “Large space names” in Settings › Appearance."),
@@ -5200,6 +5218,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         doubleClickTabToggle.isOn = SidebarView.doubleClickOpensNewTab
         linkStatusToggle.isOn = LinkStatusController.showsOnHover
         shortFloatingToggle.isOn = BrowserRootView.shortFloatingSidebar
+        bookmarksBarToggle.isOn = BookmarksBar.isShown
         pinnedTilesToggle.isOn = SidebarView.pinnedTabsAsTiles
         largeNamesToggle.isOn = SpaceHeaderView.isLarge
         quitToggle.isOn = AppDelegate.asksBeforeQuitting

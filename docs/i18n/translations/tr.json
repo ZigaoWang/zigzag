@@ -37,6 +37,90 @@
         "value": "%1$@ önce kaydedilir, sonra şu uygulamada açılır: %2$@; bağlantılar yalnızca adresleriyle devredilir"
       }
     },
+    "%@ › %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%@ › %@"
+      }
+    },
+    "A browser’s bookmarks bar comes into your Bookmarks Bar and the rest into Other Bookmarks. Nothing already here is added twice.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bir tarayıcının yer işaretleri çubuğu Yer İşaretleri Çubuğu’na, geri kalanı Diğer Yer İşaretleri’ne gelir. Burada zaten olan hiçbir şey iki kez eklenmez."
+      }
+    },
+    "Add Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşareti Ekle"
+      }
+    },
+    "Arc Favorites": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Arc Favorileri"
+      }
+    },
+    "Bookmark Added": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşareti Eklendi"
+      }
+    },
+    "Bookmark Link…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bağlantıyı Yer İşaretlerine Ekle…"
+      }
+    },
+    "Bookmark Page…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Sayfayı Yer İşaretlerine Ekle…"
+      }
+    },
+    "Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşaretleri Çubuğu"
+      }
+    },
+    "Bookmarks File…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşaretleri Dosyası…"
+      }
+    },
+    "Bookmarks bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer işaretleri çubuğu"
+      }
+    },
+    "Bookmarks exported": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer işaretleri dışa aktarıldı"
+      }
+    },
+    "Bookmarks in %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%@ Yer İşaretleri"
+      }
+    },
+    "Bookmarks you put in the Bookmarks Bar show here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşaretleri Çubuğu’na koyduğunuz yer işaretleri burada görünür."
+      }
+    },
+    "Can’t undo: bookmarks have changed since then": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Geri alınamıyor: yer işaretleri o zamandan beri değişti"
+      }
+    },
     "Checks every %lld minutes, or hourly in Low Power Mode.": {
       "stringUnit": {
         "state": "translated",
@@ -47,6 +131,36 @@
       "stringUnit": {
         "state": "translated",
         "value": "Uyumluluk modu"
+      }
+    },
+    "Couldn’t save the bookmarks file": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer işaretleri dosyası kaydedilemedi"
+      }
+    },
+    "Delete Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşaretlerini Sil"
+      }
+    },
+    "Deleted %lld bookmarks": {
+      "variations": {
+        "plural": {
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld yer işareti silindi"
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld yer işareti silindi"
+            }
+          }
+        }
       }
     },
     "Downloads ending in %@": {
@@ -73,6 +187,18 @@
         "value": "Adresi şunu içeren indirmeler: %@"
       }
     },
+    "Edit Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşaretini Düzenle"
+      }
+    },
+    "Export Bookmarks…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşaretlerini Dışa Aktar…"
+      }
+    },
     "File saves the download in Zigzag first, using the page’s session, then hands off the saved file; links still hand off their address.": {
       "stringUnit": {
         "state": "translated",
@@ -91,6 +217,36 @@
         "value": "Devret"
       }
     },
+    "Hide Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşaretleri Çubuğunu Gizle"
+      }
+    },
+    "Import Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşaretlerini İçe Aktar"
+      }
+    },
+    "Import Bookmarks…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşaretlerini İçe Aktar…"
+      }
+    },
+    "More Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Daha Fazla Yer İşareti"
+      }
+    },
+    "Move Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşaretlerini Taşı"
+      }
+    },
     "New pages from the feed, newest first.": {
       "stringUnit": {
         "state": "translated",
@@ -103,6 +259,18 @@
         "value": "“%@” akışındaki yeni sayfalar, en yeniden başlayarak."
       }
     },
+    "No bookmarks match “%@”.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” ile eşleşen yer işareti yok."
+      }
+    },
+    "Nothing in this folder yet.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bu klasörde henüz bir şey yok."
+      }
+    },
     "Off in compatibility mode": {
       "stringUnit": {
         "state": "translated",
@@ -113,6 +281,36 @@
       "stringUnit": {
         "state": "translated",
         "value": "Her satıra bir bağımsız değişken yazın. Bağlantı ve çerezler ZIGZAG_LINK ve ZIGZAG_COOKIES içinde gelir; Dosya devri ZIGZAG_FILE değerini de ayarlar."
+      }
+    },
+    "Open %lld in New Tabs": {
+      "variations": {
+        "plural": {
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld Tanesini Yeni Sekmede Aç"
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld Tanesini Yeni Sekmelerde Aç"
+            }
+          }
+        }
+      }
+    },
+    "Open Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşaretini Aç"
+      }
+    },
+    "Open in New Window": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yeni Pencerede Aç"
       }
     },
     "Open issues assigned to %@ in public repositories, newest activity first.": {
@@ -145,6 +343,18 @@
         "value": "Herkese açık depolarda şu kullanıcının sahip olduğu açık çekme istekleri, en son etkinlik üstte: %@"
       }
     },
+    "Other Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Diğer Yer İşaretleri"
+      }
+    },
+    "Pages you bookmark show up here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer işaretlerine eklediğiniz sayfalar burada görünür."
+      }
+    },
     "Password, if the service asks": {
       "stringUnit": {
         "state": "translated",
@@ -169,16 +379,52 @@
         "value": "Bir bağlantının üzerine gelindiğinde nereye gittiği sayfanın sol alt köşesinde görünür."
       }
     },
+    "Remove Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşaretini Kaldır"
+      }
+    },
+    "Search bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer işaretlerinde ara"
+      }
+    },
     "Shorter floating sidebar": {
       "stringUnit": {
         "state": "translated",
         "value": "Daha kısa yüzen kenar çubuğu"
       }
     },
+    "Show All in Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Tümünü Yer İşaretleri’nde Göster"
+      }
+    },
+    "Show Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşaretlerini Göster"
+      }
+    },
+    "Show Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşaretleri Çubuğunu Göster"
+      }
+    },
     "Show link address on hover": {
       "stringUnit": {
         "state": "translated",
         "value": "Üzerine gelince bağlantı adresini göster"
+      }
+    },
+    "Shows the bookmarks in your Bookmarks Bar in a row over the page. Bookmarks › Show Bookmarks Bar does the same.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yer İşaretleri Çubuğu’ndaki yer işaretlerini sayfanın üstünde bir sırada gösterir. Yer İşaretleri › Yer İşaretleri Çubuğunu Göster de aynısını yapar."
       }
     },
     "Site Controls, compatibility mode on": {
@@ -251,6 +497,30 @@
       "stringUnit": {
         "state": "translated",
         "value": "Kenar çubuğu gizliyken sayfanın üzerinde pencere yüksekliğinin üçte ikisi boyunda açılır."
+      }
+    },
+    "bookmarks bar toolbar favorites row saved": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "yer işaretleri çubuk araç favoriler kaydedilen"
+      }
+    },
+    "bookmarks.deleted-one": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” silindi"
+      }
+    },
+    "bookmarks.empty-folder": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Boş"
+      }
+    },
+    "bookmarks.import-from": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Kaynak"
       }
     },
     "compatibility.off": {

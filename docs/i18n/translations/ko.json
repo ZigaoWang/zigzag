@@ -37,6 +37,90 @@
         "value": "%@은(는) 먼저 저장된 후 %@에서 열리며, 링크는 주소만 전달합니다"
       }
     },
+    "%@ › %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%@ › %@"
+      }
+    },
+    "A browser’s bookmarks bar comes into your Bookmarks Bar and the rest into Other Bookmarks. Nothing already here is added twice.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "브라우저의 책갈피 막대는 책갈피 막대로, 나머지는 기타 책갈피로 들어옵니다. 이미 있는 항목은 두 번 추가되지 않습니다."
+      }
+    },
+    "Add Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 추가"
+      }
+    },
+    "Arc Favorites": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Arc 즐겨찾기"
+      }
+    },
+    "Bookmark Added": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 추가됨"
+      }
+    },
+    "Bookmark Link…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "링크를 책갈피에 추가…"
+      }
+    },
+    "Bookmark Page…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "페이지를 책갈피에 추가…"
+      }
+    },
+    "Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 막대"
+      }
+    },
+    "Bookmarks File…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 파일…"
+      }
+    },
+    "Bookmarks bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 막대"
+      }
+    },
+    "Bookmarks exported": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피를 내보냄"
+      }
+    },
+    "Bookmarks in %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%@의 책갈피"
+      }
+    },
+    "Bookmarks you put in the Bookmarks Bar show here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 막대에 넣은 책갈피가 여기에 표시됩니다."
+      }
+    },
+    "Can’t undo: bookmarks have changed since then": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "실행 취소할 수 없음: 이후에 책갈피가 변경되었습니다"
+      }
+    },
     "Checks every %lld minutes, or hourly in Low Power Mode.": {
       "stringUnit": {
         "state": "translated",
@@ -47,6 +131,30 @@
       "stringUnit": {
         "state": "translated",
         "value": "호환성 모드"
+      }
+    },
+    "Couldn’t save the bookmarks file": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 파일을 저장할 수 없음"
+      }
+    },
+    "Delete Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 삭제"
+      }
+    },
+    "Deleted %lld bookmarks": {
+      "variations": {
+        "plural": {
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "책갈피 %lld개 삭제됨"
+            }
+          }
+        }
       }
     },
     "Downloads ending in %@": {
@@ -73,6 +181,18 @@
         "value": "주소에 %@이(가) 포함된 다운로드"
       }
     },
+    "Edit Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 편집"
+      }
+    },
+    "Export Bookmarks…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 내보내기…"
+      }
+    },
     "File saves the download in Zigzag first, using the page’s session, then hands off the saved file; links still hand off their address.": {
       "stringUnit": {
         "state": "translated",
@@ -91,6 +211,36 @@
         "value": "전달"
       }
     },
+    "Hide Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 막대 가리기"
+      }
+    },
+    "Import Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 가져오기"
+      }
+    },
+    "Import Bookmarks…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 가져오기…"
+      }
+    },
+    "More Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 더 보기"
+      }
+    },
+    "Move Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 이동"
+      }
+    },
     "New pages from the feed, newest first.": {
       "stringUnit": {
         "state": "translated",
@@ -103,6 +253,18 @@
         "value": "‘%@’의 새로운 페이지를 최신순으로 표시합니다."
       }
     },
+    "No bookmarks match “%@”.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "‘%@’와(과) 일치하는 책갈피가 없습니다."
+      }
+    },
+    "Nothing in this folder yet.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "이 폴더에는 아직 아무것도 없습니다."
+      }
+    },
     "Off in compatibility mode": {
       "stringUnit": {
         "state": "translated",
@@ -113,6 +275,30 @@
       "stringUnit": {
         "state": "translated",
         "value": "한 줄에 인수 하나를 입력합니다. 링크와 쿠키는 ZIGZAG_LINK와 ZIGZAG_COOKIES로 전달되며, 파일 전달은 ZIGZAG_FILE도 설정합니다."
+      }
+    },
+    "Open %lld in New Tabs": {
+      "variations": {
+        "plural": {
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld개를 새로운 탭에서 열기"
+            }
+          }
+        }
+      }
+    },
+    "Open Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 열기"
+      }
+    },
+    "Open in New Window": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "새로운 윈도우에서 열기"
       }
     },
     "Open issues assigned to %@ in public repositories, newest activity first.": {
@@ -145,6 +331,18 @@
         "value": "%@이(가) 소유한 공개 저장소의 열린 풀 리퀘스트를 최근 활동순으로 표시합니다."
       }
     },
+    "Other Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "기타 책갈피"
+      }
+    },
+    "Pages you bookmark show up here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피에 추가한 페이지가 여기에 표시됩니다."
+      }
+    },
     "Password, if the service asks": {
       "stringUnit": {
         "state": "translated",
@@ -169,16 +367,52 @@
         "value": "링크를 가리키면 페이지 왼쪽 아래에 연결되는 주소가 표시됩니다."
       }
     },
+    "Remove Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 제거"
+      }
+    },
+    "Search bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 검색"
+      }
+    },
     "Shorter floating sidebar": {
       "stringUnit": {
         "state": "translated",
         "value": "플로팅 사이드바 짧게 표시"
       }
     },
+    "Show All in Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피에서 모두 보기"
+      }
+    },
+    "Show Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 보기"
+      }
+    },
+    "Show Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 막대 보기"
+      }
+    },
     "Show link address on hover": {
       "stringUnit": {
         "state": "translated",
         "value": "링크 위에 포인터를 올리면 주소 표시"
+      }
+    },
+    "Shows the bookmarks in your Bookmarks Bar in a row over the page. Bookmarks › Show Bookmarks Bar does the same.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 막대의 책갈피를 페이지 위에 한 줄로 보여줍니다. 책갈피 › 책갈피 막대 보기도 같습니다."
       }
     },
     "Site Controls, compatibility mode on": {
@@ -251,6 +485,30 @@
       "stringUnit": {
         "state": "translated",
         "value": "사이드바를 가렸을 때 윈도우 높이의 3분의 2 크기로 페이지 위에 나타납니다."
+      }
+    },
+    "bookmarks bar toolbar favorites row saved": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "책갈피 막대 북마크 도구 막대 즐겨찾기 저장"
+      }
+    },
+    "bookmarks.deleted-one": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "‘%@’ 삭제됨"
+      }
+    },
+    "bookmarks.empty-folder": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "비어 있음"
+      }
+    },
+    "bookmarks.import-from": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "가져올 곳"
       }
     },
     "compatibility.off": {

@@ -211,6 +211,7 @@ extension BrowserWindowController: NSMenuItemValidation {
 
     @objc func showFindBar(_ sender: Any?) {
         if let webView = selectedWebView, HistoryPage.isHistory(webView.url) { HistoryPage.focusSearch(in: webView); return }
+        if let webView = selectedWebView, BookmarksPage.isBookmarks(webView.url) { BookmarksPage.focusSearch(in: webView); return }
         findBar.toggle()
     }
     @objc func findNextMatch(_ sender: Any?) { findBar.next(backwards: false) }
@@ -988,6 +989,7 @@ extension BrowserWindowController: NSMenuItemValidation {
            window?.firstResponder is NSText || window?.firstResponder is WKWebView {
             return false
         }
+        if let answer = validateBookmarkItem(item) { return answer }
         switch item.action {
         case #selector(selectAll(_:)): return (window as? BrowserWindow)?.sidebarHasTheClick == true
         case #selector(openDocument(_:)):

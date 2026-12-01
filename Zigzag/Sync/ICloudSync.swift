@@ -1355,6 +1355,7 @@ enum SyncedPreferenceEffects {
         Effect(keys: ["sidebarOnRight"]) { _, _ in post(BrowserRootView.sidebarSideChanged) },
         Effect(keys: [BrowserRootView.shortFloatingKey]) { _, _ in post(BrowserRootView.shortFloatingChanged) },
         Effect(keys: [SidebarView.pinnedTilesKey]) { _, _ in post(SidebarView.pinnedTilesChanged) },
+        Effect(keys: [BookmarksBar.key]) { _, _ in post(BookmarksBar.shownChanged) },
         Effect(keys: ["LargeSpaceNames"]) { _, _ in post(SpaceHeaderView.styleChanged) },
         Effect(keys: ["FavoritesPerRow"]) { _, _ in post(FavoritesView.perRowChanged) },
         Effect(keys: ["DefaultZoom"]) { _, before in ZoomLevels.defaultZoomChanged(from: ZoomLevels.defaultZoom(before["DefaultZoom"] ?? nil)) },

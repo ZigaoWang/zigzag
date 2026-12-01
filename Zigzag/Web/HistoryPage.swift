@@ -16,7 +16,7 @@ enum HistoryPage {
     /// with the Mac alone.
     static func followsWindow(_ url: URL?) -> Bool {
         guard isInternal(url), let host = url?.host() else { return false }
-        return host == "history" || host == ArchivePage.host || host == SettingsPage.host || host == FolderPage.host || host == QuickLookPage.host
+        return host == "history" || host == ArchivePage.host || host == BookmarksPage.host || host == SettingsPage.host || host == FolderPage.host || host == QuickLookPage.host
     }
 
     /// Lets a page configuration show History. A configuration WebKit hands over for a popup already has it.
@@ -25,6 +25,7 @@ enum HistoryPage {
         configuration.setURLSchemeHandler(SchemeHandler.shared, forURLScheme: scheme)
         configuration.userContentController.addScriptMessageHandler(Bridge.shared, contentWorld: .page, name: "zigzagHistory")
         configuration.userContentController.addScriptMessageHandler(ArchivePage.Bridge.shared, contentWorld: .page, name: "zigzagArchive")
+        configuration.userContentController.addScriptMessageHandler(BookmarksPage.Bridge.shared, contentWorld: .page, name: "zigzagBookmarks")
     }
 
     /// ⌘Y: the History tab you already have in this space, or a new one.
@@ -70,6 +71,9 @@ enum HistoryPage {
                 type = "text/html"
             } else if url.host() == ArchivePage.host {
                 data = Data(ArchivePage.html(for: webView).utf8)
+                type = "text/html"
+            } else if url.host() == BookmarksPage.host {
+                data = Data(BookmarksPage.html(for: webView).utf8)
                 type = "text/html"
             } else if url.host() == SettingsPage.host {
                 data = Data(SettingsPage.html.utf8)

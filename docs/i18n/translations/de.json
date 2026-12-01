@@ -482,6 +482,12 @@
         "value": "%1$@ – %2$@"
       }
     },
+    "%@ › %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%@ › %@"
+      }
+    },
     "%@, %@": {
       "stringUnit": {
         "state": "translated",
@@ -1102,6 +1108,126 @@
       "stringUnit": {
         "state": "translated",
         "value": "Ein JSON-Array. Tokens werden ausgefüllt."
+      }
+    },
+    "A browser’s bookmarks bar comes into your Bookmarks Bar and the rest into Other Bookmarks. Nothing already here is added twice.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Die Lesezeichenleiste eines Browsers kommt in deine Lesezeichenleiste, der Rest in Weitere Lesezeichen. Was schon hier ist, wird nicht doppelt hinzugefügt."
+      }
+    },
+    "Add Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen hinzufügen"
+      }
+    },
+    "Arc Favorites": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Arc-Favoriten"
+      }
+    },
+    "Bookmark Added": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen hinzugefügt"
+      }
+    },
+    "Bookmark Link…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen für Link hinzufügen …"
+      }
+    },
+    "Bookmark Page…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen für Seite hinzufügen …"
+      }
+    },
+    "Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichenleiste"
+      }
+    },
+    "Bookmarks File…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichendatei …"
+      }
+    },
+    "Bookmarks bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichenleiste"
+      }
+    },
+    "Bookmarks exported": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen exportiert"
+      }
+    },
+    "Bookmarks in %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen in %@"
+      }
+    },
+    "Bookmarks you put in the Bookmarks Bar show here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen in der Lesezeichenleiste erscheinen hier."
+      }
+    },
+    "Can’t undo: bookmarks have changed since then": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Widerrufen nicht möglich: Lesezeichen haben sich seitdem geändert"
+      }
+    },
+    "Couldn’t save the bookmarks file": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Die Lesezeichendatei konnte nicht gesichert werden"
+      }
+    },
+    "Delete Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen löschen"
+      }
+    },
+    "Deleted %lld bookmarks": {
+      "variations": {
+        "plural": {
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld Lesezeichen gelöscht"
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld Lesezeichen gelöscht"
+            }
+          }
+        }
+      }
+    },
+    "Edit Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen bearbeiten"
+      }
+    },
+    "Export Bookmarks…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen exportieren …"
       }
     },
     "Get new features first and help catch bugs before everyone else. A beta can break.": {
@@ -5384,6 +5510,12 @@
         "value": "%@ ausblenden"
       }
     },
+    "Hide Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichenleiste ausblenden"
+      }
+    },
     "Hide Nested Tabs": {
       "stringUnit": {
         "state": "translated",
@@ -5496,6 +5628,18 @@
       "stringUnit": {
         "state": "translated",
         "value": "Importieren"
+      }
+    },
+    "Import Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen importieren"
+      }
+    },
+    "Import Bookmarks…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen importieren …"
       }
     },
     "Import Passwords…": {
@@ -6386,6 +6530,12 @@
         "value": "Mehr"
       }
     },
+    "More Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Weitere Lesezeichen anzeigen"
+      }
+    },
     "More Choices": {
       "stringUnit": {
         "state": "translated",
@@ -6426,6 +6576,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Über %@ bewegen"
+      }
+    },
+    "Move Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen bewegen"
       }
     },
     "Move Bottom Left": {
@@ -6986,6 +7142,12 @@
         "value": "Keine archivierten Tabs passen zu „%@“."
       }
     },
+    "No bookmarks match “%@”.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Keine Lesezeichen passen zu „%@“."
+      }
+    },
     "No color": {
       "stringUnit": {
         "state": "translated",
@@ -7274,6 +7436,12 @@
         "value": "Noch nichts geladen"
       }
     },
+    "Nothing in this folder yet.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Noch nichts in diesem Ordner."
+      }
+    },
     "Nothing in your history matches": {
       "stringUnit": {
         "state": "translated",
@@ -7550,6 +7718,24 @@
         "value": "%@ in einem neuen Fenster öffnen"
       }
     },
+    "Open %lld in New Tabs": {
+      "variations": {
+        "plural": {
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld in neuem Tab öffnen"
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld in neuen Tabs öffnen"
+            }
+          }
+        }
+      }
+    },
     "Open %lld tabs?": {
       "variations": {
         "plural": {
@@ -7590,6 +7776,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "App öffnen"
+      }
+    },
+    "Open Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen öffnen"
       }
     },
     "Open Bottom Left": {
@@ -7794,6 +7986,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "In neuem Tab öffnen"
+      }
+    },
+    "Open in New Window": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "In neuem Fenster öffnen"
       }
     },
     "Open in Split View": {
@@ -8012,6 +8210,12 @@
         "value": "Orions Passwörter bleiben in Orion. Exportiere sie dort („Ablage“ › „Exportieren“ › „Passwörter“) und verwende dann „Passwortdatei importieren“."
       }
     },
+    "Other Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Weitere Lesezeichen"
+      }
+    },
     "Other questions in this window: %lld": {
       "stringUnit": {
         "state": "translated",
@@ -8022,6 +8226,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Jedes Element umranden"
+      }
+    },
+    "Pages you bookmark show up here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Seiten, für die du ein Lesezeichen anlegst, erscheinen hier."
       }
     },
     "Password, if the service asks": {
@@ -9036,6 +9246,12 @@
         "value": "Alle entfernen …"
       }
     },
+    "Remove Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen entfernen"
+      }
+    },
     "Remove Data for %@…": {
       "stringUnit": {
         "state": "translated",
@@ -9846,6 +10062,12 @@
         "value": "Archiv durchsuchen"
       }
     },
+    "Search bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen durchsuchen"
+      }
+    },
     "Search engine": {
       "stringUnit": {
         "state": "translated",
@@ -10206,6 +10428,12 @@
         "value": "Alle Tabs einblenden"
       }
     },
+    "Show All in Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Alle in Lesezeichen anzeigen"
+      }
+    },
     "Show Applications Folder": {
       "stringUnit": {
         "state": "translated",
@@ -10216,6 +10444,18 @@
       "stringUnit": {
         "state": "translated",
         "value": "Archiv einblenden"
+      }
+    },
+    "Show Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen einblenden"
+      }
+    },
+    "Show Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichenleiste einblenden"
       }
     },
     "Show Certificate": {
@@ -10396,6 +10636,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "In einem anderen Fenster angezeigt"
+      }
+    },
+    "Shows the bookmarks in your Bookmarks Bar in a row over the page. Bookmarks › Show Bookmarks Bar does the same.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zeigt die Lesezeichen deiner Lesezeichenleiste in einer Reihe über der Seite. Lesezeichen › Lesezeichenleiste einblenden macht dasselbe."
       }
     },
     "Shows the space’s name large and light above its tabs. When off, it’s a plain heading.": {
@@ -13736,6 +13982,30 @@
       "stringUnit": {
         "state": "translated",
         "value": "black schwarz pure true black oled amoled dark mode dunkelmodus"
+      }
+    },
+    "bookmarks bar toolbar favorites row saved": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Lesezeichen Leiste Lesezeichenleiste Symbolleiste Favoriten gespeichert"
+      }
+    },
+    "bookmarks.deleted-one": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "„%@“ gelöscht"
+      }
+    },
+    "bookmarks.empty-folder": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Leer"
+      }
+    },
+    "bookmarks.import-from": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Von"
       }
     },
     "check for updates": {

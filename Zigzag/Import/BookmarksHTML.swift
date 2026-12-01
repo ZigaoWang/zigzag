@@ -23,8 +23,8 @@ nonisolated enum BookmarksHTML {
     /// Each web page with its folder path. Browser root folders are flattened; Reading List, feeds and non-web
     /// links are skipped.
     static func bookmarks(in html: String) -> [ImportBatch.Bookmark] {
-        struct Frame { let name: String?; let skipped: Bool }
-        enum Pending { case none, folder(String?), skipped }
+        struct Frame { let name: String?; let skipped: Bool; var onBar = false }
+        enum Pending { case none, folder(String?, onBar: Bool), skipped }
         var stack: [Frame] = []
         var pending = Pending.none
         var result: [ImportBatch.Bookmark] = []
@@ -59,9 +59,9 @@ nonisolated enum BookmarksHTML {
             switch (name, closing) {
             case ("DL", false):
                 switch pending {
-                case .folder(let folder): stack.append(Frame(name: folder, skipped: skipping))
+                case .folder(let folder, let bar): stack.append(Frame(name: folder, skipped: skipping, onBar: bar || (stack.last?.onBar ?? false)))
                 case .skipped: stack.append(Frame(name: nil, skipped: true))
-                case .none: stack.append(Frame(name: nil, skipped: skipping))
+                case .none: stack.append(Frame(name: nil, skipped: skipping, onBar: stack.last?.onBar ?? false))
                 }
                 pending = .none
             case ("DL", true):
@@ -74,9 +74,9 @@ nonisolated enum BookmarksHTML {
                 if isReadingList(title, attributes, top: top) {
                     pending = .skipped
                 } else if isBrowserRoot(title, attributes, top: top) {
-                    pending = .folder(nil)
+                    pending = .folder(nil, onBar: isToolbar(title, attributes, top: top))
                 } else {
-                    pending = .folder(title.isEmpty ? String(localized: "Folder", comment: "Name of an imported folder that had none.") : title)
+                    pending = .folder(title.isEmpty ? String(localized: "Folder", comment: "Name of an imported folder that had none.") : title, onBar: false)
                 }
             case ("A", false):
                 pending = .none
@@ -88,7 +88,7 @@ nonisolated enum BookmarksHTML {
                       url.scheme == "http" || url.scheme == "https" else { continue }
                 let title = textRun(from: i)
                 result.append(ImportBatch.Bookmark(url: url, title: title.isEmpty ? (url.host() ?? url.absoluteString) : title,
-                                                   folders: stack.compactMap(\.name)))
+                                                   folders: stack.compactMap(\.name), onBar: stack.last?.onBar ?? false))
             default:
                 break
             }
@@ -104,6 +104,13 @@ nonisolated enum BookmarksHTML {
         let roots: Set<String> = ["favorites", "favourites", "bookmarks bar", "bookmarks menu", "bookmarks toolbar",
                                   "other bookmarks", "个人收藏", "书签栏", "书签菜单", "书签工具栏", "其他书签"]
         return roots.contains(title.lowercased())
+    }
+
+    /// The root that's the browser's bookmarks bar: Chrome's and Firefox's toolbar folder, Safari's Favorites (#630).
+    private static func isToolbar(_ title: String, _ attributes: [String: String], top: Bool) -> Bool {
+        if attributes["PERSONAL_TOOLBAR_FOLDER"] != nil || attributes["ID"] == "BookmarksBar" { return true }
+        guard top else { return false }
+        return ["favorites", "favourites", "bookmarks bar", "bookmarks toolbar", "个人收藏", "书签栏", "书签工具栏"].contains(title.lowercased())
     }
 
     /// Safari's Reading List, skipped as in the Safari importer.

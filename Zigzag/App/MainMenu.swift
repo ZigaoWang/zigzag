@@ -250,6 +250,17 @@ enum MainMenu {
         history.submenu?.delegate = HistoryMenu.shared
         main.addItem(history)
 
+        // Chrome's and Safari's keys for the bar (⇧⌘B) and the page (⌥⌘B). Saving is ⌘D's, Pin Tab: Bookmark Page… has
+        // no keys of its own, so there's one obvious way to keep a page (#630).
+        main.addItem(submenu(BookmarksPage.title, [
+            item(C.bookmarkPageTitle, #selector(C.bookmarkPage(_:)), ""),
+            item(BookmarksPage.showTitle, #selector(AppDelegate.showBookmarks(_:)), "b", [.command, .option]),
+            item(BookmarksBar.menuTitle(shown: false), #selector(AppDelegate.toggleBookmarksBar(_:)), "b", [.command, .shift]),
+            .separator(),
+            item(BookmarkExchange.importTitle, #selector(C.importBookmarks(_:)), ""),
+            item(BookmarkExchange.exportTitle, #selector(C.exportBookmarks(_:)), ""),
+        ]))
+
         let window = submenu(String(localized: "Window", comment: "A menu in the menu bar."), [
             item(String(localized: "Minimize", comment: "Window menu item."), #selector(NSWindow.performMiniaturize(_:)), "m"),
             item(String(localized: "Zoom", comment: "Window menu item."), #selector(NSWindow.performZoom(_:)), ""),

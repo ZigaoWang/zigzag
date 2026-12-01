@@ -37,6 +37,90 @@
         "value": "%@ worden eerst bewaard en daarna geopend in %@; bij links wordt alleen het adres doorgegeven"
       }
     },
+    "%@ › %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%@ › %@"
+      }
+    },
+    "A browser’s bookmarks bar comes into your Bookmarks Bar and the rest into Other Bookmarks. Nothing already here is added twice.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "De bladwijzerbalk van een browser komt in je Bladwijzerbalk en de rest in Andere bladwijzers. Wat hier al staat, wordt niet dubbel toegevoegd."
+      }
+    },
+    "Add Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Voeg bladwijzer toe"
+      }
+    },
+    "Arc Favorites": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Arc-favorieten"
+      }
+    },
+    "Bookmark Added": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bladwijzer toegevoegd"
+      }
+    },
+    "Bookmark Link…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Maak bladwijzer van link…"
+      }
+    },
+    "Bookmark Page…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Maak bladwijzer van pagina…"
+      }
+    },
+    "Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bladwijzerbalk"
+      }
+    },
+    "Bookmarks File…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bladwijzerbestand…"
+      }
+    },
+    "Bookmarks bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bladwijzerbalk"
+      }
+    },
+    "Bookmarks exported": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bladwijzers geëxporteerd"
+      }
+    },
+    "Bookmarks in %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bladwijzers in %@"
+      }
+    },
+    "Bookmarks you put in the Bookmarks Bar show here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bladwijzers in je Bladwijzerbalk verschijnen hier."
+      }
+    },
+    "Can’t undo: bookmarks have changed since then": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Kan niet ongedaan maken: bladwijzers zijn sindsdien gewijzigd"
+      }
+    },
     "Checks every %lld minutes, or hourly in Low Power Mode.": {
       "stringUnit": {
         "state": "translated",
@@ -47,6 +131,36 @@
       "stringUnit": {
         "state": "translated",
         "value": "Compatibiliteitsmodus"
+      }
+    },
+    "Couldn’t save the bookmarks file": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Kan het bladwijzerbestand niet bewaren"
+      }
+    },
+    "Delete Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Verwijder bladwijzers"
+      }
+    },
+    "Deleted %lld bookmarks": {
+      "variations": {
+        "plural": {
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld bladwijzer verwijderd"
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld bladwijzers verwijderd"
+            }
+          }
+        }
       }
     },
     "Downloads ending in %@": {
@@ -73,6 +187,18 @@
         "value": "Downloads waarvan het adres %@ bevat"
       }
     },
+    "Edit Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Wijzig bladwijzer"
+      }
+    },
+    "Export Bookmarks…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Exporteer bladwijzers…"
+      }
+    },
     "File saves the download in Zigzag first, using the page’s session, then hands off the saved file; links still hand off their address.": {
       "stringUnit": {
         "state": "translated",
@@ -91,6 +217,36 @@
         "value": "Doorgeven"
       }
     },
+    "Hide Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Verberg bladwijzerbalk"
+      }
+    },
+    "Import Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Importeer bladwijzers"
+      }
+    },
+    "Import Bookmarks…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Importeer bladwijzers…"
+      }
+    },
+    "More Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Meer bladwijzers"
+      }
+    },
+    "Move Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Verplaats bladwijzers"
+      }
+    },
     "New pages from the feed, newest first.": {
       "stringUnit": {
         "state": "translated",
@@ -103,6 +259,18 @@
         "value": "Nieuwe pagina’s uit “%@”, nieuwste eerst."
       }
     },
+    "No bookmarks match “%@”.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Geen bladwijzers komen overeen met “%@”."
+      }
+    },
+    "Nothing in this folder yet.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Nog niets in deze map."
+      }
+    },
     "Off in compatibility mode": {
       "stringUnit": {
         "state": "translated",
@@ -113,6 +281,36 @@
       "stringUnit": {
         "state": "translated",
         "value": "Eén argument per regel. De link en de cookies komen binnen in ZIGZAG_LINK en ZIGZAG_COOKIES; bij het doorgeven van een bestand wordt ook ZIGZAG_FILE ingesteld."
+      }
+    },
+    "Open %lld in New Tabs": {
+      "variations": {
+        "plural": {
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Open %lld in nieuw tabblad"
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Open %lld in nieuwe tabbladen"
+            }
+          }
+        }
+      }
+    },
+    "Open Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Open bladwijzer"
+      }
+    },
+    "Open in New Window": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Open in nieuw venster"
       }
     },
     "Open issues assigned to %@ in public repositories, newest activity first.": {
@@ -145,6 +343,18 @@
         "value": "Open pull requests in openbare repositories van %@, met de nieuwste activiteit bovenaan."
       }
     },
+    "Other Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Andere bladwijzers"
+      }
+    },
+    "Pages you bookmark show up here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Pagina’s waarvan je een bladwijzer maakt, verschijnen hier."
+      }
+    },
     "Password, if the service asks": {
       "stringUnit": {
         "state": "translated",
@@ -169,16 +379,52 @@
         "value": "Als je een link aanwijst, zie je linksonder op de pagina waar die naartoe gaat."
       }
     },
+    "Remove Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Verwijder bladwijzer"
+      }
+    },
+    "Search bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zoek in bladwijzers"
+      }
+    },
     "Shorter floating sidebar": {
       "stringUnit": {
         "state": "translated",
         "value": "Kortere zwevende navigatiekolom"
       }
     },
+    "Show All in Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Toon alles in Bladwijzers"
+      }
+    },
+    "Show Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Toon bladwijzers"
+      }
+    },
+    "Show Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Toon bladwijzerbalk"
+      }
+    },
     "Show link address on hover": {
       "stringUnit": {
         "state": "translated",
         "value": "Toon linkadres bij aanwijzen"
+      }
+    },
+    "Shows the bookmarks in your Bookmarks Bar in a row over the page. Bookmarks › Show Bookmarks Bar does the same.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Toont de bladwijzers uit je Bladwijzerbalk in een rij boven de pagina. Bladwijzers › Toon bladwijzerbalk doet hetzelfde."
       }
     },
     "Site Controls, compatibility mode on": {
@@ -251,6 +497,30 @@
       "stringUnit": {
         "state": "translated",
         "value": "Als de navigatiekolom verborgen is, verschijnt die boven de pagina op twee derde van de vensterhoogte."
+      }
+    },
+    "bookmarks bar toolbar favorites row saved": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "bladwijzers balk werkbalk favorieten rij bewaard"
+      }
+    },
+    "bookmarks.deleted-one": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” verwijderd"
+      }
+    },
+    "bookmarks.empty-folder": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Leeg"
+      }
+    },
+    "bookmarks.import-from": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Van"
       }
     },
     "compatibility.off": {

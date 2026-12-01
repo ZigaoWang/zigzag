@@ -11,6 +11,8 @@ struct CommandResult: Equatable {
         case switchTo(UUID)
         case bookmark(UUID)
         case history(URL)
+        /// A page in Bookmarks (#630); `bookmark` is a pinned page or favorite.
+        case savedBookmark(URL)
         case suggestion(String)
         /// A Zigzag command ("Import from Another Browser…"), by its ID in `CommandRanker.actions`.
         case action(String)
@@ -32,6 +34,7 @@ struct CommandResult: Equatable {
 
     var actionLabel: String {
         switch kind {
+        case .savedBookmark: String(localized: "Open Bookmark", comment: "Action label at the right of the selected command bar result, saying what Return does: opens the bookmark.")
         case .open, .history, .omnibox(_, _, false): String(localized: "Open", comment: "Action label at the right of the selected command bar result, saying what Return does: opens the page.")
         case .search, .suggestion, .searchOn, .omnibox(_, _, true): String(localized: "Search", comment: "Action label at the right of the selected command bar result, saying what Return does: searches for it.")
         case .switchTo: String(localized: "Switch to Tab", comment: "Action label at the right of the selected command bar result, saying what Return does: goes to the open tab.")
@@ -143,7 +146,7 @@ enum CommandRanker {
     /// the command goes there too, so the row would only say the same thing twice.
     static func repeatsCommand(_ url: URL?, offered actionIDs: Set<String>) -> Bool {
         (SettingsPage.isSettings(url) && actionIDs.contains("settings")) || (HistoryPage.isHistory(url) && actionIDs.contains("history"))
-            || (ArchivePage.isArchive(url) && actionIDs.contains("archive"))
+            || (ArchivePage.isArchive(url) && actionIDs.contains("archive")) || (BookmarksPage.isBookmarks(url) && actionIDs.contains("bookmarks"))
     }
 
     /// The open tabs offered before anything is typed: the latest six but the one you're on, and, with
@@ -204,6 +207,8 @@ enum CommandRanker {
                keywords: ["settings", "preferences", "options", "engine", "privacy", "extensions", "shortcuts"], symbol: "gearshape"),
         Action(id: "archive", title: String(localized: "Show Archive", comment: "History menu item, and a command in the command bar: opens the Archive page, the list of archived tabs."),
                keywords: ["archive", "archived", "tabs", "old", "tidy", "restore"], symbol: "archivebox"),
+        Action(id: "bookmarks", title: BookmarksPage.showTitle,
+               keywords: ["bookmarks", "show", "manager", "library", "folders"], symbol: "book"),
         Action(id: "passwords", title: String(localized: "Passwords", comment: "A command in the command bar, named as in the menu bar."),
                keywords: ["passwords", "logins", "keychain", "accounts"], symbol: "key"),
         Action(id: "import", title: String(localized: "Import from Another Browser…", comment: "A command in the command bar, named as in the menu bar."),
@@ -225,6 +230,8 @@ enum CommandRanker {
         /// The page can go into Pinned, or the favorites; Zigzag's own views can't (#472).
         var canPin = true
         var canFavorite = true
+        /// The page can be bookmarked (#630): a web page in a window that keeps things.
+        var canBookmark = false
         var isPinned = false
         /// Pin and unpin act on the whole group (#209).
         var isGroup = false
@@ -271,6 +278,10 @@ enum CommandRanker {
                 list.append(Action(id: "pin-to-folder", title: String(localized: "Pin Tab to Folder…", comment: "A command in the command bar, named as in the menu bar: pins the page, asking which folder of the space it goes in."),
                                    keywords: ["save", "folder", "pin", "tab", "file"], symbol: "folder.badge.plus"))
             }
+        }
+        if c.canBookmark {
+            list.append(Action(id: "bookmark-page", title: BrowserWindowController.bookmarkPageTitle,
+                               keywords: ["bookmark", "add", "save", "keep", "page"], symbol: "bookmark"))
         }
         if c.hasPage, c.canFavorite, !c.isFavorite, !c.isPrivate {
             list.append(Action(id: "favorite", title: String(localized: "Add to Favorites", comment: "A command in the command bar, named as in the menu bar."),
@@ -399,6 +410,7 @@ enum CommandRanker {
         c.isGivenToAIApps = AIAppsSetting.isGivenOnly && AgentControl.shared.isGiven(tab.id)
         c.canGiveToAIApps = AIAppsSetting.isGivenOnly && !c.isGivenToAIApps && AgentControl.canGive(tab, isPrivate: manager.isPrivate)
         c.hasPage = tab.url != nil
+        c.canBookmark = !manager.isPrivate && BookmarkAddress.canBookmark(tab.url)
         c.canPin = manager.canPin(tab)
         c.canFavorite = manager.canPin(tab, keepingGroup: false)
         c.canCapture = WindowManager.shared.controllers.first { $0.tabManager === manager }?.capture.canBegin ?? false
@@ -526,6 +538,17 @@ enum CommandRanker {
                 add(CommandResult(kind: .bookmark(bookmark.id), title: bookmark.title, detail: detail(displayURL(bookmark.url), under: bookmark.title),
                                   icon: bookmark.displayIcon, isFavorite: favorites.contains(bookmark.id)), key: key)
                 bookmarkCount += 1
+            }
+            // Bookmarks, after pinned pages: the library you keep for later.
+            var savedCount = 0
+            for page in BookmarkStore.shared.search(query, in: profile.id, limit: 12) where savedCount < 3 {
+                guard let url = page.url else { continue }
+                let key = TabManager.normalize(url)
+                guard !seen.contains(key) else { continue }
+                let title = page.title.isEmpty ? displayURL(url) : page.title
+                add(CommandResult(kind: .savedBookmark(url), title: title, detail: detail(displayURL(url), under: title),
+                                  icon: SiteIcons.shownIcon(for: url, privateStore: manager?.privateStore)), key: key)
+                savedCount += 1
             }
         }
 

@@ -37,7 +37,7 @@ final class MiniQuickOpen: NSWindowController, NSWindowDelegate {
     static func page(for kind: CommandResult.Kind) -> (url: URL, search: Bool, httpFallback: Bool)? {
         switch kind {
         case .open(let url, let httpFallback): (url, false, httpFallback)
-        case .history(let url): (url, false, false)
+        case .history(let url), .savedBookmark(let url): (url, false, false)
         case .search(let query), .suggestion(let query): (Library.shared.searchEngine.searchURL(query), true, false)
         case .searchOn(let url): (url, true, false)
         case .bookmark(let id): Library.shared.bookmark(id).map { ($0.url, false, false) }

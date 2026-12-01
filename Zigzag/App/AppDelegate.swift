@@ -117,6 +117,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         _ = Library.shared
         _ = Profiles.shared.default.history
+        // Bookmarks are read off the main thread; open Bookmarks pages follow their changes.
+        _ = BookmarkStore.shared
+        BookmarksPage.watch()
         // Sync with iCloud, when it's on.
         ICloudSync.shared.startIfOn()
         // Deletes empty-page backgrounds no space uses; kept until now for ⌘Z.
@@ -417,6 +420,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         StrictTransport.finishWriting()
         SessionFileQueue.shared.finish()
         LiveFolders.shared.saveNow()
+        BookmarkStore.shared.finishWriting()
         ICloudSync.shared.saveNow()
         // Undo ends with Zigzag, and the icons clearing history set aside for it go now (or at the next start).
         try? FileManager.default.removeItem(at: Paths.setAsideIcons)
@@ -629,6 +633,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     @objc func showHistory(_ sender: Any?) { frontBrowserWindow().map(HistoryPage.open) }
     @objc func showArchive(_ sender: Any?) { frontBrowserWindow().map(ArchivePage.open) }
+    @objc func showBookmarks(_ sender: Any?) { frontBrowserWindow().map(BookmarksPage.open) }
+    /// From any window, or none: the bar is the same in every one.
+    @objc func toggleBookmarksBar(_ sender: Any?) { BookmarksBar.isShown.toggle() }
     /// From Zigzag Mini or with no window open too: in the browser window, which comes forward.
     @objc func showWhatsNew(_ sender: Any?) { frontBrowserWindow().map { WhatsNew.show(in: $0) } }
 
@@ -703,6 +710,7 @@ extension AppDelegate: NSMenuItemValidation {
         // Already your browser: nothing to offer, so it isn't there (as in Safari and Chrome).
         if menuItem.action == #selector(makeDefaultBrowser(_:)) { menuItem.isHidden = DefaultBrowser.isDefault; return true }
         if menuItem.action == #selector(closeTab(_:)) { return NSApp.keyWindow?.styleMask.contains(.closable) ?? false }
+        if menuItem.action == #selector(toggleBookmarksBar(_:)) { menuItem.title = BookmarksBar.menuTitle(shown: BookmarksBar.isShown) }
         if menuItem.action == #selector(toggleKeepOnTop(_:)) {
             let window = KeepOnTop.frontWindow
             menuItem.state = window.map(KeepOnTop.isOn) == true ? .on : .off

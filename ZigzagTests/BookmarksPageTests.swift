@@ -1,0 +1,266 @@
+import AppKit
+import Testing
+import WebKit
+@testable import Zigzag
+
+/// The Bookmarks page (#630): its list, search, keys, menus and what it asks the browser to do.
+@MainActor @Suite(.serialized)
+struct BookmarksPageTests {
+    static let profile = UUID()
+
+    /// Bar: Docs, a Work folder (Plan, Wiki), Café. Other: Recipes.
+    static func seed() -> (BookmarkTree, () -> Void) {
+        let store = BookmarkStore.shared
+        let before = store.snapshot
+        store.update(profile) { tree in
+            tree.add(.page(URL(string: "https://docs.example.com/")!, title: "Docs"), to: tree.bar)
+            let work = tree.folder(named: "Work", in: tree.bar)
+            tree.add(.page(URL(string: "https://plan.example.com/")!, title: "Plan"), to: work)
+            tree.add(.page(URL(string: "https://wiki.example.com/start")!, title: "Wiki"), to: work)
+            tree.add(.page(URL(string: "https://news.example.com/")!, title: "Café news"), to: tree.bar)
+            tree.add(.page(URL(string: "https://food.example.com/")!, title: "Recipes"), to: tree.other)
+        }
+        return (store.tree(profile), { store.restore(before) })
+    }
+
+    /// Stands in for the browser: answers from the store and keeps what the page asked for.
+    private final class Browser: NSObject, WKScriptMessageHandlerWithReply {
+        var asked: [[String: Any]] = []
+
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
+                                   replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
+            guard let body = message.body as? [String: Any], let action = body["action"] as? String else { replyHandler(nil, "?"); return }
+            asked.append(body)
+            if action == "list" {
+                replyHandler(BookmarksPage.list(profile: BookmarksPageTests.profile, folder: (body["folder"] as? String).flatMap(UUID.init(uuidString:)),
+                                                query: body["query"] as? String ?? ""), nil)
+            } else {
+                replyHandler(true, nil)
+            }
+        }
+
+        func asked(_ action: String) -> [[String: Any]] { asked.filter { $0["action"] as? String == action } }
+    }
+
+    private func load() async throws -> (WKWebView, NSWindow, Browser) {
+        let browser = Browser()
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        configuration.userContentController.addScriptMessageHandler(browser, contentWorld: .page, name: "zigzagBookmarks")
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 900, height: 700), configuration: configuration)
+        window.contentView = webView
+        webView.loadHTMLString(BookmarksPage.html(for: webView), baseURL: nil)
+        for _ in 0..<100 where try await rows(webView).count < 3 { try await Task.sleep(for: .milliseconds(50)) }
+        return (webView, window, browser)
+    }
+
+    private func run(_ webView: WKWebView, _ body: String) async throws -> Any? {
+        try await webView.callAsyncJavaScript(body, contentWorld: .page)
+    }
+
+    /// The rows as drawn, each "title" with a "*" when chosen.
+    private func rows(_ webView: WKWebView) async throws -> [String] {
+        try await run(webView, "return [...document.querySelectorAll('#rows .row')].map((r) => r.querySelector('.title').textContent + (r.classList.contains('selected') ? '*' : ''))") as? [String] ?? []
+    }
+
+    private func press(_ webView: WKWebView, _ key: String, shift: Bool = false, meta: Bool = false) async throws {
+        _ = try await run(webView, """
+            const target = document.activeElement || document.body;
+            target.dispatchEvent(new KeyboardEvent('keydown', { key: '\(key)', shiftKey: \(shift), metaKey: \(meta), bubbles: true, cancelable: true }));
+            await new Promise((r) => setTimeout(r, 30));
+            """)
+    }
+
+    private func settle() async throws { try await Task.sleep(for: .milliseconds(200)) }
+
+    @Test func showBookmarksReusesTheSpacesTab() async throws {
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        BookmarksPage.open(in: controller)
+        BookmarksPage.open(in: controller)
+        #expect(controller.tabManager.currentTabs.filter { BookmarksPage.isBookmarks($0.url) }.count == 1)
+        #expect(BookmarksPage.isBookmarks(controller.tabManager.selectedTab?.url))
+        #expect(controller.tabManager.selectedTab?.displayTitle == BookmarksPage.title)
+    }
+
+    @Test func theListIsTheChosenFolderInItsOrder() async throws {
+        await BookmarkStoreTests.loaded()
+        let (tree, done) = Self.seed()
+        defer { done() }
+        let (webView, window, _) = try await load()
+        #expect(try await rows(webView) == ["Docs", "Work", "Café news"])
+        // The column: the bar, its folder, then Other Bookmarks.
+        let places = try await run(webView, "return [...document.querySelectorAll('.place .name')].map((p) => p.textContent)") as? [String]
+        #expect(places == [BookmarkStore.barName, "Work", BookmarkStore.otherName])
+        // A folder's row opens it in the list.
+        _ = try await run(webView, "[...document.querySelectorAll('#rows .row')][1].click(); await new Promise((r) => setTimeout(r, 200));")
+        #expect(try await rows(webView) == ["Plan", "Wiki"])
+        let work = BookmarksPage.list(profile: Self.profile, folder: nil, query: "")
+        #expect((work["folder"] as? String) == tree.bar.uuidString)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func searchFindsEveryWordInEveryFolder() async throws {
+        await BookmarkStoreTests.loaded()
+        let (_, done) = Self.seed()
+        defer { done() }
+        let found = BookmarksPage.list(profile: Self.profile, folder: nil, query: "wiki START")["items"] as? [[String: Any]]
+        #expect(found?.map { $0["title"] as? String } == ["Wiki"])
+        #expect((found?.first?["where"] as? String)?.hasSuffix("Work") == true)
+        #expect((BookmarksPage.list(profile: Self.profile, folder: nil, query: "cafe")["items"] as? [[String: Any]])?.count == 1)
+        let (webView, window, _) = try await load()
+        _ = try await run(webView, "const q = document.getElementById('query'); q.value = 'example'; q.dispatchEvent(new Event('input')); await new Promise((r) => setTimeout(r, 400));")
+        #expect(try await rows(webView).count == 5)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func openingFollowsTheModifier() async throws {
+        func event(_ flags: NSEvent.ModifierFlags, _ type: NSEvent.EventType = .leftMouseUp) -> NSEvent? {
+            NSEvent.mouseEvent(with: type, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 0)
+        }
+        #expect(BrowserWindowController.bookmarkDisposition(for: event([])) == .currentTab)
+        #expect(BrowserWindowController.bookmarkDisposition(for: event(.command)) == .backgroundTab)
+        #expect(BrowserWindowController.bookmarkDisposition(for: event([.command, .shift])) == .foregroundTab)
+        #expect(BrowserWindowController.bookmarkDisposition(for: event([], .otherMouseUp)) == .backgroundTab)
+        await BookmarkStoreTests.loaded()
+        let (_, done) = Self.seed()
+        defer { done() }
+        let (webView, window, browser) = try await load()
+        _ = try await run(webView, "document.querySelector('#rows a.row').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true }));")
+        try await settle()
+        #expect(browser.asked("open").last?["how"] as? String == "behind")
+        _ = try await run(webView, "document.querySelector('#rows a.row').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));")
+        try await settle()
+        #expect(browser.asked("open").last?["how"] as? String == "here")
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func theKeyboardChoosesRows() async throws {
+        await BookmarkStoreTests.loaded()
+        let (_, done) = Self.seed()
+        defer { done() }
+        let (webView, window, browser) = try await load()
+        try await press(webView, "ArrowDown")
+        #expect(try await rows(webView) == ["Docs*", "Work", "Café news"])
+        try await press(webView, "ArrowDown", shift: true)
+        try await press(webView, "ArrowDown", shift: true)
+        #expect(try await rows(webView) == ["Docs*", "Work*", "Café news*"])
+        try await press(webView, "Enter", meta: true)
+        #expect((browser.asked("open").last?["ids"] as? [String])?.count == 2)
+        try await press(webView, "Escape")
+        #expect(try await rows(webView) == ["Docs", "Work", "Café news"])
+        #expect(try await run(webView, "return window.zigzagSelectAll()") as? Bool == true)
+        #expect(try await rows(webView) == ["Docs*", "Work*", "Café news*"])
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func deletingTakesTheChosenAndUndoPutsThemBack() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let profile = controller.bookmarkProfile
+        var ids: [UUID] = []
+        BookmarkStore.shared.update(profile) { tree in
+            let folder = tree.folder(named: "Old", in: tree.other)
+            tree.add(.page(URL(string: "https://x.example.com/")!, title: "X"), to: folder)
+            ids = [folder]
+        }
+        let before = BookmarkStore.shared.tree(profile)
+        controller.deleteBookmarks(ids)
+        #expect(BookmarkStore.shared.tree(profile)[ids[0]] == nil)
+        #expect(!BookmarkStore.shared.tree(profile).allPages.contains { $0.title == "X" })
+        controller.sidebarUndo.undo()
+        #expect(BookmarkStore.shared.tree(profile) == before)
+        // The page's Delete asks for what's chosen.
+        let (_, seeded) = Self.seed()
+        defer { seeded() }
+        let (webView, window, browser) = try await load()
+        try await press(webView, "ArrowDown")
+        try await press(webView, "Backspace")
+        #expect((browser.asked("delete").last?["ids"] as? [String])?.count == 1)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func aRowsMenuOffersWhatItCanDo() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let profile = controller.bookmarkProfile
+        var page = UUID(), folder = UUID()
+        BookmarkStore.shared.update(profile) { tree in
+            folder = tree.folder(named: "F", in: tree.other)
+            let item = BookmarkItem.page(URL(string: "https://x.example.com/")!, title: "X")
+            tree.add(item, to: folder)
+            page = item.id
+        }
+        _ = controller.tabManager.newTab(url: URL(string: "http://127.0.0.1:9/a")!, select: true)
+        let pageItems = controller.bookmarkMenu(for: [page]).items.filter { !$0.isSeparatorItem }.map(\.title)
+        #expect(pageItems.count == 6)
+        #expect(pageItems.last == BrowserWindowController.deleteTitle)
+        let folderItems = controller.bookmarkMenu(for: [folder]).items.filter { !$0.isSeparatorItem }.map(\.title)
+        #expect(folderItems.count == 3)
+        #expect(controller.bookmarkMenu(for: [page, folder]).items.filter { !$0.isSeparatorItem }.count == 2)
+    }
+
+    @Test func openAllAsksPastTen() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let profile = controller.bookmarkProfile
+        var few = UUID(), many = UUID()
+        BookmarkStore.shared.update(profile) { tree in
+            few = tree.folder(named: "Few", in: tree.other)
+            many = tree.folder(named: "Many", in: tree.other)
+            for i in 0..<3 { tree.add(.page(URL(string: "http://127.0.0.1:9/few/\(i)")!, title: "\(i)"), to: few) }
+            for i in 0..<11 { tree.add(.page(URL(string: "http://127.0.0.1:9/many/\(i)")!, title: "\(i)"), to: many) }
+        }
+        let start = controller.tabManager.currentTabs.count
+        controller.openAllBookmarks(in: few)
+        #expect(controller.tabManager.currentTabs.count == start + 3)
+        controller.openAllBookmarks(in: many)
+        #expect(controller.tabManager.currentTabs.count == start + 3)
+        #expect(controller.root.overlay.subviews.contains { $0 is ConfirmSheet })
+    }
+
+    @Test func newFolderGoesAtTheTopReadyToRename() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let profile = controller.bookmarkProfile
+        let other = BookmarkStore.shared.tree(profile).other
+        BookmarkStore.shared.update(profile) { tree in tree.add(.page(URL(string: "https://a.example.com/")!, title: "A"), to: other) }
+        let made = try #require(controller.newBookmarkFolder(in: other))
+        let tree = BookmarkStore.shared.tree(profile)
+        #expect(tree.children(of: other).first?.id == made)
+        #expect(tree[made]?.title == BookmarkStore.newFolderName)
+        controller.renameBookmarkFolder(made)
+        let sheet = try #require(controller.root.overlay.subviews.compactMap { $0 as? FormSheet }.last)
+        defer { sheet.close() }
+        #expect(sheet.header.title.stringValue == String(localized: "Rename Folder", comment: "Title of the sheet that renames a bookmarks folder."))
+    }
+
+    @Test func aPrivateWindowOpensThePageInANormalOne() async throws {
+        let (normal, doneNormal) = BookmarkStoreTests.window()
+        defer { doneNormal() }
+        let (privateWindow, donePrivate) = BookmarkStoreTests.window(isPrivate: true)
+        defer { donePrivate() }
+        normal.window?.orderFront(nil)
+        BookmarksPage.open(in: privateWindow)
+        #expect(!privateWindow.tabManager.currentTabs.contains { BookmarksPage.isBookmarks($0.url) })
+    }
+
+    @Test func thePageFollowsTheWindowAndSaysWhenItsEmpty() async throws {
+        #expect(HistoryPage.followsWindow(BookmarksPage.url))
+        await BookmarkStoreTests.loaded()
+        let before = BookmarkStore.shared.snapshot
+        BookmarkStore.shared.restore(before.filter { $0.key != Self.profile })
+        defer { BookmarkStore.shared.restore(before) }
+        let (webView, window, _) = try await load()
+        for _ in 0..<40 where try await run(webView, "return document.getElementById('empty').hidden") as? Bool != false { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(try await run(webView, "return document.getElementById('importButton').hidden") as? Bool == false)
+        #expect(try await run(webView, "return !!document.querySelector('#empty svg')") as? Bool == true)
+        withExtendedLifetime(window) {}
+    }
+}

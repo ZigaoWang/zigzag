@@ -1257,6 +1257,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         case .history(let url):
             TabArchive.shared.remove(url: url)
             open(url)
+        case .savedBookmark(let url):
+            open(url)
         case .search(let query), .suggestion(let query):
             open(Library.shared.searchEngine.searchURL(query), search: true)
         case .searchOn(let url):
@@ -1297,6 +1299,8 @@ extension CommandBarController {
         case "report": ProblemReport.show(in: controller)
         case "history": HistoryPage.open(in: controller)
         case "archive": ArchivePage.open(in: controller)
+        case "bookmarks": BookmarksPage.open(in: controller)
+        case "bookmark-page": controller.bookmarkPage(nil)
         case "settings": SettingsPage.open(in: controller)
         case "show-headless": Headless.showWindow()
         case "give-ai": if let tab = controller.tabManager.selectedTab { controller.giveToAIApps(tab) }

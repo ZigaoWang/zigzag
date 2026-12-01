@@ -360,7 +360,7 @@ struct SidebarRowMenuTests {
         try inWindow(["A", "B", "C"]) { controller, tabs, _ in
             let menu = SidebarMenus.tabMenu(for: tabs[1], controller: controller)
             #expect(titles(menu) == ["Reload Page", "Duplicate Tab", "Mute Tab", "Copy Link", "-",
-                                     "Pin Tab", "Add to Favorites", "New Group with Tab", "-",
+                                     "Pin Tab", "Bookmark Page…", "Add to Favorites", "New Group with Tab", "-",
                                      "Open in Split View", "Move To", "-",
                                      "Rename", "Change Icon…", "-",
                                      "Close Tab", "Close Tabs Below", "Close Other Tabs"])
@@ -531,7 +531,7 @@ struct SidebarRowMenuTests {
             controller.tabManager.select(tabs[1])
             let menu = SidebarMenus.bookmarkMenu(for: try #require(Library.shared.bookmark(id)), controller: controller)
             #expect(titles(menu) == ["Mute Tab", "Copy Link", "-",
-                                     "Unpin Tab", "Add to Favorites", "Add to New Folder", "Move to Space", "-",
+                                     "Unpin Tab", "Bookmark Page…", "Add to Favorites", "Add to New Folder", "Move to Space", "-",
                                      "Open in Split View", "-",
                                      "Rename", "Change Icon…", "-",
                                      "Unload Page", "Remove Pinned Page"])

@@ -1,0 +1,278 @@
+import AppKit
+import UniformTypeIdentifiers
+
+/// Bookmarks in and out (#630): from the browsers on this Mac or an HTML bookmarks file, and out as one. Read and
+/// merged off the main thread, so ten thousand of them never stall a window.
+@MainActor
+enum BookmarkExchange {
+    static var importTitle: String { String(localized: "Import Bookmarks…", comment: "Bookmarks menu item, and an item in the Bookmarks page's ⋯ menu: brings bookmarks over from another browser or a file.") }
+    static var exportTitle: String { String(localized: "Export Bookmarks…", comment: "Bookmarks menu item, and an item in the Bookmarks page's ⋯ menu: saves the bookmarks as an HTML file other browsers import.") }
+
+    /// A bookmark coming in, with the folders it was in and whether it was in its browser's bookmarks bar.
+    nonisolated struct Incoming: Sendable, Equatable {
+        var url: URL
+        var title: String
+        var folders: [String] = []
+        var onBar = false
+
+        init(url: URL, title: String, folders: [String] = [], onBar: Bool = false) {
+            self.url = url; self.title = title; self.folders = folders; self.onBar = onBar
+        }
+
+        init(_ bookmark: ImportBatch.Bookmark) {
+            self.init(url: bookmark.url, title: bookmark.title, folders: bookmark.folders, onBar: bookmark.onBar)
+        }
+    }
+
+    // MARK: Merging
+
+    /// `incoming` added to `tree`: a browser's bar into the Bookmarks Bar, the rest into Other Bookmarks, each in its
+    /// folders (made where they aren't yet). One already in the same folder isn't added again. How many came.
+    @discardableResult
+    nonisolated static func merge(_ incoming: [Incoming], into tree: inout BookmarkTree) -> Int {
+        var folders: [String: UUID] = [:]
+        var known: [UUID: Set<String>] = [:]
+        func folder(_ path: [String], under root: UUID) -> UUID {
+            var at = root
+            for name in path {
+                let key = at.uuidString + "/" + name
+                if let found = folders[key] { at = found; continue }
+                let made = tree.folder(named: name, in: at)
+                folders[key] = made
+                at = made
+            }
+            return at
+        }
+        var added = 0
+        for page in incoming {
+            let target = folder(Array(page.folders.prefix(32)), under: page.onBar ? tree.bar : tree.other)
+            if known[target] == nil {
+                known[target] = Set(tree.children(of: target).compactMap { $0.url.map(BookmarkAddress.key) })
+            }
+            let key = BookmarkAddress.key(page.url)
+            guard known[target]?.insert(key).inserted == true else { continue }
+            tree.add(.page(page.url, title: page.title), to: target)
+            added += 1
+        }
+        return added
+    }
+
+    // MARK: Where from
+
+    /// A place bookmarks come from: a browser on this Mac (`ImportCoordinator`'s), or a file.
+    struct Source {
+        let name: String
+        let kind: ImportCoordinator.Kind
+        var bundleID: String? = nil
+        var isArc: Bool { if case .chromium(let browser) = kind { browser.name == "Arc" } else { false } }
+    }
+
+    /// The browsers on this Mac with bookmarks, as the Import window finds them.
+    static func sources() -> [Source] {
+        ImportCoordinator.detectedSources().filter { $0.offers.contains(.bookmarks) }.map { Source(name: $0.name, kind: $0.kind, bundleID: $0.bundleID) }
+    }
+
+    /// What a source holds, read off the main thread; Arc's sidebar is read as Arc keeps it.
+    nonisolated static func read(_ kind: ImportCoordinator.Kind) -> (pages: [Incoming], problems: [ImportProblem]) {
+        let batch: ImportBatch
+        switch kind {
+        case .chromium(let browser): batch = ChromiumImporter.read(browser, [.bookmarks])
+        case .firefox(let browser): batch = FirefoxImporter.read(browser, [.bookmarks])
+        case .safari: batch = SafariImporter.read([.bookmarks])
+        case .orion(let browser): batch = OrionImporter.read(browser, [.bookmarks])
+        case .file(let url):
+            batch = url.pathExtension.lowercased() == "zip" ? SafariImporter.readExport(url) : BookmarksHTML.read(url)
+        }
+        return (batch.bookmarks.map(Incoming.init), batch.problems)
+    }
+
+    /// Arc's spaces as folders named after them, their pinned pages and folders inside as its sidebar has them, and
+    /// its favorites in an Arc Favorites folder.
+    static func arcPages(_ sidebar: ArcImporter.Sidebar) -> [Incoming] {
+        var pages: [Incoming] = []
+        func walk(_ nodes: [BookmarksExport.Node], _ path: [String]) {
+            for node in nodes {
+                switch node {
+                case .page(let title, let url): pages.append(Incoming(url: url, title: title, folders: path))
+                case .folder(let name, let children): walk(children, path + [name])
+                }
+            }
+        }
+        if !sidebar.favorites.isEmpty {
+            let favorites = String(localized: "Arc Favorites", comment: "Folder that Arc's favorites come into when bookmarks are imported from Arc. Arc is a browser's name.")
+            pages += sidebar.favorites.map { Incoming(url: $0.url, title: $0.title, folders: [favorites]) }
+        }
+        for space in sidebar.spaces { walk(BookmarksExport.pinned(space), [space.name]) }
+        return pages
+    }
+
+    // MARK: Importing
+
+    /// Bookmarks › Import Bookmarks…: a sheet with the browsers to bring them from, and an HTML file.
+    static func askToImport(in controller: BrowserWindowController) {
+        guard !controller.tabManager.isPrivate else { return }
+        let found = sources()
+        let choice = DropdownButton()
+        choice.options = found.map { DropdownButton.Option(title: $0.name, image: ImportCoordinator.Source(kind: $0.kind, name: $0.name, bundleID: $0.bundleID).icon) }
+            + [DropdownButton.Option(title: String(localized: "Bookmarks File…", comment: "The last choice in the sheet that imports bookmarks: an HTML bookmarks file exported from another browser, chosen next."),
+                                     image: Tokens.Symbol.image("doc", size: Tokens.Symbol.row))]
+        FormSheet.show(in: controller.root.overlay, title: String(localized: "Import Bookmarks", comment: "Title of the sheet that imports bookmarks from another browser or a file."), symbol: "square.and.arrow.down",
+                       message: String(localized: "A browser’s bookmarks bar comes into your Bookmarks Bar and the rest into Other Bookmarks. Nothing already here is added twice.", comment: "Under the title of the sheet that imports bookmarks."),
+                       rows: [FormSheet.Row(label: String(localized: "bookmarks.import-from", defaultValue: "From", comment: "Label of the menu of browsers in the sheet that imports bookmarks: where they come from."), view: choice, fills: true)],
+                       confirmTitle: String(localized: "Import", comment: "Button of the sheet that imports bookmarks.")) { [weak controller] confirmed in
+            guard confirmed, let controller else { return }
+            if found.indices.contains(choice.selectedIndex) {
+                run(found[choice.selectedIndex], in: controller)
+            } else {
+                chooseFile(in: controller)
+            }
+        }
+    }
+
+    private static func chooseFile(in controller: BrowserWindowController) {
+        guard let window = controller.window else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.html, .zip]
+        panel.allowsMultipleSelection = false
+        panel.beginSheetModal(for: window) { [weak controller] answer in
+            guard answer == .OK, let url = panel.url, let controller else { return }
+            run(Source(name: url.lastPathComponent, kind: .file(url)), in: controller)
+        }
+    }
+
+    /// Reads `source` and merges it into the window's bookmarks, one ⌘Z, with a toast saying what came.
+    static func run(_ source: Source, in controller: BrowserWindowController) {
+        let profile = controller.bookmarkProfile
+        Task { [weak controller] in
+            let read: (pages: [Incoming], problems: [ImportProblem])
+            if source.isArc {
+                read = await arcRead()
+            } else {
+                let kind = source.kind
+                read = await Task.detached(priority: .userInitiated) { Self.read(kind) }.value
+            }
+            guard let controller else { return }
+            if let problem = read.problems.first, read.pages.isEmpty {
+                Toast.show(problem.message, symbol: "exclamationmark.triangle", duration: 8, in: controller)
+                return
+            }
+            let added = await importPages(read.pages, into: profile, in: controller)
+            let text = added > 0
+                ? String(localized: "Imported \(Words.list([String(localized: "\(added) bookmarks", comment: "Item in a list of what a browser holds or what came over, in the Import window.")])) from \(source.name).",
+                         comment: "Import window: a list like “214 passwords and 86 bookmarks”, then a browser's name, like Chrome.")
+                : String(localized: "Nothing new to bring over from \(source.name).", comment: "Import window. The placeholder is a browser's name, like Chrome.")
+            Toast.show(text, symbol: "book", duration: Toast.confirmationDuration, in: controller)
+        }
+    }
+
+    private static func arcRead() async -> (pages: [Incoming], problems: [ImportProblem]) {
+        // Read and parsed off the main thread; only its spaces and pages are picked out here.
+        guard let parsed = await ArcImporter.parsedSidebar(), let sidebar = try? ArcImporter.readSidebar(root: parsed.root) else {
+            return ([], [ImportProblem(message: String(localized: "Zigzag couldn’t read Arc’s spaces and pinned tabs. Try again.", comment: "Problem in the Import window. Arc is a browser's name."), fix: .retry)])
+        }
+        return (arcPages(sidebar), [])
+    }
+
+    /// Merges off the main thread into the bookmarks as they are, and puts the result in as one change; merged
+    /// again if they changed meanwhile. How many came.
+    @discardableResult
+    static func importPages(_ pages: [Incoming], into profile: UUID, in controller: BrowserWindowController?) async -> Int {
+        let store = BookmarkStore.shared
+        await withCheckedContinuation { done in store.whenLoaded { done.resume() } }
+        for _ in 0..<3 {
+            let before = store.tree(profile)
+            let (after, added, entries) = await Task.detached(priority: .userInitiated) { () -> (BookmarkTree, Int, [UUID: BookmarkStore.Entry]) in
+                var tree = before
+                let added = merge(pages, into: &tree)
+                var entries: [UUID: BookmarkStore.Entry] = [:]
+                for page in tree.allPages where before[page.id] == nil { entries[page.id] = BookmarkStore.Entry(page) }
+                return (tree, added, entries)
+            }.value
+            guard store.tree(profile) == before else { continue }
+            guard added > 0 else { return 0 }
+            store.importing.send((true, profile))
+            store.set(after, for: profile, entries: entries)
+            store.importing.send((false, profile))
+            controller?.registerBookmarkUndo(String(localized: "Import Bookmarks", comment: "Undo action name, shown in the Edit menu as Undo Import Bookmarks."),
+                                             profile: profile, from: after, to: before)
+            return added
+        }
+        return 0
+    }
+
+    // MARK: Exporting
+
+    /// Bookmarks › Export Bookmarks…: the window's bookmarks as the HTML file every browser imports, written off the
+    /// main thread.
+    static func export(from controller: BrowserWindowController) {
+        guard let window = controller.window else { return }
+        let tree = BookmarkStore.shared.tree(controller.bookmarkProfile)
+        let names = (bar: BookmarkStore.barName, other: BookmarkStore.otherName)
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.html]
+        panel.nameFieldStringValue = DataExport.bookmarksName()
+        panel.beginSheetModal(for: window) { [weak controller] answer in
+            guard answer == .OK, let file = panel.url else { return }
+            Task { [weak controller] in
+                let written = await Task.detached(priority: .userInitiated) { () -> Bool in
+                    (try? Data(html(tree, barName: names.bar).utf8).write(to: file, options: .atomic)) != nil
+                }.value
+                guard let controller else { return }
+                Toast.show(written ? String(localized: "Bookmarks exported", comment: "Toast after the bookmarks are saved as an HTML file.")
+                                   : String(localized: "Couldn’t save the bookmarks file", comment: "Toast when the exported bookmarks file can't be written."),
+                           symbol: written ? "square.and.arrow.up" : "exclamationmark.triangle", duration: Toast.confirmationDuration, in: controller)
+            }
+        }
+    }
+
+    /// The Netscape bookmarks file: the Bookmarks Bar as the toolbar folder, then Other Bookmarks' contents at the
+    /// top level, as Chrome writes them.
+    nonisolated static func html(_ tree: BookmarkTree, barName: String) -> String {
+        var out = """
+        <!DOCTYPE NETSCAPE-Bookmark-file-1>
+        <!-- This is an automatically generated file.
+             It will be read and overwritten.
+             DO NOT EDIT! -->
+        <META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+        <TITLE>Bookmarks</TITLE>
+        <H1>Bookmarks</H1>
+        <DL><p>
+
+        """
+        func stamp(_ date: Date) -> String { String(Int(date.timeIntervalSince1970)) }
+        func write(_ items: [BookmarkItem], depth: Int) {
+            let indent = String(repeating: "    ", count: depth)
+            for item in items {
+                if let url = item.url {
+                    out += "\(indent)<DT><A HREF=\"\(escape(url.absoluteString, quotes: true))\" ADD_DATE=\"\(stamp(item.added))\">\(escape(item.title.isEmpty ? url.absoluteString : item.title))</A>\n"
+                } else {
+                    out += "\(indent)<DT><H3 ADD_DATE=\"\(stamp(item.added))\">\(escape(item.title))</H3>\n\(indent)<DL><p>\n"
+                    write(tree.children(of: item.id), depth: depth + 1)
+                    out += "\(indent)</DL><p>\n"
+                }
+            }
+        }
+        out += "    <DT><H3 PERSONAL_TOOLBAR_FOLDER=\"true\">\(escape(barName))</H3>\n    <DL><p>\n"
+        write(tree.children(of: tree.bar), depth: 2)
+        out += "    </DL><p>\n"
+        write(tree.children(of: tree.other), depth: 1)
+        return out + "</DL><p>\n"
+    }
+
+    /// Text for HTML: `&`, `<` and `>`, and in an attribute `"` too; a line break as a space.
+    nonisolated static func escape(_ text: String, quotes: Bool = false) -> String {
+        var result = ""
+        result.reserveCapacity(text.count)
+        for character in text {
+            switch character {
+            case "&": result += "&amp;"
+            case "<": result += "&lt;"
+            case ">": result += "&gt;"
+            case "\"" where quotes: result += "&quot;"
+            case "\n", "\r": result += " "
+            default: result.append(character)
+            }
+        }
+        return result
+    }
+}

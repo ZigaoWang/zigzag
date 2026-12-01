@@ -1150,6 +1150,25 @@ final class BrowserRootView: SpaceFrameView {
     var onTilesChange: ((TileShape, Bool) -> Void)?
     /// Back, forward, reload and the address above the page, when they're there (`addressBarPlace`).
     let topBar = TopBarView()
+    /// The Bookmarks Bar's row over the page (#630), on the frame, under the bar above the page when that's there.
+    let bookmarksBar = BookmarksBarView()
+    /// Bookmarks › Show Bookmarks Bar.
+    var showsBookmarksBar = false {
+        didSet {
+            guard oldValue != showsBookmarksBar else { return }
+            refreshBookmarksBar()
+        }
+    }
+    /// Shown, except while a page takes The Whole Screen.
+    var bookmarksBarShown: Bool { showsBookmarksBar && !isImmersive }
+
+    private func refreshBookmarksBar() {
+        bookmarksBar.isHidden = !bookmarksBarShown
+        refreshBarPaint()
+        needsLayout = true
+        refreshGlassFrame()
+        refreshGlassOcclusion()
+    }
     /// The bar holds the address and its buttons (the setting), rather than being there for a page's tools alone,
     /// with the address in the sidebar. What follows the address up there (the sidebar's rows) follows this.
     var barHoldsAddress = false { didSet { if barHoldsAddress != oldValue { needsLayout = true } } }
@@ -1200,6 +1219,7 @@ final class BrowserRootView: SpaceFrameView {
             if isImmersive { setBarOffset(0, animated: false) }
             topBarRevealed = false
             topBar.isHidden = !chromeBarShown
+            bookmarksBar.isHidden = !bookmarksBarShown
             refreshBarPaint()
             needsLayout = true
             refreshGlassFrame()
@@ -1355,6 +1375,8 @@ final class BrowserRootView: SpaceFrameView {
         }
         topBar.isHidden = true
         addSubview(topBar)
+        bookmarksBar.isHidden = true
+        addSubview(bookmarksBar)
         attentionEdge.isHidden = true
         attentionEdge.onClick = { [weak self] in
             guard let self else { return }
@@ -2165,12 +2187,47 @@ final class BrowserRootView: SpaceFrameView {
     private var pageAreaFrame: NSRect {
         Self.pageArea(in: bounds, sidebarVisible: chromeSidebarShown, sidebarWidth: sidebarWidth, edgeToEdge: isEdgeToEdge,
                       borderless: Self.isBorderless, topBar: isImmersive ? false : showsTopBar, barInset: topBarInset, barOffset: barOffset,
-                      onRight: sidebarOnRight)
+                      onRight: sidebarOnRight, bookmarks: bookmarksBarShown)
+    }
+
+    /// The Bookmarks Bar's row on the grid the rows above the page keep: its chips on the traffic lights' line (or a
+    /// second row under the bar's, as far from its buttons as they are from its edges), its first icon on the
+    /// column of what leads the row above, and its » ending where that row's last button does. The column is the
+    /// one the bar above the page would have, whether it's there or not, so turning it on moves the chips down only.
+    private func placeBookmarksBar() {
+        let frame = bookmarksBarFrame
+        bookmarksBar.frame = frame
+        let underBar = showsTopBar && !isImmersive
+        bookmarksBar.rowCenter = underBar ? BookmarksBarView.chipHeight / 2 : BookmarksBarView.heightAlone / 2
+        let page = pageAreaFrame
+        let insets = TopBarView.insets(bar: frame, page: page, window: bounds)
+        let icon = Tokens.Metric.favicon, button = Tokens.Sidebar.button
+        // The row above starts with the traffic lights where the sidebar isn't beside it on the left: the icons go on
+        // their column, as the sidebar's do.
+        let lightsLead = (sidebarOnRight || !chromeSidebarShown) && !isInFullScreen
+        let lightsX = (underBar ? topBarFrame.minX : bounds.minX) + Tokens.Sidebar.lightsX
+        if underBar, topBar.trafficLightsWidth > 0 || lightsLead {
+            bookmarksBar.iconStart = lightsX - frame.minX
+        } else if underBar, let mid = topBar.leadingControlMidX {
+            bookmarksBar.iconStart = topBarFrame.minX + mid - icon / 2 - frame.minX
+        } else if lightsLead {
+            bookmarksBar.iconStart = lightsX - frame.minX
+        } else {
+            bookmarksBar.iconStart = insets.leading + button / 2 - icon / 2
+        }
+        bookmarksBar.trailingInset = underBar ? max(0, topBar.trailingInset - (topBarFrame.maxX - frame.maxX)) : insets.trailing
+    }
+
+    /// The Bookmarks Bar's row: across the page's width, from the window's top (or the bar's foot) to the page.
+    var bookmarksBarFrame: NSRect {
+        let page = pageAreaFrame
+        let top = isImmersive || !showsTopBar ? bounds.minY : page.minY - BookmarksBarView.heightUnderBar
+        return NSRect(x: page.minX, y: top, width: page.width, height: max(0, page.minY - top))
     }
 
     /// Where the pages go: under the bar, or up into its room as Autohide takes it out (#359).
     static func pageArea(in bounds: NSRect, sidebarVisible: Bool, sidebarWidth: CGFloat, edgeToEdge: Bool, borderless: Bool, topBar: Bool,
-                         barInset: CGFloat = 0, barOffset: CGFloat = 0, onRight: Bool = false) -> NSRect {
+                         barInset: CGFloat = 0, barOffset: CGFloat = 0, onRight: Bool = false, bookmarks: Bool = false) -> NSRect {
         let inset = Tokens.Metric.cardInset
         var area: NSRect
         if edgeToEdge {
@@ -2183,8 +2240,14 @@ final class BrowserRootView: SpaceFrameView {
             area = bounds.insetBy(dx: inset, dy: inset)
         }
         area = mirrored(area, in: bounds, if: onRight)
-        guard topBar else { return area }
-        let top = max(area.minY, bounds.minY + barInset + TopBarView.height - barOffset)
+        if topBar {
+            let top = max(area.minY, bounds.minY + barInset + TopBarView.height - barOffset)
+            area.size.height = max(0, area.maxY - top)
+            area.origin.y = top
+        }
+        guard bookmarks else { return area }
+        // The Bookmarks Bar's row takes the top: on the traffic lights' line by itself, or a row under the bar.
+        let top = topBar ? area.minY + BookmarksBarView.heightUnderBar : bounds.minY + BookmarksBarView.heightAlone
         area.size.height = max(0, area.maxY - top)
         area.origin.y = top
         return area
@@ -2272,6 +2335,7 @@ final class BrowserRootView: SpaceFrameView {
             topBar.pageColor = paintsTopBar ? barColor : nil
             topBar.ground = nil
         }
+        bookmarksBar.ground = paintsTopBar && bookmarksBarShown ? barColor : nil
     }
 
     private var paintsTopBar: Bool { chromeBarShown && barColor != nil && tiles == nil && !isEmpty }
@@ -2284,7 +2348,7 @@ final class BrowserRootView: SpaceFrameView {
     /// behind its strip, so no strip floats on the glass over a card. Between the panes the glass shows down to the
     /// window's frame, and the bar has no fill of its own across them. Borderless and edge to edge, the panes meet the
     /// bar in a straight line as before.
-    private var splitJoinsBar: Bool { chromeBarShown && tiles != nil && topBarInset > 0 && !isEmpty }
+    private var splitJoinsBar: Bool { chromeBarShown && tiles != nil && topBarInset > 0 && !isEmpty && !bookmarksBarShown }
 
     /// Whether the card of the pane at `index` reaches up under the bar: a page alone under a bar in its color, or in
     /// split view framed, a pane whose strip is up in the bar (not one enlarged over the rest).
@@ -2682,6 +2746,8 @@ final class BrowserRootView: SpaceFrameView {
         // The empty card shows the frame through it: glass under all of it. So do pages sliding in a space swipe.
         if card.showsFrame, !card.isHidden { return bounds }
         if pagesMoving { return bounds }
+        // The Bookmarks Bar's row on the frame, across the top; on the page's card under the bar, it's covered.
+        if bookmarksBarShown, !(chromeBarShown && barCoversFrame) { return bounds }
         // Edge to edge under the bar above the page, only the bar shows the frame, as in Zigzag Mini.
         if chromeBarShown, isEdgeToEdge, !card.isHidden { return topBarFrame }
         // Beside the sidebar, a bar on the page's card covers its row too; a bar on the frame needs glass under it.
@@ -2704,13 +2770,14 @@ final class BrowserRootView: SpaceFrameView {
     }
 
     /// Nothing to see through: the page runs edge to edge, or the tab overview covers the window with its own glass.
-    override var glassIsCovered: Bool { (isEdgeToEdge && (!chromeBarShown || paintsTopBar) && !card.isHidden && !card.showsFrame) || glassCovered }
+    override var glassIsCovered: Bool { (isEdgeToEdge && (!chromeBarShown || paintsTopBar) && (!bookmarksBarShown || paintsTopBar) && !card.isHidden && !card.showsFrame) || glassCovered }
 
     override func layout() {
         super.layout()
         placeStrips(animated: false)
         layoutCards()
         layoutTopBar()
+        if bookmarksBarShown { placeBookmarksBar() }
         // The bar down over a filled page in The Whole Screen: the page's corner button goes under it.
         let bar = topBarFrame
         for card in paneCards {

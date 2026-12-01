@@ -21,6 +21,8 @@ nonisolated struct ImportBatch: Sendable {
         var folders: [String] = []
         /// The browser profile it came from, when the browser has several: each gets a space of its own.
         var from: BrowserProfile? = nil
+        /// It was in the browser's bookmarks bar (#630).
+        var onBar = false
     }
 
     /// One profile of a browser with several ("Work" in Chrome), which its bookmarks come over as a space of.

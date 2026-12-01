@@ -22,7 +22,7 @@ enum SidebarMenus {
         static let showPins = "eye", hidePins = "eye.slash"
         static let reload = "arrow.clockwise", suspend = "moon.zzz", duplicate = "plus.square.on.square", copyLink = "link"
         static let mute = "speaker.slash", unmute = "speaker.wave.2", play = "play", pause = "pause"
-        static let pin = "star", unpin = "star.slash", favorite = "heart", toTabs = "arrow.down.square"
+        static let pin = "star", unpin = "star.slash", favorite = "heart", toTabs = "arrow.down.square", bookmark = "bookmark"
         static let group = "rectangle.stack.badge.plus", ungroup = "rectangle.stack.badge.minus"
         static let split = "rectangle.split.2x1", separateSplit = "rectangle.split.2x1.slash", leaveSplit = "rectangle.badge.minus"
         static let moveTo = "arrow.right.square", newWindow = "macwindow.badge.plus", mini = "macwindow"
@@ -280,6 +280,10 @@ enum SidebarMenus {
                 if C.shiftHeld { controller.save(tab, request: .picker) } else { controller.bookmarkWithUndo(tab, at: nil, in: tab.spaceID) }
             }, #selector(C.toggleBookmark(_:))))
         }
+        // Bookmarks, after Pin: the library, apart from the sidebar (#630).
+        if !isPrivate, let url = tab.url, BookmarkAddress.canBookmark(url) {
+            organize.append(keyed(Item(C.bookmarkPageTitle, symbol: Symbol.bookmark) { controller.bookmark(url, title: tab.displayTitle) }, #selector(C.bookmarkPage(_:))))
+        }
         // By its own rule, as the menu bar and the command bar have it: a tab of a group favorites alone.
         if !isPrivate, tab.bookmarkID == nil, tab.url != nil, manager.canPin(tab, keepingGroup: false) {
             organize.append(keyed(Item(String(localized: "Add to Favorites", comment: "Item in a tab's context menu in the sidebar."), symbol: Symbol.favorite) { controller.favoriteWithUndo(tab) }, #selector(C.addToFavorites(_:))))
@@ -383,6 +387,11 @@ enum SidebarMenus {
                 : pinned != nil ? String(localized: "Unpin Split View", comment: "Item in a pinned tab's context menu in the sidebar: takes both pages of a pinned split view out of Pinned.")
                 : String(localized: "Unpin Tab", comment: "Item in a pinned tab's context menu in the sidebar: takes it out of Pinned, back among the tabs.")
             organize.append(keyed(Item(unpin, symbol: Symbol.unpin) { controller.unbookmarkWithUndo(bookmark.id, to: 0) }, #selector(BrowserWindowController.toggleBookmark(_:))))
+            // A pinned page can be bookmarked too: the library keeps its own copy (#630).
+            if BookmarkAddress.canBookmark(bookmark.url) {
+                organize.append(keyed(Item(BrowserWindowController.bookmarkPageTitle, symbol: Symbol.bookmark) { controller.bookmark(bookmark.url, title: bookmark.title) },
+                                      #selector(BrowserWindowController.bookmarkPage(_:))))
+            }
             organize.append(keyed(Item(String(localized: "Add to Favorites", comment: "Item in a pinned tab's context menu in the sidebar."), symbol: Symbol.favorite) {
                 controller.libraryChange(String(localized: "Add to Favorites", comment: "Undo action name, shown in Edit › Undo.")) { Library.shared.makeFavorite(bookmark.id, in: manager.profile.id) }
                 live?.isFavorite = true

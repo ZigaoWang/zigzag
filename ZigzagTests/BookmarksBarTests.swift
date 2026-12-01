@@ -1,0 +1,264 @@
+import AppKit
+import Testing
+@testable import Zigzag
+
+/// The bookmarks bar over the page (#630).
+@MainActor @Suite(.serialized)
+struct BookmarksBarTests {
+    /// The bar shown (or not) for the test, put back afterwards.
+    static func showing(_ shown: Bool) -> () -> Void {
+        let before = UserDefaults.standard.object(forKey: BookmarksBar.key)
+        BookmarksBar.isShown = shown
+        return {
+            if let before { UserDefaults.standard.set(before, forKey: BookmarksBar.key) } else { UserDefaults.standard.removeObject(forKey: BookmarksBar.key) }
+            NotificationCenter.default.post(name: BookmarksBar.shownChanged, object: nil)
+        }
+    }
+
+    static func fill(_ controller: BrowserWindowController, _ count: Int, title: @escaping (Int) -> String = { "Site \($0)" }) {
+        BookmarkStore.shared.update(controller.bookmarkProfile) { tree in
+            for i in 0..<count { tree.add(.page(URL(string: "http://127.0.0.1:9/bar/\(i)")!, title: title(i)), to: tree.bar) }
+        }
+        controller.root.layoutSubtreeIfNeeded()
+    }
+
+    @Test func theBarIsOffUntilTurnedOnAndSitsOverThePage() async throws {
+        let before = UserDefaults.standard.object(forKey: BookmarksBar.key)
+        UserDefaults.standard.removeObject(forKey: BookmarksBar.key)
+        #expect(!BookmarksBar.isShown)
+        if let before { UserDefaults.standard.set(before, forKey: BookmarksBar.key) }
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(false)
+        defer { restore() }
+        let place = BrowserRootView.addressBarPlace
+        defer { BrowserRootView.addressBarPlace = place }
+        BrowserRootView.addressBarPlace = .off
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let root = controller.root
+        root.layoutSubtreeIfNeeded()
+        let without = root.card.frame
+        #expect(root.bookmarksBar.isHidden)
+        BookmarksBar.isShown = true
+        root.layoutSubtreeIfNeeded()
+        #expect(!root.bookmarksBar.isHidden)
+        let bar = root.bookmarksBar.frame
+        // Over the page, across its width, on the traffic lights' line.
+        #expect(bar.minX == root.card.frame.minX && bar.width == root.card.frame.width)
+        #expect(bar.minY == 0 && bar.height == BookmarksBarView.heightAlone)
+        #expect(bar.midY == Tokens.Sidebar.addressTop / 2)
+        #expect(root.cardFrame.minY == bar.maxY)
+        #expect(root.card.frame.maxY == without.maxY)
+        // Under the bar above the page.
+        BrowserRootView.addressBarPlace = .always
+        controller.placeAddress()
+        root.layoutSubtreeIfNeeded()
+        #expect(abs(root.bookmarksBar.frame.minY - root.topBar.frame.maxY) < 0.5)
+        #expect(root.bookmarksBar.frame.height == BookmarksBarView.heightUnderBar)
+        #expect(root.cardFrame.minY == root.bookmarksBar.frame.maxY)
+        BookmarksBar.isShown = false
+        root.layoutSubtreeIfNeeded()
+        #expect(root.bookmarksBar.isHidden)
+    }
+
+    @Test func aClickOpensByItsModifier() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let tab = controller.tabManager.newTab(url: URL(string: "http://127.0.0.1:9/start")!, select: true)
+        Self.fill(controller, 2)
+        let bar = controller.root.bookmarksBar
+        let chip = try #require(bar.chips.first)
+        let before = controller.tabManager.currentTabs.count
+        bar.activate(chip, event: nil)
+        #expect(tab.url?.absoluteString == "http://127.0.0.1:9/bar/0")
+        #expect(controller.tabManager.currentTabs.count == before)
+        let command = NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 0)
+        bar.activate(bar.chips[1], event: command)
+        #expect(controller.tabManager.currentTabs.count == before + 1)
+        #expect(controller.tabManager.selectedTab === tab)
+        // Its name, cut short past the most a chip takes.
+        BookmarkStore.shared.update(controller.bookmarkProfile) { tree in tree.rename(tree.children(of: tree.bar)[0].id, to: String(repeating: "Long name ", count: 20)) }
+        controller.root.layoutSubtreeIfNeeded()
+        #expect(bar.chips[0].frame.width == BookmarksBarView.chipMaxWidth)
+    }
+
+    @Test func aFolderOpensItsMenu() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        var folder = UUID()
+        BookmarkStore.shared.update(controller.bookmarkProfile) { tree in
+            folder = tree.folder(named: "Reading", in: tree.bar)
+            tree.add(.page(URL(string: "http://127.0.0.1:9/r/1")!, title: "One"), to: folder)
+            let inner = tree.folder(named: "Inner", in: folder)
+            tree.add(.page(URL(string: "http://127.0.0.1:9/r/2")!, title: "Two"), to: inner)
+        }
+        let entries = controller.root.bookmarksBar.entries(for: folder)
+        let titles = entries.compactMap { entry -> String? in if case .item(let item) = entry { item.title } else { nil } }
+        #expect(titles.prefix(2) == ["One", "Inner"])
+        #expect(titles.last == String(localized: "Open All in Tabs", comment: "Item in a folder's context menu in the sidebar: opens every page in the folder and the folders inside it as new tabs."))
+        if case .item(let inner) = entries[1] { #expect(inner.submenu != nil) } else { Issue.record("no submenu") }
+    }
+
+    @Test func whatDoesntFitIsInTheChevronMenu() async throws {
+        #expect(BookmarksBarView.fit([100, 100, 100], in: 400) == 3)
+        #expect(BookmarksBarView.fit([100, 100, 100, 100], in: 300) == 2)
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        Self.fill(controller, 40)
+        let bar = controller.root.bookmarksBar
+        #expect(bar.shownCount > 0 && bar.shownCount < 40)
+        #expect(!bar.overflow.isHidden)
+        let last = try #require(bar.chips.prefix(bar.shownCount).last)
+        #expect(last.frame.maxX <= bar.overflow.frame.minX)
+        #expect(bar.overflow.frame.maxX <= bar.bounds.width)
+    }
+
+    @Test func dropsReorderAndBookmark() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        Self.fill(controller, 3)
+        let bar = controller.root.bookmarksBar
+        let chips = bar.chips
+        #expect(bar.drop(at: chips[0].frame.minX + 2) == .at(0))
+        #expect(bar.drop(at: chips[1].frame.maxX - 2) == .at(2))
+        #expect(bar.drop(at: bar.bounds.width - 40) == .at(3))
+        let profile = controller.bookmarkProfile
+        let tree = BookmarkStore.shared.tree(profile)
+        controller.moveBookmarks([chips[0].itemID], to: tree.bar, at: 3)
+        #expect(BookmarkStore.shared.tree(profile).children(of: tree.bar).map(\.title) == ["Site 1", "Site 2", "Site 0"])
+        controller.addBookmark(URL(string: "https://dropped.example.com/")!, title: "Dropped", to: tree.bar, at: 0)
+        #expect(BookmarkStore.shared.tree(profile).children(of: tree.bar).first?.title == "Dropped")
+        controller.sidebarUndo.undo()
+        controller.sidebarUndo.undo()
+        #expect(BookmarkStore.shared.tree(profile).children(of: tree.bar).map(\.title) == ["Site 0", "Site 1", "Site 2"])
+        // A folder's middle takes it in.
+        var folder = UUID()
+        BookmarkStore.shared.update(profile) { tree in folder = tree.folder(named: "Box", in: tree.bar) }
+        controller.root.layoutSubtreeIfNeeded()
+        let box = try #require(bar.chips.first { $0.itemID == folder })
+        #expect(bar.drop(at: box.frame.midX) == .into(folder))
+    }
+
+    @Test func aRowCarriedFromTheSidebarIsBookmarked() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        Self.fill(controller, 2)
+        let tab = controller.tabManager.newTab(url: URL(string: "https://carried.example.com/")!, select: false)
+        let bar = controller.root.bookmarksBar
+        let point = bar.convert(NSPoint(x: bar.chips[0].frame.minX + 2, y: bar.bounds.midY), to: nil)
+        controller.listDragOverPage(at: point, item: .tab(tab.id))
+        #expect(controller.root.splitDropHint.drop == nil)
+        #expect(controller.listDropOnPage(.tab(tab.id)))
+        let tree = BookmarkStore.shared.tree(controller.bookmarkProfile)
+        #expect(tree.children(of: tree.bar).first?.url == tab.url)
+        // Off the bar, it's the page's split again.
+        controller.listDragOverPage(at: nil, item: .tab(tab.id))
+        #expect(!bar.dropCarried(tab.url!, title: ""))
+    }
+
+    @Test func settingsFollowsTheMenu() async throws {
+        let restore = Self.showing(false)
+        defer { restore() }
+        let settings = SettingsView(pane: .appearance)
+        settings.layoutSubtreeIfNeeded()
+        #expect(!settings.debugBookmarksBarSwitch.isOn)
+        BookmarksBar.isShown = true
+        #expect(settings.debugBookmarksBarSwitch.isOn)
+        BookmarksBar.isShown = false
+        #expect(!settings.debugBookmarksBarSwitch.isOn)
+    }
+
+    @Test func itsMenusOfferWhatTheyCanDo() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        _ = controller.tabManager.newTab(url: URL(string: "http://127.0.0.1:9/start")!, select: true)
+        let menu = controller.root.bookmarksBar.backgroundMenu(in: controller).items.filter { !$0.isSeparatorItem }
+        #expect(menu.count == 3)
+        #expect(menu.last?.title == BookmarksBar.menuTitle(shown: true))
+        #expect(menu.first?.title == BrowserWindowController.bookmarkPageTitle)
+    }
+
+    @Test func anEmptyBarSaysWhatItsFor() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let profile = controller.bookmarkProfile
+        BookmarkStore.shared.update(profile) { tree in tree.remove(tree.children(of: tree.bar).map(\.id)) }
+        #expect(controller.root.bookmarksBar.showsEmptyLine)
+        Self.fill(controller, 1)
+        #expect(!controller.root.bookmarksBar.showsEmptyLine)
+    }
+
+    @Test func theBarStaysOutOfFullScreenPages() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        let root = controller.root
+        root.isImmersive = true
+        root.layoutSubtreeIfNeeded()
+        #expect(!root.bookmarksBarShown)
+        #expect(root.bookmarksBar.isHidden)
+        root.isImmersive = false
+        root.layoutSubtreeIfNeeded()
+        #expect(root.bookmarksBarShown)
+        #expect(!root.bookmarksBar.isHidden)
+    }
+
+    @Test func everyWindowsBarFollowsAChange() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let (first, doneFirst) = BookmarkStoreTests.window()
+        defer { doneFirst() }
+        let (second, doneSecond) = BookmarkStoreTests.window()
+        defer { doneSecond() }
+        let count = first.root.bookmarksBar.chips.count
+        first.addBookmark(URL(string: "https://both.example.com/")!, title: "Both", to: BookmarkStore.shared.tree(first.bookmarkProfile).bar)
+        #expect(first.root.bookmarksBar.chips.count == count + 1)
+        #expect(second.root.bookmarksBar.chips.count == count + 1)
+    }
+
+    @Test func aPrivateWindowOnlyOpensBookmarks() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let (normal, doneNormal) = BookmarkStoreTests.window()
+        defer { doneNormal() }
+        Self.fill(normal, 1)
+        let (controller, done) = BookmarkStoreTests.window(isPrivate: true)
+        defer { done() }
+        _ = controller.tabManager.newTab(url: URL(string: "https://private.example.com/")!, select: true)
+        let profile = controller.bookmarkProfile
+        let before = BookmarkStore.shared.tree(profile)
+        #expect(!controller.canBookmarkPage)
+        controller.bookmarkPage(nil)
+        controller.addBookmark(URL(string: "https://x.example.com/")!, title: nil, to: before.bar)
+        controller.deleteBookmarks(before.children(of: before.bar).map(\.id))
+        #expect(BookmarkStore.shared.tree(profile) == before)
+        // Its bar shows them, to open, never to change.
+        let chip = try #require(controller.root.bookmarksBar.chips.first)
+        let titles = controller.bookmarkMenu(for: [chip.itemID]).items.map(\.title)
+        #expect(!titles.contains(BrowserWindowController.deleteTitle))
+        #expect(!controller.root.bookmarksBar.backgroundMenu(in: controller).items.contains { $0.title == BrowserWindowController.bookmarkPageTitle })
+    }
+}

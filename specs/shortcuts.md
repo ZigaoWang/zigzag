@@ -52,6 +52,8 @@
   Test: MenuShortcutsTests.commandDPinsAtTheEndOfPinnedWithoutAsking
 - ⇧⌘D → Pin Tab to Folder: always asks which folder of the space and what name.
   Test: SavePathTests.shiftOnEveryPathAsksWhere
+- Bookmarks › Bookmark Page… → no keys of its own, so ⌘D is the one key that keeps a page; Settings › Shortcuts can give it some. ⇧⌘B → the bookmarks bar shown or hidden; ⌥⌘B → the Bookmarks page, as in Chrome and Safari.
+  Test: MenuShortcutsTests.bookmarksKeepChromesKeysAndBookmarkPageHasNone
 - ⌘+ (or ⌘=) / ⌘− → zoom in or out by steps, saved per site; ⌘0 → back to the default page zoom in Settings.
   Test: ZoomStepperTests.stepsInAndOutThroughTheLevels
 - ⌘P → print; a PDF prints as itself.

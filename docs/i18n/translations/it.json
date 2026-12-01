@@ -37,6 +37,90 @@
         "value": "%@ vengono salvati prima, poi aperti in %@; i link trasferiscono solo il proprio indirizzo"
       }
     },
+    "%@ › %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%@ › %@"
+      }
+    },
+    "A browser’s bookmarks bar comes into your Bookmarks Bar and the rest into Other Bookmarks. Nothing already here is added twice.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "La barra dei segnalibri di un browser arriva nella tua Barra dei segnalibri e il resto in Altri segnalibri. Ciò che è già qui non viene aggiunto due volte."
+      }
+    },
+    "Add Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Aggiungi segnalibro"
+      }
+    },
+    "Arc Favorites": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Preferiti di Arc"
+      }
+    },
+    "Bookmark Added": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Segnalibro aggiunto"
+      }
+    },
+    "Bookmark Link…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Aggiungi link ai segnalibri…"
+      }
+    },
+    "Bookmark Page…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Aggiungi pagina ai segnalibri…"
+      }
+    },
+    "Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Barra dei segnalibri"
+      }
+    },
+    "Bookmarks File…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "File dei segnalibri…"
+      }
+    },
+    "Bookmarks bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Barra dei segnalibri"
+      }
+    },
+    "Bookmarks exported": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Segnalibri esportati"
+      }
+    },
+    "Bookmarks in %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Segnalibri in %@"
+      }
+    },
+    "Bookmarks you put in the Bookmarks Bar show here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "I segnalibri che metti nella Barra dei segnalibri appaiono qui."
+      }
+    },
+    "Can’t undo: bookmarks have changed since then": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Impossibile annullare: i segnalibri sono cambiati nel frattempo"
+      }
+    },
     "Checks every %lld minutes, or hourly in Low Power Mode.": {
       "stringUnit": {
         "state": "translated",
@@ -47,6 +131,36 @@
       "stringUnit": {
         "state": "translated",
         "value": "Modalità compatibilità"
+      }
+    },
+    "Couldn’t save the bookmarks file": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Impossibile salvare il file dei segnalibri"
+      }
+    },
+    "Delete Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Elimina segnalibri"
+      }
+    },
+    "Deleted %lld bookmarks": {
+      "variations": {
+        "plural": {
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld segnalibro eliminato"
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "%lld segnalibri eliminati"
+            }
+          }
+        }
       }
     },
     "Downloads ending in %@": {
@@ -73,6 +187,18 @@
         "value": "Download il cui indirizzo contiene %@"
       }
     },
+    "Edit Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Modifica segnalibro"
+      }
+    },
+    "Export Bookmarks…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Esporta segnalibri…"
+      }
+    },
     "File saves the download in Zigzag first, using the page’s session, then hands off the saved file; links still hand off their address.": {
       "stringUnit": {
         "state": "translated",
@@ -91,6 +217,36 @@
         "value": "Trasferisci"
       }
     },
+    "Hide Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Nascondi barra dei segnalibri"
+      }
+    },
+    "Import Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Importa segnalibri"
+      }
+    },
+    "Import Bookmarks…": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Importa segnalibri…"
+      }
+    },
+    "More Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Altri segnalibri della barra"
+      }
+    },
+    "Move Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Sposta segnalibri"
+      }
+    },
     "New pages from the feed, newest first.": {
       "stringUnit": {
         "state": "translated",
@@ -103,6 +259,18 @@
         "value": "Nuove pagine da “%@”, prima le più recenti."
       }
     },
+    "No bookmarks match “%@”.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Nessun segnalibro corrisponde a “%@”."
+      }
+    },
+    "Nothing in this folder yet.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ancora niente in questa cartella."
+      }
+    },
     "Off in compatibility mode": {
       "stringUnit": {
         "state": "translated",
@@ -113,6 +281,36 @@
       "stringUnit": {
         "state": "translated",
         "value": "Un argomento per riga. Il link e i cookie arrivano in ZIGZAG_LINK e ZIGZAG_COOKIES; un trasferimento del file imposta anche ZIGZAG_FILE."
+      }
+    },
+    "Open %lld in New Tabs": {
+      "variations": {
+        "plural": {
+          "one": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Apri %lld in un nuovo pannello"
+            }
+          },
+          "other": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Apri %lld in nuovi pannelli"
+            }
+          }
+        }
+      }
+    },
+    "Open Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Apri segnalibro"
+      }
+    },
+    "Open in New Window": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Apri in una nuova finestra"
       }
     },
     "Open issues assigned to %@ in public repositories, newest activity first.": {
@@ -145,6 +343,18 @@
         "value": "Pull request aperte nei repository pubblici di %@, prima le più recenti."
       }
     },
+    "Other Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Altri segnalibri"
+      }
+    },
+    "Pages you bookmark show up here.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Le pagine che aggiungi ai segnalibri appaiono qui."
+      }
+    },
     "Password, if the service asks": {
       "stringUnit": {
         "state": "translated",
@@ -169,16 +379,52 @@
         "value": "Quando punti un link, l’angolo in basso a sinistra della pagina mostra dove porta."
       }
     },
+    "Remove Bookmark": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Rimuovi segnalibro"
+      }
+    },
+    "Search bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Cerca nei segnalibri"
+      }
+    },
     "Shorter floating sidebar": {
       "stringUnit": {
         "state": "translated",
         "value": "Barra laterale fluttuante più corta"
       }
     },
+    "Show All in Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Mostra tutti in Segnalibri"
+      }
+    },
+    "Show Bookmarks": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Mostra segnalibri"
+      }
+    },
+    "Show Bookmarks Bar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Mostra barra dei segnalibri"
+      }
+    },
     "Show link address on hover": {
       "stringUnit": {
         "state": "translated",
         "value": "Mostra l’indirizzo dei link al passaggio del puntatore"
+      }
+    },
+    "Shows the bookmarks in your Bookmarks Bar in a row over the page. Bookmarks › Show Bookmarks Bar does the same.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Mostra i segnalibri della tua Barra dei segnalibri in una riga sopra la pagina. Segnalibri › Mostra barra dei segnalibri fa lo stesso."
       }
     },
     "Site Controls, compatibility mode on": {
@@ -251,6 +497,30 @@
       "stringUnit": {
         "state": "translated",
         "value": "Con la barra laterale nascosta, appare sopra la pagina alta due terzi della finestra."
+      }
+    },
+    "bookmarks bar toolbar favorites row saved": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "segnalibri barra preferiti riga salvati"
+      }
+    },
+    "bookmarks.deleted-one": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "“%@” eliminato"
+      }
+    },
+    "bookmarks.empty-folder": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Vuota"
+      }
+    },
+    "bookmarks.import-from": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Da"
       }
     },
     "compatibility.off": {

@@ -35,21 +35,23 @@ nonisolated enum SafariImporter {
               let root = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { return [] }
         var result: [ImportBatch.Bookmark] = []
         // Each page with the folders it was in. Safari's own top folders (Favorites, Bookmarks Menu) aren't yours.
-        func walk(_ node: [String: Any], in path: [String], depth: Int) {
+        func walk(_ node: [String: Any], in path: [String], depth: Int, onBar: Bool) {
             // Reading List is a separate idea; it stays in Safari.
             if node["Title"] as? String == "com.apple.ReadingList" { return }
             if node["WebBookmarkType"] as? String == "WebBookmarkTypeLeaf", let string = node["URLString"] as? String,
                let url = URL(string: string), url.scheme == "http" || url.scheme == "https" {
                 let title = (node["URIDictionary"] as? [String: Any])?["title"] as? String
-                result.append(ImportBatch.Bookmark(url: url, title: title ?? url.host() ?? string, folders: path))
+                result.append(ImportBatch.Bookmark(url: url, title: title ?? url.host() ?? string, folders: path, onBar: onBar))
             }
             for child in node["Children"] as? [[String: Any]] ?? [] {
                 let isFolder = child["WebBookmarkType"] as? String == "WebBookmarkTypeList"
                 let name = (child["Title"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Folder", comment: "Name of an imported folder that had none.")
-                walk(child, in: isFolder && depth >= 1 ? path + [name] : path, depth: depth + 1)
+                // Safari's Favorites, the bar under its address field (#630).
+                let bar = onBar || (depth == 0 && child["Title"] as? String == "BookmarksBar")
+                walk(child, in: isFolder && depth >= 1 ? path + [name] : path, depth: depth + 1, onBar: bar)
             }
         }
-        walk(root, in: [], depth: 0)
+        walk(root, in: [], depth: 0, onBar: false)
         return result
     }
 
