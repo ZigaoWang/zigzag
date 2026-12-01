@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Zigzag nie zawiesza się już, gdy usługa dźwięku macOS przestaje odpowiadać, kiedy rozszerzenie słucha karty: po sekundzie przechwytywanie rozszerzenia kończy się z podaniem powodu, a karta gra dalej. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.

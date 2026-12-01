@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Correzioni
+- Zigzag non si blocca più quando il servizio audio di macOS smette di rispondere mentre un’estensione ascolta un pannello: dopo un secondo la cattura dell’estensione termina indicando il motivo, e il pannello continua a suonare. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+
 ## [1.0.0] - 2026-11-30
 
 I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e Pages; le passkey compaiono sotto i campi di accesso; e le app di IA possono ricevere solo i pannelli che dai loro. Lo scorrimento, i controlli del sito, la barra laterale e i pannelli di Zigzag sono più calmi e allineati ovunque.
