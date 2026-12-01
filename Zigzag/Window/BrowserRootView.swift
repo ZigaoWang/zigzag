@@ -823,11 +823,30 @@ final class BrowserRootView: SpaceFrameView {
         } else {
             mask = CALayer()
             mask.name = Self.slideKey
-            mask.backgroundColor = NSColor.black.cgColor
+            // The page's own shape where it's cut, round as the resting card's corners, so a page going under the
+            // sidebar never shows a square corner there (#649); above and below it, room for its shadow.
+            for _ in 0..<3 {
+                let part = CALayer()
+                part.backgroundColor = NSColor.black.cgColor
+                mask.addSublayer(part)
+            }
             layer.mask = mask
         }
         let rect = view.convert(pageColumn, from: self)
-        Tokens.Motion.withoutAnimation { mask.frame = rect }
+        let look = cardLook
+        let page = view.convert(NSRect(x: pageColumn.minX, y: card.frame.minY, width: pageColumn.width, height: card.frame.height), from: self)
+            .offsetBy(dx: -rect.minX, dy: -rect.minY)
+        Tokens.Motion.withoutAnimation {
+            mask.frame = rect
+            let parts = mask.sublayers ?? []
+            if parts.count == 3 {
+                parts[0].frame = page
+                parts[0].cornerRadius = look.radius
+                parts[0].cornerCurve = .continuous
+                parts[1].frame = NSRect(x: 0, y: 0, width: rect.width, height: max(0, page.minY))
+                parts[2].frame = NSRect(x: 0, y: page.maxY, width: rect.width, height: max(0, rect.height - page.maxY))
+            }
+        }
         guard let back = slide.copy() as? CABasicAnimation, let from = slide.fromValue as? NSNumber, let to = slide.toValue as? NSNumber else { return }
         back.fromValue = -from.doubleValue
         back.toValue = -to.doubleValue
