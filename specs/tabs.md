@@ -220,15 +220,19 @@
   Test: HandoffTests.onlyAWebPageAnotherDeviceCanOpenIsOffered
 
 ## Sound
-- A tab playing sound or muted → a speaker after its title; clicking it mutes or unmutes that page.
+- A tab playing sound or muted → a speaker in the ×'s place at rest, and just left of × when × shows (hovered or on the tab you're on), the same size as ×, with the title fading right before it; clicking it mutes or unmutes that page. Same for pinned tabs, folders, split rows (each page's own), every sidebar size and the sidebar on the right.
   Test: RowSpeakerTests.theSpeakerMutesAndUnmutesItsPage
+  Test: RowSpeakerTests.idleSpeakerSitsInCloseColumnAndFadesTitleBeforeIt
+  Test: RowSpeakerTests.hoveredAndSelectedPutCloseInColumnAndSpeakerJustLeftOfIt
+  Test: RowSpeakerTests.splitRowEachPagesSpeakerFollowsItsPartsCloseColumn
+  Test: RowSpeakerTests.folderRowsAndSidebarOnRightAlignSpeakerWithCloseColumn
 - A tab's menu, or an open pinned page's or favorite's → Mute Tab or Unmute Tab, even before it plays; it stays muted through a reload and sleep.
   Test: SidebarRowMenuTests.aTabCanBeMutedBeforeItPlays
 - Pause the video or audio a tab's sound came from → its speaker goes away after a moment, even if WebKit still says it plays.
   Test: MiniPlayerPageTests.aSoundFromAVideoEndsOnceItStops
 
 ## Camera and microphone
-- A tab whose page is using the camera or microphone → an orange dot after its title, or after its speaker, the color the address bar's buttons are; VoiceOver says so after the name. A split row shows none for now.
+- A tab whose page is using the camera or microphone → an orange dot after its title, the color the address bar's buttons are; VoiceOver says so after the name. A split row shows none for now.
   Test: RowCaptureDotTests.aTabHoldingADeviceSaysSo
 - A device muted rather than stopped → the page still holds it, so the row's dot stays and the address bar keeps its button.
   Test: RowCaptureDotTests.aMutedDeviceStillCounts

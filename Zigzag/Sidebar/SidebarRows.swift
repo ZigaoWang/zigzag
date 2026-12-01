@@ -176,8 +176,8 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     /// Question count when the dots last drew, so one for another row doesn't redraw every row.
     private var waitingQuestions = 0
     let closeButton = TabRowView.rowButton("xmark", toolTip: String(localized: "Close Tab", comment: "Tooltip of a button on a tab's row in the sidebar."))
-    /// The speaker right after the title of the page that's playing (or muted): this row's own, and in a split, its
-    /// partner's after the partner's title. Clicking one mutes or unmutes that page.
+    /// The speaker of a page that's playing (or muted): sits in the ×'s place at rest, and just left of × on hover or
+    /// selection. Clicking one mutes or unmutes that page.
     let audioButton = TabRowView.speakerButton()
     let partnerAudioButton = TabRowView.speakerButton()
     /// A tab given to AI apps (#607): their glyph after the title, in its quieter ink; a click takes the tab back.
@@ -221,10 +221,9 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         button.radius = Tokens.Radius.small + 1
         return button
     }
-    /// A page's speaker: a row button in the title's quieter ink, so it reads as part of the page, not a control column.
+    /// A page's speaker: a row button sized and tinted like the × so it sits cleanly in the × column.
     static func speakerButton() -> IconButton {
         let button = rowButton("speaker.wave.2", toolTip: String(localized: "Mute Tab", comment: "Tooltip of a button on a tab's row in the sidebar."))
-        button.tint = Tokens.Color.textSecondary
         showSpeaker(button, muted: false)
         return button
     }
@@ -270,7 +269,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     var showsWorking: Bool { !isSplit && renameField == nil && tab.map { AgentControl.shared.isWorking($0.id) } == true }
     private var showsAIGlyph: Bool { showsGiven || showsWorking }
 
-    /// The speaker's glyph: the title's size and weight at the small symbol scale, so its ink is the caps' height.
+    /// The speaker's glyph: the ×'s symbol size and weight, centered on the speaker's body so playing and muted share one place.
     static func showSpeaker(_ button: IconButton, muted: Bool) {
         if SpeakerBadge.isBadge(button) { SpeakerBadge.show(button, muted: muted); return }
         let glyph = speakerGlyph(muted: muted)
@@ -280,24 +279,22 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     }
 
     /// Playing and muted share one place: the speaker's body on the same pixels in both, set by the playing glyph's ink.
-    private static func speakerGlyph(muted: Bool) -> (image: NSImage, ink: CGSize, size: CGSize) {
-        let point = Tokens.Sidebar.rowText
+    private static func speakerGlyph(muted: Bool) -> (image: NSImage, ink: CGSize) {
+        let point = Tokens.Sidebar.rowGlyph
         let key = "row speaker \(point)"
         if speakerGlyphs[key] == nil {
-            let config = NSImage.SymbolConfiguration(pointSize: point, weight: .regular, scale: .small)
             let names = ["speaker.wave.2", "speaker.slash"], keys = names.map { "row speaker \($0) \(point)" }
             let images = names.map { name in
-                let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(config) ?? NSImage()
+                let image = Tokens.Symbol.image(name, size: point)
                 image.isTemplate = true
                 return image
             }
             let inks = Tokens.Symbol.sharedInkOffsets(of: images, keys: keys, reference: 0)
-            let size = Tokens.Symbol.inkSize(of: images[0], key: keys[0])
-            speakerGlyphs[key] = [(images[0], inks[0], size), (images[1], inks[1], size)]
+            speakerGlyphs[key] = [(images[0], inks[0]), (images[1], inks[1])]
         }
         return speakerGlyphs[key]![muted ? 1 : 0]
     }
-    private static var speakerGlyphs: [String: [(image: NSImage, ink: CGSize, size: CGSize)]] = [:]
+    private static var speakerGlyphs: [String: [(image: NSImage, ink: CGSize)]] = [:]
 
     /// A page's speaker as the badge on its icon's corner a favorite has (`SpeakerBadge`), or back to a row button.
     private static func showSpeaker(_ button: IconButton, badge: Bool, muted: Bool) {
@@ -310,9 +307,6 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         }
         showSpeaker(button, muted: muted)
     }
-
-    /// The ink size the speaker is placed by: the playing glyph's, in both states.
-    private static func speakerInk(_ button: IconButton) -> CGSize { speakerGlyph(muted: false).size }
     var onClose: (() -> Void)?
 
     /// Whether tabs are nested under this one, and shown or folded away; nil when none are.
@@ -759,10 +753,16 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     /// The × is 20 points; a finger takes it anywhere in `TouchTargets.size` around it, within the row.
     var closeTouchBox: NSRect { TouchGestures.box(around: closeButton.frame, minimum: TouchTargets.size).intersection(bounds) }
 
+    /// Every visible button in the row that takes its own taps, so a finger on one beside × never triggers closeTouch.
+    private var rowButtons: [IconButton] {
+        [closeButton, audioButton, partnerAudioButton, givenButton] + (extraViews ?? []).map(\.audio) + [madeNestedButton].compactMap { $0 }
+    }
+
     /// A finger landed, in window coordinates.
     func touchDown(at windowPoint: NSPoint) {
         let point = convert(windowPoint, from: nil)
-        let nearClose = !closeButton.isHidden && !closeButton.frame.contains(point) && closeTouchBox.contains(point)
+        let onButton = rowButtons.contains { !$0.isHidden && $0.frame.contains(point) }
+        let nearClose = !closeButton.isHidden && !onButton && closeTouchBox.contains(point)
         closeTouch = nearClose ? .armed(windowPoint, ProcessInfo.processInfo.systemUptime) : .none
     }
 
@@ -1049,12 +1049,19 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     override var fadesTitleInLayout: Bool { false }
 
     override var trailingAccessoryWidth: CGFloat {
-        let close = closeOverlays ? 0 : reservesClose ? max(endSlot, closeButton.frame.width) : endSlot
-        let nested = showsNested ? Tokens.Sidebar.rowButton + (close > 0 ? Self.buttonGap : 0) : 0
+        let close: CGFloat
+        if closeOverlays {
+            close = 0
+        } else if reservesClose {
+            close = !audioButton.isHidden ? endSlot : max(endSlot, Tokens.Sidebar.rowButton)
+        } else {
+            close = endSlot
+        }
+        let audio = !audioButton.isHidden ? Tokens.Sidebar.rowButton + (close > 0 ? Self.buttonGap : 0) : 0
+        let nested = showsNested ? Tokens.Sidebar.rowButton + (close + audio > 0 ? Self.buttonGap : 0) : 0
         // Its title fades before the unread dot, as before the ×.
-        if close == 0, nested == 0, showsUnread { return Tokens.Sidebar.rowButton }
-        // The speaker follows the title (`placeSpeaker`), so it takes no room at the end.
-        return close + nested
+        if close == 0, audio == 0, nested == 0, showsUnread { return Tokens.Sidebar.rowButton }
+        return close + audio + nested
     }
 
     func refresh() {
@@ -1088,7 +1095,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     private var captureDot: ColorView?
     static let captureSide: CGFloat = 6
     var showsCapture: Bool { tab?.holdsCapture == true && renameField == nil && !showsNumber && !isSplit }
-    private var showsUnread: Bool { isUnread && closeButton.isHidden && !showsNumber && renameField == nil && !isSplit }
+    private var showsUnread: Bool { isUnread && closeButton.isHidden && audioButton.isHidden && !showsNumber && renameField == nil && !isSplit }
 
     private func refreshTitleColor() {
         // A pinned tab that isn't loaded reads at full strength, with no mark of its own.
@@ -1276,39 +1283,51 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             title.frame.size.width = max(0, title.frame.width - 6 - Tokens.Space.x1)
         }
         if !isSplit {
-            // Never in the close button's place, shown or not, so the × comes and goes without moving it.
-            let end = showsNested ? nestedButton.frame.minX : bounds.width - Self.buttonEdge - max(endSlot, closeButton.frame.width)
+            // Never in the trailing controls' place, shown or not, so hover never shifts inline glyphs.
+            let rightSlot = max(endSlot, Tokens.Sidebar.rowButton)
+            let audioSlot = audioButton.isHidden ? 0 : Tokens.Sidebar.rowButton + Self.buttonGap
+            let nestedSlot = showsNested ? Tokens.Sidebar.rowButton + Self.buttonGap : 0
+            let end = bounds.width - Self.buttonEdge - rightSlot - audioSlot - nestedSlot
             let dotRoom = showsCapture ? Self.captureSide + Tokens.Sidebar.inlineGlyphGap : 0
-            let givenRoom = givenButton.isHidden ? 0 : givenButton.frame.width
-            if !audioButton.isHidden { placeSpeaker(audioButton, after: title, end: end - Self.buttonGap - dotRoom - givenRoom) }
-            if !givenButton.isHidden {
-                let start = audioButton.isHidden ? nil : audioButton.frame.midX + Self.speakerInk(audioButton).width / 2 + Tokens.Sidebar.inlineGlyphGap
-                placeSpeaker(givenButton, after: title, end: end - Self.buttonGap - dotRoom, from: start)
-            }
+            if !givenButton.isHidden { placeInlineGlyph(givenButton, after: title, end: end - Self.buttonGap - dotRoom) }
             if showsCapture, let captureDot { placeCaptureDot(captureDot, end: end - Self.buttonGap) }
         }
         layoutRenameField()
         layoutTitleFade()
     }
 
-    /// The title fades just before the close button while it shows (`closeOverlays`), and at its own end otherwise, with
-    /// the same look.
+    /// The title fades right before the leftmost trailing control covering it, and at its own end otherwise, with the
+    /// same look.
     private func layoutTitleFade() {
-        let covered = closeOverlays && !closeButton.isHidden && title.frame.maxX > closeButton.frame.minX
-        // Start the fade a little before the button.
-        if !isSplit { title.fadeTail(endingAt: covered ? closeButton.frame.minX - Self.buttonGap - title.frame.minX : nil) }
+        if !isSplit {
+            let blocker: NSView? = !audioButton.isHidden ? audioButton : !closeButton.isHidden ? closeButton : nil
+            let covered = closeOverlays && blocker.map { title.frame.maxX > $0.frame.minX } == true
+            title.fadeTail(endingAt: covered ? max(0, blocker!.frame.minX - Self.buttonGap - title.frame.minX) : nil)
+        }
         if isAway { pinLabel.fadeTail() }
-        // In a split, the last part's title fades before the close button (or ⌘ number).
-        let closeOnPart = closesPart && isSplit && !closeButton.isHidden && partTitles.indices.contains(closePart) ? partTitles[closePart] : nil
-        let closeAtEnd = closeOnPart == nil || closeOnPart === lastPartTitle
-        let blocker: NSView? = !isSplit || !overlaysPartEnd ? nil : !closeButton.isHidden && closeAtEnd ? closeButton : showsNumber ? numberHint : nil
-        for label in [partnerTitle] + (extraViews ?? []).map(\.title) + (isSplit ? [title] : []) {
-            if label === closeOnPart, !closeAtEnd, label.frame.maxX > closeButton.frame.minX {
-                label.fadeTail(endingAt: closeButton.frame.minX - Self.buttonGap - label.frame.minX)
-            } else if label === lastPartTitle, let blocker, label.frame.maxX > blocker.frame.minX {
-                label.fadeTail(endingAt: blocker.frame.minX - Self.buttonGap - label.frame.minX)
-            } else {
-                label.fadeTail()
+        // In a split, each part's title fades right before its speaker, close button or ⌘ number.
+        if isSplit {
+            let labels = partTitles
+            let audios = [audioButton, partnerAudioButton] + (extraViews ?? []).prefix(extraCount).map(\.audio)
+            for i in labels.indices {
+                let label = labels[i]
+                let audio = audios.indices.contains(i) ? audios[i] : nil
+                let isLast = label === lastPartTitle
+                let blocker: NSView?
+                if let audio, !audio.isHidden, !SpeakerBadge.isBadge(audio) {
+                    blocker = audio
+                } else if !closeButton.isHidden, (closesPart && i == closePart) || (!closesPart && isLast && overlaysPartEnd) {
+                    blocker = closeButton
+                } else if isLast, showsNumber, overlaysPartEnd {
+                    blocker = numberHint
+                } else {
+                    blocker = nil
+                }
+                if let blocker, label.frame.maxX > blocker.frame.minX {
+                    label.fadeTail(endingAt: max(0, blocker.frame.minX - Self.buttonGap - label.frame.minX))
+                } else {
+                    label.fadeTail()
+                }
             }
         }
     }
@@ -1326,14 +1345,6 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             let height = NumberHintView.height
             hint.frame = NSRect(x: bounds.width - edge - hint.width, y: (bounds.height - height) / 2, width: hint.width, height: height)
         }
-        // A row of several pages keeps the close button's room whether or not it shows, so its parts never move as
-        // the pointer comes and goes.
-        let slot = isSplit || reservesClose ? max(endSlot, size.width) : endSlot
-        var end = slot > 0 ? bounds.width - edge - slot - Self.buttonGap : bounds.width - edge
-        if showsNested {
-            nestedButton.frame = NSRect(x: end - size.width, y: y, width: size.width, height: size.height)
-            end = nestedButton.frame.minX - Self.buttonGap
-        }
         layoutDropHalf()
         defer { layoutZoomMark() }
 
@@ -1343,8 +1354,29 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             // Restore the title hidden for an icon-only split, unless it's being renamed.
             title.isHidden = renameField != nil
             styleClose(chip: false)
+            closeButton.frame = NSRect(x: bounds.width - edge - size.width, y: y, width: size.width, height: size.height)
             Self.showSpeaker(audioButton, badge: false, muted: tab?.isMuted == true)
             icon.speakerCut = nil
+            // Trailing controls right to left: × (or ⌘ number) at the column; the speaker takes ×'s place at rest
+            // and sits just left of × when × shows; nested-tabs chevron sits to the left of both.
+            var cursor = bounds.width - edge
+            if showsClose {
+                cursor = closeButton.frame.minX - Self.buttonGap
+            } else if showsNumber, let hint = numberHint {
+                cursor = hint.frame.minX - Self.buttonGap
+            } else if !audioButton.isHidden {
+                audioButton.frame = NSRect(x: cursor - size.width, y: y, width: size.width, height: size.height)
+                cursor = audioButton.frame.minX - Self.buttonGap
+            } else if reservesClose {
+                cursor = bounds.width - edge - size.width - Self.buttonGap
+            }
+            if !audioButton.isHidden, showsClose || showsNumber {
+                audioButton.frame = NSRect(x: cursor - size.width, y: y, width: size.width, height: size.height)
+                cursor = audioButton.frame.minX - Self.buttonGap
+            }
+            if showsNested {
+                nestedButton.frame = NSRect(x: cursor - size.width, y: y, width: size.width, height: size.height)
+            }
             return
         }
         // A split shows its pages in one row, equal parts in screen order with hairlines between: icon, faded title, and a
@@ -1387,13 +1419,12 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         for (i, part) in parts.enumerated() {
             let (icon, title, audio, page) = pieces[i]
             let last = i == count - 1
-            // Clear of the × that comes on this part, so it never moves under the pointer.
-            let speakerEnd = closesPart ? part.end - edge - size.width - Self.buttonGap : last ? contentEnd : part.end - Self.buttonEdge
             let titleX = part.start + Self.inset + side + Self.titleOffset
-            // Where the speaker after the title would leave it too few letters, it's the icon's badge instead.
-            let inline = titles && (audio.isHidden || speakerEnd - titleX - Label.inset - Tokens.Sidebar.inlineGlyphGap
-                - Self.speakerInk(audio).width >= Tokens.Sidebar.splitTitleMin())
-            Self.showSpeaker(audio, badge: !inline, muted: page?.isMuted == true)
+            let partCloseX = closesInPart ? part.end - edge - size.width : last ? contentEnd - size.width : part.end - edge - size.width
+            // Where the speaker in the × column (and left of × on hover) would leave too few letters, it's the icon's badge instead.
+            let minSpeakerX = partCloseX - (closesInPart ? size.width + Self.buttonGap : 0)
+            let inColumn = titles && (audio.isHidden || minSpeakerX - Self.buttonGap - (titleX + Label.inset) >= Tokens.Sidebar.splitTitleMin())
+            Self.showSpeaker(audio, badge: !inColumn, muted: page?.isMuted == true)
             if titles {
                 icon.frame = NSRect(x: part.start + Self.inset, y: iconY, width: side, height: side)
                 // Same gap from the next hairline as the icon has from its own; the last title ends where a tab's does or at the
@@ -1402,8 +1433,16 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
                 title.frame = NSRect(x: titleX, y: titleY, width: max(0, textEnd - titleX), height: titleH)
                 if audio.isHidden {
                     icon.speakerCut = nil
-                } else if inline {
-                    placeSpeaker(audio, after: title, end: speakerEnd)
+                } else if inColumn {
+                    let partHasClose = !closeButton.isHidden && i == closeSpatial
+                    let audioX: CGFloat = if partHasClose {
+                        partCloseX - Self.buttonGap - size.width
+                    } else if last, showsNumber, let hint = numberHint {
+                        hint.frame.minX - Self.buttonGap - size.width
+                    } else {
+                        partCloseX
+                    }
+                    audio.frame = NSRect(x: audioX, y: y, width: size.width, height: size.height)
                     icon.speakerCut = nil
                 } else {
                     SpeakerBadge.place(audio, on: icon)
@@ -1480,17 +1519,15 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         Tokens.Motion.withoutAnimation { closeButton.layer?.borderWidth = chip ? Tokens.Metric.hairline : 0 }
     }
 
-    /// A speaker right after its title's text, as browsers put it with the page, not with the close button: in the
-    /// title's line as a symbol in text is, a word space after it, the button round it a full row button to press.
-    /// A long title fades before it instead, so it never goes past `end`.
-    /// `start`: where its ink starts, after another glyph in the line; nil for right after the title.
-    private func placeSpeaker(_ speaker: IconButton, after title: Label, end: CGFloat, from start: CGFloat? = nil) {
+    /// An inline glyph right after its title's text (the AI glyph): in the title's line a word space after it, the
+    /// button round it a full row button to press. A long title fades before it instead, so it never goes past `end`.
+    private func placeInlineGlyph(_ button: IconButton, after title: Label, end: CGFloat) {
         let scale = window?.backingScaleFactor ?? 2
         func pixel(_ v: CGFloat) -> CGFloat { (v * scale).rounded() / scale }
-        let side = speaker.frame.width, ink = speaker === givenButton ? givenInk : Self.speakerInk(speaker)
+        let side = button.frame.width, ink = givenInk
         let gap = Tokens.Sidebar.inlineGlyphGap
         let textStart = title.frame.minX + Label.inset
-        let inkStart = min(start ?? textStart + title.inkWidth + gap, end - (side + ink.width) / 2)
+        let inkStart = min(textStart + title.inkWidth + gap, end - (side + ink.width) / 2)
         let x = pixel(max(textStart, inkStart) + ink.width / 2 - side / 2)
         let font = title.font ?? Tokens.Font.sidebarRow()
         let below = Label.capsBelowMiddle(of: font, lineHeight: title.frame.height)
@@ -1499,24 +1536,23 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
         // goes halfway between those two middles, a little under the caps' own.
         let lower = Self.speakerDrop(capHeight: font.capHeight, xHeight: font.xHeight)
         let middle = capsMiddle + (isFlipped ? lower : -lower)
-        speaker.frame.origin = NSPoint(x: x, y: pixel(middle - speaker.frame.height / 2))
-        guard start == nil else { return }
+        button.frame.origin = NSPoint(x: x, y: pixel(middle - button.frame.height / 2))
         let textEnd = x + side / 2 - ink.width / 2 - gap
         title.frame.size.width = max(0, min(title.frame.width, textEnd + Label.inset - title.frame.minX))
     }
 
-    /// The capture dot after the title, or after the speaker when it shows, in the line's middle; the title ends
+    /// The capture dot after the title, or after the AI glyph when it shows, in the line's middle; the title ends
     /// before it.
     private func placeCaptureDot(_ dot: ColorView, end: CGFloat) {
         let side = Self.captureSide, gap = Tokens.Sidebar.inlineGlyphGap
-        let after = audioButton.isHidden ? title.frame.minX + Label.inset + title.inkWidth
-            : audioButton.frame.midX + Self.speakerInk(audioButton).width / 2
+        let after = givenButton.isHidden ? title.frame.minX + Label.inset + title.inkWidth
+            : givenButton.frame.midX + givenInk.width / 2
         let x = round(max(title.frame.minX + Label.inset, min(after + gap, end - side)))
         let font = title.font ?? Tokens.Font.sidebarRow()
         let below = Label.capsBelowMiddle(of: font, lineHeight: title.frame.height)
         let middle = title.frame.midY + (isFlipped ? below : -below)
         dot.frame = NSRect(x: x, y: round(middle - side / 2), width: side, height: side)
-        if audioButton.isHidden {
+        if givenButton.isHidden {
             title.frame.size.width = max(0, min(title.frame.width, x - gap + Label.inset - title.frame.minX))
         }
     }

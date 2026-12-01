@@ -1096,8 +1096,9 @@ final class Label: NSTextField {
         #if DEBUG
         fadesAsked += 1
         #endif
-        let room = bounds.width - Label.inset * 2
-        let stop = end ?? (inkWidth > room + 0.5 ? bounds.width - Label.inset : nil)
+        let limit = max(0, end.map { min($0, bounds.width - Label.inset) } ?? (bounds.width - Label.inset))
+        let room = limit - Label.inset
+        let stop = inkWidth > room + 0.5 ? limit : nil
         // Called on every row layout: skip when size and stop are unchanged.
         let wanted = Fade(size: bounds.size, stop: stop)
         if wanted == lastFade, (stop == nil || bounds.width <= 0) == (layer?.mask == nil) { return }
