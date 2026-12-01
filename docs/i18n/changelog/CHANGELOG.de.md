@@ -9,6 +9,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Behoben
 - Zigzag friert nicht mehr ein, wenn der Audiodienst von macOS nicht mehr antwortet, während eine Erweiterung einem Tab zuhört: Nach ein paar Sekunden endet die Aufnahme der Erweiterung mit einem Hinweis auf den Grund, und der Tab spielt weiter. Erlaubt macOS Zigzag keine Tonaufnahme, sagt der Hinweis, wo man sie einschaltet. Danke an [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Ein Klick auf eine leere Stelle der Seitenleiste hebt jetzt die Auswahl von Tabs auf, etwa nach ⌘A, ohne einen Tab zu öffnen oder zu scrollen; Esc, ein Klick auf einen Tab oder ein Wechsel des Space heben sie ebenfalls auf. ([#667](https://github.com/ZigaoWang/zigzag/issues/667))
 
 ## [1.0.0] - 2026-11-30
 

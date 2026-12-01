@@ -9,6 +9,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Düzeltmeler
 - Bir uzantı bir sekmeyi dinlerken macOS’un ses hizmeti yanıt vermeyi bıraktığında Zigzag artık donmuyor: birkaç saniye sonra uzantının yakalaması nedenini belirterek sona eriyor ve sekme çalmaya devam ediyor. macOS, Zigzag’in ses kaydetmesine izin vermiyorsa bildirim bunun nereden açılacağını söylüyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Kenar çubuğunda boş bir yere tıklamak artık seçtiğiniz sekmelerin seçimini kaldırıyor, örneğin ⌘A ile seçtiklerinizi; sekme açmadan ya da kaydırmadan. Esc, tek bir sekmeye tıklamak veya alan değiştirmek de seçimi kaldırıyor. ([#667](https://github.com/ZigaoWang/zigzag/issues/667))
 
 ## [1.0.0] - 2026-11-30
 

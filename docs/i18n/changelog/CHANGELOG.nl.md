@@ -9,6 +9,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - Zigzag loopt niet meer vast als de audiodienst van macOS niet meer antwoordt terwijl een extensie naar een tabblad luistert: na een paar seconden stopt de opname van de extensie met de reden erbij, en het tabblad blijft spelen. Laat macOS Zigzag geen geluid opnemen, dan staat in de melding waar je dat aanzet. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Een klik op een lege plek in de zijbalk heft nu de selectie van tabbladen op, bijvoorbeeld na ⌘A, zonder een tabblad te openen of te scrollen; Esc, een klik op één tabblad of een andere space kiezen heffen die ook op. ([#667](https://github.com/ZigaoWang/zigzag/issues/667))
 
 ## [1.0.0] - 2026-11-30
 

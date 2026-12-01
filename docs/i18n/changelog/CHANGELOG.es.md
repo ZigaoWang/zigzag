@@ -9,6 +9,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Correcciones
 - Zigzag ya no se congela cuando el servicio de audio de macOS deja de responder mientras una extensión escucha una pestaña: al cabo de unos segundos, la captura de la extensión termina e indica el motivo, y la pestaña sigue sonando. Si macOS no deja que Zigzag grabe sonido, el aviso indica dónde activarlo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Un clic en un espacio vacío de la barra lateral ahora deselecciona las pestañas que seleccionaste, por ejemplo con ⌘A, sin abrir una pestaña ni desplazarse; Esc, un clic en una pestaña o cambiar de espacio también las deseleccionan. ([#667](https://github.com/ZigaoWang/zigzag/issues/667))
 
 ## [1.0.0] - 2026-11-30
 
