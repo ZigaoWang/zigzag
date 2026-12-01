@@ -188,7 +188,9 @@ A 4pt grid (`Space.x1`...`x16`). Rhythm:
 
 ## Radii
 
-One scale, concentric where things nest (inner = outer minus the gap):
+One scale, concentric where things nest (inner = outer minus the gap). In a window's corner the outer radius is the
+window's as macOS draws it (`PageCardView.attachedRadius`), and the inset is the same from both edges: an app's
+Site Controls button, the link address in the page's corner.
 
 | `Radius.` | pt | For |
 |---|---|---|
