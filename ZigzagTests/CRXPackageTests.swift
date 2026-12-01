@@ -288,6 +288,36 @@ struct CRXFileInstallTests {
         #expect(ExtensionStore.package(again.id)?.fromFile == nil)
     }
 
+    /// A .crx or a picked .xpi stays on this Mac for sync, as a folder does; the store's packages don't.
+    @Test func aFileInstallStaysOnThisMacForSync() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let work = try Workspace()
+        defer { work.cleanUp() }
+        let file = try await Self.prepared(try Self.crx("1.0").data)
+        _ = await ExtensionStore.finishInstall(file, in: work.profile)
+        #expect(ExtensionStore.staysOnThisMac(file.id))
+        var store = try await Self.prepared(try Self.crx("1.1", storeSigned: true).data)
+        store.fromFile = false
+        _ = await ExtensionStore.finishInstall(store, in: work.profile)
+        #expect(!ExtensionStore.staysOnThisMac(store.id))
+
+        let xpi = try XPIArchive.xpi(XPIArchive.manifest("picked@example.com", "1.0"))
+        let url = work.folder.appendingPathComponent("picked.xpi")
+        try xpi.write(to: url)
+        guard case .success(let picked) = await ExtensionStore.prepareInstallXPI(at: url) else {
+            Issue.record("the .xpi didn't prepare"); return
+        }
+        _ = await ExtensionStore.finishInstall(picked, in: work.profile)
+        #expect(ExtensionStore.staysOnThisMac(picked.id))
+        #expect(SettingsView.packageKindDetail(picked.id) == ["Firefox"])
+        guard case .success(let fromAMO) = await ExtensionStore.prepareInstallXPI(data: try XPIArchive.xpi(XPIArchive.manifest("amo@example.com", "1.0")),
+                                                                                 storeID: "amo@example.com") else {
+            Issue.record("the store's .xpi didn't prepare"); return
+        }
+        _ = await ExtensionStore.finishInstall(fromAMO, in: work.profile)
+        #expect(!ExtensionStore.staysOnThisMac(fromAMO.id))
+    }
+
     @Test func aCRXOpenedWithZigzagGoesToItsInstallSheet() {
         #expect(AppDelegate.documentRoute(URL(fileURLWithPath: "/tmp/my-extension.crx")) == .installExtension)
         #expect(AppDelegate.documentRoute(URL(fileURLWithPath: "/tmp/OLD.CRX")) == .installExtension)

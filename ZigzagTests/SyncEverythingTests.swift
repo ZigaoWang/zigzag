@@ -495,6 +495,35 @@ import Testing
         #expect(a.library.extensions?.offers.isEmpty == true)
     }
 
+    /// Installed from a file on one Mac: not listed or offered there, and the store's entry stays as it was for the
+    /// other Macs; back from the store, it syncs again.
+    @Test func aFileInstallStaysOnItsMacAndTakesNothingOffTheOthers() {
+        let key = ext(ublock, "").key
+        var mine = library()
+        mine.extensions?.installed = [key: ext(ublock, "uBlock Origin")]
+        var theirs = library()
+        theirs.extensions?.installed = [key: ext(ublock, "uBlock Origin")]
+        let (cloud, a, b) = twoMacs(mine, theirs)
+        a.edit { library in
+            library.extensions?.installed = [:]
+            library.extensions?.local = [key]
+        }
+        a.sync(); b.sync(); a.sync()
+        #expect(b.library.extensions?.installed[key]?.enabled == true)
+        #expect(a.library.extensions?.offers.isEmpty == true)
+        guard case .extensions(let record)? = cloud.records[SyncName.extensions].map({ SyncBody.decode(type: $0.type, payload: $0.payload) }) else {
+            Issue.record("no extensions record"); return
+        }
+        #expect(record.entries.values.allSatisfy { !$0.isRemoved })
+        // From the store again, turned off there: the other Mac follows.
+        a.edit { library in
+            library.extensions?.local = []
+            library.extensions?.installed = [key: self.ext(self.ublock, "uBlock Origin", enabled: false)]
+        }
+        a.sync(); b.sync()
+        #expect(b.library.extensions?.installed[key]?.enabled == false)
+    }
+
     @Test func anExtensionNamedDifferentlyOnEachMacIsntSentBackAndForth() {
         var mine = library()
         mine.extensions?.installed = [ext(ublock, "uBlock Origin").key: ext(ublock, "uBlock Origin")]

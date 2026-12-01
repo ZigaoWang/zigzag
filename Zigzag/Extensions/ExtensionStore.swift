@@ -241,6 +241,8 @@ enum ExtensionStore {
 
     static func isUnpacked(_ id: String) -> Bool { package(id)?.unpackedPath != nil }
     static func isFromFile(_ id: String) -> Bool { package(id)?.fromFile == true }
+    /// Loaded from a folder or installed from a file (.crx, .xpi): its files are this Mac's, so sync leaves it here.
+    static func staysOnThisMac(_ id: String) -> Bool { isUnpacked(id) || isFromFile(id) }
     static func needsApproval(_ id: String) -> Bool { package(id)?.pendingVersion != nil }
 
     /// The profiles that have this extension.
@@ -661,7 +663,11 @@ enum ExtensionStore {
     @available(macOS 15.4, *)
     static func prepareInstallXPI(at url: URL) async -> Result<PreparedInstall, InstallError> {
         guard let data = try? Data(contentsOf: url) else { return .failure(.unpack) }
-        return await prepareInstallXPI(data: data)
+        return await prepareInstallXPI(data: data).map { prepared in
+            var picked = prepared
+            picked.fromFile = true
+            return picked
+        }
     }
 
     /// The same, from bytes already read, so bytes that were checked are the bytes unpacked.

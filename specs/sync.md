@@ -128,6 +128,9 @@
 - Extensions on → each profile's extensions from the Chrome Web Store or Firefox Add-ons are listed in iCloud with their name, whether they're on and their profile; never their settings or data. One loaded from a folder or bundled in an app stays on its Mac.
   Test: SyncEverythingTests.anExtensionMissingOnAMacIsOfferedNotInstalledAndNeverTakenOff
   Test: SyncEverythingTests.anOfferIsMadeOnceAndAStorePageIsWhereItInstalls
+- One installed from a file (.crx or .xpi) → stays on its Mac like a folder's: not listed, never offered back there, and an entry the store's version left is kept as it was, so other Macs keep theirs; installed from the store again, it syncs again.
+  Test: SyncEverythingTests.aFileInstallStaysOnItsMacAndTakesNothingOffTheOthers
+  Test: CRXFileInstallTests.aFileInstallStaysOnThisMacForSync
 - One another Mac has and this Mac doesn't → offered once in a toast, with Get, which opens its store page in a space of its profile to add it as usual; never installed without you. Not having it never takes it off the list.
   Test: SyncEverythingTests.anExtensionMissingOnAMacIsOfferedNotInstalledAndNeverTakenOff
   Test: SyncEverythingTests.anOfferIsMadeOnceAndAStorePageIsWhereItInstalls

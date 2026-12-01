@@ -70,13 +70,15 @@ struct SyncExtensions: Codable {
 
 /// This Mac's extensions, as sync reads them and lays them out.
 struct SyncExtensionsHere: Equatable {
-    /// What each profile here has, by `SyncExtension.key` with this Mac's profile IDs. Loaded from a folder or bundled
-    /// in an app isn't listed: its files are on this Mac.
+    /// What each profile here has, by `SyncExtension.key` with this Mac's profile IDs. Loaded from a folder, bundled
+    /// in an app or installed from a file isn't listed: its files are on this Mac.
     var installed: [String: SyncExtension] = [:]
     /// Removed here with Remove from All Macs, and when.
     var removedEverywhere: [String: Date] = [:]
     /// Offered here once already, or removed from this Mac only: never offered here again.
     var asked: Set<String> = []
+    /// Installed here from a folder or a file, by key: never listed, and never offered here either.
+    var local: Set<String> = []
     /// Laid out: what other Macs have that this one doesn't, to offer.
     var offers: [SyncExtension] = []
 }
@@ -135,7 +137,7 @@ extension SyncExtensions {
                     mine.enabled = entry.enabled
                     result.installed[key] = mine
                 }
-            } else if !entry.isRemoved, !here.asked.contains(key), here.removedEverywhere[key] == nil, entry.storePage != nil {
+            } else if !entry.isRemoved, !here.asked.contains(key), !here.local.contains(key), here.removedEverywhere[key] == nil, entry.storePage != nil {
                 var offer = entry
                 offer.profile = profile
                 result.offers.append(offer)

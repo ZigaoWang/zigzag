@@ -3276,7 +3276,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// Chrome package adds nothing, as it always has, unless it came from a .crx file.
     static func packageKindDetail(_ id: String) -> [String] {
         guard ExtensionStore.package(id) != nil else { return [] }
-        if ExtensionStore.isFromFile(id) {
+        if ExtensionStore.isFromFile(id), ExtensionStore.kind(of: id) == .chromium {
             return [String(localized: "From a file", comment: "Under an extension's name in Settings › Extensions: it was installed from a .crx file, so Zigzag doesn't update it from the Chrome Web Store.")]
         }
         guard let detail = ExtensionStore.kind(of: id).installedDetail else { return [] }

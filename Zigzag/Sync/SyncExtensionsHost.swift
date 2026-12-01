@@ -41,7 +41,9 @@ final class SyncExtensionsHost {
     func read() -> SyncExtensionsHere {
         var here = SyncExtensionsHere(removedEverywhere: removed, asked: asked)
         for profile in Profiles.shared.all where !profile.isHeadless {
-            for id in profile.installs.installedIDs where !ExtensionStore.isUnpacked(id) {
+            for id in profile.installs.installedIDs {
+                // Its files are this Mac's: not listed, and not offered back here from an older entry.
+                if ExtensionStore.staysOnThisMac(id) { here.local.insert(SyncExtension.key(profile: profile.id, id: id)); continue }
                 let package = ExtensionStore.package(id)
                 let entry = SyncExtension(id: id, kind: package?.kind ?? ExtensionKind.chromium.rawValue, firefoxID: package?.firefoxID,
                                           name: Self.name(id, in: profile), enabled: profile.installs.isEnabled(id), profile: profile.id,
@@ -213,7 +215,7 @@ extension ICloudSync {
     /// Whether removing this extension can reach other Macs: sync and its Extensions switch are on, and it's one a
     /// store has.
     func syncsExtension(_ id: String, in profile: Profile) -> Bool {
-        isOn && choice(.extensions) && !profile.isHeadless && !ExtensionStore.isUnpacked(id)
+        isOn && choice(.extensions) && !profile.isHeadless && !ExtensionStore.staysOnThisMac(id)
     }
 }
 
