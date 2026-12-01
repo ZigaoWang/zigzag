@@ -3384,6 +3384,8 @@ extension Tab: WKUIDelegate {
     func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo) async -> [URL]? {
         // With no window, the panel would open alone mid-screen: no one there, no file.
         guard !isUnattended else { noteUnanswered(.filePicker); return nil }
+        // An AI app's click: no panel it can't answer; its answer says to use upload_file.
+        if AgentControl.shared.isClicking(id) { AgentControl.shared.noteRefusedChooser(id); return nil }
         return await PageDialogs.openPanel(parameters: parameters, window: host?.hostWindow)
     }
 
