@@ -135,11 +135,12 @@ nonisolated struct SharedSoundGate: Sendable {
 }
 
 /// A capture of a streamed tab through WebKit's shared sound, guarded: the tap runs only while the gate is live, and
-/// what it hears is handed over buffer by buffer, each on the gate's latest look.
+/// what it hears is handed over buffer by buffer, each on the gate's latest look. The tap starts and stops on
+/// `AudioWork.queue`, never the main thread: Core Audio's calls wait on coreaudiod, which may never answer (#664).
 @MainActor
 final class SharedSoundCapture {
-    /// What hears the sound (SystemAudioTap; tests give their own).
-    protocol Tap: AnyObject { func stop() }
+    /// What hears the sound (SystemAudioTap; tests give their own). Stopped on the audio queue.
+    protocol Tap: AnyObject, Sendable { func stop() }
     struct Chunk: Sendable, Equatable {
         let rate: Double
         let pcm: String
@@ -147,24 +148,39 @@ final class SharedSoundCapture {
         let from: TimeInterval
         let until: TimeInterval
     }
-    /// Starts a tap that sends each chunk it hears to `receive`, from any thread.
-    typealias StartTap = (_ receive: @escaping @Sendable (Chunk) -> Void) throws -> Tap
+    /// Called on the main thread with where each chunk it hears goes (from any thread); returns the work that starts
+    /// the tap, which runs on the audio queue.
+    typealias StartTap = (_ receive: @escaping @Sendable (Chunk) -> Void) throws -> @Sendable () throws -> Tap
+
+    /// Core Audio didn't start the tap within the deadline.
+    struct TimedOut: Error, CustomStringConvertible {
+        let seconds: TimeInterval
+        var description: String { "Core Audio didn't answer within \(String(format: "%g", seconds)) s" }
+    }
 
     private(set) var gate: SharedSoundGate
     private(set) var tap: Tap?
     private var held: [Chunk] = []
     private let startTap: StartTap
+    private let queue: DispatchQueue
+    private let deadline: TimeInterval
     /// Each tap started counts up: what a tap already taken down still sends is passed over.
     private(set) var generation = 0
-    /// The tap couldn't start (macOS refused, WebKit's audio isn't running).
+    /// The start under way, until it lands, fails, is given up on or the capture pauses.
+    private var starting: AudioWork.Attempt?
+    /// The tap couldn't start (macOS refused, WebKit's audio isn't running, Core Audio didn't answer in time).
     private(set) var failure: Error?
 
-    init(_ sources: [SoundSource], now: TimeInterval, startTap: @escaping StartTap) {
+    init(_ sources: [SoundSource], now: TimeInterval, queue: DispatchQueue = AudioWork.queue, deadline: TimeInterval = AudioWork.deadline,
+         startTap: @escaping StartTap) {
         gate = SharedSoundGate(sources, now: now)
+        self.queue = queue
+        self.deadline = deadline
         self.startTap = startTap
     }
 
     var isHearing: Bool { tap != nil }
+    var isStarting: Bool { starting != nil }
 
     /// The latest look at every page's sound: pausing takes the tap down and drops all it heard that's waiting;
     /// resuming starts it again.
@@ -201,20 +217,58 @@ final class SharedSoundCapture {
     }
 
     private func startHearing() {
-        guard tap == nil else { return }
+        guard tap == nil, starting == nil, failure == nil else { return }
         generation += 1
         let current = generation
+        let work: @Sendable () throws -> Tap
         do {
-            tap = try startTap { [weak self] chunk in
+            work = try startTap { [weak self] chunk in
                 DispatchQueue.main.async { MainActor.assumeIsolated { self?.receive(chunk, generation: current) } }
             }
         } catch {
             failure = error
+            return
+        }
+        let attempt = AudioWork.Attempt()
+        starting = attempt
+        let queue = self.queue
+        queue.async { [weak self] in
+            guard attempt.begin() else { return }
+            let result = Result { try work() }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    if let self, self.landed(attempt, result) { return }
+                    // Given up on, paused or gone meanwhile: a tap that started anyway goes at once.
+                    if case let .success(tap) = result { queue.async { tap.stop() } }
+                }
+            }
+        }
+        let deadline = self.deadline
+        DispatchQueue.main.asyncAfter(deadline: .now() + deadline) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.starting === attempt else { return }
+                attempt.giveUp()
+                self.starting = nil
+                self.failure = TimedOut(seconds: deadline)
+            }
         }
     }
 
+    /// The start finished; false when it no longer counts.
+    private func landed(_ attempt: AudioWork.Attempt, _ result: Result<Tap, Error>) -> Bool {
+        guard starting === attempt else { return false }
+        starting = nil
+        switch result {
+        case let .success(started): tap = started
+        case let .failure(error): failure = error
+        }
+        return true
+    }
+
     private func takeDown() {
-        tap?.stop()
+        starting?.giveUp()
+        starting = nil
+        if let tap { queue.async { tap.stop() } }
         tap = nil
         held = []
     }
