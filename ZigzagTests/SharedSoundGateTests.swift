@@ -437,6 +437,64 @@ struct SharedSoundGateTests {
         // The second start was given up on before it ran: it never asks the daemon at all.
         #expect(daemon.taps.count == 1)
     }
+
+    // MARK: The deadline and macOS's permission
+
+    private func freshDefaults() -> UserDefaults {
+        let name = "zigzag.tests.audio-work.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+
+    /// Until a tap has started on this Mac, a start may wait a minute, for macOS's question whether Zigzag may record
+    /// sound; once one has, 3 s.
+    @Test func theFirstTapWaitsForMacOSsQuestionThenThreeSeconds() {
+        let defaults = freshDefaults()
+        #expect(AudioWork.tapDeadline(defaults) == 60)
+        AudioWork.noteTapStarted(defaults)
+        #expect(AudioWork.tapDeadline(defaults) == 3)
+        #expect(AudioWork.deadline == 3)
+    }
+
+    /// The first tap, waiting 3 s on macOS's question: still started, and heard, with the first tap's deadline.
+    @Test func aFirstTapThatWaitsOnTheQuestionStillStarts() async {
+        let daemon = Daemon(delay: 3)
+        let queue = newQueue()
+        let capture = SharedSoundCapture([captured], now: 0, queue: queue, deadline: AudioWork.tapDeadline(freshDefaults())) { _ in { daemon.start() } }
+        let watch = MainThreadWatch()
+        watch.start()
+        capture.update([captured], now: 0.5)
+        await until(5) { capture.isHearing }
+        let longest = await watch.stop()
+        #expect(longest < MainThreadResponsivenessTests.longestStall)
+        #expect(capture.isHearing)
+        #expect(capture.failure == nil)
+        #expect(daemon.taps.first?.stops == 0)
+        capture.end()
+    }
+
+    /// macOS doesn't let Zigzag record sound: the tap isn't made, the capture fails saying so, and the note says
+    /// where to turn it on.
+    @Test func aDeniedPermissionFailsAndSaysWhereToChangeIt() async throws {
+        var asked = false
+        #expect(throws: SystemAudioTap.Failure.self) {
+            try SystemAudioTap().start(pids: [getpid()], muting: true, permission: { asked = true; return .denied }) { _, _, _ in }
+        }
+        #expect(asked)
+        let queue = newQueue()
+        let capture = SharedSoundCapture([captured], now: 0, queue: queue) { _ in { throw SystemAudioTap.Failure.denied } }
+        capture.update([captured], now: 0.5)
+        await settle(queue)
+        let failure = try #require(capture.failure as? SystemAudioTap.Failure)
+        guard case .denied = failure else { Issue.record("not denied: \(failure)"); return }
+        guard #available(macOS 15.4, *) else { return }
+        let text = BridgeTabCapture.unreachableText("Shazam", failure: failure)
+        #expect(text.contains("Shazam"))
+        #expect(text.contains("Privacy & Security › Screen & System Audio Recording"))
+        #expect(text != BridgeTabCapture.unreachableText("Shazam"))
+        #expect(BridgeTabCapture.unreachableText("Shazam", failure: SharedSoundCapture.TimedOut(seconds: 3)) == BridgeTabCapture.unreachableText("Shazam"))
+    }
 }
 
 /// What extensions play back from a capture, through Zigzag's own player, while coreaudiod may not answer (#664).
