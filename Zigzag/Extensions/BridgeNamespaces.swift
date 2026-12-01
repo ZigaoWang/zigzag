@@ -971,11 +971,47 @@ final class BridgeSpeech: NSObject, BridgeNamespace, AVSpeechSynthesizerDelegate
         synthesizer.delegate = self
     }
 
+    /// The latest call: each waits for the one before, so they run in the order they came even while one waits for
+    /// macOS's voices.
+    private var last: Task<Carried<Any?>, Error>?
+
+    /// The voice asked for, found off the main thread: macOS's voices come from its speech service, which may be slow
+    /// to answer.
+    private nonisolated static func voice(named name: String?, lang: String?) async -> AVSpeechSynthesisVoice? {
+        guard name != nil || lang != nil else { return nil }
+        return await Task.detached(priority: .userInitiated) { () -> Carried<AVSpeechSynthesisVoice?> in
+            if let name, let voice = AVSpeechSynthesisVoice.speechVoices().first(where: { $0.name == name }) { return Carried(value: voice) }
+            return Carried(value: lang.flatMap { AVSpeechSynthesisVoice(language: $0) })
+        }.value.value
+    }
+
+    private nonisolated static func voiceList() async -> [[String: Any]] {
+        await Task.detached(priority: .userInitiated) {
+            Carried(value: AVSpeechSynthesisVoice.speechVoices().map { ["voiceName": $0.name, "lang": $0.language, "remote": false,
+                                                                       "eventTypes": ["start", "end", "word", "interrupted", "cancelled"]] as [String: Any] })
+        }.value.value
+    }
+
+    /// Voices and the bridge's plain values, handed between tasks as they are.
+    nonisolated private struct Carried<Value>: @unchecked Sendable { let value: Value }
+
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
+        let before = last
+        let arguments = Carried(value: args)
+        let task = Task<Carried<Any?>, Error> { @MainActor in
+            _ = try? await before?.value
+            return Carried(value: try await self.answer(fn, args: arguments.value, extensionID: extensionID))
+        }
+        last = task
+        return try await task.value.value
+    }
+
+    private func answer(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
         switch fn {
         case "speak":
             guard let text = args.string(0), !text.isEmpty else { return nil }
             let options = args.object(1)
+            let voice = await Self.voice(named: options.string("voiceName"), lang: options.string("lang"))
             if options["enqueue"] as? Bool != true { synthesizer.stopSpeaking(at: .immediate) }
             let utterance = AVSpeechUtterance(string: String(text.prefix(32_768)))
             // Chrome's rate 1 is normal speech; AVSpeech's normal sits at its own default.
@@ -983,11 +1019,7 @@ final class BridgeSpeech: NSObject, BridgeNamespace, AVSpeechSynthesizerDelegate
             utterance.rate = Float(min(max(Double(AVSpeechUtteranceDefaultSpeechRate) * rate, Double(AVSpeechUtteranceMinimumSpeechRate)), Double(AVSpeechUtteranceMaximumSpeechRate)))
             utterance.pitchMultiplier = Float(min(max(options.number("pitch") ?? 1, 0.5), 2))
             utterance.volume = Float(min(max(options.number("volume") ?? 1, 0), 1))
-            if let name = options.string("voiceName"), let voice = AVSpeechSynthesisVoice.speechVoices().first(where: { $0.name == name }) {
-                utterance.voice = voice
-            } else if let lang = options.string("lang") {
-                utterance.voice = AVSpeechSynthesisVoice(language: lang)
-            }
+            utterance.voice = voice
             if let id = options.string("__utterance") {
                 speaking[ObjectIdentifier(utterance)] = (extensionID, id)
                 kept[ObjectIdentifier(utterance)] = utterance
@@ -1002,8 +1034,7 @@ final class BridgeSpeech: NSObject, BridgeNamespace, AVSpeechSynthesizerDelegate
         case "isSpeaking":
             return synthesizer.isSpeaking
         case "getVoices":
-            return AVSpeechSynthesisVoice.speechVoices().map { ["voiceName": $0.name, "lang": $0.language, "remote": false,
-                                                               "eventTypes": ["start", "end", "word", "interrupted", "cancelled"]] as [String: Any] }
+            return await Self.voiceList()
         default:
             throw BridgeError.unsupported(Self.name, fn)
         }
@@ -2532,6 +2563,7 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
                 try system.start(pids: pids, muting: true) { samples, rate, captured in
                     chunks.add(samples, rate: rate, capturedAt: captured)
                 }
+                AudioWork.noteTapStarted()
                 return system
             }
         }
@@ -2563,7 +2595,6 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
         guard (try? ensureReachable(tab, in: controller, by: tap.extensionID)) != nil else { stop(id, because: "it may no longer hear this site"); return }
         guard isListening(tap) else { stop(id, because: "it stopped listening"); return }
         let name = self.host.displayName(for: tap.extensionID)
-                AudioWork.noteTapStarted()
         let now = SystemAudioTap.now()
         let host = self.host.context(for: tap.extensionID)?.baseURL.host()
         let change = shared.update(SoundSource.all(capturing: webView, extensionHost: host), now: now)
