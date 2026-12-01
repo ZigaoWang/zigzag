@@ -604,8 +604,9 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   smaller area (`noMatchY`), with no wordmark. Settings, Show All Tabs, the icon grid's emoji, Passwords, History
   and the Archive. A search inside a list (a pane's sites, Feature Flags) says it in the list's place instead.
 - **A space with no page open** (`EmptyPage`): the page card stays, with no ground of its own: the window's frame
-  shows through it, the sidebar's own glass, wash or color, so the window reads as one piece, kept apart by a hairline
-  and no shadow (#649). The wordmark is engraved in its middle; on see-through glass, whose ground can't be known, it
+  shows through it, the sidebar's own glass, wash or color, with no edge or shadow, so the window reads as one piece
+  (#649). A space swipe keeps it one piece: the whole frame blends from one space's color to the next, and the
+  wordmark fades where it is rather than sliding as a card. The wordmark is engraved in its middle; on see-through glass, whose ground can't be known, it
   takes the sidebar's plain ink (`textSecondary`). Private windows keep the plain card. A picture chosen in the space's editor (Background) fills the card
   instead, aspect fill and centered, read only while the page is empty; on it the wordmark is laid on in white with
   one soft shadow (`Color.markOnPicture`), since an engraving can't read over every picture.
