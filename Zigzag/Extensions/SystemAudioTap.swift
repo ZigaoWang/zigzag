@@ -1,6 +1,23 @@
 import AVFoundation
 import CoreAudio
 import WebKit
+import os
+
+/// Where Zigzag's calls to coreaudiod are made (starting and stopping a tab capture's tap, the player for what
+/// extensions play back): one at a time, never on the main thread, as a crashed or wedged daemon never answers.
+nonisolated enum AudioWork {
+    static let queue = DispatchQueue(label: "app.zigzag.audio-work", qos: .userInitiated)
+    /// How long a start may take before it's given up on.
+    static let deadline: TimeInterval = 1
+
+    /// One start: given up on before it ran, it never runs.
+    final class Attempt: Sendable {
+        private let givenUp = OSAllocatedUnfairLock(initialState: false)
+        func giveUp() { givenUp.withLock { $0 = true } }
+        /// Whether to go ahead, on the audio queue.
+        func begin() -> Bool { !givenUp.withLock { $0 } }
+    }
+}
 
 /// The sound WebKit plays for Zigzag's pages, as it goes to the speakers, through a Core Audio process tap. Used by
 /// tab capture only for a streamed tab (Media Source, as on YouTube), whose sound WebKit never hands to Web Audio.

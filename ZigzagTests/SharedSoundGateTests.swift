@@ -1,5 +1,6 @@
 import Testing
 import WebKit
+import os
 @testable import Zigzag
 
 /// A streamed tab's capture hears WebKit's shared sound, which plays every page's: it may hand anything over only
@@ -168,56 +169,73 @@ struct SharedSoundGateTests {
 
     // MARK: The tap
 
-    private final class FakeTap: SharedSoundCapture.Tap {
-        var stops = 0
-        func stop() { stops += 1 }
+    nonisolated private final class FakeTap: SharedSoundCapture.Tap, @unchecked Sendable {
+        private let state = OSAllocatedUnfairLock(initialState: (stops: 0, offMain: true))
+        var stops: Int { state.withLock { $0.stops } }
+        var stoppedOffMain: Bool { state.withLock { $0.offMain } }
+        func stop() { state.withLock { $0.stops += 1; $0.offMain = $0.offMain && !Thread.isMainThread } }
     }
 
     private func chunk(_ from: TimeInterval) -> SharedSoundCapture.Chunk {
         SharedSoundCapture.Chunk(rate: 48000, pcm: "", from: from, until: from + 0.02)
     }
 
-    @Test func theTapRunsOnlyWhileLive() {
+    /// The audio queue's work done so far, and what it sent back to the main thread.
+    private func settle(_ queue: DispatchQueue) async {
+        await withCheckedContinuation { done in queue.async { DispatchQueue.main.async { done.resume() } } }
+    }
+
+    private func newQueue() -> DispatchQueue { DispatchQueue(label: "zigzag.tests.audio-work") }
+
+    @Test func theTapRunsOnlyWhileLive() async {
+        let queue = newQueue()
         var started: [FakeTap] = []
-        let capture = SharedSoundCapture([captured], now: 0) { _ in
+        let capture = SharedSoundCapture([captured], now: 0, queue: queue) { _ in
             let tap = FakeTap()
             started.append(tap)
-            return tap
+            return { tap }
         }
         // Waiting out the margin: nothing recorded yet.
         #expect(!capture.isHearing)
         capture.update([captured], now: 0.2)
         #expect(started.isEmpty)
         #expect(capture.update([captured], now: 0.5) == .resumed)
+        await settle(queue)
         #expect(started.count == 1)
         #expect(capture.isHearing)
         // Another page has sound: the tap goes at once.
         #expect(capture.update([captured, otherPlaying], now: 1) == .paused)
-        #expect(started[0].stops == 1)
         #expect(!capture.isHearing)
+        await settle(queue)
+        #expect(started[0].stops == 1)
         capture.update([captured, otherPlaying], now: 2)
         #expect(started.count == 1)
         // Alone a moment again: a new tap.
         capture.update([captured], now: 3)
         capture.update([captured], now: 3.5)
+        await settle(queue)
         #expect(started.count == 2)
         // Ended: it goes, and stays gone.
         capture.end()
-        #expect(started[1].stops == 1)
         #expect(!capture.isHearing)
+        await settle(queue)
+        #expect(started[1].stops == 1)
+        #expect(started.allSatisfy { $0.stoppedOffMain })
     }
 
     @Test func neverStartsWhileAnotherPageHasSound() {
         var starts = 0
-        let capture = SharedSoundCapture([captured, otherPlaying], now: 0) { _ in starts += 1; return FakeTap() }
+        let capture = SharedSoundCapture([captured, otherPlaying], now: 0, queue: newQueue()) { _ in starts += 1; return { FakeTap() } }
         for step in 1...20 { capture.update([captured, otherPlaying], now: Double(step) * 0.1) }
         #expect(starts == 0)
         #expect(capture.take(now: 3).isEmpty)
     }
 
-    @Test func pausingDropsEverythingStillWaiting() {
-        let capture = SharedSoundCapture([captured], now: 0) { _ in FakeTap() }
+    @Test func pausingDropsEverythingStillWaiting() async {
+        let queue = newQueue()
+        let capture = SharedSoundCapture([captured], now: 0, queue: queue) { _ in { FakeTap() } }
         capture.update([captured], now: 0.5)
+        await settle(queue)
         capture.receive(chunk(0.6), generation: capture.generation)
         capture.receive(chunk(0.62), generation: capture.generation)
         capture.update([captured], now: 0.65)
@@ -227,12 +245,15 @@ struct SharedSoundGateTests {
         #expect(capture.take(now: 0.8).isEmpty)
         capture.update([captured], now: 1)
         capture.update([captured], now: 1.5)
+        await settle(queue)
         #expect(capture.take(now: 2).isEmpty)
     }
 
-    @Test func handsOverWhatWaitedWhileAlone() {
-        let capture = SharedSoundCapture([captured], now: 0) { _ in FakeTap() }
+    @Test func handsOverWhatWaitedWhileAlone() async {
+        let queue = newQueue()
+        let capture = SharedSoundCapture([captured], now: 0, queue: queue) { _ in { FakeTap() } }
         capture.update([captured], now: 0.5)
+        await settle(queue)
         capture.receive(chunk(0.6), generation: capture.generation)
         capture.receive(chunk(0.62), generation: capture.generation)
         capture.update([captured], now: 0.71)
@@ -241,24 +262,29 @@ struct SharedSoundGateTests {
         #expect(capture.take(now: 0.75) == [chunk(0.62)])
     }
 
-    @Test func whatAnEarlierTapStillSendsIsPassedOver() {
-        let capture = SharedSoundCapture([captured], now: 0) { _ in FakeTap() }
+    @Test func whatAnEarlierTapStillSendsIsPassedOver() async {
+        let queue = newQueue()
+        let capture = SharedSoundCapture([captured], now: 0, queue: queue) { _ in { FakeTap() } }
         capture.update([captured], now: 0.5)
+        await settle(queue)
         let first = capture.generation
         capture.update([captured, otherPlaying], now: 1)
         // Arriving late, from the tap that's been taken down.
         capture.receive(chunk(0.95), generation: first)
         capture.update([captured], now: 2)
         capture.update([captured], now: 2.5)
+        await settle(queue)
         #expect(capture.generation != first)
         capture.receive(chunk(0.97), generation: first)
         capture.update([captured], now: 3)
         #expect(capture.take(now: 3).isEmpty)
     }
 
-    @Test func nothingIsKeptOnceEnded() {
-        let capture = SharedSoundCapture([captured], now: 0) { _ in FakeTap() }
+    @Test func nothingIsKeptOnceEnded() async {
+        let queue = newQueue()
+        let capture = SharedSoundCapture([captured], now: 0, queue: queue) { _ in { FakeTap() } }
         capture.update([captured], now: 0.5)
+        await settle(queue)
         capture.receive(chunk(0.6), generation: capture.generation)
         capture.end()
         #expect(!capture.isHearing)
@@ -266,12 +292,266 @@ struct SharedSoundGateTests {
         #expect(capture.take(now: 5).isEmpty)
     }
 
-    @Test func aTapThatCantStartIsReported() {
+    @Test func aTapThatCantStartIsReported() async {
         struct Refused: Error {}
-        let capture = SharedSoundCapture([captured], now: 0) { _ in throw Refused() }
+        let queue = newQueue()
+        let capture = SharedSoundCapture([captured], now: 0, queue: queue) { _ in { throw Refused() } }
         capture.update([captured], now: 0.5)
+        await settle(queue)
         #expect(capture.failure is Refused)
         #expect(!capture.isHearing)
+    }
+
+    // MARK: coreaudiod not answering (#664)
+
+    /// Stands in for Core Audio's calls to coreaudiod: each start waits until `release` (at most 10 s, so a regression
+    /// fails rather than hangs), or `delay`, then gives a tap.
+    nonisolated private final class Daemon: @unchecked Sendable {
+        let gate = DispatchSemaphore(value: 0)
+        let delay: TimeInterval?
+        private let state = OSAllocatedUnfairLock(initialState: (taps: [FakeTap](), calls: 0, offMain: true))
+        init(delay: TimeInterval? = nil) { self.delay = delay }
+        var taps: [FakeTap] { state.withLock { $0.taps } }
+        var calls: Int { state.withLock { $0.calls } }
+        var startedOffMain: Bool { state.withLock { $0.offMain } }
+
+        func start() -> FakeTap {
+            state.withLock { $0.calls += 1; $0.offMain = $0.offMain && !Thread.isMainThread }
+            if let delay { Thread.sleep(forTimeInterval: delay) } else { _ = gate.wait(timeout: .now() + 10) }
+            let tap = FakeTap()
+            state.withLock { $0.taps.append(tap) }
+            return tap
+        }
+
+        func release(_ count: Int = 8) { for _ in 0..<count { gate.signal() } }
+    }
+
+    private func until(_ seconds: Double, _ condition: () -> Bool) async {
+        let end = Date().addingTimeInterval(seconds)
+        while !condition(), Date() < end { try? await Task.sleep(for: .milliseconds(20)) }
+    }
+
+    /// A tap whose start never returns: the main thread is never held, and after the deadline the capture gives up
+    /// and says so. When the call does come back, its tap is taken down at once.
+    @Test func aTapThatNeverStartsNeverHoldsTheMainThreadAndIsGivenUp() async {
+        let daemon = Daemon()
+        defer { daemon.release() }
+        let queue = newQueue()
+        let capture = SharedSoundCapture([captured], now: 0, queue: queue, deadline: 0.5) { _ in { daemon.start() } }
+        let watch = MainThreadWatch()
+        watch.start()
+        let asked = Date()
+        capture.update([captured], now: 0.5)
+        #expect(Date().timeIntervalSince(asked) < 0.1)
+        #expect(!capture.isHearing)
+        await until(2) { capture.failure != nil }
+        let longest = await watch.stop()
+        #expect(longest < MainThreadResponsivenessTests.longestStall, "the main thread was held \(Int(longest * 1000)) ms")
+        #expect(capture.failure is SharedSoundCapture.TimedOut)
+        #expect(!capture.isHearing)
+        #expect(!capture.isStarting)
+        #expect(daemon.startedOffMain)
+        // Given up on: looks after this one start nothing new.
+        capture.update([captured], now: 1)
+        capture.update([captured], now: 2)
+        daemon.release()
+        await until(2) { daemon.taps.first?.stops == 1 }
+        #expect(daemon.taps.count == 1)
+        #expect(daemon.taps.first?.stops == 1)
+        #expect(!capture.isHearing)
+    }
+
+    /// A start that takes 3 s: given up on after the deadline, and its tap taken down when it lands, never heard.
+    @Test func aTapThatStartsAfterTheDeadlineIsTakenDown() async {
+        let daemon = Daemon(delay: 3)
+        let queue = newQueue()
+        let capture = SharedSoundCapture([captured], now: 0, queue: queue, deadline: 1) { _ in { daemon.start() } }
+        capture.update([captured], now: 0.5)
+        await until(2) { capture.failure != nil }
+        #expect(capture.failure is SharedSoundCapture.TimedOut)
+        await until(4) { daemon.taps.first?.stops == 1 }
+        #expect(daemon.taps.first?.stops == 1)
+        #expect(daemon.taps.first?.stoppedOffMain == true)
+        #expect(!capture.isHearing)
+    }
+
+    /// The capture ends (tab closed, extension removed) while its tap is starting: the tap goes when it lands, and
+    /// nothing is said to have failed.
+    @Test func endingWhileTheTapStartsTakesItDownWhenItLands() async {
+        let daemon = Daemon()
+        let queue = newQueue()
+        var capture: SharedSoundCapture? = SharedSoundCapture([captured], now: 0, queue: queue) { _ in { daemon.start() } }
+        capture?.update([captured], now: 0.5)
+        #expect(capture?.isStarting == true)
+        await until(2) { daemon.calls == 1 }
+        capture?.end()
+        #expect(capture?.isStarting == false)
+        // The capture itself gone too, as when its tab closes.
+        capture = nil
+        daemon.release()
+        await until(2) { daemon.taps.first?.stops == 1 }
+        #expect(daemon.taps.first?.stops == 1)
+    }
+
+    /// Pausing and resuming quickly while a start is slow: only the latest start may hear; the earlier one's tap
+    /// goes when it lands.
+    @Test func onlyTheLatestStartIsKept() async {
+        let daemon = Daemon()
+        let queue = newQueue()
+        let capture = SharedSoundCapture([captured], now: 0, queue: queue) { _ in { daemon.start() } }
+        capture.update([captured], now: 0.5)
+        await until(2) { daemon.calls == 1 }
+        capture.update([captured, otherPlaying], now: 0.6)
+        capture.update([captured], now: 0.7)
+        capture.update([captured], now: 1.2)
+        #expect(capture.isStarting)
+        daemon.release()
+        await until(2) { capture.isHearing }
+        await settle(queue)
+        #expect(daemon.taps.count == 2)
+        #expect(daemon.taps.filter { $0.stops == 1 }.count == 1)
+        #expect(capture.isHearing)
+        #expect(capture.failure == nil)
+        capture.end()
+    }
+
+    /// Two tabs captured while coreaudiod is stuck: both give up, neither holds the main thread.
+    @Test func twoCapturesBehindAStuckDaemonBothGiveUp() async {
+        let daemon = Daemon()
+        defer { daemon.release() }
+        let queue = newQueue()
+        let first = SharedSoundCapture([captured], now: 0, queue: queue, deadline: 0.5) { _ in { daemon.start() } }
+        let second = SharedSoundCapture([captured], now: 0, queue: queue, deadline: 0.5) { _ in { daemon.start() } }
+        let watch = MainThreadWatch()
+        watch.start()
+        first.update([captured], now: 0.5)
+        second.update([captured], now: 0.5)
+        await until(2) { first.failure != nil && second.failure != nil }
+        let longest = await watch.stop()
+        #expect(longest < MainThreadResponsivenessTests.longestStall)
+        #expect(first.failure is SharedSoundCapture.TimedOut)
+        #expect(second.failure is SharedSoundCapture.TimedOut)
+        daemon.release()
+        await until(2) { daemon.taps.first?.stops == 1 }
+        await settle(queue)
+        // The second start was given up on before it ran: it never asks the daemon at all.
+        #expect(daemon.taps.count == 1)
+    }
+}
+
+/// What extensions play back from a capture, through Zigzag's own player, while coreaudiod may not answer (#664).
+@MainActor
+struct NativeAudioOutTests {
+    nonisolated private final class FakeOutput: NativeAudioOut.Output, @unchecked Sendable {
+        private let state = OSAllocatedUnfairLock(initialState: (stops: 0, offMain: true))
+        var stops: Int { state.withLock { $0.stops } }
+        var stoppedOffMain: Bool { state.withLock { $0.offMain } }
+        func stop() { state.withLock { $0.stops += 1; $0.offMain = $0.offMain && !Thread.isMainThread } }
+    }
+
+    nonisolated private final class Daemon: @unchecked Sendable {
+        let gate = DispatchSemaphore(value: 0)
+        let delay: TimeInterval?
+        let fails: Bool
+        private let state = OSAllocatedUnfairLock(initialState: (outputs: [FakeOutput](), calls: 0, offMain: true))
+        init(delay: TimeInterval? = nil, fails: Bool = false) { self.delay = delay; self.fails = fails }
+        var outputs: [FakeOutput] { state.withLock { $0.outputs } }
+        var calls: Int { state.withLock { $0.calls } }
+        var startedOffMain: Bool { state.withLock { $0.offMain } }
+        struct Refused: Error {}
+
+        func start() throws -> FakeOutput {
+            state.withLock { $0.calls += 1; $0.offMain = $0.offMain && !Thread.isMainThread }
+            if fails { throw Refused() }
+            if let delay { if delay > 0 { Thread.sleep(forTimeInterval: delay) } } else { _ = gate.wait(timeout: .now() + 10) }
+            let output = FakeOutput()
+            state.withLock { $0.outputs.append(output) }
+            return output
+        }
+
+        func release(_ count: Int = 8) { for _ in 0..<count { gate.signal() } }
+    }
+
+    private let samples = [Float](repeating: 0.1, count: 960)
+
+    private func until(_ seconds: Double, _ condition: () -> Bool) async {
+        let end = Date().addingTimeInterval(seconds)
+        while !condition(), Date() < end { try? await Task.sleep(for: .milliseconds(20)) }
+    }
+
+    private func settle(_ queue: DispatchQueue) async {
+        await withCheckedContinuation { done in queue.async { done.resume() } }
+    }
+
+    @Test func aPlayerThatStartsPlaysAndStopsOffTheMainThread() async {
+        let daemon = Daemon(delay: 0)
+        let queue = DispatchQueue(label: "zigzag.tests.audio-out")
+        let out = NativeAudioOut(queue: queue) { _, _ in try daemon.start() }
+        out.feed("a|1", samples: samples, rate: 48000)
+        out.feed("a|1", samples: samples, rate: 48000)
+        await settle(queue)
+        #expect(out.isPlaying)
+        #expect(daemon.calls == 1)
+        #expect(daemon.startedOffMain)
+        out.end(sourcesStartingWith: "a")
+        #expect(!out.isPlaying)
+        await settle(queue)
+        #expect(daemon.outputs.first?.stops == 1)
+        #expect(daemon.outputs.first?.stoppedOffMain == true)
+    }
+
+    /// A player whose start never returns: feeding it never holds the main thread, it's given up on after the
+    /// deadline and not tried again behind the stuck call, and what comes back late is stopped.
+    @Test func aPlayerThatNeverStartsDropsThePlaybackNotTheApp() async {
+        let daemon = Daemon()
+        defer { daemon.release() }
+        let queue = DispatchQueue(label: "zigzag.tests.audio-out")
+        let out = NativeAudioOut(queue: queue, deadline: 0.5) { _, _ in try daemon.start() }
+        let watch = MainThreadWatch()
+        watch.start()
+        let end = Date().addingTimeInterval(1)
+        while Date() < end {
+            out.feed("a|1", samples: samples, rate: 48000)
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        let longest = await watch.stop()
+        #expect(longest < MainThreadResponsivenessTests.longestStall, "the main thread was held \(Int(longest * 1000)) ms")
+        #expect(!out.isPlaying)
+        #expect(out.startsTried == 1)
+        // A new capture's sound while the call is still stuck: not tried behind it.
+        out.end(sourcesStartingWith: "a")
+        out.feed("b|1", samples: samples, rate: 48000)
+        #expect(out.startsTried == 1)
+        daemon.release()
+        await until(2) { daemon.outputs.first?.stops == 1 }
+        #expect(daemon.outputs.first?.stops == 1)
+        #expect(!out.isPlaying)
+    }
+
+    @Test func aPlayerThatStartsAfterTheDeadlineIsStopped() async {
+        let daemon = Daemon(delay: 3)
+        let queue = DispatchQueue(label: "zigzag.tests.audio-out")
+        let out = NativeAudioOut(queue: queue, deadline: 1) { _, _ in try daemon.start() }
+        out.feed("a|1", samples: samples, rate: 48000)
+        await until(4) { daemon.outputs.first?.stops == 1 }
+        #expect(daemon.outputs.first?.stops == 1)
+        #expect(!out.isPlaying)
+    }
+
+    /// A player that refuses to start: dropped until the capture ends, not asked again for every chunk.
+    @Test func aPlayerThatFailsIsNotAskedAgainUntilTheCaptureEnds() async {
+        let daemon = Daemon(fails: true)
+        let queue = DispatchQueue(label: "zigzag.tests.audio-out")
+        let out = NativeAudioOut(queue: queue) { _, _ in try daemon.start() }
+        out.feed("a|1", samples: samples, rate: 48000)
+        await settle(queue)
+        for _ in 0..<10 { out.feed("a|1", samples: samples, rate: 48000) }
+        await settle(queue)
+        #expect(daemon.calls == 1)
+        out.end(sourcesStartingWith: "a")
+        out.feed("b|1", samples: samples, rate: 48000)
+        await settle(queue)
+        #expect(daemon.calls == 2)
     }
 }
 

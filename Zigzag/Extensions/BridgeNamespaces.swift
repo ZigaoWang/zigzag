@@ -2514,14 +2514,17 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
             }
             #if DEBUG
             // Silence at the real pace, without macOS's capture, to test everything around it.
-            if UserDefaults.standard.bool(forKey: "DebugFakeSystemAudio") { return FakeSharedTap(into: chunks) }
+            if UserDefaults.standard.bool(forKey: "DebugFakeSystemAudio") { return { FakeSharedTap(into: chunks) } }
             #endif
             guard let webView else { throw SystemAudioTap.Failure.noAudioProcess }
-            let system = SystemAudioTap()
-            try system.start(pids: SystemAudioTap.audioProcesses(of: webView), muting: true) { samples, rate, captured in
-                chunks.add(samples, rate: rate, capturedAt: captured)
+            let pids = SystemAudioTap.audioProcesses(of: webView)
+            return {
+                let system = SystemAudioTap()
+                try system.start(pids: pids, muting: true) { samples, rate, captured in
+                    chunks.add(samples, rate: rate, capturedAt: captured)
+                }
+                return system
             }
-            return system
         }
         tap.shared = shared
         tap.origin = SiteOrigin.of(webView.url)
@@ -2556,6 +2559,8 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
         let change = shared.update(SoundSource.all(capturing: webView, extensionHost: host), now: now)
         if let failure = shared.failure {
             ExtensionLog.write("tab capture for \(name): hearing WebKit's sound failed: \(failure)")
+            Diagnostics.note("Tab capture sound failed", site: webView.url?.host(), "\(failure)")
+            self.host.bridge.emit("tabCapture.onStatusChanged", [["tabId": tab.id.hashValue & 0x7fffffff, "status": "error", "fullscreen": false] as [String: Any]], to: tap.extensionID)
             stopUnavailableCapture(id)
             return
         }
