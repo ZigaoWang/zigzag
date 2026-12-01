@@ -196,18 +196,7 @@ class SpaceFrameView: ColorView {
         defer { refreshGlassOcclusion() }
         if #available(macOS 26.0, *), clear {
             glassView.isHidden = true
-            let glass = clearGlass as? NSGlassEffectView ?? {
-                let made = NSGlassEffectView()
-                // Regular, not the clear style: the clear style hardly blurs, so other windows' text read sharp under
-                // the sidebar's own. Regular keeps a real blur; how much color covers it is the wash's job.
-                made.style = .regular
-                made.cornerRadius = 0
-                made.wantsLayer = true
-                made.layer?.zPosition = -3
-                addSubview(made, positioned: .below, relativeTo: nil)
-                clearGlass = made
-                return made
-            }()
+            let glass = clearGlass as? NSGlassEffectView ?? makeClearGlass()
             glass.isHidden = !on
             // Untinted: the wash over it is the space's color, and a tint here laid the color on twice.
             glass.tintColor = nil
@@ -255,6 +244,30 @@ class SpaceFrameView: ColorView {
         image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
         image.resizingMode = .stretch
         return image
+    }
+
+    @available(macOS 26.0, *)
+    private func makeClearGlass() -> NSGlassEffectView {
+        let made = NSGlassEffectView()
+        // Regular, not the clear style: the clear style hardly blurs, so other windows' text read sharp under
+        // the sidebar's own. Regular keeps a real blur; how much color covers it is the wash's job.
+        made.style = .regular
+        made.cornerRadius = 0
+        made.wantsLayer = true
+        made.layer?.zPosition = -3
+        addSubview(made, positioned: .below, relativeTo: nil)
+        clearGlass = made
+        return made
+    }
+
+    /// Makes the glass a see-through `space` would use, out of sight, so a swipe to it doesn't make it on its first move.
+    func prepareGlass(for space: SpaceInfo) {
+        let (_, _, clear) = Self.frameColors(of: space, isPrivate: false)
+        guard clear, Self.glassKind(clear: true, space).liquid else { return }
+        if #available(macOS 26.0, *), clearGlass == nil {
+            let made = makeClearGlass()
+            made.isHidden = true
+        }
     }
 
     /// The glass the window shows through now, nil while it's solid: what the floating sidebar's glass matches.

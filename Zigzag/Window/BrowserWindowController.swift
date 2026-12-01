@@ -178,6 +178,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             self?.swipeSpace(by: offset, from: sidebar) ?? false
         }
         sidebar.onSwipeLook = { [weak self] space, share, side in self?.swipeLook(toward: space, share: share, side: side) }
+        sidebar.onSwipeMayStart = { [weak self] spaces in self?.prepareSwipe(to: spaces) }
         sidebar.backButton.onClick = { [weak self] _ in self?.goBack(nil) }
         // Right-click or hold Back or Forward: the pages that way, to jump several at once.
         Self.showsHistory(sidebar.backButton, back: true) { [weak self] in self?.selectedWebView }
@@ -893,6 +894,21 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         root.sidebarContainer.grain = (space.grain ?? 0) * (1 - t) + (next.grain ?? 0) * t
         root.sidebarContainer.texture = t < 0.5 ? space.texture : next.texture
         copyEdgeLook()
+    }
+
+    /// Gets the spaces either side ready for a swipe before it starts: their pages' pictures made ready to draw, in
+    /// the background, and the window's glass made if either needs it, so the first move only moves things (#650).
+    private func prepareSwipe(to spaces: [UUID]) {
+        guard !tabManager.isPrivate else { return }
+        for id in spaces {
+            guard let space = Library.shared.space(id) else { continue }
+            // Only a picture of pixels (from disk or WebKit): one drawn by code draws on the main thread when shown.
+            if let tab = tabManager.selectedTab(in: id), let picture = tab.snapshot,
+               !picture.representations.contains(where: { $0 is NSCustomImageRep }) {
+                tab.prepareReadySnapshot()
+            }
+            root.prepareGlass(for: space)
+        }
     }
 
     /// The space the window was last painted for.

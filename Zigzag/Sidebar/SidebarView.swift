@@ -2384,6 +2384,10 @@ final class SidebarView: NSView {
     /// One side per turn of the run loop, so neither holds up a scroll that has just started.
     private func prepareNeighbors(next index: Int) {
         guard index < 2, handOff == nil, swipeState != .tracking, let current = currentSpaceID else { return }
+        if index == 0 {
+            let near = Self.neighbors(of: current, in: listedSpaces().map(\.id), theirs: false)
+            onSwipeMayStart?([near.left, near.right].compactMap { $0 })
+        }
         let spaces = listedSpaces()
         guard let at = spaces.firstIndex(where: { $0.id == current }) else { return }
         let side: CGFloat = index == 0 ? 1 : -1
@@ -2412,6 +2416,8 @@ final class SidebarView: NSView {
     /// Mid-swipe: the space coming in, how far, 0 to 1, and which way the list moves (1 right, -1 left); nil and 0
     /// once the list springs home.
     var onSwipeLook: ((UUID?, CGFloat, CGFloat) -> Void)?
+    /// Fingers down on the sidebar, a swipe maybe to come: the spaces either side, to get their pages ready.
+    var onSwipeMayStart: (([UUID]) -> Void)?
 
     /// Where a gesture over the sidebar is: not yet known to be sideways or up and down, following the fingers
     /// sideways, scrolling the list, or let go (its momentum still to swallow).
@@ -2631,6 +2637,7 @@ final class SidebarView: NSView {
         swipeAccumY = 0
         swipeEndWork?.cancel()
         findNeighbors()
+        onSwipeMayStart?([swipeNeighbors.left, swipeNeighbors.right].compactMap { $0 })
     }
 
     /// The spaces either side of the one in front now.
