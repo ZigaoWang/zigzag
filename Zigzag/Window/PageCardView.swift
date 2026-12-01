@@ -107,7 +107,7 @@ final class PageCardView: NSView {
         return solidPageColor ?? (pageSize != nil ? Tokens.Color.pdfBackdrop : Tokens.Color.cardBackground)
     }
     /// Empty, with no ground of its own (`EmptyPage.showsFrame`): the window's frame shows through it, the same glass or
-    /// color as the sidebar, kept apart by a hairline edge and no shadow, which would show through it.
+    /// color as the sidebar, with no edge or shadow, so the two read as one surface.
     var showsFrame = false {
         didSet {
             guard showsFrame != oldValue else { return }
@@ -784,7 +784,8 @@ final class PageCardView: NSView {
             edge.borderColor = cgColor(isUsedByApp ? Brand.Theme.current.accent : Tokens.Color.cardEdge)
             // Meeting the window's edges, the page's own edge is its outline: a drawn one runs along the window's edge
             // and round the corners as an extra line.
-            edge.borderWidth = isAttached && !isUsedByApp && !showsFrame ? 0 : Tokens.Metric.hairline
+            // Showing the frame, it has no edge of its own: the window reads as one surface (#649).
+            edge.borderWidth = (isAttached || showsFrame) && !isUsedByApp ? 0 : Tokens.Metric.hairline
             header.alphaValue = headerAlpha
             layer?.shadowColor = cgColor(isAttached ? Tokens.Color.sheetContact : Tokens.Color.cardShadow)
             layer?.shadowOpacity = castsShadow ? 1 : 0

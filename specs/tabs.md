@@ -31,7 +31,7 @@
 - A space showing empty → its card has the space's color or picture with the ZIGZAG wordmark from the first frame, served as Zigzag's own page; a private window's card is the plain private one, never the space's picture.
   Test: ViewportPageTests.aPrivateWindowIgnoresTheSpace
   Test: ViewportPageTests.theMarkIsTheNativeMarksSize
-- A space showing empty with no picture → its card has no ground of its own: the sidebar's surface shows through it, the same glass, blur and wash on clear glass and the same color frosted or solid, kept apart by a hairline and no shadow; on see-through glass the wordmark takes the sidebar's plain ink.
+- A space showing empty with no picture → its card has no ground of its own: the sidebar's surface shows through it, the same glass, blur and wash on clear glass and the same color frosted or solid, with no edge or shadow, so the two read as one surface; on see-through glass the wordmark takes the sidebar's plain ink.
   Test: PanelPolishShots.emptyWindowShowsTheSidebarsSurface
   Test: EmptyPageTests.aSpacesEmptyPageIsTheSidebarsOwnSurface
   Test: ViewportPageTests.onASeeThroughFrameThePageIsClearAndTheMarkTakesThePlainInk

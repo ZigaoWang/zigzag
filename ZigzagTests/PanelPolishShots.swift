@@ -471,7 +471,7 @@ struct PanelPolishShots {
         }
     }
 
-    /// The empty card on clear glass, frosted and solid: no ground or shadow of its own, so it is the sidebar's surface.
+    /// The empty card on clear glass, frosted and solid: no ground, edge or shadow of its own, so it is the sidebar's surface.
     @Test func emptyWindowShowsTheSidebarsSurface() throws {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
@@ -497,6 +497,8 @@ struct PanelPolishShots {
                 #expect((root.card.debugSurface.layer?.backgroundColor?.alpha ?? 1) == 0, "\(kind.name) card")
                 #expect((root.emptyBackdrop.layer?.backgroundColor?.alpha ?? 1) == 0, "\(kind.name) backdrop")
                 #expect(root.card.layer?.shadowOpacity == 0, "\(kind.name) shadow")
+                // No edge either: no line between the sidebar and the empty page.
+                #expect(root.card.look.edgeWidth == 0, "\(kind.name) edge")
                 let space = try #require(Library.shared.space(look.id))
                 #expect(root.emptyHint.onGlass == SpaceFrameView.frameColors(of: space, isPrivate: false).clear, "\(kind.name) ink")
                 // The window's glass reaches under the card.
