@@ -62,6 +62,8 @@ final class SitePanel: FloatingPanelView {
     private var isAlongAddress = false
     /// Sidebar on the right: aligned with the address's trailing edge.
     private var alignsTrailing = false
+    /// Opened from a strip's Site Controls button (Zigzag Mini, an app): its right edge on the button's.
+    private var isAlongButton = false
 
     private let icon = FaviconView()
     private let siteName = Label("", font: Tokens.Font.voice(20), color: Tokens.Color.textPrimary)
@@ -367,13 +369,14 @@ final class SitePanel: FloatingPanelView {
         touchSized = opensForTouch(from: button)
         guard let panel = SitePanel(controller: nil, pageHost: host, tab: host.tab) else { return }
         panel.anchor = button
-        // Over the page, under the button's end, as from the address above a browser window's page; kept in the window.
+        // Over the page, its right edge on the button's, as from the address above a browser window's page; kept in
+        // the window.
         let overlay = host.overlay
-        let inset = Tokens.Metric.cardInset
         panel.width = Self.fittingWidth(in: overlay.bounds.width)
         let b = button.convert(button.bounds, to: overlay)
-        let x = min(b.maxX - panel.width, overlay.bounds.width - inset - panel.width)
-        panel.frame.origin = NSPoint(x: max(inset, x), y: max(b.maxY, 0) + 4)
+        panel.isAlongButton = true
+        panel.frame.origin = NSPoint(x: SitePanelSizing.x(underButton: b, width: panel.width, overlayWidth: overlay.bounds.width),
+                                     y: max(b.maxY, 0) + 4)
         panel.maxHeight = SitePanelSizing.maxHeight(overlayHeight: overlay.bounds.height, top: panel.frame.minY)
         panel.frame.size = NSSize(width: panel.width, height: panel.fittedHeight)
         overlay.addSubview(panel)
@@ -663,6 +666,9 @@ final class SitePanel: FloatingPanelView {
             let along = anchor.convert(anchor.bounds, to: superview)
             frame.origin.x = SitePanelSizing.x(alignsTrailing ? along.maxX - width : along.minX, alongAddress: true, inset: inset,
                                                width: width, overlayWidth: superview.bounds.width)
+        } else if isAlongButton, let anchor, anchor.window === window {
+            frame.origin.x = SitePanelSizing.x(underButton: anchor.convert(anchor.bounds, to: superview), width: width,
+                                               overlayWidth: superview.bounds.width)
         } else {
             frame.origin.x = max(inset, min(frame.minX, superview.bounds.width - inset - width))
         }
@@ -2852,6 +2858,14 @@ enum SitePanelSizing {
         let placed = alongAddress && x >= 0 ? x : max(inset, x)
         guard placed + width > overlayWidth else { return placed }
         return max(inset, overlayWidth - inset - width)
+    }
+
+    /// The panel's left edge under a strip's Site Controls button (Zigzag Mini's, an app's): its right edge on the
+    /// button's, so in the window's corner it keeps the button's inset from the edge; kept `cardInset` in otherwise.
+    static func x(underButton button: NSRect, width: CGFloat, overlayWidth: CGFloat) -> CGFloat {
+        let inset = Tokens.Metric.cardInset
+        let edge = min(inset, max(0, overlayWidth - button.maxX))
+        return max(inset, min(button.maxX - width, overlayWidth - edge - width))
     }
 
     /// The tallest the panel can be from `top` in a window's overlay `overlayHeight` tall: down to the window's bottom

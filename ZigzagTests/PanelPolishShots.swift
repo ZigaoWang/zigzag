@@ -636,6 +636,86 @@ struct PanelPolishShots {
             try Self.save(host, "capture-card-full-page", dark: dark)
         }
     }
+
+    // MARK: - Window corners
+
+    /// A window's content drawn inside the window's own rounded shape, the top-right or bottom-left `crop` of it at
+    /// 4x, as `polish-<name>-<light|dark>.png`.
+    static func saveCorner(_ view: NSView, radius: CGFloat, crop: NSSize, topRight: Bool, _ name: String, dark: Bool) throws {
+        view.layoutSubtreeIfNeeded()
+        let rep = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let size = view.bounds.size
+        let scale: CGFloat = 4
+        let out = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(crop.width * scale), pixelsHigh: Int(crop.height * scale),
+                                                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: out)
+        NSGraphicsContext.current?.cgContext.scaleBy(x: scale, y: scale)
+        NSColor(white: dark ? 0.3 : 0.62, alpha: 1).setFill()
+        NSRect(origin: .zero, size: crop).fill()
+        // The window in the crop's unflipped terms, its top-right or bottom-left corner on the crop's.
+        let origin = topRight ? NSPoint(x: crop.width - size.width, y: crop.height - size.height) : .zero
+        let window = NSRect(origin: origin, size: size)
+        NSBezierPath(roundedRect: window, xRadius: radius, yRadius: radius).addClip()
+        rep.draw(in: window, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        NSGraphicsContext.restoreGraphicsState()
+        let png = try #require(out.representation(using: .png, properties: [:]))
+        try FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
+        try png.write(to: shots.appendingPathComponent("polish-\(name)-\(dark ? "dark" : "light").png"))
+    }
+
+    /// An installed app's window with Site Controls open: its button in the window's corner as far from the top as
+    /// from the edge, its corner the window's radius less that; the panel's right edge on the button's, as far under
+    /// the toolbar as the button is in from the edge.
+    @Test func appWindowSiteControlsInTheCorner() throws {
+        let space = Library.shared.spaces[0].id
+        let tab = Tab(url: try #require(URL(string: "about:blank")), title: "GitHub", spaceID: space)
+        tab.ensureWebView()
+        tab.debugShow(try #require(URL(string: "https://github.com/")))
+        for dark in [false, true] {
+            let window = BrowserWindow(contentRect: NSRect(x: -6000, y: 200, width: 900, height: 640))
+            defer { window.close() }
+            window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let root = WebAppRootView()
+            window.contentView = root
+            root.layoutSubtreeIfNeeded()
+            let host = TestPageHost(tab: tab, overlay: root.overlay, window: window)
+            SitePanel.toggle(in: host, from: root.strip.site)
+            defer { SitePanel.closeCurrent() }
+            Self.pump(0.5)
+            let panel = try #require(SitePanel.shown)
+            let outer = PageCardView.attachedRadius(in: window)
+            #expect(outer > 0)
+            let site = root.strip.site
+            let button = site.convert(site.bounds, to: root)
+            let inset = root.bounds.maxX - button.maxX
+            #expect(abs(button.minY - inset) < 0.5, "\(button)")
+            // Concentric, or round where the window's curve is wider than the button allows.
+            #expect(abs(site.radius - min(outer - inset, button.height / 2)) < 0.01)
+            #expect(outer - inset - site.radius <= 1, "\(site.radius) \(outer) \(inset)")
+            let p = panel.convert(panel.bounds, to: root)
+            #expect(abs(p.maxX - button.maxX) < 0.5, "\(p) \(button)")
+            #expect(abs(p.minY - root.strip.frame.maxY - inset) < 0.5, "\(p)")
+            try Self.saveCorner(root, radius: outer, crop: NSSize(width: 360, height: 160), topRight: true, "app-site-controls", dark: dark)
+        }
+    }
+}
+
+/// A page's window for Site Controls, as an installed app's or Zigzag Mini's is.
+@MainActor final class TestPageHost: SitePanelPageHost {
+    let tab: Tab
+    let overlay: PassthroughView
+    weak var window: NSWindow?
+    init(tab: Tab, overlay: PassthroughView, window: NSWindow) {
+        self.tab = tab
+        self.overlay = overlay
+        self.window = window
+    }
+    var listsExtensions: Bool { false }
+    func copyPageURL(_ sender: Any?) {}
+    func confirmClear(_ kind: WebsiteData.Kind, of tab: Tab) {}
 }
 
 final class PolishFlippedView: NSView {

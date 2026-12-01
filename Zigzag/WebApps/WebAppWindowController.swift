@@ -664,8 +664,17 @@ final class WebAppStripView: NSView {
         title.textColor = window?.isKeyWindow == false ? .tertiaryLabelColor : .labelColor
     }
 
+    /// A button `inset` in from both edges at the window's corner: the window's radius less the inset, so its curve
+    /// runs with the window's, round at most; a plain control's where the window has no corners (full screen).
+    static func cornerRadius(inset: CGFloat, side: CGFloat, in window: NSWindow?) -> CGFloat {
+        let outer = PageCardView.attachedRadius(in: window)
+        guard outer > inset else { return Tokens.Radius.control }
+        return min(outer - inset, side / 2)
+    }
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        needsLayout = true
         keyTokens.forEach(NotificationCenter.default.removeObserver)
         keyTokens = []
         guard let window else { return }
@@ -690,6 +699,7 @@ final class WebAppStripView: NSView {
         // Site Controls at the right end, as far in from the edge as from the top, as Zigzag Mini's strip ends.
         let y = round(mid - b / 2)
         site.frame = NSRect(x: bounds.width - y - b, y: y, width: b, height: b)
+        site.radius = Self.cornerRadius(inset: y, side: b, in: window)
         // The name stays in the middle of the window, as wide as the room beside the buttons allows.
         let half = max(0, min(bounds.midX - x, site.frame.minX - bounds.midX) - Tokens.Space.x2)
         let markRoom: CGFloat = mark.isHidden ? 0 : Tokens.Space.x4
