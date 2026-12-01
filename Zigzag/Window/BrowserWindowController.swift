@@ -853,19 +853,20 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
         let before = tabManager.currentSpace, leaving = tabManager.selectedTab
         let side: CGFloat = offset < 0 ? 1 : -1
-        // Card to card, the pages set off with the lists the moment the fingers lift, before the switch's work, so
-        // nothing waits on it (#649); otherwise they go once the space has switched.
+        // The pages set off with the lists the moment the fingers lift, before the switch's work, so nothing waits on
+        // it (#649, #650); when the pictures can't show the way (a split leaving), they go once it has switched.
         let target = spaces.firstIndex { $0.id == before.id }.flatMap { spaces.indices.contains($0 + offset) ? spaces[$0 + offset].id : nil }
         let arriving = target.flatMap { tabManager.selectedTab(in: $0) }
-        let early = arriving != nil && root.landsEarly
+        let early = target != nil && root.landsEarly(arriving: arriving?.id)
         if early {
-            root.landPages(side: side, leaving: leaving, of: before, like: list?.landingSlide, arrived: arriving, arrivingEmpty: false)
+            root.landPages(side: side, leaving: leaving, of: before, like: list?.landingSlide, arrived: arriving, early: true,
+                           arrivingEmpty: arriving == nil)
             CATransaction.flush()
         }
         tabManager.switchSpace(by: offset)
         guard before.id != tabManager.currentSpaceID else { return false }
         if early {
-            root.joinEarlyLanding()
+            root.joinEarlyLanding(arrivingEmpty: arriving == nil)
         } else {
             root.landPages(side: side, leaving: leaving, of: before, like: list?.landingSlide, arrived: tabManager.selectedTab)
         }

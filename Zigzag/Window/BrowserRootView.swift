@@ -641,19 +641,30 @@ final class BrowserRootView: SpaceFrameView {
     /// on the list's curve (`lead`); the page left, as `leaving` of `old` (its empty page when nil), goes out the other
     /// way; and the picture stays over the live page until that has drawn.
     /// Landing can start before the switch's work when the page goes card to card: a page leaving, one page arriving.
-    var landsEarly: Bool { pagesSlid && !isEmpty && paneCards.filter { !$0.isHidden }.count == 1 && swipeIncoming.shownTab != nil }
+    /// Landing can start before the switch's work when the pictures already show both spaces' pages as they'll be:
+    /// one page or an empty space leaving, `arriving` (nil: an empty space) the page the picture coming in shows.
+    func landsEarly(arriving: UUID?) -> Bool {
+        pagesSlid && paneCards.filter { !$0.isHidden }.count == 1 && swipeIncoming.shownTab == arriving
+    }
 
-    /// After landing early, the space's own pages once it has switched: any not already moving join the picture's move.
-    func joinEarlyLanding() {
+    /// After landing early, the space's own pages once it has switched. Coming to a page, they join the picture's
+    /// move; coming to an empty space, they stay out of sight under its wordmark, which then fades over them.
+    func joinEarlyLanding(arrivingEmpty: Bool) {
+        guard !arrivingEmpty else { return }
         guard let lead = swipeIncoming.layer?.animation(forKey: Self.slideKey) as? CABasicAnimation else { return }
-        for view in livePageViews where view.layer?.animation(forKey: Self.slideKey) == nil {
-            guard let copy = lead.copy() as? CABasicAnimation else { continue }
+        for view in livePageViews {
+            view.layer?.removeAnimation(forKey: Self.fadeKey)
+            guard (view.layer?.animation(forKey: Self.slideKey)?.duration ?? .infinity) >= Tokens.Motion.hold,
+                  let copy = lead.copy() as? CABasicAnimation else { continue }
             view.layer?.add(copy, forKey: Self.slideKey)
             clip(view, moving: copy)
         }
     }
 
-    func landPages(side: CGFloat, leaving: Tab?, of old: SpaceInfo, like lead: CABasicAnimation?, arrived: Tab?, arrivingEmpty: Bool? = nil) {
+    /// `early`: called as the fingers lift, before the space has switched (`landsEarly`), `arrivingEmpty` saying where
+    /// it's going; `joinEarlyLanding` follows once it has.
+    func landPages(side: CGFloat, leaving: Tab?, of old: SpaceInfo, like lead: CABasicAnimation?, arrived: Tab?, early: Bool = false,
+                   arrivingEmpty: Bool? = nil) {
         let isEmpty = arrivingEmpty ?? self.isEmpty
         guard pagesSlid else { return }
         pagesSlid = false
@@ -677,7 +688,13 @@ final class BrowserRootView: SpaceFrameView {
             fade(swipeLeaving, at: 1)
             duration = move(swipeLeaving, from: offset, to: side * step, like: lead)
         }
-        if isEmpty {
+        if isEmpty, early {
+            // Coming to an empty space before it's switched: its wordmark, partway in, finishes fading in on the
+            // picture, and the live page, still the one left (shown going out by its picture), stays out of sight.
+            hold(swipeIncoming, at: 0)
+            duration = fade(swipeIncoming, from: share, to: 1, like: lead)
+            for view in livePageViews { hold(view, at: 0); fade(view, at: 0) }
+        } else if isEmpty {
             // Arrived on an empty space: its wordmark, already partway in, finishes fading in, on the live page.
             swipeIncoming.isHidden = true
             unhold(swipeIncoming)
@@ -685,6 +702,12 @@ final class BrowserRootView: SpaceFrameView {
                 hold(view, at: 0)
                 duration = max(duration, fade(view, from: share, to: 1, like: lead))
             }
+        } else if early, self.isEmpty {
+            // Leaving an empty space before it's switched: its wordmark goes on the picture; the page coming in moves
+            // on its own picture, and the live page, still the empty one, waits out of sight to join it.
+            fade(swipeIncoming, at: 1)
+            duration = max(duration, move(swipeIncoming, from: offset - side * step, to: 0, like: lead))
+            for view in livePageViews { hold(view, at: 0); fade(view, at: 0) }
         } else {
             for view in livePageViews + [swipeIncoming] {
                 fade(view, at: 1)
@@ -799,6 +822,8 @@ final class BrowserRootView: SpaceFrameView {
         animation.timingFunction = Tokens.Motion.easeOut
         animation.fromValue = Float(from) * layer.opacity
         animation.toValue = Float(to) * layer.opacity
+        // On the lead's clock: begun when it began (a landing that set off as the fingers lifted).
+        if let began = lead?.beginTime, began > 0 { animation.beginTime = began }
         animation.fillMode = .both
         animation.isRemovedOnCompletion = false
         layer.add(animation, forKey: Self.fadeKey)
