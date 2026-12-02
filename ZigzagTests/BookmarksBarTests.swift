@@ -211,6 +211,48 @@ struct BookmarksBarTests {
         #expect(!bar.dropCarried(tab.url!, title: ""))
     }
 
+    @Test func aRowCarriedOverTheBarAndBackChangesNothing() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        Self.fill(controller, 2)
+        let manager = controller.tabManager, space = Library.shared.spaces[0].id
+        let tabs = (0..<3).map { Tab(url: URL(string: "https://example.com/bar-trip/\($0)"), title: "T\($0)", spaceID: space) }
+        manager.adopt(tabs, in: space)
+        manager.select(tabs[0])
+        let window = try #require(controller.window)
+        // On screen, behind the other windows: a drag finds the list under the pointer among the windows there.
+        window.setFrameOrigin(NSPoint(x: 100, y: 100))
+        window.orderBack(nil)
+        window.layoutIfNeeded()
+        let list = controller.sidebar.list
+        list.reload(animated: false)
+        list.layoutSubtreeIfNeeded()
+        let order = manager.tabs(in: space).map(\.id)
+        let row = try #require(list.row(for: tabs[2]) as? TabRowView)
+        let start = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
+        let bar = controller.root.bookmarksBar
+        let overBar = bar.convert(NSPoint(x: bar.chips[0].frame.minX + 2, y: bar.bounds.midY), to: nil)
+        let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                   windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        #expect(row.onDragStart?(down) == true)
+        // Up over the bar, then back down to its own place a little to the right of where it was picked up.
+        finger.move(to: NSPoint(x: start.x, y: start.y + 40))
+        finger.move(to: overBar)
+        let back = NSPoint(x: start.x + SidebarListView.folderIndent * 1.5, y: start.y)
+        finger.move(to: back)
+        #expect(list.debugInsertionLine == nil)
+        finger.release(at: back)
+        let tree = BookmarkStore.shared.tree(controller.bookmarkProfile)
+        #expect(tree.children(of: tree.bar).count == 2)
+        #expect(manager.tabs(in: space).map(\.id) == order)
+        #expect(tabs.allSatisfy { $0.parentID == nil })
+    }
+
     @Test func settingsFollowsTheMenu() async throws {
         let restore = Self.showing(false)
         defer { restore() }

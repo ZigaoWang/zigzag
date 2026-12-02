@@ -145,20 +145,23 @@ struct NestedTabsTests {
 
     @Test func movingAcrossSetsTheCarriedRowInAndOut() {
         let step = SidebarListView.folderIndent
-        // A top-level row picked up at x 100: where it was, it sets in no further than its own level.
-        let still = SidebarListView.nestX(pointer: 100, grabbedAt: 100, depth: 0)
-        #expect(SidebarListView.setsIn(still, depth: 0) && !SidebarListView.setsIn(still, depth: 1))
-        // Past half a step right, a level in; a step and a half, two.
-        let half = SidebarListView.nestX(pointer: 100 + step / 2 + 1, grabbedAt: 100, depth: 0)
-        #expect(SidebarListView.setsIn(half, depth: 1) && !SidebarListView.setsIn(half, depth: 2))
-        let more = SidebarListView.nestX(pointer: 100 + step * 1.5 + 1, grabbedAt: 100, depth: 0)
-        #expect(SidebarListView.setsIn(more, depth: 2))
-        // Less than half a step, a slip, not a move.
-        #expect(!SidebarListView.setsIn(SidebarListView.nestX(pointer: 100 + step / 2 - 1, grabbedAt: 100, depth: 0), depth: 1))
-        // A nested row (a level in) stays at its level where it was, and goes out past half a step left.
-        let nested = SidebarListView.nestX(pointer: 60, grabbedAt: 60, depth: 1)
-        #expect(SidebarListView.setsIn(nested, depth: 1) && !SidebarListView.setsIn(nested, depth: 2))
-        #expect(!SidebarListView.setsIn(SidebarListView.nestX(pointer: 60 - step / 2 - 1, grabbedAt: 60, depth: 1), depth: 1))
+        let level: (CGFloat, CGFloat, Int) -> Int = { pointer, grabbed, depth in
+            let x = SidebarListView.nestX(pointer: pointer, grabbedAt: grabbed, depth: depth)
+            return (0...3).last { SidebarListView.setsIn(x, depth: $0) } ?? 0
+        }
+        // A top-level row picked up at x 100: where it was, its own level.
+        #expect(level(100, 100, 0) == 0)
+        // A whole step right, a level in; two steps, two.
+        #expect(level(100 + step, 100, 0) == 1)
+        #expect(level(100 + step * 2, 100, 0) == 2)
+        // Less than a step either way is a slip, not a move.
+        #expect(level(100 + step - 1, 100, 0) == 0)
+        #expect(level(100 - step, 100, 0) == 0)
+        // A nested row stays at its level where it was, and through a slip; a step left takes it out.
+        #expect(level(60, 60, 1) == 1)
+        #expect(level(60 - step + 1, 60, 1) == 1)
+        #expect(level(60 + step - 1, 60, 1) == 1)
+        #expect(level(60 - step, 60, 1) == 0)
     }
 
     @Test func nestTabGoesUnderTheTabAboveAtItsLevel() {
@@ -441,6 +444,59 @@ struct NestedTabRowsTests {
         let line = list.debugInsertionLine
         finger.release(at: NSPoint(x: start.x + dx, y: start.y))
         return (line, row.frame)
+    }
+
+    /// Carries `tab`'s row by a finger through `points`, each given from the row's middle, and lets go at the last:
+    /// the line just before the drop.
+    private func carry(_ tab: Tab, through points: [(NSPoint) -> NSPoint], in controller: BrowserWindowController) throws -> NSRect? {
+        let row = try shownRow(tab, in: controller.sidebar.list)
+        let window = try #require(controller.window)
+        let start = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
+        let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                   windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        let finger = TouchCarry()
+        TouchCarry.starting = finger
+        #expect(row.onDragStart?(down) == true)
+        let path = points.map { $0(start) }
+        for point in path { finger.move(to: point) }
+        let line = controller.sidebar.list.debugInsertionLine
+        finger.release(at: path.last ?? start)
+        return line
+    }
+
+    /// The window point at the gap between two rows, at the carried row's x moved by `dx`.
+    private func gap(below upper: Tab, in controller: BrowserWindowController, dx: CGFloat) throws -> (NSPoint) -> NSPoint {
+        let list = controller.sidebar.list
+        let top = try shownRow(upper, in: list)
+        let edge = top.convert(NSPoint(x: 0, y: top.isFlipped ? top.bounds.maxY : top.bounds.minY), to: nil).y
+        return { NSPoint(x: $0.x + dx, y: edge - 1) }
+    }
+
+    @Test func outOfTheSidebarAndBackADriftDoesNotNest() throws {
+        try inWindow(4) { controller, tabs in
+            let manager = controller.tabManager, step = SidebarListView.folderIndent
+            let order = manager.tabs(in: tabs[0].spaceID).map(\.id)
+            let window = try #require(controller.window)
+            let top = window.contentLayoutRect.maxY - 4
+            // Up past the top of the window over the page, then back to its own place, a little to the right.
+            let outAndUp: (NSPoint) -> NSPoint = { _ in NSPoint(x: 600, y: top) }
+            for drift in [step * 0.75, step * 1.5] {
+                let line = try carry(tabs[2], through: [{ NSPoint(x: $0.x, y: $0.y + 30) }, outAndUp, { NSPoint(x: $0.x + drift, y: $0.y) }], in: controller)
+                #expect(line == nil)
+                #expect(tabs[2].parentID == nil)
+                #expect(manager.tabs(in: tabs[0].spaceID).map(\.id) == order)
+            }
+            // A slip short of a step in the list itself doesn't nest either.
+            #expect(try carry(tabs[2], through: [{ NSPoint(x: $0.x + step * 0.75, y: $0.y) }], in: controller) == nil)
+            #expect(tabs[2].parentID == nil)
+            // Back to another place: it moves there at the top level, and nothing else moves.
+            let between = try gap(below: tabs[0], in: controller, dx: step * 1.5)
+            let line = try #require(try carry(tabs[2], through: [outAndUp, between], in: controller))
+            #expect(line.minX == 0)
+            #expect(tabs[2].parentID == nil)
+            #expect(manager.tabs(in: tabs[0].spaceID).map(\.id) == [tabs[0].id, tabs[2].id, tabs[1].id, tabs[3].id])
+            #expect(manager.tabs(in: tabs[0].spaceID).allSatisfy { $0.parentID == nil })
+        }
     }
 
     @Test func draggedRightTheLineSetsInRightUnderTheRowAbove() throws {
