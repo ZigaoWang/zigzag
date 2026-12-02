@@ -23,11 +23,11 @@ isn't counted, so other test processes filling the Mac don't fail it.
 | ⌘T, an address, Return, the new tab shown | 80 ms | 160 ms |
 | Ten tab switches | 84 ms | 200 ms |
 | Thirty letters typed in the command bar, with results | 175 ms | 350 ms |
-| A space switch, landing included | 59 ms | 120 ms |
+| A space switch, landing included | 50 ms | 100 ms |
 | The downloads panel opened and closed | 22 ms | 45 ms |
 | ⌘, until Settings is drawn | 161 ms | 320 ms |
-| A sidebar of 300 tabs reloaded | 12 ms | 40 ms |
-| One scroll step through that sidebar, drawn | 17 ms | 35 ms |
+| A sidebar of 300 tabs reloaded | 10 ms | 20 ms |
+| One scroll step through that sidebar, drawn | 12 ms | 24 ms |
 | A window of 50 restored tabs shown, until its main queue is idle | 229 ms | 480 ms |
 | The app's own memory over 50 more tabs opened and closed | -20 to +4 MB alone | +25 MB |
 
@@ -52,9 +52,14 @@ pictures.
 
 `PerformanceBudgetTests.coreAnimationsNeverHoldTheMainThread` watches the main thread while the sidebar hides and
 shows, the downloads panel opens, a space switch lands and a closed tab's row goes. No single hold may pass 8 ms, half
-a 60 Hz frame, so none of them misses a frame for Zigzag's sake. Two miss it today and are held to their current
-cost until they're fixed: a space switch's landing (about 35 ms, budget 80 ms) and a closed tab's row (about 12 ms,
-budget 35 ms).
+a 60 Hz frame, so none of them misses a frame for Zigzag's sake. Alone, all of them pass it now. In the full suite two
+still miss it and are held to twice their cost there until they're fixed: a space switch's landing (about 18 ms,
+alone 5, budget 36 ms) and a closed tab's row (about 13 ms, alone 2, budget 26 ms). Most of each is the frame Core
+Animation commits then, drawing the rows that changed.
+
+The sidebar keeps these cheap by using its rows again, as NSTableView does its cells: a row that leaves the list is
+hidden and kept, and the next row of its kind takes it, so a space switch, a scroll or a reload sets up rows that are
+already in the window instead of making new ones. A closed page's Screen Time is stopped after its row has gone.
 
 ## Raising a budget
 

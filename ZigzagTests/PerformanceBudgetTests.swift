@@ -22,16 +22,16 @@ struct PerformanceBudgetTests {
         static let tenSwitches = 200.0
         /// Thirty letters typed in the command bar, results for each (today 175 ms, alone 88).
         static let thirtyLetters = 350.0
-        /// A space switch from the sidebar or a shortcut, landing included (today 59 ms, alone 59).
-        static let spaceSwitch = 120.0
+        /// A space switch from the sidebar or a shortcut, landing included (today 50 ms, alone 30).
+        static let spaceSwitch = 100.0
         /// The downloads panel opened and closed (today 22 ms, alone 20).
         static let downloadsPanel = 45.0
         /// ⌘, until Settings is drawn (today 161 ms, alone 107).
         static let settings = 320.0
-        /// A sidebar of 300 tabs reloaded (today 12 ms, alone 9).
-        static let reload300 = 40.0
-        /// One step of scrolling through that sidebar, its frame drawn (today 17 ms, alone 11).
-        static let scrollStep = 35.0
+        /// A sidebar of 300 tabs reloaded (today 10 ms, alone 7).
+        static let reload300 = 20.0
+        /// One step of scrolling through that sidebar, its frame drawn (today 12 ms, alone 3).
+        static let scrollStep = 24.0
         /// A window of 50 restored tabs made, shown and drawn, until its main queue is idle (today 229 ms, alone 193).
         static let launch50 = 480.0
         /// How much the app's own memory (MB) may grow over 50 tabs opened and closed once it's warm. Flat today:
@@ -40,11 +40,12 @@ struct PerformanceBudgetTests {
         static let memoryGrowth = 25.0
         /// The longest single hold of the main thread while a core animation runs: half a 60 Hz frame.
         static let frame = 8.0
-        /// A space switch's landing holds the main thread past a frame today (median 33 ms, alone 35): held to that
-        /// until it's fixed, then to `frame`.
-        static let spaceSwitchHold = 80.0
-        /// So does a closed tab's row going (today 11 ms, alone 16).
-        static let tabCloseHold = 35.0
+        /// A space switch's landing holds the main thread past a frame in the full suite (median 18 ms, alone 5):
+        /// drawing the rows of the space coming in, and the frame Core Animation commits for every window then. Held
+        /// to that until it's cut, then to `frame`.
+        static let spaceSwitchHold = 36.0
+        /// So does a closed tab's row going (today 13 ms, alone 2), most of it the same commit.
+        static let tabCloseHold = 26.0
     }
 
     // MARK: Measuring
