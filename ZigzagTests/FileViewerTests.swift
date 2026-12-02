@@ -73,7 +73,8 @@ struct FileViewerTests {
             viewer.frame = NSRect(x: 0, y: 0, width: 900, height: 640)
             window.contentView = viewer
             defer { viewer.close() }
-            let watch = DocumentMainThreadWatch()
+            let watch = MainThreadWatch()
+            watch.start()
             let start = ContinuousClock.now
             viewer.load(from: WKWebView())
             // A preview or the message within a few seconds.
@@ -84,8 +85,8 @@ struct FileViewerTests {
                 if viewer.showsMessage || (shown != nil && shown != DocumentPreview.generic) { break }
             }
             try await Task.sleep(for: .seconds(1))
-            let worst = watch.stop()
-            #expect(worst < .milliseconds(250), "\(file.lastPathComponent): main thread held \(worst)")
+            let worst = await watch.stop()
+            #expect(worst < 0.25, "\(file.lastPathComponent): main thread held \(Int(worst * 1000)) ms")
             if file == broken {
                 for _ in 0..<100 where !viewer.showsMessage { try await Task.sleep(for: .milliseconds(50)) }
                 #expect(viewer.showsMessage && viewer.preview == nil)
@@ -798,30 +799,14 @@ struct FileViewerTests {
         try code.write(to: file, atomically: true, encoding: .utf8)
         let tab = Tab(url: nil, spaceID: UUID())
         defer { tab.close() }
-        // The longest the main thread goes without a turn while the file is read and set. App Nap and timer coalescing
-        // off, as for a window in front, so a test host in the background isn't woken late with nothing to do.
-        let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical], reason: "Big file timing")
-        defer { ProcessInfo.processInfo.endActivity(activity) }
-        var longest: TimeInterval = 0
-        var last = Date()
-        let began = Date()
-        var lastCPU = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
-        var gaps: [String] = []
-        let ticker = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in
-            MainActor.assumeIsolated {
-                let gap = Date().timeIntervalSince(last)
-                let cpu = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - lastCPU) / 1e9
-                if gap > 0.1 { gaps.append(String(format: "%.2f@%.2f cpu %.2f", gap, last.timeIntervalSince(began), cpu)) }
-                longest = max(longest, gap)
-                last = Date()
-                lastCPU = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
-            }
-        }
-        ticker.tolerance = 0
-        defer { ticker.invalidate() }
+        // The longest the main thread goes without a turn while the file is read and set: its own time, busy or
+        // blocked, not time other processes on a busy Mac took its CPU.
+        let watch = MainThreadWatch()
+        watch.start()
         tab.load(file)
         let page = try await shown(in: tab, kind: .text, title: "big.swift", seconds: 30)
-        #expect(longest < 0.5, "\(longest)s \(gaps)")
+        let longest = await watch.stop()
+        #expect(longest < 0.5, "the main thread was held \(Int(longest * 1000)) ms")
         #expect(try await ask(page, "document.querySelectorAll('.lines .l').length") as? Int == n * 5)
     }
 
@@ -959,31 +944,5 @@ struct FileViewerTests {
         try zip.run()
         zip.waitUntilExit()
         return try Data(contentsOf: zipped)
-    }
-}
-
-/// The longest the main thread went without running what was sent to it, pinged from another thread.
-final class DocumentMainThreadWatch: @unchecked Sendable {
-    private let lock = NSLock()
-    private var running = true
-    private var worst: Duration = .zero
-
-    init() {
-        Thread.detachNewThread { [self] in
-            while lock.withLock({ running }) {
-                let sent = ContinuousClock.now
-                let answered = DispatchSemaphore(value: 0)
-                DispatchQueue.main.async { answered.signal() }
-                answered.wait()
-                let took = ContinuousClock.now - sent
-                lock.withLock { worst = max(worst, took) }
-                Thread.sleep(forTimeInterval: 0.02)
-            }
-        }
-    }
-
-    func stop() -> Duration {
-        lock.withLock { running = false }
-        return lock.withLock { worst }
     }
 }

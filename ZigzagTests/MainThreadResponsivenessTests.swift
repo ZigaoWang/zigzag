@@ -154,22 +154,46 @@ struct MainThreadResponsivenessTests {
 }
 
 /// How long the main thread kept work waiting, at worst, while it watched: another thread asks it to run a block
-/// every few milliseconds and times how long each took to start.
+/// every few milliseconds and times how long each took to start. Only the main thread's own share of a wait counts:
+/// its CPU time and the time it was blocked (on a lock, a reply, the disk). Time it was ready to run but had no CPU,
+/// as when other test processes fill the Mac, is the machine's, not ours.
 nonisolated final class MainThreadWatch: @unchecked Sendable {
     private let state = OSAllocatedUnfairLock(initialState: (running: false, longest: 0.0))
 
+    /// The main thread's CPU time so far, and whether it's blocked now.
+    private static func sample(_ thread: thread_act_t) -> (cpu: Double, blocked: Bool) {
+        var info = thread_basic_info()
+        var count = mach_msg_type_number_t(MemoryLayout<thread_basic_info>.size / MemoryLayout<natural_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { thread_info(thread, thread_flavor_t(THREAD_BASIC_INFO), $0, &count) }
+        }
+        guard result == KERN_SUCCESS else { return (0, false) }
+        let cpu = Double(info.user_time.seconds + info.system_time.seconds) + Double(info.user_time.microseconds + info.system_time.microseconds) / 1e6
+        return (cpu, info.run_state == TH_STATE_WAITING || info.run_state == TH_STATE_UNINTERRUPTIBLE)
+    }
+
+    /// Called on the main thread.
     func start() {
+        dispatchPrecondition(condition: .onQueue(.main))
         state.withLock { $0 = (true, 0) }
+        let main = pthread_mach_thread_np(pthread_self())
         let thread = Thread { [self] in
+            func now() -> Double { Double(DispatchTime.now().uptimeNanoseconds) / 1e9 }
             while state.withLock({ $0.running }) {
-                let asked = DispatchTime.now().uptimeNanoseconds
+                let asked = now()
+                let cpuBefore = Self.sample(main).cpu
                 let ran = DispatchSemaphore(value: 0)
-                DispatchQueue.main.async {
-                    let waited = Double(DispatchTime.now().uptimeNanoseconds - asked) / 1_000_000_000
-                    self.state.withLock { $0.longest = max($0.longest, waited) }
-                    ran.signal()
+                DispatchQueue.main.async { ran.signal() }
+                // Every millisecond until it runs: the time the main thread spent blocked.
+                var blocked = 0.0, last = asked
+                while ran.wait(timeout: .now() + .milliseconds(1)) == .timedOut {
+                    let at = now()
+                    if Self.sample(main).blocked { blocked += at - last }
+                    last = at
                 }
-                ran.wait()
+                let waited = now() - asked
+                let held = min(waited, Self.sample(main).cpu - cpuBefore + blocked)
+                state.withLock { $0.longest = max($0.longest, held) }
                 Thread.sleep(forTimeInterval: 0.005)
             }
         }
