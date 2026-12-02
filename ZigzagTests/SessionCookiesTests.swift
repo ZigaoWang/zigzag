@@ -234,6 +234,28 @@ struct SessionCookiesTests {
         #expect(SavedSessionStorage.toSave([small, stored(origin: "https://other.org")], keeping: ["example.com"]) == [small])
     }
 
+    /// WebKit's copy of a tab's every origin and frame goes in the file and comes back, but never for a profile that
+    /// clears cookies as Zigzag quits: it may hold sites that aren't kept (#502).
+    @Test func wholeTabSessionStorageIsKeptButNotPastClearing() throws {
+        var whole = stored()
+        whole.data = Data(repeating: 7, count: 64)
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("whole-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        SavedSessionStorage.write([whole], to: file)
+        #expect(SavedSessionStorage.read(file) == [whole])
+        #expect(SavedSessionStorage.read(file).first?.session.data == whole.data)
+        #expect(SavedSessionStorage.toSave([whole], keeping: ["example.com"]).first?.data == nil)
+        // WebKit's copy alone, for a page that didn't answer, is still kept.
+        let alone = SavedSessionStorage.Saved(tab: UUID(), url: whole.url, origin: whole.origin, items: [], data: whole.data)
+        #expect(SavedSessionStorage.toSave([alone]) == [alone])
+        #expect(SavedSessionStorage.toSave([alone], keeping: ["example.com"]).isEmpty)
+        // Too big with it, the page's own still goes.
+        var big = stored()
+        big.data = Data(repeating: 7, count: SavedSessionStorage.maxTabSize)
+        #expect(SavedSessionStorage.toSave([big]).first?.items == big.items)
+        #expect(SavedSessionStorage.toSave([big]).first?.data == nil)
+    }
+
     @Test func savedSessionStorageNeverShowsInADescription() {
         let saved = SavedSessionStorage.Saved(tab: UUID(), url: URL(string: "https://a.example/")!, origin: "https://a.example", items: [["token", "secret-value"]])
         #expect(!String(describing: saved).contains("secret-value"))

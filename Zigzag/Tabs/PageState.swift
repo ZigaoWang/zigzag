@@ -28,8 +28,30 @@ nonisolated struct PageState: Equatable, Sendable {
     let session: Session?
 
     struct Session: Equatable, Sendable {
+        /// The page's own origin and its sessionStorage there, read by `sleepReader`.
         let origin: String
         let items: [[String]]
+        /// WebKit's copy of the tab's sessionStorage on every origin and in every frame (`WholeSession`): a sign-in
+        /// page the tab went through, a sign-in frame inside the page.
+        let data: Data?
+
+        init(origin: String, items: [[String]], data: Data? = nil) {
+            self.origin = origin
+            self.items = items
+            self.data = data
+        }
+
+        /// What a tab going to sleep keeps: what its page said (`read`), with WebKit's copy of the whole tab's; that
+        /// alone when the page didn't answer.
+        static func kept(read: Session?, whole: Data?, page: URL?) -> Session? {
+            guard let whole, WholeSession.holdsAny(whole) else { return read }
+            if let read { return Session(origin: read.origin, items: read.items, data: whole) }
+            guard let page, let scheme = page.scheme, let host = page.host(), !host.isEmpty else { return nil }
+            return Session(origin: "\(scheme)://\(host)" + (page.port.map { ":\($0)" } ?? ""), items: [], data: whole)
+        }
+
+        /// The same without WebKit's copy; nil when that was all there was.
+        var withoutWhole: Session? { items.isEmpty ? nil : Session(origin: origin, items: items) }
     }
 
     init(url: URL, scroll: CGPoint, fields: [Field] = [], hasTypedText: Bool = false, placesItself: Bool = false,
@@ -43,8 +65,11 @@ nonisolated struct PageState: Equatable, Sendable {
     }
 
     /// The same, without the sessionStorage: once it's been handed on, or its site's data was cleared.
-    var withoutSession: PageState {
-        PageState(url: url, scroll: scroll, fields: fields, hasTypedText: hasTypedText, placesItself: placesItself)
+    var withoutSession: PageState { with(session: nil) }
+
+    /// The same, holding `session`.
+    func with(session: Session?) -> PageState {
+        PageState(url: url, scroll: scroll, fields: fields, hasTypedText: hasTypedText, placesItself: placesItself, session: session)
     }
 
     /// From what `reader` returns.
@@ -242,4 +267,24 @@ nonisolated struct PageState: Equatable, Sendable {
         guard message.frameInfo.isMainFrame, let tab = (message.webView as? BrowserWebView)?.owner else { return }
         tab.sessionRestored()
     }
+}
+
+/// A tab's whole sessionStorage as WebKit keeps it, every origin's and every frame's, taken from its web view and put
+/// into the next one (#502). macOS 26 and later; before, only the page's own origin goes (`PageState.sleepReader`).
+@MainActor
+enum WholeSession {
+    /// WebKit's copy, or nil (an older macOS, or WebKit couldn't say).
+    static func fetch(_ webView: WKWebView, _ done: @escaping (Data?) -> Void) {
+        guard #available(macOS 26.0, *) else { done(nil); return }
+        webView.fetchData(of: .sessionStorage) { data, _ in done(data) }
+    }
+
+    /// Puts it into a web view before its first page loads.
+    static func restore(_ data: Data, into webView: WKWebView) {
+        guard #available(macOS 26.0, *) else { return }
+        webView.restoreData(data) { _ in }
+    }
+
+    /// Whether it holds anything: an empty one is a fixed short header, too short to name a single origin.
+    nonisolated static func holdsAny(_ data: Data) -> Bool { data.count > 32 }
 }

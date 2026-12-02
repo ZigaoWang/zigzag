@@ -204,6 +204,48 @@ import WebKit
             && sleeper.webView?.title?.hasPrefix("v") == true && sleeper.webView?.title != "v1" })
     }
 
+    /// A sign-in kept in sessionStorage on several origins, as Microsoft 365's is: the app's own, the sign-in page's
+    /// the tab went through, and a renewal frame's inside the app. Woken, the tab has all three (#502).
+    @Test func aWokenTabKeepsEveryOriginsSessionStorage() async throws {
+        guard #available(macOS 26.0, *) else { return }
+        let server = try VersionServer()
+        defer { server.stop() }
+        let root = try await server.start()
+        let (manager, sleeper, other, controller) = try sessionTabs(on: root.appendingPathComponent("app"))
+        defer { manager.invalidate(); controller.window?.close() }
+        #expect(await until { sleeper.webView?.title?.hasPrefix("in c") == true && sleeper.webView?.isLoading == false })
+        let signedIn = try #require(sleeper.webView?.title)
+        manager.select(other)
+        sleeper.suspend(because: "test", chosen: true)
+        #expect(await until { sleeper.isAsleep })
+        manager.select(sleeper)
+        let served = server.served
+        #expect(await until { server.served > served && sleeper.webView?.isLoading == false && sleeper.webView?.title == signedIn })
+        // The sign-in page on its own origin still has this tab's state too.
+        let port = try #require(root.port)
+        sleeper.webView?.load(URLRequest(url: URL(string: "http://localhost:\(port)/login?peek")!))
+        #expect(await until { sleeper.webView?.title?.hasPrefix("peek") == true })
+        #expect(sleeper.webView?.title == "peek in s1")
+    }
+
+    /// A page too busy to answer as it sleeps for memory still keeps the sessionStorage WebKit holds for it (#502).
+    @Test func aPageThatNeverAnswersStillKeepsItsSessionStorage() async throws {
+        guard #available(macOS 26.0, *) else { return }
+        let server = try VersionServer()
+        defer { server.stop() }
+        let page = try await server.start().appendingPathComponent("session")
+        let (manager, sleeper, other, controller) = try sessionTabs(on: page)
+        defer { manager.invalidate(); controller.window?.close() }
+        #expect(await until { sleeper.webView?.title == "v1" && sleeper.webView?.isLoading == false })
+        manager.select(other)
+        sleeper.webView?.evaluateJavaScript("for (const t = Date.now(); Date.now() - t < 14000;) {}", completionHandler: nil)
+        sleeper.suspend(because: TabSleep.memoryReason)
+        #expect(await until(13) { sleeper.isAsleep })
+        manager.select(sleeper)
+        #expect(await until(20) { server.served >= 2 && sleeper.webView?.isLoading == false && sleeper.webView?.title?.isEmpty == false })
+        #expect(sleeper.webView?.title == "v1")
+    }
+
     /// WebKit's network process ends while the tab sleeps: the woken page still has its session cookie and sessionStorage.
     @Test func aWokenTabStaysSignedInAfterWebKitsNetworkProcessEnds() async throws {
         let server = try VersionServer()
@@ -703,6 +745,43 @@ nonisolated private final class VersionServer: @unchecked Sendable {
                 body = Data("<title></title><script>sessionStorage.k ||= 'v\(n)'; document.title = '\(signedIn ? "in" : "out") ' + sessionStorage.k;</script>".utf8)
                 let cookie = n == 1 ? "Set-Cookie: sid=1; Path=/; HttpOnly\r\n" : ""
                 head = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nCache-Control: no-store\r\n\(cookie)Content-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+            case "/app":
+                // A sign-in as Microsoft's MSAL does it: the app keeps its token in its sessionStorage, gets it from a
+                // sign-in page on another origin, and renews it in a frame from there (its own sessionStorage, kept
+                // for this app's tab). Titled "in <token> <frame's>".
+                body = Data("""
+                <title></title><body><script>
+                const code = new URLSearchParams(location.hash.slice(1)).get('code');
+                if (code) { sessionStorage.token = code; history.replaceState(null, '', location.pathname); }
+                if (!sessionStorage.token) {
+                  location.replace(`http://localhost:${location.port}/login?back=` + encodeURIComponent(location.href));
+                } else {
+                  addEventListener('message', (e) => { document.title = 'in ' + sessionStorage.token + ' ' + e.data; });
+                  const frame = document.createElement('iframe');
+                  frame.src = `http://localhost:${location.port}/silent`;
+                  document.body.appendChild(frame);
+                }
+                </script>
+                """.utf8)
+                head = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nCache-Control: no-store\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+            case let login where login.hasPrefix("/login"):
+                // Signs you in with a session cookie and this tab's sign-in state, and sends you back with a code;
+                // "/login?peek" is titled with both instead.
+                let n = served.withLock { $0 += 1; return $0 }
+                let signedIn = lines.contains { $0.lowercased().hasPrefix("cookie:") && $0.contains("sso=1") }
+                body = Data("""
+                <title></title><script>
+                sessionStorage.state ||= 's\(n)';
+                const back = new URLSearchParams(location.search).get('back');
+                if (back) location.replace(back + '#code=c\(n)');
+                else document.title = 'peek \(signedIn ? "in" : "out") ' + sessionStorage.state;
+                </script>
+                """.utf8)
+                head = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nCache-Control: no-store\r\nSet-Cookie: sso=1; Path=/; HttpOnly\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+            case "/silent":
+                let n = served.withLock { $0 += 1; return $0 }
+                body = Data("<script>sessionStorage.refresh ||= 'r\(n)'; parent.postMessage(sessionStorage.refresh, '*');</script>".utf8)
+                head = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nCache-Control: no-store\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
             default:
                 body = Data("not found".utf8)
                 head = "HTTP/1.1 404 Not Found\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"

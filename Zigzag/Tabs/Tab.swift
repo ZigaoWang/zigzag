@@ -859,17 +859,30 @@ final class Tab: NSObject {
         guard !webView.isLoading || chosen || reason == EnergyWatch.sleepReason else { return }
         // Shown again while the page was asked: it stays.
         if chosen || reason != EnergyWatch.sleepReason, !TabManager.mayStillSleep(self) { return }
-        captureSnapshot { [weak self] in
+        // WebKit's copy of every origin's and frame's sessionStorage comes from its network process, so a page too busy
+        // to answer still keeps it (#502).
+        let sleep = { [weak self] (whole: Data?) in
             guard let self, self.webView === webView else { return }
-            self.pendingInteractionState = webView.interactionState as? Data
-            if let state, state.session != nil { self.pageState = state }
-            let freed = chosen ? nil : self.memoryInUse(by: webView)
-            self.tearDown(webView, keepingSettings: self.url.map(SettingsPage.isSettings) ?? false)
-            self.freedMemory = freed
-            self.sleepCause = chosen ? .chosen : reason == EnergyWatch.sleepReason ? .energy : .memory
-            self.changed.send(.webView)
-            if let reason { Diagnostics.note("Tab put to sleep", site: self.url?.host(), reason, isPrivate: self.isPrivate) }
+            self.captureSnapshot { [weak self] in
+                guard let self, self.webView === webView else { return }
+                self.goToSleep(webView, state: state, whole: whole, because: reason, chosen: chosen)
+            }
         }
+        if hasLoadedOnce { WholeSession.fetch(webView, sleep) } else { sleep(nil) }
+    }
+
+    private func goToSleep(_ webView: BrowserWebView, state: PageState?, whole: Data?, because reason: String?, chosen: Bool) {
+        pendingInteractionState = webView.interactionState as? Data
+        if let page = state?.url ?? webView.url ?? url,
+           let session = PageState.Session.kept(read: state?.session, whole: whole, page: page) {
+            pageState = (state ?? PageState(url: page, scroll: .zero)).with(session: session)
+        }
+        let freed = chosen ? nil : memoryInUse(by: webView)
+        tearDown(webView, keepingSettings: url.map(SettingsPage.isSettings) ?? false)
+        freedMemory = freed
+        sleepCause = chosen ? .chosen : reason == EnergyWatch.sleepReason ? .energy : .memory
+        changed.send(.webView)
+        if let reason { Diagnostics.note("Tab put to sleep", site: url?.host(), reason, isPrivate: isPrivate) }
     }
 
     /// Its share of its page process's memory, as it goes to sleep: the process's footprint over the tabs awake in it.
@@ -910,7 +923,9 @@ final class Tab: NSObject {
 
     /// The sessionStorage its page kept, asleep or as Zigzag last quit, goes back as that page loads (`sessionRestorer`).
     private func putSessionBack(in webView: WKWebView) {
-        if let session = pageState?.session, pageState?.belongs(to: url) == true,
+        // Every origin's and frame's, before the page asks for any.
+        if let data = pageState?.session?.data, pageState?.belongs(to: url) == true { WholeSession.restore(data, into: webView) }
+        if let session = pageState?.session, !session.items.isEmpty, pageState?.belongs(to: url) == true,
            let script = PageState.sessionRestorer(session) {
             let controller = webView.configuration.userContentController
             controller.add(SessionRestored.shared, contentWorld: .defaultClient, name: PageState.sessionMessage)
@@ -954,8 +969,10 @@ final class Tab: NSObject {
     /// Sites are compared as WebKit keeps their data, by registrable domain: clearing app.example.com's clears
     /// accounts.example.com's too.
     func forgetSession(in store: WKWebsiteDataStore, site: String? = nil, keeping kept: Set<String> = []) {
-        guard (privateStore ?? profile.storeIfMade) === store,
-              let origin = pageState?.session?.origin ?? sessionScriptOrigin else { return }
+        guard (privateStore ?? profile.storeIfMade) === store else { return }
+        // WebKit's copy may hold any site's: it goes whichever site was cleared.
+        if let session = pageState?.session, session.data != nil { pageState = pageState?.with(session: session.withoutWhole) }
+        guard let origin = pageState?.session?.origin ?? sessionScriptOrigin else { return }
         let domain = URL(string: origin)?.host().map(SiteDataListing.site(of:))
         if let site {
             guard let domain, domain == SiteDataListing.site(of: site) else { return }

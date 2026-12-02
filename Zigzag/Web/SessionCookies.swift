@@ -387,9 +387,11 @@ enum SavedSessionStorage {
         var url: URL
         var origin: String
         var items: [[String]]
+        /// WebKit's copy of every origin's and frame's in the tab (`WholeSession`).
+        var data: Data? = nil
 
-        var session: PageState.Session { PageState.Session(origin: origin, items: items) }
-        var size: Int { items.reduce(0) { $0 + $1.reduce(0) { $0 + $1.count } } }
+        var session: PageState.Session { PageState.Session(origin: origin, items: items, data: data) }
+        var size: Int { items.reduce(0) { $0 + $1.reduce(0) { $0 + $1.count } } + (data?.count ?? 0) }
 
         var description: String { "SavedSessionStorage(\(items.count) items)" }
         var debugDescription: String { description }
@@ -416,7 +418,7 @@ enum SavedSessionStorage {
         guard !tab.isPrivate, !tab.isClosed else { return nil }
         if let saved = read[tab.id] { return saved }
         guard let state = tab.pageState, let session = state.session else { return nil }
-        return Saved(tab: tab.id, url: state.url, origin: session.origin, items: session.items)
+        return Saved(tab: tab.id, url: state.url, origin: session.origin, items: session.items, data: session.data)
     }
 
     /// Within the caps: a tab that would take the rest past them is skipped, not the rest. `kept`: only those sites'
@@ -424,9 +426,13 @@ enum SavedSessionStorage {
     nonisolated static func toSave(_ saved: [Saved], keeping kept: Set<String>? = nil) -> [Saved] {
         var total = 0
         var capped: [Saved] = []
-        for entry in saved where capped.count < maxTabs {
-            guard !entry.items.isEmpty, let host = URL(string: entry.origin)?.host()?.lowercased(), !host.isEmpty else { continue }
+        for var entry in saved where capped.count < maxTabs {
+            // WebKit's copy may hold sites that aren't kept.
+            if kept != nil { entry.data = nil }
+            guard !entry.items.isEmpty || entry.data != nil, let host = URL(string: entry.origin)?.host()?.lowercased(), !host.isEmpty else { continue }
             if let kept, !KeptCookies.covers(kept, record: host) { continue }
+            // Too big with WebKit's copy: the page's own still goes.
+            if entry.data != nil, entry.size > maxTabSize || total + entry.size > maxSize, !entry.items.isEmpty { entry.data = nil }
             let size = entry.size
             guard size <= maxTabSize, total + size <= maxSize else { continue }
             total += size
@@ -541,11 +547,30 @@ enum SavedSessionStorage {
         let reading = Reading(count: tabs.count, done: done)
         guard !tabs.isEmpty else { reading.finish(); return }
         for tab in tabs {
-            tab.readPageState(includingSession: true) { state in
-                if let state, let session = state.session {
-                    reading.read[tab.id] = Saved(tab: tab.id, url: state.url, origin: session.origin, items: session.items)
+            // The page's answer and WebKit's copy side by side, each written down as it comes: a page too busy to
+            // answer still has WebKit's go.
+            var answered: PageState?
+            var whole: Data?
+            func note() {
+                let page = answered?.url ?? tab.webView?.url ?? tab.url
+                if let page, let session = PageState.Session.kept(read: answered?.session, whole: whole, page: page) {
+                    reading.read[tab.id] = Saved(tab: tab.id, url: page, origin: session.origin, items: session.items, data: session.data)
                 }
-                reading.tick()
+            }
+            let both = Countdown(2) { reading.tick() }
+            tab.readPageState(includingSession: true) { state in
+                answered = state
+                note()
+                both.tick()
+            }
+            if let webView = tab.webView {
+                WholeSession.fetch(webView) { data in
+                    whole = data
+                    note()
+                    both.tick()
+                }
+            } else {
+                both.tick()
             }
         }
         // From the run loop, so the wait ends even while the main queue is held up.
