@@ -747,18 +747,10 @@ enum PageRetirement {
         Passkeys.endRequests(in: webView) { queue(webView) }
     }
 
-    /// Lets go of a web view without closing it, on the next main-loop turn, Screen Time stopped first.
+    /// Lets go of a web view without closing it once a closing row's animation is done, Screen Time stopped first.
     static func release(_ webView: WKWebView) {
         PageHandlers.letGo(webView)
-        releasing.append(webView)
-        guard releasing.count == 1 else { return }
-        DispatchQueue.main.async {
-            MainActor.assumeIsolated {
-                let going = releasing
-                releasing = []
-                going.forEach(stopScreenTime)
-            }
-        }
+        stopScreenTimeLater(webView)
     }
 
     private static func queue(_ webView: WKWebView) {
@@ -772,9 +764,25 @@ enum PageRetirement {
         retiring = []
         for webView in going {
             call(closeSelector, on: webView)
-            stopScreenTime(webView)
             PageHandlers.letGo(webView)
+            stopScreenTimeLater(webView)
         }
+    }
+
+    /// Stopping Screen Time takes the main thread a frame or more, so it waits out the sidebar's closing animation
+    /// and then goes one page a turn; each view is held until its turn.
+    private static func stopScreenTimeLater(_ webView: WKWebView) {
+        releasing.append(webView)
+        guard releasing.count == 1 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Tokens.Motion.standard + 0.15) { MainActor.assumeIsolated { stopNext() } }
+    }
+
+    private static func stopNext() {
+        guard !releasing.isEmpty else { return }
+        stopScreenTime(releasing[0])
+        releasing.removeFirst()
+        guard !releasing.isEmpty else { return }
+        DispatchQueue.main.async { MainActor.assumeIsolated { stopNext() } }
     }
 
     /// WebKit stops it only as the view is freed, wherever that happens, and macOS's Screen Time can throw then
