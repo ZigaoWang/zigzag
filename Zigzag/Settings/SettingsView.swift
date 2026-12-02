@@ -1448,15 +1448,15 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private let versionGroup = FormGroup()
     private let generalGroup = FormGroup()
     /// Settings › Downloads: the folder and handoff rules.
-    private let downloadPlaceGroup = FormGroup()
+    private lazy var downloadPlaceGroup = FormGroup()
     /// Per-extension destinations under Save downloads to. They never cancel a download, so they're kept apart from
     /// handoff rules.
-    private let downloadTypesGroup = FormGroup()
-    private let addFileTypeButton = PillButton(title: String(localized: "Add File Type…", comment: "Button beside the file types in Settings › Downloads: opens the sheet that makes a per-extension destination."))
-    private let downloadPlaceRules = DropdownButton()
-    private let downloadRulesGroup = FormGroup()
-    private let downloadTestGroup = FormGroup()
-    private let downloadRuleTest: FilledField = {
+    private lazy var downloadTypesGroup = FormGroup()
+    private lazy var addFileTypeButton = PillButton(title: String(localized: "Add File Type…", comment: "Button beside the file types in Settings › Downloads: opens the sheet that makes a per-extension destination."))
+    private lazy var downloadPlaceRules = DropdownButton()
+    private lazy var downloadRulesGroup = FormGroup()
+    private lazy var downloadTestGroup = FormGroup()
+    private lazy var downloadRuleTest: FilledField = {
         let field = FilledField(placeholder: String(localized: "https://example.com/file.zip", comment: "Placeholder of the test address in Settings › Downloads: an address to see which rule takes it."))
         // Rows size controls by fitting size: a fixed width that fits an address.
         field.translatesAutoresizingMaskIntoConstraints = false
@@ -1465,29 +1465,29 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         return field
     }()
     private var downloadRuleTestRow: FormRow?
-    private let addDownloadRuleButton = PillButton(title: String(localized: "Add Rule…", comment: "Button beside the download rules in Settings › Downloads: opens the menu of actions and presets a new rule can start from."))
+    private lazy var addDownloadRuleButton = PillButton(title: String(localized: "Add Rule…", comment: "Button beside the download rules in Settings › Downloads: opens the menu of actions and presets a new rule can start from."))
     private var downloadRulesToken: SignalToken?
     /// Sites installed as apps, each with Remove. Only there when there's one.
     private let webAppsGroup = FormGroup()
     private var webAppsToken: SignalToken?
     /// Settings › Automation: AI apps, connecting one, and scripts.
-    private let aiGroup = FormGroup()
-    private let connectGroup = FormGroup()
-    private let scriptsGroup = FormGroup()
+    private lazy var aiGroup = FormGroup()
+    private lazy var connectGroup = FormGroup()
+    private lazy var scriptsGroup = FormGroup()
     /// Settings › Developer (#141): the switch, and the sites you develop on.
-    private let developerToolsGroup = FormGroup()
-    private let developmentSitesGroup = FormGroup()
+    private lazy var developerToolsGroup = FormGroup()
+    private lazy var developmentSitesGroup = FormGroup()
     /// The sizes the developer tools offer for a page.
-    private let pageSizesGroup = FormGroup()
-    private let addSizeButton = PillButton(title: String(localized: "Add Size…", comment: "Button beside Page Sizes in Settings › Developer: opens the sheet that adds a size to the list."))
-    private let developerToolsToggle = Toggle()
-    private let developerBarToggle = Toggle()
-    private let developerTrustToggle = Toggle()
-    private let localServersGroup = FormGroup()
+    private lazy var pageSizesGroup = FormGroup()
+    private lazy var addSizeButton = PillButton(title: String(localized: "Add Size…", comment: "Button beside Page Sizes in Settings › Developer: opens the sheet that adds a size to the list."))
+    private lazy var developerToolsToggle = Toggle()
+    private lazy var developerBarToggle = Toggle()
+    private lazy var developerTrustToggle = Toggle()
+    private lazy var localServersGroup = FormGroup()
     /// Local servers whose certificate you chose to trust for good, with Remove for each.
-    private let trustedCertificatesGroup = FormGroup()
-    private let trustedCertificatesAddSite = PillButton(title: String(localized: "Add Server…", comment: "Button beside Trusted Certificates in Settings › Developer: opens the sheet that opens a local server so its certificate can be trusted."))
-    private let addSiteButton = PillButton(title: String(localized: "Add Site…", comment: "Button beside Sites in Developer Mode in Settings › Developer: opens the sheet that turns Developer Mode on for a site."))
+    private lazy var trustedCertificatesGroup = FormGroup()
+    private lazy var trustedCertificatesAddSite = PillButton(title: String(localized: "Add Server…", comment: "Button beside Trusted Certificates in Settings › Developer: opens the sheet that opens a local server so its certificate can be trusted."))
+    private lazy var addSiteButton = PillButton(title: String(localized: "Add Site…", comment: "Button beside Sites in Developer Mode in Settings › Developer: opens the sheet that turns Developer Mode on for a site."))
     private var developerToken: SignalToken?
     private var trustedCertificatesToken: SignalToken?
     /// Kept cookies' sites, changed in Site Controls or here (#334).
@@ -1501,16 +1501,22 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// group shows. There only while Developer Mode is on and WebKit lists them.
     private var flagBoxes: [FeatureFlags.Status: FoldBox] = [:]
     /// The boxes of the statuses always listed, and of those under More Flags.
-    private let flagsGroup = FormGroup()
-    private let flagsMoreGroup = FormGroup()
+    private lazy var flagsGroup = FormGroup()
+    private lazy var flagsMoreGroup = FormGroup()
     /// Each flag's row, switch and Reset, by key, to follow a change made anywhere.
     private var flagControls: [String: (flag: FeatureFlags.Flag, row: FormRow, toggle: Toggle, changed: PillButton)] = [:]
-    private let flagSearch = FilledField.search(String(localized: "Find a flag", comment: "Placeholder of the search field beside Feature Flags in Settings › Developer: finds a WebKit feature flag by its name or key."))
-    private let flagsReset = PillButton(title: String(localized: "Reset to Defaults", comment: "Button beside Feature Flags in Settings › Developer: every WebKit feature flag you changed goes back to WebKit's default. Also the button of the sheet that asks first."))
-    private let flagsReload = PillButton(title: String(localized: "Reload All Tabs", comment: "Button in Settings › Developer › Feature Flags: reloads every open web page, so changed flags take effect."))
+    private lazy var flagSearch: FilledField = {
+        let field = FilledField.search(String(localized: "Find a flag", comment: "Placeholder of the search field beside Feature Flags in Settings › Developer: finds a WebKit feature flag by its name or key."))
+        field.isOutlined = true
+        field.isPill = true
+        field.field.delegate = self
+        return field
+    }()
+    private lazy var flagsReset = PillButton(title: String(localized: "Reset to Defaults", comment: "Button beside Feature Flags in Settings › Developer: every WebKit feature flag you changed goes back to WebKit's default. Also the button of the sheet that asks first."))
+    private lazy var flagsReload = PillButton(title: String(localized: "Reload All Tabs", comment: "Button in Settings › Developer › Feature Flags: reloads every open web page, so changed flags take effect."))
     /// Mature, unstable and internal flags, folded. The fold names its contents, like Effects in the space editor; Show
     /// All is for long lists (Privacy's sites).
-    private let flagsMore = DisclosureRow(title: String(localized: "featureflags.more", defaultValue: "More Flags",
+    private lazy var flagsMore = DisclosureRow(title: String(localized: "featureflags.more", defaultValue: "More Flags",
                                                         comment: "A folding heading under the feature flags in Settings › Developer: shows WebKit's mature, unstable and internal flags too."))
     private var flagsShowAll = false
     private var flagsToken: SignalToken?
@@ -1518,42 +1524,42 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private var extensionShortcutsTokens: [SignalToken] = []
     private var translationToken: SignalToken?
     private var sitePanelToken: SignalToken?
-    private let tabsGroup = FormGroup()
-    private let searchGroup = FormGroup()
+    private lazy var tabsGroup = FormGroup()
+    private lazy var searchGroup = FormGroup()
     /// The sites Tab searches from the address bar: yours, then Zigzag's own (#583).
-    private let siteSearchGroup = FormGroup()
-    private let addSiteSearchButton = PillButton(title: String(localized: "Add Site…", comment: "Button beside Site Search in Settings › Search: opens the sheet that adds a site to search with Tab."))
+    private lazy var siteSearchGroup = FormGroup()
+    private lazy var addSiteSearchButton = PillButton(title: String(localized: "Add Site…", comment: "Button beside Site Search in Settings › Search: opens the sheet that adds a site to search with Tab."))
     private var siteSearchToken: SignalToken?
-    private let blockingGroup = FormGroup()
-    private let spacesGroup = FormGroup()
+    private lazy var blockingGroup = FormGroup()
+    private lazy var spacesGroup = FormGroup()
     /// Whether new spaces get their own profile (#291).
-    private let newSpacesGroup = FormGroup()
-    private let ownProfileToggle = Toggle()
+    private lazy var newSpacesGroup = FormGroup()
+    private lazy var ownProfileToggle = Toggle()
     /// Sites that always open in a space (#286).
-    private let routesGroup = FormGroup()
-    private let routeHint = FormRow(title: "", detail: String(localized: "The first enabled match chooses the space. Drag to reorder.", comment: "Byline under Sites in Spaces."),
+    private lazy var routesGroup = FormGroup()
+    private lazy var routeHint = FormRow(title: "", detail: String(localized: "The first enabled match chooses the space. Drag to reorder.", comment: "Byline under Sites in Spaces."),
                                     control: SiteRouteSheet.matchHelpButton())
     private var routeRows: [(id: UUID, row: SiteRouteRow)] = []
-    private let profilesGroup = FormGroup()
-    private let appearanceGroup = FormGroup()
-    private let miniGroup = FormGroup()
+    private lazy var profilesGroup = FormGroup()
+    private lazy var appearanceGroup = FormGroup()
+    private lazy var miniGroup = FormGroup()
     /// Zigzag Mini's shortcut, as the menu has it now.
-    private let miniKeys = KeyCaps()
-    private let passwordsGroup = FormGroup()
+    private lazy var miniKeys = KeyCaps()
+    private lazy var passwordsGroup = FormGroup()
     /// With more than one profile, what fills forms and isn't a profile's has a group of its own.
-    private let cardGroup = FormGroup()
-    private let passwordsWindowGroup = FormGroup()
+    private lazy var cardGroup = FormGroup()
+    private lazy var passwordsWindowGroup = FormGroup()
     /// What the Passkeys row last showed: changed in System Settings meanwhile, it's read again (`refresh`).
     private var shownPasskeyAccess: PasskeyAccess?
-    private let privacyGroup = FormGroup()
-    private let sitesGroup = FormGroup()
+    private lazy var privacyGroup = FormGroup()
+    private lazy var sitesGroup = FormGroup()
     /// The one master switch for a page reaching an app on this Mac, above the sites' own answers.
-    private let localReceiversGroup = FormGroup()
+    private lazy var localReceiversGroup = FormGroup()
     /// Each site keeping cookies, storage or a cache on this Mac, to remove one at a time (#207): one list, with
     /// rows only for what's in view, and its search and Remove All by its heading.
-    private let siteDataGroup = FormGroup()
-    private let siteDataList = SiteDataList()
-    private let siteDataToolbar = SiteDataToolbar()
+    private lazy var siteDataGroup = FormGroup()
+    private lazy var siteDataList = SiteDataList()
+    private lazy var siteDataToolbar = SiteDataToolbar()
     /// Each profile's list as read while Settings is open, so showing it again is instant.
     private var siteDataModels: [UUID: SiteDataModel] = [:]
     /// While the page is laid out: a list that changes height then is measured by that layout already.
@@ -1567,12 +1573,20 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// Which boxes are open or folded, by key, while Settings stays open (#368).
     private var folds: [String: Bool] = [:]
     /// Site Permissions' and Installed's own searches, there once their lists are long.
-    private let sitesSearch = FoldStyle.searchField(String(localized: "sites.find", defaultValue: "Find a site",
-                                                           comment: "Placeholder of the search beside Site Permissions in Settings › Privacy, there when many sites are listed: finds a site by its name or a choice made for it."))
-    private let extensionsSearch = FoldStyle.searchField(String(localized: "Find an extension",
-                                                                comment: "Placeholder of the search beside Installed in Settings › Extensions, there when many extensions are installed: finds one by its name or a setting."))
-    private let sitesTools = HeadingTools()
-    private let extensionsTools = HeadingTools()
+    private lazy var sitesSearch: FilledField = {
+        let field = FoldStyle.searchField(String(localized: "sites.find", defaultValue: "Find a site",
+                                                 comment: "Placeholder of the search beside Site Permissions in Settings › Privacy, there when many sites are listed: finds a site by its name or a choice made for it."))
+        field.field.delegate = self
+        return field
+    }()
+    private lazy var extensionsSearch: FilledField = {
+        let field = FoldStyle.searchField(String(localized: "Find an extension",
+                                                 comment: "Placeholder of the search beside Installed in Settings › Extensions, there when many extensions are installed: finds one by its name or a setting."))
+        field.field.delegate = self
+        return field
+    }()
+    private lazy var sitesTools = HeadingTools()
+    private lazy var extensionsTools = HeadingTools()
     /// How many sites have boxes, shown or not, and how many extensions are installed.
     private var sitesListed = 0
     private var extensionCount = 0
@@ -1583,19 +1597,19 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private var sitesReset: PillButton?
     private var alwaysReset: PillButton?
     private var neverReset: PillButton?
-    private let translationGroup = FormGroup()
-    private let alwaysGroup = FormGroup()
-    private let neverGroup = FormGroup()
-    private let extensionsGroup = FormGroup()
+    private lazy var translationGroup = FormGroup()
+    private lazy var alwaysGroup = FormGroup()
+    private lazy var neverGroup = FormGroup()
+    private lazy var extensionsGroup = FormGroup()
     /// Extensions that come inside apps on this Mac (#194), each with Install. Looked for when the page opens.
-    private let appExtensionsGroup = FormGroup()
+    private lazy var appExtensionsGroup = FormGroup()
     private var appExtensionsFound: [AppBundledExtensions.Found] = []
     private var appExtensionsTask: Task<Void, Never>?
     private var appExtensionsListing = GroupListing<[String]>()
     /// Extensions another profile has and this one doesn't, each with a way to add it here.
-    private let otherProfilesGroup = FormGroup()
+    private lazy var otherProfilesGroup = FormGroup()
     /// What's on disk from a profile that's in no list, to bring back or delete. Only there when there's any.
-    private let unlistedGroup = FormGroup()
+    private lazy var unlistedGroup = FormGroup()
     private var otherProfilesTask: Task<Void, Never>?
     /// Which profile's missing extensions "In Other Profiles" lists, and which they are.
     private struct OtherProfilesKey: Equatable { let profile: UUID; let ids: [String] }
@@ -1606,18 +1620,18 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private var heldLayouts = 0
     private var layoutIsWanted = false
     /// Settings › Shortcuts: a box for each menu.
-    private let shortcutsGroup = FormGroup()
+    private lazy var shortcutsGroup = FormGroup()
     /// Extensions' commands, under the menus' shortcuts.
-    private let extensionShortcutsGroup = FormGroup()
+    private lazy var extensionShortcutsGroup = FormGroup()
     /// What the extensions' list showed last, so it's built again only when it changes.
     private var listedExtensionCommands: [String] = []
     private var listedShortcuts: [String] = []
 
-    private let engine = DropdownButton()
+    private lazy var engine = DropdownButton()
     /// The engines extensions give, listed after Zigzag's own, in the order the menu shows them.
     private var engineProviders: [ExtensionSearchProvider] = []
     /// Your own search address, shown when the engine is Custom.
-    private let customSearch: FilledField = {
+    private lazy var customSearch: FilledField = {
         let field = FilledField(placeholder: "https://example.com/search?q=%s")
         // Rows size their control by its fitting size: a fixed width, wide enough for a typical address.
         field.translatesAutoresizingMaskIntoConstraints = false
@@ -1629,16 +1643,16 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                                detail: String(localized: "Put %s where the words you search for go.",
                                                               comment: "Explanation under “Search address” in Settings › Search. Keep %s as it is: it's what the address uses."),
                                                control: customSearch)
-    private let archiveAfter = DropdownButton()
-    private let favoritesPerRow = DropdownButton()
-    private let pageZoom = DropdownButton()
-    private let sidebarSize = DropdownButton()
-    private let edgeSidebarToggle = Toggle()
+    private lazy var archiveAfter = DropdownButton()
+    private lazy var favoritesPerRow = DropdownButton()
+    private lazy var pageZoom = DropdownButton()
+    private lazy var sidebarSize = DropdownButton()
+    private lazy var edgeSidebarToggle = Toggle()
     /// The size of your own beside Sidebar size, there while Custom is chosen (#361).
-    private let sidebarSizeStepper = ZoomStepper()
+    private lazy var sidebarSizeStepper = ZoomStepper()
     private var sidebarSizeRow: FormRow?
-    private let darkPages = DropdownButton()
-    private let pureBlackToggle = Toggle()
+    private lazy var darkPages = DropdownButton()
+    private lazy var pureBlackToggle = Toggle()
     private lazy var pureBlackRow: FormRow = {
         let row = FormRow(title: String(localized: "Pure black backgrounds", comment: "A setting in Settings › Appearance, under Dark pages and shown while it's on: darkened websites are black instead of dark gray."),
                           detail: String(localized: "Black, not dark gray.", comment: "Explanation under “Pure black backgrounds” in Settings › Appearance."),
@@ -1646,60 +1660,60 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         row.keywords = String(localized: "black pure true black oled amoled dark mode", comment: "Words that find the Pure black backgrounds setting with Find a setting in Settings. Not shown.")
         return row
     }()
-    private let newTabPlace = DropdownButton()
+    private lazy var newTabPlace = DropdownButton()
     private var newTabRow: FormRow!
-    private let controlTabOrder = DropdownButton()
-    private let pinOfferToggle = Toggle()
-    private let nestToggle = Toggle()
-    private let vimKeysToggle = Toggle()
-    private let shareTabsToggle = Toggle()
-    private let swipeToggle = Toggle()
-    private let pinchToggle = Toggle()
-    private let paneStripsToggle = Toggle()
-    private let miniToggle = Toggle()
-    private let inPageMiniToggle = Toggle()
-    private let energyToggle = Toggle()
+    private lazy var controlTabOrder = DropdownButton()
+    private lazy var pinOfferToggle = Toggle()
+    private lazy var nestToggle = Toggle()
+    private lazy var vimKeysToggle = Toggle()
+    private lazy var shareTabsToggle = Toggle()
+    private lazy var swipeToggle = Toggle()
+    private lazy var pinchToggle = Toggle()
+    private lazy var paneStripsToggle = Toggle()
+    private lazy var miniToggle = Toggle()
+    private lazy var inPageMiniToggle = Toggle()
+    private lazy var energyToggle = Toggle()
     private let languagePicker = DropdownButton()
     private let launchChoice = DropdownButton()
     private let defaultButton = PillButton(title: String(localized: "Set as Default", comment: "Button in Settings › General that makes Zigzag the default browser."))
     private let defaultStatus = StatusLabel(String(localized: "Zigzag is your default browser", comment: "In Settings › General, in place of Set as Default once it's done."))
-    private let blockingToggle = Toggle()
-    private let webRTCToggle = Toggle()
-    private let javaScript = DropdownButton()
-    private let downloadsAskToggle = Toggle()
-    private let cookieBanners = DropdownButton()
-    private let pipToggle = Toggle()
-    private let leavePipToggle = Toggle()
-    private let fullScreenFill = DropdownButton()
-    private let suggestionsToggle = Toggle()
-    private let borderlessToggle = Toggle()
-    private let addressPlaceMenu = DropdownButton()
-    private let sidebarSide = DropdownButton()
+    private lazy var blockingToggle = Toggle()
+    private lazy var webRTCToggle = Toggle()
+    private lazy var javaScript = DropdownButton()
+    private lazy var downloadsAskToggle = Toggle()
+    private lazy var cookieBanners = DropdownButton()
+    private lazy var pipToggle = Toggle()
+    private lazy var leavePipToggle = Toggle()
+    private lazy var fullScreenFill = DropdownButton()
+    private lazy var suggestionsToggle = Toggle()
+    private lazy var borderlessToggle = Toggle()
+    private lazy var addressPlaceMenu = DropdownButton()
+    private lazy var sidebarSide = DropdownButton()
     /// Sidebar position's choices, Left then Right, as whether the sidebar is on the right (#360).
     static let sidebarSides = [false, true]
-    private let doubleClickTabToggle = Toggle()
-    private let linkStatusToggle = Toggle()
-    private let shortFloatingToggle = Toggle()
-    private let bookmarksBarToggle = Toggle()
+    private lazy var doubleClickTabToggle = Toggle()
+    private lazy var linkStatusToggle = Toggle()
+    private lazy var shortFloatingToggle = Toggle()
+    private lazy var bookmarksBarToggle = Toggle()
     #if DEBUG
     var debugBookmarksBarSwitch: Toggle { bookmarksBarToggle }
     #endif
-    private let pinnedTilesToggle = Toggle()
+    private lazy var pinnedTilesToggle = Toggle()
     private var sideToken: NSObjectProtocol?
     private var bookmarksBarToken: NSObjectProtocol?
-    private let largeNamesToggle = Toggle()
+    private lazy var largeNamesToggle = Toggle()
     private let quitToggle = Toggle()
     let syncRows = SyncSettingsRows()
-    private let scriptJavaScriptToggle = Toggle()
-    private let aiAppsToggle = Toggle()
+    private lazy var scriptJavaScriptToggle = Toggle()
+    private lazy var aiAppsToggle = Toggle()
     private var aiAppsToken: SignalToken?
     /// AI apps can use: all your tabs, only tabs you give them, or their own window in the background (#607).
-    private let aiUseMenu = DropdownButton()
+    private lazy var aiUseMenu = DropdownButton()
     private var aiUseRow: FormRow?
     private var backgroundToken: SignalToken?
     private var aiUseToken: SignalToken?
     /// The sign-ins you gave AI apps in the background, each with Take Back; there only when there's one.
-    private let signInsGroup = FormGroup()
+    private lazy var signInsGroup = FormGroup()
     private var signInsToken: SignalToken?
     /// The server's address and its key, there while AI apps may use Zigzag.
     private lazy var aiAddressRow: FormRow = {
@@ -1761,25 +1775,25 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         row.keywords = Self.aiAppsKeywords
         return row
     }()
-    private let motionToggle = Toggle()
+    private lazy var motionToggle = Toggle()
     /// Where downloads go: Downloads, another folder, or ask each time.
     private let downloadPlace = DropdownButton()
     private var downloadPlaceToken: SignalToken?
     /// Zigzag, iCloud Passwords or a password manager extension for the shown profile (#248).
-    private let passwordFiller = DropdownButton()
+    private lazy var passwordFiller = DropdownButton()
     private var passwordChoices: [PasswordManagerChoice] = []
-    private let saveToggle = Toggle()
-    private let fillToggle = Toggle()
-    private let cardToggle = Toggle()
-    private let translateOffer = Toggle()
-    private let translateInto = DropdownButton()
+    private lazy var saveToggle = Toggle()
+    private lazy var fillToggle = Toggle()
+    private lazy var cardToggle = Toggle()
+    private lazy var translateOffer = Toggle()
+    private lazy var translateInto = DropdownButton()
     private var languages: [(id: String, name: String)] = []
-    private let addSpaceButton = PillButton(title: String(localized: "New Space", comment: "Button beside Your Spaces in Settings › Spaces."))
-    private let addRouteButton = PillButton(title: String(localized: "Add Rule…", comment: "Add a space routing rule in Settings."))
-    private let addProfileButton = PillButton(title: String(localized: "New Profile…", comment: "Button beside Your Profiles in Settings › Profiles: opens the sheet that makes a profile."))
-    private let getExtensionsButton = PillButton(title: String(localized: "Get Extensions", comment: "Button in Settings › Extensions: opens a menu of the Chrome Web Store, Firefox Add-ons and Apple's list of Safari extensions."))
-    private let loadUnpackedButton = PillButton(title: String(localized: "Install from File…", comment: "Button in Settings › Extensions: installs an extension from a folder, a Firefox package file (.xpi) or a Chrome one (.crx) on this Mac."))
-    private let checkUpdatesButton = PillButton(title: String(localized: "Check for Updates", comment: "Button in Settings › Extensions: checks every extension from the Chrome Web Store for a new version now."))
+    private lazy var addSpaceButton = PillButton(title: String(localized: "New Space", comment: "Button beside Your Spaces in Settings › Spaces."))
+    private lazy var addRouteButton = PillButton(title: String(localized: "Add Rule…", comment: "Add a space routing rule in Settings."))
+    private lazy var addProfileButton = PillButton(title: String(localized: "New Profile…", comment: "Button beside Your Profiles in Settings › Profiles: opens the sheet that makes a profile."))
+    private lazy var getExtensionsButton = PillButton(title: String(localized: "Get Extensions", comment: "Button in Settings › Extensions: opens a menu of the Chrome Web Store, Firefox Add-ons and Apple's list of Safari extensions."))
+    private lazy var loadUnpackedButton = PillButton(title: String(localized: "Install from File…", comment: "Button in Settings › Extensions: installs an extension from a folder, a Firefox package file (.xpi) or a Chrome one (.crx) on this Mac."))
+    private lazy var checkUpdatesButton = PillButton(title: String(localized: "Check for Updates", comment: "Button in Settings › Extensions: checks every extension from the Chrome Web Store for a new version now."))
     private var spaceRows: [SpaceSettingsRow] = []
     /// Download rule boxes in order with their rule ids, for drag reordering.
     private var downloadRuleRows: [(id: UUID, row: FoldBox)] = []
@@ -1878,11 +1892,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             self?.refreshDownloadPlace()
             self?.refreshDownloadPlaceRules()
         }
-        flagSearch.isOutlined = true
-        flagSearch.isPill = true
-        flagSearch.field.delegate = self
-        sitesSearch.field.delegate = self
-        extensionsSearch.field.delegate = self
         addProfileButton.onClick = { [weak self] _ in if let self { ProfileSheets.new(in: self) } }
         profilePicker.onSelect = { [weak self] index in self?.choseProfile(at: index) }
         refreshProfilePicker()
@@ -5194,6 +5203,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         refresh()
     }
 
+    /// Every switch and menu of the panes made so far, as things are now. A pane made later is refreshed then
+    /// (`buildIfNeeded`), so its controls are only made with it.
     private func refresh() {
         refreshEngines()
         if let shownPasskeyAccess, shownPasskeyAccess != PasskeySuggestions.shared.access {
@@ -5203,59 +5214,73 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let isDefault = DefaultBrowser.isDefault
         defaultStatus.isHidden = !isDefault
         defaultButton.isHidden = isDefault
-        blockingToggle.isOn = ContentBlocker.isEnabled
-        webRTCToggle.isOn = WebRTCProtection.isOn
-        javaScript.selectedIndex = SiteJavaScript.isAllowed ? 0 : 1
-        cookieBanners.selectedIndex = CookieBanners.Mode.allCases.firstIndex(of: CookieBanners.mode) ?? 0
-        pipToggle.isOn = PictureInPicture.followsTabs
-        leavePipToggle.isOn = AutoPictureInPicture.isOn
-        fullScreenFill.selectedIndex = PageFullScreen.Fill.allCases.firstIndex(of: PageFullScreen.fill) ?? 0
-        suggestionsToggle.isOn = SuggestionFetcher.isOn
-        borderlessToggle.isOn = BrowserRootView.isBorderless
-        addressPlaceMenu.selectedIndex = BrowserRootView.addressBarPlace.menuIndex
-        sidebarSide.selectedIndex = Self.sidebarSides.firstIndex(of: BrowserRootView.sidebarOnRight) ?? 0
-        doubleClickTabToggle.isOn = SidebarView.doubleClickOpensNewTab
-        linkStatusToggle.isOn = LinkStatusController.showsOnHover
-        shortFloatingToggle.isOn = BrowserRootView.shortFloatingSidebar
-        bookmarksBarToggle.isOn = BookmarksBar.isShown
-        pinnedTilesToggle.isOn = SidebarView.pinnedTabsAsTiles
-        largeNamesToggle.isOn = SpaceHeaderView.isLarge
         quitToggle.isOn = AppDelegate.asksBeforeQuitting
-        scriptJavaScriptToggle.isOn = Scripting.allowsJavaScript
-        aiAppsToggle.isOn = MCPService.isOn
-        developerToolsToggle.isOn = DeveloperTools.isOn
-        developerBarToggle.isOn = DeveloperTools.showsInBar
-        developerTrustToggle.isOn = DeveloperTools.trustsLocalServers
-        refreshAIApps()
-        newTabPlace.selectedIndex = TabManager.NewTabPlace.allCases.firstIndex(of: TabManager.newTabPlace) ?? 0
-        controlTabOrder.selectedIndex = TabSwitcher.Order.allCases.firstIndex(of: TabSwitcher.order) ?? 0
-        refreshNewTabPlace()
-        pinOfferToggle.isOn = BrowserWindowController.offersToPinWanderedPage
-        nestToggle.isOn = TabManager.nestsOpenedLinks
-        vimKeysToggle.isOn = VimKeys.isOn
-        shareTabsToggle.isOn = TabStore.windowsShareTabs
-        ownProfileToggle.isOn = Library.newSpacesGetOwnProfile
-        swipeToggle.isOn = SwipeNavigator.isOn
-        pinchToggle.isOn = TouchPinch.showsAllTabs
-        paneStripsToggle.isOn = PaneStrips.shown
-        miniToggle.isOn = MiniWindowController.opensExternalLinks
-        inPageMiniToggle.isOn = InPageMiniSettings.isEnabled
-        miniKeys.keys = Shortcuts.allItems.first { $0.action == #selector(AppDelegate.newMiniWindow(_:)) }.map(Shortcuts.caps) ?? []
-        energyToggle.isOn = EnergyWatch.sleepsBusyTabs
-        motionToggle.isOn = Tokens.Motion.reducesMotionHere
         refreshDownloadPlace()
-        archiveAfter.selectedIndex = TabArchive.After.allCases.firstIndex(of: TabArchive.after) ?? 0
-        favoritesPerRow.selectedIndex = FavoritesView.perRowChoices.firstIndex(of: FavoritesView.perRow) ?? 0
-        edgeSidebarToggle.isOn = EdgeSidebar.isOn
-        // Sidebar size's dropdown, and whether the percentage beside it shows.
-        refreshSidebarSize()
-        pageZoom.selectedIndex = ZoomLevels.steps.firstIndex { abs($0 - ZoomLevels.defaultZoom) < 0.001 } ?? ZoomLevels.steps.firstIndex(of: 1) ?? 0
-        darkPages.selectedIndex = DarkPages.Mode.allCases.firstIndex(of: DarkPages.mode) ?? 0
-        pureBlackToggle.isOn = DarkPages.pureBlack
+        if isBuilt(.privacy) {
+            blockingToggle.isOn = ContentBlocker.isEnabled
+            webRTCToggle.isOn = WebRTCProtection.isOn
+            javaScript.selectedIndex = SiteJavaScript.isAllowed ? 0 : 1
+            cookieBanners.selectedIndex = CookieBanners.Mode.allCases.firstIndex(of: CookieBanners.mode) ?? 0
+        }
+        if isBuilt(.tabs) {
+            pipToggle.isOn = PictureInPicture.followsTabs
+            leavePipToggle.isOn = AutoPictureInPicture.isOn
+            fullScreenFill.selectedIndex = PageFullScreen.Fill.allCases.firstIndex(of: PageFullScreen.fill) ?? 0
+            newTabPlace.selectedIndex = TabManager.NewTabPlace.allCases.firstIndex(of: TabManager.newTabPlace) ?? 0
+            controlTabOrder.selectedIndex = TabSwitcher.Order.allCases.firstIndex(of: TabSwitcher.order) ?? 0
+            pinOfferToggle.isOn = BrowserWindowController.offersToPinWanderedPage
+            nestToggle.isOn = TabManager.nestsOpenedLinks
+            vimKeysToggle.isOn = VimKeys.isOn
+            shareTabsToggle.isOn = TabStore.windowsShareTabs
+            swipeToggle.isOn = SwipeNavigator.isOn
+            pinchToggle.isOn = TouchPinch.showsAllTabs
+            paneStripsToggle.isOn = PaneStrips.shown
+            energyToggle.isOn = EnergyWatch.sleepsBusyTabs
+            archiveAfter.selectedIndex = TabArchive.After.allCases.firstIndex(of: TabArchive.after) ?? 0
+        }
+        refreshNewTabPlace()
+        if isBuilt(.search) { suggestionsToggle.isOn = SuggestionFetcher.isOn }
+        if isBuilt(.appearance) {
+            borderlessToggle.isOn = BrowserRootView.isBorderless
+            addressPlaceMenu.selectedIndex = BrowserRootView.addressBarPlace.menuIndex
+            sidebarSide.selectedIndex = Self.sidebarSides.firstIndex(of: BrowserRootView.sidebarOnRight) ?? 0
+            doubleClickTabToggle.isOn = SidebarView.doubleClickOpensNewTab
+            linkStatusToggle.isOn = LinkStatusController.showsOnHover
+            shortFloatingToggle.isOn = BrowserRootView.shortFloatingSidebar
+            bookmarksBarToggle.isOn = BookmarksBar.isShown
+            pinnedTilesToggle.isOn = SidebarView.pinnedTabsAsTiles
+            largeNamesToggle.isOn = SpaceHeaderView.isLarge
+            motionToggle.isOn = Tokens.Motion.reducesMotionHere
+            favoritesPerRow.selectedIndex = FavoritesView.perRowChoices.firstIndex(of: FavoritesView.perRow) ?? 0
+            edgeSidebarToggle.isOn = EdgeSidebar.isOn
+            // Sidebar size's dropdown, and whether the percentage beside it shows.
+            refreshSidebarSize()
+            pageZoom.selectedIndex = ZoomLevels.steps.firstIndex { abs($0 - ZoomLevels.defaultZoom) < 0.001 } ?? ZoomLevels.steps.firstIndex(of: 1) ?? 0
+            darkPages.selectedIndex = DarkPages.Mode.allCases.firstIndex(of: DarkPages.mode) ?? 0
+            pureBlackToggle.isOn = DarkPages.pureBlack
+        }
         refreshPureBlack()
-        saveToggle.isOn = PasswordCapture.offersToSave(in: profile)
-        fillToggle.isOn = Autofill.isOn(in: profile)
-        translateOffer.isOn = PageTranslator.offers
+        if isBuilt(.automation) {
+            scriptJavaScriptToggle.isOn = Scripting.allowsJavaScript
+            aiAppsToggle.isOn = MCPService.isOn
+        }
+        refreshAIApps()
+        if isBuilt(.developer) {
+            developerToolsToggle.isOn = DeveloperTools.isOn
+            developerBarToggle.isOn = DeveloperTools.showsInBar
+            developerTrustToggle.isOn = DeveloperTools.trustsLocalServers
+        }
+        if isBuilt(.spaces) { ownProfileToggle.isOn = Library.newSpacesGetOwnProfile }
+        if isBuilt(.mini) {
+            miniToggle.isOn = MiniWindowController.opensExternalLinks
+            inPageMiniToggle.isOn = InPageMiniSettings.isEnabled
+            miniKeys.keys = Shortcuts.allItems.first { $0.action == #selector(AppDelegate.newMiniWindow(_:)) }.map(Shortcuts.caps) ?? []
+        }
+        if isBuilt(.passwords) {
+            saveToggle.isOn = PasswordCapture.offersToSave(in: profile)
+            fillToggle.isOn = Autofill.isOn(in: profile)
+        }
+        if isBuilt(.translation) { translateOffer.isOn = PageTranslator.offers }
         generalGroup.rows.forEach { $0.needsLayout = true }
     }
 
