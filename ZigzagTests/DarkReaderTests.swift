@@ -127,6 +127,8 @@ struct DarkReaderTests {
 
     /// The bundled list: Dark Reader's own, with its fix for every address and its fixes for sites.
     @Test func theBundledFixesAreRead() {
+        DarkReaderFixes.loadNow()
+        #expect(DarkReaderFixes.isRead)
         let everywhere = DarkReaderFixes.fix(for: nil)
         #expect(!everywhere.invert.isEmpty && !everywhere.css.isEmpty)
         let cloudflare = DarkReaderFixes.fix(for: URL(string: "https://dash.cloudflare.com/login"))

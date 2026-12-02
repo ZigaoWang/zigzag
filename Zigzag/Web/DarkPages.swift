@@ -336,6 +336,7 @@ enum DarkPages {
     /// loaded after it.
     private static func install(in webView: WKWebView) {
         let controller = webView.configuration.userContentController
+        if !DarkReaderFixes.isRead { pagesWithoutFixes = true; readFixes() }
         OwnScripts.remove(from: controller, where: isOurs)
         let store = webView.configuration.websiteDataStore
         let wanted = wanted(in: webView)
@@ -348,6 +349,24 @@ enum DarkPages {
         installed[ObjectIdentifier(controller)] = Installed(generation: generation, wanted: wanted, native: nativeSites(in: nativeScope(of: store)),
                                                             seen: seenKey(seen(for: store, url: webView.url)), fix: fixKey(webView.url))
     }
+
+    /// Starts reading Dark Reader's fixes in the background, at launch. Pages made before they're read start without
+    /// them, and are given them once read.
+    static func readFixes() {
+        guard !DarkReaderFixes.isRead, !readingFixes else { return }
+        readingFixes = true
+        DarkReaderFixes.load {
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    readingFixes = false
+                    if pagesWithoutFixes { pagesWithoutFixes = false; refreshAll() }
+                }
+            }
+        }
+    }
+    private static var readingFixes = false
+    /// A page was given its script before the fixes were read.
+    private static var pagesWithoutFixes = false
 
     /// Counts up each time the choices change (the setting, a site's own, the Mac's appearance): a web view whose
     /// script is older gets the new one as it next goes to a page, if `refreshAll` hasn't reached it yet.

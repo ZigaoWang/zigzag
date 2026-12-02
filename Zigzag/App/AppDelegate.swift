@@ -82,6 +82,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Library.shared.pruneProfileAssignments()
             Profiles.finishRemovals()
         }
+        // Dark Reader's site fixes are read in the background while launch goes on, not by the first tab (#651).
+        DarkPages.readFixes()
         NSApp.mainMenu = MainMenu.build()
         Shortcuts.apply()
         // An installed app's window in front gets the app's own menus.

@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Dark Reader's site fixes (#134): `darkreader-fixes.config`, its repository's `dynamic-theme-fixes.config` as it is
 /// (scripts/update-darkreader.sh), read the way Dark Reader reads it. Each block names the addresses it's for, then what
@@ -152,11 +153,32 @@ nonisolated enum DarkReaderFixes {
 
     private struct Entry { var fix: Fix; var patterns: [Pattern] }
 
-    /// The file, read once.
-    private static let entries: [Entry] = {
-        let text = Bundle.main.url(forResource: "darkreader-fixes", withExtension: "config").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
-        return parse(text).map { Entry(fix: $0, patterns: $0.url.compactMap(pattern)) }
-    }()
+    /// The file once read (`load`), off the main thread: its 800 KB held up the first tab after launch (#651).
+    private static let read = OSAllocatedUnfairLock<[Entry]?>(uncheckedState: nil)
+    private static let reading = DispatchQueue(label: "zigzag.darkreader-fixes", qos: .userInitiated)
+
+    /// Reads the file in the background if it isn't yet, then calls `done` there.
+    static func load(then done: @escaping @Sendable () -> Void = {}) {
+        reading.async {
+            if !isRead {
+                let text = Bundle.main.url(forResource: "darkreader-fixes", withExtension: "config").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+                let entries = parse(text).map { Entry(fix: $0, patterns: $0.url.compactMap(pattern)) }
+                read.withLockUnchecked { $0 = entries }
+            }
+            done()
+        }
+    }
+
+    /// Reads the file now if it isn't yet, waiting for it.
+    static func loadNow() {
+        load()
+        reading.sync {}
+    }
+
+    static var isRead: Bool { read.withLockUnchecked { $0 != nil } }
+
+    /// None until the file is read.
+    private static var entries: [Entry] { read.withLockUnchecked { $0 } ?? [] }
 
     /// The fixes in `entries` for an address: the one for every address first, then every block matching it.
     static func fixes(for url: URL?, in list: [Fix]) -> [Fix] {
