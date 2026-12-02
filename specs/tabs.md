@@ -39,6 +39,10 @@
   Test: ViewportPageTests.aBlankPageWhosePageStoppedShowsTheMarkAndIsServedAgain
 - Close a tab → its page is let go at once, so WebKit can end its process; ⇧⌘T loads it again with its history.
   Test: PageReleaseTests.aClosedTabLetsGoOfItsPageAndItself
+- Tabs opened and closed all day → each closed page goes whole, its scripts with it, so Zigzag's own memory stays flat; a pop-up keeps the scripts it shares with its opener until it closes too.
+  Test: PageReleaseTests.closedTabsLetGoOfTheirPagesAndScripts
+  Test: PageReleaseTests.aPopUpKeepsItsOpenersScriptsUntilItCloses
+  Test: PerformanceBudgetTests.openingAndClosingFiftyTabsKeepsMemoryFlat
 
 ## Reopening
 - ⇧⌘T → whatever closed last comes back, app-wide: a tab, a tab of a closed window, or a whole window.

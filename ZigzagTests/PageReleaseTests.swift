@@ -71,4 +71,90 @@ import WebKit
         #expect(await until { sleeper.isAsleep })
         #expect(await until { page == nil }, "the sleeping tab's web view is still held")
     }
+
+    /// Tabs opened and closed: every page, and the controller holding its scripts and handlers, is freed (#651).
+    /// WebKit's handlers hold their controller, so it goes only once they're taken out.
+    @Test func closedTabsLetGoOfTheirPagesAndScripts() async throws {
+        let (folder, first, _) = try pages()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let home = Tab(url: nil, title: "Home", spaceID: space)
+        manager.adopt([home], in: space)
+        manager.select(home)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        final class Kept { weak var page: WKWebView?; weak var scripts: WKUserContentController? }
+        var kept: [Kept] = []
+        for _ in 0..<3 {
+            let tabs = (0..<5).map { _ in manager.newTab(url: first, select: false) }
+            for tab in tabs {
+                manager.select(tab)
+                #expect(await until { tab.webView?.isLoading == false && tab.webView?.url != nil })
+                let page = Kept()
+                page.page = tab.webView
+                page.scripts = tab.webView?.configuration.userContentController
+                kept.append(page)
+            }
+            for tab in tabs { manager.close(tab) }
+        }
+        #expect(await until { kept.allSatisfy { $0.page == nil } }, "closed tabs' web views are still held")
+        // WebKit keeps the last page closed a while, its scripts with it, until another page comes.
+        #expect(await until { kept.dropLast().allSatisfy { $0.scripts == nil } }, "closed tabs' page scripts are still held")
+        let next = manager.newTab(url: first, select: true)
+        #expect(await until { next.webView?.isLoading == false && next.webView?.url != nil })
+        manager.close(next)
+        #expect(await until { kept.last?.scripts == nil }, "the last closed tab's page scripts are still held")
+    }
+
+    /// Opens a page's window.open into a tab, as the browser window does with the configuration WebKit hands over.
+    private final class Opener: NSObject, WKUIDelegate {
+        let spaceID: UUID
+        var opened: Tab?
+        init(spaceID: UUID) { self.spaceID = spaceID }
+        func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction,
+                     windowFeatures: WKWindowFeatures) -> WKWebView? {
+            let tab = Tab(url: nil, spaceID: spaceID, configuration: configuration)
+            opened = tab
+            return tab.ensureWebView()
+        }
+    }
+
+    /// A pop-up shares its opener's scripts: closing the opener leaves them working in the pop-up, and they go with
+    /// the last of the two.
+    @Test func aPopUpKeepsItsOpenersScriptsUntilItCloses() async throws {
+        let (folder, first, _) = try pages()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        var opening: Tab? = Tab(url: first, title: "First", spaceID: space)
+        let other = Tab(url: nil, title: "Other", spaceID: space)
+        manager.adopt([other, opening!], in: space)
+        manager.select(opening!)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        #expect(await until { opening?.webView?.url == first && opening?.webView?.isLoading == false })
+        let opener = Opener(spaceID: space)
+        weak var scripts = opening?.webView?.configuration.userContentController
+        if let page = opening?.webView {
+            page.configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
+            page.uiDelegate = opener
+            _ = try? await page.evaluateJavaScript("window.open('about:blank'); 1")
+        }
+        #expect(await until { opener.opened?.webView != nil })
+        var popUp = try #require(opener.opened)
+        opener.opened = nil
+        manager.adopt([popUp], in: space)
+        #expect(scripts != nil && popUp.webView?.configuration.userContentController === scripts)
+        manager.close(opening!)
+        opening = nil
+        try? await Task.sleep(for: .milliseconds(300))
+        // Still there: WebKit refuses a second handler of the same name.
+        #expect(scripts.map { shared in catchingException { shared.add(PageMessages.shared, contentWorld: .defaultClient, name: "zigzagHover") } != nil } == true)
+        manager.close(popUp)
+        popUp = Tab(url: nil, spaceID: space)
+        #expect(await until { scripts == nil }, "the pop-up's page scripts are still held")
+    }
 }

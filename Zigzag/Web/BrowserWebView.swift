@@ -706,6 +706,31 @@ enum PictureInPicture {
     }
 }
 
+/// The scripts controllers Zigzag made for tabs' pages, and the web views using each: a page's pop-ups share its
+/// opener's. WebKit's message handlers hold their controller, so one with handlers is never freed, nor its scripts
+/// and content rules, over a megabyte a page closed (#651). Once no page uses one, its handlers go.
+@MainActor
+enum PageHandlers {
+    private static let users = NSMapTable<WKUserContentController, NSHashTable<WKWebView>>.weakToStrongObjects()
+
+    /// `webView` uses its controller: one made for it (`owned`), or its opener's.
+    static func use(_ webView: WKWebView, owned: Bool) {
+        let controller = webView.configuration.userContentController
+        if owned, users.object(forKey: controller) == nil { users.setObject(NSHashTable.weakObjects(), forKey: controller) }
+        users.object(forKey: controller)?.add(webView)
+    }
+
+    /// `webView` is going; the last page of a controller takes its handlers with it.
+    static func letGo(_ webView: WKWebView) {
+        let controller = webView.configuration.userContentController
+        guard let pages = users.object(forKey: controller) else { return }
+        pages.remove(webView)
+        guard pages.allObjects.isEmpty else { return }
+        users.removeObject(forKey: controller)
+        controller.removeAllScriptMessageHandlers()
+    }
+}
+
 /// Retires a web view (tab closed, slept or rebuilt): closes it on the next main-loop turn, then releases it. Never
 /// freed inside a WebKit callback: on macOS 26.5 WebKit may be swapping the page into a new process and crashes if
 /// the view is gone (#305, https://bugs.webkit.org/show_bug.cgi?id=316686). Closing first stops the page even if
@@ -723,6 +748,7 @@ enum PageRetirement {
 
     /// Lets go of a web view without closing it, on the next main-loop turn, Screen Time stopped first.
     static func release(_ webView: WKWebView) {
+        PageHandlers.letGo(webView)
         releasing.append(webView)
         guard releasing.count == 1 else { return }
         DispatchQueue.main.async {
@@ -746,6 +772,7 @@ enum PageRetirement {
         for webView in going {
             call(closeSelector, on: webView)
             stopScreenTime(webView)
+            PageHandlers.letGo(webView)
         }
     }
 

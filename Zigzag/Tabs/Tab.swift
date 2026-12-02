@@ -731,6 +731,7 @@ final class Tab: NSObject {
         if DebugBridge.mutesEverything { isMuted = webView.setPageAudioMuted(true) ?? true }
         #endif
         self.webView = webView
+        PageHandlers.use(webView, owned: !fromWebKit && extensionConfiguration == nil)
         WebRTCProtection.apply(to: webView, for: url, in: self)
         if let pageHolder { pageHolder.hold(webView) } else { pageHolder = PageHolder(holding: webView) }
         observe(webView)
