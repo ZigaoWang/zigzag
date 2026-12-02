@@ -14,6 +14,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Op macOS 26 en later houdt een tabblad dat slaapt of na een herstart terugkomt de sessionStorage van elke site en elk frame erin, zoals de aanmeldpagina van Microsoft waar het langs ging, niet alleen die van de pagina zelf, ook als de pagina te druk is om te antwoorden. Zo blijven aanmeldingen zoals die van Microsoft 365 staan. Met dank aan [retorquere](https://github.com/retorquere) voor het volhouden. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - De zoekbalk dimt zijn pijlen omhoog en omlaag als niets op de pagina overeenkomt, en Wis geschiedenis kan niet worden ingedrukt zolang de geschiedenis leeg is. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - De rustige knop links in een dialoog, zoals Verwijder bij Bladwijzer toegevoegd, begint nu op dezelfde lijn als de labels erboven. Instellingen › Extensies toont tijdens het laden geen lege lijst Geïnstalleerd meer, en Meld een probleem legt in eenvoudige zinnen uit wat het rapport bevat. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- De luidspreker van een tabblad dat geluid afspeelt staat in de zijbalk nu op een vaste plek vlak voor het ×, getekend zoals het ×, en blijft staan als je naar het tabblad wijst of het selecteert; een lange titel vervaagt vlak ervoor in plaats van te vroeg te stoppen. Met dank aan [OnurrUgur](https://github.com/OnurrUgur). ([#669](https://github.com/ZigaoWang/zigzag/issues/669))
 
 ## [1.0.0] - 2026-11-30
 

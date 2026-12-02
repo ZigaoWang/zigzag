@@ -14,6 +14,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - W macOS 26 i nowszym karta, która usypia lub wraca po ponownym uruchomieniu, zachowuje sessionStorage każdej witryny i ramki w niej, np. strony logowania Microsoft, przez którą przeszła, a nie tylko samej strony, nawet gdy strona jest zbyt zajęta, by odpowiedzieć, więc logowania takie jak w Microsoft 365 się utrzymują. Podziękowania dla [retorquere](https://github.com/retorquere) za wytrwałość. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - Pasek wyszukiwania przyciemnia strzałki w górę i w dół, gdy nic na stronie nie pasuje, a przycisku Wyczyść historię nie da się nacisnąć, dopóki historia jest pusta. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - Dyskretny przycisk po lewej stronie okna dialogowego, jak Usuń w oknie Dodano zakładkę, zaczyna się teraz w tej samej linii co etykiety nad nim. Ustawienia › Rozszerzenia nie pokazują już pustej listy Zainstalowane podczas wczytywania, a Zgłoś problem wyjaśnia prostymi zdaniami, co zawiera raport. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- Głośnik karty odtwarzającej dźwięk stoi teraz na pasku bocznym w stałym miejscu tuż przed ×, narysowany tak jak ×, i nie przesuwa się, gdy wskazujesz kartę albo ją zaznaczasz; długi tytuł zanika tuż przed nim zamiast urywać się za wcześnie. Podziękowania dla [OnurrUgur](https://github.com/OnurrUgur). ([#669](https://github.com/ZigaoWang/zigzag/issues/669))
 
 ## [1.0.0] - 2026-11-30
 

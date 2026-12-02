@@ -14,6 +14,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - No macOS 26 e posteriores, uma aba que dorme ou volta depois de reiniciar mantém o sessionStorage de cada site e frame nela, como a página de login da Microsoft pela qual passou, não só o da própria página, mesmo quando a página está ocupada demais para responder, então logins como o do Microsoft 365 se mantêm. Agradecimentos a [retorquere](https://github.com/retorquere) pela persistência. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - A barra de busca esmaece as setas para cima e para baixo quando nada na página corresponde, e Limpar histórico não pode ser clicado enquanto o histórico estiver vazio. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - O botão discreto à esquerda de um diálogo, como Remover em Favorito adicionado, agora começa na mesma linha dos rótulos acima. Ajustes › Extensões não mostra mais uma lista Instaladas vazia enquanto carrega, e Relatar um problema explica em frases simples o que o relatório contém. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- O alto-falante de uma aba que toca som agora fica num lugar fixo na barra lateral, logo antes do ×, desenhado como o ×, e não se move quando você aponta para a aba ou a seleciona; um título longo esmaece logo antes dele em vez de parar cedo. Agradecimentos a [OnurrUgur](https://github.com/OnurrUgur). ([#669](https://github.com/ZigaoWang/zigzag/issues/669))
 
 ## [1.0.0] - 2026-11-30
 

@@ -14,6 +14,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - macOS 26 ve sonrasında uyuyan ya da yeniden başlatmadan sonra geri gelen bir sekme, yalnızca sayfanın kendisininkini değil, geçtiği Microsoft oturum açma sayfası gibi içindeki her sitenin ve çerçevenin sessionStorage’ını, sayfa yanıt veremeyecek kadar meşgul olsa bile koruyor; böylece Microsoft 365 gibi oturumlar açık kalıyor. Pes etmediği için teşekkürler: [retorquere](https://github.com/retorquere). ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - Bulma çubuğu, sayfada eşleşen bir şey olmadığında yukarı ve aşağı oklarını soluklaştırıyor; Geçmiş boşken Geçmişi Temizle düğmesine basılamıyor. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - Bir iletişim kutusunun solundaki sade düğme, örneğin Yer İşareti Eklendi’deki Kaldır, artık üstündeki etiketlerle aynı hizada başlıyor. Ayarlar › Genişletmeler yüklenirken artık boş bir Yüklü listesi göstermiyor ve Sorun Bildir, raporun neler içerdiğini sade cümlelerle anlatıyor. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- Ses çalan bir sekmenin hoparlörü artık kenar çubuğunda ×'in hemen önünde sabit bir yerde, × gibi çizilmiş olarak duruyor ve sekmenin üzerine geldiğinizde ya da onu seçtiğinizde yerinden oynamıyor; uzun bir başlık erken kesilmek yerine hoparlörün hemen önünde soluyor. Teşekkürler: [OnurrUgur](https://github.com/OnurrUgur). ([#669](https://github.com/ZigaoWang/zigzag/issues/669))
 
 ## [1.0.0] - 2026-11-30
 

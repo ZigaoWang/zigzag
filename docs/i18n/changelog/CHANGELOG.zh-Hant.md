@@ -19,6 +19,7 @@
 - 在 macOS 26 及以上，休眠的分頁或重新啟動後恢復的分頁會保留其中每個網站和框架的 sessionStorage，例如它經過的 Microsoft 登入頁，而不只是頁面自己的，即使頁面忙得來不及回應也一樣，所以 Microsoft 365 這類登入不會再掉。感謝 [retorquere](https://github.com/retorquere) 一直堅持回報。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - 網頁上沒有符合的結果時，尋找列的上下箭頭會變暗；瀏覽記錄為空時，「清除瀏覽記錄」按鈕無法按下。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - 對話框左側的低調按鈕（例如「已加入書籤」裡的「移除」）現在與上方的標籤對齊在同一條線上。「設定」›「延伸功能」在載入時不再顯示空白的「已安裝」列表；「報告問題」以簡單的句子說明報告包含哪些內容。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- 正在播放聲音的分頁，喇叭圖示現在固定在側邊欄 × 的左邊，畫法和 × 一樣，指向或選取分頁時也不會移動；長標題會在喇叭前面漸隱，不再提早斷掉。感謝 [OnurrUgur](https://github.com/OnurrUgur)。([#669](https://github.com/ZigaoWang/zigzag/issues/669))
 
 ## [1.0.0] - 2026-11-30
 

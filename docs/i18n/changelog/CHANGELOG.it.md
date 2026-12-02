@@ -14,6 +14,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Su macOS 26 e successivi, un pannello che va in stop o torna dopo un riavvio conserva il sessionStorage di ogni sito e frame che contiene, come la pagina di accesso Microsoft da cui è passato, non solo quello della pagina stessa, anche quando la pagina è troppo occupata per rispondere, così gli accessi come quello di Microsoft 365 restano. Grazie a [retorquere](https://github.com/retorquere) per la pazienza. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - La barra di ricerca attenua le frecce su e giù quando nella pagina non c’è nessuna corrispondenza, e Cancella cronologia non si può premere finché la cronologia è vuota. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - Il pulsante discreto a sinistra di una finestra di dialogo, come Rimuovi in Segnalibro aggiunto, ora inizia sulla stessa linea delle etichette sopra. Impostazioni › Estensioni non mostra più un elenco Installate vuoto durante il caricamento, e Segnala un problema spiega con frasi semplici cosa contiene il rapporto. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- L’altoparlante di un pannello che riproduce audio ora sta in un posto fisso nella barra laterale, subito prima della ×, disegnato come la ×, e non si sposta quando punti il pannello o lo selezioni; un titolo lungo sfuma subito prima di esso invece di fermarsi presto. Grazie a [OnurrUgur](https://github.com/OnurrUgur). ([#669](https://github.com/ZigaoWang/zigzag/issues/669))
 
 ## [1.0.0] - 2026-11-30
 
