@@ -566,15 +566,18 @@ struct SpaceSwipeShots {
         // At rest the main queue runs, as the app's does: what's put off till then (the swap after a switch, the
         // neighbors filled ahead, pictures made ready) happens there, not in the next swipe.
         try await Task.sleep(for: .seconds(1.5))
+        // The main thread's own time, so other test processes taking its CPU don't count against the swipe.
+        let clock = MainThreadTime()
+        defer { clock.stop() }
         func swipe(_ direction: Double) throws -> SwipeTimes {
             var costs: [Double] = []
             func send(_ dx: Double, phase: Int64) throws {
                 let event = try #require(scroll(dx, phase: phase))
-                let start = CACurrentMediaTime()
+                let start = clock.now
                 _ = sidebar.handleSwipe(event)
                 window.contentView?.layoutSubtreeIfNeeded()
                 CATransaction.flush()
-                costs.append((CACurrentMediaTime() - start) * 1000)
+                costs.append((clock.now - start) * 1000)
             }
             let begun = CACurrentMediaTime()
             try send(0, phase: 1)

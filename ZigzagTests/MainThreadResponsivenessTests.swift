@@ -161,7 +161,7 @@ nonisolated final class MainThreadWatch: @unchecked Sendable {
     private let state = OSAllocatedUnfairLock(initialState: (running: false, longest: 0.0))
 
     /// The main thread's CPU time so far, and whether it's blocked now.
-    private static func sample(_ thread: thread_act_t) -> (cpu: Double, blocked: Bool) {
+    static func sample(_ thread: thread_act_t) -> (cpu: Double, blocked: Bool) {
         var info = thread_basic_info()
         var count = mach_msg_type_number_t(MemoryLayout<thread_basic_info>.size / MemoryLayout<natural_t>.size)
         let result = withUnsafeMutablePointer(to: &info) {
@@ -208,6 +208,36 @@ nonisolated final class MainThreadWatch: @unchecked Sendable {
         try? await Task.sleep(for: .milliseconds(50))
         return state.withLock { $0.longest }
     }
+}
+
+/// The main thread's own time, in seconds: its CPU time and the time it was blocked (a lock, a reply, the disk),
+/// sampled from another thread every half millisecond. Time it was ready to run but had no CPU, as on a Mac full of
+/// test processes, isn't in it.
+nonisolated final class MainThreadTime: @unchecked Sendable {
+    private let state = OSAllocatedUnfairLock(initialState: (running: true, blocked: 0.0))
+    private let main: thread_act_t
+
+    /// Made on the main thread.
+    init() {
+        dispatchPrecondition(condition: .onQueue(.main))
+        main = pthread_mach_thread_np(pthread_self())
+        let thread = Thread { [self] in
+            var last = DispatchTime.now().uptimeNanoseconds
+            while state.withLock({ $0.running }) {
+                Thread.sleep(forTimeInterval: 0.0005)
+                let at = DispatchTime.now().uptimeNanoseconds
+                let step = Double(at - last) / 1e9
+                last = at
+                if MainThreadWatch.sample(main).blocked { state.withLock { $0.blocked += step } }
+            }
+        }
+        thread.qualityOfService = .userInteractive
+        thread.start()
+    }
+
+    var now: Double { MainThreadWatch.sample(main).cpu + state.withLock { $0.blocked } }
+
+    func stop() { state.withLock { $0.running = false } }
 }
 
 /// Every path answers with the same small page.
