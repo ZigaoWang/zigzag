@@ -775,6 +775,8 @@ function showEmpty() {
   document.getElementById('emptyText').textContent = searching ? fill(words.noMatch, { query: searching }) : words.empty;
   empty.classList.toggle('searching', !!searching);
   document.body.classList.toggle('none', !empty.hidden && !searching);
+  // Nothing to clear: dimmed, so it never asks to clear an empty History.
+  document.getElementById('clearButton').disabled = !empty.hidden && !searching;
 }
 
 // Removes pages from History (⌘Z puts them back), then from the parts they were drawn in. A stack left with too few

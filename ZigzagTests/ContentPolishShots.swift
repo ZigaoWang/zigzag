@@ -172,7 +172,9 @@ struct ContentPolishShots {
                 if (t) { const range = document.createRange(); range.selectNodeContents(text);
                   const rows = {}; for (const c of range.getClientRects()) { const k = Math.round(c.top); rows[k] = (rows[k] || 0) + c.width; }
                   lines = Object.values(rows); }
-                return { right: l.left + l.width, width: document.documentElement.clientWidth, rows, emptyHeight: t ? t.height : 0, line: lh, lines };
+                const clear = document.getElementById('clearButton');
+                return { right: l.left + l.width, width: document.documentElement.clientWidth, rows, emptyHeight: t ? t.height : 0, line: lh, lines,
+                         clearOff: clear ? clear.disabled || clear.hidden : true };
                 """
                 let r = try #require(try await webView.callAsyncJavaScript(read, contentWorld: .page) as? [String: Any])
                 let width = try #require(r["width"] as? Double), right = try #require(r["right"] as? Double)
@@ -184,6 +186,8 @@ struct ContentPolishShots {
                 // History's Clear ends on their times, past the × column.
                 let held = name == "history" && rows > 0 ? 30.0 : 0
                 #expect(abs(width - right - gutter - held) < 0.5, "\(name) right \(right) of \(width), rows \(rows)")
+                // An empty page has nothing to clear, so its Clear can't be pressed.
+                if rows == 0 { #expect(r["clearOff"] as? Bool == true, "\(name) offers Clear with nothing in it") }
                 // An empty page's words in at most two even lines.
                 if let height = r["emptyHeight"] as? Double, let line = r["line"] as? Double, height > 0 {
                     #expect(height < line * 2.5, "\(name) empty text \(height) for a \(line) line")
