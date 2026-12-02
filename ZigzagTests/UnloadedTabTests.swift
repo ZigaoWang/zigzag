@@ -640,8 +640,10 @@ import WebKit
         let restored = Tab(url: page, title: "Page", spaceID: space, interactionState: state)
         restored.isRestored = true
         manager.adopt([first, restored], in: space)
+        // A version served from here on: the first tab's page can be asked for again too while the Mac is busy.
+        let served = server.served
         manager.select(restored)
-        #expect(await until { restored.title == "v2" }, "\(restored.title)")
+        #expect(await until { (Int(restored.title.dropFirst()) ?? 0) > served && restored.title.hasPrefix("v") }, "\(restored.title)")
         #expect(restored.webView?.backForwardList.backList.isEmpty == true)
         #expect(restored.webView?.url == page)
     }
