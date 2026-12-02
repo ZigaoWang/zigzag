@@ -110,6 +110,36 @@ import Testing
         #expect(Model.isOutOfSight(Self.sight(hidden: true)))
     }
 
+    private static func front(visible: Bool = true, onThisSpace: Bool = true, minimized: Bool = false,
+                              key: Bool = false) -> Model.Front.Window {
+        Model.Front.Window(isVisible: visible, isOnActiveSpace: onThisSpace, isMinimized: minimized, isKey: key)
+    }
+
+    /// Un-occluding a window without clicking it gives the video back (#690): a window in sight on this desktop is
+    /// seen, as when it was left. Focus is not the question.
+    @Test func aVisibleWindowGivesTheVideoBackWithoutBeingKey() {
+        #expect(!Self.front().isKey)
+        #expect(Model.isInFront(Self.front(), showsTab: true))
+    }
+
+    @Test func aWindowSeenOnAnotherSpaceKeepsTheVideoInTheMiniPlayer() {
+        #expect(!Model.isInFront(Self.front(onThisSpace: false), showsTab: true))
+        // Even when it is the key window there.
+        #expect(!Model.isInFront(Self.front(onThisSpace: false, key: true), showsTab: true))
+    }
+
+    @Test func aMinimizedOrHiddenWindowKeepsTheVideoInTheMiniPlayer() {
+        #expect(!Model.isInFront(Self.front(minimized: true), showsTab: true))
+        // Hidden: AppKit reports the window not visible, as `Sight` reads it.
+        #expect(!Model.isInFront(Self.front(visible: false), showsTab: true))
+    }
+
+    @Test func anotherTabInFrontKeepsTheVideoInTheMiniPlayer() {
+        // You switched tabs in the window: key or not, the tab it came from isn't showing.
+        #expect(!Model.isInFront(Self.front(key: true), showsTab: false))
+        #expect(!Model.isInFront(Self.front(), showsTab: false))
+    }
+
     @Test func putsBackOnlyWhatItMovedOnceYoureBackOnItsTab() {
         let id = UUID(), other = UUID()
         var model = Model()

@@ -85,9 +85,15 @@ final class AutoPictureInPicture {
         }
     }
 
-    /// Zigzag in the background with a tab waiting: a window's sight or the front app changed.
+    /// A window's sight changed. While Zigzag is away, the window we left from going out of sight starts the leave;
+    /// any other note is ignored. Back in front of Zigzag, the same note can mean the window is seen again, and the
+    /// video comes back even though the window isn't focused (#690).
     private func sightChanged(_ window: ObjectIdentifier?) {
-        guard !NSApp.isActive, leaving != nil, let candidate = leavingIn?.window else { return }
+        if NSApp.isActive {
+            reconsider()
+            return
+        }
+        guard leaving != nil, let candidate = leavingIn?.window else { return }
         if let window, window != ObjectIdentifier(candidate) { return }
         guard AutoPictureInPictureModel.isRealSwitch(to: Self.frontApp()) else { return }
         scheduleAway()
@@ -176,8 +182,8 @@ final class AutoPictureInPicture {
         DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.reconsider() } }
     }
 
-    /// Puts the video back when you're in front of the tab it came from again (app active, its window key on this
-    /// desktop, tab visible). Called on activation, key window changes, desktop changes and tab switches.
+    /// Puts the video back when you're in front of the tab it came from again (app active, its window in sight on this
+    /// desktop, tab visible). Called on activation, sight and key window changes, desktop changes and tab switches.
     func reconsider() {
         guard let tab = taken, let controller = takenBy else { model.forget(); return }
         let isHeld = controller.miniPlayer.holds(tab)
@@ -192,11 +198,14 @@ final class AutoPictureInPicture {
         controller.miniPlayer.cameBack()
     }
 
-    /// The tab is visible in the key window on this desktop, selected or in a split.
+    /// The tab is visible in a window in sight on this desktop, selected or in a split. The window doesn't have to be
+    /// key: a visible one you haven't clicked yet gives the video back too (#690).
     private static func isInFront(_ tab: Tab, of controller: BrowserWindowController) -> Bool {
-        guard let window = controller.window, window.isKeyWindow, window.isOnActiveSpace, !window.isMiniaturized,
-              let selected = controller.tabManager.selectedTab else { return false }
-        return controller.tabManager.panes(of: selected).contains { $0 === tab }
+        guard let window = controller.window, let selected = controller.tabManager.selectedTab else { return false }
+        let state = AutoPictureInPictureModel.Front.Window(
+            isVisible: window.occlusionState.contains(.visible), isOnActiveSpace: window.isOnActiveSpace,
+            isMinimized: window.isMiniaturized, isKey: window.isKeyWindow)
+        return AutoPictureInPictureModel.isInFront(state, showsTab: controller.tabManager.panes(of: selected).contains { $0 === tab })
     }
 }
 
@@ -231,6 +240,25 @@ nonisolated struct AutoPictureInPictureModel {
     /// (#496, #683).
     static func isOutOfSight(_ sight: Sight) -> Bool {
         sight.isHidden || sight.isMinimized || !sight.isVisible
+    }
+
+    /// What the window says about being in front again. Focus is not part of it: a window in sight on this desktop
+    /// is seen, as on the way out (#683, #690).
+    struct Front {
+        struct Window {
+            /// AppKit's occlusion: on screen on some desktop, not fully covered.
+            var isVisible: Bool
+            var isOnActiveSpace: Bool
+            var isMinimized: Bool
+            /// Recorded so tests can say a visible window isn't focused; not asked.
+            var isKey: Bool
+        }
+    }
+
+    /// Seen again, and showing the tab the video came from, selected or in a split. Being key doesn't matter: an
+    /// un-occluded or activated-but-unfocused window gives the video back too (#690).
+    static func isInFront(_ window: Front.Window, showsTab: Bool) -> Bool {
+        showsTab && window.isVisible && window.isOnActiveSpace && !window.isMinimized
     }
 
     struct FrontApp {

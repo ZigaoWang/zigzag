@@ -307,6 +307,13 @@
   Test: AutoPictureInPictureTests.onlyARealSwitchCounts
 - The same, with a video you're not watching (muted, small, or started by the page a moment ago) → it stays in its page.
   Test: AutoPictureInPictureTests.leavesVideosYoureNotWatching
+- The same, then the window is un-occluded or clicked elsewhere in Zigzag, visible on this desktop but not focused → the video, and the whole page, come back in the tab.
+  Test: AutoPictureInPictureTests.aVisibleWindowGivesTheVideoBackWithoutBeingKey
+- The same, with the window still on another desktop, minimized or hidden → the video stays in the mini player.
+  Test: AutoPictureInPictureTests.aWindowSeenOnAnotherSpaceKeepsTheVideoInTheMiniPlayer
+  Test: AutoPictureInPictureTests.aMinimizedOrHiddenWindowKeepsTheVideoInTheMiniPlayer
+- The same, but you switched to another tab in that window → the video stays in the mini player until you're on its tab again.
+  Test: AutoPictureInPictureTests.anotherTabInFrontKeepsTheVideoInTheMiniPlayer
 
 ## Previous and next in the mini player
 - A video in the mini player whose page set its own previous or next (the Media Session API's `previoustrack`, `nexttrack`) → Previous and Next buttons beside its 15-second skips, as in Safari's and Chrome's picture in picture; pressing one, its right-click menu's item or ⌘← / ⌘→ runs the page's own.
