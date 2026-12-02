@@ -267,6 +267,20 @@ enum SpaceColor: String, Codable, CaseIterable {
     /// numbers instead drifts it (deep blues go lavender and read as purple, oranges go brown). `chroma` is as
     /// colorful as it gets, eased off where the screen can't show that much at the lightness needed.
     static func shade(hue: Double, luminance target: Double, chroma: Double) -> NSColor {
+        let key = ShadeKey(hue: hue, luminance: target, chroma: chroma)
+        if let made = shades[key] { return made }
+        let made = searchShade(hue: hue, luminance: target, chroma: chroma)
+        // A hue dragged across the space editor's wheel asks for a new one at every step.
+        if shades.count >= 256 { shades.removeAll() }
+        shades[key] = made
+        return made
+    }
+
+    /// Shades made so far: each takes a search, and every sidebar row asks for its space's accent as it's set up.
+    private static var shades: [ShadeKey: NSColor] = [:]
+    private struct ShadeKey: Hashable { let hue, luminance, chroma: Double }
+
+    private static func searchShade(hue: Double, luminance target: Double, chroma: Double) -> NSColor {
         let angle = okHue(hue)
         var low = 0.0, high = 1.0
         var rgb = [0.0, 0.0, 0.0]
