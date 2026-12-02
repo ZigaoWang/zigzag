@@ -23,6 +23,11 @@ done
 dd=build/dd
 logs=build/test-logs
 rm -rf "$logs" && mkdir -p "$logs"
+# Each suite's time in the last runs, kept with the repository so every worktree (a landing's too) splits by them.
+times=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/zz-test-times
+[ -d "$(dirname "$times")" ] || times=build/test-times
+# The Mac stays awake through the run: a sleeping display or system fails pictures and animation timing.
+caffeinate -d -i -s -w $$ 2>/dev/null &
 export TEST_RUNNER_ZIGZAG_TEST_VAULT=memory
 # Suites run in a process of their own with every string pseudo-localized from launch (docs/i18n/README.md).
 pseudo=(PseudoLocalizedLayoutTests)
@@ -37,7 +42,7 @@ fi
 
 # One list of -only-testing suites per worker, the slowest suites (by the last run's times) shared out first.
 if [ ${#only[@]} -gt 0 ] && [ $split_only = 1 ]; then
-  python3 -I - build/test-times "$workers" "$logs" "${pseudo[*]}" "${only[@]}" <<'EOF'
+  python3 -I - "$times" "$workers" "$logs" "${pseudo[*]}" "${only[@]}" <<'EOF'
 import os, sys
 times_file, workers, logs, pseudo, suites = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4].split(), sys.argv[5:]
 times = {}
@@ -63,7 +68,7 @@ elif [ ${#only[@]} -gt 0 ]; then
 else
   "${xcb[@]}" test-without-building -enumerate-tests -test-enumeration-style flat -test-enumeration-format json \
     -test-enumeration-output-path "$logs/tests.json" > "$logs/enumerate.log" 2>&1 || { echo "couldn't list the tests"; exit 1; }
-  python3 -I - "$logs/tests.json" build/test-times "$workers" "$logs" "$shard_of" "${pseudo[@]}" <<'EOF'
+  python3 -I - "$logs/tests.json" "$times" "$workers" "$logs" "$shard_of" "${pseudo[@]}" <<'EOF'
 import json, os, sys
 tests, times_file, workers, logs, shard_of = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5]
 pseudo = sys.argv[6:]
@@ -161,9 +166,12 @@ unset TEST_RUNNER_ZIGZAG_PSEUDO_LOCALIZE
 status=0
 for pid in "${pids[@]}"; do wait "$pid" || status=1; done
 
-# Suite times for the next run's split, and the summary.
-[ ${#only[@]} -eq 0 ] && cat "$logs"/shard-*.log | grep -a -o -E '[✔✘] Suite [A-Za-z0-9_]+ (passed|failed) after [0-9.]+ seconds' \
-  | awk '{ print $(NF-1), $3 }' > build/test-times
+# Suite times for the next run's split, over the last ones, and the summary.
+if [ ${#only[@]} -eq 0 ]; then
+  cat "$logs"/shard-*.log | grep -a -o -E '[✔✘] Suite [A-Za-z0-9_]+ (passed|failed) after [0-9.]+ seconds' \
+    | awk '{ print $(NF-1), $3 }' > "$logs/times"
+  cat "$times" "$logs/times" 2>/dev/null | awk '{ t[$2] = $1 } END { for (s in t) print t[s], s }' | sort -k2 > "$times.$$" && mv "$times.$$" "$times"
+fi
 # Matched anywhere on a line: other output can run into the result without a line break.
 cat "$logs"/shard-*.log | grep -a -o -E '[✔✘] Test run with [0-9]+ tests? in [0-9]+ suites? (passed|failed)( after [0-9.]+ seconds)?.*' | awk -v failed=$status '
   { for (i = 1; i <= NF; i++) { if ($i ~ /^tests?$/) t += $(i-1); if ($i ~ /^suites?$/) s += $(i-1); if ($i == "after" && $(i+1) + 0 > secs) secs = $(i+1) + 0 }
