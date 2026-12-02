@@ -9,8 +9,9 @@ import Testing
     private func inWindow(_ titles: [String], _ body: (BrowserWindowController, [Tab], UUID) throws -> Void) rethrows {
         let before = Library.shared.snapshot
         defer { Library.shared.restore(before) }
-        let space = Library.shared.spaces[0].id
-        if Library.shared.spaces.count < 2 { _ = Library.shared.addSpace(name: "Other") }
+        // Two spaces to go between, whatever spaces a suite before this one left.
+        if Library.shared.yourSpaces.count < 2 { _ = Library.shared.addSpace(name: "Other") }
+        let space = Library.shared.yourSpaces[0].id
         let manager = TabManager(spaceID: space)
         defer { manager.invalidate() }
         let tabs = titles.enumerated().map { i, title in Tab(url: URL(string: "https://example.com/nav/\(i)")!, title: title, spaceID: space) }

@@ -179,8 +179,10 @@ import Testing
     }
 
     @Test func spacesKeepTheirOwnLists() {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let other = Library.shared.addSpace(name: "Other").id
         shared { a, b in
-            guard let other = Library.shared.spaces.dropFirst().first?.id else { return }
             let here = a.newTab(url: nil, spaceID: space, select: false)
             let there = b.newTab(url: nil, spaceID: other, select: false)
             // Spaces belong to a profile; other profiles' windows never list these tabs.
