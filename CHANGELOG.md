@@ -7,6 +7,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Fixed
 - Zigzag uses less memory over a long day: closed tabs let go of their pages completely, where each used to leave over a megabyte behind, and the pictures Zigzag keeps of tabs and pages stay within a budget and are let go when your Mac is short of memory or Zigzag has been in the background for a while. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Switching spaces, closing a tab and scrolling a long list of tabs in the sidebar stay smooth: the sidebar reuses its rows instead of making new ones each time. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

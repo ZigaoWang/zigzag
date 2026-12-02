@@ -6,6 +6,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - Zigzag gebruikt minder geheugen over een lange dag: gesloten tabbladen laten hun pagina's helemaal los, waar elk eerder meer dan een megabyte achterliet, en de afbeeldingen die Zigzag van tabbladen en pagina's bewaart blijven binnen een grens en worden losgelaten als je Mac weinig geheugen heeft of Zigzag een tijd op de achtergrond staat. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Wisselen tussen spaces, een tabblad sluiten en door een lange lijst tabbladen in de navigatiekolom scrollen blijven vloeiend: de navigatiekolom gebruikt zijn rijen opnieuw in plaats van telkens nieuwe te maken. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

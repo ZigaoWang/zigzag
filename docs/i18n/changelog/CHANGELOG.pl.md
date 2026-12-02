@@ -6,6 +6,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Naprawiono
 - Zigzag zużywa mniej pamięci przez cały dzień: zamknięte karty całkowicie zwalniają swoje strony, a wcześniej każda zostawiała po sobie ponad megabajt, a obrazy kart i stron, które Zigzag przechowuje, mieszczą się w limicie i są zwalniane, gdy Macowi brakuje pamięci albo Zigzag jest od jakiegoś czasu w tle. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Przełączanie przestrzeni, zamykanie karty i przewijanie długiej listy kart na pasku bocznym pozostają płynne: pasek boczny używa ponownie swoich wierszy, zamiast za każdym razem tworzyć nowe. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

@@ -6,6 +6,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Correzioni
 - Zigzag usa meno memoria nel corso della giornata: i pannelli chiusi rilasciano del tutto le loro pagine, mentre prima ognuno lasciava indietro più di un megabyte, e le immagini che Zigzag tiene di pannelli e pagine restano entro un limite e vengono rilasciate quando il Mac ha poca memoria o Zigzag è in background da un po'. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Passare da uno spazio all’altro, chiudere un pannello e scorrere un lungo elenco di pannelli nella barra laterale restano fluidi: la barra laterale riusa le sue righe invece di crearne di nuove ogni volta. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

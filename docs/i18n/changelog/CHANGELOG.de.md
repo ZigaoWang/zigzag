@@ -6,6 +6,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Behoben
 - Zigzag braucht über einen langen Tag weniger Speicher: Geschlossene Tabs geben ihre Seiten jetzt ganz frei, statt jeweils über ein Megabyte zurückzulassen, und die Bilder, die Zigzag von Tabs und Seiten behält, bleiben in einem festen Rahmen und werden freigegeben, wenn dein Mac knapp an Speicher ist oder Zigzag eine Weile im Hintergrund war. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Zwischen Spaces wechseln, einen Tab schließen und durch eine lange Liste von Tabs in der Seitenleiste scrollen bleibt flüssig: Die Seitenleiste verwendet ihre Zeilen wieder, statt jedes Mal neue anzulegen. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

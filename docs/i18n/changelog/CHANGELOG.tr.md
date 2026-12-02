@@ -6,6 +6,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Düzeltmeler
 - Zigzag uzun bir gün boyunca daha az bellek kullanıyor: kapatılan sekmeler sayfalarını tamamen bırakıyor, önceden her biri geride bir megabayttan fazla bırakıyordu; Zigzag'ın sekmelerden ve sayfalardan sakladığı resimler de bir sınırın içinde kalıyor ve Mac'inizin belleği azaldığında ya da Zigzag bir süredir arka plandayken bırakılıyor. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Space’ler arasında geçiş, bir sekmeyi kapatma ve kenar çubuğunda uzun bir sekme listesini kaydırma akıcı kalıyor: kenar çubuğu her seferinde yeni satırlar oluşturmak yerine satırlarını yeniden kullanıyor. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

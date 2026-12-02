@@ -11,6 +11,7 @@
 
 ### 修正
 - Zigzag 用一整天也更省記憶體：關掉的標籤頁會把頁面徹底放掉，不再像以前那樣每個留下一 MB 多；Zigzag 存的標籤頁和頁面截圖也有上限，Mac 記憶體不足或 Zigzag 在背景待了一陣子時會放掉。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- 切換空間、關閉分頁，以及在側邊欄中捲動很長的分頁列表時都保持流暢：側邊欄會重複使用既有的列，而不是每次都新建。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

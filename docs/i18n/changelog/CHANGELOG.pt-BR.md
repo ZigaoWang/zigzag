@@ -6,6 +6,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Corrigido
 - O Zigzag usa menos memória ao longo do dia: as abas fechadas liberam suas páginas por completo, quando antes cada uma deixava mais de um megabyte para trás, e as imagens que o Zigzag guarda de abas e páginas ficam dentro de um limite e são liberadas quando falta memória no seu Mac ou o Zigzag está em segundo plano há algum tempo. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Trocar de espaço, fechar uma aba e rolar uma lista longa de abas na barra lateral continuam fluidos: a barra lateral reaproveita suas linhas em vez de criar novas a cada vez. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

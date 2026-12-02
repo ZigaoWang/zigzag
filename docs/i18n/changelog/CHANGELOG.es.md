@@ -6,6 +6,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Correcciones
 - Zigzag usa menos memoria a lo largo del día: las pestañas cerradas sueltan sus páginas por completo, cuando antes cada una dejaba más de un megabyte atrás, y las imágenes que Zigzag guarda de pestañas y páginas se quedan dentro de un límite y se sueltan cuando a tu Mac le falta memoria o Zigzag lleva un rato en segundo plano. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Cambiar de espacio, cerrar una pestaña y desplazarse por una lista larga de pestañas en la barra lateral siguen siendo fluidos: la barra lateral reutiliza sus filas en lugar de crear filas nuevas cada vez. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 
