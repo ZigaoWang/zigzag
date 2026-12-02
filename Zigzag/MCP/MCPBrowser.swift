@@ -97,8 +97,8 @@ enum MCPBrowser {
             return .data(["closed": closed])
         case .navigate(_, let url):
             let before = tab.webView?.backForwardList.currentItem
-            tab.load(url)
-            await waitForLoad(tab, from: before)
+            let navigation = tab.load(url)
+            await waitForLoad(tab, from: before, navigation: navigation)
             return .data(info(tab, in: found.controller))
         case .goBack:
             guard tab.canGoBack else { return .error("There's no page to go back to.") }
@@ -530,12 +530,16 @@ enum MCPBrowser {
     }
 
     /// Waits for a navigation to start (it may not: a click that only opens a menu) and then to finish, for a while at most.
-    private static func waitForLoad(_ tab: Tab, from before: WKBackForwardListItem?, grace: TimeInterval = 1.5, expectStart: Bool = false) async {
+    /// `navigation`: the load to wait for. A load still in flight before it keeps `isLoading` on, and WebKit can turn it off
+    /// for a moment between that one ending and this one starting, so only this one starting counts.
+    private static func waitForLoad(_ tab: Tab, from before: WKBackForwardListItem?, navigation: WKNavigation? = nil,
+                                    grace: TimeInterval = 1.5, expectStart: Bool = false) async {
         let start = Date()
         var started = false
         while Date().timeIntervalSince(start) < loadTimeout {
             let item = tab.webView?.backForwardList.currentItem
-            if tab.isLoading || (before != nil && item !== before) { started = true }
+            let begun = navigation.map(tab.hasStarted) ?? tab.isLoading
+            if begun || (before != nil && item !== before) { started = true }
             if started, !tab.isLoading { break }
             if !started, Date().timeIntervalSince(start) > (expectStart ? 5 : grace) { break }
             try? await Task.sleep(nanoseconds: 100_000_000)

@@ -1095,7 +1095,9 @@ final class Tab: NSObject {
 
     /// `httpFallback`: `url` is https chosen for a scheme-less address; retry once over http if unreachable
     /// (`CommandRanker.Destination`).
-    func load(_ url: URL, by sender: LoadSender = .zigzag, httpFallback: Bool = false) {
+    /// Returns WebKit's navigation for the load, when it went straight to the web view.
+    @discardableResult
+    func load(_ url: URL, by sender: LoadSender = .zigzag, httpFallback: Bool = false) -> WKNavigation? {
         // A folder or an Office or Apple document on your Mac goes to Zigzag's list or Quick Look (#566).
         let viewer = FilePages.viewer(forLocal: url)
         let url = viewer ?? Self.extensionPageAddress(url)
@@ -1107,7 +1109,7 @@ final class Tab: NSObject {
             changed.send(.url)
             firstLoad = FirstLoad(sender: sender, httpFallback: false)
             ensureWebView()
-            return
+            return nil
         }
         if let webView { dropSessionScript(from: webView) }
         leavePage(for: url)
@@ -1119,7 +1121,7 @@ final class Tab: NSObject {
             // The new web view loads it first, with this sender.
             firstLoad = FirstLoad(sender: sender, httpFallback: httpFallback)
             ensureWebView()
-            return
+            return nil
         }
         // The page that opened this tab can still write into the one showing: the address waits for the new page.
         // So does one a page asked for: it shows once it arrives, as any page's own navigation does.
@@ -1128,10 +1130,11 @@ final class Tab: NSObject {
             changed.send(.url)
         }
         let webView = ensureWebView()
-        load(url, in: webView, by: sender, httpFallback: httpFallback)
+        let navigation = load(url, in: webView, by: sender, httpFallback: httpFallback)
         refreshSettingsPage()
         refreshQuickLook()
         refreshFileHeader()
+        return navigation
     }
 
     /// Who sent a tab to an address. Only you can let a link open another app without asking, and only Zigzag (you
@@ -1239,6 +1242,11 @@ final class Tab: NSObject {
     private let downloads = DownloadPolicy()
     /// When each step of its loads came, for Report a Problem when one stalls (#548).
     let loadTimings = LoadTimings()
+    /// The loads WebKit has started (`didStartProvisionalNavigation`), held weakly.
+    private let startedNavigations = NSHashTable<WKNavigation>.weakObjects()
+
+    /// Whether WebKit has started this load: a load still in flight before it may keep `isLoading` on until then.
+    func hasStarted(_ navigation: WKNavigation) -> Bool { startedNavigations.contains(navigation) }
 
     static func isExtensionPage(_ url: URL?) -> Bool { url?.scheme == "webkit-extension" }
 
@@ -1303,7 +1311,8 @@ final class Tab: NSObject {
 
     /// `httpFallback`: retry once over http if https is unreachable. Without it, a pending fallback holds only for the
     /// same address (a reload).
-    private func load(_ url: URL, in webView: WKWebView, by sender: LoadSender, httpFallback: Bool = false) {
+    @discardableResult
+    private func load(_ url: URL, in webView: WKWebView, by sender: LoadSender, httpFallback: Bool = false) -> WKNavigation? {
         // A file the tab was allowed to go to, shown in Zigzag's own viewer: a load of Zigzag's.
         let viewer = FilePages.viewer(forLocal: url)
         let url = viewer ?? url
@@ -1315,7 +1324,7 @@ final class Tab: NSObject {
         } else if let pending = pendingHTTPFallback, !Self.sameAddress(pending.secure, url) {
             pendingHTTPFallback = nil
         }
-        Self.load(url, in: webView)
+        return Self.load(url, in: webView)
     }
 
     /// The sender of a main-frame navigation: the pending own load only if it's for the same URL. WebKit may normalize
@@ -1385,7 +1394,8 @@ final class Tab: NSObject {
     }
 
     /// Local files need read access granted to their folder; everything else is a plain request.
-    static func load(_ url: URL, in webView: WKWebView) {
+    @discardableResult
+    static func load(_ url: URL, in webView: WKWebView) -> WKNavigation? {
         // WebKit quietly ignores a page from an extension it doesn't have; say what happened instead.
         let profile = Self.profile(of: webView)
         if isExtensionPage(url), extensionConfiguration(for: url, in: profile) == nil {
@@ -1407,16 +1417,13 @@ final class Tab: NSObject {
                     ErrorPage.show(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorResourceUnavailable), url: url, in: webView)
                 }
                 _ = token
-                return
+                return nil
             }
             ErrorPage.show(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorResourceUnavailable), url: url, in: webView)
-            return
+            return nil
         }
-        if url.isFileURL {
-            webView.loadFileURL(url, allowingReadAccessTo: Self.readAccess(for: url))
-        } else {
-            webView.load(URLRequest(url: url))
-        }
+        if url.isFileURL { return webView.loadFileURL(url, allowingReadAccessTo: Self.readAccess(for: url)) }
+        return webView.load(URLRequest(url: url))
     }
 
     /// Read access for a local page: its folder. For files loose in Downloads or the download folder, only the file
@@ -2864,6 +2871,7 @@ extension Tab: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        if let navigation { startedNavigations.add(navigation) }
         loadTimings.started(navigation, url: webView.url, isPrivate: isPrivate)
         // A link preview from the page that's going has nothing left to describe, and a hover from it during the
         // load must not bring the preview back.
