@@ -170,4 +170,71 @@ struct FirstHourShots {
             Self.pump(0.4)
         }
     }
+
+    /// The sheet that asks before adding an extension, over the page wherever the sidebar is: its buttons on the
+    /// panel's padding, the quiet one inside it.
+    @Test func extensionSheet() async throws {
+        let content = ExtensionSheet.Content(
+            icon: nil, title: "Add Dark Reader?", subtitle: "Chrome extension, version 4.9.96",
+            heading: String(localized: "It will be able to", comment: "Heading over the list of what an extension can do, in the sheet that asks before adding it."),
+            report: ExtensionReport(requesting: ["tabs", "storage", "contextMenus"], patterns: ["<all_urls>"], id: "eimadpbcbfnmbkopoojfekhnkhdbieeh"),
+            confirm: String(localized: "Add Extension", comment: "Button that adds the extension, in the sheet that asks first."),
+            cancel: String(localized: "Cancel", comment: "Button that closes a sheet without doing anything."))
+        try await eachLayout { controller, _, name in
+            let sheet = ExtensionSheet.present(content, in: controller, onConfirm: {})
+            Self.pump(0.6)
+            try save(controller.root, "extension-sheet-\(name)")
+            let pad = Tokens.Dialog.padding
+            func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+            for button in all(sheet).compactMap({ $0 as? PillButton }) where !button.isHidden && button.style != .quiet {
+                let f = button.convert(button.bounds, to: sheet)
+                #expect(abs(sheet.bounds.maxY - f.maxY - pad) < 0.5 || abs(f.minY - pad) < 0.5, "\(name) button \(f) in \(sheet.bounds)")
+                #expect(f.maxX <= sheet.bounds.maxX - pad + 0.5, "\(name) button \(f) past the padding")
+            }
+            // Wherever the sidebar is, the sheet sits over the page, not the sidebar.
+            let card = controller.root.convert(controller.root.cardFrame, to: sheet.superview)
+            #expect(card.contains(NSPoint(x: sheet.frame.midX, y: sheet.frame.midY)), "\(name) sheet \(sheet.frame) off the page \(card)")
+            ExtensionSheet.debugCancel()
+            Self.pump(0.4)
+        }
+    }
+
+    /// The Import window with a few browsers to bring from, and with none.
+    @Test func importWindow() throws {
+        for dark in [false, true] {
+            for (kind, sources) in [("some", ImportLayoutTests.files(3)), ("none", [])] {
+                let view = ImportView(presentation: .window, detect: { sources })
+                let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 560, height: 640), styleMask: [.borderless], backing: .buffered, defer: false)
+                window.isReleasedWhenClosed = false
+                defer { window.close() }
+                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                window.backgroundColor = Tokens.Color.formBackground
+                view.wantsLayer = true
+                window.contentView = view
+                let shown = ImportLayoutTests.laidOut(view, height: 640)
+                ImportLayoutTests.expectNothingPiled(shown)
+                Self.pump(0.3)
+                try save(view, "import-\(kind)-\(dark ? "dark" : "light")")
+            }
+        }
+    }
+
+    /// Zigzag Mini over a page, light and dark: its strip's buttons sit evenly, the page under it.
+    @Test func zigzagMini() async throws {
+        try await eachLayout { controller, tab, name in
+            guard name.hasPrefix("left") else { return }
+            let url = try #require(tab.url)
+            let mini = MiniWindowController.open(fromPage: url, configuration: nil, opener: tab, in: controller)
+            let window = try #require(mini.window)
+            defer { window.close() }
+            window.appearance = controller.window?.appearance
+            window.setFrame(NSRect(x: -6000, y: 1200, width: 520, height: 420), display: false)
+            window.alphaValue = 1
+            _ = await until { mini.tab.webView?.isLoading == false && mini.tab.webView?.url != nil }
+            Self.pump(0.6)
+            let content = try #require(window.contentView)
+            try save(content, "mini-\(name.replacingOccurrences(of: "left-", with: ""))")
+        }
+    }
 }
+
