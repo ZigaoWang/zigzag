@@ -204,7 +204,7 @@ final class AutoPictureInPicture {
         guard let window = controller.window, let selected = controller.tabManager.selectedTab else { return false }
         let state = AutoPictureInPictureModel.Front.Window(
             isVisible: window.occlusionState.contains(.visible), isOnActiveSpace: window.isOnActiveSpace,
-            isMinimized: window.isMiniaturized, isKey: window.isKeyWindow)
+            isMinimized: window.isMiniaturized)
         return AutoPictureInPictureModel.isInFront(state, showsTab: controller.tabManager.panes(of: selected).contains { $0 === tab })
     }
 }
@@ -250,8 +250,6 @@ nonisolated struct AutoPictureInPictureModel {
             var isVisible: Bool
             var isOnActiveSpace: Bool
             var isMinimized: Bool
-            /// Recorded so tests can say a visible window isn't focused; not asked.
-            var isKey: Bool
         }
     }
 
