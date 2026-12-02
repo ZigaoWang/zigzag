@@ -12,6 +12,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Kenar çubuğunda boş bir yere tıklamak artık seçtiğiniz sekmelerin seçimini kaldırıyor, örneğin ⌘A ile seçtiklerinizi; sekme açmadan ya da kaydırmadan. Esc, tek bir sekmeye tıklamak veya alan değiştirmek de seçimi kaldırıyor. ([#667](https://github.com/ZigaoWang/zigzag/issues/667))
 - Yer imlerini içe aktarmak artık her klasörün sırasını tarayıcıdaki veya dosyadaki gibi koruyor, klasörler yer imlerinin arasında eski yerlerinde duruyor; adı olmayan bir yer imi adsız kalıyor: yer imleri çubuğunda yalnızca simgesi, menülerde, Yer İmleri sayfasında ve komut çubuğunda adresi gri yazıyla görünüyor. Teşekkürler: [farfromrefug](https://github.com/farfromrefug). ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 - macOS 26 ve sonrasında uyuyan ya da yeniden başlatmadan sonra geri gelen bir sekme, yalnızca sayfanın kendisininkini değil, geçtiği Microsoft oturum açma sayfası gibi içindeki her sitenin ve çerçevenin sessionStorage’ını, sayfa yanıt veremeyecek kadar meşgul olsa bile koruyor; böylece Microsoft 365 gibi oturumlar açık kalıyor. Pes etmediği için teşekkürler: [retorquere](https://github.com/retorquere). ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
+- Bulma çubuğu, sayfada eşleşen bir şey olmadığında yukarı ve aşağı oklarını soluklaştırıyor; Geçmiş boşken Geçmişi Temizle düğmesine basılamıyor. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [1.0.0] - 2026-11-30
 

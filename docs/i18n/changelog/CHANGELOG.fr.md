@@ -12,6 +12,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Un clic sur un espace vide de la barre latérale désélectionne maintenant les onglets sélectionnés, par exemple avec ⌘A, sans ouvrir d’onglet ni faire défiler ; Esc, un clic sur un onglet ou un changement d’espace les désélectionnent aussi. ([#667](https://github.com/ZigaoWang/zigzag/issues/667))
 - L’import de signets garde l’ordre de chaque dossier tel que le navigateur ou le fichier l’a, avec les dossiers parmi les signets là où ils étaient, et un signet sans nom reste sans nom : juste son icône dans la barre de signets, son adresse en gris dans les menus, sur la page Signets et dans la barre de commandes. Merci à [farfromrefug](https://github.com/farfromrefug). ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 - Sous macOS 26 et ultérieur, un onglet mis en veille ou rouvert après un redémarrage garde le sessionStorage de chaque site et cadre qu’il contient, comme la page de connexion Microsoft par laquelle il est passé, pas seulement celui de la page elle-même, même quand la page est trop occupée pour répondre : les connexions comme celle de Microsoft 365 tiennent. Merci à [retorquere](https://github.com/retorquere) pour sa persévérance. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
+- La barre de recherche estompe ses flèches haut et bas quand rien ne correspond dans la page, et Effacer l’historique ne peut plus être cliqué tant que l’historique est vide. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [1.0.0] - 2026-11-30
 

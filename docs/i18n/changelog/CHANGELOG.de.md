@@ -12,6 +12,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Ein Klick auf eine leere Stelle der Seitenleiste hebt jetzt die Auswahl von Tabs auf, etwa nach ⌘A, ohne einen Tab zu öffnen oder zu scrollen; Esc, ein Klick auf einen Tab oder ein Wechsel des Space heben sie ebenfalls auf. ([#667](https://github.com/ZigaoWang/zigzag/issues/667))
 - Beim Import von Lesezeichen bleibt die Reihenfolge jedes Ordners wie im Browser oder in der Datei, Ordner stehen zwischen den Lesezeichen, wo sie waren, und ein Lesezeichen ohne Namen bleibt ohne Namen: in der Lesezeichenleiste nur sein Symbol, in Menüs, auf der Lesezeichenseite und in der Befehlsleiste seine Adresse in grauer Schrift. Danke an [farfromrefug](https://github.com/farfromrefug). ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 - Unter macOS 26 und neuer behält ein Tab, der schläft oder nach einem Neustart zurückkommt, den sessionStorage jeder Website und jedes Frames darin, etwa der Microsoft-Anmeldeseite, über die er ging, nicht nur den der Seite selbst, auch wenn die Seite zu beschäftigt ist, um zu antworten. So bleiben Anmeldungen wie bei Microsoft 365 bestehen. Danke an [retorquere](https://github.com/retorquere) fürs Dranbleiben. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
+- Die Suchleiste blendet ihre Pfeile nach oben und unten ab, wenn auf der Seite nichts passt, und Verlauf löschen lässt sich nicht drücken, solange der Verlauf leer ist. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [1.0.0] - 2026-11-30
 

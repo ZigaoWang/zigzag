@@ -12,6 +12,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Kliknięcie pustego miejsca na pasku bocznym odznacza teraz zaznaczone karty, na przykład po ⌘A, bez otwierania karty ani przewijania; Esc, kliknięcie jednej karty lub zmiana przestrzeni też je odznaczają. ([#667](https://github.com/ZigaoWang/zigzag/issues/667))
 - Import zakładek zachowuje kolejność w każdym folderze taką, jak w przeglądarce lub pliku, z folderami między zakładkami tam, gdzie były, a zakładka bez nazwy zostaje bez nazwy: na pasku zakładek tylko jej ikona, w menu, na stronie Zakładki i w pasku poleceń jej adres szarym tekstem. Podziękowania dla [farfromrefug](https://github.com/farfromrefug). ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 - W macOS 26 i nowszym karta, która usypia lub wraca po ponownym uruchomieniu, zachowuje sessionStorage każdej witryny i ramki w niej, np. strony logowania Microsoft, przez którą przeszła, a nie tylko samej strony, nawet gdy strona jest zbyt zajęta, by odpowiedzieć, więc logowania takie jak w Microsoft 365 się utrzymują. Podziękowania dla [retorquere](https://github.com/retorquere) za wytrwałość. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
+- Pasek wyszukiwania przyciemnia strzałki w górę i w dół, gdy nic na stronie nie pasuje, a przycisku Wyczyść historię nie da się nacisnąć, dopóki historia jest pusta. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [1.0.0] - 2026-11-30
 

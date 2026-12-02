@@ -12,6 +12,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een klik op een lege plek in de zijbalk heft nu de selectie van tabbladen op, bijvoorbeeld na ⌘A, zonder een tabblad te openen of te scrollen; Esc, een klik op één tabblad of een andere space kiezen heffen die ook op. ([#667](https://github.com/ZigaoWang/zigzag/issues/667))
 - Bij het importeren van bladwijzers blijft de volgorde van elke map zoals de browser of het bestand die heeft, met mappen tussen de bladwijzers waar ze stonden, en een bladwijzer zonder naam blijft zonder naam: alleen zijn icoon in de bladwijzerbalk, zijn adres in grijze tekst in menu’s, op de bladwijzerpagina en in de opdrachtbalk. Met dank aan [farfromrefug](https://github.com/farfromrefug). ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 - Op macOS 26 en later houdt een tabblad dat slaapt of na een herstart terugkomt de sessionStorage van elke site en elk frame erin, zoals de aanmeldpagina van Microsoft waar het langs ging, niet alleen die van de pagina zelf, ook als de pagina te druk is om te antwoorden. Zo blijven aanmeldingen zoals die van Microsoft 365 staan. Met dank aan [retorquere](https://github.com/retorquere) voor het volhouden. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
+- De zoekbalk dimt zijn pijlen omhoog en omlaag als niets op de pagina overeenkomt, en Wis geschiedenis kan niet worden ingedrukt zolang de geschiedenis leeg is. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [1.0.0] - 2026-11-30
 

@@ -12,6 +12,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un clic su uno spazio vuoto della barra laterale ora deseleziona i pannelli selezionati, per esempio con ⌘A, senza aprire un pannello né scorrere; anche Esc, un clic su un pannello o il cambio di spazio li deselezionano. ([#667](https://github.com/ZigaoWang/zigzag/issues/667))
 - L’importazione dei segnalibri mantiene l’ordine di ogni cartella com’è nel browser o nel file, con le cartelle tra i segnalibri dov’erano, e un segnalibro senza nome resta senza nome: solo la sua icona nella barra dei segnalibri e il suo indirizzo in grigio nei menu, nella pagina Segnalibri e nella barra dei comandi. Grazie a [farfromrefug](https://github.com/farfromrefug). ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 - Su macOS 26 e successivi, un pannello che va in stop o torna dopo un riavvio conserva il sessionStorage di ogni sito e frame che contiene, come la pagina di accesso Microsoft da cui è passato, non solo quello della pagina stessa, anche quando la pagina è troppo occupata per rispondere, così gli accessi come quello di Microsoft 365 restano. Grazie a [retorquere](https://github.com/retorquere) per la pazienza. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
+- La barra di ricerca attenua le frecce su e giù quando nella pagina non c’è nessuna corrispondenza, e Cancella cronologia non si può premere finché la cronologia è vuota. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [1.0.0] - 2026-11-30
 
