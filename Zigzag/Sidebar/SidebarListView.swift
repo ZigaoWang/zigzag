@@ -240,6 +240,8 @@ final class SidebarListView: NSView {
         /// moved across since then sets the carried row in or out (#523).
         var grabX: CGFloat = 0
         var grabDepth = 0
+        /// Whether the pointer has left the list since: back over it, the move across counts from where it came back.
+        var leftList = false
         /// Where the carried row's start would be, set in as far as the pointer moved across.
         var nestX: CGFloat { SidebarListView.nestX(pointer: pointX, grabbedAt: grabX, depth: grabDepth) }
         /// The tab the carried tab was under: dropped where it was but at another level, it's a move all the same.
@@ -781,9 +783,11 @@ final class SidebarListView: NSView {
     /// How many pinned pages each folder holds, at any depth, in the list as last built.
     private var folderPageCounts: [UUID: Int] = [:]
 
-    /// The carried row's start, from how far across the pointer moved since it picked up a row `depth` steps in.
+    /// The carried row's start, from how far across the pointer moved since it picked up a row `depth` steps in: a
+    /// level for each whole step, so a drift of less than a step either way keeps the level it was picked up at.
     nonisolated static func nestX(pointer: CGFloat, grabbedAt: CGFloat, depth: Int) -> CGFloat {
-        indent(depth: depth) + pointer - grabbedAt
+        let steps = Int(((pointer - grabbedAt) / folderIndent).rounded(.towardZero))
+        return indent(depth: max(0, depth + steps))
     }
 
     /// Whether a carried tab's start (`nestX`) is set in as far as a row `depth` steps in: past half a step short of it.
@@ -2351,9 +2355,11 @@ final class SidebarListView: NSView {
         var section: Section? = nil
         var index = drag.targetIndex
         var candidate: SplitDrop?
+        if hit?.1 !== self || overFavorites { drag.leftList = true }
         if let (_, list) = hit, list === self, !overFavorites {
             autoscroll(with: event)
             let point = convert(window.convertPoint(fromScreen: mouse), from: nil)
+            if drag.leftList { drag.grabX = point.x; drag.leftList = false }
             drag.pointX = point.x
             // Resting on a folder row: it lights up to take the page.
             // A page or tab goes in a folder it rests on; so does a folder, if it isn't that folder or one inside it.
