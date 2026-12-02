@@ -331,6 +331,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             self.revealFinished(item)
         })
         tokens.append(DownloadManager.shared.finished.observe { [weak self] item in self?.downloadFinished(item) })
+        tokens.append(DownloadManager.shared.handoffCompleted.observe { [weak self] item in
+            guard let self, item.isPrivate == self.tabManager.isPrivate else { return }
+            // The window it came from pulses; if that isn't the one you're in, this one does too, so it's seen.
+            if let source = item.window, source !== self.window, self.window?.isKeyWindow != true { return }
+            self.bothSidebars { $0.pulseDownloads() }
+        })
         if #available(macOS 15.4, *) {
             tokens.append(ExtensionCenter.changed.observe { [weak self] in self?.scheduleExtensionActions() })
             tokens.append(ExtensionCenter.popupsChanged.observe { [weak self] in self?.scheduleExtensionActions() })

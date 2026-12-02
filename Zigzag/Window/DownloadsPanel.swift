@@ -33,6 +33,8 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     /// The line under its name, as the row shows it.
     var debugStatus: String { status.stringValue }
     var debugPromiseShown: Bool { !promiseMark.isHidden }
+    var debugActionHidden: Bool { actionButton.isHidden }
+    var debugBarHidden: Bool { bar.isHidden }
     #endif
     /// Whether its file was gone when the row was last set, looked at once per `configure`.
     private var fileMissing = false
@@ -118,6 +120,12 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     /// The file's own icon, as Finder shows it (a disk image looks like one); a picture of it for images, PDFs and
     /// videos once they're here.
     private func showIcon(for item: DownloadItem) {
+        if item.state == .handedOff {
+            icon.image = NSImage(systemSymbolName: "link", accessibilityDescription: nil)
+            icon.contentTintColor = Tokens.Color.textSecondary
+            return
+        }
+        icon.contentTintColor = nil
         let path = item.destination?.path ?? item.filename
         let type = UTType(filenameExtension: (path as NSString).pathExtension) ?? .data
         icon.image = NSWorkspace.shared.icon(for: type)
@@ -190,6 +198,11 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
             }
             actionButton.symbol = "magnifyingglass"
             actionButton.toolTip = String(localized: "Show in Finder", comment: "Tooltip of a download's button in the downloads panel: shows the file in Finder.")
+        case .handedOff:
+            // A record of a link sent somewhere else: the rule's own words, and nothing to open here.
+            status.stringValue = item.handoffLine ?? item.sourceURL?.host() ?? ""
+            actionButton.symbol = "link"
+            actionButton.toolTip = nil
         case .failed, .cancelled:
             // Say what happened, and offer to try again rather than only to remove it.
             let canRetry = DownloadManager.shared.canRetry(item)
@@ -209,14 +222,20 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         // Something that needs you reads in the caution color; what's simply gone is quieter.
         status.textColor = item.state == .failed ? Tokens.Color.caution : isFresh ? Brand.Theme.for(self).accent : Tokens.Color.textSecondary
         alphaValue = (item.state == .cancelled || missing) ? 0.6 : 1
-        setAccessibilityRole(.button)
+        if item.state == .handedOff {
+            // A record, not something to open: no button, and nothing it could do.
+            setAccessibilityRole(.staticText)
+            setAccessibilityCustomActions(nil)
+        } else {
+            setAccessibilityRole(.button)
+            // VoiceOver offers the row's button as an action, hidden or not.
+            let title = actionButton.toolTip ?? ""
+            setAccessibilityCustomActions(title.isEmpty ? nil : [NSAccessibilityCustomAction(name: title) { [weak self] in
+                MainActor.assumeIsolated { self?.onAction?() }
+                return true
+            }])
+        }
         setAccessibilityLabel(String(localized: "\(item.filename), \(status.stringValue)", comment: "VoiceOver name of a download in the downloads panel: the file's name, then what's under it."))
-        // VoiceOver offers the row's button as an action, hidden or not.
-        let title = actionButton.toolTip ?? ""
-        setAccessibilityCustomActions(title.isEmpty ? nil : [NSAccessibilityCustomAction(name: title) { [weak self] in
-            MainActor.assumeIsolated { self?.onAction?() }
-            return true
-        }])
         needsLayout = true
     }
 
@@ -269,6 +288,12 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     /// A finished file's Show in Finder waits for the pointer, so a list of downloads reads as files, not buttons.
     /// Anything that needs you (under way, paused, failed, missing) keeps its button in view.
     private func refreshAction() {
+        // A handed-off link has nothing here to open or find.
+        if item?.state == .handedOff {
+            actionButton.isHidden = true
+            promiseMark.isHidden = true
+            return
+        }
         let quiet = item?.state == .finished && !fileMissing
         actionButton.isHidden = quiet && !isHovered && !hasKeyboardFocus && !actionButton.hasKeyboardFocus
         // Once clicked, the glyph stays, so the click shows it was taken.
@@ -651,6 +676,8 @@ final class DownloadsPanelView: FloatingPanelView {
         let row = DownloadRowView()
         row.onClick = { [weak row] _ in
             guard let item = row?.item else { return }
+            // A handed-off link is a record, not a file to open.
+            if item.state == .handedOff { return }
             // Still coming in: opens when it finishes, unless the type is refused.
             if item.state == .downloading || item.state == .paused {
                 DownloadManager.shared.queueToOpen(item)
@@ -665,6 +692,7 @@ final class DownloadsPanelView: FloatingPanelView {
             case .finished where item.fileIsMissing:
                 if !DownloadManager.shared.downloadAgain(item) { DownloadManager.shared.remove(item) }
             case .finished: DownloadManager.shared.reveal(item)
+            case .handedOff: break
             default:
                 // Fetched on the download's own data store, so a private one never uses your cookies.
                 if !DownloadManager.shared.retry(item) { DownloadManager.shared.remove(item) }

@@ -199,12 +199,12 @@ final class BridgeDownloads: BridgeNamespace {
     }
 
     /// The downloads this profile's extensions could see, newest first: private ones too, which only some may.
-    private var visible: [DownloadItem] { manager.items.filter { Self.sees($0, in: host.profile.id, seesPrivate: true) } }
+    private var visible: [DownloadItem] { manager.items.filter { $0.state != .handedOff && Self.sees($0, in: host.profile.id, seesPrivate: true) } }
 
     /// The downloads this extension sees, newest first.
     private func visible(to extensionID: String) -> [DownloadItem] {
         let seesPrivate = host.seesPrivate(extensionID)
-        return manager.items.filter { Self.sees($0, in: host.profile.id, seesPrivate: seesPrivate) }
+        return manager.items.filter { $0.state != .handedOff && Self.sees($0, in: host.profile.id, seesPrivate: seesPrivate) }
     }
 
     private func item(_ number: Int, for extensionID: String) -> DownloadItem? {
@@ -262,7 +262,8 @@ final class BridgeDownloads: BridgeNamespace {
         switch item.state {
         case .downloading, .paused: return "in_progress"
         case .finished: return "complete"
-        case .failed, .cancelled: return "interrupted"
+        // A URL handoff is a record, not a file an extension may ask for.
+        case .handedOff, .failed, .cancelled: return "interrupted"
         }
     }
 

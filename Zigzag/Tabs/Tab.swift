@@ -2802,6 +2802,9 @@ extension Tab: WKNavigationDelegate {
             }
             let outcome = await DownloadHandoff.perform(rule, request: handoff)
             if case .failed = outcome { DownloadHandoff.report(outcome, rule: rule, request: handoff) }
+            if outcome == .handedOff {
+                DownloadManager.shared.recordHandoff(rule, request: handoff, profile: profile.id)
+            }
             // A matched rule that didn't take it (declined Open URL) acts as no match; the download manager must not
             // offer it to the same rule again.
             if case .noMatch = outcome {
@@ -3311,6 +3314,9 @@ extension Tab: WKUIDelegate {
             case .handOff:
                 let outcome = await DownloadHandoff.perform(rule, request: handoff)
                 if case .failed = outcome { DownloadHandoff.report(outcome, rule: rule, request: handoff) }
+                if outcome == .handedOff {
+                    DownloadManager.shared.recordHandoff(rule, request: handoff, profile: self.profile.id)
+                }
                 // Declined or nowhere to open: open the tab it would have opened, since the window was already refused.
                 if case .noMatch = outcome { self.host?.tab(self, openURL: url, disposition: .foregroundTab) }
             case .browser:

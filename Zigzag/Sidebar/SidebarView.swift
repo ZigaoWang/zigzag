@@ -1941,6 +1941,10 @@ final class SidebarView: NSView {
     private var wasDownloading = false
     private var shownMark = DownloadGlyph.Mark.arrow
     private var themeToken: SignalToken?
+    #if DEBUG
+    /// How many handoff pulses this sidebar has shown.
+    private(set) var debugPulses = 0
+    #endif
 
     /// Puts the circle and the ring on the button, centered on it as the mark is; once, and again if it's resized.
     /// Either may already be showing a download, when the sidebar heard of it before it was laid out.
@@ -2023,6 +2027,37 @@ final class SidebarView: NSView {
             }
         }
         wasDownloading = downloading
+    }
+
+    /// A handoff finished, with no download to show: the ring flashes once, so the Downloads button marks the moment
+    /// without a toast or a panel.
+    func pulseDownloads() {
+        placeDownloadsRing()
+        #if DEBUG
+        debugPulses += 1
+        #endif
+        guard downloadsRing.superlayer != nil else { return }
+        Tokens.Motion.withoutAnimation {
+            downloadsRing.strokeEnd = 1
+            downloadsRing.opacity = 0
+            tintDownloadsRing(downloading: true)
+        }
+        let pulse = CAKeyframeAnimation(keyPath: "opacity")
+        pulse.values = [0, 1, 1, 0]
+        pulse.keyTimes = [0, 0.12, 0.7, 1]
+        pulse.timingFunctions = [CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .linear),
+                                 CAMediaTimingFunction(name: .easeIn)]
+        pulse.duration = 1.1
+        downloadsRing.add(pulse, forKey: "handoffPulse")
+        // Back to rest for the next download, unless one started meanwhile.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { [weak self] in
+            guard let self, !self.wasDownloading else { return }
+            Tokens.Motion.withoutAnimation {
+                self.downloadsRing.opacity = 0
+                self.downloadsRing.strokeEnd = 0
+                self.tintDownloadsRing()
+            }
+        }
     }
 
     /// The circle in the icon's ink, or the track's while downloading; the ring in this window's `Theme.badge`,

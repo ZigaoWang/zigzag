@@ -93,4 +93,25 @@ import Testing
             }
         }
     }
+
+    /// A handoff with no download still marks the button: recording it pulses the ring once.
+    @Test func aHandoffPulsesTheDownloadsRing() {
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        controller.root.layoutSubtreeIfNeeded()
+        var action = DownloadRuleAction(kind: .openApp)
+        action.appPath = "/Applications/VLC.app"
+        let rule = DownloadRule(name: "Videos", applies: .linksAndDownloads, match: .any, pattern: "", action: action, handoffType: .url)
+        let request = DownloadHandoff.Request(url: URL(string: "https://example.com/clip.mp4")!, window: controller.window)
+        let attention = DownloadManager.debugHandoffAttention
+        DownloadManager.debugHandoffAttention = {}
+        defer { DownloadManager.debugHandoffAttention = attention }
+        let record = DownloadManager.shared.recordHandoff(rule, request: request)
+        defer { DownloadManager.shared.remove(record) }
+        let sidebar = controller.sidebar
+        #expect(sidebar.debugPulses == 1)
+        #expect(sidebar.downloadsRing.animation(forKey: "handoffPulse") != nil)
+    }
 }

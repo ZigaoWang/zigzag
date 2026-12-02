@@ -12,7 +12,7 @@ struct PendingFileHandoff {
 }
 
 final class DownloadItem {
-    enum State: Equatable { case downloading, paused, finished, failed, cancelled }
+    enum State: Equatable { case downloading, paused, finished, handedOff, failed, cancelled }
 
     let id = UUID()
     fileprivate(set) var filename: String
@@ -89,10 +89,11 @@ final class DownloadManager: NSObject {
     let changed = Signal<DownloadItem?>()
 
     /// Finished downloads are remembered between launches (never private ones), the newest 50, while the file is there.
-    /// Paused ones too, with what WebKit needs to go on from where they stopped.
+    /// Paused ones too, with what WebKit needs to go on from where they stopped; a URL handoff, which has no file,
+    /// is kept as the record of where its link went.
     private struct Saved: Codable, Sendable {
         var filename: String
-        var destination: URL
+        var destination: URL?
         var sourceURL: URL?
         var started: Date
         var totalBytes: Int64
@@ -105,18 +106,32 @@ final class DownloadManager: NSObject {
         /// The profile it was downloaded in, when that isn't the first: a paused one goes on with that profile's
         /// sign-ins, and only that profile's extensions see it. Missing in lists saved before there were profiles.
         var profile: UUID?
+        /// The rule's own line for a handed-off row, so it still says where the file or link went after a relaunch.
+        var handoffLine: String?
+        /// A URL handoff's record: no file, and kept though there is none. Missing in lists saved before it existed.
+        var handedOff: Bool?
     }
 
     override init() {
         super.init()
         let saved = JSONStore.load([Saved].self, from: Paths.downloads) ?? []
-        items = saved.filter { FileManager.default.fileExists(atPath: $0.destination.path) }.map { entry in
+        items = saved.compactMap { entry in
             // One whose profile is gone is the first's, as its spaces are.
             let profile = entry.profile.flatMap { Library.shared.directory.profile($0) != nil ? $0 : nil } ?? Profile.defaultID
+            // A URL handoff has no file to be gone: the row is the record of where the link went.
+            if entry.handedOff == true {
+                let item = DownloadItem(filename: entry.filename, sourceURL: entry.sourceURL, isPrivate: false, profile: profile)
+                item.started = entry.started
+                item.state = .handedOff
+                item.handoffLine = entry.handoffLine
+                return item
+            }
+            guard let destination = entry.destination, FileManager.default.fileExists(atPath: destination.path) else { return nil }
             let item = DownloadItem(filename: entry.filename, sourceURL: entry.sourceURL, isPrivate: false, profile: profile)
-            item.destination = entry.destination
+            item.destination = destination
             item.totalBytes = entry.totalBytes
             item.started = entry.started
+            item.handoffLine = entry.handoffLine
             if entry.paused == true {
                 item.state = .paused
                 item.resumeData = entry.resumeData
@@ -146,12 +161,20 @@ final class DownloadManager: NSObject {
 
     /// `waiting`: quitting, so the last list is on disk before Zigzag ends.
     private func save(waiting: Bool = false) {
-        let kept = items.filter { !$0.isPrivate && !$0.isForAIApps && [.finished, .paused].contains($0.state) }.prefix(50).compactMap { item in
-            item.destination.map {
+        let kept = items.filter { !$0.isPrivate && !$0.isForAIApps && [.finished, .paused, .handedOff].contains($0.state) }.prefix(50).compactMap { item in
+            let profile = item.profile == Profile.defaultID ? nil : item.profile
+            if item.state == .handedOff {
+                // A link sent somewhere else has no file to save; the row is the record.
+                return Saved(filename: item.filename, destination: nil, sourceURL: item.sourceURL, started: item.started, totalBytes: 0,
+                             completedBytes: nil, paused: nil, resumeData: nil, replaces: nil, profile: profile,
+                             handoffLine: item.handoffLine, handedOff: true)
+            }
+            return item.destination.map {
                 Saved(filename: item.filename, destination: $0, sourceURL: item.sourceURL, started: item.started, totalBytes: item.totalBytes,
                       completedBytes: item.completedBytes, paused: item.state == .paused ? true : nil, resumeData: item.state == .paused ? item.resumeData : nil,
                       replaces: item.state == .paused ? item.replaces : nil,
-                      profile: item.profile == Profile.defaultID ? nil : item.profile)
+                      profile: profile,
+                      handoffLine: item.handoffLine, handedOff: nil)
             }
         }
         let list = Array(kept), url = Paths.downloads
@@ -250,6 +273,8 @@ final class DownloadManager: NSObject {
     let broughtForward = Signal<(DownloadItem, NSWindow?)>()
     /// A download that was under way is done: the window it came from shows it there (#586).
     let finished = Signal<DownloadItem>()
+    /// A handoff returned `.handedOff`: the sidebar's downloads ring answers, and the Dock when Zigzag is behind.
+    let handoffCompleted = Signal<DownloadItem>()
     private var windows: [ObjectIdentifier: NSWindow] = [:]
     /// The origin at download start; the tab may have navigated by the time the destination is decided, and it
     /// decides whether cookies may go along.
@@ -288,6 +313,10 @@ final class DownloadManager: NSObject {
     func debugSetFileHandoff(_ handoff: PendingFileHandoff?, on item: DownloadItem) { item.fileHandoff = handoff }
     func debugSetState(_ state: DownloadItem.State, of item: DownloadItem) { item.state = state }
     func debugSetHandoffLine(_ line: String?, of item: DownloadItem) { item.handoffLine = line }
+    /// For tests: writes the saved list now, waiting for it, so a fresh manager can read it.
+    func debugSaveNow() { save(waiting: true) }
+    /// For tests: hears a handoff's Dock request instead of the real Dock.
+    static var debugHandoffAttention: (() -> Void)?
     func debugMoveOutOfHandoffFolder(_ item: DownloadItem) { moveOutOfHandoffFolder(item) }
     func debugSetProgress(_ completed: Int64, of total: Int64, speed: Double = 0, on item: DownloadItem) {
         item.completedBytes = completed
@@ -600,7 +629,7 @@ final class DownloadManager: NSObject {
             return true
         case .downloading, .paused:
             return queueToOpen(item)
-        case .failed, .cancelled:
+        case .failed, .cancelled, .handedOff:
             return false
         }
     }
@@ -939,6 +968,7 @@ extension DownloadManager: WKDownloadDelegate {
                         items.removeAll { $0.download === download }
                         changed.send(nil)
                         Task { _ = await download.cancel() }
+                        recordHandoff(rule, request: handoff, profile: owner.profile.id)
                         return nil
                     }
                     if case .failed = outcome { DownloadHandoff.report(outcome, rule: rule, request: handoff) }
@@ -1114,6 +1144,40 @@ extension DownloadManager: WKDownloadDelegate {
         openAndHandOff(item)
     }
 
+    /// A handoff returned `.handedOff`: a URL handoff gets a row of its own (a link, its rule's line, and no file),
+    /// a File handoff's row gains the line for the file it sent. Both then pulse the ring, and the Dock if Zigzag is
+    /// behind another app.
+    @discardableResult
+    func recordHandoff(_ rule: DownloadRule, request: DownloadHandoff.Request, file: URL? = nil, item: DownloadItem? = nil,
+                       profile: UUID = Profile.defaultID) -> DownloadItem {
+        let line = DownloadHandoff.noticeLine(rule, request: request, file: file)
+        let record: DownloadItem
+        if let item {
+            item.handoffLine = line
+            record = item
+        } else {
+            // The link's last path component, or its host when the path is empty: a record, not a file to open.
+            record = DownloadItem(filename: DownloadTokens.filename(for: request.url, suggested: ""),
+                                  sourceURL: request.url, isPrivate: request.isPrivate, profile: profile)
+            record.state = .handedOff
+            record.handoffLine = line
+            record.window = request.window
+            items.insert(record, at: 0)
+        }
+        changed.send(record)
+        handoffCompleted.send(record)
+        #if DEBUG
+        if let attention = DownloadManager.debugHandoffAttention {
+            attention()
+        } else {
+            DockProgress.requestHandoffAttention()
+        }
+        #else
+        DockProgress.requestHandoffAttention()
+        #endif
+        return record
+    }
+
     /// A finished download opens if it was promised to and goes to its File handoff, each once the file is where it
     /// stays: one in Temporary Files that isn't handed off moves to Downloads first.
     private func openAndHandOff(_ item: DownloadItem) {
@@ -1132,8 +1196,7 @@ extension DownloadManager: WKDownloadDelegate {
                 let outcome = await DownloadHandoff.perform(handoff.rule, request: handoff.request, file: file)
                 if case .failed = outcome { DownloadHandoff.report(outcome, rule: handoff.rule, request: handoff.request) }
                 if outcome == .handedOff {
-                    item.handoffLine = DownloadHandoff.noticeLine(handoff.rule, request: handoff.request, file: file)
-                    self.changed.send(item)
+                    self.recordHandoff(handoff.rule, request: handoff.request, file: file, item: item)
                 } else {
                     // Not handed off: the file is kept in Downloads, not left for macOS to clear.
                     self.moveOutOfHandoffFolder(item)

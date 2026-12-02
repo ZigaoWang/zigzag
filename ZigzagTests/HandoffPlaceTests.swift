@@ -184,8 +184,78 @@ struct HandoffPanelTests {
         return item
     }
 
-    /// A handed-off row says where its file went, in the very words the notice over the page uses, rather than a
-    /// second phrasing that could drift from it.
+    /// A rule that hands a link to an app, with the line its row should carry.
+    private func urlRule(name: String = "Videos") -> DownloadRule {
+        var action = DownloadRuleAction(kind: .openApp)
+        action.appPath = "/Applications/VLC.app"
+        return DownloadRule(name: name, applies: .linksAndDownloads, match: .any, pattern: "", action: action, handoffType: .url)
+    }
+
+    /// A URL handoff's record: the link's own name, the rule's line, and no file at all.
+    @Test func aURLHandoffIsListedWithItsLineAndNoFile() {
+        DownloadManager.debugHandoffAttention = {}
+        defer { DownloadManager.debugHandoffAttention = nil }
+        let name = "clip-\(UUID().uuidString).mp4"
+        let request = DownloadHandoff.Request(url: URL(string: "https://example.com/\(name)")!)
+        let record = DownloadManager.shared.recordHandoff(urlRule(), request: request)
+        defer { DownloadManager.shared.remove(record) }
+        #expect(record.filename == name)
+        #expect(record.state == .handedOff)
+        #expect(record.destination == nil)
+        #expect(record.handoffLine == "Videos: handed this link to VLC")
+        #expect(DownloadManager.shared.items(isPrivate: false).contains { $0 === record })
+    }
+
+    /// A record has nothing to open or show: its row keeps the rule's line, no button, no bar, and no missing-file
+    /// styling.
+    @Test func aHandedOffURLRowOffersNoFileActions() {
+        DownloadManager.debugHandoffAttention = {}
+        defer { DownloadManager.debugHandoffAttention = nil }
+        let request = DownloadHandoff.Request(url: URL(string: "https://example.com/files/report.pdf")!)
+        let record = DownloadManager.shared.recordHandoff(urlRule(), request: request)
+        defer { DownloadManager.shared.remove(record) }
+        let row = DownloadRowView()
+        row.configure(record)
+        #expect(row.debugStatus == "Videos: handed this link to VLC")
+        #expect(row.debugActionHidden)
+        #expect(row.debugBarHidden)
+        #expect(!(row.accessibilityLabel() ?? "").contains("Moved or deleted"))
+        #expect(!DownloadManager.shared.open(record))
+    }
+
+    /// A handed-off link has no file to go missing, so it survives the saved list's file filter and a relaunch.
+    @Test func aHandedOffURLSurvivesSaveAndReload() throws {
+        DownloadManager.debugHandoffAttention = {}
+        defer { DownloadManager.debugHandoffAttention = nil }
+        let name = "handoff-\(UUID().uuidString).zip"
+        let request = DownloadHandoff.Request(url: URL(string: "https://example.com/\(name)")!)
+        let record = DownloadManager.shared.recordHandoff(urlRule(), request: request)
+        defer { DownloadManager.shared.remove(record) }
+        DownloadManager.shared.debugSaveNow()
+        let reloaded = DownloadManager()
+        let back = try #require(reloaded.items.first { $0.filename == name })
+        #expect(back.state == .handedOff)
+        #expect(back.destination == nil)
+        #expect(back.handoffLine == record.handoffLine)
+    }
+
+    /// A private window's record is listed there and nowhere else, and is never written to disk.
+    @Test func aPrivateHandoffIsListedOnlyInPrivateWindowsAndNeverSaved() throws {
+        DownloadManager.debugHandoffAttention = {}
+        defer { DownloadManager.debugHandoffAttention = nil }
+        let name = "private-\(UUID().uuidString).mp4"
+        let request = DownloadHandoff.Request(url: URL(string: "https://example.com/\(name)")!, isPrivate: true)
+        let record = DownloadManager.shared.recordHandoff(urlRule(), request: request)
+        defer { DownloadManager.shared.remove(record) }
+        #expect(DownloadManager.shared.items(isPrivate: true).contains { $0 === record })
+        #expect(!DownloadManager.shared.items(isPrivate: false).contains { $0 === record })
+        DownloadManager.shared.debugSaveNow()
+        let reloaded = DownloadManager()
+        #expect(!reloaded.items.contains { $0.filename == name })
+    }
+
+    /// A handed-off file's row says where its file went, in the very words the notice over the page uses, rather than
+    /// a second phrasing that could drift from it.
     @Test func aHandedOffDownloadSaysWhereItWentInTheToastsWords() throws {
         var action = DownloadRuleAction(kind: .openApp)
         action.appPath = "/Applications/rTorrent.app"
@@ -231,6 +301,23 @@ struct HandoffPanelTests {
         #expect(download.handoffLine != nil)
         _ = DownloadManager.shared.retry(download)
         #expect(download.handoffLine == nil, "a fresh attempt has not been handed off")
+    }
+}
+
+/// The Dock's answer to a finished handoff.
+@MainActor
+struct HandoffAttentionTests {
+    @Test func aHandoffBouncesTheDockOnlyWhenZigzagIsNotFrontmost() {
+        #expect(DockProgress.shouldBounce(isActive: false))
+        #expect(!DockProgress.shouldBounce(isActive: true))
+        var asked = 0
+        let before = DockProgress.debugUserAttentionRequested
+        DockProgress.debugUserAttentionRequested = { asked += 1 }
+        defer { DockProgress.debugUserAttentionRequested = before }
+        DockProgress.requestHandoffAttention(isActive: true)
+        #expect(asked == 0)
+        DockProgress.requestHandoffAttention(isActive: false)
+        #expect(asked == 1)
     }
 }
 

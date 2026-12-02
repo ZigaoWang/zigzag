@@ -53,6 +53,25 @@ final class DockProgress {
         }
     }
 
+    /// A handoff's Dock bounce is for when Zigzag is behind another app; the sidebar's ring covers the in-app case.
+    static func shouldBounce(isActive: Bool) -> Bool { !isActive }
+
+    #if DEBUG
+    /// For tests: hears the request instead of the real Dock.
+    static var debugUserAttentionRequested: (() -> Void)?
+    #endif
+
+    /// Bounces the Dock once for a finished handoff, only when Zigzag isn't frontmost.
+    static func requestHandoffAttention(isActive: Bool? = nil) {
+        guard shouldBounce(isActive: isActive ?? NSApp.isActive) else { return }
+        #if DEBUG
+        if let debugUserAttentionRequested { debugUserAttentionRequested(); return }
+        // A test host never touches the real Dock; a test sees the request through the hook above.
+        if DevDefaults.testsData != nil { return }
+        #endif
+        NSApp.requestUserAttention(.informationalRequest)
+    }
+
     /// The window you're using if it's private when the download is (or isn't when it isn't), else another that is.
     private static func window(for item: DownloadItem) -> BrowserWindowController? {
         let all = WindowManager.shared.controllers.filter { $0.tabManager.isPrivate == item.isPrivate }

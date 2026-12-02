@@ -833,6 +833,10 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
             }
             let outcome = await DownloadHandoff.perform(rule, request: handoff)
             if case .failed = outcome { DownloadHandoff.report(outcome, rule: rule, request: handoff) }
+            if outcome == .handedOff {
+                DownloadManager.shared.recordHandoff(rule, request: handoff,
+                                                     profile: Profiles.shared.profile(ofPage: webView).id)
+            }
             if case .noMatch = outcome { return false }
             return true
         case .browser:
