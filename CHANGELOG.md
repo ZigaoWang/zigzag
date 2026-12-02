@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- Zigzag uses less memory over a long day: closed tabs let go of their pages completely, where each used to leave over a megabyte behind, and the pictures Zigzag keeps of tabs and pages stay within a budget and are let go when your Mac is short of memory or Zigzag has been in the background for a while. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.

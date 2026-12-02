@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Zigzag gebruikt minder geheugen over een lange dag: gesloten tabbladen laten hun pagina's helemaal los, waar elk eerder meer dan een megabyte achterliet, en de afbeeldingen die Zigzag van tabbladen en pagina's bewaart blijven binnen een grens en worden losgelaten als je Mac weinig geheugen heeft of Zigzag een tijd op de achtergrond staat. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

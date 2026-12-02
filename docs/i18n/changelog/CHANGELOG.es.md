@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Correcciones
+- Zigzag usa menos memoria a lo largo del día: las pestañas cerradas sueltan sus páginas por completo, cuando antes cada una dejaba más de un megabyte atrás, y las imágenes que Zigzag guarda de pestañas y páginas se quedan dentro de un límite y se sueltan cuando a tu Mac le falta memoria o Zigzag lleva un rato en segundo plano. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.

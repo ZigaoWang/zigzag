@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Zigzag utilise moins de mémoire au fil de la journée : les onglets fermés libèrent entièrement leurs pages, alors que chacun laissait plus d’un mégaoctet derrière lui, et les images que Zigzag garde des onglets et des pages restent dans une limite et sont libérées quand votre Mac manque de mémoire ou que Zigzag est en arrière-plan depuis un moment. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.
