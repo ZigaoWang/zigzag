@@ -118,6 +118,8 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
     private let doneButton = IconButton(symbol: "xmark", toolTip: String(localized: "Done", comment: "Tooltip of the find bar's close button."))
     private(set) var isVisible = false
     private var query = ""
+    /// The last search found nothing, so the arrows have nowhere to go.
+    private var nothingFound = false
     var hasQuery: Bool { !query.isEmpty }
 
     init(window: any FindBarHost) {
@@ -182,6 +184,9 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
         nextButton.frame = NSRect(x: doneButton.frame.minX - button, y: inset, width: button, height: button)
         previousButton.frame = NSRect(x: nextButton.frame.minX - button, y: inset, width: button, height: button)
         [previousButton, nextButton, doneButton].forEach { $0.radius = button / 2 }
+        // Dimmed with nothing to find or nothing found, as the count says.
+        previousButton.isEnabled = !query.isEmpty && !nothingFound
+        nextButton.isEnabled = previousButton.isEnabled
         let countWidth = countLabel.textWidth
         let countHeight = countLabel.lineHeight
         countLabel.frame = NSRect(x: previousButton.frame.minX - Tokens.Space.x1 - countWidth, y: countLabel.centeredY(in: b.height), width: countWidth, height: countHeight)
@@ -201,7 +206,7 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
     /// `searches` off: the caller runs the search itself.
     func show(query newQuery: String? = nil, focus: Bool = true, animated: Bool = true, searches: Bool = true) {
         guard let window else { return }
-        if let newQuery { query = newQuery; field.stringValue = newQuery }
+        if let newQuery { query = newQuery; field.stringValue = newQuery; nothingFound = false }
         // With their shortcuts, as the sidebar's buttons say theirs; read each time, since shortcuts can be changed.
         previousButton.toolTip = Shortcuts.tooltip(String(localized: "Previous", comment: "Tooltip of the find bar's button that goes to the previous match."),
                                                    for: #selector(BrowserWindowController.findPreviousMatch(_:)))
@@ -323,6 +328,7 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
                     self.showCount(query.isEmpty ? "" : found.count == 0 ? Self.noMatches
                         : found.count == 1 ? Self.matches(found.count) : Self.place(found.place, of: found.count))
                     self.countLabel.textColor = found.count > 0 ? Tokens.Color.textSecondary : Tokens.Color.textTertiary
+                    self.nothingFound = found.count == 0
                     self.layoutPanel()
                 }
             }
@@ -428,6 +434,7 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
     /// The count for what was found: "3 of 12", "1 match", "No matches". Nil: found, how many unknown.
     private func show(_ result: PageFind.Result?) {
         place = result?.index
+        nothingFound = result?.count == 0
         let text: String
         switch result {
         case nil: text = ""
@@ -501,6 +508,7 @@ final class FindBarController: NSObject, NSTextFieldDelegate {
 
     /// What the count beside the field says ("2 of 3", "No matches").
     var debugCount: String { countLabel.stringValue }
+    var debugArrowsEnabled: Bool { previousButton.isEnabled && nextButton.isEnabled }
 
     /// Where the bar is, and which PDF it last searched (`panestate`).
     var debugFrame: String { isVisible ? "\(NSStringFromRect(panel.frame)) pdf=\(searchedPDF?.url.lastPathComponent ?? "-")" : "hidden" }
