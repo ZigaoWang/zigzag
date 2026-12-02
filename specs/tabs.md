@@ -43,6 +43,8 @@
   Test: PageReleaseTests.closedTabsLetGoOfTheirPagesAndScripts
   Test: PageReleaseTests.aPopUpKeepsItsOpenersScriptsUntilItCloses
   Test: PerformanceBudgetTests.openingAndClosingFiftyTabsKeepsMemoryFlat
+- Tab pictures (for previews, the switcher and tabs asleep) kept in memory past each tab's own → under a budget of about twelve screenfuls, 48 to 192 MB, the latest kept; memory short, or Zigzag in the background for 10 minutes, lets them go, and each is read back from disk.
+  Test: BookmarkFolderTests.tabPicturesInMemoryStayWithinTheirBudget
 
 ## Reopening
 - ⇧⌘T → whatever closed last comes back, app-wide: a tab, a tab of a closed window, or a whole window.

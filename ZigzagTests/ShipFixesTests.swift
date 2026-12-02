@@ -400,6 +400,30 @@ struct BookmarkFolderTests {
         _ = (a, b, window)
     }
 
+    /// tabs.md: tab pictures kept in memory past each tab's own stay within a budget of bytes, the latest kept; memory
+    /// short lets them go, and each is read back from disk.
+    @MainActor @Test func tabPicturesInMemoryStayWithinTheirBudget() throws {
+        let side = 2048
+        let picture = try screenful((side, side), seed: 1)
+        let ids = (0..<(SnapshotStore.memoryBudget / (side * side * 4) + 4)).map { _ in UUID() }
+        defer {
+            ids.forEach(SnapshotStore.remove)
+            SnapshotStore.finishWriting()
+        }
+        for id in ids { SnapshotStore.save(NSImage(cgImage: picture, size: NSSize(width: side / 2, height: side / 2)), for: id) }
+        SnapshotStore.finishWriting()
+        #expect(SnapshotStore.debugMemoryBytes <= SnapshotStore.memoryBudget, "\(SnapshotStore.debugMemoryBytes >> 20) MB")
+        #expect(SnapshotStore.debugMemoryCount < ids.count)
+        let latest = try #require(ids.last)
+        let before = DiskWatch.count
+        #expect(SnapshotStore.load(latest) != nil)
+        #expect(DiskWatch.count == before, "the latest is still in memory")
+        SnapshotStore.trimMemory()
+        #expect(SnapshotStore.debugMemoryCount == 0)
+        #expect(SnapshotStore.load(latest) != nil, "read back from disk")
+        #expect(DiskWatch.count > before)
+    }
+
     /// A web view in `window` that has been to `pages` pages of its own.
     @MainActor private func history(_ pages: Int, from base: URL, in window: NSWindow) async throws -> WKWebView {
         let page = WKWebView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))

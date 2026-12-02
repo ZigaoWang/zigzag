@@ -713,15 +713,49 @@ enum SnapshotStore {
     }
 
     private static func remember(_ image: NSImage, for id: UUID) {
+        if let old = memory[id] { memoryBytes -= bytes(of: old) }
         memory[id] = image
+        memoryBytes += bytes(of: image)
         recent.removeAll { $0 == id }
         recent.append(id)
-        while recent.count > memoryLimit { memory[recent.removeFirst()] = nil }
+        while memoryBytes > memoryBudget, recent.count > 1 { forget(recent.removeFirst()) }
+    }
+
+    private static func forget(_ id: UUID) {
+        if let image = memory.removeValue(forKey: id) { memoryBytes -= bytes(of: image) }
     }
 
     /// Snapshots kept in memory, most recent last; older ones are read back from disk when needed.
     private static var recent: [UUID] = []
-    private static let memoryLimit = 40
+    private static var memoryBytes = 0
+
+    /// What the snapshots in memory may take together: about twelve as big as the main screen's (each at most 1280
+    /// points wide), between 48 and 192 MB.
+    static let memoryBudget: Int = {
+        let screen = NSScreen.main
+        let size = screen?.frame.size ?? NSSize(width: 1512, height: 982), scale = screen?.backingScaleFactor ?? 2
+        let width = min(size.width, 1280), height = size.height * width / max(size.width, 1)
+        let picture = Int(width * scale * height * scale * 4)
+        return min(max(picture * 12, 48 << 20), 192 << 20)
+    }()
+
+    /// A snapshot's bytes drawn, from its largest bitmap.
+    static func bytes(of image: NSImage) -> Int {
+        image.representations.map { $0.pixelsWide * $0.pixelsHigh * 4 }.max() ?? 0
+    }
+
+    /// Memory is short, or Zigzag has been in the background a while: the snapshots kept only here go; each tab
+    /// keeps its own, and the rest are read back from disk when needed.
+    static func trimMemory() {
+        memory = [:]
+        recent = []
+        memoryBytes = 0
+    }
+
+    #if DEBUG
+    static var debugMemoryBytes: Int { memoryBytes }
+    static var debugMemoryCount: Int { memory.count }
+    #endif
 
     static func save(_ image: NSImage, for id: UUID) {
         remember(image, for: id)
@@ -742,7 +776,7 @@ enum SnapshotStore {
     }
 
     static func remove(_ id: UUID) {
-        memory[id] = nil
+        forget(id)
         recent.removeAll { $0 == id }
         onDisk?.remove(id)
         let url = file(id)
