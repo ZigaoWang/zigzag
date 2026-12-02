@@ -795,19 +795,28 @@ struct FileViewerTests {
 
         let folder = try scratch()
         defer { try? FileManager.default.removeItem(at: folder) }
-        let file = folder.appendingPathComponent("big.swift")
-        try code.write(to: file, atomically: true, encoding: .utf8)
-        let tab = Tab(url: nil, spaceID: UUID())
-        defer { tab.close() }
-        // The longest the main thread goes without a turn while the file is read and set: its own time, busy or
+        for (text, name) in [(code, "big.swift"), (json, "big.json"), (csv, "big.csv"), ("let a = 1\n", "small.swift")] {
+            try text.write(to: folder.appendingPathComponent(name), atomically: true, encoding: .utf8)
+        }
+        // WebKit's first page in this process (its GPU process, the fonts, the screen) is set up before the timing,
+        // as it is at launch: only the big files are timed.
+        let first = Tab(url: nil, spaceID: UUID())
+        defer { first.close() }
+        first.load(folder.appendingPathComponent("small.swift"))
+        _ = try await shown(in: first, kind: .text, title: "small.swift")
+        // The longest the main thread goes without a turn while each file is read and set: its own time, busy or
         // blocked, not time other processes on a busy Mac took its CPU.
         let watch = MainThreadWatch()
         watch.start()
-        tab.load(file)
-        let page = try await shown(in: tab, kind: .text, title: "big.swift", seconds: 30)
+        for (kind, name) in [(FilePage.Kind.text, "big.swift"), (.json, "big.json"), (.csv, "big.csv")] {
+            let tab = Tab(url: nil, spaceID: UUID())
+            defer { tab.close() }
+            tab.load(folder.appendingPathComponent(name))
+            let page = try await shown(in: tab, kind: kind, title: name, seconds: 30)
+            if kind == .text { #expect(try await ask(page, "document.querySelectorAll('.lines .l').length") as? Int == n * 5) }
+        }
         let longest = await watch.stop()
         #expect(longest < 0.5, "the main thread was held \(Int(longest * 1000)) ms")
-        #expect(try await ask(page, "document.querySelectorAll('.lines .l').length") as? Int == n * 5)
     }
 
     // MARK: Helpers
