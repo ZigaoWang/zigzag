@@ -10,6 +10,15 @@ import Testing
 
     /// Windows with tabs of their own, read and changed by a host of their own, closed after the test.
     private func windows(_ count: Int = 1, _ body: (SyncTabsHost, [TabManager]) throws -> Void) rethrows {
+        // A tab an AI app opened makes the AI Apps profile and its space: gone again after, for the suites that follow.
+        let library = Library.shared, before = library.snapshot, hadAIApps = library.directory.headless != nil
+        defer {
+            if !hadAIApps, let made = library.directory.headless {
+                _ = library.removeProfile(made.id)
+                library.finishedRemovingProfile(made.id)
+            }
+            library.restore(before)
+        }
         let managers = (0..<count).map { _ in TabManager(spaceID: space) }
         defer { managers.reversed().forEach { $0.invalidate() } }
         let host = SyncTabsHost()
