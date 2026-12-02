@@ -175,6 +175,11 @@
   Test: UnloadedTabTests.aWokenTabKeepsItsSessionStorage
 - A sleeping tab's sessionStorage with an item too big to carry → the rest of it is still kept.
   Test: UnloadedTabTests.aBigItemDoesntCostTheRestOfTheSession
+- On macOS 26 and later, a sleeping tab woken, or one brought back by a relaunch → it has the sessionStorage of every site and frame it held back too, not only its page's own: a sign-in page on another site it went through, a sign-in frame inside the page (Microsoft 365).
+  Test: UnloadedTabTests.aWokenTabKeepsEveryOriginsSessionStorage
+  Test: SessionCookiesTests.wholeTabSessionStorageIsKeptButNotPastClearing
+- On macOS 26 and later, a page too busy to answer as its tab goes to sleep → its sessionStorage is still kept, read from WebKit rather than the page.
+  Test: UnloadedTabTests.aPageThatNeverAnswersStillKeepsItsSessionStorage
 - WebKit's network process ends while a tab sleeps (macOS ends it when memory is short) → woken, its page still has its session cookies and its sessionStorage, so it's still signed in.
   Test: UnloadedTabTests.aWokenTabStaysSignedInAfterWebKitsNetworkProcessEnds
 - A page too busy to answer as its tab goes to sleep on its own → it sleeps once the page answers, with its sessionStorage, waiting up to 10 seconds when memory is short and 30 otherwise; shown again meanwhile, it stays awake.
