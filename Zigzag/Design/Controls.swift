@@ -1963,10 +1963,20 @@ final class DropdownButton: InteractiveView {
     /// Shared width so stacked menus line up.
     weak var widthGroup: DropdownWidthGroup? { didSet { oldValue?.changed(); widthGroup?.changed() } }
 
+    /// The widest title as last measured: layout asks for the width many times between changes.
+    private var measured: (titles: [String], font: NSFont, width: CGFloat)?
+
     /// Fits the longest choice, like a pop-up button.
     var naturalWidth: CGFloat {
         let titles = look == .quiet ? [current?.title ?? ""] : options.map(\.title)
-        let widest = titles.map { ($0 as NSString).size(withAttributes: [.font: Tokens.Font.control()]).width }.max() ?? 0
+        let font = Tokens.Font.control()
+        let widest: CGFloat
+        if let measured, measured.titles == titles, measured.font == font {
+            widest = measured.width
+        } else {
+            widest = titles.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+            measured = (titles, font, widest)
+        }
         let iconWidth: CGFloat = options.contains { $0.image != nil } ? Self.iconSide + Tokens.Space.x2 : 0
         if showsPictureOnly { return ceil(Self.textInset + iconWidth + 10 + Self.textInset) }
         return ceil(Self.textInset + iconWidth + widest + Tokens.Space.x3 + 10 + Self.textInset)
