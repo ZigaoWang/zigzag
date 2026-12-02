@@ -296,6 +296,14 @@ final class DownloadManager: NSObject {
         item.speed = speed
     }
     func debugSetDestination(_ url: URL?, of item: DownloadItem) { item.destination = url }
+    /// For tests: lists these downloads instead, and gives back the ones it listed.
+    @discardableResult
+    func debugReplaceItems(with list: [DownloadItem]) -> [DownloadItem] {
+        let was = items
+        items = list
+        changed.send(nil)
+        return was
+    }
     /// For tests: a download listed as if it had just started.
     func debugAdd(_ item: DownloadItem) {
         items.insert(item, at: 0)

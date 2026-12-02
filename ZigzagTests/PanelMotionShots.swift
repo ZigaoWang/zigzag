@@ -243,9 +243,11 @@ struct PanelMotionShots {
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 700))
         defer { controller.window?.close() }
         controller.root.layoutSubtreeIfNeeded()
+        // Only these two: downloads other suites left would fill the room the panel has to grow.
+        let others = DownloadManager.shared.debugReplaceItems(with: [])
+        defer { DownloadManager.shared.debugReplaceItems(with: others) }
         let first = DownloadItem(filename: "first.zip", sourceURL: nil, isPrivate: false)
         let second = DownloadItem(filename: "second.zip", sourceURL: nil, isPrivate: false)
-        defer { DownloadManager.shared.remove(first); DownloadManager.shared.remove(second) }
         DownloadManager.shared.debugAdd(first)
         let panel = DownloadsPanelView(controller: controller)
         panel.show(from: controller.sidebar.downloadsAnchor)
