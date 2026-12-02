@@ -13971,10 +13971,10 @@
         "value": "Zigzag se reiniciaría ahora en %@."
       }
     },
-    "Zigzag writes a short report for your email: its version, your Mac, what went wrong lately and on which sites, and crash and freeze reports. Never the pages’ addresses, your tabs or history. Show Report lets you read it first.": {
+    "Zigzag writes a short report for your email. It has Zigzag’s version, your Mac’s model, what went wrong lately and on which sites, and any crash and freeze reports. It never includes your tabs, your history or the addresses of pages. Show Report lets you read it first.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Zigzag escribe un breve informe para tu correo: su versión, tu Mac, qué ha fallado últimamente y en qué sitios, e informes de cierres inesperados y bloqueos. Nunca las direcciones de las páginas, tus pestañas ni tu historial. Mostrar informe te deja leerlo antes."
+        "value": "Zigzag escribe un breve informe para tu correo. Incluye la versión de Zigzag, el modelo de tu Mac, qué ha fallado últimamente y en qué sitios, y los informes de cierres inesperados y bloqueos. Nunca incluye tus pestañas, tu historial ni las direcciones de las páginas. Mostrar informe te deja leerlo antes."
       }
     },
     "Zigzag: AI apps in the background": {

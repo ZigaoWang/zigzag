@@ -13419,10 +13419,10 @@
         "value": "Zigzag가 지금 %@(으)로 재시동합니다."
       }
     },
-    "Zigzag writes a short report for your email: its version, your Mac, what went wrong lately and on which sites, and crash and freeze reports. Never the pages’ addresses, your tabs or history. Show Report lets you read it first.": {
+    "Zigzag writes a short report for your email. It has Zigzag’s version, your Mac’s model, what went wrong lately and on which sites, and any crash and freeze reports. It never includes your tabs, your history or the addresses of pages. Show Report lets you read it first.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Zigzag가 이메일에 첨부할 짧은 보고서를 작성합니다. 보고서에는 Zigzag 버전, Mac 정보, 최근 발생한 문제와 해당 사이트, 충돌 및 멈춤 보고서가 포함됩니다. 페이지 주소, 탭, 방문 기록은 절대 포함되지 않습니다. ‘보고서 보기’로 먼저 내용을 확인할 수 있습니다."
+        "value": "Zigzag가 이메일에 첨부할 짧은 보고서를 작성합니다. 보고서에는 Zigzag 버전, Mac 모델, 최근 발생한 문제와 해당 사이트, 충돌 및 멈춤 보고서가 포함됩니다. 탭, 방문 기록, 페이지 주소는 절대 포함되지 않습니다. ‘보고서 보기’로 먼저 내용을 확인할 수 있습니다."
       }
     },
     "Zigzag: AI apps in the background": {

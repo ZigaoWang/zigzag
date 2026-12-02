@@ -198087,85 +198087,85 @@
         }
       }
     },
-    "Zigzag writes a short report for your email: its version, your Mac, what went wrong lately and on which sites, and crash and freeze reports. Never the pages’ addresses, your tabs or history. Show Report lets you read it first." : {
+    "Zigzag writes a short report for your email. It has Zigzag’s version, your Mac’s model, what went wrong lately and on which sites, and any crash and freeze reports. It never includes your tabs, your history or the addresses of pages. Show Report lets you read it first." : {
       "comment" : "Message of the Report a Problem sheet. “Show Report” is the sheet's other button.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag schreibt einen kurzen Bericht für deine E-Mail: seine Version, deinen Mac, was zuletzt schiefging und auf welchen Websites, sowie Absturz- und Hängeberichte. Nie die Adressen der Seiten, deine Tabs oder deinen Verlauf. Mit „Bericht zeigen“ kannst du ihn vorher lesen."
+            "value" : "Zigzag schreibt einen kurzen Bericht für deine E-Mail. Er enthält die Version von Zigzag, das Modell deines Mac, was zuletzt schiefging und auf welchen Websites, sowie Absturz- und Hängeberichte. Deine Tabs, dein Verlauf und die Adressen von Seiten sind nie dabei. Mit „Bericht zeigen“ kannst du ihn vorher lesen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag escribe un breve informe para tu correo: su versión, tu Mac, qué ha fallado últimamente y en qué sitios, e informes de cierres inesperados y bloqueos. Nunca las direcciones de las páginas, tus pestañas ni tu historial. Mostrar informe te deja leerlo antes."
+            "value" : "Zigzag escribe un breve informe para tu correo. Incluye la versión de Zigzag, el modelo de tu Mac, qué ha fallado últimamente y en qué sitios, y los informes de cierres inesperados y bloqueos. Nunca incluye tus pestañas, tu historial ni las direcciones de las páginas. Mostrar informe te deja leerlo antes."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag rédige un court rapport pour votre e-mail : sa version, votre Mac, les problèmes récents et les sites concernés, ainsi que les rapports de plantage et de blocage. Jamais les adresses des pages, vos onglets ni votre historique. Afficher le rapport vous permet de le lire d’abord."
+            "value" : "Zigzag rédige un court rapport pour votre e-mail. Il contient la version de Zigzag, le modèle de votre Mac, les problèmes récents et les sites concernés, ainsi que les rapports de plantage et de blocage. Il ne contient jamais vos onglets, votre historique ni les adresses des pages. Afficher le rapport vous permet de le lire d’abord."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag scrive un breve rapporto da allegare all’email: la versione, il tuo Mac, cosa è andato storto di recente e su quali siti, e i rapporti su arresti anomali e blocchi. Mai gli indirizzi delle pagine, i tuoi pannelli o la cronologia. Con Mostra rapporto puoi leggerlo prima."
+            "value" : "Zigzag scrive un breve rapporto da allegare all’email. Contiene la versione di Zigzag, il modello del tuo Mac, cosa è andato storto di recente e su quali siti, e i rapporti su arresti anomali e blocchi. Non contiene mai i tuoi pannelli, la cronologia o gli indirizzi delle pagine. Con Mostra rapporto puoi leggerlo prima."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzagはメール用の短いレポートを作成します：バージョン、Mac、最近起きた問題とそのサイト、クラッシュと応答なしのレポートです。ページのアドレス、タブ、履歴は含めません。「レポートを表示」で先に読めます。"
+            "value" : "Zigzagはメール用の短いレポートを作成します。Zigzagのバージョン、Macの機種、最近起きた問題とそのサイト、クラッシュと応答なしのレポートが含まれます。タブ、履歴、ページのアドレスは含まれません。「レポートを表示」で先に読めます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag가 이메일에 첨부할 짧은 보고서를 작성합니다. 보고서에는 Zigzag 버전, Mac 정보, 최근 발생한 문제와 해당 사이트, 충돌 및 멈춤 보고서가 포함됩니다. 페이지 주소, 탭, 방문 기록은 절대 포함되지 않습니다. ‘보고서 보기’로 먼저 내용을 확인할 수 있습니다."
+            "value" : "Zigzag가 이메일에 첨부할 짧은 보고서를 작성합니다. 보고서에는 Zigzag 버전, Mac 모델, 최근 발생한 문제와 해당 사이트, 충돌 및 멈춤 보고서가 포함됩니다. 탭, 방문 기록, 페이지 주소는 절대 포함되지 않습니다. ‘보고서 보기’로 먼저 내용을 확인할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag schrijft een kort rapport voor je e-mail: de versie, je Mac, wat er recent misging en op welke websites, en crash- en vastlooprapporten. Nooit de adressen van pagina’s, je tabbladen of geschiedenis. Met Toon rapport kun je het eerst lezen."
+            "value" : "Zigzag schrijft een kort rapport voor je e-mail. Het bevat de versie van Zigzag, het model van je Mac, wat er recent misging en op welke websites, en eventuele crash- en vastlooprapporten. Je tabbladen, je geschiedenis en de adressen van pagina’s staan er nooit in. Met Toon rapport kun je het eerst lezen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag przygotowuje krótki raport do wiadomości e-mail: wersję, Maca, co ostatnio poszło nie tak i w jakich witrynach oraz raporty o awariach i zawieszeniach. Nigdy adresy stron, karty ani historię. „Pokaż raport” pozwala najpierw go przeczytać."
+            "value" : "Zigzag przygotowuje krótki raport do wiadomości e-mail. Zawiera wersję Zigzag, model Maca, informację, co ostatnio poszło nie tak i w jakich witrynach, oraz raporty o awariach i zawieszeniach. Nigdy nie zawiera kart, historii ani adresów stron. „Pokaż raport” pozwala najpierw go przeczytać."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Zigzag escreve um relatório curto para o seu e-mail: a versão dele, seu Mac, o que deu errado recentemente e em quais sites, e relatórios de falhas e travamentos. Nunca os endereços das páginas, suas abas ou seu histórico. Mostrar relatório permite que você o leia antes."
+            "value" : "O Zigzag escreve um relatório curto para o seu e-mail. Ele traz a versão do Zigzag, o modelo do seu Mac, o que deu errado recentemente e em quais sites, e relatórios de falhas e travamentos. Ele nunca traz suas abas, seu histórico nem os endereços das páginas. Mostrar relatório permite que você o leia antes."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag составляет короткий отчёт для вашего письма: версию, ваш Mac, что недавно пошло не так и на каких сайтах, а также отчёты о сбоях и зависаниях. Никаких адресов страниц, ваших вкладок или истории. «Показать отчёт» позволяет прочитать его заранее."
+            "value" : "Zigzag составляет короткий отчёт для вашего письма. В нём версия Zigzag, модель вашего Mac, что недавно пошло не так и на каких сайтах, а также отчёты о сбоях и зависаниях. В нём никогда нет ваших вкладок, истории или адресов страниц. «Показать отчёт» позволяет прочитать его заранее."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag e-postanız için kısa bir rapor yazar: sürümü, Mac’iniz, son zamanlarda neyin ters gittiği ve hangi sitelerde, ayrıca çökme ve donma raporları. Sayfaların adresleri, sekmeleriniz veya geçmişiniz asla. “Raporu Göster” önce okumanızı sağlar."
+            "value" : "Zigzag e-postanız için kısa bir rapor yazar. Raporda Zigzag’in sürümü, Mac’inizin modeli, son zamanlarda neyin ters gittiği ve hangi sitelerde olduğu, ayrıca çökme ve donma raporları bulunur. Sekmeleriniz, geçmişiniz ve sayfaların adresleri asla bulunmaz. “Raporu Göster” önce okumanızı sağlar."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag 会为你的电子邮件写一份简短的报告：它的版本、你的 Mac、最近出了什么问题以及在哪些网站上，还有崩溃和卡顿报告。绝不包含页面地址、你的标签页或历史记录。点按“显示报告”可以先读一读。"
+            "value" : "Zigzag 会为你的电子邮件写一份简短的报告。报告包含 Zigzag 的版本、你的 Mac 型号、最近出了什么问题以及在哪些网站上，还有崩溃和卡顿报告。报告绝不包含你的标签页、历史记录或页面地址。点按“显示报告”可以先读一读。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag 會產生一份簡短的報告，方便你隨電子郵件寄出。報告包含 Zigzag 版本、Mac 資訊、近期發生的問題及受影響的網站，以及當機和無回應的記錄。不會包含個別網頁的網址、你的分頁或瀏覽記錄。點一下「顯示報告」即可先查看內容。"
+            "value" : "Zigzag 會產生一份簡短的報告，方便你隨電子郵件寄出。報告包含 Zigzag 版本、Mac 機型、近期發生的問題及受影響的網站，以及當機和無回應的記錄。報告不會包含你的分頁、瀏覽記錄或網頁的網址。點一下「顯示報告」即可先查看內容。"
           }
         }
       }

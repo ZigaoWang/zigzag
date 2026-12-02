@@ -11,7 +11,7 @@ enum ProblemReport {
 
     static func show(in controller: BrowserWindowController) {
         ConfirmSheet.choose(in: controller.root.overlay, title: String(localized: "Report a Problem", comment: "Title of the Report a Problem sheet."),
-                            message: String(localized: "Zigzag writes a short report for your email: its version, your Mac, what went wrong lately and on which sites, and crash and freeze reports. Never the pages’ addresses, your tabs or history. Show Report lets you read it first.",
+                            message: String(localized: "Zigzag writes a short report for your email. It has Zigzag’s version, your Mac’s model, what went wrong lately and on which sites, and any crash and freeze reports. It never includes your tabs, your history or the addresses of pages. Show Report lets you read it first.",
                                             comment: "Message of the Report a Problem sheet. “Show Report” is the sheet's other button."),
                             confirmTitle: String(localized: "Email Report", comment: "Button of the Report a Problem sheet."),
                             alternateTitle: String(localized: "Show Report", comment: "Button of the Report a Problem sheet: shows the report in Finder.")) { choice in
