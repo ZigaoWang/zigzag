@@ -588,12 +588,12 @@ final class BridgeToolbarAppearance: BridgeNamespace {
         frontWindow(of: profile)?.sidebar.address.effectiveAppearance.isDark
     }
 
-    /// The key window when it's the profile's, else the profile's window nearest the front.
+    /// The key window when it's the profile's, else the profile's window last in front. Not `NSApp.orderedWindows`:
+    /// that asks the window server, a frame's wait on every space switch.
     static func frontWindow(of profile: Profile) -> BrowserWindowController? {
         let mine = WindowManager.shared.controllers.filter { $0.tabManager.profile === profile }
         if let key = WindowManager.shared.keyController, mine.contains(where: { $0 === key }) { return key }
-        for window in NSApp.orderedWindows { if let front = mine.first(where: { $0.window === window }) { return front } }
-        return mine.last
+        return WindowManager.shared.mostRecentlyFocused(mine)
     }
 }
 

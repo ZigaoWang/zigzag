@@ -200,6 +200,9 @@ final class WindowManager {
 
     private(set) var controllers: [BrowserWindowController] = []
     private weak var lastKey: BrowserWindowController?
+    /// When each window was last made key, counted up: the order of your windows without asking the window server.
+    private var focusCount = 0
+    private var focusedAt: [ObjectIdentifier: Int] = [:]
     private let saveDebouncer = Debouncer(delay: 1.5, maxWait: 10)
     private var isTerminating = false
 
@@ -253,10 +256,20 @@ final class WindowManager {
         return lastKey ?? controllers.last
     }
 
+    /// Of these windows, the one made key most recently; one never made key counts as oldest, the last listed first.
+    func mostRecentlyFocused(_ windows: [BrowserWindowController]) -> BrowserWindowController? {
+        windows.enumerated().max { a, b in
+            let (x, y) = (focusedAt[ObjectIdentifier(a.element)] ?? 0, focusedAt[ObjectIdentifier(b.element)] ?? 0)
+            return x != y ? x < y : a.offset < b.offset
+        }?.element
+    }
+
     func windowBecameKey(_ controller: BrowserWindowController) {
         // AI apps' window in the background, shown to watch them: never taken for one of yours.
         guard controllers.contains(where: { $0 === controller }) else { return }
         lastKey = controller
+        focusCount += 1
+        focusedAt[ObjectIdentifier(controller)] = focusCount
         if #available(macOS 15.4, *) { ExtensionCenter.windowFocused(controller) }
     }
 
@@ -389,6 +402,7 @@ final class WindowManager {
         }
         controllers.removeAll { $0 === controller }
         if lastKey === controller { lastKey = nil }
+        focusedAt[ObjectIdentifier(controller)] = nil
         // Hand its tabs to windows still showing them first, so extensions see a move, not a close.
         if !isLastView { controller.tabManager.invalidate() }
         if #available(macOS 15.4, *) { ExtensionCenter.windowClosed(controller) }
