@@ -290,18 +290,26 @@ enum PageScripts {
 
     /// Chrome's name for the messaging WebKit gives sites an extension lists (Resources/Extensions/chrome-runtime.js).
     static func chromeRuntime(matching patterns: [String: [String]]) -> WKUserScript {
-        let json = (try? JSONSerialization.data(withJSONObject: patterns)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
-        return WKUserScript(source: chromeRuntimeSource.replacingOccurrences(of: "__PATTERNS__", with: json),
-                            injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page)
+        let json = (try? JSONSerialization.data(withJSONObject: patterns, options: .sortedKeys)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        // Every new tab asks with the same sites until an extension changes them: the script made last time is it.
+        if let last = lastChromeRuntime, last.json == json { return last.script }
+        let script = WKUserScript(source: chromeRuntimeSource.replacingOccurrences(of: "__PATTERNS__", with: json),
+                                  injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page)
+        lastChromeRuntime = (json, script)
+        return script
     }
+    /// Web views are set up on the main thread only.
+    nonisolated(unsafe) private static var lastChromeRuntime: (json: String, script: WKUserScript)?
 
     /// Once per controller: a popup shares its opener's, whose copy may name the sites from before an install.
     static func replaceChromeRuntime(with script: WKUserScript, in controller: WKUserContentController) {
-        if controller.userScripts.contains(where: { $0.source == script.source }) { return }
-        let head = chromeRuntimeSource.components(separatedBy: "__PATTERNS__")[0]
-        if !head.isEmpty { OwnScripts.remove(from: controller) { $0.source.hasPrefix(head) } }
+        if controller.userScripts.contains(where: { $0 === script || $0.source == script.source }) { return }
+        if !chromeRuntimeHead.isEmpty { OwnScripts.remove(from: controller) { $0.source.hasPrefix(chromeRuntimeHead) } }
         controller.addUserScript(script)
     }
+
+    /// The script up to where the sites go: what every copy of it starts with.
+    private static let chromeRuntimeHead = chromeRuntimeSource.components(separatedBy: "__PATTERNS__")[0]
 
     private static let chromeRuntimeSource: String = {
         guard let url = Bundle.main.url(forResource: "chrome-runtime", withExtension: "js") else { return "" }
