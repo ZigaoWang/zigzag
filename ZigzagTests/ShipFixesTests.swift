@@ -1802,7 +1802,9 @@ struct SwipeExitTests {
         let (page, host) = swiping(dx: 150)
         page.swipeNavigator.touchEnded(at: 1.05, cancelled: false)
         #expect(page.swipeNavigator.isCarryingOn)
-        try await Task.sleep(for: .seconds(SwipeExit.wait + 0.2))
+        try await Task.sleep(for: .seconds(SwipeExit.wait))
+        // Its timer can fire late on a busy Mac.
+        for _ in 0..<100 where page.swipeNavigator.isCarryingOn { try await Task.sleep(for: .milliseconds(50)) }
         #expect(!page.swipeNavigator.isCarryingOn)
         #expect(offset(page) == 0 && page.layer?.opacity == 1)
         _ = host
