@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Favorieten zien er hetzelfde uit terwijl je een veeg tussen spaces aan het eind vasthoudt als wanneer je loslaat: voorbij de helft nemen ze het licht of donker van de volgende space over, en de favoriet waar je daar op zit, toont als de huidige. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

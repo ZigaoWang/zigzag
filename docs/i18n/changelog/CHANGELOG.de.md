@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Favoriten sehen gleich aus, ob du einen Wisch zwischen Spaces am Ende hältst oder loslässt: Ab der Hälfte nehmen sie das Hell oder Dunkel des nächsten Space an, und der Favorit, auf dem du dort bist, erscheint als aktueller. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
+
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.

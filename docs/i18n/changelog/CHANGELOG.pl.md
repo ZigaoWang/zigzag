@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Ulubione wyglądają tak samo, gdy przytrzymujesz przesunięcie między przestrzeniami na końcu, jak po puszczeniu: po połowie przyjmują jasny lub ciemny wygląd następnej przestrzeni, a ulubiona, na której tam jesteś, wyświetla się jako bieżąca. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.

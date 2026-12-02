@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Les favoris ont le même aspect quand tu retiens un balayage entre espaces à la fin qu'une fois relâché : passé la moitié, ils prennent le clair ou le sombre de l'espace suivant, et le favori sur lequel tu es là-bas apparaît comme l'actuel. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
+
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.

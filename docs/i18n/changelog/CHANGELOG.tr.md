@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- Alanlar arası kaydırmayı sonda tutarken favoriler, bıraktıktan sonraki gibi görünür: yarıyı geçince sonraki alanın açık veya koyu görünümünü alır ve orada açık olan favori geçerli olarak gösterilir. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.
