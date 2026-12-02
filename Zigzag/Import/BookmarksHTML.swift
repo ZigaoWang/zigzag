@@ -87,7 +87,7 @@ nonisolated enum BookmarksHTML {
                       let url = URL(string: href.trimmingCharacters(in: .whitespacesAndNewlines)),
                       url.scheme == "http" || url.scheme == "https" else { continue }
                 let title = textRun(from: i)
-                result.append(ImportBatch.Bookmark(url: url, title: title.isEmpty ? (url.host() ?? url.absoluteString) : title,
+                result.append(ImportBatch.Bookmark(url: url, title: title,
                                                    folders: stack.compactMap(\.name), onBar: stack.last?.onBar ?? false))
             default:
                 break

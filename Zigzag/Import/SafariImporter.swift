@@ -25,13 +25,13 @@ nonisolated enum SafariImporter {
                                                 fix: .exportFromApplePasswords))
             return batch
         }
-        if choice.contains(.bookmarks) { batch.bookmarks = bookmarks() }
+        if choice.contains(.bookmarks) { batch.bookmarks = bookmarks(at: folder.appendingPathComponent("Bookmarks.plist")) }
         if choice.contains(.history) { batch.history = history() }
         return batch
     }
 
-    private static func bookmarks() -> [ImportBatch.Bookmark] {
-        guard let data = try? Data(contentsOf: folder.appendingPathComponent("Bookmarks.plist")),
+    static func bookmarks(at file: URL) -> [ImportBatch.Bookmark] {
+        guard let data = try? Data(contentsOf: file),
               let root = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { return [] }
         var result: [ImportBatch.Bookmark] = []
         // Each page with the folders it was in. Safari's own top folders (Favorites, Bookmarks Menu) aren't yours.
@@ -41,7 +41,7 @@ nonisolated enum SafariImporter {
             if node["WebBookmarkType"] as? String == "WebBookmarkTypeLeaf", let string = node["URLString"] as? String,
                let url = URL(string: string), url.scheme == "http" || url.scheme == "https" {
                 let title = (node["URIDictionary"] as? [String: Any])?["title"] as? String
-                result.append(ImportBatch.Bookmark(url: url, title: title ?? url.host() ?? string, folders: path, onBar: onBar))
+                result.append(ImportBatch.Bookmark(url: url, title: title ?? "", folders: path, onBar: onBar))
             }
             for child in node["Children"] as? [[String: Any]] ?? [] {
                 let isFolder = child["WebBookmarkType"] as? String == "WebBookmarkTypeList"

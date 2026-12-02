@@ -398,7 +398,7 @@ nonisolated enum ChromiumImporter {
         return (result, max(0, withPassword - result.count))
     }
 
-    private static func bookmarks(at file: URL) -> [ImportBatch.Bookmark] {
+    static func bookmarks(at file: URL) -> [ImportBatch.Bookmark] {
         guard let data = try? Data(contentsOf: file), let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let roots = json["roots"] as? [String: Any] else { return [] }
         var result: [ImportBatch.Bookmark] = []
@@ -406,7 +406,7 @@ nonisolated enum ChromiumImporter {
         func walk(_ node: [String: Any], in path: [String], onBar: Bool) {
             if node["type"] as? String == "url", let string = node["url"] as? String, let url = URL(string: string),
                url.scheme == "http" || url.scheme == "https" {
-                result.append(ImportBatch.Bookmark(url: url, title: node["name"] as? String ?? url.host() ?? string, folders: path, onBar: onBar))
+                result.append(ImportBatch.Bookmark(url: url, title: node["name"] as? String ?? "", folders: path, onBar: onBar))
             }
             for child in node["children"] as? [[String: Any]] ?? [] {
                 let unnamed = String(localized: "Folder", comment: "Name of an imported folder that had none.")

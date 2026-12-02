@@ -181,7 +181,7 @@ nonisolated enum OrionImporter {
                 for child in ordered(children[item.id] ?? []) { walk(child, in: own ? path + [name] : path, depth: depth + 1) }
             } else if let string = item.url, let url = URL(string: string), url.scheme == "http" || url.scheme == "https" {
                 let title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
-                result.append(ImportBatch.Bookmark(url: url, title: title.isEmpty ? (url.host() ?? string) : title, folders: path))
+                result.append(ImportBatch.Bookmark(url: url, title: title, folders: path))
             }
         }
         for top in ordered(tops) {
@@ -201,7 +201,7 @@ nonisolated enum OrionImporter {
             let string = ((entry["url"] as? [String: Any])?["relative"] as? String) ?? (entry["url"] as? String)
             guard let string, let url = URL(string: string), url.scheme == "http" || url.scheme == "https" else { return nil }
             let title = ((entry["title"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            return ImportBatch.Bookmark(url: url, title: title.isEmpty ? (url.host() ?? string) : title, folders: [folder])
+            return ImportBatch.Bookmark(url: url, title: title, folders: [folder])
         }
     }
 

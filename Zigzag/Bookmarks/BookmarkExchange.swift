@@ -244,7 +244,7 @@ enum BookmarkExchange {
             let indent = String(repeating: "    ", count: depth)
             for item in items {
                 if let url = item.url {
-                    out += "\(indent)<DT><A HREF=\"\(escape(url.absoluteString, quotes: true))\" ADD_DATE=\"\(stamp(item.added))\">\(escape(item.title.isEmpty ? url.absoluteString : item.title))</A>\n"
+                    out += "\(indent)<DT><A HREF=\"\(escape(url.absoluteString, quotes: true))\" ADD_DATE=\"\(stamp(item.added))\">\(escape(item.title))</A>\n"
                 } else {
                     out += "\(indent)<DT><H3 ADD_DATE=\"\(stamp(item.added))\">\(escape(item.title))</H3>\n\(indent)<DL><p>\n"
                     write(tree.children(of: item.id), depth: depth + 1)
