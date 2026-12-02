@@ -1524,6 +1524,8 @@ final class SwipeSnapshots {
     var nearby: () -> [WKBackForwardListItem] = { [] }
     /// Pages whose pictures are being drawn from their compressed copies.
     private var unpacking: Set<ObjectIdentifier> = []
+    /// Whether its page is in a window. Set by the web view.
+    var isShown: () -> Bool = { true }
 
     init() { Self.all.add(self) }
 
@@ -1651,6 +1653,14 @@ final class SwipeSnapshots {
 
     /// The tab closed or its page went: nothing kept.
     func removeAll() { entries = [:] }
+
+    /// Memory is short, or Zigzag has been in the background a while: pages out of sight keep only their compressed
+    /// pictures, drawn again as they come into view.
+    static func trimMemory() {
+        for store in all.allObjects where !store.isShown() {
+            for (key, entry) in store.entries where entry.image != nil && entry.packed != nil { store.entries[key]?.image = nil }
+        }
+    }
 
     /// Pages gone from the tab are dropped, then the least lately used past `perTab`; drawn copies are kept only for
     /// the pages one swipe away. Past `budget` across all tabs, other tabs give up their drawn copies first, then

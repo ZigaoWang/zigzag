@@ -267,7 +267,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // A Picture in Picture window that hasn't floated yet does before you're in the other app (#210).
         PictureInPicture.floatPanels()
     }
-    func applicationDidResignActive(_ notification: Notification) { MiniLinkWake.appDidResign() }
+    func applicationDidResignActive(_ notification: Notification) {
+        MiniLinkWake.appDidResign()
+        MemoryPressure.shared.appWentToBackground()
+    }
+    func applicationDidBecomeActive(_ notification: Notification) { MemoryPressure.shared.appCameBack() }
     // A hidden Zigzag offers no page to your other devices.
     func applicationDidHide(_ notification: Notification) { WindowManager.shared.controllers.forEach { $0.updateHandoff() } }
 

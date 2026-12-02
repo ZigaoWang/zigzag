@@ -197,6 +197,7 @@ final class MemoryPressure {
 
     func warned(critical: Bool) {
         let now = Date()
+        Self.trimPictures()
         // Noted once in a while: macOS can say it again and again. Going from its warning to critical is noted too.
         if !isLow || (critical && !isCritical) { Diagnostics.note("Mac low on memory", critical ? "critical" : "warning") }
         lastWarning = now
@@ -210,6 +211,29 @@ final class MemoryPressure {
     /// When a warning last had every window look for tabs to sleep, and how short memory was then.
     private var lastLook: Date?
     private var lastLookLevel = TabSleep.Memory.normal
+
+    /// How long Zigzag is in the background before the pictures it keeps only to be quick go.
+    nonisolated static let awayTrim: TimeInterval = 10 * 60
+    private var away: DispatchWorkItem?
+
+    /// Pictures kept only to be quick: tab pictures held only in memory (each is on disk too), and pictures for
+    /// swipes drawn for pages out of sight (each is kept compressed).
+    static func trimPictures() {
+        SnapshotStore.trimMemory()
+        SwipeSnapshots.trimMemory()
+    }
+
+    func appWentToBackground() {
+        away?.cancel()
+        let work = DispatchWorkItem { MainActor.assumeIsolated { Self.trimPictures() } }
+        away = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.awayTrim, execute: work)
+    }
+
+    func appCameBack() {
+        away?.cancel()
+        away = nil
+    }
 }
 
 nonisolated extension TabSleep.Memory: Comparable {

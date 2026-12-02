@@ -400,6 +400,29 @@ struct BookmarkFolderTests {
         _ = (a, b, window)
     }
 
+    /// tabs.md: memory short, or Zigzag in the background a while: pages out of sight keep only their compressed
+    /// pictures; the page in sight keeps the ones a swipe needs drawn.
+    @MainActor @Test func memoryShortLeavesPagesOutOfSightTheirCompressedPictures() async throws {
+        let server = try LocalPageServer { _, path in .html("<title>\(path)</title><p>\(path)") }
+        let base = try await server.start()
+        defer { server.stop() }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.borderless], backing: .buffered, defer: true)
+        let a = try await history(3, from: base, in: window), b = try await history(3, from: base, in: window)
+        let shown = SwipeSnapshots(), hidden = SwipeSnapshots()
+        hidden.isShown = { false }
+        let size = SwipeSnapshots.pixelSize(points: CGSize(width: 400, height: 300), scale: 2)
+        for (store, page) in [(shown, a), (hidden, b)] {
+            let items = page.backForwardList.backList + [page.backForwardList.currentItem].compactMap { $0 }
+            store.nearby = { items }
+            for (i, item) in items.enumerated() { store.keep(try screenful(size, seed: i), for: item) }
+        }
+        #expect(hidden.entries.values.allSatisfy { $0.image != nil })
+        SwipeSnapshots.trimMemory()
+        #expect(hidden.entries.count == 3 && hidden.entries.values.allSatisfy { $0.image == nil && $0.packed != nil })
+        #expect(shown.entries.count == 3 && shown.entries.values.allSatisfy { $0.image != nil })
+        _ = (a, b, window)
+    }
+
     /// tabs.md: tab pictures kept in memory past each tab's own stay within a budget of bytes, the latest kept; memory
     /// short lets them go, and each is read back from disk.
     @MainActor @Test func tabPicturesInMemoryStayWithinTheirBudget() throws {

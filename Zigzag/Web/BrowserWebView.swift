@@ -12,6 +12,7 @@ final class BrowserWebView: WKWebView {
             guard let list = self?.backForwardList else { return [] }
             return [list.backItem, list.currentItem, list.forwardItem].compactMap { $0 }
         }
+        snapshots.isShown = { [weak self] in self?.window != nil }
         return snapshots
     }()
 

@@ -536,6 +536,8 @@
   Test: EverydayFlowsTests.swipingBackSlidesOffThePictureOfThePageBeforeAndGoesBack
 - Pictures of pages more than one swipe from the one showing are kept compressed, and drawn again off the main thread once they are one swipe away, so a large display's six fit too; past the budget, other tabs give up theirs first.
   Test: BookmarkFolderTests.aTabKeepsItsSixPicturesWhileOthersTakeTheirs
+- Memory short, or Zigzag in the background for 10 minutes → pages out of sight keep only their compressed pictures, drawn again as they come into view; the page in sight keeps the ones a swipe needs drawn.
+  Test: BookmarkFolderTests.memoryShortLeavesPagesOutOfSightTheirCompressedPictures
 - A click or a scroll's pause on a page pictured at the same address less than 3 seconds before → no new picture; where it was left is pictured once that has passed.
   Test: EverydayFlowsTests.clicksAndScrollsOnARouteJustPicturedTakeNoNewPictureEachTime
 - A Quick Look document is pictured as its viewer shows it, never as the empty page under it.
