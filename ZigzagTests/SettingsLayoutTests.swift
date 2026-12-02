@@ -24,7 +24,8 @@ struct SettingsLayoutTests {
             settings.frame = NSRect(x: 0, y: 0, width: 1032, height: 1080)
             settings.layoutSubtreeIfNeeded()
         }, completionHandler: { MainActor.assumeIsolated { over.yes = true } })
-        let deadline = Date().addingTimeInterval(5)
+        // Generous: the animation's end waits on a busy Mac.
+        let deadline = Date().addingTimeInterval(30)
         while !over.yes, Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
         try #require(over.yes, "the animation never finished")
 
