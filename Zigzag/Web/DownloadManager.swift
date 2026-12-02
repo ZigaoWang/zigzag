@@ -315,8 +315,6 @@ final class DownloadManager: NSObject {
     func debugSetHandoffLine(_ line: String?, of item: DownloadItem) { item.handoffLine = line }
     /// For tests: writes the saved list now, waiting for it, so a fresh manager can read it.
     func debugSaveNow() { save(waiting: true) }
-    /// For tests: hears a handoff's Dock request instead of the real Dock.
-    static var debugHandoffAttention: (() -> Void)?
     func debugMoveOutOfHandoffFolder(_ item: DownloadItem) { moveOutOfHandoffFolder(item) }
     func debugSetProgress(_ completed: Int64, of total: Int64, speed: Double = 0, on item: DownloadItem) {
         item.completedBytes = completed
@@ -1156,8 +1154,8 @@ extension DownloadManager: WKDownloadDelegate {
             item.handoffLine = line
             record = item
         } else {
-            // The link's last path component, or its host when the path is empty: a record, not a file to open.
-            record = DownloadItem(filename: DownloadTokens.filename(for: request.url, suggested: ""),
+            // The download's own name when there was one, else the link's: a record, not a file to open.
+            record = DownloadItem(filename: Self.handoffRecordName(request),
                                   sourceURL: request.url, isPrivate: request.isPrivate, profile: profile)
             record.state = .handedOff
             record.handoffLine = line
@@ -1166,16 +1164,20 @@ extension DownloadManager: WKDownloadDelegate {
         }
         changed.send(record)
         handoffCompleted.send(record)
-        #if DEBUG
-        if let attention = DownloadManager.debugHandoffAttention {
-            attention()
-        } else {
-            DockProgress.requestHandoffAttention()
-        }
-        #else
         DockProgress.requestHandoffAttention()
-        #endif
         return record
+    }
+
+    /// A magnet link has no path, so its name is the one it carries (`dn`); any other link's is its last path
+    /// component, or its host when the path is empty.
+    static func handoffRecordName(_ request: DownloadHandoff.Request) -> String {
+        if !request.filename.isEmpty { return request.filename }
+        if request.url.scheme?.lowercased() == "magnet",
+           let name = URLComponents(url: request.url, resolvingAgainstBaseURL: false)?.queryItems?
+               .first(where: { $0.name == "dn" })?.value, !name.isEmpty {
+            return name
+        }
+        return DownloadTokens.filename(for: request.url, suggested: "")
     }
 
     /// A finished download opens if it was promised to and goes to its File handoff, each once the file is where it

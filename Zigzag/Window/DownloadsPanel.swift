@@ -121,10 +121,14 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     /// videos once they're here.
     private func showIcon(for item: DownloadItem) {
         if item.state == .handedOff {
-            icon.image = NSImage(systemSymbolName: "link", accessibilityDescription: nil)
+            // A glyph at text size, centered in the icon column, not stretched to a file icon's size.
+            icon.image = NSImage(systemSymbolName: "link", accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 17, weight: .regular))
+            icon.imageScaling = .scaleNone
             icon.contentTintColor = Tokens.Color.textSecondary
             return
         }
+        icon.imageScaling = .scaleProportionallyUpOrDown
         icon.contentTintColor = nil
         let path = item.destination?.path ?? item.filename
         let type = UTType(filenameExtension: (path as NSString).pathExtension) ?? .data

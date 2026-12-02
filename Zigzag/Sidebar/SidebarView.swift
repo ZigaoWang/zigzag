@@ -1941,6 +1941,8 @@ final class SidebarView: NSView {
     private var wasDownloading = false
     private var shownMark = DownloadGlyph.Mark.arrow
     private var themeToken: SignalToken?
+    /// The newest handoff pulse, so an older one's reset doesn't cut a newer one short.
+    private var pulseGeneration = 0
     #if DEBUG
     /// How many handoff pulses this sidebar has shown.
     private(set) var debugPulses = 0
@@ -1974,6 +1976,8 @@ final class SidebarView: NSView {
         downloadsButton.isHidden = false
         let downloading = active > 0
         placeDownloadsRing()
+        // A download starting ends a handoff's pulse, so the ring shows its progress.
+        if downloading { downloadsRing.removeAnimation(forKey: "handoffPulse") }
         // Colors are set as they are: animating them on every progress tick restarted a fade a few times a second,
         // which is what made the ring jump.
         Tokens.Motion.withoutAnimation { tintDownloadsRing() }
@@ -2032,11 +2036,15 @@ final class SidebarView: NSView {
     /// A handoff finished, with no download to show: the ring flashes once, so the Downloads button marks the moment
     /// without a toast or a panel.
     func pulseDownloads() {
+        // A download under way already shows on the ring; a pulse would hide its progress.
+        guard !wasDownloading else { return }
         placeDownloadsRing()
         #if DEBUG
         debugPulses += 1
         #endif
         guard downloadsRing.superlayer != nil else { return }
+        pulseGeneration += 1
+        let generation = pulseGeneration
         Tokens.Motion.withoutAnimation {
             downloadsRing.strokeEnd = 1
             downloadsRing.opacity = 0
@@ -2051,7 +2059,7 @@ final class SidebarView: NSView {
         downloadsRing.add(pulse, forKey: "handoffPulse")
         // Back to rest for the next download, unless one started meanwhile.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { [weak self] in
-            guard let self, !self.wasDownloading else { return }
+            guard let self, !self.wasDownloading, self.pulseGeneration == generation else { return }
             Tokens.Motion.withoutAnimation {
                 self.downloadsRing.opacity = 0
                 self.downloadsRing.strokeEnd = 0

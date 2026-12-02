@@ -193,8 +193,6 @@ struct HandoffPanelTests {
 
     /// A URL handoff's record: the link's own name, the rule's line, and no file at all.
     @Test func aURLHandoffIsListedWithItsLineAndNoFile() {
-        DownloadManager.debugHandoffAttention = {}
-        defer { DownloadManager.debugHandoffAttention = nil }
         let name = "clip-\(UUID().uuidString).mp4"
         let request = DownloadHandoff.Request(url: URL(string: "https://example.com/\(name)")!)
         let record = DownloadManager.shared.recordHandoff(urlRule(), request: request)
@@ -206,11 +204,20 @@ struct HandoffPanelTests {
         #expect(DownloadManager.shared.items(isPrivate: false).contains { $0 === record })
     }
 
+    /// A record is named by what it carried: a download's own name, a magnet link's `dn`, else the link's.
+    @Test func aHandoffRecordIsNamedByWhatItCarried() {
+        let magnet = DownloadHandoff.Request(url: URL(string: "magnet:?xt=urn:btih:abc&dn=Some%20Show")!)
+        #expect(DownloadManager.handoffRecordName(magnet) == "Some Show")
+        var download = DownloadHandoff.Request(url: URL(string: "https://example.com/get?id=1")!)
+        download.filename = "report.pdf"
+        #expect(DownloadManager.handoffRecordName(download) == "report.pdf")
+        let bare = DownloadHandoff.Request(url: URL(string: "https://example.com/")!)
+        #expect(DownloadManager.handoffRecordName(bare) == "example.com")
+    }
+
     /// A record has nothing to open or show: its row keeps the rule's line, no button, no bar, and no missing-file
     /// styling.
     @Test func aHandedOffURLRowOffersNoFileActions() {
-        DownloadManager.debugHandoffAttention = {}
-        defer { DownloadManager.debugHandoffAttention = nil }
         let request = DownloadHandoff.Request(url: URL(string: "https://example.com/files/report.pdf")!)
         let record = DownloadManager.shared.recordHandoff(urlRule(), request: request)
         defer { DownloadManager.shared.remove(record) }
@@ -225,8 +232,6 @@ struct HandoffPanelTests {
 
     /// A handed-off link has no file to go missing, so it survives the saved list's file filter and a relaunch.
     @Test func aHandedOffURLSurvivesSaveAndReload() throws {
-        DownloadManager.debugHandoffAttention = {}
-        defer { DownloadManager.debugHandoffAttention = nil }
         let name = "handoff-\(UUID().uuidString).zip"
         let request = DownloadHandoff.Request(url: URL(string: "https://example.com/\(name)")!)
         let record = DownloadManager.shared.recordHandoff(urlRule(), request: request)
@@ -241,8 +246,6 @@ struct HandoffPanelTests {
 
     /// A private window's record is listed there and nowhere else, and is never written to disk.
     @Test func aPrivateHandoffIsListedOnlyInPrivateWindowsAndNeverSaved() throws {
-        DownloadManager.debugHandoffAttention = {}
-        defer { DownloadManager.debugHandoffAttention = nil }
         let name = "private-\(UUID().uuidString).mp4"
         let request = DownloadHandoff.Request(url: URL(string: "https://example.com/\(name)")!, isPrivate: true)
         let record = DownloadManager.shared.recordHandoff(urlRule(), request: request)

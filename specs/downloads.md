@@ -109,13 +109,14 @@
 - A handed-off row → says where its file went, in the same words the notice over the page used, rather than the size alone; a file macOS has since cleared keeps that sentence and adds that it's gone.
   Test: HandoffPanelTests.aHandedOffDownloadSaysWhereItWentInTheToastsWords
   Test: HandoffPanelTests.onlyASuccessfulHandoffSaysWhereItWent
-- A URL handoff → a row of its own: the link's last path component (or its host when the path is empty), the rule's own line, and no file, Open or Show in Finder; it is a record, not a download.
+- A URL handoff → a row of its own: the download's name, a magnet link's own name, or the link's last path component (or its host when the path is empty), the rule's own line, and no file, Open or Show in Finder; it is a record, not a download.
   Test: HandoffPanelTests.aURLHandoffIsListedWithItsLineAndNoFile
+  Test: HandoffPanelTests.aHandoffRecordIsNamedByWhatItCarried
   Test: HandoffPanelTests.aHandedOffURLRowOffersNoFileActions
 - A handed-off link → stays in the panel after its toast and after a relaunch, saved with the newest 50; a private window's is listed only there and never saved.
   Test: HandoffPanelTests.aHandedOffURLSurvivesSaveAndReload
   Test: HandoffPanelTests.aPrivateHandoffIsListedOnlyInPrivateWindowsAndNeverSaved
-- A handoff completing → the sidebar's downloads ring pulses once; the Dock bounces once only when Zigzag isn't frontmost.
+- A handoff completing → the sidebar's downloads ring pulses once, unless a download under way already shows on it; the Dock bounces once only when Zigzag isn't frontmost.
   Test: DownloadsRingTests.aHandoffPulsesTheDownloadsRing
   Test: HandoffAttentionTests.aHandoffBouncesTheDockOnlyWhenZigzagIsNotFrontmost
 
