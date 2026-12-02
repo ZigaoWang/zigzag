@@ -143,10 +143,13 @@
   Test: NumberHintsTests.numbersGoToTheirPlaceAndNineToTheLast
 
 ## Nesting
-- Drag a tab and move the pointer right past half a step → the line sets in a level and the drop puts it under the row above, as that tab's last, even one with nothing under it yet; never deeper than two levels, and never under or as a split.
+- Drag a tab and move the pointer a full step right → the line sets in a level and the drop puts it under the row above, as that tab's last, even one with nothing under it yet; never deeper than two levels, and never under or as a split.
   Test: NestedTabsTests.setInPastTheRowAboveADropGoesUnderIt
-- While dragging, how far the pointer moved across since the row was picked up sets the level, the same by finger; half a step back left takes it back out.
+- While dragging, how far the pointer moved across since the row was picked up sets the level, a level per full step, the same by finger; less than a step either way is a slip and keeps the level it was picked up at, and back left of that step takes it back out.
   Test: NestedTabsTests.movingAcrossSetsTheCarriedRowInAndOut
+- Drag a tab out of the sidebar, up over the bookmarks bar or the top of the window, and back → the move across counts again from where the pointer came back in; let go in its own place it changes nothing, and in another place it goes there at that place's own level, with no other row moving.
+  Test: NestedTabRowsTests.outOfTheSidebarAndBackADriftDoesNotNest
+  Test: BookmarksBarTests.aRowCarriedOverTheBarAndBackChangesNothing
 - Drag a tab right in its own place → the line shows set in, right under the row above.
   Test: NestedTabRowsTests.draggedRightTheLineSetsInRightUnderTheRowAbove
 - The last tab under a tab leaves → that tab's chevron goes too.
