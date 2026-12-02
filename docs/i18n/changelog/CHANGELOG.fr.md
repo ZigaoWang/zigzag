@@ -5,6 +5,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ## [Unreleased]
 
 ### Corrections
+- Avec Réglages › Onglets › Afficher un mini-lecteur lorsque vous quittez Zigzag activé, revenir dans Zigzag avec la fenêtre de la vidéo visible mais sans cliquer dessus, par exemple quand l’app qui la couvrait est quittée ou qu’une autre fenêtre de Zigzag s’écarte, rend la vidéo et sa page à l’onglet. Avant, elle restait dans le mini-lecteur et la fenêtre restait noire jusqu’à ce que vous cliquiez dessus. Merci à [Lakeland97](https://github.com/Lakeland97). ([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - Zigzag utilise moins de mémoire au fil de la journée : les onglets fermés libèrent entièrement leurs pages, alors que chacun laissait plus d’un mégaoctet derrière lui, et les images que Zigzag garde des onglets et des pages restent dans une limite et sont libérées quand votre Mac manque de mémoire ou que Zigzag est en arrière-plan depuis un moment. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Changer d’espace, fermer un onglet et faire défiler une longue liste d’onglets dans la barre latérale restent fluides : la barre latérale réutilise ses lignes au lieu d’en créer de nouvelles à chaque fois. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 

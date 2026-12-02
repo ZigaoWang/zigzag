@@ -10,6 +10,7 @@
 ## [Unreleased]
 
 ### 修正
+- 開啟 設定 › 分頁 › 離開 Zigzag 時顯示小播放器 後，回到 Zigzag 時影片所在的視窗看得到但沒點過（例如擋著它的 App 結束了，或另一個 Zigzag 視窗移開了），影片和頁面也會回到分頁。以前影片會留在小播放器裡，視窗一直是黑的，直到點一下視窗。感謝 [Lakeland97](https://github.com/Lakeland97)。([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - Zigzag 用一整天也更省記憶體：關掉的標籤頁會把頁面徹底放掉，不再像以前那樣每個留下一 MB 多；Zigzag 存的標籤頁和頁面截圖也有上限，Mac 記憶體不足或 Zigzag 在背景待了一陣子時會放掉。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 切換空間、關閉分頁，以及在側邊欄中捲動很長的分頁列表時都保持流暢：側邊欄會重複使用既有的列，而不是每次都新建。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 

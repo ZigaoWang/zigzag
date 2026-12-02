@@ -5,6 +5,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Düzeltmeler
+- Ayarlar › Sekmeler › Zigzag’den ayrılırken mini oynatıcı göster açıkken, videonun penceresi görünür ama tıklanmamışken Zigzag’e dönmek (örneğin üstündeki uygulama kapandığında ya da başka bir Zigzag penceresi çekildiğinde) videoyu ve sayfasını sekmeye geri veriyor. Önceden video mini oynatıcıda kalıyor ve pencere siz tıklayana kadar siyah kalıyordu. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - Zigzag uzun bir gün boyunca daha az bellek kullanıyor: kapatılan sekmeler sayfalarını tamamen bırakıyor, önceden her biri geride bir megabayttan fazla bırakıyordu; Zigzag'ın sekmelerden ve sayfalardan sakladığı resimler de bir sınırın içinde kalıyor ve Mac'inizin belleği azaldığında ya da Zigzag bir süredir arka plandayken bırakılıyor. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Space’ler arasında geçiş, bir sekmeyi kapatma ve kenar çubuğunda uzun bir sekme listesini kaydırma akıcı kalıyor: kenar çubuğu her seferinde yeni satırlar oluşturmak yerine satırlarını yeniden kullanıyor. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 

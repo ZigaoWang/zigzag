@@ -6,7 +6,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ## [Unreleased]
 
 ### Fixed
-- With Show a mini player when you leave Zigzag on, bringing the window back into sight without clicking it, as when the app that covered it moves away, gives the video and the whole page back to its tab; before, it stayed in the mini player with the window black until you clicked it. ([#690](https://github.com/ZigaoWang/zigzag/issues/690))
+- With Settings › Tabs › Show a mini player when you leave Zigzag on, coming back to Zigzag with the video's window in view but not clicked, as when the app covering it quits or another Zigzag window moves off it, gives the video and its page back to the tab. Before, it stayed in the mini player and the window was black until you clicked it. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - Zigzag uses less memory over a long day: closed tabs let go of their pages completely, where each used to leave over a megabyte behind, and the pictures Zigzag keeps of tabs and pages stay within a budget and are let go when your Mac is short of memory or Zigzag has been in the background for a while. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Switching spaces, closing a tab and scrolling a long list of tabs in the sidebar stay smooth: the sidebar reuses its rows instead of making new ones each time. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 

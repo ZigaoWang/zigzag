@@ -5,6 +5,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ## [Unreleased]
 
 ### Correzioni
+- Con Impostazioni › Pannelli › Mostra un mini player quando lasci Zigzag attivo, tornare a Zigzag con la finestra del video visibile ma senza cliccarla, per esempio quando l’app che la copriva si chiude o un’altra finestra di Zigzag si sposta, riporta il video e la sua pagina nel pannello. Prima restava nel mini player e la finestra rimaneva nera finché non la cliccavi. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - Zigzag usa meno memoria nel corso della giornata: i pannelli chiusi rilasciano del tutto le loro pagine, mentre prima ognuno lasciava indietro più di un megabyte, e le immagini che Zigzag tiene di pannelli e pagine restano entro un limite e vengono rilasciate quando il Mac ha poca memoria o Zigzag è in background da un po'. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Passare da uno spazio all’altro, chiudere un pannello e scorrere un lungo elenco di pannelli nella barra laterale restano fluidi: la barra laterale riusa le sue righe invece di crearne di nuove ogni volta. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
