@@ -5,7 +5,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-workers=6
+workers=8
 split_only=0
 shard_of=""
 only=()
