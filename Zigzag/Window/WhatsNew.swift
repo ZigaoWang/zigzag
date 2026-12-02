@@ -664,10 +664,7 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
         topEdge.frame = NSRect(x: 0, y: scroll.frame.minY, width: width, height: line)
         bottomEdge.frame = NSRect(x: 0, y: scroll.frame.maxY - line, width: width, height: line)
         notesScrolled()
-        // All Release Notes is words without a fill until the pointer is on it: the row reaches out by its padding, so
-        // those words start where the headings and bullets do.
-        let reach = Tokens.Space.x3
-        buttons.frame = NSRect(x: pad - reach, y: panel.bounds.height - pad - DialogButtons.height, width: inner + reach, height: DialogButtons.height)
+        buttons.frame = NSRect(x: pad, y: panel.bounds.height - pad - DialogButtons.height, width: inner, height: DialogButtons.height)
     }
 }
 
