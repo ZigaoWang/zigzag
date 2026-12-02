@@ -242,6 +242,8 @@
   Test: SidebarRowMenuTests.aTabCanBeMutedBeforeItPlays
 - Pause the video or audio a tab's sound came from → its speaker goes away after a moment, even if WebKit still says it plays.
   Test: MiniPlayerPageTests.aSoundFromAVideoEndsOnceItStops
+- A video plays on while its site goes to hundreds of videos without loading a page (YouTube) → what Zigzag runs in the page and watches it with stays the same, and its work per video doesn't grow.
+  Test: LongVideoSessionTests.longSamePageSessionStaysFlatAndQuick
 
 ## Camera and microphone
 - A tab whose page is using the camera or microphone → an orange dot after its title, the color the address bar's buttons are; VoiceOver says so after the name. A split row shows none for now.
@@ -285,6 +287,8 @@
   Test: MiniPlayerTests.aFrameAmongSameSizedPlayersIsFoundByItsAddress
 - A video the card can't show (protected, or in a frame it can't find on the page) → the site's name on a dark card instead of a black picture; its controls still play, pause and go back to the tab.
   Test: MiniPlayerTests.aPictureTheCardCantShowIsKnown
+- Going to another tab and back over and over while a video plays → the card takes it and gives it back each time, leaving nothing running or marked in the page.
+  Test: LongVideoSessionTests.miniPlayerComingAndGoingLeavesNothingBehind
 
 ## Mini player when you leave
 - Show a mini player when you leave Zigzag on, and switch to another app with the window covered, minimized, hidden or on a desktop no longer showing → after a moment the watched video moves into the mini player.

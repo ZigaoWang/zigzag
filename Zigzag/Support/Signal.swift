@@ -4,6 +4,9 @@ import Foundation
 final class Signal<Value> {
     private var handlers: [UUID: (Value) -> Void] = [:]
 
+    /// How many observe it now.
+    var observerCount: Int { handlers.count }
+
     func observe(_ handler: @escaping (Value) -> Void) -> SignalToken {
         let id = UUID()
         handlers[id] = handler
