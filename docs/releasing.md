@@ -24,7 +24,7 @@ A version goes beta, then release candidate, then stable. Each step has a gate.
 
 A beta can go out when:
 
-- `scripts/test.sh` passes in full.
+- `scripts/test.sh` passes in full, its performance budgets too (docs/performance.md).
 - The Release build compiles (`scripts/release.sh --beta N` builds it).
 - `python3 scripts/check-strings.py` passes: every shipped language has every string and its release notes.
 - The version's section in `CHANGELOG.md` lists every user-facing change, with its issue link, and every translated
