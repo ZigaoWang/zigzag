@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Nuevo
+- Una regla que envía un enlace o un archivo ahora deja una fila en el panel de descargas que dice a dónde fue, con las palabras de la propia regla, y la fila sigue ahí después de reiniciar; la fila de un enlace no tiene nada que abrir. Cuando termina un envío, el anillo del botón Descargas late una vez, y el icono del Dock rebota una vez si Zigzag está detrás de otra app. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#677](https://github.com/ZigaoWang/zigzag/issues/677))
+
 ### Correcciones
 - Los favoritos se ven igual mientras mantienes un deslizamiento entre espacios al final que al soltarlo: pasada la mitad toman el modo claro u oscuro del siguiente espacio, y el favorito en el que estás allí aparece como el actual. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - Con Ajustes › Pestañas › Mostrar un minirreproductor al salir de Zigzag activado, hacer clic en otra app ya no lleva un vídeo al minirreproductor mientras su ventana sigue a la vista, junto a esa app o en otra pantalla. El vídeo pasa cuando la ventana queda cubierta del todo, minimizada u oculta, o cuando su escritorio deja de verse. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))

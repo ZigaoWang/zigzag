@@ -4,6 +4,9 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
+### 새로운 기능
+- 링크나 파일을 전달하는 규칙은 이제 다운로드 패널에 규칙의 말로 어디로 갔는지 알려 주는 행을 남기며, 이 행은 다시 실행한 뒤에도 남아 있습니다. 링크의 행에는 열 것이 없습니다. 전달이 끝나면 다운로드 버튼의 링이 한 번 깜박이고, Zigzag가 다른 앱 뒤에 있으면 Dock 아이콘이 한 번 튑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#677](https://github.com/ZigaoWang/zigzag/issues/677))
+
 ### 수정 사항
 - 스페이스 사이를 끝까지 스와이프하고 손가락을 대고 있을 때도 즐겨찾기가 손을 뗀 뒤와 똑같이 보입니다. 절반을 넘으면 다음 스페이스의 라이트 또는 다크를 따르고, 그 스페이스에서 보고 있는 즐겨찾기가 현재 항목으로 표시됩니다. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - 설정 › 탭 › Zigzag를 떠날 때 미니 플레이어 표시가 켜져 있을 때, 다른 앱을 클릭해도 창이 아직 보이는 동안에는(그 앱 옆이나 다른 디스플레이) 비디오가 미니 플레이어로 옮겨지지 않습니다. 창이 완전히 가려지거나, 최소화되거나, 숨겨지거나, 데스크탑이 전환되면 옮겨집니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))

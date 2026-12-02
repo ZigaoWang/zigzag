@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Nouveautés
+- Une règle qui transfère un lien ou un fichier laisse maintenant une ligne dans le panneau des téléchargements qui indique où il est allé, avec les mots de la règle, et la ligne reste après un redémarrage ; la ligne d’un lien n’a rien à ouvrir. Quand un transfert est fait, l’anneau du bouton Téléchargements pulse une fois, et l’icône du Dock rebondit une fois si Zigzag est derrière une autre app. Merci à [Lakeland97](https://github.com/Lakeland97). ([#677](https://github.com/ZigaoWang/zigzag/issues/677))
+
 ### Corrections
 - Les favoris ont le même aspect quand tu retiens un balayage entre espaces à la fin qu'une fois relâché : passé la moitié, ils prennent le clair ou le sombre de l'espace suivant, et le favori sur lequel tu es là-bas apparaît comme l'actuel. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - Avec Réglages › Onglets › Afficher un mini-lecteur lorsque vous quittez Zigzag activé, cliquer dans une autre app ne fait plus passer une vidéo dans le mini-lecteur tant que sa fenêtre reste visible, à côté de cette app ou sur un autre écran. La vidéo y passe une fois la fenêtre entièrement couverte, placée dans le Dock, masquée ou son bureau quitté. Merci à [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))

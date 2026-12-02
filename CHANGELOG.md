@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### New
+- A rule that hands off a link or a file now leaves a row in the downloads panel saying where it went, in the rule's own words, and the row is still there after a relaunch; a link's row has nothing to open. When a handoff is done, the Downloads button's ring pulses once, and the Dock icon bounces once if Zigzag is behind another app. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#677](https://github.com/ZigaoWang/zigzag/issues/677))
+
 ### Fixed
 - Favorites look the same while you hold a space swipe at the end as once you let go: past halfway they take the next space's light or dark, and the favorite you're on there shows as the current one. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - With Settings › Tabs › Show a mini player when you leave Zigzag on, clicking another app no longer pulls a video into the mini player while its window is still in view, beside that app or on another display. The video moves once the window is fully covered, minimized, hidden or its desktop is switched away. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))

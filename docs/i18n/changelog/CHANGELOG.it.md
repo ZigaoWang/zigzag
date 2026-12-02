@@ -4,6 +4,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Novità
+- Una regola che trasferisce un link o un file ora lascia una riga nel pannello dei download che dice dove è andato, con le parole della regola, e la riga resta anche dopo un riavvio; la riga di un link non ha niente da aprire. Quando un trasferimento è fatto, l’anello del pulsante Download pulsa una volta, e l’icona nel Dock rimbalza una volta se Zigzag è dietro un’altra app. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#677](https://github.com/ZigaoWang/zigzag/issues/677))
+
 ### Correzioni
 - I preferiti hanno lo stesso aspetto mentre tieni uno scorrimento tra spazi alla fine e quando lo lasci: oltre la metà prendono il chiaro o lo scuro dello spazio successivo, e il preferito su cui sei lì appare come quello attuale. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - Con Impostazioni › Pannelli › Mostra un mini player quando lasci Zigzag attivo, fare clic su un’altra app non porta più un video nel mini player mentre la sua finestra è ancora visibile, accanto a quell’app o su un altro schermo. Il video passa quando la finestra è del tutto coperta, ridotta nel Dock, nascosta o la sua scrivania non è più visibile. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))

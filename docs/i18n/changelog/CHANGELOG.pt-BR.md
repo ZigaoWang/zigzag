@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Novo
+- Uma regra que entrega um link ou um arquivo agora deixa uma linha no painel de downloads dizendo para onde foi, com as palavras da própria regra, e a linha continua lá depois de reabrir o app; a linha de um link não tem nada para abrir. Quando uma entrega termina, o anel do botão Downloads pulsa uma vez, e o ícone no Dock salta uma vez se o Zigzag estiver atrás de outro app. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#677](https://github.com/ZigaoWang/zigzag/issues/677))
+
 ### Corrigido
 - Os favoritos ficam iguais enquanto você segura um deslize entre espaços no fim e depois de soltar: passada a metade, eles assumem o claro ou escuro do próximo espaço, e o favorito em que você está lá aparece como o atual. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - Com Ajustes › Abas › Mostrar um mini player ao sair do Zigzag ativado, clicar em outro app não leva mais o vídeo para o mini player enquanto a janela ainda está à vista, ao lado desse app ou em outra tela. O vídeo passa quando a janela fica totalmente coberta, minimizada ou oculta, ou quando a mesa dela deixa de aparecer. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))

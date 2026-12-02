@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Neu
+- Eine Regel, die einen Link oder eine Datei übergibt, hinterlässt jetzt eine Zeile in der Download-Leiste, die in den Worten der Regel sagt, wohin die Übergabe ging, und die Zeile bleibt auch nach einem Neustart; die Zeile eines Links hat nichts zum Öffnen. Ist eine Übergabe erledigt, pulsiert der Ring der Download-Taste einmal, und das Dock-Symbol hüpft einmal, wenn Zigzag hinter einer anderen App liegt. Danke an [Lakeland97](https://github.com/Lakeland97). ([#677](https://github.com/ZigaoWang/zigzag/issues/677))
+
 ### Behoben
 - Favoriten sehen gleich aus, ob du einen Wisch zwischen Spaces am Ende hältst oder loslässt: Ab der Hälfte nehmen sie das Hell oder Dunkel des nächsten Space an, und der Favorit, auf dem du dort bist, erscheint als aktueller. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - Mit Einstellungen › Tabs › Mini-Player beim Verlassen von Zigzag einblenden zieht ein Klick in eine andere App ein Video nicht mehr in den Mini-Player, solange sein Fenster noch zu sehen ist, neben dieser App oder auf einem anderen Bildschirm. Das Video wechselt erst, wenn das Fenster ganz verdeckt, im Dock abgelegt oder ausgeblendet ist oder sein Schreibtisch nicht mehr angezeigt wird. Danke an [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))

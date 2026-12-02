@@ -12,6 +12,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
+### 新功能
+- 转交链接或文件的规则现在会在下载面板里留下一行，用规则自己的话说明它去了哪里，重新打开 Zigzag 后这一行也还在；链接的那一行没有可以打开的东西。转交完成时，下载按钮的圆环会闪一下；如果 Zigzag 在其他 App 后面，程序坞图标会跳一下。感谢 [Lakeland97](https://github.com/Lakeland97)。([#677](https://github.com/ZigaoWang/zigzag/issues/677))
+
 ### 修复
 - 在空间之间滑到底、手指还没松开时，收藏的样子和松手后一样：过了一半就换成下一个空间的浅色或深色，并显示你在那个空间正在看的收藏。([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - 打开 设置 › 标签页 › 离开 Zigzag 时显示小播放器 后，点到别的 App 时，只要窗口还看得见（在那个 App 旁边或另一块显示器上），视频就不会再跑进小播放器。窗口被完全挡住、最小化、隐藏或切到别的桌面后才会移过去。感谢 [Lakeland97](https://github.com/Lakeland97)。([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))

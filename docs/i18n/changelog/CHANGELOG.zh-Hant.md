@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+### 新功能
+- 轉交連結或檔案的規則現在會在下載面板裡留下一列，用規則自己的話說明它去了哪裡，重新開啟 Zigzag 後這一列也還在；連結的那一列沒有可以打開的東西。轉交完成時，下載按鈕的圓環會閃一下；如果 Zigzag 在其他 App 後面，Dock 圖示會跳一下。感謝 [Lakeland97](https://github.com/Lakeland97)。([#677](https://github.com/ZigaoWang/zigzag/issues/677))
+
 ### 修正
 - 在空間之間滑到底、手指還沒放開時，收藏的樣子和放開後一樣：過了一半就換成下一個空間的淺色或深色，並顯示你在那個空間正在看的收藏。([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - 開啟 設定 › 分頁 › 離開 Zigzag 時顯示小播放器 後，點到別的 App 時，只要視窗還看得到（在那個 App 旁邊或另一個顯示器上），影片就不會再跑進小播放器。視窗被完全擋住、縮到 Dock、隱藏或切到別的桌面後才會移過去。感謝 [Lakeland97](https://github.com/Lakeland97)。([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))

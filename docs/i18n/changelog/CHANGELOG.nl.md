@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Nieuw
+- Een regel die een link of bestand doorgeeft, laat nu een rij in het downloadpaneel achter die in de woorden van de regel zegt waar het heen ging, en de rij blijft ook na een herstart staan; de rij van een link heeft niets om te openen. Is een overdracht klaar, dan pulseert de ring van de knop Downloads één keer, en stuitert het Dock-symbool één keer als Zigzag achter een andere app staat. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#677](https://github.com/ZigaoWang/zigzag/issues/677))
+
 ### Opgelost
 - Favorieten zien er hetzelfde uit terwijl je een veeg tussen spaces aan het eind vasthoudt als wanneer je loslaat: voorbij de helft nemen ze het licht of donker van de volgende space over, en de favoriet waar je daar op zit, toont als de huidige. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - Met Instellingen › Tabbladen › Toon een minispeler wanneer je Zigzag verlaat aan, haalt een klik in een andere app een video niet meer naar de minispeler zolang het venster nog in beeld is, naast die app of op een ander scherm. De video gaat pas over als het venster helemaal bedekt, geminimaliseerd of verborgen is of het bureaublad ervan niet meer wordt getoond. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))

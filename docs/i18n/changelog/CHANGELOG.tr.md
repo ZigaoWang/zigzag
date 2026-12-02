@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Yeni Özellikler
+- Bir bağlantıyı ya da dosyayı devreden kural artık indirmeler panelinde, nereye gittiğini kuralın kendi sözleriyle söyleyen bir satır bırakır ve satır yeniden açtıktan sonra da durur; bir bağlantının satırında açılacak bir şey yoktur. Devir bitince İndirmeler düğmesinin halkası bir kez yanıp söner ve Zigzag başka bir uygulamanın arkasındaysa Dock simgesi bir kez zıplar. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#677](https://github.com/ZigaoWang/zigzag/issues/677))
+
 ### Düzeltmeler
 - Alanlar arası kaydırmayı sonda tutarken favoriler, bıraktıktan sonraki gibi görünür: yarıyı geçince sonraki alanın açık veya koyu görünümünü alır ve orada açık olan favori geçerli olarak gösterilir. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - Ayarlar › Sekmeler › Zigzag’den ayrılırken mini oynatıcı göster açıkken başka bir uygulamaya tıklamak, penceresi hâlâ görünürken (o uygulamanın yanında ya da başka bir ekranda) videoyu artık mini oynatıcıya almıyor. Video, pencere tamamen örtüldüğünde, küçültüldüğünde, gizlendiğinde ya da masaüstünden çıkıldığında geçer. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))

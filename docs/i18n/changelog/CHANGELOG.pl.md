@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Nowe
+- Reguła, która przekazuje link lub plik, zostawia teraz w panelu pobierania wiersz, który słowami reguły mówi, dokąd trafił, i ten wiersz zostaje także po ponownym uruchomieniu; wiersz linku nie ma nic do otwarcia. Gdy przekazanie się skończy, pierścień przycisku pobierania pulsuje raz, a ikona w Docku podskakuje raz, jeśli Zigzag jest za inną aplikacją. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#677](https://github.com/ZigaoWang/zigzag/issues/677))
+
 ### Naprawiono
 - Ulubione wyglądają tak samo, gdy przytrzymujesz przesunięcie między przestrzeniami na końcu, jak po puszczeniu: po połowie przyjmują jasny lub ciemny wygląd następnej przestrzeni, a ulubiona, na której tam jesteś, wyświetla się jako bieżąca. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - Gdy w Ustawienia › Karty › Pokazuj miniodtwarzacz po opuszczeniu Zigzag jest włączone, kliknięcie innej aplikacji nie przenosi już wideo do miniodtwarzacza, dopóki jego okno jest widoczne, obok tej aplikacji lub na innym ekranie. Wideo przechodzi dopiero, gdy okno jest całkiem zasłonięte, zminimalizowane, ukryte albo jego biurko przestaje być widoczne. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
