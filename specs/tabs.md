@@ -92,6 +92,8 @@
 ## New tabs
 - ⌘T → the command bar opens centered on the window, near the top of the page.
   Test: CommandBarPlacementTests.defaultIsCenteredOnTheWindowAndHighOnThePage
+- The first tab after Zigzag opens → it opens and loads without holding the window up for more than a tenth of a second; the site fixes dark pages use were read in the background as Zigzag started.
+  Test: FirstPageTests.theFirstTabAfterLaunchDoesNotStall
 - Open links from a tab → by default each lands below it, after the ones it already opened, in reading order.
   Test: TabCloseSelectionTests.linksOpenedBehindKeepTheirOrderAndCloseToTheNextOne
 - ⌘-click or middle-click a link → a background tab; ⇧⌘-click → in front; ⇧-click → Zigzag Mini; in a frame only ⌘ and middle-click.

@@ -240,6 +240,75 @@ nonisolated final class MainThreadTime: @unchecked Sendable {
     func stop() { state.withLock { $0.running = false } }
 }
 
+/// The first tab after launch, in a process that hasn't made a web view yet: opening it never holds the main thread
+/// past `longestStall` (#651). Run on its own (`--only FirstPageTests`); after another suite's pages, it has nothing to
+/// time.
+@MainActor
+@Suite(.serialized)
+struct FirstPageTests {
+    @Test func theFirstTabAfterLaunchDoesNotStall() async throws {
+        let server = try FlowPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let space = Library.shared.addSpace(name: "First page").id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 960, height: 560))
+        defer { controller.window?.close() }
+        controller.window?.orderBack(nil)
+        // The window up and idle, as after launch.
+        try await Task.sleep(for: .seconds(2))
+        // Read at launch, off the main thread.
+        #expect(DarkReaderFixes.isRead)
+
+        MainThreadStack.prepare()
+        let looks = StackLooks()
+        looks.start()
+        let watch = MainThreadWatch()
+        watch.start()
+        let time = MainThreadTime()
+        let before = time.now
+        let tab = manager.newTab(url: address.appendingPathComponent("first"), spaceID: space, select: true)
+        let start = Date()
+        while tab.webView == nil || tab.webView?.isLoading == true || tab.webView?.url == nil {
+            if Date().timeIntervalSince(start) > 15 { Issue.record("page didn't load"); break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let spent = time.now - before
+        time.stop()
+        let longest = await watch.stop()
+        let seen = looks.stop()
+        print("first tab: longest hold \(Int(longest * 1000)) ms, main thread \(Int(spent * 1000)) ms; looks \(seen.summary)")
+        // The fixes aren't read on the main thread.
+        #expect(seen.counts["DarkReaderFixes"] == 0)
+        #expect(longest < MainThreadResponsivenessTests.longestStall, "the main thread was held \(Int(longest * 1000)) ms")
+    }
+}
+
+/// The main thread's stack every 2 ms, counting looks that were in each of the first web view's known costs.
+nonisolated private final class StackLooks: @unchecked Sendable {
+    private let state = OSAllocatedUnfairLock(initialState: (running: true, stacks: [[UInt]]()))
+    func start() {
+        Thread.detachNewThread { [self] in
+            while state.withLock({ $0.running }) {
+                let stack = MainThreadStack.capture()
+                state.withLock { $0.stacks.append(stack) }
+                Thread.sleep(forTimeInterval: 0.002)
+            }
+        }
+    }
+    func stop() -> (summary: String, counts: [String: Int]) {
+        let stacks = state.withLock { $0.running = false; return $0.stacks }
+        let names = ["DarkReaderFixes", "ensureGPUProcess", "registerUserInstalledFonts", "launchProcess", "WKWebView initWithFrame"]
+        var counts = Dictionary(uniqueKeysWithValues: names.map { ($0, 0) })
+        for stack in stacks {
+            let symbols = MainThreadStack.frames(stack).compactMap(\.symbol)
+            for name in names where symbols.contains(where: { $0.contains(name) }) { counts[name, default: 0] += 1 }
+        }
+        return ("\(stacks.count) total, " + names.map { "\($0) \(counts[$0] ?? 0)" }.joined(separator: ", "), counts)
+    }
+}
+
 /// Every path answers with the same small page.
 nonisolated private final class FlowPageServer: @unchecked Sendable {
     let listener: NWListener
