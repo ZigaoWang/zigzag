@@ -78,6 +78,19 @@ bookmarks and folders in your order.
 - The bar's place, in every layout (sidebar left, right or hidden, the address in the sidebar or above the page, split view, a narrow window, light and dark) → on one grid with the rows above the page: with the address in the sidebar, its chips on the sidebar's top row's line and the page starting where the sidebar's address does; with the address bar above the page, a second row on the page's card under it, as far from its buttons as they are from the bar's edges and from the page. Its first icon on the column of what leads the row above (the traffic lights, as the sidebar's icons are, or Back's glyph), the same whether the address bar above the page is on or off, so turning it on moves the chips down only; the » ends where that row's last button does. Chips are toolbar buttons' height with their corners, two points apart, names centered by their capitals; on the frame they take the space's ink and washes, on the page's card the page's.
   Test: BookmarksShots.theBarInEveryLayout
 
+## Bookmarks without a name
+- A bookmark without a name (imported so, or its name cleared) → keeps none, as in Chrome, Firefox and Zen.
+  Test: BookmarkEditorTests.aBookmarkWithoutANameHasAnEmptyNameField
+- In the bar → just its icon: a chip as high as the others and as wide as it's high, its icon with the same space on every side and where a named chip's icon is; its address as its tooltip and for VoiceOver.
+  Test: BookmarksBarTests.aBookmarkWithoutANameIsJustItsIcon
+- In a folder's menu or the » menu → its address in the secondary color; on the Bookmarks page → its host in the secondary color, its address beside it as on every row.
+  Test: BookmarksBarTests.aBookmarkWithoutANameIsJustItsIcon
+  Test: BookmarksPageTests.aBookmarkWithoutANameShowsItsHostQuietly
+- In the command bar → named by its host, its address under it.
+  Test: BookmarkStoreTests.theCommandBarNamesABookmarkWithoutANameByItsHost
+- The panel Bookmark Page… opens, and Edit… → the name field empty with the address as its placeholder; left empty, the bookmark keeps no name. Changed in 1.0: an emptied name was put back, or replaced with the address.
+  Test: BookmarkEditorTests.aBookmarkWithoutANameHasAnEmptyNameField
+
 ## The command bar
 - Words typed in the command bar → up to three bookmarks with every word in their name or address, after open tabs and pinned pages; the chosen one says Open Bookmark, and Return opens it.
   Test: BookmarkStoreTests.theCommandBarFindsBookmarks
@@ -89,6 +102,12 @@ bookmarks and folders in your order.
   Test: BookmarkImportTests.theChoicesAreTheBrowsersThenAFile
 - Importing from a browser → its bookmarks bar comes into the Bookmarks Bar and the rest into Other Bookmarks, with its folders in its order; a toast says how many came.
   Test: BookmarkImportTests.aBrowsersBarComesToTheBarAndTheRestToOther
+- Importing → each folder's bookmarks and folders in the browser's or the file's exact order (Firefox's and Zen's position in each folder, Chrome's and Safari's lists, Orion's index, the file's lines), and a bookmark without a name stays without one. Changed in 1.0: a folder's folders came after its bookmarks, and a bookmark without a name was given its host.
+  Test: BookmarkImportTests.firefoxKeepsItsOrderAndBookmarksWithoutAName
+  Test: BookmarkImportTests.chromeKeepsItsOrderAndBookmarksWithoutAName
+  Test: BookmarkImportTests.safariKeepsItsOrderAndBookmarksWithoutAName
+  Test: BookmarkImportTests.orionKeepsItsOrderAndBookmarksWithoutAName
+  Test: BookmarkImportTests.anHTMLFileKeepsItsOrderAndBookmarksWithoutAName
 - Importing again → only what isn't there yet comes, nothing twice.
   Test: BookmarkImportTests.importingAgainAddsNothingTwice
 - From Arc → each space's pinned tabs as a folder named after the space, their folders inside, and its favorites in an Arc Favorites folder; Arc's file is read and parsed off the main thread.
@@ -98,8 +117,9 @@ bookmarks and folders in your order.
   Test: BookmarkImportTests.anHTMLFilesToolbarComesToTheBar
 - Ten thousand bookmarks → read and put in off the main thread, and the window keeps answering throughout.
   Test: BookmarkImportTests.tenThousandBookmarksNeverStallTheWindow
-- Export Bookmarks… → an HTML bookmarks file with the Bookmarks Bar as its toolbar folder, which browsers import and Zigzag reads back as it was.
+- Export Bookmarks… → an HTML bookmarks file with the Bookmarks Bar as its toolbar folder, which browsers import and Zigzag reads back as it was; a bookmark without a name is written without one.
   Test: BookmarkImportTests.anExportReadsBackAsItWas
+  Test: BookmarkImportTests.anExportKeepsBookmarksWithoutAName
 - File › Import from Another Browser… with Bookmarks chosen → Chrome's and its kin's, Safari's, Firefox's, Zen's, Orion's and an HTML file's bookmarks come into Bookmarks, as every browser imports them: the bar into the Bookmarks Bar, the rest into Other Bookmarks, nothing twice. Changed in 1.0: they used to come in as a space of pinned tabs named after the browser. Arc's and Dia's spaces, pinned tabs and folders still come in as spaces and pins.
   Test: BookmarkImportTests.theImportWindowBringsBookmarksIntoBookmarks
 
