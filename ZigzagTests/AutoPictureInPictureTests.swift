@@ -83,32 +83,31 @@ import Testing
         #expect(Model.delay <= 1)
     }
 
-    private static func sight(hidden: Bool = false, minimized: Bool = false, inView: Bool = true, window: UInt32? = 1,
-                              focus: UInt32? = 1) -> Model.Sight {
-        Model.Sight(isHidden: hidden, isMinimized: minimized, isInView: inView, windowDisplay: window, focusDisplay: focus)
+    private static func sight(hidden: Bool = false, minimized: Bool = false, visible: Bool = true) -> Model.Sight {
+        Model.Sight(isHidden: hidden, isMinimized: minimized, isVisible: visible)
     }
 
     @Test func movesOnlyOnceTheWindowIsOutOfSight() {
-        // Hidden, minimized, covered or on a desktop not showing.
+        // Hidden, minimized, covered, or on a desktop not showing: AppKit reports each as not visible.
         #expect(Model.isOutOfSight(Self.sight(hidden: true)))
         #expect(Model.isOutOfSight(Self.sight(minimized: true)))
-        #expect(Model.isOutOfSight(Self.sight(inView: false)))
-        #expect(Model.isOutOfSight(Self.sight(inView: false, window: 2)))
-        // Another app on the window's own display, as on a single display.
-        #expect(Model.isOutOfSight(Self.sight()))
-        #expect(Model.isOutOfSight(Self.sight(focus: nil)))
-        #expect(Model.isOutOfSight(Self.sight(window: nil)))
+        #expect(Model.isOutOfSight(Self.sight(visible: false)))
     }
 
-    @Test func aWindowInViewOnAnotherDisplayKeepsItsVideo() {
-        // Focus moved to the main display, the window still showing on the second (#496).
-        #expect(!Model.isOutOfSight(Self.sight(window: 2, focus: 1)))
+    @Test func aWindowStillOnScreenKeepsItsVideo() {
+        // Partly covered still counts as visible, as does another app's window beside Zigzag's on the same display:
+        // the window never moved, so its video stays.
+        #expect(!Model.isOutOfSight(Self.sight()))
+    }
+
+    @Test func aWindowOnAnotherDisplayKeepsItsVideo() {
+        // Focus moved to the main display, the window still showing on the second (#496): nothing compares displays
+        // any more, and AppKit still calls the window visible.
+        #expect(!Model.isOutOfSight(Self.sight()))
         // Later covered, minimized, hidden or its desktop switched away: it moves then.
-        #expect(Model.isOutOfSight(Self.sight(inView: false, window: 2, focus: 1)))
-        #expect(Model.isOutOfSight(Self.sight(minimized: true, window: 2, focus: 1)))
-        #expect(Model.isOutOfSight(Self.sight(hidden: true, window: 2, focus: 1)))
-        // Or you switch to an app on its display.
-        #expect(Model.isOutOfSight(Self.sight(window: 2, focus: 2)))
+        #expect(Model.isOutOfSight(Self.sight(visible: false)))
+        #expect(Model.isOutOfSight(Self.sight(minimized: true)))
+        #expect(Model.isOutOfSight(Self.sight(hidden: true)))
     }
 
     @Test func putsBackOnlyWhatItMovedOnceYoureBackOnItsTab() {

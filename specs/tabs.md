@@ -284,8 +284,12 @@
 ## Mini player when you leave
 - Show a mini player when you leave Zigzag on, and switch to another app with the window covered, minimized, hidden or on a desktop no longer showing → after a moment the watched video moves into the mini player.
   Test: AutoPictureInPictureTests.movesOnlyOnceTheWindowIsOutOfSight
+- The same, with the window still partly covered, or another app's window beside it on the same display → the video stays in its page.
+  Test: AutoPictureInPictureTests.aWindowStillOnScreenKeepsItsVideo
 - The same, with the window still in view on another display → the video stays in its page until that window goes out of sight.
-  Test: AutoPictureInPictureTests.aWindowInViewOnAnotherDisplayKeepsItsVideo
+  Test: AutoPictureInPictureTests.aWindowOnAnotherDisplayKeepsItsVideo
+- The same, switching to the menu bar, the Dock, Spotlight, Notification Center or a system prompt → no regular app is in front, so the video stays in its page.
+  Test: AutoPictureInPictureTests.onlyARealSwitchCounts
 - The same, with a video you're not watching (muted, small, or started by the page a moment ago) → it stays in its page.
   Test: AutoPictureInPictureTests.leavesVideosYoureNotWatching
 
