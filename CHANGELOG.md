@@ -5,19 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### New
-- A rule that hands off a link or a file now leaves a row in the downloads panel saying where it went, in the rule's own words, and the row is still there after a relaunch; a link's row has nothing to open. When a handoff is done, the Downloads button's ring pulses once, and the Dock icon bounces once if Zigzag is behind another app. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#677](https://github.com/ZigaoWang/zigzag/issues/677))
-
-### Fixed
-- Favorites look the same while you hold a space swipe at the end as once you let go: past halfway they take the next space's light or dark, and the favorite you're on there shows as the current one. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
-- With Settings › Tabs › Show a mini player when you leave Zigzag on, clicking another app no longer pulls a video into the mini player while its window is still in view, beside that app or on another display. The video moves once the window is fully covered, minimized, hidden or its desktop is switched away. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
-- The Downloads settings now name Temporary Files inside each download rule's sentence, so a File handoff no longer reads as if Temporary Files were the app's name; a rule that catches links names them alongside downloads and says only the download is saved first. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
-- A tab dragged out of the sidebar and back to where it was stays there, instead of going under the tab above it. Putting a tab under another while dragging now takes a clear move of a full step to the right, and the line shows it set in before you let go. ([#686](https://github.com/ZigaoWang/zigzag/issues/686))
-
-### New
-- Help › Report a Problem has Report on GitHub, which opens a new issue in a tab with only the versions and your Mac's model filled in, and shows the support address with Copy, for when mail links open webmail in another browser. A screenshot or a video can be dragged into the email or the issue, and the report too. Help › Zigzag on GitHub opens in a Zigzag tab, and About's Source Code row says Star on GitHub. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
-- Opening the first tab after launch no longer pauses Zigzag for a moment: the site fixes dark pages use are read in the background as Zigzag starts. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.
@@ -45,6 +32,9 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - Install from File… in Settings › Extensions takes a Chrome extension's .crx file too, like one you built or an older version of one, and Zigzag then doesn't update it from the Chrome Web Store. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
 - Bookmarks, a library apart from pinned tabs: Bookmark Page… in the Bookmarks menu, a tab's right-click menu or the command bar keeps a page, Bookmarks › Show Bookmarks (⌥⌘B) keeps them in folders, an optional bookmarks bar shows them over the page (⇧⌘B), and File › Import from Another Browser… now brings other browsers' bookmarks into Bookmarks instead of a space of pinned tabs, while Arc's spaces and pinned tabs come in as before; extensions' bookmarks API uses Bookmarks too. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 - AI apps can upload files from your Mac to a page once you allow it, on a question Zigzag asks on the tab naming the app, the site and each file. ([#666](https://github.com/ZigaoWang/zigzag/issues/666))
+- A rule that hands off a link or a file now leaves a row in the downloads panel saying where it went, in the rule's own words, and the row is still there after a relaunch; a link's row has nothing to open. When a handoff is done, the Downloads button's ring pulses once, and the Dock icon bounces once if Zigzag is behind another app. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#677](https://github.com/ZigaoWang/zigzag/issues/677))
+- Help › Report a Problem has Report on GitHub, which opens a new issue in a tab with only the versions and your Mac's model filled in, and shows the support address with Copy, for when mail links open webmail in another browser. A screenshot or a video can be dragged into the email or the issue, and the report too. Help › Zigzag on GitHub opens in a Zigzag tab, and About's Source Code row says Star on GitHub. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+- Opening the first tab after launch no longer pauses Zigzag for a moment: the site fixes dark pages use are read in the background as Zigzag starts. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ### Changed
 - Any number of extensions can be pinned. The address bar shows three: a new pin takes a spot there at once, and the one it moves out stays pinned, at the top of Site Controls' extensions. Pin to Address and Unpin from Address in an extension's menu are now Pin to Address Bar and Unpin from Address Bar, since a pin is for every site. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -153,6 +143,10 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - A dialog's quiet button on the left, like All Release Notes in What's New, now sits as far in from the panel's edge as the main button on the right. Settings › Extensions no longer shows an empty Installed list while it loads, and Report a Problem explains what its report holds in plain sentences. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - A playing tab's speaker in the sidebar now sits in one place just before the ×, drawn like the ×, and stays put when you point at the tab or select it; a long title fades right before it instead of stopping early. Thanks to [OnurrUgur](https://github.com/OnurrUgur). ([#669](https://github.com/ZigaoWang/zigzag/issues/669))
 - The downloads panel comes out of the Downloads button again when a download starts, also after Save with Ask Each Time, showing the file's progress so you can open it, show it in Finder or cancel it. ([#674](https://github.com/ZigaoWang/zigzag/issues/674))
+- Favorites look the same while you hold a space swipe at the end as once you let go: past halfway they take the next space's light or dark, and the favorite you're on there shows as the current one. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
+- With Settings › Tabs › Show a mini player when you leave Zigzag on, clicking another app no longer pulls a video into the mini player while its window is still in view, beside that app or on another display. The video moves once the window is fully covered, minimized, hidden or its desktop is switched away. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
+- The Downloads settings now name Temporary Files inside each download rule's sentence, so a File handoff no longer reads as if Temporary Files were the app's name; a rule that catches links names them alongside downloads and says only the download is saved first. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
+- A tab dragged out of the sidebar and back to where it was stays there, instead of going under the tab above it. Putting a tab under another while dragging now takes a clear move of a full step to the right, and the line shows it set in before you let go. ([#686](https://github.com/ZigaoWang/zigzag/issues/686))
 
 ## [0.10.2] - 2026-12-01
 

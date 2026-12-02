@@ -9,19 +9,6 @@
 
 ## [Unreleased]
 
-### 新功能
-- 轉交連結或檔案的規則現在會在下載面板裡留下一列，用規則自己的話說明它去了哪裡，重新開啟 Zigzag 後這一列也還在；連結的那一列沒有可以打開的東西。轉交完成時，下載按鈕的圓環會閃一下；如果 Zigzag 在其他 App 後面，Dock 圖示會跳一下。感謝 [Lakeland97](https://github.com/Lakeland97)。([#677](https://github.com/ZigaoWang/zigzag/issues/677))
-
-### 修正
-- 在空間之間滑到底、手指還沒放開時，收藏的樣子和放開後一樣：過了一半就換成下一個空間的淺色或深色，並顯示你在那個空間正在看的收藏。([#682](https://github.com/ZigaoWang/zigzag/issues/682))
-- 開啟 設定 › 分頁 › 離開 Zigzag 時顯示小播放器 後，點到別的 App 時，只要視窗還看得到（在那個 App 旁邊或另一個顯示器上），影片就不會再跑進小播放器。視窗被完全擋住、縮到 Dock、隱藏或切到別的桌面後才會移過去。感謝 [Lakeland97](https://github.com/Lakeland97)。([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
-- 「設定」›「下載」現在把暫存檔案寫進每條下載規則的句子裡，檔案規則不會再讀成 App 名叫「暫存檔案」；同時處理連結的規則會把連結和下載並列，並只說明下載會先儲存。感謝 [Lakeland97](https://github.com/Lakeland97)。([#678](https://github.com/ZigaoWang/zigzag/issues/678))
-- 把分頁拖出側邊欄再拖回原位放開，它會留在原處，不會跑到上面那個分頁下面。拖動時要把分頁放到另一個下面，現在得明確往右移一整格，放開前那條線會縮排顯示。([#686](https://github.com/ZigaoWang/zigzag/issues/686))
-
-### 新功能
-- 「輔助說明」›「報告問題」新增「在 GitHub 上報告」，會在分頁中開啟只填好版本和 Mac 機型的新議題，並顯示支援電子郵件地址和「複製」按鈕，方便郵件連結在其他瀏覽器的網頁郵件中開啟時使用。截圖或影片可以拖進電子郵件或議題，報告也一樣。「輔助說明」›「GitHub 上的 Zigzag」會在 Zigzag 分頁中開啟，「關於 Zigzag」中「原始碼」一列顯示「在 GitHub 上加星號」。 ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
-- 啟動後打開第一個標籤頁時，Zigzag 不再卡一下：深色頁面用的網站修正會在啟動時於背景讀取。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-
 ## [1.0.0] - 2026-11-30
 
 檔案可在分頁中打開，從 Markdown 和程式碼到 Word 和 Pages 文件；密碼鑰匙會顯示在登入欄位下方；AI 應用程式可以只取得你交給它們的分頁。滑動、網站控制、側邊欄和 Zigzag 的各個面板更沉穩，處處對齊。
@@ -49,6 +36,9 @@
 - 「設定」›「延伸功能」裡的「從檔案安裝…」現在也能安裝 Chrome 延伸功能的 .crx 檔案，例如自己封裝的延伸功能或舊版本，裝好後 Zigzag 不會從 Chrome 線上應用程式商店更新它。 ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
 - 與固定分頁分開的書籤：書籤選單、分頁的右鍵選單或指令列裡的「將頁面加入書籤…」可以留住頁面，書籤 › 顯示書籤（⌥⌘B）可在資料夾中整理，可選的書籤列顯示在頁面上方（⇧⌘B），檔案 › 從其他瀏覽器匯入… 現在會把其他瀏覽器的書籤匯入到書籤，而不是一個固定分頁的空間，Arc 的空間和固定分頁仍和以前一樣匯入；延伸功能的書籤 API 也改用書籤。([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 - AI App 在你允許後可以把 Mac 上的檔案上傳到網頁，Zigzag 會先在分頁上詢問，寫明是哪個 App、哪個網站和每個檔案。 ([#666](https://github.com/ZigaoWang/zigzag/issues/666))
+- 轉交連結或檔案的規則現在會在下載面板裡留下一列，用規則自己的話說明它去了哪裡，重新開啟 Zigzag 後這一列也還在；連結的那一列沒有可以打開的東西。轉交完成時，下載按鈕的圓環會閃一下；如果 Zigzag 在其他 App 後面，Dock 圖示會跳一下。感謝 [Lakeland97](https://github.com/Lakeland97)。([#677](https://github.com/ZigaoWang/zigzag/issues/677))
+- 「輔助說明」›「報告問題」新增「在 GitHub 上報告」，會在分頁中開啟只填好版本和 Mac 機型的新議題，並顯示支援電子郵件地址和「複製」按鈕，方便郵件連結在其他瀏覽器的網頁郵件中開啟時使用。截圖或影片可以拖進電子郵件或議題，報告也一樣。「輔助說明」›「GitHub 上的 Zigzag」會在 Zigzag 分頁中開啟，「關於 Zigzag」中「原始碼」一列顯示「在 GitHub 上加星號」。 ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+- 啟動後打開第一個標籤頁時，Zigzag 不再卡一下：深色頁面用的網站修正會在啟動時於背景讀取。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ### 變更
 - 現在可以固定任意數量的延伸功能。網址列顯示三個：新固定的延伸功能會馬上出現在那裡，被擠出來的延伸功能仍然固定，排在網站設定的延伸功能最前面。固定對所有網站都有效，所以延伸功能選單裡的選項改為「固定到網址列」和「從網址列取消固定」。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -157,6 +147,10 @@
 - 對話框左側的低調按鈕（例如「新功能」裡的「所有版本說明」）現在與右側主按鈕離面板邊緣一樣遠。「設定」›「延伸功能」在載入時不再顯示空白的「已安裝」列表；「報告問題」以簡單的句子說明報告包含哪些內容。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - 正在播放聲音的分頁，喇叭圖示現在固定在側邊欄 × 的左邊，畫法和 × 一樣，指向或選取分頁時也不會移動；長標題會在喇叭前面漸隱，不再提早斷掉。感謝 [OnurrUgur](https://github.com/OnurrUgur)。([#669](https://github.com/ZigaoWang/zigzag/issues/669))
 - 下載開始時，下載面板又會從下載按鈕裡彈出來了，選了「每次詢問」按儲存之後也一樣，顯示進度，可以直接打開、在 Finder 中顯示或取消。([#674](https://github.com/ZigaoWang/zigzag/issues/674))
+- 在空間之間滑到底、手指還沒放開時，收藏的樣子和放開後一樣：過了一半就換成下一個空間的淺色或深色，並顯示你在那個空間正在看的收藏。([#682](https://github.com/ZigaoWang/zigzag/issues/682))
+- 開啟 設定 › 分頁 › 離開 Zigzag 時顯示小播放器 後，點到別的 App 時，只要視窗還看得到（在那個 App 旁邊或另一個顯示器上），影片就不會再跑進小播放器。視窗被完全擋住、縮到 Dock、隱藏或切到別的桌面後才會移過去。感謝 [Lakeland97](https://github.com/Lakeland97)。([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
+- 「設定」›「下載」現在把暫存檔案寫進每條下載規則的句子裡，檔案規則不會再讀成 App 名叫「暫存檔案」；同時處理連結的規則會把連結和下載並列，並只說明下載會先儲存。感謝 [Lakeland97](https://github.com/Lakeland97)。([#678](https://github.com/ZigaoWang/zigzag/issues/678))
+- 把分頁拖出側邊欄再拖回原位放開，它會留在原處，不會跑到上面那個分頁下面。拖動時要把分頁放到另一個下面，現在得明確往右移一整格，放開前那條線會縮排顯示。([#686](https://github.com/ZigaoWang/zigzag/issues/686))
 
 ## [0.10.2] - 2026-12-01
 

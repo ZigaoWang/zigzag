@@ -12,19 +12,6 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
-### 新功能
-- 转交链接或文件的规则现在会在下载面板里留下一行，用规则自己的话说明它去了哪里，重新打开 Zigzag 后这一行也还在；链接的那一行没有可以打开的东西。转交完成时，下载按钮的圆环会闪一下；如果 Zigzag 在其他 App 后面，程序坞图标会跳一下。感谢 [Lakeland97](https://github.com/Lakeland97)。([#677](https://github.com/ZigaoWang/zigzag/issues/677))
-
-### 修复
-- 在空间之间滑到底、手指还没松开时，收藏的样子和松手后一样：过了一半就换成下一个空间的浅色或深色，并显示你在那个空间正在看的收藏。([#682](https://github.com/ZigaoWang/zigzag/issues/682))
-- 打开 设置 › 标签页 › 离开 Zigzag 时显示小播放器 后，点到别的 App 时，只要窗口还看得见（在那个 App 旁边或另一块显示器上），视频就不会再跑进小播放器。窗口被完全挡住、最小化、隐藏或切到别的桌面后才会移过去。感谢 [Lakeland97](https://github.com/Lakeland97)。([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
-- “设置”›“下载”现在把临时文件写进每条下载规则的句子里，文件规则不会再读成应用名叫“临时文件”；同时处理链接的规则会把链接和下载并列，并只说明下载会先保存。感谢 [Lakeland97](https://github.com/Lakeland97)。([#678](https://github.com/ZigaoWang/zigzag/issues/678))
-- 把标签页拖出侧边栏再拖回原位松开，它会留在原处，不会跑到上面那个标签页下面。拖动时要把标签页放到另一个下面，现在得明确往右移一整格，松手前那条线会缩进显示。([#686](https://github.com/ZigaoWang/zigzag/issues/686))
-
-### 新功能
-- “帮助”›“报告问题”新增“在 GitHub 上报告”，会在标签页中打开一个只填好版本和 Mac 型号的新 Issue；同时显示支持邮箱地址和“拷贝”按钮，方便邮件链接在其他浏览器的网页邮箱中打开时使用。截屏或视频可以拖进电子邮件或 Issue，报告也一样。“帮助”›“GitHub 上的 Zigzag”会在 Zigzag 标签页中打开，“关于 Zigzag”中“源代码”一行显示“在 GitHub 上加星标”。 ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
-- 启动后打开第一个标签页时，Zigzag 不再卡一下：深色页面用的网站修正会在启动时于后台读取。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-
 ## [1.0.0] - 2026-11-30
 
 文件可在标签页中打开，从 Markdown 和代码到 Word 和 Pages 文稿；通行密钥显示在登录栏下方；AI 应用可以只获得你交给它们的标签页。轻扫、网站控制、边栏和 Zigzag 的各个面板更加沉稳，处处对齐。
@@ -52,6 +39,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - “设置”›“扩展”里的“从文件安装…”现在也能安装 Chrome 扩展的 .crx 文件，比如自己打包的扩展或旧版本，装好后 Zigzag 不会从 Chrome 网上应用店更新它。 ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
 - 与固定标签页分开的书签：书签菜单、标签页的右键菜单或命令栏里的“将页面添加到书签…”可以保存页面，书签 › 显示书签（⌥⌘B）可在文件夹中整理，可选的书签栏显示在页面上方（⇧⌘B），文件 › 从其他浏览器导入… 现在会把其他浏览器的书签导入到书签，而不是一个固定标签页的空间，Arc 的空间和固定标签页仍和以前一样导入；扩展的书签 API 也改用书签。([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 - AI 应用在你允许后可以把 Mac 上的文件上传到网页，Zigzag 会先在标签页上询问，写明是哪个应用、哪个网站和每个文件。 ([#666](https://github.com/ZigaoWang/zigzag/issues/666))
+- 转交链接或文件的规则现在会在下载面板里留下一行，用规则自己的话说明它去了哪里，重新打开 Zigzag 后这一行也还在；链接的那一行没有可以打开的东西。转交完成时，下载按钮的圆环会闪一下；如果 Zigzag 在其他 App 后面，程序坞图标会跳一下。感谢 [Lakeland97](https://github.com/Lakeland97)。([#677](https://github.com/ZigaoWang/zigzag/issues/677))
+- “帮助”›“报告问题”新增“在 GitHub 上报告”，会在标签页中打开一个只填好版本和 Mac 型号的新 Issue；同时显示支持邮箱地址和“拷贝”按钮，方便邮件链接在其他浏览器的网页邮箱中打开时使用。截屏或视频可以拖进电子邮件或 Issue，报告也一样。“帮助”›“GitHub 上的 Zigzag”会在 Zigzag 标签页中打开，“关于 Zigzag”中“源代码”一行显示“在 GitHub 上加星标”。 ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+- 启动后打开第一个标签页时，Zigzag 不再卡一下：深色页面用的网站修正会在启动时于后台读取。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ### 更改
 - 现在可以固定任意数量的扩展。地址栏显示三个：新固定的扩展会马上出现在那里，被挤出来的扩展仍然固定，排在网站设置的扩展最前面。固定对所有网站都有效，所以扩展菜单里的选项改为“固定到地址栏”和“从地址栏取消固定”。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -160,6 +150,10 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 对话框左侧的低调按钮（例如“新功能”里的“所有发行说明”）现在与右侧主按钮离面板边缘一样远。“设置”›“扩展”在加载时不再显示空的“已安装”列表；“报告问题”用简单的句子说明报告里包含什么。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - 正在播放声音的标签页，扬声器图标现在固定在侧边栏 × 的左边，画法和 × 一样，指向或选中标签页时也不会移动；长标题会在扬声器前面渐隐，不再提前断掉。感谢 [OnurrUgur](https://github.com/OnurrUgur)。([#669](https://github.com/ZigaoWang/zigzag/issues/669))
 - 下载开始时，下载面板又会从下载按钮里弹出来了，选了“每次询问”点存储之后也一样，显示进度，可以直接打开、在访达中显示或取消。([#674](https://github.com/ZigaoWang/zigzag/issues/674))
+- 在空间之间滑到底、手指还没松开时，收藏的样子和松手后一样：过了一半就换成下一个空间的浅色或深色，并显示你在那个空间正在看的收藏。([#682](https://github.com/ZigaoWang/zigzag/issues/682))
+- 打开 设置 › 标签页 › 离开 Zigzag 时显示小播放器 后，点到别的 App 时，只要窗口还看得见（在那个 App 旁边或另一块显示器上），视频就不会再跑进小播放器。窗口被完全挡住、最小化、隐藏或切到别的桌面后才会移过去。感谢 [Lakeland97](https://github.com/Lakeland97)。([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
+- “设置”›“下载”现在把临时文件写进每条下载规则的句子里，文件规则不会再读成应用名叫“临时文件”；同时处理链接的规则会把链接和下载并列，并只说明下载会先保存。感谢 [Lakeland97](https://github.com/Lakeland97)。([#678](https://github.com/ZigaoWang/zigzag/issues/678))
+- 把标签页拖出侧边栏再拖回原位松开，它会留在原处，不会跑到上面那个标签页下面。拖动时要把标签页放到另一个下面，现在得明确往右移一整格，松手前那条线会缩进显示。([#686](https://github.com/ZigaoWang/zigzag/issues/686))
 
 ## [0.10.2] - 2026-12-01
 
