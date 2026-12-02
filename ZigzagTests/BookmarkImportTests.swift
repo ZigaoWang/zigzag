@@ -1,4 +1,5 @@
 import AppKit
+import SQLite3
 import Testing
 @testable import Zigzag
 
@@ -28,6 +29,156 @@ struct BookmarkImportTests {
         #expect(Self.titles(tree, in: trips.id) == ["Map"])
         let later = try #require(tree.children(of: tree.other).first)
         #expect(later.title == "Later" && Self.titles(tree, in: later.id) == ["Elsewhere"])
+    }
+
+    // MARK: Each browser's order, and bookmarks without a name
+
+    /// The same bookmarks as each browser keeps them: in its bar a nameless page, a Work folder (a page, then a
+    /// nameless one), then After; Other on its own elsewhere. Written out of order where the browser allows it.
+    static let zero = URL(string: "https://zero.test/")!, nameless = URL(string: "https://nameless.test/page")!
+
+    /// `pages` merged: the bar (or `root`) holds the nameless page, Work and After in that order, and the names
+    /// that were empty stay empty.
+    static func expectTheSourcesOrder(_ pages: [ImportBatch.Bookmark], barless: Bool = false) throws {
+        var tree = BookmarkTree()
+        BookmarkExchange.merge(pages.map(BookmarkExchange.Incoming.init), into: &tree)
+        let root = barless ? tree.other : tree.bar
+        let top = tree.children(of: root)
+        #expect(top.map(\.title) == ["", "Work", "After"] + (barless ? ["Other"] : []))
+        #expect(top.first?.url == zero)
+        let work = try #require(top.first { $0.isFolder })
+        #expect(titles(tree, in: work.id) == ["In Work", ""])
+        #expect(tree.children(of: work.id).last?.url == nameless)
+        if !barless { #expect(titles(tree, in: tree.other) == ["Other"]) }
+    }
+
+    /// Firefox and Zen: places.sqlite, each folder's order in moz_bookmarks.position, not by id or by folder.
+    @Test func firefoxKeepsItsOrderAndBookmarksWithoutAName() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("places-\(UUID().uuidString).sqlite")
+        defer { try? FileManager.default.removeItem(at: file) }
+        var db: OpaquePointer?
+        #expect(sqlite3_open(file.path, &db) == SQLITE_OK)
+        #expect(sqlite3_exec(db, """
+        CREATE TABLE moz_places (id INTEGER PRIMARY KEY, url TEXT);
+        CREATE TABLE moz_bookmarks (id INTEGER PRIMARY KEY, type INTEGER, fk INTEGER, parent INTEGER, position INTEGER, title TEXT, guid TEXT);
+        INSERT INTO moz_places VALUES (1, 'https://zero.test/'), (2, 'https://work.test/'), (3, 'https://nameless.test/page'),
+            (4, 'https://after.test/'), (5, 'https://other.test/'), (6, 'https://tagged.test/');
+        INSERT INTO moz_bookmarks VALUES (1, 2, NULL, 0, 0, '', 'root________');
+        INSERT INTO moz_bookmarks VALUES (2, 2, NULL, 1, 0, 'menu', 'menu________');
+        INSERT INTO moz_bookmarks VALUES (3, 2, NULL, 1, 1, 'toolbar', 'toolbar_____');
+        INSERT INTO moz_bookmarks VALUES (4, 2, NULL, 1, 2, 'tags', 'tags________');
+        INSERT INTO moz_bookmarks VALUES (5, 2, NULL, 1, 3, 'unfiled', 'unfiled_____');
+        INSERT INTO moz_bookmarks VALUES (20, 1, 4, 3, 2, 'After', 'aaaaaaaaaaaa');
+        INSERT INTO moz_bookmarks VALUES (21, 1, 3, 30, 1, NULL, 'bbbbbbbbbbbb');
+        INSERT INTO moz_bookmarks VALUES (22, 1, 2, 30, 0, 'In Work', 'cccccccccccc');
+        INSERT INTO moz_bookmarks VALUES (23, 1, 5, 5, 0, 'Other', 'dddddddddddd');
+        INSERT INTO moz_bookmarks VALUES (30, 2, NULL, 3, 1, 'Work', 'eeeeeeeeeeee');
+        INSERT INTO moz_bookmarks VALUES (31, 1, 1, 3, 0, '', 'ffffffffffff');
+        INSERT INTO moz_bookmarks VALUES (40, 2, NULL, 4, 0, 'a-tag', 'gggggggggggg');
+        INSERT INTO moz_bookmarks VALUES (41, 1, 6, 40, 0, '', 'hhhhhhhhhhhh');
+        INSERT INTO moz_bookmarks VALUES (50, 3, NULL, 3, 3, '', 'iiiiiiiiiiii');
+        """, nil, nil, nil) == SQLITE_OK)
+        sqlite3_close(db)
+        let pages = FirefoxImporter.bookmarks(at: file)
+        // Tags are Firefox's labels on bookmarks, not bookmarks of their own; separators aren't pages.
+        #expect(!pages.contains { $0.url.host() == "tagged.test" })
+        #expect(pages.count == 5)
+        try Self.expectTheSourcesOrder(pages)
+    }
+
+    /// Chrome and its kin: the Bookmarks file's children, in order, a name that's "" kept "".
+    @Test func chromeKeepsItsOrderAndBookmarksWithoutAName() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("Bookmarks-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let json = #"""
+        {"roots": {
+          "bookmark_bar": {"type": "folder", "name": "Bookmarks bar", "children": [
+            {"type": "url", "name": "", "url": "https://zero.test/"},
+            {"type": "folder", "name": "Work", "children": [
+              {"type": "url", "name": "In Work", "url": "https://work.test/"},
+              {"type": "url", "url": "https://nameless.test/page"}]},
+            {"type": "url", "name": "After", "url": "https://after.test/"}]},
+          "other": {"type": "folder", "name": "Other bookmarks", "children": [
+            {"type": "url", "name": "Other", "url": "https://other.test/"}]}
+        }}
+        """#
+        try Data(json.utf8).write(to: file)
+        try Self.expectTheSourcesOrder(ChromiumImporter.bookmarks(at: file))
+    }
+
+    /// Safari: Bookmarks.plist's Children, its Favorites as the bar, a title that's empty or missing kept empty.
+    @Test func safariKeepsItsOrderAndBookmarksWithoutAName() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("Bookmarks-\(UUID().uuidString).plist")
+        defer { try? FileManager.default.removeItem(at: file) }
+        func leaf(_ url: String, _ title: String?) -> [String: Any] {
+            ["WebBookmarkType": "WebBookmarkTypeLeaf", "URLString": url, "URIDictionary": title.map { ["title": $0] } ?? [:]]
+        }
+        func list(_ title: String, _ children: [[String: Any]]) -> [String: Any] {
+            ["WebBookmarkType": "WebBookmarkTypeList", "Title": title, "Children": children]
+        }
+        let root = list("", [
+            list("BookmarksBar", [leaf("https://zero.test/", ""),
+                                  list("Work", [leaf("https://work.test/", "In Work"), leaf("https://nameless.test/page", nil)]),
+                                  leaf("https://after.test/", "After")]),
+            list("BookmarksMenu", [leaf("https://other.test/", "Other")]),
+        ])
+        try PropertyListSerialization.data(fromPropertyList: root, format: .binary, options: 0).write(to: file)
+        try Self.expectTheSourcesOrder(SafariImporter.bookmarks(at: file))
+    }
+
+    /// Orion: favourites.plist, a dictionary in no order, each item's index its place in its folder.
+    @Test func orionKeepsItsOrderAndBookmarksWithoutAName() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("favourites-\(UUID().uuidString).plist")
+        defer { try? FileManager.default.removeItem(at: file) }
+        func item(_ id: String, _ parent: String, _ index: Int, _ type: String, _ title: String, _ url: String? = nil, builtIn: Bool = false) -> (String, [String: Any]) {
+            var entry: [String: Any] = ["id": id, "parentId": parent, "index": index, "type": type, "title": title]
+            if let url { entry["url"] = url }
+            if builtIn { entry["unmodifiable"] = "managed" }
+            return (id, entry)
+        }
+        let items = Dictionary(uniqueKeysWithValues: [
+            item("0", "0", 0, "folder", ""),
+            item("2", "0", 0, "folder", "Bookmarks", builtIn: true),
+            item("Z9", "2", 3, "bookmark", "Other", "https://other.test/"),
+            item("A1", "2", 2, "bookmark", "After", "https://after.test/"),
+            item("Z1", "2", 0, "bookmark", "", "https://zero.test/"),
+            item("F1", "2", 1, "folder", "Work"),
+            item("B2", "F1", 1, "bookmark", "", "https://nameless.test/page"),
+            item("B1", "F1", 0, "bookmark", "In Work", "https://work.test/"),
+        ])
+        try PropertyListSerialization.data(fromPropertyList: items, format: .binary, options: 0).write(to: file)
+        try Self.expectTheSourcesOrder(OrionImporter.bookmarks(at: file), barless: true)
+    }
+
+    /// An HTML bookmarks file: in the file's order, an empty link text kept empty.
+    @Test func anHTMLFileKeepsItsOrderAndBookmarksWithoutAName() throws {
+        let html = """
+        <!DOCTYPE NETSCAPE-Bookmark-file-1>
+        <DL><p>
+            <DT><H3 PERSONAL_TOOLBAR_FOLDER="true">Bookmarks bar</H3>
+            <DL><p>
+                <DT><A HREF="https://zero.test/"></A>
+                <DT><H3>Work</H3>
+                <DL><p>
+                    <DT><A HREF="https://work.test/">In Work</A>
+                    <DT><A HREF="https://nameless.test/page"></A>
+                </DL><p>
+                <DT><A HREF="https://after.test/">After</A>
+            </DL><p>
+            <DT><A HREF="https://other.test/">Other</A>
+        </DL><p>
+        """
+        try Self.expectTheSourcesOrder(BookmarksHTML.bookmarks(in: html))
+    }
+
+    /// Export writes a bookmark without a name with an empty title, and it reads back without one.
+    @Test func anExportKeepsBookmarksWithoutAName() {
+        var tree = BookmarkTree()
+        tree.add(.page(Self.zero, title: ""), to: tree.bar)
+        let html = BookmarkExchange.html(tree, barName: BookmarkStore.barName)
+        #expect(html.contains("<A HREF=\"https://zero.test/\" ADD_DATE="))
+        #expect(html.contains("\"></A>"))
+        #expect(BookmarksHTML.bookmarks(in: html).map(\.title) == [""])
     }
 
     @Test func importingAgainAddsNothingTwice() {

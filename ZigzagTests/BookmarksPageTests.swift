@@ -102,6 +102,31 @@ struct BookmarksPageTests {
         withExtendedLifetime(window) {}
     }
 
+    /// A bookmark without a name: its host in the secondary color, the address beside it (#630).
+    @Test func aBookmarkWithoutANameShowsItsHostQuietly() async throws {
+        await BookmarkStoreTests.loaded()
+        let (_, done) = Self.seed()
+        defer { done() }
+        BookmarkStore.shared.update(Self.profile) { tree in tree.add(.page(URL(string: "https://www.nameless.example.com/page")!, title: ""), to: tree.bar) }
+        let items = BookmarksPage.list(profile: Self.profile, folder: nil, query: "")["items"] as? [[String: Any]]
+        let row = try #require(items?.last)
+        #expect(row["title"] as? String == "nameless.example.com" && row["nameless"] as? Bool == true)
+        #expect(items?.first?["nameless"] == nil)
+        let (webView, window, _) = try await load()
+        for _ in 0..<100 where try await rows(webView).count < 4 { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(try await rows(webView).last == "nameless.example.com")
+        let colors = try await run(webView, """
+            const rows = [...document.querySelectorAll('#rows .row')];
+            const probe = document.createElement('span'); probe.style.color = 'var(--muted)'; document.body.append(probe);
+            const muted = getComputedStyle(probe).color; probe.remove();
+            return [getComputedStyle(rows.at(-1).querySelector('.title')).color, getComputedStyle(rows[0].querySelector('.title')).color, muted, rows.at(-1).querySelector('.where').textContent];
+            """) as? [String]
+        #expect(colors?[0] == colors?[2])
+        #expect(colors?[0] != colors?[1])
+        #expect(colors?[3] == "nameless.example.com/page")
+        withExtendedLifetime(window) {}
+    }
+
     @Test func searchFindsEveryWordInEveryFolder() async throws {
         await BookmarkStoreTests.loaded()
         let (_, done) = Self.seed()

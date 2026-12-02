@@ -234,7 +234,7 @@ struct BookmarksHTMLTests {
         let batch = BookmarksHTML.read(try Self.fixture("firefox-bookmarks"))
         #expect(batch.problems.isEmpty)
         #expect(Self.summary(batch.bookmarks) == ["Get Help", "LibreWolf / LibreWolf", "GitHub", "Work / Docs & Notes / Tom & Jerry's — docs",
-                                                  "Work / Plan", "untitled.example.net", "中文页面"])
+                                                  "Work / Plan", "", "中文页面"])
         #expect(batch.bookmarks[3].url.absoluteString == "https://example.com/a?x=1&y=2")
         #expect(batch.bookmarks[6].url.host() == "example.com")
     }

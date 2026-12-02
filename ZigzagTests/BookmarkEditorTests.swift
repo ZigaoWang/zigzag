@@ -44,6 +44,37 @@ struct BookmarkEditorTests {
         #expect(BookmarkStore.shared.bookmarks(of: Self.site, in: profile).isEmpty)
     }
 
+    /// The panel and Edit…: a bookmark without a name has an empty name field with its address as the placeholder,
+    /// and an empty name is kept empty (#630).
+    @Test func aBookmarkWithoutANameHasAnEmptyNameField() async throws {
+        await BookmarkStoreTests.loaded()
+        let (controller, _, done) = Self.window()
+        defer { done() }
+        let profile = controller.bookmarkProfile
+        controller.bookmarkPage(nil)
+        let made = try #require(BookmarkStore.shared.bookmarks(of: Self.site, in: profile).first)
+        // Clearing the name in the panel leaves the bookmark without one.
+        let panel = try #require(BookmarkPanel.current)
+        #expect(panel.name.placeholder == "127.0.0.1:9/bookmarks/page")
+        panel.name.stringValue = ""
+        panel.close(keeping: true)
+        #expect(BookmarkStore.shared.tree(profile)[made.id]?.title == "")
+        // Opened again: still empty, the address in its place.
+        controller.bookmarkPage(nil)
+        let again = try #require(BookmarkPanel.current)
+        #expect(again.name.stringValue == "" && again.name.placeholder == "127.0.0.1:9/bookmarks/page")
+        again.close(keeping: true)
+        #expect(BookmarkStore.shared.tree(profile)[made.id]?.title == "")
+        // Edit…: the same, and saving with no name keeps none.
+        controller.editBookmark(made.id)
+        func find<T: NSView>(_ type: T.Type, in view: NSView) -> [T] { view.subviews.flatMap { (($0 as? T).map { [$0] } ?? []) + find(type, in: $0) } }
+        let sheet = try #require(find(FormSheet.self, in: controller.root.overlay).first)
+        let name = try #require(find(FilledField.self, in: sheet).first)
+        #expect(name.stringValue == "" && name.placeholder == "127.0.0.1:9/bookmarks/page")
+        sheet.debugAnswer(true)
+        #expect(BookmarkStore.shared.tree(profile)[made.id]?.title == "")
+    }
+
     @Test func bookmarkingAgainEditsTheSameBookmark() async throws {
         await BookmarkStoreTests.loaded()
         let (controller, _, done) = Self.window()

@@ -104,6 +104,20 @@ struct BookmarkStoreTests {
         #expect(found.first?.actionLabel == String(localized: "Open Bookmark", comment: "Action label at the right of the selected command bar result, saying what Return does: opens the bookmark."))
     }
 
+    /// A bookmark without a name is found by its address and named by its host (#630).
+    @Test func theCommandBarNamesABookmarkWithoutANameByItsHost() async throws {
+        await Self.loaded()
+        let store = BookmarkStore.shared
+        let profile = Profiles.shared.default
+        let before = store.snapshot
+        defer { store.restore(before) }
+        store.update(profile.id) { tree in tree.add(.page(URL(string: "https://www.lemonade.example.org/stand")!, title: ""), to: tree.other) }
+        let results = CommandRanker.results(for: "lemonade", manager: nil, profile: profile, suggestions: [], history: [], editingCurrent: false, historyOnly: false)
+        let found = try #require(results.first { if case .savedBookmark = $0.kind { true } else { false } })
+        #expect(found.title == "lemonade.example.org")
+        #expect(found.detail == "lemonade.example.org/stand")
+    }
+
     @Test func theCommandBarOffersTheCommands() {
         var context = CommandRanker.Context()
         context.hasPage = true

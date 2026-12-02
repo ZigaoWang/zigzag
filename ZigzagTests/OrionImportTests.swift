@@ -37,13 +37,14 @@ struct OrionImportTests {
 
     @Test func bookmarksKeepTheirFoldersWithoutOrionsOwn() throws {
         let found = OrionImporter.bookmarks(at: try Self.fixture("favourites", "plist"))
-        #expect(found.map(\.title) == ["Top", "First in Work", "Second in Work", "In Docs", "untitled.test", "Its folder is gone"])
+        #expect(found.map(\.title) == ["Top", "First in Work", "Second in Work", "In Docs", "", "Its folder is gone"])
         let folders = Dictionary(uniqueKeysWithValues: found.map { ($0.title, $0.folders) })
         // Favorites, Bookmarks Bar and Bookmarks are Orion's; what's in them comes to the top level.
         #expect(folders["Top"] == [])
         #expect(folders["First in Work"] == ["Work"])
         #expect(folders["In Docs"] == ["Work", "Docs"])
-        #expect(folders["untitled.test"] == [])
+        // A bookmark without a name stays without one (#630).
+        #expect(folders[""] == [])
         #expect(folders["Its folder is gone"] == [])
         // A bookmarklet isn't a page.
         #expect(!found.contains { $0.url.scheme == "javascript" })

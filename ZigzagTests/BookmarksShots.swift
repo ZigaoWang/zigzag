@@ -81,6 +81,8 @@ struct BookmarksShots {
                 for name in ["Mail", "Calendar", "Hacker News", "A page with a long title that runs past the chip's end"] {
                     tree.add(.page(URL(string: "http://127.0.0.1:9/shots/\(name.prefix(4))")!, title: name), to: tree.bar)
                 }
+                // Two without a name, just their icons (#630).
+                for i in 0..<2 { tree.add(.page(URL(string: "http://127.0.0.1:9/shots/icon\(i)")!, title: ""), to: tree.bar, at: 1 + i) }
                 let reading = tree.folder(named: "Reading", in: tree.bar)
                 tree.add(.page(URL(string: "http://127.0.0.1:9/shots/read")!, title: "Essay"), to: reading)
                 for i in 0..<12 { tree.add(.page(URL(string: "http://127.0.0.1:9/shots/more\(i)")!, title: "Docs \(i)"), to: tree.bar) }
@@ -124,6 +126,7 @@ struct BookmarksShots {
                 for chip in shown {
                     #expect(abs(chip.frame.midY - line) < 0.5, "\(name): \(chip.frame)")
                     #expect(chip.frame.height == Tokens.Sidebar.button)
+                    if chip.isIconOnly { #expect(chip.frame.width == chip.frame.height, "\(name): \(chip.frame)") }
                 }
                 if !underBar {
                     // On the sidebar's top row's line, the page starting where its address does.
@@ -203,9 +206,10 @@ struct BookmarksShots {
             }
             withExtendedLifetime(tab) {}
         }
-        // The page, drawn by WebKit.
+        // The page, drawn by WebKit, with a bookmark without a name.
         let (_, done) = BookmarksPageTests.seed()
         defer { done() }
+        BookmarkStore.shared.update(BookmarksPageTests.profile) { tree in tree.add(.page(URL(string: "https://www.nameless.example.com/page")!, title: ""), to: tree.bar, at: 1) }
         for dark in [false, true] {
             let configuration = WKWebViewConfiguration()
             configuration.websiteDataStore = .nonPersistent()

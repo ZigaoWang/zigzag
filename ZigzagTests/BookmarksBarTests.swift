@@ -61,6 +61,46 @@ struct BookmarksBarTests {
         #expect(root.bookmarksBar.isHidden)
     }
 
+    /// A bookmark without a name: just its icon, as Chrome, Firefox and Zen show one (#630).
+    @Test func aBookmarkWithoutANameIsJustItsIcon() async throws {
+        await BookmarkStoreTests.loaded()
+        let restore = Self.showing(true)
+        defer { restore() }
+        let (controller, done) = BookmarkStoreTests.window()
+        defer { done() }
+        Self.fill(controller, 2) { $0 == 0 ? "" : "Named" }
+        let bar = controller.root.bookmarksBar
+        bar.layoutSubtreeIfNeeded()
+        let bare = bar.chips[0], named = bar.chips[1]
+        #expect(bare.isIconOnly && !named.isIconOnly)
+        // As high as the others and as wide as it's high, the usual gap to the next.
+        #expect(bare.frame.height == BookmarksBarView.chipHeight && named.frame.height == bare.frame.height)
+        #expect(bare.frame.width == bare.frame.height)
+        #expect(named.frame.minX - bare.frame.maxX == BookmarksBarView.chipGap)
+        // Its icon with the same space on every side, where a named chip's icon is.
+        let icon = try #require(bare.subviews.first { $0 is FaviconView }).frame
+        let namedIcon = try #require(named.subviews.first { $0 is FaviconView }).frame
+        #expect(icon.minX == bare.bounds.width - icon.maxX)
+        #expect(icon.minY == bare.bounds.height - icon.maxY)
+        #expect(icon.minX == icon.minY && icon.minX == BookmarksBarView.iconInset)
+        #expect(icon == namedIcon)
+        // No name drawn; its address as its tooltip and for VoiceOver.
+        #expect(!bare.subviews.contains { ($0 as? NSTextField).map { !$0.isHidden && !$0.stringValue.isEmpty } ?? false })
+        #expect(bare.toolTip == "127.0.0.1:9/bar/0")
+        #expect(bare.accessibilityLabel() == "127.0.0.1:9/bar/0")
+        // In a folder's menu: its address, in the secondary color.
+        let profile = controller.bookmarkProfile
+        var folder = UUID()
+        BookmarkStore.shared.update(profile) { tree in
+            folder = tree.folder(named: "Icons", in: tree.bar)
+            tree.add(.page(URL(string: "https://www.nameless.example.com/page")!, title: ""), to: folder)
+            tree.add(.page(URL(string: "https://named.example.com/")!, title: "Named"), to: folder)
+        }
+        let items = bar.entries(for: folder).compactMap { entry -> MenuPanel.Item? in if case .item(let item) = entry { item } else { nil } }
+        #expect(items.first?.title == "nameless.example.com/page" && items.first?.isQuiet == true)
+        #expect(items.dropFirst().first?.title == "Named" && items.dropFirst().first?.isQuiet == false)
+    }
+
     @Test func aClickOpensByItsModifier() async throws {
         await BookmarkStoreTests.loaded()
         let restore = Self.showing(true)
