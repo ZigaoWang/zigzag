@@ -87,6 +87,8 @@ final class PageLocation: NSObject, CLLocationManagerDelegate {
     static var isAvailable: Bool { API.shared != nil }
     /// How many process pools have the source.
     static var attachedPools: Int { shared.pools.count }
+    /// Whether this process pool has the source.
+    static func hasSource(_ pool: AnyObject) -> Bool { shared.pools[ObjectIdentifier(pool)] != nil }
 
     private typealias Ref = UnsafeRawPointer
     /// A WebKit geolocation manager (one per process pool), by address, so it can cross to the main actor.

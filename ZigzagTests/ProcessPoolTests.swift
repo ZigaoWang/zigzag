@@ -57,6 +57,8 @@ import WebKit
     @Test func everyKindOfTabSharesOnePool() async throws {
         let shared = WebKitSetup.processPool
         let pools = Self.livePools()
+        // Counted from here: a test before this one may have given its own pool the source.
+        let attached = PageLocation.attachedPools - (PageLocation.hasSource(shared) ? 1 : 0)
         let space = Library.shared.spaces[0].id
         let manager = TabManager(spaceID: space)
         defer { manager.invalidate() }
@@ -103,7 +105,8 @@ import WebKit
         #expect(views.count >= 20)
         for view in views { #expect(Self.pool(of: view) === shared) }
         #expect(Self.livePools() <= max(pools, 1))
-        #expect(PageLocation.attachedPools == 1)
+        #expect(PageLocation.hasSource(shared))
+        #expect(PageLocation.attachedPools == attached + 1)
         for tab in tabs where tab !== closed { manager.close(tab) }
         manager.close(reopened)
     }
