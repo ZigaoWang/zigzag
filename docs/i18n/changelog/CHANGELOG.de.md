@@ -15,6 +15,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Die Suchleiste blendet ihre Pfeile nach oben und unten ab, wenn auf der Seite nichts passt, und Verlauf löschen lässt sich nicht drücken, solange der Verlauf leer ist. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - Die dezente Taste links in einem Dialog, wie Entfernen bei „Lesezeichen hinzugefügt“, beginnt jetzt auf derselben Linie wie die Beschriftungen darüber. Einstellungen › Erweiterungen zeigt beim Laden keine leere Liste „Installiert“ mehr, und „Problem melden“ erklärt in klaren Sätzen, was der Bericht enthält. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - Der Lautsprecher eines Tabs, der Ton abspielt, sitzt in der Seitenleiste jetzt an einer festen Stelle direkt vor dem ×, gezeichnet wie das ×, und bleibt stehen, wenn du auf den Tab zeigst oder ihn auswählst; ein langer Titel blendet direkt davor aus, statt früh aufzuhören. Danke an [OnurrUgur](https://github.com/OnurrUgur). ([#669](https://github.com/ZigaoWang/zigzag/issues/669))
+- Das Download-Fenster kommt wieder aus der Download-Taste, wenn ein Download beginnt, auch nach Sichern bei „Jedes Mal fragen“, und zeigt den Fortschritt, damit du die Datei öffnen, im Finder zeigen oder abbrechen kannst. ([#674](https://github.com/ZigaoWang/zigzag/issues/674))
 
 ## [1.0.0] - 2026-11-30
 

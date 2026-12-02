@@ -15,6 +15,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - La barra de búsqueda atenúa sus flechas arriba y abajo cuando nada en la página coincide, y Borrar historial no se puede pulsar mientras el historial está vacío. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - El botón discreto a la izquierda de un diálogo, como Quitar en Marcador añadido, ahora empieza en la misma línea que las etiquetas de arriba. Ajustes › Extensiones ya no muestra una lista Instaladas vacía mientras carga, y Informar de un problema explica con frases sencillas qué incluye su informe. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - El altavoz de una pestaña que reproduce sonido ahora ocupa un lugar fijo en la barra lateral, justo antes de la ×, dibujado como la ×, y no se mueve al pasar el puntero por la pestaña ni al seleccionarla; un título largo se desvanece justo antes de él en vez de cortarse antes de tiempo. Gracias a [OnurrUgur](https://github.com/OnurrUgur). ([#669](https://github.com/ZigaoWang/zigzag/issues/669))
+- El panel de descargas vuelve a salir del botón Descargas cuando empieza una descarga, también tras Guardar con Preguntar cada vez, con su progreso para que puedas abrir el archivo, mostrarlo en el Finder o cancelarlo. ([#674](https://github.com/ZigaoWang/zigzag/issues/674))
 
 ## [1.0.0] - 2026-11-30
 

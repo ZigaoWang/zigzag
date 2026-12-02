@@ -15,6 +15,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bulma çubuğu, sayfada eşleşen bir şey olmadığında yukarı ve aşağı oklarını soluklaştırıyor; Geçmiş boşken Geçmişi Temizle düğmesine basılamıyor. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - Bir iletişim kutusunun solundaki sade düğme, örneğin Yer İşareti Eklendi’deki Kaldır, artık üstündeki etiketlerle aynı hizada başlıyor. Ayarlar › Genişletmeler yüklenirken artık boş bir Yüklü listesi göstermiyor ve Sorun Bildir, raporun neler içerdiğini sade cümlelerle anlatıyor. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - Ses çalan bir sekmenin hoparlörü artık kenar çubuğunda ×'in hemen önünde sabit bir yerde, × gibi çizilmiş olarak duruyor ve sekmenin üzerine geldiğinizde ya da onu seçtiğinizde yerinden oynamıyor; uzun bir başlık erken kesilmek yerine hoparlörün hemen önünde soluyor. Teşekkürler: [OnurrUgur](https://github.com/OnurrUgur). ([#669](https://github.com/ZigaoWang/zigzag/issues/669))
+- Bir indirme başladığında, Her Seferinde Sor ile Kaydet’e bastıktan sonra da, indirmeler paneli yeniden İndirmeler düğmesinden çıkıyor ve ilerlemeyi gösteriyor; dosyayı açabilir, Finder’da gösterebilir ya da iptal edebilirsiniz. ([#674](https://github.com/ZigaoWang/zigzag/issues/674))
 
 ## [1.0.0] - 2026-11-30
 

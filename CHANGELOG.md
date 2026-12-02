@@ -16,6 +16,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - The find bar dims its up and down arrows when nothing on the page matches, and Clear History can't be pressed while History is empty. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - A dialog's quiet button on the left, like Remove in Bookmark Added, now starts on the same line as the labels above it. Settings › Extensions no longer shows an empty Installed list while it loads, and Report a Problem explains what its report holds in plain sentences. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - A playing tab's speaker in the sidebar now sits in one place just before the ×, drawn like the ×, and stays put when you point at the tab or select it; a long title fades right before it instead of stopping early. Thanks to [OnurrUgur](https://github.com/OnurrUgur). ([#669](https://github.com/ZigaoWang/zigzag/issues/669))
+- The downloads panel comes out of the Downloads button again when a download starts, also after Save with Ask Each Time, showing the file's progress so you can open it, show it in Finder or cancel it. ([#674](https://github.com/ZigaoWang/zigzag/issues/674))
 
 ## [1.0.0] - 2026-11-30
 

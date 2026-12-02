@@ -15,6 +15,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - La barre de recherche estompe ses flèches haut et bas quand rien ne correspond dans la page, et Effacer l’historique ne peut plus être cliqué tant que l’historique est vide. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - Le bouton discret à gauche d’une boîte de dialogue, comme Supprimer dans Signet ajouté, commence désormais sur la même ligne que les libellés au-dessus. Réglages › Extensions n’affiche plus une liste Installées vide pendant le chargement, et Signaler un problème explique en phrases simples ce que contient son rapport. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - Le haut-parleur d’un onglet qui joue du son occupe maintenant une place fixe dans la barre latérale, juste avant la ×, dessiné comme la ×, et ne bouge plus quand vous pointez l’onglet ou le sélectionnez ; un titre long s’estompe juste avant lui au lieu de s’arrêter trop tôt. Merci à [OnurrUgur](https://github.com/OnurrUgur). ([#669](https://github.com/ZigaoWang/zigzag/issues/669))
+- Le panneau des téléchargements sort de nouveau du bouton Téléchargements quand un téléchargement commence, aussi après Enregistrer avec Toujours demander, avec sa progression pour ouvrir le fichier, l’afficher dans le Finder ou l’annuler. ([#674](https://github.com/ZigaoWang/zigzag/issues/674))
 
 ## [1.0.0] - 2026-11-30
 

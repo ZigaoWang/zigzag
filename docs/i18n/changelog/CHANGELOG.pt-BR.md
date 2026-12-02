@@ -15,6 +15,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - A barra de busca esmaece as setas para cima e para baixo quando nada na página corresponde, e Limpar histórico não pode ser clicado enquanto o histórico estiver vazio. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - O botão discreto à esquerda de um diálogo, como Remover em Favorito adicionado, agora começa na mesma linha dos rótulos acima. Ajustes › Extensões não mostra mais uma lista Instaladas vazia enquanto carrega, e Relatar um problema explica em frases simples o que o relatório contém. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - O alto-falante de uma aba que toca som agora fica num lugar fixo na barra lateral, logo antes do ×, desenhado como o ×, e não se move quando você aponta para a aba ou a seleciona; um título longo esmaece logo antes dele em vez de parar cedo. Agradecimentos a [OnurrUgur](https://github.com/OnurrUgur). ([#669](https://github.com/ZigaoWang/zigzag/issues/669))
+- O painel de downloads volta a sair do botão Downloads quando um download começa, também depois de Salvar com Perguntar sempre, mostrando o progresso para você abrir o arquivo, mostrá-lo no Finder ou cancelá-lo. ([#674](https://github.com/ZigaoWang/zigzag/issues/674))
 
 ## [1.0.0] - 2026-11-30
 

@@ -20,6 +20,7 @@
 - 網頁上沒有符合的結果時，尋找列的上下箭頭會變暗；瀏覽記錄為空時，「清除瀏覽記錄」按鈕無法按下。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - 對話框左側的低調按鈕（例如「已加入書籤」裡的「移除」）現在與上方的標籤對齊在同一條線上。「設定」›「延伸功能」在載入時不再顯示空白的「已安裝」列表；「報告問題」以簡單的句子說明報告包含哪些內容。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - 正在播放聲音的分頁，喇叭圖示現在固定在側邊欄 × 的左邊，畫法和 × 一樣，指向或選取分頁時也不會移動；長標題會在喇叭前面漸隱，不再提早斷掉。感謝 [OnurrUgur](https://github.com/OnurrUgur)。([#669](https://github.com/ZigaoWang/zigzag/issues/669))
+- 下載開始時，下載面板又會從下載按鈕裡彈出來了，選了「每次詢問」按儲存之後也一樣，顯示進度，可以直接打開、在 Finder 中顯示或取消。([#674](https://github.com/ZigaoWang/zigzag/issues/674))
 
 ## [1.0.0] - 2026-11-30
 
