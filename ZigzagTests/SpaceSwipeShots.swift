@@ -135,6 +135,15 @@ struct SpaceSwipeShots {
         ("glass-green", darkGlass, green),
     ]
 
+    /// The same swipes with favorites above the lists: one you're on, one open behind it, two closed (#682).
+    private static let favoriteCases: [(String, Side, Side)] = [
+        ("fav-light-dark", Side(name: "Fun", clear: false, color: .sky, light: true, tabs: true), Side(name: "School", clear: false, color: .ink, light: false, tabs: true)),
+        ("fav-dark-light", Side(name: "School", clear: false, color: .ink, light: false, tabs: true), Side(name: "Fun", clear: false, color: .sky, light: true, tabs: true)),
+        ("fav-green-glass", green, darkGlass),
+        ("fav-glass-green", darkGlass, green),
+        ("fav-glass-glass", Side(name: "Glass", clear: true, color: .slate, light: true, tabs: true), darkGlass),
+    ]
+
     private func make(_ side: Side) throws -> SpaceInfo {
         var space = Library.shared.addSpace(name: side.name, color: side.color)
         if side.clear { space.translucency = 0.6 }
@@ -144,10 +153,11 @@ struct SpaceSwipeShots {
         return try #require(Library.shared.space(space.id))
     }
 
-    @Test(arguments: 0..<9)
+    @Test(arguments: 0..<14)
     func aSwipeIsOneSurface(_ index: Int) throws {
         guard !Tokens.Motion.reduceMotion else { return }
-        let (label, a, b) = Self.cases[index]
+        let favored = index >= Self.cases.count
+        let (label, a, b) = favored ? Self.favoriteCases[index - Self.cases.count] : Self.cases[index]
         let here = try make(a), there = try make(b)
         defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
         let manager = TabManager(spaceID: here.id)
@@ -156,6 +166,18 @@ struct SpaceSwipeShots {
             let tab = Tab(url: nil, title: "Page", spaceID: space.id)
             manager.adopt([tab], in: space.id)
             manager.select(tab)
+        }
+        var favorites: [Bookmark] = []
+        defer { Library.shared.removeBookmarks(favorites.map(\.id)) }
+        if favored {
+            favorites = ["One", "Two", "Three", "Four"].map {
+                Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/swipe/\($0)")!, title: $0, in: manager.profile.id)
+            }
+            // The next space on the second, open behind the first here, which you're on; the last two closed.
+            manager.switchToSpace(there.id)
+            manager.openBookmark(favorites[1])
+            manager.switchToSpace(here.id)
+            manager.openBookmark(favorites[0])
         }
         manager.switchToSpace(here.id)
         // A see-through window would show what's behind it, which may be yours: those stay off every screen and are
@@ -177,6 +199,7 @@ struct SpaceSwipeShots {
         }
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
         try #require(root.isEmpty == !a.tabs)
+        if favored { #expect(sidebar.favorites.debugTiles().map(\.0) == ["fav:One", "fav:Two", "fav:Three", "fav:Four"], "\(sidebar.favorites.debugTiles())") }
         let column = sidebar.bounds
         var misses: [String] = []
 
