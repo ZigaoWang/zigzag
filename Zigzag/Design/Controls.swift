@@ -718,6 +718,8 @@ class InteractiveView: NSView, NSViewToolTipOwner {
     override var toolTip: String? {
         get { tip }
         set {
+            // Rows set their buttons' tips on every refresh; the same one again changes nothing.
+            guard newValue != tip else { return }
             tip = newValue
             refreshTip()
         }
@@ -964,7 +966,7 @@ final class IconButton: InteractiveView {
     /// The tooltip is the button's name, so VoiceOver reads whatever it says now (Reload or Stop, Mute or Unmute).
     /// The shortcut the tooltip ends with stays out of it: "Back", not "Back (⌘[)".
     override var toolTip: String? {
-        didSet { setAccessibilityLabel(toolTip.map(Self.withoutShortcut)) }
+        didSet { if toolTip != oldValue { setAccessibilityLabel(toolTip.map(Self.withoutShortcut)) } }
     }
 
     /// "Back (⌘[)" → "Back". Full-width parentheses too, as a translation may set them ("返回（⌘[）").

@@ -1060,7 +1060,9 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     }
 
     func refresh() {
-        title.stringValue = fixedTitle ?? tab?.displayTitle ?? ""
+        // Set only when it changed: setting it draws the title again, and every reload refreshes every row.
+        let text = fixedTitle ?? tab?.displayTitle ?? ""
+        if title.stringValue != text { title.stringValue = text }
         // A pinned page's saved icon until the page has its own; never a globe while one is loading.
         icon.image = tab?.displayIcon ?? (fixedTitle != nil || isAway ? bookmarkIcon : nil)
         icon.isLoading = (tab?.isLoading ?? false) && !(tab?.isSuspended ?? true)
