@@ -172,6 +172,36 @@ for HELPER_LABEL HELPER_BUNDLE in "picture helper" ZigzagImageDecoder "PDF helpe
     echo "The $HELPER_LABEL's entitlements should be only com.apple.security.app-sandbox = true. They're:"; echo "$HELPER_GRANTS"; exit 1; }
 done
 
+# The app and each architecture's binary stay within scripts/budgets.json, or nothing is notarized or published.
+# Each release's sizes are kept beside the repository, for the change since the last one.
+BUDGETS=scripts/budgets.json
+SIZES=$(git rev-parse --path-format=absolute --git-common-dir)/zz-release-sizes
+mib() { awk -v k="$1" 'BEGIN { printf "%.1f", k / 1024 }'; }
+APP_KB=$(du -sk "$APP" | cut -f1)
+APP_BUDGET=$(plutil -extract app_mib raw -o - "$BUDGETS")
+OVER=()
+SIZE_LINE="app $APP_KB"
+echo "Size: the app $(mib $APP_KB) MiB (budget $APP_BUDGET MiB)"
+(( APP_KB <= APP_BUDGET * 1024 )) || OVER+=("the app")
+for ARCH in $(lipo -archs "$APP/Contents/MacOS/Zigzag"); do
+  lipo "$APP/Contents/MacOS/Zigzag" -thin "$ARCH" -output "$WORK/Zigzag-$ARCH"
+  ARCH_KB=$(( $(stat -f %z "$WORK/Zigzag-$ARCH") / 1024 ))
+  ARCH_BUDGET=$(plutil -extract "binary_mib.$ARCH" raw -o - "$BUDGETS" 2>/dev/null) || { echo "$BUDGETS has no budget for $ARCH"; exit 1; }
+  echo "Size: the $ARCH binary $(mib $ARCH_KB) MiB (budget $ARCH_BUDGET MiB)"
+  (( ARCH_KB <= ARCH_BUDGET * 1024 )) || OVER+=("the $ARCH binary")
+  SIZE_LINE+=" $ARCH $ARCH_KB"
+done
+LAST_SIZES=$(grep -v "^$VERSION " "$SIZES" 2>/dev/null | tail -1 || true)
+if [[ -n "$LAST_SIZES" ]]; then
+  LAST_KB=$(print -r -- "$LAST_SIZES" | awk '{ for (i = 2; i < NF; i += 2) if ($i == "app") print $(i + 1) }')
+  echo "Size: $(awk -v d=$(( APP_KB - LAST_KB )) 'BEGIN { printf "%+.1f", d / 1024 }') MiB since ${LAST_SIZES%% *}"
+fi
+if (( ${#OVER} )); then
+  echo "Over budget: ${(j:, :)OVER}. Make it smaller, or raise $BUDGETS on purpose in its own commit (docs/performance.md)."
+  exit 1
+fi
+{ grep -v "^$VERSION " "$SIZES" 2>/dev/null || true; echo "$VERSION $SIZE_LINE"; } > "$SIZES.$$" && mv "$SIZES.$$" "$SIZES"
+
 if [[ "${1:-}" == "--local" ]]; then
   echo "Done (not notarized): $APP"
   exit 0

@@ -1,0 +1,5 @@
+{
+  "_comment": "Size budgets in MiB that scripts/release.sh holds every release to. Raise one only on purpose, in its own commit that says why (docs/performance.md).",
+  "app_mib": 74,
+  "binary_mib": { "arm64": 25, "x86_64": 27 }
+}
