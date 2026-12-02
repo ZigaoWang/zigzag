@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 @testable import Zigzag
 
@@ -97,5 +97,69 @@ struct SwallowedExceptionTests {
         let missing = FileManager.default.temporaryDirectory.appendingPathComponent("never-there-\(UUID().uuidString).zip")
         DownloadManager.markDownloaded(missing, from: URL(string: "https://example.com/a.zip"), page: nil, isPrivate: false)
         #expect(Diagnostics.events.contains { $0.kind == "Download not marked as from the web" && $0.date >= started })
+    }
+}
+
+/// Report a Problem's ways to send it: GitHub sees only versions and the Mac's model, the address copies for any mail
+/// app, and Show Report has a file to drag in.
+@MainActor struct ReportChannelsTests {
+    @Test func theGitHubIssueCarriesOnlyVersionsAndTheMac() throws {
+        let url = ProblemReport.issueURL(version: "1.0.0 (300)", macOS: "26.1", model: "Mac16,7")
+        let parts = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        #expect(parts.host == "github.com")
+        #expect(parts.path == "/ZigaoWang/zigzag/issues/new")
+        let items = Dictionary(uniqueKeysWithValues: (parts.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+        #expect(Set(items.keys) == ["template", "title", "zigzag-version", "macos-version", "diagnostics"])
+        #expect(items["template"] == "bug_report.yml")
+        #expect(items["zigzag-version"] == "1.0.0 (300)")
+        #expect(items["macos-version"] == "26.1")
+        #expect(items["diagnostics"] == "Mac: Mac16,7")
+    }
+
+    @Test func theLiveGitHubIssueLeavesTheReportOut() async throws {
+        let report = try #require(await ProblemReport.write())
+        let text = try String(contentsOf: report, encoding: .utf8)
+        let url = ProblemReport.issueURL.absoluteString.removingPercentEncoding ?? ""
+        #expect(url.count < 400)
+        for line in ["Open now", "Settings", "Extensions", "What happened recently", "Crashes and freezes"] {
+            #expect(text.contains(line))
+            #expect(!url.contains(line))
+        }
+    }
+
+    @Test func copyPutsTheAddressOnTheClipboard() {
+        let board = NSPasteboard(name: .init("zigzag-test-\(UUID().uuidString)"))
+        defer { board.releaseGlobally() }
+        ProblemReport.copyAddress(to: board)
+        #expect(board.string(forType: .string) == "a@zigao.wang")
+    }
+
+    @Test func showReportHasAFileToDrag() async throws {
+        let report = try #require(await ProblemReport.write())
+        #expect(report == ProblemReport.file)
+        #expect(FileManager.default.fileExists(atPath: report.path))
+        #expect(try String(contentsOf: report, encoding: .utf8).hasPrefix("Zigzag problem report\n"))
+    }
+
+    @Test func aMailHandlerThatOpensWebPagesIsABrowser() {
+        let chrome = URL(fileURLWithPath: "/Applications/Google Chrome.app"), mail = URL(fileURLWithPath: "/System/Applications/Mail.app")
+        #expect(ProblemReport.isBrowser(chrome, browsers: [chrome, URL(fileURLWithPath: "/Applications/Safari.app")]))
+        #expect(!ProblemReport.isBrowser(mail, browsers: [chrome]))
+        #expect(!ProblemReport.isBrowser(nil, browsers: [chrome]))
+    }
+
+    @Test func helpHasZigzagOnGitHub() throws {
+        let help = try #require(MainMenu.build().items.last?.submenu)
+        let report = try #require(help.items.firstIndex { $0.action == #selector(BrowserWindowController.reportProblem(_:)) })
+        let index = try #require(help.items.firstIndex { $0.action == #selector(AppDelegate.showSourceCode(_:)) })
+        let item = help.items[index]
+        #expect(index > report)
+        #expect(item.title == "Zigzag on GitHub")
+        #expect(Feedback.repoURL.absoluteString == "https://github.com/ZigaoWang/zigzag")
+    }
+
+    @Test func aboutSaysStarOnGitHubBesideSourceCode() {
+        let rows = AboutWindowController.debugRows()
+        #expect(rows.contains { $0.0 == "Source Code" && $0.1 == "Star on GitHub" })
     }
 }

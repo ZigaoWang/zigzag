@@ -14,6 +14,18 @@ final class AboutWindowController: NSWindowController, NSWindowDelegate {
         (WindowManager.shared.keyController ?? WindowManager.shared.controllers.first)?.tabManager.currentSpace
     }
 
+    /// Beside Source Code: the repository, where a star helps others find Zigzag.
+    static var starOnGitHub: String {
+        String(localized: "Star on GitHub", comment: "Quiet text beside Source Code in the About window; opens Zigzag's GitHub page. GitHub is a product name.")
+    }
+
+    #if DEBUG
+    /// Each row's name and the quiet text beside it, for tests.
+    static func debugRows() -> [(String, String)] {
+        AboutView(face: .current(), palette: .of(nil), finish: CardFinish.chosen).debugRows
+    }
+    #endif
+
     static func show() {
         NSApp.activate(ignoringOtherApps: true)
         if let shared {
@@ -144,11 +156,14 @@ private final class AboutView: NSView {
         AboutRow(String(localized: "Acknowledgments", comment: "Row in the About window: the licenses of the works Zigzag uses."),
                  run: { AcknowledgementsWindowController.show() }),
         AboutRow(String(localized: "Website", comment: "Row in the About window."), detail: "zigzagbrowser.com", open: URL(string: "https://zigzagbrowser.com")!),
-        AboutRow(String(localized: "Source Code", comment: "Row in the About window; GitHub is beside it."), detail: "GitHub",
-                 open: URL(string: "https://github.com/ZigaoWang/zigzag")!),
+        AboutRow(String(localized: "Source Code", comment: "Row in the About window; Star on GitHub is beside it."), detail: AboutWindowController.starOnGitHub,
+                 open: Feedback.repoURL),
         AboutRow(String(localized: "Developer", comment: "Row in the About window: the developer's website."), detail: "zigao.wang",
                  open: URL(string: "https://www.zigao.wang")!),
     ]
+    #if DEBUG
+    var debugRows: [(String, String)] { rows.map { ($0.title.stringValue, $0.detail.stringValue) } }
+    #endif
     /// Hairlines between the rows, inset from the card's edges as a grouped list has them.
     private let lines: [ColorView] = (0..<4).map { _ in ColorView(color: Tokens.Color.separator) }
     /// The rows on one soft card, as a group of settings sits, so they read as one list.

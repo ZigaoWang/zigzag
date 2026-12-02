@@ -1,6 +1,6 @@
 import AppKit
 
-/// Help › Report a Problem: a plain text report to go with an email, so a bug arrives with what's needed to find it.
+/// Help › Report a Problem: a plain text report to go with an email or a GitHub issue, so a bug arrives with what's needed to find it.
 /// It holds which Zigzag, macOS and Mac, how much is open, a few settings, the extensions, what went wrong lately and
 /// on which sites (`Diagnostics`, and the sites held near 60 fps since Zigzag opened), crash and freeze reports
 /// (`CrashReports`), and what sync with iCloud did lately (`SyncLog`). Never a page's address, a tab, history or
@@ -9,40 +9,122 @@ import AppKit
 enum ProblemReport {
     nonisolated static let file = CrashReports.folder.appendingPathComponent("Zigzag Problem Report.txt")
 
+    /// The sheet: email the report, copy the address for any mail app, open an issue on GitHub, or show the report in
+    /// Finder to drag in. Copy and Show Report keep it open; Email and GitHub go on from it.
     static func show(in controller: BrowserWindowController) {
-        ConfirmSheet.choose(in: controller.root.overlay, title: String(localized: "Report a Problem", comment: "Title of the Report a Problem sheet."),
-                            message: String(localized: "Zigzag writes a short report for your email. It has Zigzag’s version, your Mac’s model, what went wrong lately and on which sites, and any crash and freeze reports. It never includes your tabs, your history or the addresses of pages. Show Report lets you read it first.",
-                                            comment: "Message of the Report a Problem sheet. “Show Report” is the sheet's other button."),
-                            confirmTitle: String(localized: "Email Report", comment: "Button of the Report a Problem sheet."),
-                            alternateTitle: String(localized: "Show Report", comment: "Button of the Report a Problem sheet: shows the report in Finder.")) { choice in
-            guard choice != .cancel else { return }
-            Task { @MainActor in
-                // Written away from the window, so it never stops; anything slower than a moment says it's working.
-                let notice = Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(250))
-                    if !Task.isCancelled { Toast.working(String(localized: "Writing report…", comment: "Toast while the problem report is written."), in: controller) }
-                }
-                let report = await write()
-                notice.cancel()
-                Toast.hide(in: controller)
-                guard let report else {
-                    Toast.show(String(localized: "Couldn’t write the report", comment: "Toast when the problem report can't be written."), symbol: "exclamationmark.triangle",
-                               duration: 3, in: controller)
-                    return
-                }
-                if choice == .confirm { email(report, in: controller) } else { NSWorkspace.shared.activateFileViewerSelecting([report]) }
+        weak var sheet: FormSheet?
+        let email = ReportChannelRow(symbol: "envelope",
+                                     detail: String(localized: "Opens your mail app with the report attached.",
+                                                    comment: "A row of the Report a Problem sheet, beside the Email Report button."),
+                                     button: String(localized: "Email Report", comment: "Button of the Report a Problem sheet."))
+        let address = ReportChannelRow(symbol: "at", title: Feedback.address,
+                                       detail: String(localized: "Mail opens somewhere else? Paste the address into any mail app.",
+                                                      comment: "A row of the Report a Problem sheet, under the support email address, beside its Copy button."),
+                                       button: String(localized: "Copy", comment: "Button that copies something to the clipboard."))
+        let github = ReportChannelRow(symbol: "exclamationmark.bubble",
+                                      detail: String(localized: "Opens a new public issue in a tab.",
+                                                     comment: "A row of the Report a Problem sheet, beside the Report on GitHub button."),
+                                      button: String(localized: "Report on GitHub", comment: "Button of the Report a Problem sheet: opens a new issue on GitHub. GitHub is a product name."))
+        let file = ReportChannelRow(symbol: "doc.text",
+                                    detail: String(localized: "Read the report first, or drag it in from Finder.",
+                                                   comment: "A row of the Report a Problem sheet, beside the Show Report button."),
+                                    button: String(localized: "Show Report", comment: "Button of the Report a Problem sheet: shows the report in Finder."))
+        let note = FormSheet.Row.note(String(localized: "A screenshot or a video (.mov or .mp4) can be dragged into the email or the GitHub page, and the report the same way.",
+                                             comment: "Last line of the Report a Problem sheet."))
+        email.button.onClick = { _ in
+            withReport(in: controller) { report in
+                let inBrowser = mailOpensInBrowser
+                self.email(report, inBrowser: inBrowser, in: controller)
+                // Webmail in another browser: the sheet stays, with the address to copy into any mail app.
+                if !inBrowser { sheet?.close() }
             }
+        }
+        address.button.onClick = { [weak address] _ in
+            copyAddress()
+            address?.button.flash(String(localized: "Copied", comment: "Shown on a Copy button for a moment after it copies."))
+        }
+        github.button.onClick = { _ in
+            sheet?.close()
+            WindowManager.shared.openFromZigzag(issueURL)
+        }
+        file.button.onClick = { _ in
+            withReport(in: controller) { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
+        }
+        let channels = [email, address, github, file]
+        let widest = channels.map(\.button.fittingWidth).max() ?? 0
+        channels.forEach { $0.buttonWidth = widest }
+        sheet = FormSheet.show(in: controller.root.overlay, title: String(localized: "Report a Problem", comment: "Title of the Report a Problem sheet."),
+                               message: String(localized: "Zigzag writes a short report with its version, your Mac’s model, what went wrong lately and on which sites, and any crash and freeze reports. It never includes your tabs, your history or the addresses of pages.",
+                                               comment: "Message of the Report a Problem sheet."),
+                               rows: channels.map { FormSheet.Row(label: nil, view: $0, height: 0) } + [note],
+                               confirmTitle: String(localized: "Done", comment: "Button that closes the Report a Problem sheet."),
+                               showsCancel: false) { _ in }
+    }
+
+    /// Writes the report, saying so if it takes more than a moment, then hands it on.
+    private static func withReport(in controller: BrowserWindowController, _ then: @escaping @MainActor (URL) -> Void) {
+        Task { @MainActor in
+            // Written away from the window, so it never stops; anything slower than a moment says it's working.
+            let notice = Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(250))
+                if !Task.isCancelled { Toast.working(String(localized: "Writing report…", comment: "Toast while the problem report is written."), in: controller) }
+            }
+            let report = await write()
+            notice.cancel()
+            Toast.hide(in: controller)
+            guard let report else {
+                Toast.show(String(localized: "Couldn’t write the report", comment: "Toast when the problem report can't be written."), symbol: "exclamationmark.triangle",
+                           duration: 3, in: controller)
+                return
+            }
+            then(report)
         }
     }
 
+    /// The support address on the clipboard, for any mail app.
+    static func copyAddress(to board: NSPasteboard = .general) {
+        Clipboard.copy(Feedback.address, concealed: false, to: board)
+    }
+
+    /// A new issue on GitHub from the bug report form, with only Zigzag's version, macOS's and the Mac's model filled
+    /// in: the address bar and GitHub see it, so never anything from the report itself.
+    static var issueURL: URL {
+        issueURL(version: Feedback.version, macOS: Feedback.macOS, model: systemValue("hw.model") ?? "unknown")
+    }
+
+    static func issueURL(version: String, macOS: String, model: String) -> URL {
+        var parts = URLComponents(string: "https://github.com/ZigaoWang/zigzag/issues/new")!
+        parts.queryItems = [URLQueryItem(name: "template", value: "bug_report.yml"),
+                            URLQueryItem(name: "title", value: "Zigzag problem report"),
+                            URLQueryItem(name: "zigzag-version", value: version),
+                            URLQueryItem(name: "macos-version", value: macOS),
+                            URLQueryItem(name: "diagnostics", value: "Mac: \(model)")]
+        return parts.url!
+    }
+
+    /// Whether mailto: links open in a web browser (webmail) rather than a mail app: no attachments there, and it may
+    /// be another browser altogether.
+    static var mailOpensInBrowser: Bool {
+        let workspace = NSWorkspace.shared
+        guard let mail = URL(string: "mailto:a@example.com"), let web = URL(string: "https://example.com") else { return false }
+        return isBrowser(workspace.urlForApplication(toOpen: mail), browsers: workspace.urlsForApplications(toOpen: web))
+    }
+
+    /// A mail handler is a browser when it also opens web pages.
+    static func isBrowser(_ handler: URL?, browsers: [URL]) -> Bool {
+        guard let handler else { return false }
+        return browsers.contains { $0.standardizedFileURL == handler.standardizedFileURL }
+    }
+
     /// A new message in your mail app with the report attached, and the crash reports' own files with it. Without a
-    /// mail app that takes attachments, a plain email opens and the report is shown in Finder, to drag in.
-    private static func email(_ report: URL, in controller: BrowserWindowController) {
+    /// mail app that takes attachments (webmail in a browser), a plain email opens and the report is shown in Finder,
+    /// to drag in.
+    private static func email(_ report: URL, inBrowser: Bool, in controller: BrowserWindowController) {
         let attachments = [report] + CrashReports.recent.prefix(5).map(\.json).filter { FileManager.default.fileExists(atPath: $0.path) }
         // The question is for the person writing; the report itself stays in English, for the developer.
         let body = String(localized: "What happened, and what were you doing just before?", comment: "First line of the problem report email, for the person to answer.")
             + "\n\n\n" + Feedback.versions
-        if let mail = NSSharingService(named: .composeEmail) {
+        if !inBrowser, let mail = NSSharingService(named: .composeEmail) {
             mail.recipients = [Feedback.address]
             mail.subject = "Zigzag problem report"
             let items: [Any] = [body] + attachments
@@ -175,11 +257,69 @@ enum ProblemReport {
         return ProcessInfo.processInfo.systemUptime - Date().timeIntervalSince(started)
     }()
 
-    private static func systemValue(_ name: String) -> String? {
+    static func systemValue(_ name: String) -> String? {
         var size = 0
         guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 0 else { return nil }
         var bytes = [CChar](repeating: 0, count: size)
         guard sysctlbyname(name, &bytes, &size, nil, 0) == 0 else { return nil }
         return String(decoding: bytes.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
+    }
+}
+
+/// A way to send the report in its sheet: a symbol, what it does in a line or two (under the address, for the one
+/// that copies it), and its button at the end.
+final class ReportChannelRow: NSView, FormSheetSizing {
+    private let icon = NSImageView()
+    private let title: NSTextField?
+    private let detail: NSTextField
+    let button: PillButton
+    /// The rows' buttons share one width, so they line up in a column; zero is the button's own.
+    var buttonWidth: CGFloat = 0 { didSet { needsLayout = true } }
+    private var shownButtonWidth: CGFloat { max(buttonWidth, button.fittingWidth) }
+    /// Above and below the words, so rows of two lines don't run into each other.
+    private static let pad = Tokens.Space.x1
+
+    init(symbol: String, title text: String? = nil, detail words: String, button name: String) {
+        title = text.map {
+            let field = NSTextField.dialogText($0)
+            field.textColor = Tokens.Color.textPrimary
+            // The address can be selected and copied by hand too.
+            field.isSelectable = true
+            return field
+        }
+        detail = .dialogText(words, font: Tokens.Font.detail())
+        button = PillButton(title: name)
+        super.init(frame: .zero)
+        icon.image = Tokens.Symbol.image(symbol, size: Tokens.TypeSize.body)
+        icon.contentTintColor = Tokens.Color.icon
+        ([icon, title, detail, button] as [NSView?]).compactMap { $0 }.forEach(addSubview)
+        button.setAccessibilityHelp(words)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+    override var isFlipped: Bool { true }
+
+    private var textX: CGFloat { Checkbox.side + Checkbox.gap }
+    private func textWidth(_ width: CGFloat) -> CGFloat { width - textX - Tokens.Space.x3 - shownButtonWidth + Label.inset * 2 }
+    private func textHeight(_ width: CGFloat) -> CGFloat {
+        (title.map { $0.wrappedHeight(width) } ?? 0) + detail.wrappedHeight(width)
+    }
+
+    func height(for width: CGFloat) -> CGFloat { max(Tokens.Metric.controlHeight, textHeight(textWidth(width)) + Self.pad * 2) }
+
+    override func layout() {
+        super.layout()
+        let buttonWidth = shownButtonWidth
+        button.frame = NSRect(x: bounds.width - buttonWidth, y: round((bounds.height - Tokens.Metric.controlHeight) / 2), width: buttonWidth, height: Tokens.Metric.controlHeight)
+        let width = textWidth(bounds.width)
+        var y = round((bounds.height - textHeight(width)) / 2)
+        if let title {
+            let h = title.wrappedHeight(width)
+            title.frame = NSRect(x: textX - Label.inset, y: y, width: width, height: h)
+            y += h
+        }
+        detail.frame = NSRect(x: textX - Label.inset, y: y, width: width, height: detail.wrappedHeight(width))
+        let side = Checkbox.side
+        icon.frame = NSRect(x: 0, y: round((bounds.height - side) / 2), width: side, height: side)
     }
 }

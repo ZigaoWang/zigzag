@@ -166,7 +166,7 @@ struct FirstHourShots {
             ProblemReport.show(in: controller)
             Self.pump(0.6)
             try save(controller.root, "report-\(name)")
-            if let sheet = controller.root.overlay.subviews.compactMap({ $0 as? ConfirmSheet }).last { sheet.debugCancel() }
+            if let sheet = controller.root.overlay.subviews.compactMap({ $0 as? FormSheet }).last { sheet.debugAnswer(false) }
             Self.pump(0.4)
         }
     }

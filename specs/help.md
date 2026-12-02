@@ -1,0 +1,22 @@
+# Help
+
+## Report a Problem
+- Help › Report a Problem → one sheet with every way to send it: Email Report, the support address with Copy, Report on GitHub and Show Report, each on its own row, and a line saying a screenshot or a video (.mov or .mp4) can be dragged into the email or the GitHub page, as can the report. Done or Escape closes it.
+  No test yet.
+- Report on GitHub → a new issue from the bug report form opens in a Zigzag tab, its title and Zigzag's version, macOS's version and the Mac's model filled in, and nothing else: never a line of the report.
+  Test: ReportChannelsTests.theGitHubIssueCarriesOnlyVersionsAndTheMac
+  Test: ReportChannelsTests.theLiveGitHubIssueLeavesTheReportOut
+- Copy beside the support address → the address is on the clipboard, to paste into any mail app, and the button says Copied for a moment; the sheet stays.
+  Test: ReportChannelsTests.copyPutsTheAddressOnTheClipboard
+- Show Report → the report is written where Zigzag keeps its diagnostics and shown selected in Finder, to read or drag into an email or issue; the sheet stays.
+  Test: ReportChannelsTests.showReportHasAFileToDrag
+- Email Report with a mail app → a new message with the report attached, and the sheet closes.
+  No test yet.
+- Email Report when mail links open in a web browser (webmail) → the email still opens there, the report shows in Finder to drag in, and the sheet stays, with the address to copy. Zigzag never changes which app handles mail.
+  Test: ReportChannelsTests.aMailHandlerThatOpensWebPagesIsABrowser
+
+## GitHub
+- Help › Zigzag on GitHub, under Report a Problem → Zigzag's repository opens in a Zigzag tab, never Zigzag Mini.
+  Test: ReportChannelsTests.helpHasZigzagOnGitHub
+- About Zigzag → the Source Code row says Star on GitHub in its quiet text and opens the repository in a tab; no badge, no count, nothing that asks again.
+  Test: ReportChannelsTests.aboutSaysStarOnGitHubBesideSourceCode

@@ -1650,6 +1650,89 @@
         }
       }
     },
+    "A screenshot or a video (.mov or .mp4) can be dragged into the email or the GitHub page, and the report the same way." : {
+      "comment" : "Last line of the Report a Problem sheet.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Bildschirmfoto oder Video (.mov oder .mp4) kannst du in die E-Mail oder die GitHub-Seite ziehen, den Bericht ebenso."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes arrastrar una captura de pantalla o un vídeo (.mov o .mp4) al correo o a la página de GitHub, y el informe igual."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une capture d’écran ou une vidéo (.mov ou .mp4) peut être glissée dans l’e-mail ou la page GitHub, tout comme le rapport."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi trascinare uno screenshot o un video (.mov o .mp4) nell’email o nella pagina di GitHub, e il rapporto allo stesso modo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スクリーンショットやビデオ（.mov、.mp4）は、メールやGitHubのページにドラッグできます。レポートも同じです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크린샷이나 비디오(.mov 또는 .mp4)는 이메일이나 GitHub 페이지로 끌어다 놓을 수 있으며, 보고서도 마찬가지입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een schermafbeelding of video (.mov of .mp4) kun je in de e-mail of de GitHub-pagina slepen, en het rapport ook."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zrzut ekranu lub wideo (.mov albo .mp4) można przeciągnąć do wiadomości e-mail lub na stronę GitHub, tak samo raport."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma captura de tela ou um vídeo (.mov ou .mp4) pode ser arrastado para o e-mail ou a página do GitHub, e o relatório também."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Снимок экрана или видео (.mov или .mp4) можно перетащить в письмо или на страницу GitHub, как и отчёт."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir ekran görüntüsü veya video (.mov ya da .mp4) e-postaya veya GitHub sayfasına sürüklenebilir, rapor da aynı şekilde."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截屏或视频（.mov 或 .mp4）可以拖进电子邮件或 GitHub 页面，报告也一样。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截圖或影片（.mov 或 .mp4）可以拖進電子郵件或 GitHub 頁面，報告也一樣。"
+          }
+        }
+      }
+    },
     "Add Bookmark" : {
       "comment" : "Undo action name, shown in the Edit menu as Undo Add Bookmark.",
       "localizations" : {
@@ -5328,6 +5411,89 @@
         }
       }
     },
+    "Mail opens somewhere else? Paste the address into any mail app." : {
+      "comment" : "A row of the Report a Problem sheet, under the support email address, beside its Copy button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mail öffnet sich woanders? Setze die Adresse in eine beliebige Mail-App ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿El correo se abre en otro sitio? Pega la dirección en cualquier app de correo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le courrier s’ouvre ailleurs ? Collez l’adresse dans n’importe quelle app de messagerie."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La posta si apre altrove? Incolla l’indirizzo in qualsiasi app di posta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メールがほかの場所で開く場合は、このアドレスを任意のメールアプリにペーストしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메일이 다른 곳에서 열리나요? 아무 메일 앱에 주소를 붙여넣으세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opent mail ergens anders? Plak het adres in een willekeurige mail-app."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poczta otwiera się gdzie indziej? Wklej adres do dowolnej aplikacji pocztowej."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O e-mail abre em outro lugar? Cole o endereço em qualquer app de e-mail."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Почта открывается в другом месте? Вставьте адрес в любое почтовое приложение."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mail başka bir yerde mi açılıyor? Adresi herhangi bir mail uygulamasına yapıştırın."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "邮件在别处打开？把地址粘贴到任意邮件 App 中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "郵件在其他地方開啟？將地址貼到任何郵件 App。"
+          }
+        }
+      }
+    },
     "More Bookmarks" : {
       "comment" : "Tooltip of the » button at the end of the bookmarks bar: the bookmarks that don't fit.",
       "localizations" : {
@@ -6166,6 +6332,172 @@
         }
       }
     },
+    "Opens a new public issue in a tab." : {
+      "comment" : "A row of the Report a Problem sheet, beside the Report on GitHub button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet ein neues öffentliches Issue in einem Tab."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre una nueva incidencia pública en una pestaña."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre un nouveau ticket public dans un onglet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre una nuova issue pubblica in un pannello."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい公開Issueをタブで開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 공개 이슈를 탭에서 엽니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opent een nieuwe openbare issue in een tabblad."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwiera nowe publiczne zgłoszenie w karcie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre uma nova issue pública em uma aba."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывает новый публичный issue во вкладке."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni bir herkese açık issue’yu bir sekmede açar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在标签页中打开一个新的公开 Issue。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在分頁中開啟新的公開議題。"
+          }
+        }
+      }
+    },
+    "Opens your mail app with the report attached." : {
+      "comment" : "A row of the Report a Problem sheet, beside the Email Report button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet deine Mail-App mit dem Bericht im Anhang."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre tu app de correo con el informe adjunto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre votre app de messagerie avec le rapport en pièce jointe."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre la tua app di posta con il rapporto allegato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レポートを添付してメールアプリを開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보고서를 첨부한 채로 메일 앱을 엽니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opent je mail-app met het rapport als bijlage."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwiera aplikację pocztową z raportem w załączniku."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre seu app de e-mail com o relatório anexado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывает почтовое приложение с прикреплённым отчётом."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapor ekli olarak mail uygulamanızı açar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开你的邮件 App，并附上报告。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟你的郵件 App 並附上報告。"
+          }
+        }
+      }
+    },
     "Other Bookmarks" : {
       "comment" : "The folder of bookmarks that aren't in the bookmarks bar, as Chrome names it.",
       "localizations" : {
@@ -6498,6 +6830,89 @@
         }
       }
     },
+    "Read the report first, or drag it in from Finder." : {
+      "comment" : "A row of the Report a Problem sheet, beside the Show Report button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lies den Bericht zuerst oder zieh ihn aus dem Finder hinein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lee el informe antes o arrástralo desde el Finder."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisez d’abord le rapport, ou faites-le glisser depuis le Finder."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leggi prima il rapporto, o trascinalo dal Finder."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レポートを先に読むか、Finderからドラッグします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보고서를 먼저 읽거나 Finder에서 끌어다 놓으세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lees het rapport eerst, of sleep het vanuit de Finder."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeczytaj najpierw raport albo przeciągnij go z Findera."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leia o relatório antes ou arraste-o do Finder."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала прочитайте отчёт или перетащите его из Finder."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce raporu okuyun ya da Finder’dan sürükleyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先读一读报告，或从“访达”拖进去。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先查看報告，或從 Finder 拖進去。"
+          }
+        }
+      }
+    },
     "Remove Bookmark" : {
       "comment" : "Undo action name, shown in the Edit menu as Undo Remove Bookmark.",
       "localizations" : {
@@ -6577,6 +6992,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除書籤"
+          }
+        }
+      }
+    },
+    "Report on GitHub" : {
+      "comment" : "Button of the Report a Problem sheet: opens a new issue on GitHub. GitHub is a product name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf GitHub melden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informar en GitHub"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signaler sur GitHub"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segnala su GitHub"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHubで報告"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub에서 보고하기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meld op GitHub"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zgłoś w serwisie GitHub"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relatar no GitHub"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сообщить на GitHub"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub’da Bildir"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 GitHub 上报告"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 GitHub 上報告"
           }
         }
       }
@@ -7511,6 +8009,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分割 分割畫面 列 工具列 位址 隱藏 頂欄 窗格 並排"
+          }
+        }
+      }
+    },
+    "Star on GitHub" : {
+      "comment" : "Quiet text beside Source Code in the About window; opens Zigzag's GitHub page. GitHub is a product name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf GitHub einen Stern geben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dar una estrella en GitHub"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une étoile sur GitHub"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi una stella su GitHub"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHubでスターを付ける"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub에서 별표 주기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geef een ster op GitHub"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daj gwiazdkę w serwisie GitHub"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dar uma estrela no GitHub"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поставить звезду на GitHub"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub’da Yıldız Ver"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 GitHub 上加星标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 GitHub 上加星號"
           }
         }
       }
@@ -87663,7 +88244,7 @@
       }
     },
     "Done" : {
-      "comment" : "Button that closes the Import window when the import is done.\nButton that closes the What’s New sheet.\nIn the tab overview (all spaces' tabs as cards), a button that leaves the overview.\nTooltip of the find bar's close button.\nButton that closes the sheet listing extensions from your other Macs.",
+      "comment" : "Button that closes the Import window when the import is done.\nButton that closes the What’s New sheet.\nIn the tab overview (all spaces' tabs as cards), a button that leaves the overview.\nTooltip of the find bar's close button.\nButton that closes the sheet listing extensions from your other Macs.\nButton that closes the Report a Problem sheet.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -164773,7 +165354,7 @@
       }
     },
     "Source Code" : {
-      "comment" : "Row in the About window; GitHub is beside it.",
+      "comment" : "Row in the About window; Star on GitHub is beside it.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -198924,85 +199505,85 @@
         }
       }
     },
-    "Zigzag writes a short report for your email. It has Zigzag’s version, your Mac’s model, what went wrong lately and on which sites, and any crash and freeze reports. It never includes your tabs, your history or the addresses of pages. Show Report lets you read it first." : {
-      "comment" : "Message of the Report a Problem sheet. “Show Report” is the sheet's other button.",
+    "Zigzag writes a short report with its version, your Mac’s model, what went wrong lately and on which sites, and any crash and freeze reports. It never includes your tabs, your history or the addresses of pages." : {
+      "comment" : "Message of the Report a Problem sheet.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag schreibt einen kurzen Bericht für deine E-Mail. Er enthält die Version von Zigzag, das Modell deines Mac, was zuletzt schiefging und auf welchen Websites, sowie Absturz- und Hängeberichte. Deine Tabs, dein Verlauf und die Adressen von Seiten sind nie dabei. Mit „Bericht zeigen“ kannst du ihn vorher lesen."
+            "value" : "Zigzag schreibt einen kurzen Bericht mit seiner Version, dem Modell deines Mac, was zuletzt schiefging und auf welchen Websites, sowie Absturz- und Hängeberichten. Deine Tabs, dein Verlauf und die Adressen von Seiten sind nie dabei."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag escribe un breve informe para tu correo. Incluye la versión de Zigzag, el modelo de tu Mac, qué ha fallado últimamente y en qué sitios, y los informes de cierres inesperados y bloqueos. Nunca incluye tus pestañas, tu historial ni las direcciones de las páginas. Mostrar informe te deja leerlo antes."
+            "value" : "Zigzag escribe un breve informe con su versión, el modelo de tu Mac, qué ha fallado últimamente y en qué sitios, y los informes de cierres inesperados y bloqueos. Nunca incluye tus pestañas, tu historial ni las direcciones de las páginas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag rédige un court rapport pour votre e-mail. Il contient la version de Zigzag, le modèle de votre Mac, les problèmes récents et les sites concernés, ainsi que les rapports de plantage et de blocage. Il ne contient jamais vos onglets, votre historique ni les adresses des pages. Afficher le rapport vous permet de le lire d’abord."
+            "value" : "Zigzag rédige un court rapport avec sa version, le modèle de votre Mac, les problèmes récents et les sites concernés, ainsi que les rapports de plantage et de blocage. Il ne contient jamais vos onglets, votre historique ni les adresses des pages."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag scrive un breve rapporto da allegare all’email. Contiene la versione di Zigzag, il modello del tuo Mac, cosa è andato storto di recente e su quali siti, e i rapporti su arresti anomali e blocchi. Non contiene mai i tuoi pannelli, la cronologia o gli indirizzi delle pagine. Con Mostra rapporto puoi leggerlo prima."
+            "value" : "Zigzag scrive un breve rapporto con la sua versione, il modello del tuo Mac, cosa è andato storto di recente e su quali siti, e i rapporti su arresti anomali e blocchi. Non contiene mai i tuoi pannelli, la cronologia o gli indirizzi delle pagine."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzagはメール用の短いレポートを作成します。Zigzagのバージョン、Macの機種、最近起きた問題とそのサイト、クラッシュと応答なしのレポートが含まれます。タブ、履歴、ページのアドレスは含まれません。「レポートを表示」で先に読めます。"
+            "value" : "Zigzagは短いレポートを作成します。Zigzagのバージョン、Macの機種、最近起きた問題とそのサイト、クラッシュと応答なしのレポートが含まれます。タブ、履歴、ページのアドレスは含まれません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag가 이메일에 첨부할 짧은 보고서를 작성합니다. 보고서에는 Zigzag 버전, Mac 모델, 최근 발생한 문제와 해당 사이트, 충돌 및 멈춤 보고서가 포함됩니다. 탭, 방문 기록, 페이지 주소는 절대 포함되지 않습니다. ‘보고서 보기’로 먼저 내용을 확인할 수 있습니다."
+            "value" : "Zigzag가 짧은 보고서를 작성합니다. 보고서에는 Zigzag 버전, Mac 모델, 최근 발생한 문제와 해당 사이트, 충돌 및 멈춤 보고서가 포함됩니다. 탭, 방문 기록, 페이지 주소는 절대 포함되지 않습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag schrijft een kort rapport voor je e-mail. Het bevat de versie van Zigzag, het model van je Mac, wat er recent misging en op welke websites, en eventuele crash- en vastlooprapporten. Je tabbladen, je geschiedenis en de adressen van pagina’s staan er nooit in. Met Toon rapport kun je het eerst lezen."
+            "value" : "Zigzag schrijft een kort rapport met zijn versie, het model van je Mac, wat er recent misging en op welke websites, en eventuele crash- en vastlooprapporten. Je tabbladen, je geschiedenis en de adressen van pagina’s staan er nooit in."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag przygotowuje krótki raport do wiadomości e-mail. Zawiera wersję Zigzag, model Maca, informację, co ostatnio poszło nie tak i w jakich witrynach, oraz raporty o awariach i zawieszeniach. Nigdy nie zawiera kart, historii ani adresów stron. „Pokaż raport” pozwala najpierw go przeczytać."
+            "value" : "Zigzag przygotowuje krótki raport z jego wersją, modelem Maca, informacją, co ostatnio poszło nie tak i w jakich witrynach, oraz raportami o awariach i zawieszeniach. Nigdy nie zawiera kart, historii ani adresów stron."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Zigzag escreve um relatório curto para o seu e-mail. Ele traz a versão do Zigzag, o modelo do seu Mac, o que deu errado recentemente e em quais sites, e relatórios de falhas e travamentos. Ele nunca traz suas abas, seu histórico nem os endereços das páginas. Mostrar relatório permite que você o leia antes."
+            "value" : "O Zigzag escreve um relatório curto com a versão dele, o modelo do seu Mac, o que deu errado recentemente e em quais sites, e relatórios de falhas e travamentos. Ele nunca traz suas abas, seu histórico nem os endereços das páginas."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag составляет короткий отчёт для вашего письма. В нём версия Zigzag, модель вашего Mac, что недавно пошло не так и на каких сайтах, а также отчёты о сбоях и зависаниях. В нём никогда нет ваших вкладок, истории или адресов страниц. «Показать отчёт» позволяет прочитать его заранее."
+            "value" : "Zigzag составляет короткий отчёт с его версией, моделью вашего Mac, тем, что недавно пошло не так и на каких сайтах, а также отчётами о сбоях и зависаниях. В нём никогда нет ваших вкладок, истории или адресов страниц."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag e-postanız için kısa bir rapor yazar. Raporda Zigzag’in sürümü, Mac’inizin modeli, son zamanlarda neyin ters gittiği ve hangi sitelerde olduğu, ayrıca çökme ve donma raporları bulunur. Sekmeleriniz, geçmişiniz ve sayfaların adresleri asla bulunmaz. “Raporu Göster” önce okumanızı sağlar."
+            "value" : "Zigzag kısa bir rapor yazar: sürümü, Mac’inizin modeli, son zamanlarda neyin ters gittiği ve hangi sitelerde olduğu, ayrıca çökme ve donma raporları. Sekmeleriniz, geçmişiniz ve sayfaların adresleri asla bulunmaz."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag 会为你的电子邮件写一份简短的报告。报告包含 Zigzag 的版本、你的 Mac 型号、最近出了什么问题以及在哪些网站上，还有崩溃和卡顿报告。报告绝不包含你的标签页、历史记录或页面地址。点按“显示报告”可以先读一读。"
+            "value" : "Zigzag 会写一份简短的报告，包含它的版本、你的 Mac 型号、最近出了什么问题以及在哪些网站上，还有崩溃和卡顿报告。报告绝不包含你的标签页、历史记录或页面地址。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag 會產生一份簡短的報告，方便你隨電子郵件寄出。報告包含 Zigzag 版本、Mac 機型、近期發生的問題及受影響的網站，以及當機和無回應的記錄。報告不會包含你的分頁、瀏覽記錄或網頁的網址。點一下「顯示報告」即可先查看內容。"
+            "value" : "Zigzag 會產生一份簡短的報告，包含它的版本、Mac 機型、近期發生的問題及受影響的網站，以及當機和無回應的記錄。報告不會包含你的分頁、瀏覽記錄或網頁的網址。"
           }
         }
       }

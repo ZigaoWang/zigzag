@@ -4,6 +4,7 @@ import AppKit
 /// which macOS they're on. Never a page, a tab or anything else from their browsing.
 enum Feedback {
     static let address = "a@zigao.wang"
+    static let repoURL = URL(string: "https://github.com/ZigaoWang/zigzag")!
     static let issuesURL = URL(string: "https://github.com/ZigaoWang/zigzag/issues/new?template=bug_report.yml")!
 
     static func show(in controller: BrowserWindowController) {
@@ -29,12 +30,19 @@ enum Feedback {
     }
 
     /// "Zigzag 0.1.2 (3) beta" and "macOS 26.0.1", then room to write.
-    static var versions: String {
+    static var versions: String { "Zigzag \(version) beta\nmacOS \(macOS)\n\n" }
+
+    /// "0.1.2 (3)".
+    static var version: String {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? "?"
         let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(short) (\(build))"
+    }
+
+    /// "26.0.1", or "26.0" without a patch.
+    static var macOS: String {
         let os = ProcessInfo.processInfo.operatingSystemVersion
-        let macOS = os.patchVersion == 0 ? "\(os.majorVersion).\(os.minorVersion)" : "\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"
-        return "Zigzag \(short) (\(build)) beta\nmacOS \(macOS)\n\n"
+        return os.patchVersion == 0 ? "\(os.majorVersion).\(os.minorVersion)" : "\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"
     }
 }
