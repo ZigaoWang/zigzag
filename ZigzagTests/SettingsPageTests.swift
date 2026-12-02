@@ -293,11 +293,25 @@ struct SettingsReadingTests {
 
     @Test func extensionsAreReadWhenShown() {
         let settings = SettingsView(pane: .extensions)
+        settings.frame = NSRect(x: 0, y: 0, width: 900, height: 700)
+        func words(_ view: NSView) -> [String] {
+            ((view as? NSTextField).map { [$0.stringValue] } ?? []) + view.subviews.filter { !$0.isHidden }.flatMap(words)
+        }
+        settings.layoutSubtreeIfNeeded()
         #expect(settings.debugReads["extensions"] == nil)
+        // Before the list is read, no Installed heading over an empty list.
+        let installed = String(localized: "Installed", comment: "A heading in Settings › Extensions: the extensions you have.")
+        #expect(!words(settings).contains { $0.hasPrefix(installed) }, "\(words(settings))")
         settings.debugReadNow()
+        settings.layoutSubtreeIfNeeded()
         #expect(settings.debugReads["extensions"] == 1)
         #expect(settings.debugReads["siteData"] == nil)
         #expect(settings.debugReads["orphans"] == nil)
+        // Read: the heading, and with nothing installed, the row that says where to get one.
+        #expect(words(settings).contains { $0.hasPrefix(installed) }, "\(words(settings))")
+        if settings.debugExtensionBoxes.isEmpty {
+            #expect(words(settings).contains(String(localized: "No extensions yet", comment: "A setting in Settings › Extensions.")), "\(words(settings))")
+        }
     }
 
     @Test func searchFindsRowsInSectionsNotShownYet() throws {

@@ -181,7 +181,9 @@ struct PanelPolishShots {
                 window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                 window.contentView = settings
                 settings.layoutSubtreeIfNeeded()
-                // Lists read in the background (extensions, profiles, sites, what websites keep) settle first.
+                // Lists read in the background (extensions, profiles, sites, what websites keep) settle first; off
+                // screen nothing draws to start their reading, so it starts here.
+                settings.debugReadNow()
                 Self.pump([.extensions, .profiles, .privacy, .websiteData].contains(pane) ? 2.5 : 0.3)
                 settings.layoutSubtreeIfNeeded()
                 try Self.save(settings, "pane-\(pane.rawValue)", dark: dark)

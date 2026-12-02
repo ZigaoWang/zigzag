@@ -4711,6 +4711,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 if flagsShowAll { statuses(FeatureFlags.Status.more, in: flagsMoreGroup) } else { y += Tokens.Page.groupGap - Tokens.Space.x2 }
             }
         case .extensions:
+            // Until the list is read, nothing: never Installed over an empty list.
+            guard isRead(.extensions) else { break }
             // With nothing installed, the empty row already offers Get Extensions; once said is enough.
             getExtensionsButton.isHidden = !hasExtensions
             checkUpdatesButton.isHidden = !hasExtensions
