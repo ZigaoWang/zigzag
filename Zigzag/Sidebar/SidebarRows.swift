@@ -1049,15 +1049,10 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     override var fadesTitleInLayout: Bool { false }
 
     override var trailingAccessoryWidth: CGFloat {
-        let close: CGFloat
-        if closeOverlays {
-            close = 0
-        } else if reservesClose {
-            close = !audioButton.isHidden ? endSlot : max(endSlot, Tokens.Sidebar.rowButton)
-        } else {
-            close = endSlot
-        }
-        let audio = !audioButton.isHidden ? Tokens.Sidebar.rowButton + (close > 0 ? Self.buttonGap : 0) : 0
+        // A speaker keeps the ×'s room too, shown or not, so the title ends before it and nothing moves on hover.
+        let keepsClose = reservesClose || !audioButton.isHidden
+        let close = keepsClose ? max(endSlot, Tokens.Sidebar.rowButton) : closeOverlays ? 0 : endSlot
+        let audio = !audioButton.isHidden ? Tokens.Sidebar.rowButton + Self.buttonGap : 0
         let nested = showsNested ? Tokens.Sidebar.rowButton + (close + audio > 0 ? Self.buttonGap : 0) : 0
         // Its title fades before the unread dot, as before the ×.
         if close == 0, audio == 0, nested == 0, showsUnread { return Tokens.Sidebar.rowButton }
@@ -1095,7 +1090,7 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     private var captureDot: ColorView?
     static let captureSide: CGFloat = 6
     var showsCapture: Bool { tab?.holdsCapture == true && renameField == nil && !showsNumber && !isSplit }
-    private var showsUnread: Bool { isUnread && closeButton.isHidden && audioButton.isHidden && !showsNumber && renameField == nil && !isSplit }
+    private var showsUnread: Bool { isUnread && closeButton.isHidden && !showsNumber && renameField == nil && !isSplit }
 
     private func refreshTitleColor() {
         // A pinned tab that isn't loaded reads at full strength, with no mark of its own.
@@ -1299,11 +1294,9 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
     /// The title fades right before the leftmost trailing control covering it, and at its own end otherwise, with the
     /// same look.
     private func layoutTitleFade() {
-        if !isSplit {
-            let blocker: NSView? = !audioButton.isHidden ? audioButton : !closeButton.isHidden ? closeButton : nil
-            let covered = closeOverlays && blocker.map { title.frame.maxX > $0.frame.minX } == true
-            title.fadeTail(endingAt: covered ? max(0, blocker!.frame.minX - Self.buttonGap - title.frame.minX) : nil)
-        }
+        // A speaker's title already ends before it (`trailingAccessoryWidth`), so only the × can cover one.
+        let covered = !isSplit && closeOverlays && !closeButton.isHidden && title.frame.maxX > closeButton.frame.minX
+        if !isSplit { title.fadeTail(endingAt: covered ? max(0, closeButton.frame.minX - Self.buttonGap - title.frame.minX) : nil) }
         if isAway { pinLabel.fadeTail() }
         // In a split, each part's title fades right before its speaker, close button or ⌘ number.
         if isSplit {
@@ -1357,20 +1350,11 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             closeButton.frame = NSRect(x: bounds.width - edge - size.width, y: y, width: size.width, height: size.height)
             Self.showSpeaker(audioButton, badge: false, muted: tab?.isMuted == true)
             icon.speakerCut = nil
-            // Trailing controls right to left: × (or ⌘ number) at the column; the speaker takes ×'s place at rest
-            // and sits just left of × when × shows; nested-tabs chevron sits to the left of both.
-            var cursor = bounds.width - edge
-            if showsClose {
-                cursor = closeButton.frame.minX - Self.buttonGap
-            } else if showsNumber, let hint = numberHint {
-                cursor = hint.frame.minX - Self.buttonGap
-            } else if !audioButton.isHidden {
-                audioButton.frame = NSRect(x: cursor - size.width, y: y, width: size.width, height: size.height)
-                cursor = audioButton.frame.minX - Self.buttonGap
-            } else if reservesClose {
-                cursor = bounds.width - edge - size.width - Self.buttonGap
-            }
-            if !audioButton.isHidden, showsClose || showsNumber {
+            // Right to left: the × column, kept whether or not × shows; the speaker just before it; the nested-tabs
+            // chevron before both. Only a wider ⌘ number pushes them over.
+            var cursor = closeButton.frame.minX - Self.buttonGap
+            if showsNumber, let hint = numberHint { cursor = min(cursor, hint.frame.minX - Self.buttonGap) }
+            if !audioButton.isHidden {
                 audioButton.frame = NSRect(x: cursor - size.width, y: y, width: size.width, height: size.height)
                 cursor = audioButton.frame.minX - Self.buttonGap
             }
@@ -1420,10 +1404,11 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
             let (icon, title, audio, page) = pieces[i]
             let last = i == count - 1
             let titleX = part.start + Self.inset + side + Self.titleOffset
-            let partCloseX = closesInPart ? part.end - edge - size.width : last ? contentEnd - size.width : part.end - edge - size.width
-            // Where the speaker in the × column (and left of × on hover) would leave too few letters, it's the icon's badge instead.
-            let minSpeakerX = partCloseX - (closesInPart ? size.width + Self.buttonGap : 0)
-            let inColumn = titles && (audio.isHidden || minSpeakerX - Self.buttonGap - (titleX + Label.inset) >= Tokens.Sidebar.splitTitleMin())
+            // The speaker just before the part's × column, kept whether or not × shows; a part no × comes to has it at its end.
+            let speakerX = closesInPart ? part.end - edge - size.width - Self.buttonGap - size.width
+                : last ? contentEnd - size.width : part.end - edge - size.width
+            // Where that would leave too few letters, it's the icon's badge instead.
+            let inColumn = titles && (audio.isHidden || speakerX - (titleX + Label.inset) >= Tokens.Sidebar.splitTitleMin())
             Self.showSpeaker(audio, badge: !inColumn, muted: page?.isMuted == true)
             if titles {
                 icon.frame = NSRect(x: part.start + Self.inset, y: iconY, width: side, height: side)
@@ -1434,15 +1419,10 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
                 if audio.isHidden {
                     icon.speakerCut = nil
                 } else if inColumn {
-                    let partHasClose = !closeButton.isHidden && i == closeSpatial
-                    let audioX: CGFloat = if partHasClose {
-                        partCloseX - Self.buttonGap - size.width
-                    } else if last, showsNumber, let hint = numberHint {
-                        hint.frame.minX - Self.buttonGap - size.width
-                    } else {
-                        partCloseX
-                    }
+                    let hint = last && showsNumber ? numberHint.map { $0.frame.minX - Self.buttonGap - size.width } : nil
+                    let audioX = min(speakerX, hint ?? speakerX)
                     audio.frame = NSRect(x: audioX, y: y, width: size.width, height: size.height)
+                    title.frame.size.width = max(0, min(title.frame.width, audioX - titleX))
                     icon.speakerCut = nil
                 } else {
                     SpeakerBadge.place(audio, on: icon)

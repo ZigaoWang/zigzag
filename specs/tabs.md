@@ -220,12 +220,19 @@
   Test: HandoffTests.onlyAWebPageAnotherDeviceCanOpenIsOffered
 
 ## Sound
-- A tab playing sound or muted → a speaker in the ×'s place at rest, and just left of × when × shows (hovered or on the tab you're on), the same size as ×, with the title fading right before it; clicking it mutes or unmutes that page. Same for pinned tabs, folders, split rows (each page's own), every sidebar size and the sidebar on the right.
+- A tab playing sound or muted → a speaker one button gap before the ×'s place, drawn as the × is; clicking it mutes or unmutes that page.
   Test: RowSpeakerTests.theSpeakerMutesAndUnmutesItsPage
-  Test: RowSpeakerTests.idleSpeakerSitsInCloseColumnAndFadesTitleBeforeIt
-  Test: RowSpeakerTests.hoveredAndSelectedPutCloseInColumnAndSpeakerJustLeftOfIt
-  Test: RowSpeakerTests.splitRowEachPagesSpeakerFollowsItsPartsCloseColumn
-  Test: RowSpeakerTests.folderRowsAndSidebarOnRightAlignSpeakerWithCloseColumn
+  Test: RowSpeakerTests.theSpeakerIsDrawnAsTheCloseIs
+- At rest, under the pointer or the tab you're on → the speaker stays in that place; the × comes and goes in its own place after it, and the title fades right before the speaker in every state, as it does before the × on the tab you're on. Nothing else moves.
+  Test: RowSpeakerTests.theSpeakerStaysOneSlotBeforeTheCloseInEveryState
+- Same for pinned tabs, folders, every sidebar size and the sidebar on the right; a nested-tabs chevron sits before the speaker, an unread tab keeps its dot in the ×'s place.
+  Test: RowSpeakerTests.aPinnedTabsSpeakerStaysPut
+  Test: RowSpeakerTests.everySidebarSizeKeepsTheSpeakerOneSlotBeforeTheClose
+  Test: RowSpeakerTests.folderRowsAndSidebarOnRightKeepTheSpeakerOnOneColumn
+  Test: RowSpeakerTests.theNestedChevronSitsBeforeTheSpeaker
+  Test: RowSpeakerTests.anUnreadPlayingTabKeepsItsDotInTheClosesPlace
+- A split row → each page's speaker one gap before its own part's ×'s place, the same in every state.
+  Test: RowSpeakerTests.eachPartOfASplitKeepsItsSpeakerBeforeItsClose
 - A tab's menu, or an open pinned page's or favorite's → Mute Tab or Unmute Tab, even before it plays; it stays muted through a reload and sleep.
   Test: SidebarRowMenuTests.aTabCanBeMutedBeforeItPlays
 - Pause the video or audio a tab's sound came from → its speaker goes away after a moment, even if WebKit still says it plays.

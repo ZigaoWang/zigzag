@@ -246,4 +246,90 @@ struct SidebarPolishShots {
             }
         }
     }
+
+    /// A playing tab's speaker, short and long titles, at rest, under the pointer and selected, light and dark, left and
+    /// right, at each size: measured from the picture, the speaker's ink sits at one x in every state, as big as the ×'s
+    /// and on its middle, and a long title's ink stops as far before it as a title's does before the ×.
+    @Test func theSpeakerShots() throws {
+        let space = Library.shared.spaces[0].id
+        let place = BrowserRootView.addressBarPlace, onRight = BrowserRootView.sidebarOnRight, size = Tokens.Sidebar.size
+        defer { BrowserRootView.addressBarPlace = place; BrowserRootView.sidebarOnRight = onRight; Tokens.Sidebar.size = size }
+        BrowserRootView.addressBarPlace = .off
+        typealias Box = (minX: Int, maxX: Int, minY: Int, maxY: Int)
+        for (sizeName, sidebarSize) in [("small", Tokens.Sidebar.Size.small), ("medium", .medium), ("large", .large)] {
+            Tokens.Sidebar.size = sidebarSize
+            for side in ["left", "right"] {
+                BrowserRootView.sidebarOnRight = side == "right"
+                for dark in [false, true] { for selectShort in [false, true] {
+                    let manager = TabManager(spaceID: space)
+                    defer { manager.invalidate() }
+                    func tab(_ title: String, playing: Bool = true, muted: Bool = false) -> Tab {
+                        let tab = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: title)
+                        tab.debugShowSound(playing: playing, muted: muted)
+                        return tab
+                    }
+                    let left = tab("Docs"), right = tab("Radio", muted: true)
+                    manager.makeSplit(left, with: right)
+                    let reference = tab("Muse from Meta - Chrome Web Store with a long title", playing: false)
+                    let shortRest = tab("Lofi"), longRest = tab("Creep (opb. Radiohead) | Hold on a long title")
+                    let shortHover = tab("Rain"), longHover = tab("Hold On (Live at the Garden) | Concert hall")
+                    let shortSelected = tab("Jazz"), longSelected = tab("SAT practice test - Playing a long title")
+                    manager.select(selectShort ? shortSelected : longSelected)
+                    let controller = window(dark: dark, manager: manager)
+                    defer { controller.window?.close() }
+                    pump(0.4)
+                    let list = controller.sidebar.list
+                    for hovered in [reference, shortHover, longHover] { (list.row(for: hovered) as? InteractiveView)?.isHovered = true }
+                    pump(0.4)
+                    let content = try #require(controller.window?.contentView)
+                    let rep = try render(content)
+                    let frame = controller.sidebar.convert(controller.sidebar.bounds, to: content)
+                    let name = "speaker-\(sizeName)-\(side)-\(dark ? "dark" : "light")-\(selectShort ? "short" : "long")-selected"
+                    try save(crop(rep, frame, in: content), name)
+                    func row(_ tab: Tab) throws -> TabRowView { try #require(list.row(for: tab) as? TabRowView) }
+                    func box(_ view: NSView) throws -> Box {
+                        try #require(ink(in: rep, rect: view.convert(view.bounds, to: content).insetBy(dx: 1, dy: 1), in: content))
+                    }
+                    let shown = [(shortRest, "rest"), (longRest, "rest"), (shortHover, "hover"), (longHover, "hover"),
+                                 (selectShort ? shortSelected : longSelected, "selected")]
+                    let speakers = try shown.map { try box(row($0.0).audioButton) }
+                    let close = try box(row(reference).closeButton)
+                    let closeFrame = try row(reference).closeButton.convert(row(reference).closeButton.bounds, to: content)
+                    let speakerFrame = try row(longRest).audioButton.convert(row(longRest).audioButton.bounds, to: content)
+                    // The title's ink end: the last column of the title's text before the button, in 2x pixels.
+                    // Clipped before the row's buttons: the hovered reference's title runs under its ×.
+                    func titleEnd(_ r: TabRowView, before button: IconButton) throws -> Int {
+                        let t = r.title.convert(r.title.bounds, to: content), b = button.convert(button.bounds, to: content)
+                        let width = min(t.maxX, b.minX) - t.minX - 2
+                        return try #require(ink(in: rep, rect: NSRect(x: t.minX + 2, y: t.minY + 2, width: width, height: t.height - 4), in: content)).maxX
+                    }
+                    let refGap = close.minX - (try titleEnd(row(reference), before: row(reference).closeButton))
+                    for (i, (t, state)) in shown.enumerated() {
+                        let s = speakers[i]
+                        print("SidebarPolishShots \(name) \(state) \(t.title.count > 5 ? "long" : "short") speakerInk=\(s) closeInk=\(close)")
+                        #expect(s.minX == speakers[0].minX && s.maxX == speakers[0].maxX, "\(name) \(state): speaker ink \(s) vs \(speakers[0])")
+                    }
+                    let s = speakers[1]
+                    let slotDX = Double(closeFrame.minX - speakerFrame.maxX)
+                    // Each ink's middle from its own button's middle, in 2x pixels from the picture's top.
+                    func middle(_ f: NSRect) -> Double { Double((content.isFlipped ? f.midY : content.bounds.height - f.midY) * 2) }
+                    let dy = (Double(s.minY + s.maxY) / 2 - middle(speakerFrame)) - (Double(close.minY + close.maxY) / 2 - middle(closeFrame))
+                    let gap = s.minX - (try titleEnd(row(longRest), before: row(longRest).audioButton))
+                    print("SidebarPolishShots \(name) slotGap=\(slotDX)pt speakerHeight=\(s.maxY - s.minY + 1)px closeHeight=\(close.maxY - close.minY + 1)px dy=\(dy)px titleToSpeaker=\(gap)px titleToClose=\(refGap)px")
+                    #expect(slotDX == 2, "\(name): speaker \(speakerFrame), × \(closeFrame)")
+                    #expect(abs(dy) <= 1, "\(name): speaker ink \(s), × ink \(close)")
+                    // Where the fade ends: right before the speaker, as before the × under the pointer (the ink gap depends on the letters).
+                    let fade = try #require((row(longRest).title.layer?.mask as? CAGradientLayer)?.locations?[2].doubleValue)
+                    let fadeEnd = try row(longRest).title.frame.minX + CGFloat(fade) * row(longRest).title.bounds.width
+                    #expect(abs(fadeEnd - (try row(longRest).audioButton.frame.minX - Label.inset)) <= 0.5, "\(name): fade ends at \(fadeEnd)")
+                } }
+            }
+        }
+    }
+
+    private func crop(_ rep: NSBitmapImageRep, _ rect: NSRect, in content: NSView) throws -> NSBitmapImageRep {
+        let top = content.isFlipped ? rect.minY : content.bounds.height - rect.maxY
+        let image = try #require(rep.cgImage?.cropping(to: CGRect(x: rect.minX * 2, y: top * 2, width: rect.width * 2, height: min(rect.height, 420) * 2)))
+        return NSBitmapImageRep(cgImage: image)
+    }
 }

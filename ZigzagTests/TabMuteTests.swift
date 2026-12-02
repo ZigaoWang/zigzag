@@ -102,75 +102,61 @@ struct TabMuteTests {
         return NSRect(x: row.bounds.width - TabRowView.buttonEdge - side, y: (row.bounds.height - side) / 2, width: side, height: side)
     }
 
-    @Test func idleSpeakerSitsInCloseColumnAndFadesTitleBeforeIt() throws {
-        let shortTab = Tab(url: nil, title: "Music", spaceID: UUID())
-        shortTab.debugShowSound(playing: true, muted: false)
-        let shortRow = row(shortTab)
-        let closeSlot = expectedCloseFrame(in: shortRow)
-        #expect(shortRow.closeButton.isHidden)
-        #expect(!shortRow.audioButton.isHidden)
-        #expect(shortRow.audioButton.frame == closeSlot)
-        #expect(shortRow.title.layer?.mask == nil)
-        #expect(hit(shortRow.audioButton, in: shortRow) === shortRow.audioButton)
-
-        let longTab = Tab(url: nil, title: "A very long playing tab title that overflows past the trailing button", spaceID: UUID())
-        longTab.debugShowSound(playing: true, muted: false)
-        let longRow = row(longTab)
-        #expect(longRow.closeButton.isHidden)
-        #expect(longRow.audioButton.frame == closeSlot)
-        let end = try #require(fadeEndX(of: longRow.title))
-        #expect(abs(end - (longRow.audioButton.frame.minX - 2)) <= 0.5)
+    /// The speaker's fixed place: one button gap before the × column.
+    private func speakerSlot(before close: NSRect) -> NSRect {
+        close.offsetBy(dx: -(close.width + 2), dy: 0)
     }
 
-    @Test func hoveredAndSelectedPutCloseInColumnAndSpeakerJustLeftOfIt() throws {
-        let tab = Tab(url: nil, title: "A very long playing tab title that overflows past the trailing buttons", spaceID: UUID())
+    @Test(arguments: ["Music", "A very long playing tab title that overflows past the trailing button"])
+    func theSpeakerStaysOneSlotBeforeTheCloseInEveryState(title: String) throws {
+        let tab = Tab(url: nil, title: title, spaceID: UUID())
         tab.debugShowSound(playing: true, muted: false)
         let row = row(tab)
-        let closeSlot = expectedCloseFrame(in: row)
-        let restTitleFrame = row.title.frame
+        let closeSlot = expectedCloseFrame(in: row), slot = speakerSlot(before: closeSlot)
+        let restTitle = row.title.frame, restFade = fadeEndX(of: row.title)
+        #expect(row.closeButton.isHidden && !row.audioButton.isHidden)
+        #expect(row.audioButton.frame == slot)
+        #expect(restTitle.maxX == slot.minX)
+        // A long title fades right before the speaker, as one does before the × on the tab you're on.
+        if title.count > 10 { #expect(abs(try #require(restFade) - (slot.minX - Label.inset)) <= 0.5) } else { #expect(restFade == nil) }
 
-        // Hover: × takes its column, speaker sits just left of it, title doesn't shift and fades before speaker.
-        row.isHovered = true
-        row.layoutSubtreeIfNeeded()
-        #expect(!row.closeButton.isHidden && !row.audioButton.isHidden)
-        #expect(row.closeButton.frame == closeSlot)
-        #expect(row.audioButton.frame.size == row.closeButton.frame.size)
-        #expect(row.audioButton.frame.minY == row.closeButton.frame.minY)
-        #expect(row.audioButton.frame.maxX == row.closeButton.frame.minX - 2)
-        #expect(row.title.frame == restTitleFrame)
-        let hoverFadeEnd = try #require(fadeEndX(of: row.title))
-        #expect(abs(hoverFadeEnd - (row.audioButton.frame.minX - 2)) <= 0.5)
-        #expect(hit(row.closeButton, in: row) === row.closeButton)
-        #expect(hit(row.audioButton, in: row) === row.audioButton)
+        for (hovered, selected) in [(true, false), (false, true)] {
+            row.isHovered = hovered
+            row.isSelected = selected
+            row.layoutSubtreeIfNeeded()
+            #expect(!row.closeButton.isHidden)
+            #expect(row.closeButton.frame == closeSlot)
+            #expect(row.audioButton.frame == slot)
+            #expect(row.title.frame == restTitle)
+            #expect(fadeEndX(of: row.title) == restFade)
+            #expect(hit(row.closeButton, in: row) === row.closeButton)
+            #expect(hit(row.audioButton, in: row) === row.audioButton)
+        }
 
         var closed = 0
         row.onClose = { closed += 1 }
         try click(row.audioButton)
         #expect(tab.isMuted && closed == 0)
+        #expect(row.audioButton.frame == slot)
         try click(row.closeButton)
         #expect(closed == 1)
-
-        // Touch on the speaker beside × never fires closeTouch.
-        let speakerCenter = NSPoint(x: row.audioButton.frame.midX, y: row.audioButton.frame.midY)
+        // A finger on the speaker beside the × never closes the tab.
+        let speakerCenter = row.convert(NSPoint(x: row.audioButton.frame.midX, y: row.audioButton.frame.midY), to: nil)
         row.touchDown(at: speakerCenter)
         row.touchTapped(at: speakerCenter)
         #expect(closed == 1)
-
-        // Selected (unhovered): × stays in its column, speaker sits just left of it, both clickable.
-        row.isHovered = false
-        row.isSelected = true
-        row.layoutSubtreeIfNeeded()
-        #expect(!row.closeButton.isHidden && !row.audioButton.isHidden)
-        #expect(row.closeButton.frame == closeSlot)
-        #expect(row.audioButton.frame.maxX == row.closeButton.frame.minX - 2)
-        #expect(row.title.frame.maxX <= row.audioButton.frame.minX)
-        let selectedFadeEnd = try #require(fadeEndX(of: row.title))
-        #expect(abs(selectedFadeEnd - (row.audioButton.frame.minX - 2)) <= 0.5)
-        #expect(hit(row.closeButton, in: row) === row.closeButton)
-        #expect(hit(row.audioButton, in: row) === row.audioButton)
     }
 
-    @Test(arguments: [false, true]) func pinnedTabSpeakerFollowsCloseColumnAndHover(away: Bool) throws {
+    @Test func theSpeakerIsDrawnAsTheCloseIs() {
+        let tab = Tab(url: nil, title: "Music", spaceID: UUID())
+        tab.debugShowSound(playing: true, muted: false)
+        let row = row(tab)
+        #expect(row.audioButton.frame.size == row.closeButton.frame.size)
+        #expect(row.audioButton.frame.midY == row.closeButton.frame.midY)
+        #expect(row.audioButton.tint == row.closeButton.tint)
+    }
+
+    @Test(arguments: [false, true]) func aPinnedTabsSpeakerStaysPut(away: Bool) throws {
         let tab = Tab(url: URL(string: "https://example.com/watch"), title: "A very long pinned tab title that overflows past the speaker", spaceID: UUID())
         tab.debugShowSound(playing: true, muted: false)
         _ = tab.ensureWebView()
@@ -182,34 +168,20 @@ struct TabMuteTests {
         }
         row.configure(tab: tab)
         row.layoutSubtreeIfNeeded()
-        let closeSlot = expectedCloseFrame(in: row)
-
-        // Idle (unselected and selected without hover): pinned tab keeps × hidden, speaker sits in ×'s place.
-        for selected in [false, true] {
+        let closeSlot = expectedCloseFrame(in: row), slot = speakerSlot(before: closeSlot)
+        let restTitle = row.title.frame
+        for (hovered, selected) in [(false, false), (false, true), (true, false), (true, true)] {
+            row.isHovered = hovered
             row.isSelected = selected
             row.layoutSubtreeIfNeeded()
-            #expect(row.closeButton.isHidden)
-            #expect(row.audioButton.frame == closeSlot)
-            let end = try #require(fadeEndX(of: row.title))
-            #expect(abs(end - (row.audioButton.frame.minX - 2)) <= 0.5)
+            #expect(row.audioButton.frame == slot)
+            #expect(row.title.frame == restTitle)
+            #expect(abs(try #require(fadeEndX(of: row.title)) - (slot.minX - Label.inset)) <= 0.5)
+            if !row.closeButton.isHidden { #expect(row.closeButton.frame == closeSlot) }
         }
-
-        // Hover: × (Unload / Back to Pinned) takes the column, speaker sits just left of it, title stays put.
-        let restTitle = row.title.frame
-        row.isHovered = true
-        row.layoutSubtreeIfNeeded()
-        #expect(!row.closeButton.isHidden && !row.audioButton.isHidden)
-        #expect(row.closeButton.frame == closeSlot)
-        #expect(row.audioButton.frame.maxX == row.closeButton.frame.minX - 2)
-        #expect(row.audioButton.frame.size == row.closeButton.frame.size)
-        #expect(row.title.frame == restTitle)
-        let hoverEnd = try #require(fadeEndX(of: row.title))
-        #expect(abs(hoverEnd - (row.audioButton.frame.minX - 2)) <= 0.5)
-        #expect(hit(row.closeButton, in: row) === row.closeButton)
-        #expect(hit(row.audioButton, in: row) === row.audioButton)
     }
 
-    @Test(arguments: [false, true]) func splitRowEachPagesSpeakerFollowsItsPartsCloseColumn(partnerLeads: Bool) throws {
+    @Test(arguments: [false, true]) func eachPartOfASplitKeepsItsSpeakerBeforeItsClose(partnerLeads: Bool) throws {
         let a = Tab(url: nil, title: "A very long first page title that overflows", spaceID: UUID())
         let b = Tab(url: nil, title: "A very long second page title that overflows", spaceID: UUID())
         a.debugShowSound(playing: true, muted: false)
@@ -220,56 +192,43 @@ struct TabMuteTests {
         row.configure(parts: [TabRowView.Part(page: b)])
         row.layoutSubtreeIfNeeded()
 
-        let side = Tokens.Sidebar.rowButton
-        let edge = TabRowView.buttonEdge
-        let y = (row.bounds.height - side) / 2
+        let side = Tokens.Sidebar.rowButton, edge = TabRowView.buttonEdge, y = (row.bounds.height - side) / 2
         let parts = TabRowView.splitParts(count: 2, end: row.bounds.width)
-        let slot0 = NSRect(x: parts[0].end - edge - side, y: y, width: side, height: side)
-        let slot1 = NSRect(x: parts[1].end - edge - side, y: y, width: side, height: side)
-        let spatialSpeakers = partnerLeads ? [row.partnerAudioButton, row.audioButton] : [row.audioButton, row.partnerAudioButton]
-        let spatialTitles: [Label] = partnerLeads ? [row.subviews.compactMap { $0 as? Label }.first { $0 !== row.title }!, row.title]
-            : [row.title, row.subviews.compactMap { $0 as? Label }.first { $0 !== row.title }!]
+        let closes = parts.map { NSRect(x: $0.end - edge - side, y: y, width: side, height: side) }
+        let slots = closes.map { speakerSlot(before: $0) }
+        let speakers = partnerLeads ? [row.partnerAudioButton, row.audioButton] : [row.audioButton, row.partnerAudioButton]
+        let other = try #require(row.subviews.compactMap { $0 as? Label }.first { $0 !== row.title })
+        let titles: [Label] = partnerLeads ? [other, row.title] : [row.title, other]
+        let restTitles = titles.map(\.frame)
 
-        // Idle: each page's speaker sits in its own part's × place, and each title fades right before it.
+        func check() throws {
+            for i in 0..<2 {
+                #expect(speakers[i].frame == slots[i])
+                #expect(titles[i].frame == restTitles[i])
+                #expect(abs(try #require(fadeEndX(of: titles[i])) - (slots[i].minX - Label.inset)) <= 0.5)
+            }
+        }
         #expect(row.closeButton.isHidden)
-        #expect(spatialSpeakers[0].frame == slot0)
-        #expect(spatialSpeakers[1].frame == slot1)
-        #expect(abs((try #require(fadeEndX(of: spatialTitles[0]))) - (slot0.minX - 2)) <= 0.5)
-        #expect(abs((try #require(fadeEndX(of: spatialTitles[1]))) - (slot1.minX - 2)) <= 0.5)
+        try check()
 
-        // Hover over spatial part 0: × takes slot0, part 0's speaker sits just left of ×; part 1's speaker stays at slot1.
-        let logical0 = partnerLeads ? 1 : 0
         row.isHovered = true
-        row.debugPoint(atPart: logical0)
+        row.debugPoint(atPart: partnerLeads ? 1 : 0)
         row.layoutSubtreeIfNeeded()
-        #expect(!row.closeButton.isHidden)
-        #expect(row.closeButton.frame == slot0)
-        #expect(spatialSpeakers[0].frame == NSRect(x: slot0.minX - 2 - side, y: y, width: side, height: side))
-        #expect(spatialSpeakers[1].frame == slot1)
-        #expect(abs((try #require(fadeEndX(of: spatialTitles[0]))) - (spatialSpeakers[0].frame.minX - 2)) <= 0.5)
+        #expect(row.closeButton.frame == closes[0])
+        try check()
         #expect(hit(row.closeButton, in: row) === row.closeButton)
-        #expect(hit(spatialSpeakers[0], in: row) === spatialSpeakers[0])
-        #expect(hit(spatialSpeakers[1], in: row) === spatialSpeakers[1])
+        #expect(hit(speakers[0], in: row) === speakers[0])
 
-        // Selected and focused on logical part 1 (unhovered): × takes that part's column, its speaker sits just left of it.
         row.isHovered = false
         row.debugPoint(atPart: nil)
         row.isSelected = true
         row.focusedHalf = 1
         row.layoutSubtreeIfNeeded()
-        let focusedSpatial = partnerLeads ? 0 : 1
-        let otherSpatial = 1 - focusedSpatial
-        let focusedSlot = focusedSpatial == 0 ? slot0 : slot1
-        let otherSlot = otherSpatial == 0 ? slot0 : slot1
-        #expect(!row.closeButton.isHidden)
-        #expect(row.closeButton.frame == focusedSlot)
-        #expect(spatialSpeakers[focusedSpatial].frame == NSRect(x: focusedSlot.minX - 2 - side, y: y, width: side, height: side))
-        #expect(spatialSpeakers[otherSpatial].frame == otherSlot)
-        #expect(hit(row.closeButton, in: row) === row.closeButton)
-        #expect(hit(spatialSpeakers[focusedSpatial], in: row) === spatialSpeakers[focusedSpatial])
+        #expect(row.closeButton.frame == closes[partnerLeads ? 0 : 1])
+        try check()
     }
 
-    @Test func everySidebarSizeKeepsSpeakerSameSizeAndColumnAsClose() throws {
+    @Test func everySidebarSizeKeepsTheSpeakerOneSlotBeforeTheClose() throws {
         let wasSize = Tokens.Sidebar.size
         let wasScale = Tokens.Sidebar.customScale
         let wasKept = UserDefaults.standard.object(forKey: "SidebarSizePercent")
@@ -287,17 +246,16 @@ struct TabMuteTests {
             let row = TabRowView(frame: NSRect(x: 0, y: 0, width: 240, height: Tokens.Sidebar.rowHeight))
             row.configure(tab: tab)
             row.layoutSubtreeIfNeeded()
-            let closeSlot = expectedCloseFrame(in: row)
-            #expect(row.audioButton.frame == closeSlot, "idle mismatch at \(size) \(custom ?? 0)")
+            let closeSlot = expectedCloseFrame(in: row), slot = speakerSlot(before: closeSlot)
+            #expect(row.audioButton.frame == slot, "rest at \(size) \(custom ?? 0)")
             row.isSelected = true
             row.layoutSubtreeIfNeeded()
-            #expect(row.closeButton.frame == closeSlot, "selected close mismatch at \(size) \(custom ?? 0)")
-            #expect(row.audioButton.frame == NSRect(x: closeSlot.minX - 2 - closeSlot.width, y: closeSlot.minY, width: closeSlot.width, height: closeSlot.height),
-                    "selected speaker mismatch at \(size) \(custom ?? 0)")
+            #expect(row.closeButton.frame == closeSlot, "selected × at \(size) \(custom ?? 0)")
+            #expect(row.audioButton.frame == slot, "selected speaker at \(size) \(custom ?? 0)")
         }
     }
 
-    @Test func folderRowsAndSidebarOnRightAlignSpeakerWithCloseColumn() throws {
+    @Test func folderRowsAndSidebarOnRightKeepTheSpeakerOnOneColumn() throws {
         let wasOnRight = BrowserRootView.sidebarOnRight
         let before = Library.shared.snapshot
         defer {
@@ -336,36 +294,28 @@ struct TabMuteTests {
             let topRow = try #require(list.row(for: topTab) as? TabRowView)
             let groupTabRow = try #require(list.row(for: playingTab) as? TabRowView)
             let folderPinRow = try #require(list.row(forBookmark: bookmark.id) as? TabRowView)
-            topRow.layoutSubtreeIfNeeded()
-            groupTabRow.layoutSubtreeIfNeeded()
-            folderPinRow.layoutSubtreeIfNeeded()
+            for row in [topRow, groupTabRow, folderPinRow] { row.layoutSubtreeIfNeeded() }
 
-            // Top tab is selected so its × defines the sidebar's × column in list coordinates.
+            // The tab you're on shows its ×, which sets the column.
             let closeColumn = topRow.convert(topRow.closeButton.frame, to: list)
-            let groupSpeaker = groupTabRow.convert(groupTabRow.audioButton.frame, to: list)
-            let folderSpeaker = folderPinRow.convert(folderPinRow.audioButton.frame, to: list)
-
-            // Indented rows inside a tab group and inside a pinned folder put their idle speaker on the exact same × column.
+            let slot = speakerSlot(before: closeColumn)
             #expect(groupTabRow.frame.minX > topRow.frame.minX)
             #expect(folderPinRow.frame.minX > topRow.frame.minX)
-            #expect(groupSpeaker.minX == closeColumn.minX)
-            #expect(groupSpeaker.size == closeColumn.size)
-            #expect(folderSpeaker.minX == closeColumn.minX)
-            #expect(folderSpeaker.size == closeColumn.size)
+            // Rows sit at different heights, so only x and size count.
+            func same(_ a: NSRect, _ b: NSRect) -> Bool { a.minX == b.minX && a.size == b.size }
+            #expect(same(groupTabRow.convert(groupTabRow.audioButton.frame, to: list), slot))
+            #expect(same(folderPinRow.convert(folderPinRow.audioButton.frame, to: list), slot))
 
-            // Hovering the folder's pinned tab puts × on the column and shifts its speaker just left of ×.
             folderPinRow.isHovered = true
             folderPinRow.layoutSubtreeIfNeeded()
-            let folderClose = folderPinRow.convert(folderPinRow.closeButton.frame, to: list)
-            let folderSpeakerHover = folderPinRow.convert(folderPinRow.audioButton.frame, to: list)
-            #expect(folderClose.minX == closeColumn.minX)
-            #expect(folderSpeakerHover.maxX == folderClose.minX - 2)
+            #expect(same(folderPinRow.convert(folderPinRow.closeButton.frame, to: list), closeColumn))
+            #expect(same(folderPinRow.convert(folderPinRow.audioButton.frame, to: list), slot))
             #expect(hit(folderPinRow.closeButton, in: folderPinRow) === folderPinRow.closeButton)
             #expect(hit(folderPinRow.audioButton, in: folderPinRow) === folderPinRow.audioButton)
         }
     }
 
-    @Test func speakerLeavesRoomForCaptureDotWithoutOverlap() {
+    @Test func theCaptureDotStaysClearOfTheSpeaker() {
         let tab = Tab(url: nil, title: "A very long call tab title that runs all the way across the row", spaceID: UUID())
         tab.debugShowSound(playing: true, muted: false)
         tab.debugShowCapture(camera: .active)
@@ -376,64 +326,36 @@ struct TabMuteTests {
         row.isSelected = true
         row.layoutSubtreeIfNeeded()
         #expect((dot?.frame.maxX ?? .infinity) < row.audioButton.frame.minX)
-        #expect(row.audioButton.frame.maxX == row.closeButton.frame.minX - 2)
     }
 
-    @Test func speakerWorksWithNestedChevronAndPinnedSplit() throws {
-        // Parent tab with nested tabs playing sound: speaker takes ×'s place at rest, shifts left of × on hover/selection,
-        // and the nested-tabs chevron stays clear to its left without overlap.
+    @Test func anUnreadPlayingTabKeepsItsDotInTheClosesPlace() {
+        let tab = Tab(url: nil, title: "Unread and playing", spaceID: UUID())
+        tab.debugShowSound(playing: true, muted: false)
+        let row = row(tab)
+        row.isUnread = true
+        row.layoutSubtreeIfNeeded()
+        let closeSlot = expectedCloseFrame(in: row)
+        let dot = row.subviews.compactMap { $0 as? ColorView }.first { !$0.isHidden && abs($0.frame.midX - closeSlot.midX) <= 0.5 }
+        #expect(dot != nil)
+        #expect(row.audioButton.frame == speakerSlot(before: closeSlot))
+    }
+
+    @Test func theNestedChevronSitsBeforeTheSpeaker() throws {
         let tab = Tab(url: nil, title: "Parent tab with a long title", spaceID: UUID())
         tab.debugShowSound(playing: true, muted: false)
         let row = row(tab)
         row.nestedTabs = .expanded
         row.layoutSubtreeIfNeeded()
-        let closeSlot = expectedCloseFrame(in: row)
+        let closeSlot = expectedCloseFrame(in: row), slot = speakerSlot(before: closeSlot)
         let chevron = try #require(row.debugNestedButton)
-        #expect(row.closeButton.isHidden)
-        #expect(row.audioButton.frame == closeSlot)
-        #expect(chevron.frame.maxX == row.audioButton.frame.minX - 2)
+        #expect(row.audioButton.frame == slot)
+        #expect(chevron.frame.maxX == slot.minX - 2)
         #expect(row.title.frame.maxX <= chevron.frame.minX)
-
         row.isSelected = true
         row.layoutSubtreeIfNeeded()
         #expect(row.closeButton.frame == closeSlot)
-        #expect(row.audioButton.frame.maxX == row.closeButton.frame.minX - 2)
-        #expect(chevron.frame.maxX == row.audioButton.frame.minX - 2)
-        #expect(hit(row.closeButton, in: row) === row.closeButton)
-        #expect(hit(row.audioButton, in: row) === row.audioButton)
+        #expect(row.audioButton.frame == slot)
+        #expect(chevron.frame.maxX == slot.minX - 2)
         #expect(hit(chevron, in: row) === chevron)
-
-        // Pinned split row: unhovered keeps × hidden with each speaker in its part's × column; hover on a loaded part
-        // puts × in that part's column and shifts only that part's speaker left of ×.
-        let p0 = Tab(url: URL(string: "https://example.com/p0"), title: "Pinned Left Long Title", spaceID: UUID())
-        let p1 = Tab(url: URL(string: "https://example.com/p1"), title: "Pinned Right Long Title", spaceID: UUID())
-        p0.bookmarkID = UUID()
-        p1.bookmarkID = UUID()
-        _ = p0.ensureWebView()
-        _ = p1.ensureWebView()
-        p0.debugShowSound(playing: true, muted: false)
-        p1.debugShowSound(playing: true, muted: false)
-        let pinnedSplit = TabRowView(frame: NSRect(x: 0, y: 0, width: 240, height: Tokens.Sidebar.rowHeight))
-        pinnedSplit.isBookmark = true
-        pinnedSplit.configure(tab: p0)
-        pinnedSplit.configure(parts: [TabRowView.Part(page: p1, name: "Pinned Right Long Title")])
-        pinnedSplit.isSelected = true
-        pinnedSplit.layoutSubtreeIfNeeded()
-
-        let side = Tokens.Sidebar.rowButton, edge = TabRowView.buttonEdge, y = (pinnedSplit.bounds.height - side) / 2
-        let parts = TabRowView.splitParts(count: 2, end: pinnedSplit.bounds.width)
-        let slot0 = NSRect(x: parts[0].end - edge - side, y: y, width: side, height: side)
-        let slot1 = NSRect(x: parts[1].end - edge - side, y: y, width: side, height: side)
-        #expect(pinnedSplit.closeButton.isHidden)
-        #expect(pinnedSplit.audioButton.frame == slot0)
-        #expect(pinnedSplit.partnerAudioButton.frame == slot1)
-
-        pinnedSplit.isHovered = true
-        pinnedSplit.debugPoint(atPart: 1)
-        pinnedSplit.layoutSubtreeIfNeeded()
-        #expect(!pinnedSplit.closeButton.isHidden)
-        #expect(pinnedSplit.closeButton.frame == slot1)
-        #expect(pinnedSplit.partnerAudioButton.frame == NSRect(x: slot1.minX - 2 - side, y: y, width: side, height: side))
-        #expect(pinnedSplit.audioButton.frame == slot0)
     }
 }
