@@ -148,7 +148,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 导入书签时，每个文件夹里的顺序会和原浏览器或文件一致，文件夹也在原来的位置；没有名字的书签保持没有名字：书签栏里只显示图标，菜单、书签页面和命令栏里用浅色显示网址。感谢 [farfromrefug](https://github.com/farfromrefug)。([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 - 在 macOS 26 及以上，休眠的标签页或重启后恢复的标签页会保留其中每个网站和框架的 sessionStorage，比如它经过的 Microsoft 登录页，而不只是页面自己的，即使页面忙得来不及回应也一样，所以 Microsoft 365 这类登录不会再掉。感谢 [retorquere](https://github.com/retorquere) 一直坚持反馈。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - 页面上没有匹配项时，查找栏的上下箭头会变暗；历史记录为空时，“清除历史记录”按钮无法点按。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
-- 对话框左侧的低调按钮（例如“已添加书签”里的“移除”）现在与上方的标签对齐在同一条线上。“设置”›“扩展”在加载时不再显示空的“已安装”列表；“报告问题”用简单的句子说明报告里包含什么。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- 对话框左侧的低调按钮（例如“新功能”里的“所有发行说明”）现在与右侧主按钮离面板边缘一样远。“设置”›“扩展”在加载时不再显示空的“已安装”列表；“报告问题”用简单的句子说明报告里包含什么。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 - 正在播放声音的标签页，扬声器图标现在固定在侧边栏 × 的左边，画法和 × 一样，指向或选中标签页时也不会移动；长标题会在扬声器前面渐隐，不再提前断掉。感谢 [OnurrUgur](https://github.com/OnurrUgur)。([#669](https://github.com/ZigaoWang/zigzag/issues/669))
 - 下载开始时，下载面板又会从下载按钮里弹出来了，选了“每次询问”点存储之后也一样，显示进度，可以直接打开、在访达中显示或取消。([#674](https://github.com/ZigaoWang/zigzag/issues/674))
 
