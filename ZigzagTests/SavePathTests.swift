@@ -12,6 +12,9 @@ import Testing
 
     /// A space of its own, with a folder in it and another space beside it, closed when the test is done.
     private func scratch(_ body: (UUID, UUID, BookmarkFolder) throws -> Void) rethrows {
+        // Favorites are the profile's, not a space's: put back as they were for the suites that follow.
+        let before = library.snapshot
+        defer { library.restore(before) }
         let space = library.addSpace(name: "Save tests")
         let elsewhere = library.addSpace(name: "Save tests elsewhere")
         let folder = library.addFolder(named: "Reading", with: [], in: space.id)
