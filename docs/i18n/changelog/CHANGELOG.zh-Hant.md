@@ -16,6 +16,7 @@
 - 在空間之間滑到底、手指還沒放開時，收藏的樣子和放開後一樣：過了一半就換成下一個空間的淺色或深色，並顯示你在那個空間正在看的收藏。([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - 開啟 設定 › 分頁 › 離開 Zigzag 時顯示小播放器 後，點到別的 App 時，只要視窗還看得到（在那個 App 旁邊或另一個顯示器上），影片就不會再跑進小播放器。視窗被完全擋住、縮到 Dock、隱藏或切到別的桌面後才會移過去。感謝 [Lakeland97](https://github.com/Lakeland97)。([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
 - 「設定」›「下載」現在把暫存檔案寫進每條下載規則的句子裡，檔案規則不會再讀成 App 名叫「暫存檔案」；同時處理連結的規則會把連結和下載並列，並只說明下載會先儲存。感謝 [Lakeland97](https://github.com/Lakeland97)。([#678](https://github.com/ZigaoWang/zigzag/issues/678))
+- 把分頁拖出側邊欄再拖回原位放開，它會留在原處，不會跑到上面那個分頁下面。拖動時要把分頁放到另一個下面，現在得明確往右移一整格，放開前那條線會縮排顯示。([#686](https://github.com/ZigaoWang/zigzag/issues/686))
 
 ### 新功能
 - 「輔助說明」›「報告問題」新增「在 GitHub 上報告」，會在分頁中開啟只填好版本和 Mac 機型的新議題，並顯示支援電子郵件地址和「複製」按鈕，方便郵件連結在其他瀏覽器的網頁郵件中開啟時使用。截圖或影片可以拖進電子郵件或議題，報告也一樣。「輔助說明」›「GitHub 上的 Zigzag」會在 Zigzag 分頁中開啟，「關於 Zigzag」中「原始碼」一列顯示「在 GitHub 上加星號」。 ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
