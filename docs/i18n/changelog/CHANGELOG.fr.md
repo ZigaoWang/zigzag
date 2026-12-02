@@ -15,6 +15,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Nouveautés
 - Aide › Signaler un problème propose Signaler sur GitHub, qui ouvre un nouveau ticket dans un onglet avec seulement les versions et le modèle de votre Mac déjà remplis, et affiche l’adresse d’assistance avec Copier, pour quand les liens e-mail ouvrent un webmail dans un autre navigateur. Une capture d’écran ou une vidéo peut être glissée dans l’e-mail ou le ticket, tout comme le rapport. Aide › Zigzag sur GitHub s’ouvre dans un onglet Zigzag, et la ligne Code source de À propos de Zigzag indique Ajouter une étoile sur GitHub. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+- Ouvrir le premier onglet après le lancement ne fige plus Zigzag un instant : les correctifs par site des pages sombres sont lus en arrière-plan au démarrage. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

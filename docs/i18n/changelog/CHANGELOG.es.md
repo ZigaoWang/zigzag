@@ -15,6 +15,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Nuevo
 - Ayuda › Informar de un problema tiene Informar en GitHub, que abre una nueva incidencia en una pestaña con solo las versiones y el modelo de tu Mac rellenados, y muestra la dirección de soporte con Copiar, para cuando los enlaces de correo abren un webmail en otro navegador. Puedes arrastrar una captura de pantalla o un vídeo al correo o a la incidencia, y el informe también. Ayuda › Zigzag en GitHub se abre en una pestaña de Zigzag, y la fila Código fuente de Acerca de Zigzag dice Dar una estrella en GitHub. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+- Abrir la primera pestaña tras el inicio ya no detiene Zigzag un momento: los ajustes por sitio de las páginas oscuras se leen en segundo plano mientras Zigzag arranca. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

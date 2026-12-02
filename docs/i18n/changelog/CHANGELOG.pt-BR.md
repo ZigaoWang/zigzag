@@ -15,6 +15,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Novo
 - Ajuda › Relatar um problema tem Relatar no GitHub, que abre uma nova issue em uma aba com só as versões e o modelo do seu Mac preenchidos, e mostra o endereço de suporte com Copiar, para quando links de e-mail abrem um webmail em outro navegador. Uma captura de tela ou um vídeo pode ser arrastado para o e-mail ou a issue, e o relatório também. Ajuda › Zigzag no GitHub abre em uma aba do Zigzag, e a linha Código-fonte em Sobre o Zigzag diz Dar uma estrela no GitHub. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+- Abrir a primeira aba depois de iniciar não trava mais o Zigzag por um instante: as correções por site das páginas escuras são lidas em segundo plano enquanto o Zigzag abre. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

@@ -15,6 +15,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Novità
 - Aiuto › Segnala un problema ha Segnala su GitHub, che apre una nuova issue in un pannello con solo le versioni e il modello del tuo Mac già compilati, e mostra l’indirizzo di assistenza con Copia, per quando i link email aprono una webmail in un altro browser. Puoi trascinare uno screenshot o un video nell’email o nella issue, e anche il rapporto. Aiuto › Zigzag su GitHub si apre in un pannello di Zigzag, e la riga Codice sorgente di Informazioni su Zigzag dice Aggiungi una stella su GitHub. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+- Aprire il primo pannello dopo l'avvio non blocca più Zigzag per un attimo: le correzioni per sito delle pagine scure vengono lette in background all'avvio. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

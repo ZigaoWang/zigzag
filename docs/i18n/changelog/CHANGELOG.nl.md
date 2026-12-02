@@ -15,6 +15,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Nieuw
 - Help › Meld een probleem heeft Meld op GitHub, dat een nieuwe issue in een tabblad opent met alleen de versies en het model van je Mac ingevuld, en toont het supportadres met Kopieer, voor als mail-links webmail in een andere browser openen. Een schermafbeelding of video kun je in de e-mail of de issue slepen, en het rapport ook. Help › Zigzag op GitHub opent in een Zigzag-tabblad, en de rij Broncode in Over Zigzag zegt Geef een ster op GitHub. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+- Het eerste tabblad na het starten openen laat Zigzag niet meer even haperen: de sitecorrecties voor donkere pagina's worden bij het starten op de achtergrond gelezen. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

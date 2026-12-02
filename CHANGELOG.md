@@ -16,6 +16,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### New
 - Help › Report a Problem has Report on GitHub, which opens a new issue in a tab with only the versions and your Mac's model filled in, and shows the support address with Copy, for when mail links open webmail in another browser. A screenshot or a video can be dragged into the email or the issue, and the report too. Help › Zigzag on GitHub opens in a Zigzag tab, and About's Source Code row says Star on GitHub. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+- Opening the first tab after launch no longer pauses Zigzag for a moment: the site fixes dark pages use are read in the background as Zigzag starts. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

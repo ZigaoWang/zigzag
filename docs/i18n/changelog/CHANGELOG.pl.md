@@ -15,6 +15,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Nowe
 - Pomoc › Zgłoś problem ma opcję Zgłoś w serwisie GitHub, która otwiera nowe zgłoszenie w karcie z wypełnionymi tylko wersjami i modelem Maca, oraz pokazuje adres pomocy z przyciskiem Kopiuj, na wypadek gdy linki e-mail otwierają pocztę w innej przeglądarce. Zrzut ekranu lub wideo można przeciągnąć do wiadomości e-mail lub zgłoszenia, tak samo raport. Pomoc › Zigzag w serwisie GitHub otwiera się w karcie Zigzag, a wiersz Kod źródłowy w oknie O Zigzag mówi Daj gwiazdkę w serwisie GitHub. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+- Otwarcie pierwszej karty po uruchomieniu nie zatrzymuje już Zigzaga na chwilę: poprawki stron dla ciemnych stron są wczytywane w tle podczas startu. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

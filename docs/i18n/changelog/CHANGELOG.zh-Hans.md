@@ -23,6 +23,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 新功能
 - “帮助”›“报告问题”新增“在 GitHub 上报告”，会在标签页中打开一个只填好版本和 Mac 型号的新 Issue；同时显示支持邮箱地址和“拷贝”按钮，方便邮件链接在其他浏览器的网页邮箱中打开时使用。截屏或视频可以拖进电子邮件或 Issue，报告也一样。“帮助”›“GitHub 上的 Zigzag”会在 Zigzag 标签页中打开，“关于 Zigzag”中“源代码”一行显示“在 GitHub 上加星标”。 ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+- 启动后打开第一个标签页时，Zigzag 不再卡一下：深色页面用的网站修正会在启动时于后台读取。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

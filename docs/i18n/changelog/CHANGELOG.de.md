@@ -15,6 +15,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Neu
 - „Hilfe“ › „Problem melden“ hat „Auf GitHub melden“, das ein neues Issue in einem Tab öffnet, in dem nur die Versionen und das Modell deines Mac ausgefüllt sind, und zeigt die Support-Adresse mit „Kopieren“, für den Fall, dass Mail-Links Webmail in einem anderen Browser öffnen. Ein Bildschirmfoto oder Video kannst du in die E-Mail oder das Issue ziehen, den Bericht ebenso. „Hilfe“ › „Zigzag auf GitHub“ öffnet sich in einem Zigzag-Tab, und die Zeile „Quellcode“ in „Über Zigzag“ sagt „Auf GitHub einen Stern geben“. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+- Der erste Tab nach dem Start öffnet sich ohne kurzes Stocken: Die Website-Korrekturen für dunkle Seiten werden beim Start im Hintergrund gelesen. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 

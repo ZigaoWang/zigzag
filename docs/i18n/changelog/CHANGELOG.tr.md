@@ -15,6 +15,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Yeni Özellikler
 - Yardım › Sorun Bildir’de artık GitHub’da Bildir var: yalnızca sürümler ve Mac’inizin modeli doldurulmuş yeni bir issue’yu bir sekmede açar. Mail bağlantıları başka bir tarayıcıda web postası açıyorsa diye destek adresi Kopyala düğmesiyle gösterilir. Bir ekran görüntüsü veya video e-postaya ya da issue’ya sürüklenebilir, rapor da aynı şekilde. Yardım › GitHub’da Zigzag bir Zigzag sekmesinde açılır ve Zigzag Hakkında’daki Kaynak Kodu satırında GitHub’da Yıldız Ver yazar. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+- Açılıştan sonra ilk sekmeyi açmak Zigzag'ı artık bir an durdurmuyor: koyu sayfaların siteye özel düzeltmeleri Zigzag başlarken arka planda okunuyor. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 
 ## [1.0.0] - 2026-11-30
 
