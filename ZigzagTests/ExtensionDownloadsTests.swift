@@ -108,10 +108,33 @@ struct ExtensionDownloadsTests {
 
     private func save(_ kind: String, size: Int, names: [String], saveAs: Bool = false, conflictAction: String = "uniquify",
                       from offscreen: WKWebView) async throws -> [Answer] {
-        let text = try await offscreen.callAsyncJavaScript(Self.save, arguments: ["kind": kind, "size": size, "names": names,
-                                                                                  "saveAs": saveAs, "conflictAction": conflictAction],
-                                                           contentWorld: .page) as? String
+        let arguments: [String: Any] = ["kind": kind, "size": size, "names": names, "saveAs": saveAs, "conflictAction": conflictAction]
+        // An answer that never comes fails the test instead of holding up the whole run.
+        let answered = try await Self.within(60) {
+            try await offscreen.callAsyncJavaScript(Self.save, arguments: arguments, contentWorld: .page) as? String
+        }
+        let listed = DownloadManager.shared.items.map { "\($0.filename) \($0.state)" }
+        let text = try #require(answered, "no answer in 60 s; downloads: \(listed)")
         return try JSONDecoder().decode([Answer].self, from: Data(try #require(text).utf8))
+    }
+
+    /// What `work` gives, or nil once `seconds` pass without it.
+    private static func within<T>(_ seconds: Double, _ work: @escaping @MainActor () async throws -> T) async throws -> T? {
+        let once = AnsweredOnce()
+        return try await withCheckedThrowingContinuation { (answer: CheckedContinuation<T?, Error>) in
+            Task { @MainActor in
+                do {
+                    let value = try await work()
+                    if !once.done { once.done = true; answer.resume(returning: value) }
+                } catch {
+                    if !once.done { once.done = true; answer.resume(throwing: error) }
+                }
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(seconds))
+                if !once.done { once.done = true; answer.resume(returning: nil) }
+            }
+        }
     }
 
     @Test func aSingleFileStyleSaveFinishesAndSaysSo() async throws {
@@ -157,4 +180,9 @@ struct ExtensionDownloadsTests {
         #expect(data.first?.state == "complete")
         #expect(try Data(contentsOf: work.downloads.appendingPathComponent("data.html")) == Self.expected(300 * 1024))
     }
+}
+
+/// Whether a wait was answered, by its work or by running out of time.
+@MainActor private final class AnsweredOnce {
+    var done = false
 }
