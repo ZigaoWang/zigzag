@@ -21,20 +21,24 @@ isn't counted, so other test processes filling the Mac don't fail it.
 | Interaction | Today | Budget |
 | --- | --- | --- |
 | ⌘T, an address, Return, the new tab shown | 80 ms | 160 ms |
+| The same until the new tab's first frame | 33 ms | 75 ms |
 | Ten tab switches | 84 ms | 200 ms |
 | Thirty letters typed in the command bar, with results | 175 ms | 350 ms |
 | A space switch, landing included | 50 ms | 100 ms |
 | The downloads panel opened and closed | 22 ms | 45 ms |
-| ⌘, until Settings is drawn | 161 ms | 320 ms |
+| ⌘, until Settings is drawn, and what it reads after | 126 ms | 250 ms |
+| ⌘, until Settings' first frame | 88 ms | 180 ms |
 | A sidebar of 300 tabs reloaded | 10 ms | 20 ms |
 | One scroll step through that sidebar, drawn | 12 ms | 24 ms |
 | A window of 50 restored tabs shown, until its main queue is idle | 229 ms | 480 ms |
 | The app's own memory over 50 more tabs opened and closed | -20 to +4 MB alone | +25 MB |
 
-"Today" is the median in the full suite, eight test processes at once; alone (`--only`) most are lower. Each budget
-is about twice it, written beside it in the test, so a real regression fails and a busy Mac doesn't. Space swipes have
-their own budget in `SpaceSwipeShots.aSwipeKeepsUpWithTheFingers`: each move under 4 ms at the 95th percentile, and
-the landing moving within 8 ms of the fingers lifting.
+"Today" is the median in the full suite, eight test processes at once; alone (`--only`) most are lower, by about a
+third. The first-frame rows are what you wait for before anything shows; the rows above them add what the page or
+Settings does in the moment after. Each budget is about twice the full suite's median, written beside it in the test,
+so a real regression fails and a busy Mac doesn't. Space swipes have their own budget in
+`SpaceSwipeShots.aSwipeKeepsUpWithTheFingers`: each move under 4 ms at the 95th percentile, and the landing moving
+within 8 ms of the fingers lifting.
 
 Memory is flat: once the first 100 tabs have filled what's kept on purpose, 50 more opened and closed leave the app
 where it was, give or take the swing of measuring a footprint. It used to grow 60 to 85 MB a round: WebKit's message
