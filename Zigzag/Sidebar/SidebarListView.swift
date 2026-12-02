@@ -156,6 +156,7 @@ final class SidebarListView: NSView {
             guard let self, self.drag == nil else { return }
             for view in self.rows.values { view.removeFromSuperview() }
             self.rows = [:]
+            self.dropSpareRows()
             self.reload(animated: false)
             self.needsLayout = true
         }
@@ -467,7 +468,7 @@ final class SidebarListView: NSView {
         for (item, view) in rows where !visible.contains(item) && view !== drag?.view {
             rows[item] = nil
             if let id = pageID(item), departing[id] != nil, displayed.contains(where: { pageID($0) == id }) {
-                view.removeFromSuperview()
+                setAside(view, of: item)
                 continue
             }
             if animated, Self.overlaps(view.frame, near) {
@@ -476,7 +477,7 @@ final class SidebarListView: NSView {
                 }
                 collapse(view)
             } else {
-                view.removeFromSuperview()
+                setAside(view, of: item)
             }
         }
 
@@ -491,7 +492,7 @@ final class SidebarListView: NSView {
                 // have one.
                 if view !== drag?.view, !keepsView(item, view), !Self.overlaps(frame, near), !Self.overlaps(view.frame, near) {
                     rows[item] = nil
-                    view.removeFromSuperview()
+                    setAside(view, of: item)
                     unfoldFrom = nil
                     continue
                 }
@@ -648,8 +649,9 @@ final class SidebarListView: NSView {
         return view.layer?.animationKeys()?.isEmpty == false
     }
 
-    /// A row's view, made and set up as the list stands now.
+    /// A row's view, made and set up as the list stands now: one set aside by a row that left, if there is one.
     private func makeRow(_ item: SidebarItem) -> NSView {
+        if let view = reusedRow(for: item) { return view }
         let view = makeView(for: item)
         rows[item] = view
         configure(view, for: item)
@@ -658,6 +660,68 @@ final class SidebarListView: NSView {
         if case .folder(let id) = item, let drag { (view as? FolderRowView)?.isDropTarget = drag.folderTarget == id }
         addSubview(view, positioned: .below, relativeTo: drag?.view)
         return view
+    }
+
+    // MARK: Rows used again
+    //
+    // Making a row and putting it in the window takes a few milliseconds, so a space's worth of new rows (a space
+    // switch landing, a scroll through a long list) held the main thread for several frames. A row that leaves at once
+    // is hidden and set aside instead, still in the list, and the next row of its kind takes it, as NSTableView reuses
+    // its cell views. Rows that fold away, are being renamed or carried, or are pressed are let go as before.
+
+    private enum RowKind {
+        case tab, pinned, folder, group
+        init?(_ item: SidebarItem) {
+            switch item {
+            case .tab: self = .tab
+            case .bookmark: self = .pinned
+            case .folder: self = .folder
+            case .tabGroup: self = .group
+            default: return nil
+            }
+        }
+    }
+    /// About two screenfuls of each kind: more than a scroll or a space switch hands on at once.
+    private static let spareLimit = 40
+    private var spareRows: [RowKind: [SidebarRowView]] = [:]
+
+    /// A row leaving the list at once: hidden and kept for the next of its kind, or let go.
+    private func setAside(_ view: NSView, of item: SidebarItem) {
+        guard drag == nil, let kind = RowKind(item), let row = view as? SidebarRowView, row.superview === self,
+              row.canBeReused, (spareRows[kind]?.count ?? 0) < Self.spareLimit,
+              !((window?.firstResponder as? NSView)?.isDescendant(of: row) ?? false) else {
+            view.removeFromSuperview()
+            return
+        }
+        if cardRow === row { cardRow = nil }
+        if waitingRow === row { waitingRow = nil }
+        row.isHidden = true
+        row.resetForReuse()
+        spareRows[kind, default: []].append(row)
+    }
+
+    /// A row set aside, given to `item` and set up as a new one would be; nil while there's none, or during a drag.
+    private func reusedRow(for item: SidebarItem) -> NSView? {
+        guard drag == nil, let kind = RowKind(item), let row = spareRows[kind]?.popLast() else { return nil }
+        rows[item] = row
+        // A new row comes in still: nothing it was set to turns or fades into place.
+        row.isSettingUp = true
+        Tokens.Motion.withoutAnimation {
+            bind(row, to: item)
+            configure(row, for: item)
+            (row as? TabRowView)?.number = numbers[item]
+            // Inked for this list's space, as a row joining the window is.
+            row.stateDidChange(animated: false)
+            row.isHidden = false
+        }
+        row.isSettingUp = false
+        row.layer?.removeAllAnimations()
+        return row
+    }
+
+    private func dropSpareRows() {
+        spareRows.values.joined().forEach { $0.removeFromSuperview() }
+        spareRows = [:]
     }
 
     /// A row's view, made for it now if it's in the list but out of sight.
@@ -673,15 +737,16 @@ final class SidebarListView: NSView {
     private func fillNear() {
         guard !shownLayout.isEmpty else { return }
         let near = nearRect
-        for (item, frame) in shownLayout where rows[item] == nil && (Self.overlaps(frame, near) || Self.alwaysMade(item)) {
-            let view = makeRow(item)
-            view.frame = NSRect(x: frame.minX, y: frame.minY, width: bounds.width - frame.minX, height: frame.height)
-        }
         // A little further out before letting go, so a row near the edge doesn't come and go with each small scroll.
+        // First, so the rows coming near can use their views.
         let far = near.insetBy(dx: 0, dy: -near.height / 4)
         for (item, view) in rows where view !== drag?.view && !keepsView(item, view) && !Self.overlaps(view.frame, far) {
             rows[item] = nil
-            view.removeFromSuperview()
+            setAside(view, of: item)
+        }
+        for (item, frame) in shownLayout where rows[item] == nil && (Self.overlaps(frame, near) || Self.alwaysMade(item)) {
+            let view = makeRow(item)
+            view.frame = NSRect(x: frame.minX, y: frame.minY, width: bounds.width - frame.minX, height: frame.height)
         }
     }
 
@@ -1005,38 +1070,9 @@ final class SidebarListView: NSView {
                 return folding
             }
             return header
-        case .folder(let id):
+        case .folder, .tabGroup:
             let row = FolderRowView()
-            row.onClick = { [weak self] _ in
-                guard let self, let open = Library.shared.folder(id)?.isOpen else { return }
-                // In a folded section, it unfolds the section.
-                if let space = self.shownSpaceID, Self.isCollapsed(space) { self.toggleCollapsed(); return }
-                self.delegate?.listSetFolderOpen(id, !open)
-            }
-            row.onRename = { [weak self] name in self?.delegate?.listRenameFolder(id, to: name) }
-            row.onRightClick = { [weak self] _ in self?.delegate?.listMenu(for: item) }
-            row.onDragStart = { [weak self, weak row] event in
-                guard let self, let row else { return false }
-                return self.beginDrag(item, view: row, event: event)
-            }
-            row.dragsByTouch = true
-            row.touchLiftsWith = { [weak self] in self?.pickedRows(besides: item) ?? [] }
-            return row
-        case .tabGroup(let id):
-            // Same as a folder: click toggles, menu renames, ungroups or closes.
-            let row = FolderRowView()
-            row.onClick = { [weak self] _ in
-                guard let open = self?.manager?.group(id)?.isOpen else { return }
-                self?.delegate?.listSetGroupOpen(id, !open)
-            }
-            row.onRename = { [weak self] name in self?.delegate?.listRenameGroup(id, to: name) }
-            row.onRightClick = { [weak self] _ in self?.delegate?.listMenu(for: item) }
-            row.onDragStart = { [weak self, weak row] event in
-                guard let self, let row else { return false }
-                return self.beginDrag(item, view: row, event: event)
-            }
-            row.dragsByTouch = true
-            row.touchLiftsWith = { [weak self] in self?.pickedRows(besides: item) ?? [] }
+            bind(row, to: item)
             return row
         case .separator:
             let separator = SeparatorRowView()
@@ -1062,8 +1098,55 @@ final class SidebarListView: NSView {
             let row = NewTabRowView()
             row.onClick = { [weak self] _ in self?.delegate?.listNewTab() }
             return row
-        case .tab(let id):
+        case .tab:
             let row = TabRowView()
+            bind(row, to: item)
+            return row
+        case .bookmark:
+            let row = TabRowView()
+            row.isBookmark = true
+            bind(row, to: item)
+            return row
+        }
+    }
+
+    /// What a row does for `item` when clicked, renamed, closed or dragged: set as it's made, and again when it's used
+    /// for another.
+    private func bind(_ view: NSView, to item: SidebarItem) {
+        switch item {
+        case .folder(let id):
+            guard let row = view as? FolderRowView else { return }
+            row.onClick = { [weak self] _ in
+                guard let self, let open = Library.shared.folder(id)?.isOpen else { return }
+                // In a folded section, it unfolds the section.
+                if let space = self.shownSpaceID, Self.isCollapsed(space) { self.toggleCollapsed(); return }
+                self.delegate?.listSetFolderOpen(id, !open)
+            }
+            row.onRename = { [weak self] name in self?.delegate?.listRenameFolder(id, to: name) }
+            row.onRightClick = { [weak self] _ in self?.delegate?.listMenu(for: item) }
+            row.onDragStart = { [weak self, weak row] event in
+                guard let self, let row else { return false }
+                return self.beginDrag(item, view: row, event: event)
+            }
+            row.dragsByTouch = true
+            row.touchLiftsWith = { [weak self] in self?.pickedRows(besides: item) ?? [] }
+        case .tabGroup(let id):
+            // Same as a folder: click toggles, menu renames, ungroups or closes.
+            guard let row = view as? FolderRowView else { return }
+            row.onClick = { [weak self] _ in
+                guard let open = self?.manager?.group(id)?.isOpen else { return }
+                self?.delegate?.listSetGroupOpen(id, !open)
+            }
+            row.onRename = { [weak self] name in self?.delegate?.listRenameGroup(id, to: name) }
+            row.onRightClick = { [weak self] _ in self?.delegate?.listMenu(for: item) }
+            row.onDragStart = { [weak self, weak row] event in
+                guard let self, let row else { return false }
+                return self.beginDrag(item, view: row, event: event)
+            }
+            row.dragsByTouch = true
+            row.touchLiftsWith = { [weak self] in self?.pickedRows(besides: item) ?? [] }
+        case .tab(let id):
+            guard let row = view as? TabRowView else { return }
             row.onClick = { [weak self, weak row] event in
                 guard let self, let row, let tab = row.tab else { return }
                 // ⇧-click a part of the row of the pages on screen: that pane zooms over the rest, or goes back (#160).
@@ -1098,10 +1181,8 @@ final class SidebarListView: NSView {
             row.dragsByTouch = true
             row.touchLiftsWith = { [weak self] in self?.pickedRows(besides: item) ?? [] }
             observeHover(row)
-            return row
         case .bookmark(let id):
-            let row = TabRowView()
-            row.isBookmark = true
+            guard let row = view as? TabRowView else { return }
             // In a pinned split's or group's row, the part double-clicked is the page renamed.
             row.onDoubleClick = { [weak self, weak row] in
                 guard let row else { return }
@@ -1167,7 +1248,8 @@ final class SidebarListView: NSView {
             row.dragsByTouch = true
             row.touchLiftsWith = { [weak self] in self?.pickedRows(besides: item) ?? [] }
             observeHover(row)
-            return row
+        default:
+            break
         }
     }
 

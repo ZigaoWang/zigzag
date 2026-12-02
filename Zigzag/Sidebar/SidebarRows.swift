@@ -126,6 +126,25 @@ class SidebarRowView: InteractiveView {
         let visible = isAboutToClear ? 0.18 : isSelected || isHovered || isLifted || isMarked ? 1 : freshness
         for view in fadingViews { (animated ? view.animator() : view).alphaValue = visible }
     }
+
+    // MARK: Used again
+
+    /// Set while a row set aside by the list is set up for its next place: nothing on it turns into place.
+    var isSettingUp = false
+    /// Whether the list may set this row aside for another: not while it leaves, is pressed or is carried.
+    var canBeReused: Bool { !isLeaving && !isPressed && !isLifted }
+
+    /// Set aside, hidden: lets go of what it showed and how the pointer left it, so the next row starts as a new one.
+    func resetForReuse() {
+        hoverChanged = nil
+        if isHovered { isHovered = false }
+        holdsCardBack = false
+        isMarked = false
+        if isAboutToClear { isAboutToClear = false }
+        alphaValue = 1
+        layer?.removeAllAnimations()
+        layer?.mask = nil
+    }
 }
 
 /// The selected tab's card on its own, for the moment it slides between rows: the same fill, edge and shadow-sm.
@@ -981,6 +1000,24 @@ final class TabRowView: SidebarRowView, NSTextFieldDelegate {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    override var canBeReused: Bool { super.canBeReused && renameField == nil && closePress == nil }
+
+    /// Lets go of its pages, so a row set aside keeps no closed tab alive and hears of none.
+    override func resetForReuse() {
+        super.resetForReuse()
+        onHoverPart = nil
+        if !parts.isEmpty { configure(parts: []) }
+        partTokens = []
+        token = nil
+        tab = nil
+        nestedTabs = nil
+        splitDropSide = nil
+        touchRevealed = false
+        closeTouch = .none
+        pointedPart = nil
+        reportedPart = nil
+    }
+
     func configure(tab: Tab?) {
         guard tab !== self.tab || token == nil else { refresh(); return }
         self.tab = tab
@@ -1613,6 +1650,13 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    override var canBeReused: Bool { super.canBeReused && renameField == nil }
+
+    override func resetForReuse() {
+        super.resetForReuse()
+        isDropTarget = false
+    }
+
     /// A tab group, not a folder; affects VoiceOver and rename text.
     private var isTabGroup = false
 
@@ -1671,7 +1715,7 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
     /// or shut with a click, it turns there from where it pointed.
     private func showChevron(turning: Bool) {
         chevron.image = Tokens.Symbol.image(isOpen ? "chevron.down" : "chevron.right", size: Tokens.Symbol.inline)
-        guard turning, window != nil else { return }
+        guard turning, window != nil, !isSettingUp else { return }
         Self.turn(chevron.layer, opening: isOpen, size: chevron.bounds.size)
     }
 
