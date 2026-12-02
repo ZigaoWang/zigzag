@@ -310,7 +310,7 @@ nonisolated private final class StackLooks: @unchecked Sendable {
 }
 
 /// Every path answers with the same small page.
-nonisolated private final class FlowPageServer: @unchecked Sendable {
+nonisolated final class FlowPageServer: @unchecked Sendable {
     let listener: NWListener
     private let queue = DispatchQueue(label: "zigzag.tests.responsiveness-server")
     private static let html = "<!doctype html><title>Flow</title><p>Flow page</p><iframe srcdoc='<p>frame</p>'></iframe>"
