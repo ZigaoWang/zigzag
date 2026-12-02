@@ -12,6 +12,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Com Ajustes › Abas › Mostrar um mini player ao sair do Zigzag ativado, clicar em outro app não leva mais o vídeo para o mini player enquanto a janela ainda está à vista, ao lado desse app ou em outra tela. O vídeo passa quando a janela fica totalmente coberta, minimizada ou oculta, ou quando a mesa dela deixa de aparecer. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
 - Ajustes › Downloads agora citam Arquivos temporários dentro da frase de cada regra de download, então uma regra de arquivo não parece mais que o app se chama Arquivos temporários; uma regra que também captura links os nomeia junto com os downloads e diz apenas que o download é salvo primeiro. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 
+### Novo
+- Ajuda › Relatar um problema tem Relatar no GitHub, que abre uma nova issue em uma aba com só as versões e o modelo do seu Mac preenchidos, e mostra o endereço de suporte com Copiar, para quando links de e-mail abrem um webmail em outro navegador. Uma captura de tela ou um vídeo pode ser arrastado para o e-mail ou a issue, e o relatório também. Ajuda › Zigzag no GitHub abre em uma aba do Zigzag, e a linha Código-fonte em Sobre o Zigzag diz Dar uma estrela no GitHub. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.

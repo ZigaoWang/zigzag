@@ -12,6 +12,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Met Instellingen › Tabbladen › Toon een minispeler wanneer je Zigzag verlaat aan, haalt een klik in een andere app een video niet meer naar de minispeler zolang het venster nog in beeld is, naast die app of op een ander scherm. De video gaat pas over als het venster helemaal bedekt, geminimaliseerd of verborgen is of het bureaublad ervan niet meer wordt getoond. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
 - Instellingen › Downloads noemt Tijdelijke bestanden nu in de zin van elke downloadregel, zodat een bestandsregel niet meer leest alsof de app Tijdelijke bestanden heet; een regel die ook links vangt, noemt ze samen met downloads en zegt alleen dat de download eerst wordt bewaard. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 
+### Nieuw
+- Help › Meld een probleem heeft Meld op GitHub, dat een nieuwe issue in een tabblad opent met alleen de versies en het model van je Mac ingevuld, en toont het supportadres met Kopieer, voor als mail-links webmail in een andere browser openen. Een schermafbeelding of video kun je in de e-mail of de issue slepen, en het rapport ook. Help › Zigzag op GitHub opent in een Zigzag-tabblad, en de rij Broncode in Over Zigzag zegt Geef een ster op GitHub. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

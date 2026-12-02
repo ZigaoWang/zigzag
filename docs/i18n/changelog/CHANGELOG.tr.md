@@ -12,6 +12,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Ayarlar › Sekmeler › Zigzag’den ayrılırken mini oynatıcı göster açıkken başka bir uygulamaya tıklamak, penceresi hâlâ görünürken (o uygulamanın yanında ya da başka bir ekranda) videoyu artık mini oynatıcıya almıyor. Video, pencere tamamen örtüldüğünde, küçültüldüğünde, gizlendiğinde ya da masaüstünden çıkıldığında geçer. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
 - Ayarlar › İndirmeler artık Geçici dosyaları her indirme kuralının cümlesinin içinde adlandırıyor; böylece bir dosya kuralı, uygulamanın adı Geçici dosyalarmış gibi okunmuyor. Bağlantıları da yakalayan bir kural, onları indirmelerle birlikte anıyor ve yalnızca indirmenin önce kaydedildiğini söylüyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 
+### Yeni Özellikler
+- Yardım › Sorun Bildir’de artık GitHub’da Bildir var: yalnızca sürümler ve Mac’inizin modeli doldurulmuş yeni bir issue’yu bir sekmede açar. Mail bağlantıları başka bir tarayıcıda web postası açıyorsa diye destek adresi Kopyala düğmesiyle gösterilir. Bir ekran görüntüsü veya video e-postaya ya da issue’ya sürüklenebilir, rapor da aynı şekilde. Yardım › GitHub’da Zigzag bir Zigzag sekmesinde açılır ve Zigzag Hakkında’daki Kaynak Kodu satırında GitHub’da Yıldız Ver yazar. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.

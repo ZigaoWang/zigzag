@@ -13,6 +13,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With Settings › Tabs › Show a mini player when you leave Zigzag on, clicking another app no longer pulls a video into the mini player while its window is still in view, beside that app or on another display. The video moves once the window is fully covered, minimized, hidden or its desktop is switched away. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
 - The Downloads settings now name Temporary Files inside each download rule's sentence, so a File handoff no longer reads as if Temporary Files were the app's name; a rule that catches links names them alongside downloads and says only the download is saved first. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 
+### New
+- Help › Report a Problem has Report on GitHub, which opens a new issue in a tab with only the versions and your Mac's model filled in, and shows the support address with Copy, for when mail links open webmail in another browser. A screenshot or a video can be dragged into the email or the issue, and the report too. Help › Zigzag on GitHub opens in a Zigzag tab, and About's Source Code row says Star on GitHub. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.

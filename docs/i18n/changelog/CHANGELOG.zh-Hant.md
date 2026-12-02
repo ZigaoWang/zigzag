@@ -17,6 +17,9 @@
 - 開啟 設定 › 分頁 › 離開 Zigzag 時顯示小播放器 後，點到別的 App 時，只要視窗還看得到（在那個 App 旁邊或另一個顯示器上），影片就不會再跑進小播放器。視窗被完全擋住、縮到 Dock、隱藏或切到別的桌面後才會移過去。感謝 [Lakeland97](https://github.com/Lakeland97)。([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
 - 「設定」›「下載」現在把暫存檔案寫進每條下載規則的句子裡，檔案規則不會再讀成 App 名叫「暫存檔案」；同時處理連結的規則會把連結和下載並列，並只說明下載會先儲存。感謝 [Lakeland97](https://github.com/Lakeland97)。([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 
+### 新功能
+- 「輔助說明」›「報告問題」新增「在 GitHub 上報告」，會在分頁中開啟只填好版本和 Mac 機型的新議題，並顯示支援電子郵件地址和「複製」按鈕，方便郵件連結在其他瀏覽器的網頁郵件中開啟時使用。截圖或影片可以拖進電子郵件或議題，報告也一樣。「輔助說明」›「GitHub 上的 Zigzag」會在 Zigzag 分頁中開啟，「關於 Zigzag」中「原始碼」一列顯示「在 GitHub 上加星號」。 ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+
 ## [1.0.0] - 2026-11-30
 
 檔案可在分頁中打開，從 Markdown 和程式碼到 Word 和 Pages 文件；密碼鑰匙會顯示在登入欄位下方；AI 應用程式可以只取得你交給它們的分頁。滑動、網站控制、側邊欄和 Zigzag 的各個面板更沉穩，處處對齊。

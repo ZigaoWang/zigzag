@@ -12,6 +12,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy w Ustawienia › Karty › Pokazuj miniodtwarzacz po opuszczeniu Zigzag jest włączone, kliknięcie innej aplikacji nie przenosi już wideo do miniodtwarzacza, dopóki jego okno jest widoczne, obok tej aplikacji lub na innym ekranie. Wideo przechodzi dopiero, gdy okno jest całkiem zasłonięte, zminimalizowane, ukryte albo jego biurko przestaje być widoczne. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
 - Ustawienia › Pobierania podają teraz Pliki tymczasowe w zdaniu każdej reguły pobierania, więc reguła plików nie wygląda już tak, jakby aplikacja nazywała się Pliki tymczasowe; reguła przechwytująca też linki wymienia je obok pobrań i mówi tylko, że najpierw zapisywane jest pobranie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 
+### Nowe
+- Pomoc › Zgłoś problem ma opcję Zgłoś w serwisie GitHub, która otwiera nowe zgłoszenie w karcie z wypełnionymi tylko wersjami i modelem Maca, oraz pokazuje adres pomocy z przyciskiem Kopiuj, na wypadek gdy linki e-mail otwierają pocztę w innej przeglądarce. Zrzut ekranu lub wideo można przeciągnąć do wiadomości e-mail lub zgłoszenia, tak samo raport. Pomoc › Zigzag w serwisie GitHub otwiera się w karcie Zigzag, a wiersz Kod źródłowy w oknie O Zigzag mówi Daj gwiazdkę w serwisie GitHub. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.

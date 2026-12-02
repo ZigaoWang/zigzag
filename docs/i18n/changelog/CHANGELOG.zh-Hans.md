@@ -20,6 +20,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 打开 设置 › 标签页 › 离开 Zigzag 时显示小播放器 后，点到别的 App 时，只要窗口还看得见（在那个 App 旁边或另一块显示器上），视频就不会再跑进小播放器。窗口被完全挡住、最小化、隐藏或切到别的桌面后才会移过去。感谢 [Lakeland97](https://github.com/Lakeland97)。([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
 - “设置”›“下载”现在把临时文件写进每条下载规则的句子里，文件规则不会再读成应用名叫“临时文件”；同时处理链接的规则会把链接和下载并列，并只说明下载会先保存。感谢 [Lakeland97](https://github.com/Lakeland97)。([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 
+### 新功能
+- “帮助”›“报告问题”新增“在 GitHub 上报告”，会在标签页中打开一个只填好版本和 Mac 型号的新 Issue；同时显示支持邮箱地址和“拷贝”按钮，方便邮件链接在其他浏览器的网页邮箱中打开时使用。截屏或视频可以拖进电子邮件或 Issue，报告也一样。“帮助”›“GitHub 上的 Zigzag”会在 Zigzag 标签页中打开，“关于 Zigzag”中“源代码”一行显示“在 GitHub 上加星标”。 ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+
 ## [1.0.0] - 2026-11-30
 
 文件可在标签页中打开，从 Markdown 和代码到 Word 和 Pages 文稿；通行密钥显示在登录栏下方；AI 应用可以只获得你交给它们的标签页。轻扫、网站控制、边栏和 Zigzag 的各个面板更加沉稳，处处对齐。

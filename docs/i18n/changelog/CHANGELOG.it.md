@@ -12,6 +12,9 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con Impostazioni › Pannelli › Mostra un mini player quando lasci Zigzag attivo, fare clic su un’altra app non porta più un video nel mini player mentre la sua finestra è ancora visibile, accanto a quell’app o su un altro schermo. Il video passa quando la finestra è del tutto coperta, ridotta nel Dock, nascosta o la sua scrivania non è più visibile. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
 - Impostazioni › Download ora nomina File temporanei nella frase di ogni regola di download, così una regola per i file non sembra più che l’app si chiami File temporanei; una regola che cattura anche i link li nomina insieme ai download e dice solo che il download viene salvato prima. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 
+### Novità
+- Aiuto › Segnala un problema ha Segnala su GitHub, che apre una nuova issue in un pannello con solo le versioni e il modello del tuo Mac già compilati, e mostra l’indirizzo di assistenza con Copia, per quando i link email aprono una webmail in un altro browser. Puoi trascinare uno screenshot o un video nell’email o nella issue, e anche il rapporto. Aiuto › Zigzag su GitHub si apre in un pannello di Zigzag, e la riga Codice sorgente di Informazioni su Zigzag dice Aggiungi una stella su GitHub. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
+
 ## [1.0.0] - 2026-11-30
 
 I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e Pages; le passkey compaiono sotto i campi di accesso; e le app di IA possono ricevere solo i pannelli che dai loro. Lo scorrimento, i controlli del sito, la barra laterale e i pannelli di Zigzag sono più calmi e allineati ovunque.
