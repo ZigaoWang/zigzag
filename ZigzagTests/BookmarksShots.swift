@@ -204,6 +204,13 @@ struct BookmarksShots {
                 let frame = view.convert(view.bounds, to: panel)
                 #expect(frame.minX >= Tokens.Dialog.padding - 0.5 && frame.maxX <= panel.bounds.width - Tokens.Dialog.padding + 0.5, "\(frame)")
             }
+            // Remove's words start on the labels' column, its fill reaching out evenly past them.
+            func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+            let nameLabel = try #require(all(panel).compactMap { $0 as? NSTextField }.first { $0.stringValue == String(localized: "Name", comment: "Label of the name field in the panel Bookmark Page… opens over a bookmarked page.") && !$0.isEditable })
+            let labelInk = nameLabel.convert(nameLabel.bounds, to: panel).minX + Label.inset
+            let remove = panel.remove.convert(panel.remove.bounds, to: panel)
+            #expect(abs(remove.minX + panel.remove.textInset - labelInk) < 0.5, "Remove's words at \(remove.minX + panel.remove.textInset), labels at \(labelInk)")
+            #expect(remove.minX > 0, "Remove's fill \(remove) runs off the panel")
             withExtendedLifetime(tab) {}
         }
         // The page, drawn by WebKit, with a bookmark without a name.

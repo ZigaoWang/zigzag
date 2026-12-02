@@ -899,6 +899,16 @@ final class DialogButtons: NSView {
 
     private static func width(_ button: PillButton) -> CGFloat { max(button.fittingWidth, Tokens.Dialog.minButtonWidth) }
 
+    /// The quiet choice reaches past the row's leading edge, and is still pressed there.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard !isHidden else { return nil }
+        let local = superview.map { convert(point, from: $0) } ?? point
+        for button in leading where !button.isHidden && button.alphaValue > 0 && button.frame.contains(local) {
+            return button.hitTest(local) ?? button
+        }
+        return super.hitTest(point)
+    }
+
     override func layout() {
         super.layout()
         let gap = Tokens.Dialog.buttonGap, h = Self.height
@@ -915,7 +925,8 @@ final class DialogButtons: NSView {
             button.frame = NSRect(x: x, y: 0, width: w, height: h)
             x -= gap
         }
-        var lx: CGFloat = 0
+        // A quiet choice's words start on the dialog's text column; its hover fill reaches out past them evenly.
+        var lx: CGFloat = -(lead.first.map { $0.style == .quiet ? $0.textInset : 0 } ?? 0)
         for button in lead {
             // No room beside the answers: the quiet choice steps aside rather than squeeze them.
             button.alphaValue = even ? 0 : 1
