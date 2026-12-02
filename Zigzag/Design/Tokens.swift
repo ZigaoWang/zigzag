@@ -642,11 +642,16 @@ enum Tokens {
         static let pointSize: CGFloat = TypeSize.body
 
         static func image(_ name: String, size: CGFloat = pointSize) -> NSImage {
+            let key = "\(name) \(size)"
+            // Looked up once: each caller gets its own copy, so one changing its image changes no one else's.
+            if let made = made.object(forKey: key as NSString) { return made.copy() as? NSImage ?? made }
             let config = NSImage.SymbolConfiguration(pointSize: size, weight: weight)
-            let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
-                .withSymbolConfiguration(config)
-            return image ?? NSImage()
+            guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(config) else { return NSImage() }
+            made.setObject(image, forKey: key as NSString)
+            return image.copy() as? NSImage ?? image
         }
+        /// NSCache is safe from any thread.
+        nonisolated(unsafe) private static let made = NSCache<NSString, NSImage>()
 
         /// How far a symbol's ink sits from the middle of its image, in points (x right, y up). A symbol's image
         /// keeps room for its neighbors in text, so a chevron leans toward the side it points to; a button
