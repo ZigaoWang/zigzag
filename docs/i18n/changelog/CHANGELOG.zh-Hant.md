@@ -16,6 +16,7 @@
 - 擴充功能在聽某個分頁的聲音時，即使 macOS 的音訊服務不再回應，Zigzag 也不會再卡住：幾秒後擴充功能的擷取會結束並說明原因，分頁照常播放。如果 macOS 不允許 Zigzag 錄製聲音，提示會說明在哪裡開啟。感謝 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - 在側邊欄的空白處點一下，現在會取消選取的分頁（例如 ⌘A 選取的），不會開啟分頁或捲動；按 Esc、點一個分頁或切換空間也會取消。([#667](https://github.com/ZigaoWang/zigzag/issues/667))
 - 匯入書籤時，每個檔案夾裡的順序會和原瀏覽器或檔案一致，檔案夾也在原本的位置；沒有名稱的書籤維持沒有名稱：書籤列只顯示圖像，選單、書籤頁面和命令列裡以淺色顯示網址。感謝 [farfromrefug](https://github.com/farfromrefug)。([#630](https://github.com/ZigaoWang/zigzag/issues/630))
+- 在 macOS 26 及以上，休眠的分頁或重新啟動後恢復的分頁會保留其中每個網站和框架的 sessionStorage，例如它經過的 Microsoft 登入頁，而不只是頁面自己的，即使頁面忙得來不及回應也一樣，所以 Microsoft 365 這類登入不會再掉。感謝 [retorquere](https://github.com/retorquere) 一直堅持回報。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 
 ## [1.0.0] - 2026-11-30
 

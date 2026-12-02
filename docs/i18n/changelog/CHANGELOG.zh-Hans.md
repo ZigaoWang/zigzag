@@ -19,6 +19,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 扩展在听某个标签页的声音时，即使 macOS 的音频服务不再响应，Zigzag 也不会再卡住：几秒后扩展的捕获会结束并说明原因，标签页照常播放。如果 macOS 不允许 Zigzag 录制声音，提示会说明在哪里打开。感谢 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - 在侧边栏的空白处点一下，现在会取消选中的标签页（比如 ⌘A 选中的），不会打开标签页或滚动；按 Esc、点一个标签页或切换空间也会取消。([#667](https://github.com/ZigaoWang/zigzag/issues/667))
 - 导入书签时，每个文件夹里的顺序会和原浏览器或文件一致，文件夹也在原来的位置；没有名字的书签保持没有名字：书签栏里只显示图标，菜单、书签页面和命令栏里用浅色显示网址。感谢 [farfromrefug](https://github.com/farfromrefug)。([#630](https://github.com/ZigaoWang/zigzag/issues/630))
+- 在 macOS 26 及以上，休眠的标签页或重启后恢复的标签页会保留其中每个网站和框架的 sessionStorage，比如它经过的 Microsoft 登录页，而不只是页面自己的，即使页面忙得来不及回应也一样，所以 Microsoft 365 这类登录不会再掉。感谢 [retorquere](https://github.com/retorquere) 一直坚持反馈。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 
 ## [1.0.0] - 2026-11-30
 
