@@ -4,6 +4,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-03
+
 ### Naprawiono
 - Kliknięcie okna Zigzaga w Mission Control lub App Exposé, gdy z przodu jest inna aplikacja, od razu wysuwa je na wierzch. Wcześniej przez chwilę było nad nim widać okno tej drugiej aplikacji. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
 - Zigzag nie zawiesza się już, gdy usługa dźwięku macOS przestaje odpowiadać, kiedy rozszerzenie słucha karty: po kilku sekundach przechwytywanie rozszerzenia kończy się z podaniem powodu, a karta gra dalej. Gdy macOS nie pozwala Zigzag nagrywać dźwięku, komunikat mówi, gdzie to włączyć. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))

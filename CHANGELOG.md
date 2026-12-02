@@ -5,6 +5,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-03
+
 ### Fixed
 - Clicking a Zigzag window in Mission Control or App Exposé while another app is in front brings it forward at once. Before, the other app's window showed over it for a moment first. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
 - Zigzag no longer freezes when macOS's audio service stops answering while an extension listens to a tab: after a few seconds the extension's capture ends and says why, and the tab keeps playing. When macOS doesn't let Zigzag record sound, the note says where to turn it on. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
@@ -1781,7 +1783,8 @@ Thanks to [@evannotfound](https://github.com/evannotfound) for reporting #1, #2,
 ### New
 - The first public release: signed and notarized, with updates that install themselves.
 
-[Unreleased]: https://github.com/ZigaoWang/zigzag/compare/v0.10.2...HEAD
+[Unreleased]: https://github.com/ZigaoWang/zigzag/compare/v0.10.3...HEAD
+[0.10.3]: https://github.com/ZigaoWang/zigzag/compare/v0.10.2...v0.10.3
 [0.10.2]: https://github.com/ZigaoWang/zigzag/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/ZigaoWang/zigzag/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/ZigaoWang/zigzag/compare/v0.9.5...v0.10.0

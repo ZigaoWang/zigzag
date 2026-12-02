@@ -9,6 +9,8 @@
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-03
+
 ### 修正
 - 其他 App 在前面時，在「指揮中心」或 App Exposé 中按一下 Zigzag 的視窗，它會立即來到前面。先前，另一個 App 的視窗會先在它上面閃現一下。([#654](https://github.com/ZigaoWang/zigzag/issues/654))
 - 擴充功能在聽某個分頁的聲音時，即使 macOS 的音訊服務不再回應，Zigzag 也不會再卡住：幾秒後擴充功能的擷取會結束並說明原因，分頁照常播放。如果 macOS 不允許 Zigzag 錄製聲音，提示會說明在哪裡開啟。感謝 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
