@@ -14,6 +14,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Importing bookmarks keeps each folder's order as the browser or file has it, with folders among the bookmarks where they were, and a bookmark without a name stays without one: just its icon in the bookmarks bar, its address in quiet type in menus, on the Bookmarks page and in the command bar. Thanks to [farfromrefug](https://github.com/farfromrefug). ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 - On macOS 26 and later, a tab that sleeps or comes back after a restart keeps the sessionStorage of every site and frame in it, such as the Microsoft sign-in page it went through, not only the page's own, even when the page is too busy to answer, so Microsoft 365 and similar sign-ins hold. Thanks to [retorquere](https://github.com/retorquere) for sticking with it. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - The find bar dims its up and down arrows when nothing on the page matches, and Clear History can't be pressed while History is empty. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- A dialog's quiet button on the left, like Remove in Bookmark Added, now starts on the same line as the labels above it. Settings › Extensions no longer shows an empty Installed list while it loads, and Report a Problem explains what its report holds in plain sentences. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [1.0.0] - 2026-11-30
 

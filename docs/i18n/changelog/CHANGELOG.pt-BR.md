@@ -13,6 +13,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - A importação de favoritos mantém a ordem de cada pasta como está no navegador ou no arquivo, com as pastas entre os favoritos onde estavam, e um favorito sem nome continua sem nome: só o ícone na barra de favoritos e o endereço em cinza nos menus, na página de favoritos e na barra de comandos. Agradecimentos a [farfromrefug](https://github.com/farfromrefug). ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 - No macOS 26 e posteriores, uma aba que dorme ou volta depois de reiniciar mantém o sessionStorage de cada site e frame nela, como a página de login da Microsoft pela qual passou, não só o da própria página, mesmo quando a página está ocupada demais para responder, então logins como o do Microsoft 365 se mantêm. Agradecimentos a [retorquere](https://github.com/retorquere) pela persistência. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - A barra de busca esmaece as setas para cima e para baixo quando nada na página corresponde, e Limpar histórico não pode ser clicado enquanto o histórico estiver vazio. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- O botão discreto à esquerda de um diálogo, como Remover em Favorito adicionado, agora começa na mesma linha dos rótulos acima. Ajustes › Extensões não mostra mais uma lista Instaladas vazia enquanto carrega, e Relatar um problema explica em frases simples o que o relatório contém. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [1.0.0] - 2026-11-30
 

@@ -13,6 +13,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 북마크를 가져올 때 각 폴더의 순서가 브라우저나 파일과 똑같이 유지되고, 폴더도 원래 자리에 들어갑니다. 이름 없는 북마크는 이름 없이 남아, 북마크 막대에는 아이콘만, 메뉴와 북마크 페이지, 명령 막대에는 주소가 흐린 글씨로 표시됩니다. [farfromrefug](https://github.com/farfromrefug) 님께 감사드립니다. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 - macOS 26 이상에서 잠자기 상태가 되거나 재시작 후 돌아온 탭이 페이지 자신의 것뿐 아니라 거쳐 온 Microsoft 로그인 페이지 등 탭 안의 모든 사이트와 프레임의 sessionStorage를 유지합니다. 페이지가 바빠 응답하지 못할 때도 마찬가지라 Microsoft 365 같은 로그인이 유지됩니다. 끝까지 함께해 준 [retorquere](https://github.com/retorquere) 님께 감사드립니다. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - 찾기 막대는 페이지에 일치하는 항목이 없으면 위아래 화살표를 흐리게 표시하고, 방문 기록이 비어 있는 동안에는 방문 기록 지우기를 누를 수 없습니다. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- ‘책갈피 추가됨’의 ‘제거’처럼 대화상자 왼쪽의 조용한 버튼이 이제 위쪽 레이블과 같은 선에서 시작합니다. 설정 › 확장 프로그램은 불러오는 동안 빈 ‘설치됨’ 목록을 보여 주지 않으며, ‘문제 보고’는 보고서에 담기는 내용을 쉬운 문장으로 설명합니다. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [1.0.0] - 2026-11-30
 

@@ -18,6 +18,7 @@
 - 匯入書籤時，每個檔案夾裡的順序會和原瀏覽器或檔案一致，檔案夾也在原本的位置；沒有名稱的書籤維持沒有名稱：書籤列只顯示圖像，選單、書籤頁面和命令列裡以淺色顯示網址。感謝 [farfromrefug](https://github.com/farfromrefug)。([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 - 在 macOS 26 及以上，休眠的分頁或重新啟動後恢復的分頁會保留其中每個網站和框架的 sessionStorage，例如它經過的 Microsoft 登入頁，而不只是頁面自己的，即使頁面忙得來不及回應也一樣，所以 Microsoft 365 這類登入不會再掉。感謝 [retorquere](https://github.com/retorquere) 一直堅持回報。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - 網頁上沒有符合的結果時，尋找列的上下箭頭會變暗；瀏覽記錄為空時，「清除瀏覽記錄」按鈕無法按下。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- 對話框左側的低調按鈕（例如「已加入書籤」裡的「移除」）現在與上方的標籤對齊在同一條線上。「設定」›「延伸功能」在載入時不再顯示空白的「已安裝」列表；「報告問題」以簡單的句子說明報告包含哪些內容。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [1.0.0] - 2026-11-30
 

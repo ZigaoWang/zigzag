@@ -21,6 +21,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 导入书签时，每个文件夹里的顺序会和原浏览器或文件一致，文件夹也在原来的位置；没有名字的书签保持没有名字：书签栏里只显示图标，菜单、书签页面和命令栏里用浅色显示网址。感谢 [farfromrefug](https://github.com/farfromrefug)。([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 - 在 macOS 26 及以上，休眠的标签页或重启后恢复的标签页会保留其中每个网站和框架的 sessionStorage，比如它经过的 Microsoft 登录页，而不只是页面自己的，即使页面忙得来不及回应也一样，所以 Microsoft 365 这类登录不会再掉。感谢 [retorquere](https://github.com/retorquere) 一直坚持反馈。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - 页面上没有匹配项时，查找栏的上下箭头会变暗；历史记录为空时，“清除历史记录”按钮无法点按。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- 对话框左侧的低调按钮（例如“已添加书签”里的“移除”）现在与上方的标签对齐在同一条线上。“设置”›“扩展”在加载时不再显示空的“已安装”列表；“报告问题”用简单的句子说明报告里包含什么。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [1.0.0] - 2026-11-30
 
