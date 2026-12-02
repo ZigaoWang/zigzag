@@ -2640,17 +2640,23 @@ enum ExtensionLog {
     }
 }
 
-/// Debug builds write a plain log next to the app's data; release builds stay silent.
+/// Debug builds write a plain log next to the app's data, in order, off the calling thread; release builds stay silent.
 func debugLog(_ message: @autoclosure () -> String) {
     #if DEBUG
     let line = "\(Date()) \(message())\n"
-    let url = Paths.support.appendingPathComponent("debug.log")
-    if let handle = try? FileHandle(forWritingTo: url) {
-        _ = try? handle.seekToEnd()
-        try? handle.write(contentsOf: Data(line.utf8))
-        try? handle.close()
-    } else {
-        try? Data(line.utf8).write(to: url)
+    debugLogQueue.async {
+        let url = Paths.support.appendingPathComponent("debug.log")
+        if let handle = try? FileHandle(forWritingTo: url) {
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: Data(line.utf8))
+            try? handle.close()
+        } else {
+            try? Data(line.utf8).write(to: url)
+        }
     }
     #endif
 }
+
+#if DEBUG
+private let debugLogQueue = DispatchQueue(label: "wang.zigao.zigzag.debug-log", qos: .utility)
+#endif
