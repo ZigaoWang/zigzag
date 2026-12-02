@@ -286,10 +286,54 @@ nonisolated struct DownloadRule: Codable, Identifiable, Equatable, Sendable {
         }
     }
 
-    /// A File handoff reads as the download being saved first, then the action. Only downloads wait: a link still
-    /// hands off its address.
+    /// A File handoff reads as its download being saved first, then the action. Only downloads wait: a link still
+    /// hands off its address. A rule that catches links too names both in its subject, and keeps the saving fact in a
+    /// sentence of its own when the place is Temporary Files (#678).
     private func savedFileSentence(goes: String) -> String {
+        // A type rule never catches links; any other rule for links catches both.
+        let joinsLinks = applies == .linksAndDownloads && match != .fileType
         let catches: String
+        if joinsLinks {
+            switch match {
+            case .any:
+                catches = String(localized: "handoff.linksAndDownloads", defaultValue: "Links and downloads", comment: "The subject of a download rule's sentence for a File handoff that catches links and downloads: links you click, and files pages send.")
+            case .startsWith:
+                catches = String(localized: "Links and downloads starting with \(pattern)", comment: "Part of a download rule's sentence for a File handoff that catches links too: links and files whose address begins this way. The placeholder is the beginning of the address.")
+            case .contains:
+                catches = String(localized: "Links and downloads whose address contains \(pattern)", comment: "Part of a download rule's sentence for a File handoff that catches links too: links and files whose address contains this text. The placeholder is the text looked for in the address.")
+            case .endsWith:
+                catches = String(localized: "Links and downloads ending in \(pattern)", comment: "Part of a download rule's sentence for a File handoff that catches links too: links and files whose address ends this way. The placeholder is the end of the address, such as .torrent.")
+            case .regex:
+                catches = String(localized: "Links and downloads matching \(pattern)", comment: "Part of a download rule's sentence for a File handoff that catches links too: links and files whose address matches this expression. The placeholder is the expression.")
+            case .fileType:
+                catches = fileTypeCatches
+            }
+            if handoffPlace == .temporary {
+                let sentence: String
+                switch action.kind {
+                case .jsonRPC:
+                    sentence = String(localized: "\(catches) go to \(goes).", comment: "A File handoff that also catches links, in a sentence, when the download waits in Temporary Files: links and downloads both go to the service. The next sentence says only the download is saved first. The placeholders are what it catches, as in “Links and downloads ending in .torrent”, and the service, as in “rTorrent”.")
+                case .openApp, .openURL:
+                    sentence = String(localized: "\(catches) open in \(goes).", comment: "A File handoff that also catches links, in a sentence, when the download waits in Temporary Files: links and downloads both open in the app. The next sentence says only the download is saved first. The placeholders are what it catches and the app.")
+                case .runScript:
+                    sentence = String(localized: "\(catches) are passed to \(goes).", comment: "A File handoff that also catches links, in a sentence, when the download waits in Temporary Files: links and downloads both go to the script. The next sentence says only the download is saved first. The placeholders are what it catches and the script.")
+                case .saveToFolder, .openFile:
+                    return goes
+                }
+                let saved = String(localized: "Downloads are saved to Temporary Files first.", comment: "The second sentence of a File handoff that catches links too and keeps its download in Temporary Files: the download waits there first, while a link is handed off as its address. The first sentence already says where both go.")
+                return Words.sentences(sentence, saved)
+            }
+            switch action.kind {
+            case .jsonRPC:
+                return String(localized: "\(catches) go to \(goes)", comment: "A File handoff that also catches links, in a sentence: links and downloads both go to the service. The placeholders are what it catches, as in “Links and downloads ending in .torrent”, and the service, as in “rTorrent”.")
+            case .openApp, .openURL:
+                return String(localized: "\(catches) open in \(goes)", comment: "A File handoff that also catches links, in a sentence: links and downloads both open in the app. The placeholders are what it catches and the app.")
+            case .runScript:
+                return String(localized: "\(catches) are passed to \(goes)", comment: "A File handoff that also catches links, in a sentence: links and downloads both go to the script. The placeholders are what it catches and the script.")
+            case .saveToFolder, .openFile:
+                return goes
+            }
+        }
         switch match {
         case .any:
             catches = String(localized: "Downloads", comment: "Part of a download rule's sentence for a File handoff: everything it catches.")
@@ -302,32 +346,33 @@ nonisolated struct DownloadRule: Codable, Identifiable, Equatable, Sendable {
         case .regex:
             catches = String(localized: "Downloads matching \(pattern)", comment: "Part of a download rule's sentence for a File handoff: the files whose address matches this expression. The placeholder is the expression.")
         case .fileType:
-            let types = Match.extensions(in: pattern).joined(separator: ", ")
-            catches = String(localized: "Files of type \(types)", comment: "Part of a download rule's sentence: it catches files by their own extension, whatever their address. The placeholder lists the extensions, like torrent or pdf.")
+            catches = fileTypeCatches
         }
-        // A type rule never catches links; any other rule for links hands them off by address.
-        if applies == .linksAndDownloads, match != .fileType {
-            switch action.kind {
-            case .jsonRPC:
-                return String(localized: "\(catches) are saved first, then go to \(goes); links hand off just their address", comment: "A File handoff that also catches links, in a sentence: downloads are saved first, then sent to the service, while a link is sent as its address without being saved. The placeholders are what it catches, as in “Downloads ending in .torrent”, and the service, as in “rTorrent”.")
-            case .openApp, .openURL:
-                return String(localized: "\(catches) are saved first, then open in \(goes); links hand off just their address", comment: "A File handoff that also catches links, in a sentence: downloads are saved first, then opened in the app, while a link is sent as its address without being saved. The placeholders are what it catches and the app.")
-            case .runScript:
-                return String(localized: "\(catches) are saved first, then passed to \(goes); links hand off just their address", comment: "A File handoff that also catches links, in a sentence: downloads are saved first, then given to the script, while a link is given as its address without being saved. The placeholders are what it catches and the script.")
-            case .saveToFolder, .openFile:
-                return goes
-            }
-        }
+        let placeIsTemporary = handoffPlace == .temporary
         switch action.kind {
         case .jsonRPC:
+            if placeIsTemporary {
+                return String(localized: "\(catches) are saved to Temporary Files, then go to \(goes)", comment: "A File handoff saved in Temporary Files, in a sentence: what it catches is downloaded to the temporary folder first, then sent to the service. The placeholders are the two parts, as in “Downloads ending in .torrent” and “rTorrent”.")
+            }
             return String(localized: "\(catches) are saved first, then go to \(goes)", comment: "A File handoff in a sentence: what it catches is downloaded first, then sent to the service. The placeholders are the two parts, as in “Downloads ending in .torrent” and “rTorrent”.")
         case .openApp, .openURL:
+            if placeIsTemporary {
+                return String(localized: "\(catches) are saved to Temporary Files, then open in \(goes)", comment: "A File handoff saved in Temporary Files, in a sentence: what it catches is downloaded to the temporary folder first, then opened in the app. The placeholders are the two parts.")
+            }
             return String(localized: "\(catches) are saved first, then open in \(goes)", comment: "A File handoff in a sentence: what it catches is downloaded first, then opened in the app. The placeholders are the two parts.")
         case .runScript:
+            if placeIsTemporary {
+                return String(localized: "\(catches) are saved to Temporary Files, then passed to \(goes)", comment: "A File handoff saved in Temporary Files, in a sentence: what it catches is downloaded to the temporary folder first, then given to the script. The placeholders are the two parts.")
+            }
             return String(localized: "\(catches) are saved first, then passed to \(goes)", comment: "A File handoff in a sentence: what it catches is downloaded first, then given to the script. The placeholders are the two parts.")
         case .saveToFolder, .openFile:
             return goes
         }
+    }
+
+    private var fileTypeCatches: String {
+        let types = Match.extensions(in: pattern).joined(separator: ", ")
+        return String(localized: "Files of type \(types)", comment: "Part of a download rule's sentence: it catches files by their own extension, whatever their address. The placeholder lists the extensions, like torrent or pdf.")
     }
 
     init(name: String, applies: Applies = .downloads, match: Match = .contains, pattern: String = "",

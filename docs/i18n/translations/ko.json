@@ -7,34 +7,16 @@
         "value": "%@은(는) 먼저 저장된 후 %@에 전달됩니다"
       }
     },
-    "%@ are saved first, then passed to %@; links hand off just their address": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "%@은(는) 먼저 저장된 후 %@에 전달되며, 링크는 주소만 전달합니다"
-      }
-    },
     "%@ are saved first, then go to %@": {
       "stringUnit": {
         "state": "translated",
         "value": "%@은(는) 먼저 저장된 후 %@(으)로 전송됩니다"
       }
     },
-    "%@ are saved first, then go to %@; links hand off just their address": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "%@은(는) 먼저 저장된 후 %@(으)로 전송되며, 링크는 주소만 전달합니다"
-      }
-    },
     "%@ are saved first, then open in %@": {
       "stringUnit": {
         "state": "translated",
         "value": "%@은(는) 먼저 저장된 후 %@에서 열립니다"
-      }
-    },
-    "%@ are saved first, then open in %@; links hand off just their address": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "%@은(는) 먼저 저장된 후 %@에서 열리며, 링크는 주소만 전달합니다"
       }
     },
     "%@ › %@": {
@@ -15289,6 +15271,84 @@
       "stringUnit": {
         "state": "translated",
         "value": "AI 앱 윈도우 가리기"
+      }
+    },
+    "handoff.linksAndDownloads": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "링크 및 다운로드"
+      }
+    },
+    "Links and downloads starting with %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%@(으)로 시작하는 링크 및 다운로드"
+      }
+    },
+    "Links and downloads whose address contains %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "주소에 %@이(가) 포함된 링크 및 다운로드"
+      }
+    },
+    "Links and downloads ending in %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%@(으)로 끝나는 링크 및 다운로드"
+      }
+    },
+    "Links and downloads matching %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%@와(과) 일치하는 링크 및 다운로드"
+      }
+    },
+    "%@ are saved to Temporary Files, then go to %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@은(는) 임시 파일에 저장된 후 %2$@(으)로 전송됩니다"
+      }
+    },
+    "%@ are saved to Temporary Files, then open in %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@은(는) 임시 파일에 저장된 후 %2$@에서 열립니다"
+      }
+    },
+    "%@ are saved to Temporary Files, then passed to %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@은(는) 임시 파일에 저장된 후 %2$@에 전달됩니다"
+      }
+    },
+    "%@ go to %@.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@은(는) %2$@(으)로 전송됩니다."
+      }
+    },
+    "%@ open in %@.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@은(는) %2$@에서 열립니다."
+      }
+    },
+    "%@ are passed to %@.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@은(는) %2$@에 전달됩니다."
+      }
+    },
+    "%@ are passed to %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@은(는) %2$@에 전달됩니다"
+      }
+    },
+    "Downloads are saved to Temporary Files first.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "다운로드는 먼저 임시 파일에 저장됩니다."
       }
     }
   },

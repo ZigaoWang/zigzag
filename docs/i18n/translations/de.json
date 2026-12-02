@@ -128,34 +128,16 @@
         "value": "%@ werden zuerst geladen und dann an %@ übergeben"
       }
     },
-    "%@ are saved first, then passed to %@; links hand off just their address": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "%@ werden zuerst geladen und dann an %@ übergeben; Links übergeben nur ihre Adresse"
-      }
-    },
     "%@ are saved first, then go to %@": {
       "stringUnit": {
         "state": "translated",
         "value": "%@ werden zuerst geladen und dann an %@ gesendet"
       }
     },
-    "%@ are saved first, then go to %@; links hand off just their address": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "%@ werden zuerst geladen und dann an %@ gesendet; Links übergeben nur ihre Adresse"
-      }
-    },
     "%@ are saved first, then open in %@": {
       "stringUnit": {
         "state": "translated",
         "value": "%@ werden zuerst geladen und dann in %@ geöffnet"
-      }
-    },
-    "%@ are saved first, then open in %@; links hand off just their address": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "%@ werden zuerst geladen und dann in %@ geöffnet; Links übergeben nur ihre Adresse"
       }
     },
     "%@ are saved to %@": {
@@ -15692,6 +15674,84 @@
       "stringUnit": {
         "state": "translated",
         "value": "Fenster der KI-Apps ausblenden"
+      }
+    },
+    "handoff.linksAndDownloads": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Links und Downloads"
+      }
+    },
+    "Links and downloads starting with %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Links und Downloads, die mit %@ beginnen"
+      }
+    },
+    "Links and downloads whose address contains %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Links und Downloads, deren Adresse %@ enthält"
+      }
+    },
+    "Links and downloads ending in %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Links und Downloads mit der Endung %@"
+      }
+    },
+    "Links and downloads matching %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Links und Downloads, auf die %@ passt"
+      }
+    },
+    "%@ are saved to Temporary Files, then go to %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ werden in Temporären Dateien gespeichert und dann an %2$@ gesendet"
+      }
+    },
+    "%@ are saved to Temporary Files, then open in %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ werden in Temporären Dateien gespeichert und dann in %2$@ geöffnet"
+      }
+    },
+    "%@ are saved to Temporary Files, then passed to %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ werden in Temporären Dateien gespeichert und dann an %2$@ übergeben"
+      }
+    },
+    "%@ go to %@.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ werden an %2$@ gesendet."
+      }
+    },
+    "%@ open in %@.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ werden in %2$@ geöffnet."
+      }
+    },
+    "%@ are passed to %@.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ werden an %2$@ übergeben."
+      }
+    },
+    "%@ are passed to %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ werden an %2$@ übergeben"
+      }
+    },
+    "Downloads are saved to Temporary Files first.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Downloads werden zuerst in Temporären Dateien gespeichert."
       }
     }
   },

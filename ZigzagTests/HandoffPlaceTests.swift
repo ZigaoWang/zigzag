@@ -65,17 +65,101 @@ struct HandoffPlaceTests {
         #expect(DownloadManager.handoffDestinationFolder(for: fileRule(name: "Other"), ensuringFolder: false) == nil)
     }
 
-    /// A rule on Default reads as it did before; only Temporary Files adds a sentence.
-    @Test func aDefaultRuleRowReadsAsBefore() throws {
-        let rule = fileRule()
-        #expect(SettingsView.handoffPlaceSentence(for: rule) == nil)
-        var byAddress = rule
-        byAddress.handoffType = .url
-        byAddress.handoffPlace = .temporary
-        #expect(SettingsView.handoffPlaceSentence(for: byAddress) == nil)
-        var temporary = rule
-        temporary.handoffPlace = .temporary
-        #expect(SettingsView.handoffPlaceSentence(for: temporary)?.hasPrefix("Temporary Files") == true)
+    /// One row in the matrix: the rule as Settings draws it, and the whole sentence the row must read.
+    struct HandoffRow: Sendable, CustomTestStringConvertible {
+        let name: String
+        let rule: DownloadRule
+        let expected: String
+        var testDescription: String { name }
+    }
+
+    private nonisolated static func handoffRule(applies: DownloadRule.Applies = .downloads,
+                                                match: DownloadRule.Match = .endsWith,
+                                                pattern: String = ".torrent",
+                                                place: DownloadRule.HandoffPlace? = nil,
+                                                kind: DownloadRuleAction.Kind) -> DownloadRule {
+        var action = DownloadRuleAction(kind: kind)
+        switch kind {
+        case .jsonRPC:
+            action.rpcEndpoint = "http://127.0.0.1:5000/RPC2"
+            action.rpcMethod = "load.start"
+        case .openApp:
+            action.appPath = "/Applications/rTorrent.app"
+        case .runScript:
+            action.scriptPath = "yt-dlp.sh"
+        default:
+            break
+        }
+        var rule = DownloadRule(name: "Test", applies: applies, match: match, pattern: pattern,
+                                action: action, handoffType: .file)
+        rule.handoffPlace = place
+        return rule
+    }
+
+    /// The four places a File handoff row can be in (#678) × its three actions, plus a type rule that says
+    /// “Links and downloads” but can never catch a link. The expectations are whole rows, because the bug was in
+    /// the join: a place appended after the destination read as part of its name.
+    nonisolated static let rows: [HandoffRow] = [
+        HandoffRow(name: "downloads, Temporary Files, JSON-RPC",
+                   rule: handoffRule(place: .temporary, kind: .jsonRPC),
+                   expected: "Downloads ending in .torrent are saved to Temporary Files, then go to 127.0.0.1 (load.start)"),
+        HandoffRow(name: "downloads, Temporary Files, Open App",
+                   rule: handoffRule(place: .temporary, kind: .openApp),
+                   expected: "Downloads ending in .torrent are saved to Temporary Files, then open in rTorrent"),
+        HandoffRow(name: "downloads, Temporary Files, Run Script",
+                   rule: handoffRule(place: .temporary, kind: .runScript),
+                   expected: "Downloads ending in .torrent are saved to Temporary Files, then passed to yt-dlp.sh"),
+        HandoffRow(name: "downloads, Default, JSON-RPC",
+                   rule: handoffRule(kind: .jsonRPC),
+                   expected: "Downloads ending in .torrent are saved first, then go to 127.0.0.1 (load.start)"),
+        HandoffRow(name: "downloads, Default, Open App",
+                   rule: handoffRule(kind: .openApp),
+                   expected: "Downloads ending in .torrent are saved first, then open in rTorrent"),
+        HandoffRow(name: "downloads, Default, Run Script",
+                   rule: handoffRule(kind: .runScript),
+                   expected: "Downloads ending in .torrent are saved first, then passed to yt-dlp.sh"),
+        HandoffRow(name: "links and downloads, Temporary Files, JSON-RPC",
+                   rule: handoffRule(applies: .linksAndDownloads, place: .temporary, kind: .jsonRPC),
+                   expected: "Links and downloads ending in .torrent go to 127.0.0.1 (load.start). Downloads are saved to Temporary Files first."),
+        HandoffRow(name: "links and downloads, Temporary Files, Open App",
+                   rule: handoffRule(applies: .linksAndDownloads, place: .temporary, kind: .openApp),
+                   expected: "Links and downloads ending in .torrent open in rTorrent. Downloads are saved to Temporary Files first."),
+        HandoffRow(name: "links and downloads, Temporary Files, Run Script",
+                   rule: handoffRule(applies: .linksAndDownloads, place: .temporary, kind: .runScript),
+                   expected: "Links and downloads ending in .torrent are passed to yt-dlp.sh. Downloads are saved to Temporary Files first."),
+        HandoffRow(name: "links and downloads, Default, JSON-RPC",
+                   rule: handoffRule(applies: .linksAndDownloads, kind: .jsonRPC),
+                   expected: "Links and downloads ending in .torrent go to 127.0.0.1 (load.start)"),
+        HandoffRow(name: "links and downloads, Default, Open App",
+                   rule: handoffRule(applies: .linksAndDownloads, kind: .openApp),
+                   expected: "Links and downloads ending in .torrent open in rTorrent"),
+        HandoffRow(name: "links and downloads, Default, Run Script",
+                   rule: handoffRule(applies: .linksAndDownloads, kind: .runScript),
+                   expected: "Links and downloads ending in .torrent are passed to yt-dlp.sh"),
+        HandoffRow(name: "file type, links and downloads, Temporary Files, Open App",
+                   rule: handoffRule(applies: .linksAndDownloads, match: .fileType, pattern: "torrent",
+                                     place: .temporary, kind: .openApp),
+                   expected: "Files of type torrent are saved to Temporary Files, then open in rTorrent"),
+    ]
+
+    /// The row reads as one sentence: the place is named once, inside the rule's own words, not appended after the
+    /// destination where it reads as part of its name (#678).
+    @Test(arguments: rows)
+    func aFileHandoffRowNamesThePlaceInItsOwnSentence(_ row: HandoffRow) {
+        #expect(row.rule.summarySentence == row.expected)
+    }
+
+    /// A rule that catches links names both in the subject for every kind of match, not only by address's end.
+    @Test(arguments: [
+        (DownloadRule.Match.any, "", "Links and downloads go to 127.0.0.1 (load.start)"),
+        (.startsWith, "https://", "Links and downloads starting with https:// go to 127.0.0.1 (load.start)"),
+        (.contains, "tracker", "Links and downloads whose address contains tracker go to 127.0.0.1 (load.start)"),
+        (.endsWith, ".torrent", "Links and downloads ending in .torrent go to 127.0.0.1 (load.start)"),
+        (.regex, "torrent", "Links and downloads matching torrent go to 127.0.0.1 (load.start)"),
+    ] as [(DownloadRule.Match, String, String)])
+    func aRuleThatCatchesLinksNamesBothInTheSubject(match: DownloadRule.Match, pattern: String, expected: String) {
+        let rule = Self.handoffRule(applies: .linksAndDownloads, match: match, pattern: pattern, kind: .jsonRPC)
+        #expect(rule.summarySentence == expected)
     }
 
     /// Temporary Files is a folder of Zigzag's own in the temporary folder, never Downloads.

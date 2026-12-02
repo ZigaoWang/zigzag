@@ -4819,7 +4819,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             controls.distribution = .fill
             controls.alignment = .centerY
             let content = FormRow(title: rule.name.isEmpty ? String(localized: "Untitled Rule", comment: "A download rule with no name yet.") : rule.name,
-                                  detail: Words.sentences(rule.summarySentence, Self.handoffPlaceSentence(for: rule)), control: controls)
+                                  detail: rule.summarySentence, control: controls)
             content.keywords = "\(rule.pattern) \(rule.action.textFields.joined(separator: " "))"
             content.revealsOnHover(remove)
 
@@ -4883,12 +4883,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                                              comment: "Under the download rules in Settings › Downloads, when there is an order to change.") : nil,
                            control: NSView())
         downloadRulesGroup.add(hint)
-    }
-
-    /// What a File handoff rule's row adds when its file waits in Temporary Files (#589); nothing on Default.
-    static func handoffPlaceSentence(for rule: DownloadRule) -> String? {
-        guard rule.handoffType == .file, rule.handoffPlace == .temporary else { return nil }
-        return String(localized: "Temporary Files, so its file is saved in the temporary folder, which macOS clears.", comment: "Under a download rule in Settings › Downloads set to save its File handoff in Temporary Files: the system's temporary folder, which macOS empties.")
     }
 
     /// A row for a saved answer: the rule as title, the answer and its sites as detail.

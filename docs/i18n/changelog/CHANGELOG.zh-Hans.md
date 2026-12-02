@@ -15,6 +15,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ### 修复
 - 在空间之间滑到底、手指还没松开时，收藏的样子和松手后一样：过了一半就换成下一个空间的浅色或深色，并显示你在那个空间正在看的收藏。([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - 打开 设置 › 标签页 › 离开 Zigzag 时显示小播放器 后，点到别的 App 时，只要窗口还看得见（在那个 App 旁边或另一块显示器上），视频就不会再跑进小播放器。窗口被完全挡住、最小化、隐藏或切到别的桌面后才会移过去。感谢 [Lakeland97](https://github.com/Lakeland97)。([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
+- “设置”›“下载”现在把临时文件写进每条下载规则的句子里，文件规则不会再读成应用名叫“临时文件”；同时处理链接的规则会把链接和下载并列，并只说明下载会先保存。([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 
 ## [1.0.0] - 2026-11-30
 

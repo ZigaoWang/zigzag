@@ -84,85 +84,251 @@
         }
       }
     },
-    "%@ are saved first, then passed to %@; links hand off just their address" : {
-      "comment" : "A File handoff that also catches links, in a sentence: downloads are saved first, then given to the script, while a link is given as its address without being saved. The placeholders are what it catches and the script.",
+    "%@ are saved to Temporary Files, then go to %@" : {
+      "comment" : "A File handoff saved in Temporary Files, in a sentence: what it catches is downloaded to the temporary folder first, then sent to the service. The placeholders are the two parts, as in “Downloads ending in .torrent” and “rTorrent”.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ werden zuerst geladen und dann an %@ übergeben; Links übergeben nur ihre Adresse"
+            "value" : "%1$@ werden in Temporären Dateien gespeichert und dann an %2$@ gesendet"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ se guardan primero y después se envían a %@; los enlaces solo envían su dirección"
+            "value" : "%1$@ se guardan en Archivos temporales y después van a %2$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ sont d’abord enregistrés, puis transférés à %@ ; les liens transfèrent seulement leur adresse"
+            "value" : "%1$@ sont enregistrés dans Fichiers temporaires, puis envoyés à %2$@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ vengono salvati prima, poi trasferiti a %@; i link trasferiscono solo il proprio indirizzo"
+            "value" : "%1$@ vengono salvati in File temporanei, poi inviati a %2$@"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@を先に保存してから、%2$@に渡す。リンクはアドレスだけを渡す"
+            "value" : "%1$@を一時ファイルに保存してから、%2$@に送る"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@은(는) 먼저 저장된 후 %@에 전달되며, 링크는 주소만 전달합니다"
+            "value" : "%1$@은(는) 임시 파일에 저장된 후 %2$@(으)로 전송됩니다"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ worden eerst bewaard en daarna doorgegeven aan %@; bij links wordt alleen het adres doorgegeven"
+            "value" : "%1$@ worden in Tijdelijke bestanden bewaard en daarna verstuurd naar %2$@"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ są najpierw zachowywane, a następnie przekazywane do: %2$@; linki przekazują tylko swój adres"
+            "value" : "%1$@ są najpierw zachowywane w Plikach tymczasowych, a następnie wysyłane do: %2$@"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ são salvos primeiro e depois entregues a %@; os links entregam só o endereço"
+            "value" : "%1$@ são salvos em Arquivos temporários e depois enviados a %2$@"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ сначала сохраняются, затем передаются в %@; ссылки передают только адрес"
+            "value" : "%1$@ сохраняются во Временных файлах, затем отправляются в %2$@"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ önce kaydedilir, sonra şuraya devredilir: %2$@; bağlantılar yalnızca adresleriyle devredilir"
+            "value" : "%1$@ önce Geçici dosyalara kaydedilir, sonra şuraya gönderilir: %2$@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先把 %@ 保存下来，然后交给 %@；链接只转交地址"
+            "value" : "先把 %1$@ 保存到临时文件，然后送往 %2$@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先儲存 %@，然後交給 %@；連結只轉交網址"
+            "value" : "先將 %1$@ 儲存到暫存檔案，然後傳送到 %2$@"
+          }
+        }
+      }
+    },
+    "%@ are saved to Temporary Files, then open in %@" : {
+      "comment" : "A File handoff saved in Temporary Files, in a sentence: what it catches is downloaded to the temporary folder first, then opened in the app. The placeholders are the two parts.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ werden in Temporären Dateien gespeichert und dann in %2$@ geöffnet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ se guardan en Archivos temporales y después se abren en %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sont enregistrés dans Fichiers temporaires, puis ouverts dans %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ vengono salvati in File temporanei, poi aperti in %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@を一時ファイルに保存してから、%2$@で開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@은(는) 임시 파일에 저장된 후 %2$@에서 열립니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ worden in Tijdelijke bestanden bewaard en daarna geopend in %2$@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ są najpierw zachowywane w Plikach tymczasowych, a następnie otwierane w: %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ são salvos em Arquivos temporários e depois abertos em %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ сохраняются во Временных файлах, затем открываются в %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ önce Geçici dosyalara kaydedilir, sonra şu uygulamada açılır: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先把 %1$@ 保存到临时文件，然后在 %2$@ 中打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先將 %1$@ 儲存到暫存檔案，然後在 %2$@ 中開啟"
+          }
+        }
+      }
+    },
+    "%@ are saved to Temporary Files, then passed to %@" : {
+      "comment" : "A File handoff saved in Temporary Files, in a sentence: what it catches is downloaded to the temporary folder first, then given to the script. The placeholders are the two parts.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ werden in Temporären Dateien gespeichert und dann an %2$@ übergeben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ se guardan en Archivos temporales y después se envían a %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sont enregistrés dans Fichiers temporaires, puis transférés à %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ vengono salvati in File temporanei, poi trasferiti a %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@を一時ファイルに保存してから、%2$@に渡す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@은(는) 임시 파일에 저장된 후 %2$@에 전달됩니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ worden in Tijdelijke bestanden bewaard en daarna doorgegeven aan %2$@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ są najpierw zachowywane w Plikach tymczasowych, a następnie przekazywane do: %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ são salvos em Arquivos temporários e depois entregues a %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ сохраняются во Временных файлах, затем передаются в %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ önce Geçici dosyalara kaydedilir, sonra şuraya devredilir: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先把 %1$@ 保存到临时文件，然后交给 %2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先將 %1$@ 儲存到暫存檔案，然後交給 %2$@"
           }
         }
       }
@@ -250,89 +416,6 @@
         }
       }
     },
-    "%@ are saved first, then go to %@; links hand off just their address" : {
-      "comment" : "A File handoff that also catches links, in a sentence: downloads are saved first, then sent to the service, while a link is sent as its address without being saved. The placeholders are what it catches, as in “Downloads ending in .torrent”, and the service, as in “rTorrent”.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ werden zuerst geladen und dann an %@ gesendet; Links übergeben nur ihre Adresse"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ se guardan primero y después van a %@; los enlaces solo envían su dirección"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ sont d’abord enregistrés, puis envoyés à %@ ; les liens transfèrent seulement leur adresse"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ vengono salvati prima, poi inviati a %@; i link trasferiscono solo il proprio indirizzo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@を先に保存してから、%2$@に送る。リンクはアドレスだけを渡す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@은(는) 먼저 저장된 후 %@(으)로 전송되며, 링크는 주소만 전달합니다"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ worden eerst bewaard en daarna verstuurd naar %@; bij links wordt alleen het adres doorgegeven"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ są najpierw zachowywane, a następnie wysyłane do: %2$@; linki przekazują tylko swój adres"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ são salvos primeiro e depois enviados a %@; os links entregam só o endereço"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ сначала сохраняются, затем отправляются в %@; ссылки передают только адрес"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ önce kaydedilir, sonra şuraya gönderilir: %2$@; bağlantılar yalnızca adresleriyle devredilir"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先把 %@ 保存下来，然后送往 %@；链接只转交地址"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先儲存 %@，然後傳送到 %@；連結只轉交網址"
-          }
-        }
-      }
-    },
     "%@ are saved first, then open in %@" : {
       "comment" : "A File handoff in a sentence: what it catches is downloaded first, then opened in the app. The placeholders are the two parts.",
       "localizations" : {
@@ -412,89 +495,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "先儲存 %@，然後在 %@ 中開啟"
-          }
-        }
-      }
-    },
-    "%@ are saved first, then open in %@; links hand off just their address" : {
-      "comment" : "A File handoff that also catches links, in a sentence: downloads are saved first, then opened in the app, while a link is sent as its address without being saved. The placeholders are what it catches and the app.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ werden zuerst geladen und dann in %@ geöffnet; Links übergeben nur ihre Adresse"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ se guardan primero y después se abren en %@; los enlaces solo envían su dirección"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ sont d’abord enregistrés, puis ouverts dans %@ ; les liens transfèrent seulement leur adresse"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ vengono salvati prima, poi aperti in %@; i link trasferiscono solo il proprio indirizzo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@を先に保存してから、%2$@で開く。リンクはアドレスだけを渡す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@은(는) 먼저 저장된 후 %@에서 열리며, 링크는 주소만 전달합니다"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ worden eerst bewaard en daarna geopend in %@; bij links wordt alleen het adres doorgegeven"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ są najpierw zachowywane, a następnie otwierane w: %2$@; linki przekazują tylko swój adres"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ são salvos primeiro e depois abertos em %@; os links entregam só o endereço"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ сначала сохраняются, затем открываются в %@; ссылки передают только адрес"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ önce kaydedilir, sonra şu uygulamada açılır: %2$@; bağlantılar yalnızca adresleriyle devredilir"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先把 %@ 保存下来，然后在 %@ 中打开；链接只转交地址"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先儲存 %@，然後在 %@ 中開啟；連結只轉交網址"
           }
         }
       }
@@ -22310,6 +22310,172 @@
         }
       }
     },
+    "%@ are passed to %@" : {
+      "comment" : "A File handoff that also catches links, in a sentence: links and downloads both go to the script. The placeholders are what it catches and the script.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ werden an %2$@ übergeben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ se envían a %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sont transférés à %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ vengono trasferiti a %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@を%2$@に渡す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@은(는) %2$@에 전달됩니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ worden doorgegeven aan %2$@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ są przekazywane do: %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ são entregues a %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ передаются в %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ şuraya devredilir: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@交给 %2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@交給 %2$@"
+          }
+        }
+      }
+    },
+    "%@ are passed to %@." : {
+      "comment" : "A File handoff that also catches links, in a sentence, when the download waits in Temporary Files: links and downloads both go to the script. The next sentence says only the download is saved first. The placeholders are what it catches and the script.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ werden an %2$@ übergeben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ se envían a %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sont transférés à %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ vengono trasferiti a %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@を%2$@に渡す。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@은(는) %2$@에 전달됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ worden doorgegeven aan %2$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ są przekazywane do: %2$@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ são entregues a %2$@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ передаются в %2$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ şuraya devredilir: %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@交给 %2$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@交給 %2$@。"
+          }
+        }
+      }
+    },
     "%@ are saved to %@" : {
       "comment" : "A download rule in a sentence: what it catches, then the folder its files are saved into. The placeholders are the two parts.",
       "localizations" : {
@@ -23409,6 +23575,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@交給 %@"
+          }
+        }
+      }
+    },
+    "%@ go to %@." : {
+      "comment" : "A File handoff that also catches links, in a sentence, when the download waits in Temporary Files: links and downloads both go to the service. The next sentence says only the download is saved first. The placeholders are what it catches, as in “Links and downloads ending in .torrent”, and the service, as in “rTorrent”.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ werden an %2$@ gesendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ van a %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sont envoyés à %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ vanno a %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@を%2$@に送る。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@은(는) %2$@(으)로 전송됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ gaan naar %2$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ są wysyłane do: %2$@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ vão para %2$@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ отправляются в %2$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ şuraya gönderilir: %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@交给 %2$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@交給 %2$@。"
           }
         }
       }
@@ -26208,6 +26457,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@在 %@ 中開啟"
+          }
+        }
+      }
+    },
+    "%@ open in %@." : {
+      "comment" : "A File handoff that also catches links, in a sentence, when the download waits in Temporary Files: links and downloads both open in the app. The next sentence says only the download is saved first. The placeholders are what it catches and the app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ werden in %2$@ geöffnet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ se abren en %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ s’ouvrent dans %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ si aprono in %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@を%2$@で開く。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@은(는) %2$@에서 열립니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ worden geopend in %2$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ są otwierane w: %2$@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ abrem em %2$@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ открываются в %2$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ şu uygulamada açılır: %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@在 %2$@ 中打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@在 %2$@ 中開啟。"
           }
         }
       }
@@ -88741,6 +89073,89 @@
         }
       }
     },
+    "Downloads are saved to Temporary Files first." : {
+      "comment" : "The second sentence of a File handoff that catches links too and keeps its download in Temporary Files: the download waits there first, while a link is handed off as its address. The first sentence already says where both go.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloads werden zuerst in Temporären Dateien gespeichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las descargas se guardan primero en Archivos temporales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les téléchargements sont d’abord enregistrés dans Fichiers temporaires."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I download vengono prima salvati in File temporanei."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードは先に一時ファイルに保存されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드는 먼저 임시 파일에 저장됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloads worden eerst in Tijdelijke bestanden bewaard."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobrania są najpierw zachowywane w Plikach tymczasowych."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os downloads são salvos primeiro em Arquivos temporários."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузки сначала сохраняются во Временных файлах."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndirmeler önce Geçici dosyalara kaydedilir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载会先保存到临时文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載項目會先儲存到暫存檔案。"
+          }
+        }
+      }
+    },
     "Downloads only" : {
       "comment" : "Choice of what a download rule catches, in its editor.",
       "localizations" : {
@@ -109774,6 +110189,428 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Liens et téléchargements"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link e download"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リンクとダウンロード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "링크 및 다운로드"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links en downloads"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linki i pobrania"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links e downloads"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ссылки и загрузки"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantılar ve indirmeler"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "链接和下载"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連結和下載"
+          }
+        }
+      }
+    },
+    "Links and downloads starting with %@" : {
+      "comment" : "Part of a download rule's sentence for a File handoff that catches links too: links and files whose address begins this way. The placeholder is the beginning of the address.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links und Downloads, die mit %@ beginnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlaces y descargas que empiezan por %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les liens et les téléchargements commençant par %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link e download che iniziano con %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@で始まるリンクとダウンロード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(으)로 시작하는 링크 및 다운로드"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links en downloads die beginnen met %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linki i pobrania zaczynające się od %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links e downloads que começam com %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ссылки и загрузки, начинающиеся с %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresi %@ ile başlayan bağlantılar ve indirmeler"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以 %@ 开头的链接和下载"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以 %@ 開頭的連結和下載"
+          }
+        }
+      }
+    },
+    "Links and downloads whose address contains %@" : {
+      "comment" : "Part of a download rule's sentence for a File handoff that catches links too: links and files whose address contains this text. The placeholder is the text looked for in the address.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links und Downloads, deren Adresse %@ enthält"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlaces y descargas cuya dirección contiene %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les liens et les téléchargements dont l’adresse contient %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link e download il cui indirizzo contiene %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アドレスに%@を含むリンクとダウンロード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주소에 %@이(가) 포함된 링크 및 다운로드"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links en downloads waarvan het adres %@ bevat"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linki i pobrania z adresem zawierającym %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links e downloads cujo endereço contém %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ссылки и загрузки, адрес которых содержит %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresi şunu içeren bağlantılar ve indirmeler: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址包含 %@ 的链接和下载"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網址包含 %@ 的連結和下載"
+          }
+        }
+      }
+    },
+    "Links and downloads ending in %@" : {
+      "comment" : "Part of a download rule's sentence for a File handoff that catches links too: links and files whose address ends this way. The placeholder is the end of the address, such as .torrent.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links und Downloads mit der Endung %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlaces y descargas que terminan en %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les liens et les téléchargements se terminant par %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link e download che terminano con %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@で終わるリンクとダウンロード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(으)로 끝나는 링크 및 다운로드"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links en downloads die eindigen op %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linki i pobrania kończące się na %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links e downloads que terminam em %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ссылки и загрузки, оканчивающиеся на %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresi %@ ile biten bağlantılar ve indirmeler"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以 %@ 结尾的链接和下载"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以 %@ 結尾的連結和下載"
+          }
+        }
+      }
+    },
+    "Links and downloads matching %@" : {
+      "comment" : "Part of a download rule's sentence for a File handoff that catches links too: links and files whose address matches this expression. The placeholder is the expression.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links und Downloads, auf die %@ passt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlaces y descargas que coinciden con %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les liens et les téléchargements correspondant à %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link e download che corrispondono a %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に一致するリンクとダウンロード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@와(과) 일치하는 링크 및 다운로드"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links en downloads die overeenkomen met %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linki i pobrania pasujące do %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links e downloads que correspondem a %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ссылки и загрузки, соответствующие %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresi %@ ifadesine uyan bağlantılar ve indirmeler"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匹配 %@ 的链接和下载"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "符合 %@ 的連結和下載"
+          }
+        }
+      }
+    },
+    "handoff.linksAndDownloads" : {
+      "comment" : "The subject of a download rule's sentence for a File handoff that catches links and downloads: links you click, and files pages send.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links und Downloads"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Links and downloads"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlaces y descargas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les liens et les téléchargements"
           }
         },
         "it" : {
@@ -231023,96 +231860,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Devredilen dosyaları şuraya kaydet"
-          }
-        }
-      }
-    },
-    "Temporary Files, so its file is saved in the temporary folder, which macOS clears." : {
-      "comment" : "Under a download rule in Settings › Downloads set to save its File handoff in Temporary Files: the system's temporary folder, which macOS empties.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“临时文件”，因此文件会保存到 macOS 会清除的临时文件夹。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「暫存檔案」，因此檔案會儲存到 macOS 會清除的暫存檔案夾。"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Temporary Files, so its file is saved in the temporary folder, which macOS clears."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Temporäre Dateien, die Datei wird also im temporären Ordner gesichert, den macOS leert."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Archivos temporales, así que el archivo se guarda en la carpeta temporal, que macOS vacía."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fichiers temporaires : le fichier est enregistré dans le dossier temporaire, que macOS vide."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "File temporanei, quindi il file viene salvato nella cartella temporanea, che macOS svuota."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一時ファイル。ファイルはmacOSが消去する一時フォルダに保存されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "임시 파일. 파일은 macOS가 비우는 임시 폴더에 저장됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tijdelijke bestanden, dus het bestand wordt bewaard in de tijdelijke map, die macOS leegt."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pliki tymczasowe, więc plik jest zapisywany w folderze tymczasowym, który macOS czyści."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arquivos temporários, então o arquivo é salvo na pasta temporária, que o macOS esvazia."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Временные файлы: файл сохраняется во временной папке, которую очищает macOS."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geçici dosyalar, yani dosya macOS’un temizlediği geçici klasörde saklanır."
           }
         }
       }

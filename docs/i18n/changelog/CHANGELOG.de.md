@@ -7,6 +7,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Behoben
 - Favoriten sehen gleich aus, ob du einen Wisch zwischen Spaces am Ende hältst oder loslässt: Ab der Hälfte nehmen sie das Hell oder Dunkel des nächsten Space an, und der Favorit, auf dem du dort bist, erscheint als aktueller. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - Mit Einstellungen › Tabs › Mini-Player beim Verlassen von Zigzag einblenden zieht ein Klick in eine andere App ein Video nicht mehr in den Mini-Player, solange sein Fenster noch zu sehen ist, neben dieser App oder auf einem anderen Bildschirm. Das Video wechselt erst, wenn das Fenster ganz verdeckt, im Dock abgelegt oder ausgeblendet ist oder sein Schreibtisch nicht mehr angezeigt wird. Danke an [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
+- Die Einstellungen › Downloads nennen Temporäre Dateien jetzt im Satz jeder Download-Regel, sodass eine Datei-Regel nicht mehr so aussieht, als hieße die App Temporäre Dateien; eine Regel, die auch Links erfasst, nennt sie zusammen mit Downloads und sagt nur beim Download, dass er zuerst gespeichert wird. ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 
 ## [1.0.0] - 2026-11-30
 

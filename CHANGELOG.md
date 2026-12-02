@@ -8,6 +8,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Fixed
 - Favorites look the same while you hold a space swipe at the end as once you let go: past halfway they take the next space's light or dark, and the favorite you're on there shows as the current one. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - With Settings › Tabs › Show a mini player when you leave Zigzag on, clicking another app no longer pulls a video into the mini player while its window is still in view, beside that app or on another display. The video moves once the window is fully covered, minimized, hidden or its desktop is switched away. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
+- The Downloads settings now name Temporary Files inside each download rule's sentence, so a File handoff no longer reads as if Temporary Files were the app's name; a rule that catches links names them alongside downloads and says only the download is saved first. ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 
 ## [1.0.0] - 2026-11-30
 

@@ -7,34 +7,16 @@
         "value": "%@ worden eerst bewaard en daarna doorgegeven aan %@"
       }
     },
-    "%@ are saved first, then passed to %@; links hand off just their address": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "%@ worden eerst bewaard en daarna doorgegeven aan %@; bij links wordt alleen het adres doorgegeven"
-      }
-    },
     "%@ are saved first, then go to %@": {
       "stringUnit": {
         "state": "translated",
         "value": "%@ worden eerst bewaard en daarna verstuurd naar %@"
       }
     },
-    "%@ are saved first, then go to %@; links hand off just their address": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "%@ worden eerst bewaard en daarna verstuurd naar %@; bij links wordt alleen het adres doorgegeven"
-      }
-    },
     "%@ are saved first, then open in %@": {
       "stringUnit": {
         "state": "translated",
         "value": "%@ worden eerst bewaard en daarna geopend in %@"
-      }
-    },
-    "%@ are saved first, then open in %@; links hand off just their address": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "%@ worden eerst bewaard en daarna geopend in %@; bij links wordt alleen het adres doorgegeven"
       }
     },
     "%@ › %@": {
@@ -15643,6 +15625,84 @@
       "stringUnit": {
         "state": "translated",
         "value": "Verberg venster van AI-apps"
+      }
+    },
+    "handoff.linksAndDownloads": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Links en downloads"
+      }
+    },
+    "Links and downloads starting with %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Links en downloads die beginnen met %@"
+      }
+    },
+    "Links and downloads whose address contains %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Links en downloads waarvan het adres %@ bevat"
+      }
+    },
+    "Links and downloads ending in %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Links en downloads die eindigen op %@"
+      }
+    },
+    "Links and downloads matching %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Links en downloads die overeenkomen met %@"
+      }
+    },
+    "%@ are saved to Temporary Files, then go to %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ worden in Tijdelijke bestanden bewaard en daarna verstuurd naar %2$@"
+      }
+    },
+    "%@ are saved to Temporary Files, then open in %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ worden in Tijdelijke bestanden bewaard en daarna geopend in %2$@"
+      }
+    },
+    "%@ are saved to Temporary Files, then passed to %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ worden in Tijdelijke bestanden bewaard en daarna doorgegeven aan %2$@"
+      }
+    },
+    "%@ go to %@.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ gaan naar %2$@."
+      }
+    },
+    "%@ open in %@.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ worden geopend in %2$@."
+      }
+    },
+    "%@ are passed to %@.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ worden doorgegeven aan %2$@."
+      }
+    },
+    "%@ are passed to %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ worden doorgegeven aan %2$@"
+      }
+    },
+    "Downloads are saved to Temporary Files first.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Downloads worden eerst in Tijdelijke bestanden bewaard."
       }
     }
   },

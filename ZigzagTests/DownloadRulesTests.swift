@@ -1067,7 +1067,7 @@ struct DownloadRuleTests {
                 == "/Users/me/Downloads/Some%20Movie.torrent")
     }
 
-    /// The Settings row says the download is saved first, and that only downloads wait for it.
+    /// The Settings row names what a File handoff catches, and when it saves first it says so only of the download.
     @Test func aFileHandoffReadsAsSavedFirst() {
         var send = DownloadRuleAction(kind: .jsonRPC)
         send.rpcEndpoint = "http://127.0.0.1:5000/RPC2"
@@ -1087,16 +1087,16 @@ struct DownloadRuleTests {
         script.scriptPath = "yt-dlp.sh"
         var links = DownloadRule(name: "Videos", applies: .linksAndDownloads, match: .any, action: script)
         links.handoffType = .file
-        #expect(links.summarySentence == "Downloads are saved first, then passed to yt-dlp.sh; links hand off just their address")
+        #expect(links.summarySentence == "Links and downloads are passed to yt-dlp.sh")
         links.applies = .downloads
         #expect(links.summarySentence == "Downloads are saved first, then passed to yt-dlp.sh")
         links.applies = .linksAndDownloads
         links.action = open
-        #expect(links.summarySentence == "Downloads are saved first, then open in rTorrent; links hand off just their address")
+        #expect(links.summarySentence == "Links and downloads open in rTorrent")
         links.action = send
         links.match = .endsWith
         links.pattern = ".torrent"
-        #expect(links.summarySentence == "Downloads ending in .torrent are saved first, then go to 127.0.0.1 (load.start); links hand off just their address")
+        #expect(links.summarySentence == "Links and downloads ending in .torrent go to 127.0.0.1 (load.start)")
         // A type rule never catches links, so it says nothing of them.
         show.applies = .linksAndDownloads
         #expect(show.summarySentence == "Files of type torrent are saved first, then open in rTorrent")

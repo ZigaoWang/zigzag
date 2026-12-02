@@ -7,34 +7,16 @@
         "value": "%1$@ önce kaydedilir, sonra şuraya devredilir: %2$@"
       }
     },
-    "%@ are saved first, then passed to %@; links hand off just their address": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "%1$@ önce kaydedilir, sonra şuraya devredilir: %2$@; bağlantılar yalnızca adresleriyle devredilir"
-      }
-    },
     "%@ are saved first, then go to %@": {
       "stringUnit": {
         "state": "translated",
         "value": "%1$@ önce kaydedilir, sonra şuraya gönderilir: %2$@"
       }
     },
-    "%@ are saved first, then go to %@; links hand off just their address": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "%1$@ önce kaydedilir, sonra şuraya gönderilir: %2$@; bağlantılar yalnızca adresleriyle devredilir"
-      }
-    },
     "%@ are saved first, then open in %@": {
       "stringUnit": {
         "state": "translated",
         "value": "%1$@ önce kaydedilir, sonra şu uygulamada açılır: %2$@"
-      }
-    },
-    "%@ are saved first, then open in %@; links hand off just their address": {
-      "stringUnit": {
-        "state": "translated",
-        "value": "%1$@ önce kaydedilir, sonra şu uygulamada açılır: %2$@; bağlantılar yalnızca adresleriyle devredilir"
       }
     },
     "%@ › %@": {
@@ -15643,6 +15625,84 @@
       "stringUnit": {
         "state": "translated",
         "value": "Yapay Zekâ Uygulamaları Penceresini Gizle"
+      }
+    },
+    "handoff.linksAndDownloads": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bağlantılar ve indirmeler"
+      }
+    },
+    "Links and downloads starting with %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Adresi %@ ile başlayan bağlantılar ve indirmeler"
+      }
+    },
+    "Links and downloads whose address contains %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Adresi şunu içeren bağlantılar ve indirmeler: %@"
+      }
+    },
+    "Links and downloads ending in %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Adresi %@ ile biten bağlantılar ve indirmeler"
+      }
+    },
+    "Links and downloads matching %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Adresi %@ ifadesine uyan bağlantılar ve indirmeler"
+      }
+    },
+    "%@ are saved to Temporary Files, then go to %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ önce Geçici dosyalara kaydedilir, sonra şuraya gönderilir: %2$@"
+      }
+    },
+    "%@ are saved to Temporary Files, then open in %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ önce Geçici dosyalara kaydedilir, sonra şu uygulamada açılır: %2$@"
+      }
+    },
+    "%@ are saved to Temporary Files, then passed to %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ önce Geçici dosyalara kaydedilir, sonra şuraya devredilir: %2$@"
+      }
+    },
+    "%@ go to %@.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ şuraya gönderilir: %2$@."
+      }
+    },
+    "%@ open in %@.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ şu uygulamada açılır: %2$@."
+      }
+    },
+    "%@ are passed to %@.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ şuraya devredilir: %2$@."
+      }
+    },
+    "%@ are passed to %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ şuraya devredilir: %2$@"
+      }
+    },
+    "Downloads are saved to Temporary Files first.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "İndirmeler önce Geçici dosyalara kaydedilir."
       }
     }
   },
