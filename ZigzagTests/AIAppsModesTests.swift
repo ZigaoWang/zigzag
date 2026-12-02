@@ -106,6 +106,15 @@ struct GivenTabsTests {
 
     private func listed() -> [Int] { MCPBrowser.listTabs().compactMap { $0["id"]?.int } }
 
+    private func until(_ seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
     @Test func listsOnlyGivenAndOwn() async throws {
         try await withWindow { controller, manager in
             let mine = manager.newTab(url: URL(string: "https://mine.example/"), select: false)
@@ -369,16 +378,19 @@ struct GivenTabsTests {
             let given = manager.newTab(url: URL(string: "https://given.example/"), select: false)
             AgentControl.shared.give(given, isPrivate: false)
             let call = Task { await MCPBrowser.run(.navigate(id(given), base.appendingPathComponent("after")), client: app) }
-            try await Task.sleep(for: .milliseconds(300))
+            // The page is asked for and held, so the tool is waiting on its load.
+            try #require(await until { server.requests.contains("/after") })
             AgentControl.shared.takeBack(given.id)
+            server.release()
             let result = await call.value
             let text = result.content.compactMap { $0["text"]?.string }.joined() + (result.structured?.text ?? "")
             #expect(result.isError)
             #expect(!text.contains("127.0.0.1") && !text.contains("given.example") && !text.contains("Later"))
             // A tab the app opened, taken back while it loads.
             let opening = Task { await MCPBrowser.run(.openTab(base.appendingPathComponent("opened"), background: true), client: app) }
-            try await Task.sleep(for: .milliseconds(300))
+            try #require(await until { server.requests.contains("/opened") })
             AgentControl.shared.takeBackAll()
+            server.release()
             let opened = await opening.value
             #expect(opened.isError)
             let openedText = opened.content.compactMap { $0["text"]?.string }.joined()
@@ -786,23 +798,43 @@ private final class FlippedTestView: NSView {
     override var isFlipped: Bool { true }
 }
 
-/// Answers each page a second late, so a tool is still waiting when the test takes its tab back.
+/// Holds each page's answer until the test lets it go, so a tool is still waiting when the test takes its tab back.
 nonisolated private final class SlowServer: @unchecked Sendable {
     let listener: NWListener
     private let queue = DispatchQueue(label: "zigzag.tests.slow-server")
+    private var held: [NWConnection] = []
+    private var asked: [String] = []
+    private var answers = false
 
     init() throws {
         listener = try NWListener(using: .tcp, on: .any)
-        let queue = queue
-        listener.newConnectionHandler = { connection in
+        listener.newConnectionHandler = { [weak self] connection in
+            guard let self else { return connection.cancel() }
             connection.start(queue: queue)
-            connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { _, _, _, _ in
-                queue.asyncAfter(deadline: .now() + 1) {
-                    let body = "<title>Later</title>"
-                    let reply = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
-                    connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
-                }
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { [weak self] data, _, _, _ in
+                guard let self else { return connection.cancel() }
+                // "GET /path HTTP/1.1"
+                let line = String(decoding: data ?? Data(), as: UTF8.self).split(separator: " ")
+                asked.append(line.count > 1 ? String(line[1]) : "")
+                if answers { answer(connection) } else { held.append(connection) }
             }
+        }
+    }
+
+    private func answer(_ connection: NWConnection) {
+        let body = "<title>Later</title>"
+        let reply = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
+        connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
+    }
+
+    /// The paths asked for so far.
+    var requests: [String] { queue.sync { asked } }
+
+    /// Answers the held requests, then holds again.
+    func release() {
+        queue.sync {
+            held.forEach(answer)
+            held = []
         }
     }
 
@@ -823,5 +855,12 @@ nonisolated private final class SlowServer: @unchecked Sendable {
         }
     }
 
-    func stop() { listener.cancel() }
+    func stop() {
+        queue.sync {
+            answers = true
+            held.forEach(answer)
+            held = []
+        }
+        listener.cancel()
+    }
 }
