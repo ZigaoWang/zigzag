@@ -1674,6 +1674,9 @@ final class Tab: NSObject {
     /// Pictures the page as it is after each of `delays`, unless a swipe is under way or the page is loading then.
     func refreshPictureForSwipes(after delays: TimeInterval...) {
         pictureRefresh.forEach { $0.cancel() }
+        // Settings is pictured as it's left (`keepPictureForSwipes` before every way out); a picture of its 400 views
+        // each time it loads or changes section would only hold the main thread.
+        guard settingsView == nil else { pictureRefresh = []; return }
         pictureRefresh = delays.map { delay in
             let work = DispatchWorkItem { [weak self] in
                 guard let self, let webView = self.webView as? BrowserWebView, webView.window != nil, !webView.isLoading,
