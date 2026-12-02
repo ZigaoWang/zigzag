@@ -6,6 +6,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ### 修正
 - 別のアプリが前面にあるときに Mission Control や App Exposé で Zigzag のウインドウをクリックすると、すぐに前面に出るようになりました。以前は一瞬、別のアプリのウインドウが上に表示されていました。([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- 機能拡張がタブの音を聞いている間にmacOSのオーディオサービスが応答しなくなっても、Zigzagが固まらなくなりました。数秒後に機能拡張のキャプチャは理由を示して終了し、タブはそのまま再生を続けます。macOSでZigzagによる音声の録音が許可されていない場合は、どこでオンにするかが表示されます。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.2] - 2026-12-01
 

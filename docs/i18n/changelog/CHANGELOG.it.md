@@ -6,6 +6,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Correzioni
 - Un clic su una finestra di Zigzag in Mission Control o App Exposé, con un'altra app in primo piano, la porta subito davanti. Prima la finestra dell'altra app compariva sopra per un attimo. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- Zigzag non si blocca più quando il servizio audio di macOS smette di rispondere mentre un’estensione ascolta un pannello: dopo qualche secondo la cattura dell’estensione termina indicando il motivo, e il pannello continua a suonare. Se macOS non consente a Zigzag di registrare l’audio, l’avviso indica dove attivarlo. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.2] - 2026-12-01
 

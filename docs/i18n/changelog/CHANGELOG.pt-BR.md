@@ -6,6 +6,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Corrigido
 - Clicar em uma janela do Zigzag no Mission Control ou no App Exposé com outro app na frente a traz para a frente na hora. Antes, a janela do outro app aparecia por cima por um instante. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- O Zigzag não trava mais quando o serviço de áudio do macOS para de responder enquanto uma extensão ouve uma aba: depois de alguns segundos, a captura da extensão termina dizendo o motivo, e a aba continua tocando. Se o macOS não deixar o Zigzag gravar som, o aviso diz onde ativar. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.2] - 2026-12-01
 

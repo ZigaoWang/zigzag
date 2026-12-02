@@ -6,6 +6,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Düzeltmeler
 - Önde başka bir uygulama varken Mission Control'de ya da App Exposé'de bir Zigzag penceresine tıklamak onu hemen öne getiriyor. Önceden bir an diğer uygulamanın penceresi üstünde görünüyordu. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- Bir uzantı bir sekmeyi dinlerken macOS’un ses hizmeti yanıt vermeyi bıraktığında Zigzag artık donmuyor: birkaç saniye sonra uzantının yakalaması nedenini belirterek sona eriyor ve sekme çalmaya devam ediyor. macOS, Zigzag’in ses kaydetmesine izin vermiyorsa bildirim bunun nereden açılacağını söylüyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.2] - 2026-12-01
 

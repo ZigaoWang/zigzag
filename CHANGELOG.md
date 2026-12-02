@@ -7,6 +7,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Fixed
 - Clicking a Zigzag window in Mission Control or App Exposé while another app is in front brings it forward at once. Before, the other app's window showed over it for a moment first. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- Zigzag no longer freezes when macOS's audio service stops answering while an extension listens to a tab: after a few seconds the extension's capture ends and says why, and the tab keeps playing. When macOS doesn't let Zigzag record sound, the note says where to turn it on. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.2] - 2026-12-01
 
