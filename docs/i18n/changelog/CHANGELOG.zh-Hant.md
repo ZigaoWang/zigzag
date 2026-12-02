@@ -12,7 +12,7 @@
 ### 修正
 - 在空間之間滑到底、手指還沒放開時，收藏的樣子和放開後一樣：過了一半就換成下一個空間的淺色或深色，並顯示你在那個空間正在看的收藏。([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - 開啟 設定 › 分頁 › 離開 Zigzag 時顯示小播放器 後，點到別的 App 時，只要視窗還看得到（在那個 App 旁邊或另一個顯示器上），影片就不會再跑進小播放器。視窗被完全擋住、縮到 Dock、隱藏或切到別的桌面後才會移過去。感謝 [Lakeland97](https://github.com/Lakeland97)。([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
-- 「設定」›「下載」現在把暫存檔案寫進每條下載規則的句子裡，檔案規則不會再讀成 App 名叫「暫存檔案」；同時處理連結的規則會把連結和下載並列，並只說明下載會先儲存。([#678](https://github.com/ZigaoWang/zigzag/issues/678))
+- 「設定」›「下載」現在把暫存檔案寫進每條下載規則的句子裡，檔案規則不會再讀成 App 名叫「暫存檔案」；同時處理連結的規則會把連結和下載並列，並只說明下載會先儲存。感謝 [Lakeland97](https://github.com/Lakeland97)。([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 
 ## [1.0.0] - 2026-11-30
 

@@ -7,7 +7,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Correcciones
 - Los favoritos se ven igual mientras mantienes un deslizamiento entre espacios al final que al soltarlo: pasada la mitad toman el modo claro u oscuro del siguiente espacio, y el favorito en el que estás allí aparece como el actual. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - Con Ajustes › Pestañas › Mostrar un minirreproductor al salir de Zigzag activado, hacer clic en otra app ya no lleva un vídeo al minirreproductor mientras su ventana sigue a la vista, junto a esa app o en otra pantalla. El vídeo pasa cuando la ventana queda cubierta del todo, minimizada u oculta, o cuando su escritorio deja de verse. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
-- Ajustes › Descargas ahora nombra Archivos temporales dentro de la frase de cada regla de descarga, así que una regla de archivo ya no parece indicar que la app se llama Archivos temporales; una regla que también captura enlaces los nombra junto a las descargas y solo dice que la descarga se guarda primero. ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
+- Ajustes › Descargas ahora nombra Archivos temporales dentro de la frase de cada regla de descarga, así que una regla de archivo ya no parece indicar que la app se llama Archivos temporales; una regla que también captura enlaces los nombra junto a las descargas y solo dice que la descarga se guarda primero. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 
 ## [1.0.0] - 2026-11-30
 

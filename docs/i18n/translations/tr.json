@@ -15693,10 +15693,10 @@
         "value": "%1$@ şuraya devredilir: %2$@."
       }
     },
-    "%@ are passed to %@": {
+    "Downloads are saved first.": {
       "stringUnit": {
         "state": "translated",
-        "value": "%1$@ şuraya devredilir: %2$@"
+        "value": "İndirmeler önce kaydedilir."
       }
     },
     "Downloads are saved to Temporary Files first.": {

@@ -15339,10 +15339,10 @@
         "value": "%1$@은(는) %2$@에 전달됩니다."
       }
     },
-    "%@ are passed to %@": {
+    "Downloads are saved first.": {
       "stringUnit": {
         "state": "translated",
-        "value": "%1$@은(는) %2$@에 전달됩니다"
+        "value": "다운로드는 먼저 저장됩니다."
       }
     },
     "Downloads are saved to Temporary Files first.": {

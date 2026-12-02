@@ -7,7 +7,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Opgelost
 - Favorieten zien er hetzelfde uit terwijl je een veeg tussen spaces aan het eind vasthoudt als wanneer je loslaat: voorbij de helft nemen ze het licht of donker van de volgende space over, en de favoriet waar je daar op zit, toont als de huidige. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - Met Instellingen › Tabbladen › Toon een minispeler wanneer je Zigzag verlaat aan, haalt een klik in een andere app een video niet meer naar de minispeler zolang het venster nog in beeld is, naast die app of op een ander scherm. De video gaat pas over als het venster helemaal bedekt, geminimaliseerd of verborgen is of het bureaublad ervan niet meer wordt getoond. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
-- Instellingen › Downloads noemt Tijdelijke bestanden nu in de zin van elke downloadregel, zodat een bestandsregel niet meer leest alsof de app Tijdelijke bestanden heet; een regel die ook links vangt, noemt ze samen met downloads en zegt alleen dat de download eerst wordt bewaard. ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
+- Instellingen › Downloads noemt Tijdelijke bestanden nu in de zin van elke downloadregel, zodat een bestandsregel niet meer leest alsof de app Tijdelijke bestanden heet; een regel die ook links vangt, noemt ze samen met downloads en zegt alleen dat de download eerst wordt bewaard. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 
 ## [1.0.0] - 2026-11-30
 

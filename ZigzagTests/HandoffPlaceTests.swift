@@ -129,13 +129,13 @@ struct HandoffPlaceTests {
                    expected: "Links and downloads ending in .torrent are passed to yt-dlp.sh. Downloads are saved to Temporary Files first."),
         HandoffRow(name: "links and downloads, Default, JSON-RPC",
                    rule: handoffRule(applies: .linksAndDownloads, kind: .jsonRPC),
-                   expected: "Links and downloads ending in .torrent go to 127.0.0.1 (load.start)"),
+                   expected: "Links and downloads ending in .torrent go to 127.0.0.1 (load.start). Downloads are saved first."),
         HandoffRow(name: "links and downloads, Default, Open App",
                    rule: handoffRule(applies: .linksAndDownloads, kind: .openApp),
-                   expected: "Links and downloads ending in .torrent open in rTorrent"),
+                   expected: "Links and downloads ending in .torrent open in rTorrent. Downloads are saved first."),
         HandoffRow(name: "links and downloads, Default, Run Script",
                    rule: handoffRule(applies: .linksAndDownloads, kind: .runScript),
-                   expected: "Links and downloads ending in .torrent are passed to yt-dlp.sh"),
+                   expected: "Links and downloads ending in .torrent are passed to yt-dlp.sh. Downloads are saved first."),
         HandoffRow(name: "file type, links and downloads, Temporary Files, Open App",
                    rule: handoffRule(applies: .linksAndDownloads, match: .fileType, pattern: "torrent",
                                      place: .temporary, kind: .openApp),
@@ -151,11 +151,11 @@ struct HandoffPlaceTests {
 
     /// A rule that catches links names both in the subject for every kind of match, not only by address's end.
     @Test(arguments: [
-        (DownloadRule.Match.any, "", "Links and downloads go to 127.0.0.1 (load.start)"),
-        (.startsWith, "https://", "Links and downloads starting with https:// go to 127.0.0.1 (load.start)"),
-        (.contains, "tracker", "Links and downloads whose address contains tracker go to 127.0.0.1 (load.start)"),
-        (.endsWith, ".torrent", "Links and downloads ending in .torrent go to 127.0.0.1 (load.start)"),
-        (.regex, "torrent", "Links and downloads matching torrent go to 127.0.0.1 (load.start)"),
+        (DownloadRule.Match.any, "", "Links and downloads go to 127.0.0.1 (load.start). Downloads are saved first."),
+        (.startsWith, "https://", "Links and downloads starting with https:// go to 127.0.0.1 (load.start). Downloads are saved first."),
+        (.contains, "tracker", "Links and downloads whose address contains tracker go to 127.0.0.1 (load.start). Downloads are saved first."),
+        (.endsWith, ".torrent", "Links and downloads ending in .torrent go to 127.0.0.1 (load.start). Downloads are saved first."),
+        (.regex, "torrent", "Links and downloads matching torrent go to 127.0.0.1 (load.start). Downloads are saved first."),
     ] as [(DownloadRule.Match, String, String)])
     func aRuleThatCatchesLinksNamesBothInTheSubject(match: DownloadRule.Match, pattern: String, expected: String) {
         let rule = Self.handoffRule(applies: .linksAndDownloads, match: match, pattern: pattern, kind: .jsonRPC)

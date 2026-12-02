@@ -288,7 +288,7 @@ nonisolated struct DownloadRule: Codable, Identifiable, Equatable, Sendable {
 
     /// A File handoff reads as its download being saved first, then the action. Only downloads wait: a link still
     /// hands off its address. A rule that catches links too names both in its subject, and keeps the saving fact in a
-    /// sentence of its own when the place is Temporary Files (#678).
+    /// sentence of its own (#678).
     private func savedFileSentence(goes: String) -> String {
         // A type rule never catches links; any other rule for links catches both.
         let joinsLinks = applies == .linksAndDownloads && match != .fileType
@@ -308,31 +308,21 @@ nonisolated struct DownloadRule: Codable, Identifiable, Equatable, Sendable {
             case .fileType:
                 catches = fileTypeCatches
             }
-            if handoffPlace == .temporary {
-                let sentence: String
-                switch action.kind {
-                case .jsonRPC:
-                    sentence = String(localized: "\(catches) go to \(goes).", comment: "A File handoff that also catches links, in a sentence, when the download waits in Temporary Files: links and downloads both go to the service. The next sentence says only the download is saved first. The placeholders are what it catches, as in “Links and downloads ending in .torrent”, and the service, as in “rTorrent”.")
-                case .openApp, .openURL:
-                    sentence = String(localized: "\(catches) open in \(goes).", comment: "A File handoff that also catches links, in a sentence, when the download waits in Temporary Files: links and downloads both open in the app. The next sentence says only the download is saved first. The placeholders are what it catches and the app.")
-                case .runScript:
-                    sentence = String(localized: "\(catches) are passed to \(goes).", comment: "A File handoff that also catches links, in a sentence, when the download waits in Temporary Files: links and downloads both go to the script. The next sentence says only the download is saved first. The placeholders are what it catches and the script.")
-                case .saveToFolder, .openFile:
-                    return goes
-                }
-                let saved = String(localized: "Downloads are saved to Temporary Files first.", comment: "The second sentence of a File handoff that catches links too and keeps its download in Temporary Files: the download waits there first, while a link is handed off as its address. The first sentence already says where both go.")
-                return Words.sentences(sentence, saved)
-            }
+            let sentence: String
             switch action.kind {
             case .jsonRPC:
-                return String(localized: "\(catches) go to \(goes)", comment: "A File handoff that also catches links, in a sentence: links and downloads both go to the service. The placeholders are what it catches, as in “Links and downloads ending in .torrent”, and the service, as in “rTorrent”.")
+                sentence = String(localized: "\(catches) go to \(goes).", comment: "A File handoff that also catches links, in a sentence: links and downloads both go to the service. The next sentence says only the download is saved first. The placeholders are what it catches, as in “Links and downloads ending in .torrent”, and the service, as in “rTorrent”.")
             case .openApp, .openURL:
-                return String(localized: "\(catches) open in \(goes)", comment: "A File handoff that also catches links, in a sentence: links and downloads both open in the app. The placeholders are what it catches and the app.")
+                sentence = String(localized: "\(catches) open in \(goes).", comment: "A File handoff that also catches links, in a sentence: links and downloads both open in the app. The next sentence says only the download is saved first. The placeholders are what it catches and the app.")
             case .runScript:
-                return String(localized: "\(catches) are passed to \(goes)", comment: "A File handoff that also catches links, in a sentence: links and downloads both go to the script. The placeholders are what it catches and the script.")
+                sentence = String(localized: "\(catches) are passed to \(goes).", comment: "A File handoff that also catches links, in a sentence: links and downloads both go to the script. The next sentence says only the download is saved first. The placeholders are what it catches and the script.")
             case .saveToFolder, .openFile:
                 return goes
             }
+            let saved = handoffPlace == .temporary
+                ? String(localized: "Downloads are saved to Temporary Files first.", comment: "The second sentence of a File handoff that catches links too and keeps its download in Temporary Files: the download waits there first, while a link is handed off as its address. The first sentence already says where both go.")
+                : String(localized: "Downloads are saved first.", comment: "The second sentence of a File handoff that catches links too: the download is saved where downloads go first, while a link is handed off as its address. The first sentence already says where both go.")
+            return Words.sentences(sentence, saved)
         }
         switch match {
         case .any:

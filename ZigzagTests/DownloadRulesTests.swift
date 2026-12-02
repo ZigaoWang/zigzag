@@ -1087,16 +1087,16 @@ struct DownloadRuleTests {
         script.scriptPath = "yt-dlp.sh"
         var links = DownloadRule(name: "Videos", applies: .linksAndDownloads, match: .any, action: script)
         links.handoffType = .file
-        #expect(links.summarySentence == "Links and downloads are passed to yt-dlp.sh")
+        #expect(links.summarySentence == "Links and downloads are passed to yt-dlp.sh. Downloads are saved first.")
         links.applies = .downloads
         #expect(links.summarySentence == "Downloads are saved first, then passed to yt-dlp.sh")
         links.applies = .linksAndDownloads
         links.action = open
-        #expect(links.summarySentence == "Links and downloads open in rTorrent")
+        #expect(links.summarySentence == "Links and downloads open in rTorrent. Downloads are saved first.")
         links.action = send
         links.match = .endsWith
         links.pattern = ".torrent"
-        #expect(links.summarySentence == "Links and downloads ending in .torrent go to 127.0.0.1 (load.start)")
+        #expect(links.summarySentence == "Links and downloads ending in .torrent go to 127.0.0.1 (load.start). Downloads are saved first.")
         // A type rule never catches links, so it says nothing of them.
         show.applies = .linksAndDownloads
         #expect(show.summarySentence == "Files of type torrent are saved first, then open in rTorrent")

@@ -7,7 +7,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Naprawiono
 - Ulubione wyglądają tak samo, gdy przytrzymujesz przesunięcie między przestrzeniami na końcu, jak po puszczeniu: po połowie przyjmują jasny lub ciemny wygląd następnej przestrzeni, a ulubiona, na której tam jesteś, wyświetla się jako bieżąca. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - Gdy w Ustawienia › Karty › Pokazuj miniodtwarzacz po opuszczeniu Zigzag jest włączone, kliknięcie innej aplikacji nie przenosi już wideo do miniodtwarzacza, dopóki jego okno jest widoczne, obok tej aplikacji lub na innym ekranie. Wideo przechodzi dopiero, gdy okno jest całkiem zasłonięte, zminimalizowane, ukryte albo jego biurko przestaje być widoczne. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
-- Ustawienia › Pobierania podają teraz Pliki tymczasowe w zdaniu każdej reguły pobierania, więc reguła plików nie wygląda już tak, jakby aplikacja nazywała się Pliki tymczasowe; reguła przechwytująca też linki wymienia je obok pobrań i mówi tylko, że najpierw zapisywane jest pobranie. ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
+- Ustawienia › Pobierania podają teraz Pliki tymczasowe w zdaniu każdej reguły pobierania, więc reguła plików nie wygląda już tak, jakby aplikacja nazywała się Pliki tymczasowe; reguła przechwytująca też linki wymienia je obok pobrań i mówi tylko, że najpierw zapisywane jest pobranie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 
 ## [1.0.0] - 2026-11-30
 

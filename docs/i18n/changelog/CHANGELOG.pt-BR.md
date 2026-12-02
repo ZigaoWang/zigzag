@@ -7,7 +7,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Corrigido
 - Os favoritos ficam iguais enquanto você segura um deslize entre espaços no fim e depois de soltar: passada a metade, eles assumem o claro ou escuro do próximo espaço, e o favorito em que você está lá aparece como o atual. ([#682](https://github.com/ZigaoWang/zigzag/issues/682))
 - Com Ajustes › Abas › Mostrar um mini player ao sair do Zigzag ativado, clicar em outro app não leva mais o vídeo para o mini player enquanto a janela ainda está à vista, ao lado desse app ou em outra tela. O vídeo passa quando a janela fica totalmente coberta, minimizada ou oculta, ou quando a mesa dela deixa de aparecer. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
-- Ajustes › Downloads agora citam Arquivos temporários dentro da frase de cada regra de download, então uma regra de arquivo não parece mais que o app se chama Arquivos temporários; uma regra que também captura links os nomeia junto com os downloads e diz apenas que o download é salvo primeiro. ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
+- Ajustes › Downloads agora citam Arquivos temporários dentro da frase de cada regra de download, então uma regra de arquivo não parece mais que o app se chama Arquivos temporários; uma regra que também captura links os nomeia junto com os downloads e diz apenas que o download é salvo primeiro. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 
 ## [1.0.0] - 2026-11-30
 

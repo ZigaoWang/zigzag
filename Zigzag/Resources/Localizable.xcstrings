@@ -22310,91 +22310,8 @@
         }
       }
     },
-    "%@ are passed to %@" : {
-      "comment" : "A File handoff that also catches links, in a sentence: links and downloads both go to the script. The placeholders are what it catches and the script.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ werden an %2$@ übergeben"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ se envían a %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ sont transférés à %2$@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ vengono trasferiti a %2$@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@を%2$@に渡す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@은(는) %2$@에 전달됩니다"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ worden doorgegeven aan %2$@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ są przekazywane do: %2$@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ são entregues a %2$@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ передаются в %2$@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ şuraya devredilir: %2$@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@交给 %2$@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@交給 %2$@"
-          }
-        }
-      }
-    },
     "%@ are passed to %@." : {
-      "comment" : "A File handoff that also catches links, in a sentence, when the download waits in Temporary Files: links and downloads both go to the script. The next sentence says only the download is saved first. The placeholders are what it catches and the script.",
+      "comment" : "A File handoff that also catches links, in a sentence: links and downloads both go to the script. The next sentence says only the download is saved first. The placeholders are what it catches and the script.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -23580,7 +23497,7 @@
       }
     },
     "%@ go to %@." : {
-      "comment" : "A File handoff that also catches links, in a sentence, when the download waits in Temporary Files: links and downloads both go to the service. The next sentence says only the download is saved first. The placeholders are what it catches, as in “Links and downloads ending in .torrent”, and the service, as in “rTorrent”.",
+      "comment" : "A File handoff that also catches links, in a sentence: links and downloads both go to the service. The next sentence says only the download is saved first. The placeholders are what it catches, as in “Links and downloads ending in .torrent”, and the service, as in “rTorrent”.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -26462,7 +26379,7 @@
       }
     },
     "%@ open in %@." : {
-      "comment" : "A File handoff that also catches links, in a sentence, when the download waits in Temporary Files: links and downloads both open in the app. The next sentence says only the download is saved first. The placeholders are what it catches and the app.",
+      "comment" : "A File handoff that also catches links, in a sentence: links and downloads both open in the app. The next sentence says only the download is saved first. The placeholders are what it catches and the app.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -89069,6 +88986,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下載項目"
+          }
+        }
+      }
+    },
+    "Downloads are saved first." : {
+      "comment" : "The second sentence of a File handoff that catches links too: the download is saved where downloads go first, while a link is handed off as its address. The first sentence already says where both go.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloads werden zuerst gespeichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las descargas se guardan primero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les téléchargements sont d’abord enregistrés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I download vengono prima salvati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードは先に保存されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드는 먼저 저장됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloads worden eerst bewaard."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobrania są najpierw zachowywane."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os downloads são salvos primeiro."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузки сначала сохраняются."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndirmeler önce kaydedilir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载会先保存下来。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載項目會先儲存。"
           }
         }
       }

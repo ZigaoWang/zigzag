@@ -15742,10 +15742,10 @@
         "value": "%1$@ werden an %2$@ übergeben."
       }
     },
-    "%@ are passed to %@": {
+    "Downloads are saved first.": {
       "stringUnit": {
         "state": "translated",
-        "value": "%1$@ werden an %2$@ übergeben"
+        "value": "Downloads werden zuerst gespeichert."
       }
     },
     "Downloads are saved to Temporary Files first.": {
