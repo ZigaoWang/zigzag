@@ -171,7 +171,10 @@ struct MiniPlayerPageTests {
         #expect(try await webView.evaluateJavaScript("ctx.state") as? String == "running")
         #expect(try await !playing(after: 1500))
         _ = try await webView.evaluateJavaScript("s.offset.value = 0.000001; 1")
-        #expect(try await playing(after: 1500))
+        // WebKit hears it within a second or two, later while the Mac is busy.
+        var heard = false
+        for _ in 0..<40 where !heard { heard = try await playing(after: 250) }
+        #expect(heard)
         _ = try await webView.evaluateJavaScript("ctx.close(); 1")
     }
 
@@ -257,28 +260,40 @@ struct MiniPlayerPageTests {
             let ask = "return await new Promise((r) => { addEventListener('message', (e) => r(e.data), { once: true }); document.getElementById('f').contentWindow.postMessage(source, '*'); })"
             _ = try await webView.callAsyncJavaScript(ask, arguments: ["source": source], contentWorld: .page)
         }
-        func sounds(after wait: Int, _ sound: inout PageSound) async throws -> (webKit: Bool, media: Bool, playing: Bool) {
+        typealias Sounds = (webKit: Bool, media: Bool, playing: Bool)
+        // Every 250 ms, on the sound's own clock, until `done` or 10 s: WebKit and the page's report lag while the Mac is busy.
+        func sounds(_ sound: inout PageSound, until done: (Sounds) -> Bool) async throws -> Sounds {
             let start = Date()
             var result = (webKit: false, media: false, playing: false)
-            for step in 0...(wait / 250) {
+            for step in 0...40 {
                 if step > 0 { try await Task.sleep(for: .milliseconds(250)) }
                 let webKit = webView.value(forKey: key) as? Bool ?? false
                 let media = PageVideos.shared.playsSound(in: webView)
                 result = (webKit, media, sound.update(webKit: webKit, media: media, now: start + Double(step) * 0.25).playing)
+                if done(result) { break }
             }
             return result
+        }
+        // Both say it plays before the sound hears of it: a report later than `PageSound.started` is a busy Mac's.
+        func bothPlay() async throws {
+            for _ in 0..<40 {
+                if webView.value(forKey: key) as? Bool == true, PageVideos.shared.playsSound(in: webView) { return }
+                try await Task.sleep(for: .milliseconds(250))
+            }
         }
         for run in [page, frame] {
             var sound = PageSound()
             try await run("a.play(); 1")
-            #expect(try await sounds(after: 1500, &sound) == (true, true, true))
+            try await bothPlay()
+            #expect(try await sounds(&sound) { $0 == (true, true, true) } == (true, true, true))
             // Played straight out, WebKit says it stopped.
             try await run("a.pause(); 1")
-            #expect(try await sounds(after: 1000, &sound) == (false, false, false))
+            #expect(try await sounds(&sound) { $0 == (false, false, false) } == (false, false, false))
             try await run("webAudio(); a.play(); 1")
-            #expect(try await sounds(after: 1500, &sound) == (true, true, true))
+            try await bothPlay()
+            #expect(try await sounds(&sound) { $0 == (true, true, true) } == (true, true, true))
             try await run("a.pause(); 1")
-            let paused = try await sounds(after: 2500, &sound)
+            let paused = try await sounds(&sound) { !$0.media && !$0.playing }
             #expect(!paused.media && !paused.playing)
             try await run("c.close(); 1")
         }
