@@ -1076,12 +1076,23 @@ struct SidebarRowMenuTests {
 
     private func middle(of view: NSView) -> NSPoint { view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil) }
 
+    private func until(_ seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return condition()
+    }
+
     @Test func holdingBackOpensItsListUnderItAfterTheDelay() async throws {
         var chosen: [String] = []
         let (window, button) = heldBack { chosen.append($0) }
         button.mouseDown(with: mouse(.leftMouseDown, at: middle(of: button), in: window))
         #expect(MenuPanel.current == nil)
-        try await Task.sleep(for: .seconds(InteractiveView.holdMenuDelay + 0.2))
+        // Held past the delay; a busy Mac can show it later.
+        try await Task.sleep(for: .seconds(InteractiveView.holdMenuDelay))
+        try #require(await until { MenuPanel.current != nil })
         let menu = try #require(MenuPanel.current)
         defer { menu.close(animated: false) }
         #expect(menu.anchor === button)
@@ -1245,15 +1256,16 @@ struct BackHoldEventTests {
         button.heldPointer = { (pointer.location, pointer.leftDown) }
         let start = middle(of: button)
         send(.leftMouseDown, at: start, to: window, pointer: pointer)
-        try await Task.sleep(for: .seconds(InteractiveView.holdMenuDelay + 0.2))
+        // Held past the delay; a busy Mac can show it later.
+        try await Task.sleep(for: .seconds(InteractiveView.holdMenuDelay))
+        try #require(await until { MenuPanel.current != nil })
         let menu = try #require(MenuPanel.current)
         #expect(menu.anchor === button)
         #expect(menu.itemTitles == ["two", "one"])
         send(.leftMouseDragged, at: NSPoint(x: start.x + 2, y: start.y - 6), to: window, pointer: pointer, delivered: delivered)
         send(.leftMouseDragged, at: menu.debugItemPoint(1), to: window, pointer: pointer, delivered: delivered)
-        try await Task.sleep(for: .milliseconds(200))
         // The row under the pointer lights as it does under a finger.
-        #expect(menu.highlightedIndex == 1)
+        #expect(await until { menu.highlightedIndex == 1 })
         send(.leftMouseUp, at: menu.debugItemPoint(1), to: window, pointer: pointer, delivered: delivered)
     }
 
@@ -1312,7 +1324,8 @@ struct BackHoldEventTests {
                 button.heldPointer = { (pointer.location, pointer.leftDown) }
                 let point = middle(of: button)
                 send(.leftMouseDown, at: point, to: window, pointer: pointer)
-                try await Task.sleep(for: .seconds(InteractiveView.holdMenuDelay + 0.2))
+                try await Task.sleep(for: .seconds(InteractiveView.holdMenuDelay))
+                try #require(await until { MenuPanel.current != nil })
                 let menu = try #require(MenuPanel.current)
                 defer { menu.close(animated: false) }
                 send(.leftMouseUp, at: point, to: window, pointer: pointer)

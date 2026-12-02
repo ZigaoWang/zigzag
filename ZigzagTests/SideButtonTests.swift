@@ -73,7 +73,9 @@ struct SideButtonTests {
         let point = NSPoint(x: 300, y: 400)
         side(.otherMouseDown, 3, at: point, in: window)
         #expect(MenuPanel.current == nil)
-        try await Task.sleep(for: .seconds(InteractiveView.holdMenuDelay + 0.2))
+        // Held past the delay; a busy Mac can show it later.
+        try await Task.sleep(for: .seconds(InteractiveView.holdMenuDelay))
+        for _ in 0..<200 where MenuPanel.current == nil { try await Task.sleep(for: .milliseconds(20)) }
         let menu = try #require(MenuPanel.current)
         defer { menu.close(animated: false) }
         #expect(menu.itemTitles == ["back One", "back Two", "back Three"])
