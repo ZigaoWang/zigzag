@@ -4,19 +4,6 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
-### 새로운 기능
-- AI 앱은 Zigzag가 탭에서 앱, 사이트, 각 파일을 밝히며 묻는 질문에 허용하면 Mac의 파일을 페이지에 업로드할 수 있습니다. ([#666](https://github.com/ZigaoWang/zigzag/issues/666))
-
-### 수정 사항
-- 확장 프로그램이 탭의 소리를 듣는 동안 macOS의 오디오 서비스가 응답하지 않아도 Zigzag가 더 이상 멈추지 않습니다. 몇 초 후 확장 프로그램의 캡처가 이유를 알리며 끝나고, 탭은 계속 재생됩니다. macOS에서 Zigzag의 사운드 녹음을 허용하지 않은 경우 어디에서 켜는지 알려 줍니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-- 사이드바의 빈 곳을 클릭하면 ⌘A 등으로 선택한 탭의 선택이 해제됩니다. 탭이 열리거나 스크롤되지는 않습니다. Esc, 탭 하나 클릭, 스페이스 전환으로도 해제됩니다. ([#667](https://github.com/ZigaoWang/zigzag/issues/667))
-- 북마크를 가져올 때 각 폴더의 순서가 브라우저나 파일과 똑같이 유지되고, 폴더도 원래 자리에 들어갑니다. 이름 없는 북마크는 이름 없이 남아, 북마크 막대에는 아이콘만, 메뉴와 북마크 페이지, 명령 막대에는 주소가 흐린 글씨로 표시됩니다. [farfromrefug](https://github.com/farfromrefug) 님께 감사드립니다. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
-- macOS 26 이상에서 잠자기 상태가 되거나 재시작 후 돌아온 탭이 페이지 자신의 것뿐 아니라 거쳐 온 Microsoft 로그인 페이지 등 탭 안의 모든 사이트와 프레임의 sessionStorage를 유지합니다. 페이지가 바빠 응답하지 못할 때도 마찬가지라 Microsoft 365 같은 로그인이 유지됩니다. 끝까지 함께해 준 [retorquere](https://github.com/retorquere) 님께 감사드립니다. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
-- 찾기 막대는 페이지에 일치하는 항목이 없으면 위아래 화살표를 흐리게 표시하고, 방문 기록이 비어 있는 동안에는 방문 기록 지우기를 누를 수 없습니다. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
-- ‘책갈피 추가됨’의 ‘제거’처럼 대화상자 왼쪽의 조용한 버튼이 이제 위쪽 레이블과 같은 선에서 시작합니다. 설정 › 확장 프로그램은 불러오는 동안 빈 ‘설치됨’ 목록을 보여 주지 않으며, ‘문제 보고’는 보고서에 담기는 내용을 쉬운 문장으로 설명합니다. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
-- 소리를 재생하는 탭의 스피커가 이제 사이드바에서 × 바로 앞의 고정된 자리에 ×와 같은 모양으로 표시되며, 탭을 가리키거나 선택해도 움직이지 않습니다. 긴 제목은 일찍 끊기지 않고 스피커 바로 앞에서 흐려집니다. [OnurrUgur](https://github.com/OnurrUgur) 님께 감사드립니다. ([#669](https://github.com/ZigaoWang/zigzag/issues/669))
-- 다운로드가 시작되면, ‘매번 묻기’에서 저장을 누른 뒤에도, 다운로드 패널이 다시 다운로드 버튼에서 나와 진행 상황을 보여 주며 파일을 열거나 Finder에서 보거나 취소할 수 있습니다. ([#674](https://github.com/ZigaoWang/zigzag/issues/674))
-
 ## [1.0.0] - 2026-11-30
 
 Markdown과 코드부터 Word와 Pages 문서까지 파일이 탭에서 열립니다. 패스키가 로그인 필드 아래에 표시되며, AI 앱에는 사용자가 건넨 탭만 허용할 수 있습니다. 쓸어넘기기, 사이트 제어, 사이드바와 Zigzag의 패널이 더 차분해지고 어디서나 가지런히 정렬됩니다.
@@ -43,6 +30,7 @@ Markdown과 코드부터 Word와 Pages 문서까지 파일이 탭에서 열립�
 - ‘확장 프로그램 받기’에서 Apple이 직접 고른 Safari 확장 프로그램 목록도 열 수 있습니다. 메뉴에서 Firefox 부가 기능 다음, 세 번째입니다. 사용자 지역의 App Store가 탭에서 열리며, 그곳에서 설치한 Safari 확장 프로그램은 설정 › 확장 프로그램의 ‘이 Mac의 앱에서’에 표시됩니다. ([#634](https://github.com/ZigaoWang/zigzag/issues/634))
 - 설정 › 확장 프로그램의 파일에서 설치…로 직접 만든 확장 프로그램이나 이전 버전 같은 Chrome 확장 프로그램의 .crx 파일도 추가할 수 있으며, 이렇게 추가한 것은 Chrome 웹 스토어에서 업데이트되지 않습니다. ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
 - 고정된 탭과 별개인 책갈피: 책갈피 메뉴, 탭의 컨텍스트 메뉴 또는 명령 막대의 페이지를 책갈피에 추가…로 페이지를 보관하고, 책갈피 › 책갈피 보기(⌥⌘B)로 폴더에 정리하며, 선택 사항인 책갈피 막대가 페이지 위에 표시되고(⇧⌘B), 이제 파일 › 다른 브라우저에서 가져오기…는 다른 브라우저의 책갈피를 고정된 탭의 스페이스 대신 책갈피로 가져오며, Arc의 스페이스와 고정된 탭은 전과 같이 들어옵니다. 확장 프로그램의 책갈피 API도 책갈피를 사용합니다. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
+- AI 앱은 Zigzag가 탭에서 앱, 사이트, 각 파일을 밝히며 묻는 질문에 허용하면 Mac의 파일을 페이지에 업로드할 수 있습니다. ([#666](https://github.com/ZigaoWang/zigzag/issues/666))
 
 ### 변경 사항
 - 이제 확장 프로그램을 개수 제한 없이 고정할 수 있습니다. 주소 막대에는 세 개가 보이며, 새로 고정한 확장 프로그램은 바로 그곳에 나타납니다. 자리를 내준 확장 프로그램은 고정된 채로 사이트 제어의 확장 프로그램 맨 위에 나옵니다. 고정은 모든 사이트에 적용되므로 확장 프로그램 메뉴의 항목이 주소 막대에 고정과 주소 막대에서 고정 해제로 바뀌었습니다. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -143,6 +131,14 @@ Markdown과 코드부터 Word와 Pages 문서까지 파일이 탭에서 열립�
 - 설치한 앱의 윈도우에서 사이트 제어 버튼이 윈도우의 둥근 모서리를 따르고 패널이 그 아래에 맞춰 열리며, 링크 위에 포인터를 올렸을 때 나오는 주소도 페이지의 둥근 모서리에 고르게 자리합니다. ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
 - MacBook Air처럼 느린 Mac에서도 스페이스 사이를 스와이프하는 움직임이 더 안정적입니다. 창이 멈춰 있는 동안 양옆 스페이스를 미리 준비해 두어 스와이프의 첫 움직임은 옮기기만 하고, 빈 스페이스로 또는 빈 스페이스에서 손을 떼면 전환을 기다리지 않고 바로 이어서 움직입니다. ([#650](https://github.com/ZigaoWang/zigzag/issues/650))
 - 스페이스 사이를 연달아 스와이프하면 iPhone처럼 한 번에 한 스페이스씩 이동합니다. 이전 스와이프가 아직 도착하는 중에 시작한 스와이프는 창이 있는 위치에서 이어받아 손가락이 움직인 방향으로 가며, 되돌아가지 않습니다. ([#663](https://github.com/ZigaoWang/zigzag/issues/663))
+- 확장 프로그램이 탭의 소리를 듣는 동안 macOS의 오디오 서비스가 응답하지 않아도 Zigzag가 더 이상 멈추지 않습니다. 몇 초 후 확장 프로그램의 캡처가 이유를 알리며 끝나고, 탭은 계속 재생됩니다. macOS에서 Zigzag의 사운드 녹음을 허용하지 않은 경우 어디에서 켜는지 알려 줍니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- 사이드바의 빈 곳을 클릭하면 ⌘A 등으로 선택한 탭의 선택이 해제됩니다. 탭이 열리거나 스크롤되지는 않습니다. Esc, 탭 하나 클릭, 스페이스 전환으로도 해제됩니다. ([#667](https://github.com/ZigaoWang/zigzag/issues/667))
+- 북마크를 가져올 때 각 폴더의 순서가 브라우저나 파일과 똑같이 유지되고, 폴더도 원래 자리에 들어갑니다. 이름 없는 북마크는 이름 없이 남아, 북마크 막대에는 아이콘만, 메뉴와 북마크 페이지, 명령 막대에는 주소가 흐린 글씨로 표시됩니다. [farfromrefug](https://github.com/farfromrefug) 님께 감사드립니다. ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
+- macOS 26 이상에서 잠자기 상태가 되거나 재시작 후 돌아온 탭이 페이지 자신의 것뿐 아니라 거쳐 온 Microsoft 로그인 페이지 등 탭 안의 모든 사이트와 프레임의 sessionStorage를 유지합니다. 페이지가 바빠 응답하지 못할 때도 마찬가지라 Microsoft 365 같은 로그인이 유지됩니다. 끝까지 함께해 준 [retorquere](https://github.com/retorquere) 님께 감사드립니다. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
+- 찾기 막대는 페이지에 일치하는 항목이 없으면 위아래 화살표를 흐리게 표시하고, 방문 기록이 비어 있는 동안에는 방문 기록 지우기를 누를 수 없습니다. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- ‘책갈피 추가됨’의 ‘제거’처럼 대화상자 왼쪽의 조용한 버튼이 이제 위쪽 레이블과 같은 선에서 시작합니다. 설정 › 확장 프로그램은 불러오는 동안 빈 ‘설치됨’ 목록을 보여 주지 않으며, ‘문제 보고’는 보고서에 담기는 내용을 쉬운 문장으로 설명합니다. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- 소리를 재생하는 탭의 스피커가 이제 사이드바에서 × 바로 앞의 고정된 자리에 ×와 같은 모양으로 표시되며, 탭을 가리키거나 선택해도 움직이지 않습니다. 긴 제목은 일찍 끊기지 않고 스피커 바로 앞에서 흐려집니다. [OnurrUgur](https://github.com/OnurrUgur) 님께 감사드립니다. ([#669](https://github.com/ZigaoWang/zigzag/issues/669))
+- 다운로드가 시작되면, ‘매번 묻기’에서 저장을 누른 뒤에도, 다운로드 패널이 다시 다운로드 버튼에서 나와 진행 상황을 보여 주며 파일을 열거나 Finder에서 보거나 취소할 수 있습니다. ([#674](https://github.com/ZigaoWang/zigzag/issues/674))
 
 ## [0.10.2] - 2026-12-01
 

@@ -9,19 +9,6 @@
 
 ## [Unreleased]
 
-### 新功能
-- AI App 在你允許後可以把 Mac 上的檔案上傳到網頁，Zigzag 會先在分頁上詢問，寫明是哪個 App、哪個網站和每個檔案。 ([#666](https://github.com/ZigaoWang/zigzag/issues/666))
-
-### 修正
-- 擴充功能在聽某個分頁的聲音時，即使 macOS 的音訊服務不再回應，Zigzag 也不會再卡住：幾秒後擴充功能的擷取會結束並說明原因，分頁照常播放。如果 macOS 不允許 Zigzag 錄製聲音，提示會說明在哪裡開啟。感謝 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-- 在側邊欄的空白處點一下，現在會取消選取的分頁（例如 ⌘A 選取的），不會開啟分頁或捲動；按 Esc、點一個分頁或切換空間也會取消。([#667](https://github.com/ZigaoWang/zigzag/issues/667))
-- 匯入書籤時，每個檔案夾裡的順序會和原瀏覽器或檔案一致，檔案夾也在原本的位置；沒有名稱的書籤維持沒有名稱：書籤列只顯示圖像，選單、書籤頁面和命令列裡以淺色顯示網址。感謝 [farfromrefug](https://github.com/farfromrefug)。([#630](https://github.com/ZigaoWang/zigzag/issues/630))
-- 在 macOS 26 及以上，休眠的分頁或重新啟動後恢復的分頁會保留其中每個網站和框架的 sessionStorage，例如它經過的 Microsoft 登入頁，而不只是頁面自己的，即使頁面忙得來不及回應也一樣，所以 Microsoft 365 這類登入不會再掉。感謝 [retorquere](https://github.com/retorquere) 一直堅持回報。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
-- 網頁上沒有符合的結果時，尋找列的上下箭頭會變暗；瀏覽記錄為空時，「清除瀏覽記錄」按鈕無法按下。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
-- 對話框左側的低調按鈕（例如「已加入書籤」裡的「移除」）現在與上方的標籤對齊在同一條線上。「設定」›「延伸功能」在載入時不再顯示空白的「已安裝」列表；「報告問題」以簡單的句子說明報告包含哪些內容。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
-- 正在播放聲音的分頁，喇叭圖示現在固定在側邊欄 × 的左邊，畫法和 × 一樣，指向或選取分頁時也不會移動；長標題會在喇叭前面漸隱，不再提早斷掉。感謝 [OnurrUgur](https://github.com/OnurrUgur)。([#669](https://github.com/ZigaoWang/zigzag/issues/669))
-- 下載開始時，下載面板又會從下載按鈕裡彈出來了，選了「每次詢問」按儲存之後也一樣，顯示進度，可以直接打開、在 Finder 中顯示或取消。([#674](https://github.com/ZigaoWang/zigzag/issues/674))
-
 ## [1.0.0] - 2026-11-30
 
 檔案可在分頁中打開，從 Markdown 和程式碼到 Word 和 Pages 文件；密碼鑰匙會顯示在登入欄位下方；AI 應用程式可以只取得你交給它們的分頁。滑動、網站控制、側邊欄和 Zigzag 的各個面板更沉穩，處處對齊。
@@ -48,6 +35,7 @@
 - 「取得延伸功能」現在也會打開 Apple 精選的 Safari 延伸功能列表，在選單裡排在 Firefox 附加元件之後的第三項。它會在標籤頁中打開你所在地區的 App Store，從那裡安裝的 Safari 延伸功能會出現在「設定 › 延伸功能」的「來自這台 Mac 上的 App」中。 ([#634](https://github.com/ZigaoWang/zigzag/issues/634))
 - 「設定」›「延伸功能」裡的「從檔案安裝…」現在也能安裝 Chrome 延伸功能的 .crx 檔案，例如自己封裝的延伸功能或舊版本，裝好後 Zigzag 不會從 Chrome 線上應用程式商店更新它。 ([#665](https://github.com/ZigaoWang/zigzag/issues/665))
 - 與固定分頁分開的書籤：書籤選單、分頁的右鍵選單或指令列裡的「將頁面加入書籤…」可以留住頁面，書籤 › 顯示書籤（⌥⌘B）可在資料夾中整理，可選的書籤列顯示在頁面上方（⇧⌘B），檔案 › 從其他瀏覽器匯入… 現在會把其他瀏覽器的書籤匯入到書籤，而不是一個固定分頁的空間，Arc 的空間和固定分頁仍和以前一樣匯入；延伸功能的書籤 API 也改用書籤。([#630](https://github.com/ZigaoWang/zigzag/issues/630))
+- AI App 在你允許後可以把 Mac 上的檔案上傳到網頁，Zigzag 會先在分頁上詢問，寫明是哪個 App、哪個網站和每個檔案。 ([#666](https://github.com/ZigaoWang/zigzag/issues/666))
 
 ### 變更
 - 現在可以固定任意數量的延伸功能。網址列顯示三個：新固定的延伸功能會馬上出現在那裡，被擠出來的延伸功能仍然固定，排在網站設定的延伸功能最前面。固定對所有網站都有效，所以延伸功能選單裡的選項改為「固定到網址列」和「從網址列取消固定」。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -148,6 +136,14 @@
 - 已安裝 App 的視窗裡，「網站設定」按鈕現在順著視窗的圓角，面板在它下方對齊；懸停連結時顯示的位址也均勻地落在頁面的圓角裡。 ([#662](https://github.com/ZigaoWang/zigzag/issues/662))
 - 在 MacBook Air 這類較慢的 Mac 上，在空間之間滑動更穩了：視窗靜止時就會準備好左右兩邊的空間，滑動的第一下只需移動；滑向空白空間或從空白空間滑走時，鬆開手指後會立即繼續，不用等切換完成。([#650](https://github.com/ZigaoWang/zigzag/issues/650))
 - 在空間之間連續滑動時，每滑一次就移動一個空間，和 iPhone 上一樣：上一次滑動還在落位時開始的新滑動，會從視窗目前的位置接著走，朝手指滑動的方向前進，不再彈回去。([#663](https://github.com/ZigaoWang/zigzag/issues/663))
+- 擴充功能在聽某個分頁的聲音時，即使 macOS 的音訊服務不再回應，Zigzag 也不會再卡住：幾秒後擴充功能的擷取會結束並說明原因，分頁照常播放。如果 macOS 不允許 Zigzag 錄製聲音，提示會說明在哪裡開啟。感謝 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- 在側邊欄的空白處點一下，現在會取消選取的分頁（例如 ⌘A 選取的），不會開啟分頁或捲動；按 Esc、點一個分頁或切換空間也會取消。([#667](https://github.com/ZigaoWang/zigzag/issues/667))
+- 匯入書籤時，每個檔案夾裡的順序會和原瀏覽器或檔案一致，檔案夾也在原本的位置；沒有名稱的書籤維持沒有名稱：書籤列只顯示圖像，選單、書籤頁面和命令列裡以淺色顯示網址。感謝 [farfromrefug](https://github.com/farfromrefug)。([#630](https://github.com/ZigaoWang/zigzag/issues/630))
+- 在 macOS 26 及以上，休眠的分頁或重新啟動後恢復的分頁會保留其中每個網站和框架的 sessionStorage，例如它經過的 Microsoft 登入頁，而不只是頁面自己的，即使頁面忙得來不及回應也一樣，所以 Microsoft 365 這類登入不會再掉。感謝 [retorquere](https://github.com/retorquere) 一直堅持回報。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
+- 網頁上沒有符合的結果時，尋找列的上下箭頭會變暗；瀏覽記錄為空時，「清除瀏覽記錄」按鈕無法按下。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- 對話框左側的低調按鈕（例如「已加入書籤」裡的「移除」）現在與上方的標籤對齊在同一條線上。「設定」›「延伸功能」在載入時不再顯示空白的「已安裝」列表；「報告問題」以簡單的句子說明報告包含哪些內容。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- 正在播放聲音的分頁，喇叭圖示現在固定在側邊欄 × 的左邊，畫法和 × 一樣，指向或選取分頁時也不會移動；長標題會在喇叭前面漸隱，不再提早斷掉。感謝 [OnurrUgur](https://github.com/OnurrUgur)。([#669](https://github.com/ZigaoWang/zigzag/issues/669))
+- 下載開始時，下載面板又會從下載按鈕裡彈出來了，選了「每次詢問」按儲存之後也一樣，顯示進度，可以直接打開、在 Finder 中顯示或取消。([#674](https://github.com/ZigaoWang/zigzag/issues/674))
 
 ## [0.10.2] - 2026-12-01
 
