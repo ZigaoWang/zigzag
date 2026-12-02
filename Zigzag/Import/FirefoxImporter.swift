@@ -218,37 +218,43 @@ nonisolated enum FirefoxImporter {
 
     static func bookmarks(at file: URL) -> [ImportBatch.Bookmark] {
         guard FileManager.default.fileExists(atPath: file.path), let db = SQLiteReader(file) else { return [] }
-        // Folders first, by id, so each page can say which folders it's in. Firefox's own roots (the menu, the
-        // toolbar, Other Bookmarks) have guids ending in "_____" and aren't folders of yours.
-        var folders: [Int64: (name: String, parent: Int64, isRoot: Bool, guid: String)] = [:]
-        db.rows("SELECT id, title, parent, guid FROM moz_bookmarks WHERE type = 2") { row in
-            folders[row.int(0)] = (row.string(1), row.int(2), row.string(3).hasSuffix("_____") || row.int(0) == row.int(2), row.string(3))
+        // Every row, walked from the root in each folder's position order, so pages and folders come in the order
+        // Firefox and Zen show them (#630). Firefox's own roots (the menu, the toolbar, Other Bookmarks) have guids
+        // ending in "_____" and aren't folders of yours; the tags root holds tags, not bookmarks.
+        struct Row { let id: Int64; let type: Int64; let parent: Int64; let position: Int64; let title: String; let guid: String; let url: String }
+        var rows: [Int64: Row] = [:]
+        db.rows("SELECT b.id, b.type, b.parent, b.position, b.title, b.guid, p.url FROM moz_bookmarks b LEFT JOIN moz_places p ON p.id = b.fk") { row in
+            let item = Row(id: row.int(0), type: row.int(1), parent: row.int(2), position: row.int(3), title: row.string(4), guid: row.string(5), url: row.string(6))
+            rows[item.id] = item
         }
-        // Under the bookmarks toolbar's root, as Firefox and Zen show it in their bar (#630).
-        func onBar(_ id: Int64) -> Bool {
-            var at = id, steps = 0
-            while let folder = folders[at], steps < 32 {
-                if folder.isRoot { return folder.guid == "toolbar_____" }
-                at = folder.parent
-                steps += 1
-            }
-            return false
+        var children: [Int64: [Row]] = [:]
+        var tops: [Row] = []
+        for row in rows.values {
+            if row.parent != row.id, rows[row.parent] != nil { children[row.parent, default: []].append(row) } else { tops.append(row) }
         }
-        func path(_ id: Int64) -> [String] {
-            var names: [String] = [], at = id, steps = 0
-            while let folder = folders[at], !folder.isRoot, steps < 32 {
-                names.insert(folder.name.isEmpty ? String(localized: "Folder", comment: "Name of an imported folder that had none.") : folder.name, at: 0)
-                at = folder.parent
-                steps += 1
-            }
-            return names
-        }
+        let topIDs = Set(tops.map(\.id))
+        func ordered(_ list: [Row]) -> [Row] { list.sorted { ($0.position, $0.id) < ($1.position, $1.id) } }
         var result: [ImportBatch.Bookmark] = []
-        db.rows("SELECT p.url, b.title, b.parent FROM moz_bookmarks b JOIN moz_places p ON p.id = b.fk WHERE b.type = 1 ORDER BY b.parent, b.position") { row in
-            guard let url = URL(string: row.string(0)), url.scheme == "http" || url.scheme == "https" else { return }
-            let title = row.string(1)
-            result.append(ImportBatch.Bookmark(url: url, title: title.isEmpty ? (url.host() ?? url.absoluteString) : title, folders: path(row.int(2)), onBar: onBar(row.int(2))))
+        var seen: Set<Int64> = []
+        func walk(_ row: Row, in path: [String], onBar: Bool, depth: Int) {
+            guard seen.insert(row.id).inserted, depth < 64 else { return }
+            switch row.type {
+            case 2:
+                guard row.guid != "tags________" else { return }
+                let isRoot = row.guid.hasSuffix("_____") || topIDs.contains(row.id)
+                let bar = onBar || row.guid == "toolbar_____"
+                let name = row.title.isEmpty ? String(localized: "Folder", comment: "Name of an imported folder that had none.") : row.title
+                let inner = isRoot || path.count >= 32 ? path : path + [name]
+                for child in ordered(children[row.id] ?? []) { walk(child, in: inner, onBar: bar, depth: depth + 1) }
+            case 1:
+                // A bookmark without a name stays without one, as Firefox and Zen show it: just its icon.
+                guard let url = URL(string: row.url), url.scheme == "http" || url.scheme == "https" else { return }
+                result.append(ImportBatch.Bookmark(url: url, title: row.title, folders: path, onBar: onBar))
+            default:
+                break
+            }
         }
+        for top in ordered(tops) { walk(top, in: [], onBar: false, depth: 0) }
         return result
     }
 
