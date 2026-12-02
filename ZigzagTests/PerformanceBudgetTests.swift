@@ -34,9 +34,10 @@ struct PerformanceBudgetTests {
         static let scrollStep = 35.0
         /// A window of 50 restored tabs made, shown and drawn, until its main queue is idle (today 229 ms, alone 193).
         static let launch50 = 480.0
-        /// How much the app's own memory (MB) may grow over 50 tabs opened and closed once it's warm. It isn't flat
-        /// today: 60 to 85 MB a round, alone or in the full suite.
-        static let memoryGrowth = 150.0
+        /// How much the app's own memory (MB) may grow over 50 tabs opened and closed once it's warm. Flat today:
+        /// -20 to +4 MB alone, the swing of measuring a footprint; it was 60 to 85 MB before closed pages' scripts
+        /// were let go (#651).
+        static let memoryGrowth = 25.0
         /// The longest single hold of the main thread while a core animation runs: half a 60 Hz frame.
         static let frame = 8.0
         /// A space switch's landing holds the main thread past a frame today (median 33 ms, alone 35): held to that

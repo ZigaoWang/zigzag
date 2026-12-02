@@ -29,15 +29,24 @@ isn't counted, so other test processes filling the Mac don't fail it.
 | A sidebar of 300 tabs reloaded | 12 ms | 40 ms |
 | One scroll step through that sidebar, drawn | 17 ms | 35 ms |
 | A window of 50 restored tabs shown, until its main queue is idle | 229 ms | 480 ms |
-| The app's own memory over 50 more tabs opened and closed | +70 MB | +150 MB |
+| The app's own memory over 50 more tabs opened and closed | -20 to +4 MB alone | +25 MB |
 
 "Today" is the median in the full suite, eight test processes at once; alone (`--only`) most are lower. Each budget
 is about twice it, written beside it in the test, so a real regression fails and a busy Mac doesn't. Space swipes have
 their own budget in `SpaceSwipeShots.aSwipeKeepsUpWithTheFingers`: each move under 4 ms at the 95th percentile, and
 the landing moving within 8 ms of the fingers lifting.
 
-The memory budget isn't flat yet: the app grows 60 to 85 MB for every 50 tabs opened and closed, even after the first
-100 fill its caches. Once that's fixed, the budget comes down to a few MB.
+Memory is flat: once the first 100 tabs have filled what's kept on purpose, 50 more opened and closed leave the app
+where it was, give or take the swing of measuring a footprint. It used to grow 60 to 85 MB a round: WebKit's message
+handlers hold their page's scripts controller, so a closed tab's scripts and content rules stayed, over a megabyte
+each. Tabs now take the handlers out once no page uses the controller (`PageHandlers`). WebKit itself still keeps
+each closed page's last back/forward item, which is small.
+
+Pictures kept to be quick have budgets of their own: tab pictures in memory past each tab's own about twelve
+screenfuls, 48 to 192 MB (`SnapshotStore.memoryBudget`), and swipe pictures 96 MB across all tabs
+(`SwipeSnapshots.budget`). When macOS says memory is short, or Zigzag has been in the background for 10 minutes,
+tab pictures kept only in memory go (they're on disk) and pages out of sight keep only their compressed swipe
+pictures.
 
 ## Animations
 
