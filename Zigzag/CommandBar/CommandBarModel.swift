@@ -545,7 +545,7 @@ enum CommandRanker {
                 guard let url = page.url else { continue }
                 let key = TabManager.normalize(url)
                 guard !seen.contains(key) else { continue }
-                let title = page.title.isEmpty ? displayURL(url) : page.title
+                let title = page.title.isEmpty ? url.host().map { $0.withoutWWW } ?? displayURL(url) : page.title
                 add(CommandResult(kind: .savedBookmark(url), title: title, detail: detail(displayURL(url), under: title),
                                   icon: SiteIcons.shownIcon(for: url, privateStore: manager?.privateStore)), key: key)
                 savedCount += 1

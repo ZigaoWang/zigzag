@@ -238,6 +238,7 @@ extension BrowserWindowController {
         guard !tabManager.isPrivate, let item = BookmarkStore.shared.tree(profile)[id], let url = item.url else { return }
         let name = FilledField(placeholder: String(localized: "Name", comment: "Placeholder of the name field in the sheet that edits a bookmark."))
         name.stringValue = item.title
+        name.placeholder = CommandRanker.displayURL(url)
         let address = FilledField(placeholder: String(localized: "Address", comment: "Placeholder of the address field in the sheet that edits a bookmark."))
         address.stringValue = url.absoluteString
         let typed = { () -> URL? in
@@ -253,7 +254,7 @@ extension BrowserWindowController {
             guard confirmed, let newURL = typed() else { return }
             let title = name.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             self?.bookmarkChange(String(localized: "Edit Bookmark", comment: "Undo action name, shown in the Edit menu as Undo Edit Bookmark."), profile: profile) { tree in
-                tree.rename(id, to: title.isEmpty ? CommandRanker.displayURL(newURL) : title)
+                tree.rename(id, to: title)
                 tree.setURL(id, to: newURL)
             }
         }

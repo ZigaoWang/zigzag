@@ -41,6 +41,8 @@ final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
         header.subtitle.stringValue = item?.url.map(CommandRanker.displayURL) ?? ""
         if let url = item?.url, let icon = BookmarkIcons.shared.icon(for: url) { header.setImage(icon) } else { header.setSymbol("bookmark", tint: Brand.Theme.current.accent) }
         name.stringValue = item?.title ?? ""
+        // A bookmark without a name shows its address here, and keeps no name while the field stays empty.
+        if let url = item?.url { name.placeholder = CommandRanker.displayURL(url) }
         name.field.delegate = self
         newFolder.isHidden = true
         refreshFolders(selecting: tree.parent(of: id) ?? tree.other)
@@ -185,7 +187,7 @@ final class BookmarkPanel: FloatingPanelView, NSTextFieldDelegate {
         let title = name.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         let typedFolder = newFolder.isHidden ? "" : newFolder.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         let chosen = folderIDs.indices.contains(folder.selectedIndex) ? folderIDs[folder.selectedIndex] : tree.other
-        let renamed = !title.isEmpty && title != item.title
+        let renamed = title != item.title
         guard renamed || !typedFolder.isEmpty || chosen != tree.parent(of: bookmarkID) else { return }
         controller.bookmarkChange(String(localized: "Edit Bookmark", comment: "Undo action name, shown in the Edit menu as Undo Edit Bookmark."), profile: profile) { [bookmarkID] tree in
             if renamed { tree.rename(bookmarkID, to: title) }

@@ -326,7 +326,7 @@ final class BookmarksBarView: NSView {
                 list.append(.item(MenuPanel.Item(title: child.title, symbol: "folder", submenu: entries(for: child.id)) {}))
             } else if let url = child.url {
                 list.append(.item(MenuPanel.Item(title: child.title.isEmpty ? CommandRanker.displayURL(url) : child.title,
-                                                 image: BookmarkIcons.shared.icon(for: url) ?? MenuPanel.placeholder) { [weak self] in
+                                                 image: BookmarkIcons.shared.icon(for: url) ?? MenuPanel.placeholder, isQuiet: child.title.isEmpty) { [weak self] in
                     self?.controller?.openBookmark(url, BrowserWindowController.bookmarkDisposition(for: NSApp.currentEvent))
                 }))
             }
@@ -493,6 +493,8 @@ final class BookmarkChip: InteractiveView {
     private let folderIcon = NSImageView()
     private let title = Label("", font: Tokens.Font.sidebarRow(), color: Tokens.Color.textPrimary)
     private(set) var isFolder = false
+    /// A bookmark without a name: just its icon, as Chrome, Firefox and Zen show one.
+    private(set) var isIconOnly = false
     var onOtherClick: ((NSEvent) -> Void)?
     var ink: NSColor = Tokens.Color.textPrimary {
         didSet {
@@ -523,10 +525,12 @@ final class BookmarkChip: InteractiveView {
 
     func show(_ item: BookmarkItem) {
         isFolder = item.isFolder
+        isIconOnly = !item.isFolder && item.title.isEmpty
         let name = item.title.isEmpty ? item.url.map(CommandRanker.displayURL) ?? "" : item.title
-        title.stringValue = name
+        title.stringValue = isIconOnly ? "" : name
+        title.isHidden = isIconOnly
         setAccessibilityLabel(name)
-        toolTip = item.url.map { "\(name)\n\(CommandRanker.displayURL($0))" } ?? name
+        toolTip = isIconOnly ? name : item.url.map { "\(name)\n\(CommandRanker.displayURL($0))" } ?? name
         icon.isHidden = isFolder
         folderIcon.isHidden = !isFolder
         if let url = item.url { icon.image = BookmarkIcons.shared.icon(for: url) }
@@ -534,6 +538,8 @@ final class BookmarkChip: InteractiveView {
     }
 
     var fittingWidth: CGFloat {
+        // Its icon with the same space on every side: as wide as it's high.
+        if isIconOnly { return BookmarksBarView.iconInset * 2 + Tokens.Metric.favicon }
         let text = ceil((title.stringValue as NSString).size(withAttributes: [.font: title.font ?? Tokens.Font.sidebarRow()]).width)
         let width = BookmarksBarView.iconInset + Tokens.Metric.favicon + BookmarksBarView.titleGap + text + BookmarksBarView.titleTrailing
         return min(BookmarksBarView.chipMaxWidth, ceil(width))

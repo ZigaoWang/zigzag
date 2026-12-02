@@ -115,7 +115,11 @@ enum BookmarksPage {
             var row: [String: Any] = ["id": item.id.uuidString, "title": item.title]
             if let url = item.url {
                 row["url"] = url.absoluteString
-                if item.title.isEmpty { row["title"] = CommandRanker.displayURL(url) }
+                // Without a name, its host in the secondary color, the address beside it as on every row.
+                if item.title.isEmpty {
+                    row["title"] = url.host().map { $0.withoutWWW } ?? CommandRanker.displayURL(url)
+                    row["nameless"] = true
+                }
             } else {
                 row["folder"] = true
                 row["count"] = tree.pages(in: item.id).count
@@ -232,6 +236,7 @@ nav { position: sticky; top: var(--header, 56px); max-height: calc(100vh - var(-
 .row .dot { background: var(--muted); -webkit-mask: url(data:image/png;base64,%GLOBE%) center / 17px no-repeat; }
 .row .glyph { color: var(--icon); }
 .row .title { font-size: var(--row-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .title.nameless { color: var(--muted); }
 .row .where, .row .folder { color: var(--faint); font-size: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 mark { background: none; color: inherit; font-weight: 600; }
 .row .where mark { color: var(--muted); }
@@ -360,7 +365,7 @@ function row(item) {
     r.onclick = (e) => { if (!e.shiftKey) go(item.id); };
   } else {
     r.href = item.url; r.title = item.url;
-    const title = el('span', 'title'); title.append(marked(item.title));
+    const title = el('span', item.nameless ? 'title nameless' : 'title'); title.append(marked(item.title));
     const address = el('span', 'where'); address.append(marked(where(item.url)));
     r.append(icon(item.url), title, address);
     r.addEventListener('click', (e) => {

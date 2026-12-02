@@ -2126,14 +2126,17 @@ final class MenuPanel: FloatingPanelView {
         var staysInEdgePanel = false
         /// An extension's badge at the trailing end, as its button shows it: a count, or the attention dot.
         var badge: (text: String, attention: Bool)?
+        /// Its title in the secondary color: a stand-in, like the address of a bookmark without a name.
+        var isQuiet = false
         var action: () -> Void
 
         init(title: String, image: NSImage? = nil, symbol: String? = nil, isChecked: Bool = false, isDestructive: Bool = false,
              isEnabled: Bool = true, shortcut: String = "", submenu: [Entry]? = nil, badge: (text: String, attention: Bool)? = nil,
-             action: @escaping () -> Void) {
+             isQuiet: Bool = false, action: @escaping () -> Void) {
             self.title = title; self.image = image; self.symbol = symbol; self.isChecked = isChecked
             self.isDestructive = isDestructive; self.isEnabled = isEnabled; self.shortcut = shortcut; self.submenu = submenu
             self.badge = badge
+            self.isQuiet = isQuiet
             self.action = action
         }
     }
@@ -2526,7 +2529,7 @@ final class MenuPanel: FloatingPanelView {
             switch pair {
             case (.item(let x), .item(let y)):
                 x.symbol == y.symbol && (x.image == nil) == (y.image == nil) && x.isDestructive == y.isDestructive
-                    && (x.submenu == nil) == (y.submenu == nil) && x.shortcut == y.shortcut
+                    && x.isQuiet == y.isQuiet && (x.submenu == nil) == (y.submenu == nil) && x.shortcut == y.shortcut
             case (.header(let x), .header(let y)): x == y
             case (.separator, .separator): true
             default: false
@@ -3048,7 +3051,7 @@ final class MenuPanel: FloatingPanelView {
         init(_ item: Item, reservesIcon: Bool) {
             self.item = item
             self.reservesIcon = reservesIcon
-            label = Label(item.title, font: Tokens.Font.body(), color: item.isDestructive ? Tokens.Color.destructive : Tokens.Color.textPrimary)
+            label = Label(item.title, font: Tokens.Font.body(), color: item.isDestructive ? Tokens.Color.destructive : item.isQuiet ? Tokens.Color.textSecondary : Tokens.Color.textPrimary)
             // The shortcut in quiet type at the trailing end, as the Mac's menus set it.
             keys = Label(item.shortcut, font: Tokens.Font.body(), color: Tokens.Color.textTertiary)
             keys.alignment = .right
