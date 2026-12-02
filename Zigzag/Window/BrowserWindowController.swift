@@ -178,6 +178,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             self?.swipeSpace(by: offset, from: sidebar) ?? false
         }
         sidebar.onSwipeLook = { [weak self] space, share, side in self?.swipeLook(toward: space, share: share, side: side) }
+        sidebar.selectedFavorite = { [weak self] space in self?.selectedFavorite(in: space) }
         sidebar.onSwipeMayStart = { [weak self] spaces in self?.prepareSwipe(to: spaces) }
         sidebar.backButton.onClick = { [weak self] _ in self?.goBack(nil) }
         // Right-click or hold Back or Forward: the pages that way, to jump several at once.
@@ -664,6 +665,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// The star: a quick pin, or with ⇧ held the place picker.
     private func wireAddressButtons() {
         sidebar.address.saveButton.onClick = { [weak self] _ in self?.saveFromStar() }
+    }
+
+    /// The favorite you're on in `space`, if you're on one there.
+    private func selectedFavorite(in space: UUID) -> UUID? {
+        guard let tab = tabManager.selectedTab(in: space), tab.isFavorite else { return nil }
+        return tab.bookmarkID
     }
 
     private func reloadFavorites() {
@@ -4841,6 +4848,7 @@ extension BrowserWindowController {
         mirror.showsTheirSpace = { [weak self] in self.map { Headless.switcherShowsTheirSpace(in: $0.tabManager) } ?? false }
         mirror.onShowTheirSpace = { [weak self] in Headless.showWindow(over: self) }
         mirror.onSwipeLook = { [weak self] space, share, side in self?.swipeLook(toward: space, share: share, side: side) }
+        mirror.selectedFavorite = { [weak self] space in self?.selectedFavorite(in: space) }
         mirror.favorites.onOpen = { [weak self] favorite in
             self?.bringForwardForEdge()
             self?.tabManager.openBookmark(favorite)

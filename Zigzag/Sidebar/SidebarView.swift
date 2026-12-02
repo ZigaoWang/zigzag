@@ -2334,11 +2334,40 @@ final class SidebarView: NSView {
         let coming = tracking ? incoming.flatMap { Library.shared.space($0) }?.windowAppearance : nil
         let look = share >= 0.5 ? coming : nil
         let changes = coming.map { $0.isDark != (window?.effectiveAppearance.isDark ?? $0.isDark) } ?? false
-        let shown = changes ? min(1, abs(share - 0.5) / Self.inkFade) : 1
+        let fade = min(1, abs(share - 0.5) / Self.inkFade)
+        let shown = changes ? fade : 1
         for view in chrome where view.isDescendant(of: self) {
             if view.appearance !== look { view.appearance = look }
             Self.dim(view, to: shown)
         }
+        // The favorites too, and past halfway they show the one you're on over there, swapped unseen the same way.
+        // Let go, they show whole, and keep that look until the new space is in.
+        guard tracking else {
+            if favoritesHeld { Self.dim(favoritesScroll, to: 1) }
+            if landingPane == nil, handOff == nil { restFavorites() }
+            return
+        }
+        favoritesHeld = true
+        let picked = incoming.flatMap { selectedFavorite?($0) }
+        let repicks = incoming != nil && picked != favorites.selectedID
+        if favoritesScroll.appearance !== look { favoritesScroll.appearance = look }
+        favorites.preview(selected: share >= 0.5 && repicks ? .some(picked) : .none)
+        Self.dim(favoritesScroll, to: changes || repicks ? fade : 1)
+    }
+
+    /// The favorite you're on in a space, if you're on one there.
+    var selectedFavorite: ((UUID) -> UUID?)?
+
+    /// Whether a swipe has the favorites' look.
+    private var favoritesHeld = false
+
+    /// The swipe over: the favorites go back to the window's look.
+    private func restFavorites() {
+        guard favoritesHeld else { return }
+        favoritesHeld = false
+        favoritesScroll.appearance = nil
+        favorites.preview(selected: .none)
+        Self.dim(favoritesScroll, to: 1)
     }
 
     /// How far either side of halfway the sidebar's buttons take to fade out and back in, as a share of the width.

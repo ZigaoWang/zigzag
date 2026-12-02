@@ -277,6 +277,8 @@ final class FavoritesView: NSView {
     /// part opening its own page (and the rest with it).
     /// `tabs`: the favorites' tabs, by favorite; a tile is open only while one of its pages is loaded (#205).
     func reload(favorites: [(Bookmark, partners: [Bookmark])], selectedID: UUID?, tabs: [UUID: Tab] = [:]) {
+        self.selectedID = selectedID
+        previewedID = nil
         if tiles.map({ [$0.bookmark?.id] + $0.partners.map(\.id) }) != favorites.map({ [$0.0.id] + $0.partners.map(\.id) }) {
             // The tiles that stay are the same tiles, gliding to their new places; a new one fades in where it lands
             // and one that's gone fades out where it was.
@@ -327,6 +329,23 @@ final class FavoritesView: NSView {
             if tile.isSelected, !wasSelected { tile.scrollToVisible(tile.bounds) }
             tile.track(tabs[id], partners: tile.partners.map { tabs[$0.id] })
             tile.refreshIcon()
+        }
+    }
+
+    /// The favorite you're on, as the window last said.
+    private(set) var selectedID: UUID?
+    /// Mid-swipe past halfway: the favorite you're on in the space coming in, so the grid already looks as it will once
+    /// there. Nil: the window's own.
+    private var previewedID: UUID??
+
+    /// Shows `id` as the favorite you're on until the window says otherwise; `.none`: back to the window's own.
+    func preview(selected id: UUID??) {
+        guard id != previewedID else { return }
+        previewedID = id
+        let shown = id ?? selectedID
+        for tile in tiles {
+            guard let first = tile.bookmark?.id else { continue }
+            tile.isSelected = shown.map(([first] + tile.partners.map(\.id)).contains) ?? false
         }
     }
 
