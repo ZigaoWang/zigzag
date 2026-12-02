@@ -10,6 +10,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Naprawiono
 - Zigzag nie zawiesza się już, gdy usługa dźwięku macOS przestaje odpowiadać, kiedy rozszerzenie słucha karty: po kilku sekundach przechwytywanie rozszerzenia kończy się z podaniem powodu, a karta gra dalej. Gdy macOS nie pozwala Zigzag nagrywać dźwięku, komunikat mówi, gdzie to włączyć. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Kliknięcie pustego miejsca na pasku bocznym odznacza teraz zaznaczone karty, na przykład po ⌘A, bez otwierania karty ani przewijania; Esc, kliknięcie jednej karty lub zmiana przestrzeni też je odznaczają. ([#667](https://github.com/ZigaoWang/zigzag/issues/667))
+- Import zakładek zachowuje kolejność w każdym folderze taką, jak w przeglądarce lub pliku, z folderami między zakładkami tam, gdzie były, a zakładka bez nazwy zostaje bez nazwy: na pasku zakładek tylko jej ikona, w menu, na stronie Zakładki i w pasku poleceń jej adres szarym tekstem. Podziękowania dla [farfromrefug](https://github.com/farfromrefug). ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ## [1.0.0] - 2026-11-30
 

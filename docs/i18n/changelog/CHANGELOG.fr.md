@@ -10,6 +10,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Corrections
 - Zigzag ne se fige plus quand le service audio de macOS ne répond plus pendant qu’une extension écoute un onglet : au bout de quelques secondes, la capture de l’extension s’arrête en indiquant pourquoi, et l’onglet continue de jouer. Si macOS n’autorise pas Zigzag à enregistrer le son, le message indique où l’activer. Merci à [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Un clic sur un espace vide de la barre latérale désélectionne maintenant les onglets sélectionnés, par exemple avec ⌘A, sans ouvrir d’onglet ni faire défiler ; Esc, un clic sur un onglet ou un changement d’espace les désélectionnent aussi. ([#667](https://github.com/ZigaoWang/zigzag/issues/667))
+- L’import de signets garde l’ordre de chaque dossier tel que le navigateur ou le fichier l’a, avec les dossiers parmi les signets là où ils étaient, et un signet sans nom reste sans nom : juste son icône dans la barre de signets, son adresse en gris dans les menus, sur la page Signets et dans la barre de commandes. Merci à [farfromrefug](https://github.com/farfromrefug). ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ## [1.0.0] - 2026-11-30
 

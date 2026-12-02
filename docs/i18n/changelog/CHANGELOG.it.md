@@ -10,6 +10,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Correzioni
 - Zigzag non si blocca più quando il servizio audio di macOS smette di rispondere mentre un’estensione ascolta un pannello: dopo qualche secondo la cattura dell’estensione termina indicando il motivo, e il pannello continua a suonare. Se macOS non consente a Zigzag di registrare l’audio, l’avviso indica dove attivarlo. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Un clic su uno spazio vuoto della barra laterale ora deseleziona i pannelli selezionati, per esempio con ⌘A, senza aprire un pannello né scorrere; anche Esc, un clic su un pannello o il cambio di spazio li deselezionano. ([#667](https://github.com/ZigaoWang/zigzag/issues/667))
+- L’importazione dei segnalibri mantiene l’ordine di ogni cartella com’è nel browser o nel file, con le cartelle tra i segnalibri dov’erano, e un segnalibro senza nome resta senza nome: solo la sua icona nella barra dei segnalibri e il suo indirizzo in grigio nei menu, nella pagina Segnalibri e nella barra dei comandi. Grazie a [farfromrefug](https://github.com/farfromrefug). ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ## [1.0.0] - 2026-11-30
 

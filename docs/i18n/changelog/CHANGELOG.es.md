@@ -10,6 +10,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Correcciones
 - Zigzag ya no se congela cuando el servicio de audio de macOS deja de responder mientras una extensión escucha una pestaña: al cabo de unos segundos, la captura de la extensión termina e indica el motivo, y la pestaña sigue sonando. Si macOS no deja que Zigzag grabe sonido, el aviso indica dónde activarlo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Un clic en un espacio vacío de la barra lateral ahora deselecciona las pestañas que seleccionaste, por ejemplo con ⌘A, sin abrir una pestaña ni desplazarse; Esc, un clic en una pestaña o cambiar de espacio también las deseleccionan. ([#667](https://github.com/ZigaoWang/zigzag/issues/667))
+- Al importar marcadores se conserva el orden de cada carpeta tal como lo tiene el navegador o el archivo, con las carpetas entre los marcadores donde estaban, y un marcador sin nombre sigue sin nombre: solo su icono en la barra de marcadores y su dirección en gris en los menús, la página de marcadores y la barra de comandos. Gracias a [farfromrefug](https://github.com/farfromrefug). ([#630](https://github.com/ZigaoWang/zigzag/issues/630))
 
 ## [1.0.0] - 2026-11-30
 
