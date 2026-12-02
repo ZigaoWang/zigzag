@@ -704,3 +704,259 @@ struct ExtensionHostLifetimeTests {
         window.close()
     }
 }
+
+/// A site an extension declared and the person hasn't given it (#688): under On Specific Sites it stays wanted
+/// rather than vanishing, Settings says so with Allow and Deny, a background fetch that needs it asks once, and a
+/// grant is never lost just because the choice wasn't applied that time.
+@MainActor
+struct DeclaredSiteAccessTests {
+    private let id = "declared-site-access-test"
+
+    private func withInstalls(_ body: (ExtensionInstalls) throws -> Void) rethrows {
+        let library = Library.shared
+        let info = library.addProfile(name: "Declared site access test")
+        let installs = Profiles.shared.profile(info.id).installs
+        defer {
+            installs.remove(id)
+            library.removeProfile(info.id)
+            library.finishedRemovingProfile(info.id)
+        }
+        installs.save(ExtensionInstalls.State(grantedPermissions: [], grantedMatchPatterns: []), for: id)
+        try body(installs)
+    }
+
+    // The motivating declaration: Property Mate's five sites, of which the person allowed four.
+    private let declared = ["https://www.realestate.com.au/*", "https://suggest.realestate.com.au/*", "https://www.domain.com.au/*",
+                            "https://www.property.com.au/*", "https://*.supabase.co/*"]
+    private let wanted = "property.com.au"
+
+    private func rows(_ installs: ExtensionInstalls, declared: [String] = []) -> [FormRow] {
+        ExtensionSiteAccessRows.make(id: id, name: "Property Mate", installs: installs, declared: declared, add: { _ in }, changed: { _ in })
+    }
+
+    private var click: NSEvent {
+        NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+                           context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+    }
+
+    /// The suite's probe: an extension declaring the five sites above, as Property Mate does.
+    private static func context() async throws -> WKWebExtensionContext {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let manifest = #"{"manifest_version":3,"name":"Probe","version":"1.0","host_permissions":["# +
+            #""https://www.realestate.com.au/*","https://suggest.realestate.com.au/*","https://www.domain.com.au/*","# +
+            #""https://www.property.com.au/*","https://*.supabase.co/*"]}"#
+        try Data(manifest.utf8).write(to: folder.appendingPathComponent("manifest.json"))
+        let ext = try await WKWebExtension(resourceBaseURL: folder)
+        return WKWebExtensionContext(for: ext)
+    }
+
+    private func matchPatterns(_ patterns: [String]) -> [WKWebExtension.MatchPattern] {
+        patterns.compactMap { try? WKWebExtension.MatchPattern(string: $0) }
+    }
+
+    // MARK: C — a grant is never lost
+
+    /// Under On Specific Sites, a record keeps every pattern still granted: what the context holds, plus what it held
+    /// before, so a save that didn't apply a site this time can't drop it. The site the person allowed there is
+    /// granted; the declared ones they didn't are not written as granted, so they stay wanted instead (B).
+    @Test func grantsUnderSpecificSitesAreKept() {
+        let recorded = ["https://www.realestate.com.au/*", "https://www.property.com.au/*"]
+        let kept = ExtensionHost.patternGrants(recorded: recorded, granted: ["https://www.realestate.com.au/*"],
+                                               declared: declared, access: .sites)
+        #expect(kept == ["https://www.realestate.com.au/*", "https://www.property.com.au/*"])
+        // A declared site never granted isn't written as granted under On Specific Sites.
+        #expect(!kept.contains("https://www.domain.com.au/*"))
+    }
+
+    /// A grant the context didn't apply this time stays in the record: a save merges what the record already held with
+    /// what the context holds now, so changing the choice and coming back doesn't lose it. What the version no longer
+    /// declares still goes.
+    @Test func aGrantTheChoiceDidNotApplyIsNotDropped() {
+        // The context applied only the person's list, so the property.com.au grant is absent now; the record keeps it.
+        let kept = ExtensionHost.patternGrants(recorded: ["https://www.property.com.au/*"], granted: [],
+                                               declared: declared, access: .sites)
+        #expect(kept == ["https://www.property.com.au/*"])
+        // What the version no longer declares goes, as at load.
+        #expect(ExtensionHost.patternGrants(recorded: ["https://gone.example/*"], granted: [], declared: declared, access: .sites).isEmpty)
+    }
+
+    /// Under On All Sites every declared pattern is still written, as an install approves them; a pattern the context
+    /// denies now never is, so a denied site stays denied.
+    @Test func allSitesKeepsEveryDeclaredPatternAndDropsDenied() {
+        let kept = ExtensionHost.patternGrants(recorded: nil, granted: ["https://www.realestate.com.au/*"], declared: declared, access: .all)
+        #expect(kept == Set(declared))
+        let denied = ExtensionHost.patternGrants(recorded: nil, granted: [], denied: ["https://www.property.com.au/*"],
+                                                 declared: declared, access: .all)
+        #expect(!denied.contains("https://www.property.com.au/*"))
+        #expect(denied.contains("https://www.realestate.com.au/*"))
+    }
+
+    /// The whole point of C, end to end: under On Specific Sites, loading an extension with four of its five sites
+    /// allowed keeps those four granted, and the record no longer depends on which path wrote it first.
+    @Test func loadingUnderSpecificSitesKeepsWhatWasGranted() async throws {
+        let context = try await Self.context()
+        let approved = Array(context.webExtension.allRequestedMatchPatterns)
+        let allowed = ["realestate.com.au", "suggest.realestate.com.au", "domain.com.au"]
+        ExtensionHost.applySiteAccess(.sites, approved: approved, sites: allowed, offSites: [], approvesActiveTab: false, to: context)
+        let held = context.grantedPermissionMatchPatterns.keys.map(\.string)
+        #expect(held.contains { $0.contains("realestate.com.au") })
+        #expect(held.contains { $0.contains("domain.com.au") })
+        // The site the person didn't allow stays out of the context and out of the record's grants.
+        let recorded = ExtensionHost.patternGrants(recorded: held, granted: held, declared: approved.map(\.string), access: .sites)
+        #expect(!recorded.contains { $0.contains("property.com.au") })
+        #expect(!context.hasAccess(to: try #require(URL(string: "https://www.property.com.au/nsw/uki-2484/"))))
+    }
+
+    // MARK: D — the log names the difference
+
+    /// Granted fewer patterns than declared: the shortfall names exactly the missing ones, sorted, once. When it holds
+    /// them all there is no line to write.
+    @Test func theShortfallNamesTheMissingPatterns() throws {
+        let all = Set(matchPatterns(declared))
+        let held = Set(matchPatterns(declared.filter { !$0.contains("property.com.au") }))
+        let gap = try #require(ExtensionHost.shortfall(declared: all, granted: held))
+        #expect(gap.missing == ["https://www.property.com.au/*"])
+        #expect(gap.held == 4 && gap.asked == 5)
+        #expect(ExtensionHost.shortfall(declared: all, granted: all) == nil)
+        // Whatever is missing is named, sorted, so one grep finds it.
+        let two = try #require(ExtensionHost.shortfall(declared: all, granted: Set(matchPatterns(["https://www.realestate.com.au/*"]))))
+        #expect(two.missing.count == 4 && two.missing == two.missing.sorted())
+        #expect(two.missing.contains("https://www.property.com.au/*"))
+    }
+
+    // MARK: B — Settings says what it wants
+
+    /// Under On Specific Sites the empty state becomes the sites it wants, and each has Allow and Deny. Nothing is
+    /// wanted where the extension isn't On Specific Sites, or where it holds everything it declared.
+    @Test func settingsShowWantedSitesWithAllowAndDeny() throws {
+        try withInstalls { installs in
+            installs.chooseSiteAccess(id, .sites)
+            let shown = rows(installs, declared: declared)
+            // realestate.com.au stands for suggest.realestate.com.au: one wanted site, not two.
+            #expect(shown.map(\.debugTitle) == ["Site access", "Wanted by this extension", "supabase.co", "domain.com.au", "property.com.au", "realestate.com.au"])
+            #expect(!shown.map(\.debugTitle).contains("suggest.realestate.com.au"))
+            // Still no site it runs on: the note says it wants these instead of running nowhere for no reason.
+            #expect(!shown[0].detailText.isEmpty)
+            let row = try #require(shown.first { $0.debugTitle == wanted })
+            let controls = try #require(row.control.subviews.compactMap { $0 as? PillButton } as [PillButton]?)
+            #expect(controls.map(\.title) == ["Deny", "Allow"])
+        }
+    }
+
+    /// Allow moves a wanted site into the granted list: it's on the extension's sites and no longer wanted.
+    @Test func allowingAWantedSiteGrantsIt() throws {
+        try withInstalls { installs in
+            installs.chooseSiteAccess(id, .sites)
+            let row = try #require(rows(installs, declared: declared).first { $0.debugTitle == wanted })
+            let allow = try #require(row.control.subviews.compactMap { $0 as? PillButton }.first { $0.title == "Allow" })
+            allow.onClick?(click)
+            #expect(installs.accessSites(id) == [wanted])
+            let after = rows(installs, declared: declared).map(\.debugTitle)
+            #expect(after.contains(wanted))
+            // It's still wanted for nothing: it's now a site it runs on, and the rest stay wanted.
+            #expect(!ExtensionSiteAccessRows.wantedSites(in: declared, granted: [], sites: installs.accessSites(id),
+                                                         declined: installs.declinedSites(id)).contains(wanted))
+        }
+    }
+
+    /// Deny records the site as declined, so it isn't wanted and won't be asked about again.
+    @Test func denyingAWantedSiteStopsItBeingWanted() throws {
+        try withInstalls { installs in
+            installs.chooseSiteAccess(id, .sites)
+            let row = try #require(rows(installs, declared: declared).first { $0.debugTitle == wanted })
+            let deny = try #require(row.control.subviews.compactMap { $0 as? PillButton }.first { $0.title == "Deny" })
+            deny.onClick?(click)
+            #expect(installs.declinedSites(id) == [wanted])
+            #expect(!rows(installs, declared: declared).map(\.debugTitle).contains(wanted))
+            // Under On Specific Sites there is still no Excluded sites list to show it in: it's a decline, not an exclusion.
+            #expect(!rows(installs, declared: declared).map(\.debugTitle).contains("Excluded sites"))
+        }
+    }
+
+    /// What it already holds, or declares with every site, isn't wanted; nor is anything it never declared.
+    @Test func wantedSitesLeaveOutWhatItHolds() {
+        // suggest.realestate.com.au is covered by realestate.com.au, a wanted site, so it isn't listed twice.
+        #expect(ExtensionSiteAccessRows.wantedSites(in: declared, granted: [], sites: ["realestate.com.au"],
+                                                    declined: ["domain.com.au"]) == ["supabase.co", "property.com.au"])
+        // `<all_urls>` holds every site: nothing left to want.
+        #expect(ExtensionSiteAccessRows.wantedSites(in: ["<all_urls>"], granted: ["<all_urls>"], sites: []).isEmpty)
+        // Every declared site held: nothing wanted.
+        #expect(ExtensionSiteAccessRows.wantedSites(in: declared, granted: [], sites: ["realestate.com.au", "suggest.realestate.com.au",
+                                                                                        "domain.com.au", "property.com.au", "supabase.co"]).isEmpty)
+        // A pattern with no site to list, and one for every site, name nothing.
+        #expect(ExtensionSiteAccessRows.site(of: "<all_urls>") == nil)
+        #expect(ExtensionSiteAccessRows.site(of: "*://*/*") == nil)
+        #expect(ExtensionSiteAccessRows.site(of: "https://www.property.com.au/*") == "property.com.au")
+    }
+
+    // MARK: A — the ask
+
+    /// A declared site the extension doesn't hold is the one worth asking about; a URL outside everything it declared
+    /// isn't asked about, and neither is one already asked, held, declined or where extensions are off.
+    @Test func aDeclaredSiteIsTheOneWorthAskingAbout() async throws {
+        let context = try await Self.context()
+        let patterns = Array(context.webExtension.allRequestedMatchPatterns)
+        let site = "property.com.au"
+        #expect(ExtensionHost.declaredSite(for: try #require(URL(string: "https://www.property.com.au/nsw/uki-2484/")), in: context.webExtension) == site)
+        // Outside every declared pattern: not Zigzag's to ask.
+        #expect(ExtensionHost.declaredSite(for: try #require(URL(string: "https://elsewhere.example/")), in: context.webExtension) == nil)
+        // A URL that isn't an ordinary web address.
+        #expect(ExtensionHost.declaredSite(for: try #require(URL(string: "file:///etc/hosts")), in: context.webExtension) == nil)
+        #expect(ExtensionHost.wantsDeclaredSite(site, declared: patterns, asked: [], held: [], declined: [], offSites: []))
+        #expect(!ExtensionHost.wantsDeclaredSite(site, declared: patterns, asked: [site], held: [], declined: [], offSites: []))
+        #expect(!ExtensionHost.wantsDeclaredSite(site, declared: patterns, asked: [], held: [site], declined: [], offSites: []))
+        #expect(!ExtensionHost.wantsDeclaredSite(site, declared: patterns, asked: [], held: [], declined: [site], offSites: []))
+        #expect(!ExtensionHost.wantsDeclaredSite(site, declared: patterns, asked: [], held: [], declined: [], offSites: [site]))
+    }
+
+    /// Only On Specific Sites leaves a declared site out by a list: On All Sites already gives it, and On Click is the
+    /// person's choice to click. Asking there would turn either into On Specific Sites.
+    @Test func onlySpecificSitesIsAskedAbout() {
+        #expect(ExtensionHost.asksForDeclaredSites(.sites))
+        #expect(!ExtensionHost.asksForDeclaredSites(.all))
+        #expect(!ExtensionHost.asksForDeclaredSites(.click))
+    }
+
+    /// A site asked about once this session isn't asked again, however many fetches need it: the session's record is
+    /// what stops a fetch loop from keeping a sheet up.
+    @Test func aSiteIsAskedAboutOnce() async throws {
+        let context = try await Self.context()
+        let patterns = Array(context.webExtension.allRequestedMatchPatterns)
+        let site = "property.com.au"
+        var asked: Set<String> = []
+        #expect(ExtensionHost.wantsDeclaredSite(site, declared: patterns, asked: asked, held: [], declined: [], offSites: []))
+        asked.insert(site)
+        #expect(!ExtensionHost.wantsDeclaredSite(site, declared: patterns, asked: asked, held: [], declined: [], offSites: []))
+    }
+
+    /// Deny is remembered: a site declined under On Specific Sites is kept in the record's list, so the next fetch
+    /// doesn't ask again, and nothing about On Specific Sites' own list changes.
+    @Test func denyingASiteStopsTheQuestion() {
+        withInstalls { installs in
+            installs.chooseSiteAccess(id, .sites)
+            installs.addExcludedSite(id, wanted)
+            // The record keeps the decline under On Specific Sites, where the old code refused to record one at all.
+            #expect(installs.state(id)?.excludedSites == [wanted])
+            #expect(installs.declinedSites(id) == [wanted])
+            #expect(installs.accessSites(id).isEmpty)
+            // Adding it again changes nothing: the entry that covers it is enough.
+            installs.addExcludedSite(id, wanted)
+            #expect(installs.declinedSites(id) == [wanted])
+        }
+    }
+
+    /// Allow gives the site and the fetch can go ahead: the site joins the list the same way, so `applies` grants it.
+    @Test func allowingASiteGrantsItForTheFetch() async throws {
+        let context = try await Self.context()
+        let approved = Array(context.webExtension.allRequestedMatchPatterns)
+        try withInstalls { installs in
+            installs.chooseSiteAccess(id, .sites)
+            installs.addAccessSite(id, wanted)
+            ExtensionHost.applySiteAccess(.sites, approved: approved, sites: installs.accessSites(id), offSites: [], approvesActiveTab: false, to: context)
+            let url = try #require(URL(string: "https://www.property.com.au/nsw/uki-2484/"))
+            #expect(context.hasAccess(to: url))
+        }
+    }
+}

@@ -1341,10 +1341,16 @@ final class BridgeExtensionFetch: BridgeNamespace {
     }
 
     private func sendWithHostAccess(_ options: [String: Any], url: URL, context: WKWebExtensionContext, extensionID: String,
-                                    requestID: UUID) async throws -> Any? {
+                                    requestID: UUID, asked: Bool = false) async throws -> Any? {
         let host = host
         // Without host access, ordinary WebKit fetch decides what is available through the site's CORS policy.
-        guard Self.allows(url, context: context) else { return ["fallback": true] }
+        if !Self.allows(url, context: context) {
+            // A site the extension declared and the person hasn't given it is asked about here: a background fetch has
+            // no page to click on, so waiting for a gesture would refuse it forever (#688). The gesture rule stays for
+            // optional permissions, which this never grants. Asked once, then the call falls back as it did before.
+            guard !asked, await host.askForDeclaredSite(url, of: context) else { return ["fallback": true] }
+            return try await sendWithHostAccess(options, url: url, context: context, extensionID: extensionID, requestID: requestID, asked: true)
+        }
         // Each hop of a redirect is checked against the extension's access as it is then.
         let authorize: @MainActor @Sendable (URL) -> Bool = { hop in host.context(for: extensionID) === context && Self.allows(hop, context: context) }
         let store = host.store, sameSiteCookies = sameSiteCookies

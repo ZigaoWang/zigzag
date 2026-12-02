@@ -218,6 +218,11 @@ final class ExtensionHost: NSObject {
     private var socketBridges: [ObjectIdentifier: WebSocketBridge] = [:]
     /// Each background's port for staying awake while its companion app is connected (ExtensionShims.nativeKeepAlive).
     private var keepAlivePorts = KeepAlivePorts<WKWebExtension.MessagePort>()
+    /// The extensions whose shortfall line is already written this session, so it's one line each (#688).
+    private var shortfallLogged: Set<String> = []
+    /// Each extension and site a background fetch asked about this session: one ask per site, so a fetch loop can't
+    /// keep a sheet up. A site the person allowed or declined is remembered in the record instead.
+    private var askedSites: [String: Set<String>] = [:]
 
     init(profile: Profile) {
         self.profile = profile
@@ -733,8 +738,30 @@ final class ExtensionHost: NSObject {
         for pattern in patterns { context.setPermissionStatus(.grantedExplicitly, for: pattern) }
         if state?.grantedPermissions == nil { saveGrants(of: context, approving: asked) }
         applySiteAccess(to: context)
+        // Said once, so granted fewer sites than it declared is a line to find rather than a silence (#688).
+        logShortfall(of: context)
         let wanted = asked.subtracting(installs.state(id)?.grantedPermissions ?? [])
         if !wanted.isEmpty { askForNewAccess(wanted, for: context) }
+    }
+
+    /// The patterns an extension declared but doesn't hold now: what to name in the log and how many it holds of how
+    /// many it asked for. Nil when it holds every one (#688).
+    static func shortfall(declared: Set<WKWebExtension.MatchPattern>,
+                          granted: Set<WKWebExtension.MatchPattern>) -> (missing: [String], held: Int, asked: Int)? {
+        let missing = declared.subtracting(granted)
+        guard !missing.isEmpty else { return nil }
+        return (missing.map(\.string).sorted(), granted.count, declared.count)
+    }
+
+    /// One line per extension per session naming the sites it declared and isn't granted, so the next occurrence is
+    /// one grep away (#688). Written after the first load's grants are recorded; never per fetch, and never twice.
+    private func logShortfall(of context: WKWebExtensionContext) {
+        let id = context.uniqueIdentifier
+        guard !shortfallLogged.contains(id) else { return }
+        guard let gap = Self.shortfall(declared: context.webExtension.allRequestedMatchPatterns,
+                                       granted: Set(context.grantedPermissionMatchPatterns.keys)) else { return }
+        shortfallLogged.insert(id)
+        ExtensionLog.write("\(context.webExtension.displayName ?? id) holds \(gap.held) of \(gap.asked) site patterns; declared but not granted: \(gap.missing)")
     }
 
     /// A record kept to what the version declares, required or optional: Chrome bounds what an extension holds the
@@ -822,6 +849,83 @@ final class ExtensionHost: NSObject {
             if wanted.contains(BridgeUserScripts.permission) { context.setPermissionStatus(.grantedExplicitly, for: .scripting) }
             self.saveGrants(of: context, approving: wanted)
         })
+    }
+
+    // MARK: Sites a background needs
+
+    /// The site a refused URL names, when the extension declared it: the moment to ask, not to fall back silently
+    /// (#688). Nil for a URL outside every pattern it declared, where no ask is Zigzag's to make, and for one that
+    /// isn't an ordinary web address.
+    static func declaredSite(for url: URL, in ext: WKWebExtension) -> String? {
+        guard ["http", "https"].contains(url.scheme ?? ""), let host = url.host(), url.user == nil, url.password == nil else { return nil }
+        guard ext.allRequestedMatchPatterns.contains(where: { $0.matches(url) }) else { return nil }
+        return ContentBlocker.site(of: url) ?? host.lowercased()
+    }
+
+    /// Whether this site access can leave a declared site out by a list, so a refused fetch there is worth asking
+    /// about: only On Specific Sites. On All Sites already gives every declared site, and On Click is a choice to click.
+    static func asksForDeclaredSites(_ access: ExtensionInstalls.SiteAccess) -> Bool { access == .sites }
+
+    /// Whether a site is worth asking about: one the extension declared, not one already asked about this session,
+    /// allowed, declined before, or where extensions are off. A declared site is the only one Zigzag may put to the
+    /// person (#688).
+    static func wantsDeclaredSite(_ site: String, declared: [WKWebExtension.MatchPattern], asked: Set<String>,
+                                  held: [String], declined: [String], offSites: [String]) -> Bool {
+        // A declared pattern may name the site with `www.` and a list without it: both are the same site.
+        let urls = ["https://\(site)/", "https://www.\(site)/"].compactMap(URL.init(string:))
+        guard declared.contains(where: { pattern in urls.contains { pattern.matches($0) } }), !asked.contains(site) else { return false }
+        return !ExtensionInstalls.covers(site, in: held) && !ExtensionInstalls.covers(site, in: declined)
+            && !ExtensionInstalls.covers(site, in: offSites)
+    }
+
+    /// A background fetch for a site the extension declared and the person hasn't given it asks here, without a
+    /// click: a background has no page to click on, and refusing it silently is the whole bug (#688). Allow adds the
+    /// site to its list and grants it, so the fetch goes ahead; Deny records it as declined, so it's never asked again;
+    /// Not Now leaves this call as it was. Once per extension and site a session, so a fetch loop can't keep a sheet up.
+    /// False when there's nothing to ask about, or no window to ask in: the caller then falls back as it did before.
+    func askForDeclaredSite(_ url: URL, of context: WKWebExtensionContext) async -> Bool {
+        let id = context.uniqueIdentifier
+        guard self.context(for: id) === context, let site = Self.declaredSite(for: url, in: context.webExtension) else { return false }
+        // Only On Specific Sites leaves a declared site out by a list. Asking must not turn another choice into it.
+        guard Self.asksForDeclaredSites(installs.siteAccess(id)) else { return false }
+        guard let profile else { return false }
+        let off = Array(ExtensionStore.extensionsOffSitesInEffect(in: profile).union(installs.offSites(id)))
+        guard Self.wantsDeclaredSite(site, declared: Array(context.webExtension.allRequestedMatchPatterns),
+                                     asked: askedSites[id] ?? [], held: installs.accessSites(id),
+                                     declined: installs.declinedSites(id), offSites: off) else { return false }
+        guard !ExtensionSheet.isShowing,
+              let window = WindowManager.shared.keyController.flatMap({ $0.tabManager.isPrivate ? nil : $0 }) ?? openWindows.first else {
+            ExtensionLog.write("\(context.webExtension.displayName ?? id) needs \(site) and there is no window to ask in; not granted")
+            return false
+        }
+        askedSites[id, default: []].insert(site)
+        ExtensionLog.write("\(context.webExtension.displayName ?? id) needs \(site), which it declared; asking")
+        var content = Self.moreAccessSheet(for: context, report: ExtensionReport(requesting: [], patterns: ["*://\(site)/*"], id: id))
+        content.title = context.webExtension.displayName.map {
+            String(localized: "\($0) wants to reach \(site)", comment: "Title of the sheet shown when an extension's background asks to reach a site it declared. The first placeholder is the extension's name, the second a site, like property.com.au.")
+        } ?? String(localized: "This extension wants to reach \(site)", comment: "Title of the sheet shown when an extension with no name asks to reach a site it declared. The placeholder is a site, like property.com.au.")
+        content.subtitle = String(localized: "It asked for this site when it was added and doesn’t have it yet, so part of it may not work.", comment: "Under the title of the sheet shown when an extension's background asks to reach a site it declared.")
+        content.confirm = String(localized: "Allow", comment: "Button in the sheet shown when an extension asks to reach a site it declared: gives it the site.")
+        content.cancel = String(localized: "Not Now", comment: "Button in the sheet shown when an extension asks to reach a site it declared: leaves the question for later.")
+        content.deny = String(localized: "Deny", comment: "Button in the sheet shown when an extension asks to reach a site it declared: keeps it off there and doesn't ask again.")
+        return await withCheckedContinuation { continuation in
+            var answered = false
+            let answer = { (allowed: Bool) in
+                guard !answered else { return }
+                answered = true
+                continuation.resume(returning: allowed)
+            }
+            ExtensionSheet.present(content, in: window, onConfirm: { [weak self] in
+                guard let self, self.context(for: id) === context else { answer(false); return }
+                self.installs.addAccessSite(id, site)
+                answer(true)
+            }, onCancel: { answer(false) }, onDeny: { [weak self] in
+                guard let self else { answer(false); return }
+                self.installs.addExcludedSite(id, site)
+                ExtensionLog.write("\(self.displayName(for: id)) was denied \(site); not asking again")
+                answer(false)
+            })
+        }
     }
 
     // MARK: Private windows
@@ -998,30 +1102,58 @@ final class ExtensionHost: NSObject {
 
     /// Records what the extension is granted. WebKit keeps the bridge's permissions among the granted ones, so they're
     /// recorded with the rest; Zigzag's own two only as the person approved them (`approving`, or an earlier record).
+    ///
+    /// Site patterns are recorded under every site access (#688). What's written is what the context holds now after
+    /// `applySiteAccess`, not whichever snapshot landed first, together with what was approved and the version still
+    /// declares, so On Specific Sites never drops a grant it merely didn't apply this time. A pattern the context
+    /// denies now is never written, so a denied site stays denied.
     fileprivate func saveGrants(of context: WKWebExtensionContext, approving: Set<String> = []) {
         defer { bridge.userScripts.refresh() }
-        let before = Set(installs.state(context.uniqueIdentifier)?.grantedPermissions ?? [])
+        let id = context.uniqueIdentifier
+        let before = Set(installs.state(id)?.grantedPermissions ?? [])
         var granted = Set(context.grantedPermissions.keys.map(\.rawValue))
         // The activeTab "On Click" lends isn't an approval.
-        if installs.siteAccess(context.uniqueIdentifier) == .click, !before.union(approving).contains(WKWebExtension.Permission.activeTab.rawValue) {
+        if installs.siteAccess(id) == .click, !before.union(approving).contains(WKWebExtension.Permission.activeTab.rawValue) {
             granted.remove(WKWebExtension.Permission.activeTab.rawValue)
         }
         let permissions = Self.recordedGrants(granted, before: before, approving: approving).sorted()
-        // Per-site grants come from site access, not approval; only an "all sites" extension's grants are its approvals.
-        guard installs.siteAccess(context.uniqueIdentifier) == .all || installs.state(context.uniqueIdentifier)?.grantedMatchPatterns == nil else {
-            installs.update(context.uniqueIdentifier) {
-                $0.grantedPermissions = permissions
-                $0.bridgeRecorded = true
-            }
-            return
-        }
-        let patterns = context.grantedPermissionMatchPatterns.keys.map(\.string).sorted()
-        installs.update(context.uniqueIdentifier) {
+        let patterns = Self.recordedPatterns(Self.patternGrants(recorded: installs.state(id)?.grantedMatchPatterns,
+                                                               granted: context.grantedPermissionMatchPatterns.keys.map(\.string),
+                                                               denied: context.deniedPermissionMatchPatterns.keys.map(\.string),
+                                                               declared: context.webExtension.allRequestedMatchPatterns.map(\.string),
+                                                               access: installs.siteAccess(id)))
+        installs.update(id) {
             $0.grantedPermissions = permissions
             $0.grantedMatchPatterns = patterns
             $0.bridgeRecorded = true
         }
     }
+
+    /// What a record's site patterns become after a save: everything the context granted now, everything the record
+    /// already held that the version still declares, and the rest of what it declared unless On Specific Sites says
+    /// where it runs. Under On Specific Sites a declared pattern the person didn't allow isn't granted, so it isn't
+    /// written as granted: it stays wanted instead (#688). A pattern the context denies now is never written. What the
+    /// version no longer declares is dropped, as at load (`boundedGrants`).
+    static func patternGrants(recorded: [String]?, granted: [String], denied: [String] = [], declared: [String],
+                              access: ExtensionInstalls.SiteAccess) -> Set<String> {
+        let declaredPatterns = declared.compactMap { try? WKWebExtension.MatchPattern(string: $0) }
+        let deniedPatterns = denied.compactMap { try? WKWebExtension.MatchPattern(string: $0) }
+        func covered(_ pattern: String) -> Bool {
+            guard let pattern = try? WKWebExtension.MatchPattern(string: pattern) else { return true }
+            return declaredPatterns.contains { $0 == pattern || $0.matches(pattern) }
+        }
+        func refused(_ pattern: String) -> Bool {
+            guard let pattern = try? WKWebExtension.MatchPattern(string: pattern) else { return false }
+            return deniedPatterns.contains { $0 == pattern || $0.matches(pattern) }
+        }
+        let kept = (recorded ?? []).filter { covered($0) && !refused($0) }
+        let held = granted.filter { covered($0) && !refused($0) }
+        guard access != .sites else { return Set(kept).union(held) }
+        return Set(kept).union(held).union(declared.filter { !refused($0) })
+    }
+
+    /// Sorted and without repeats, the way a record keeps them.
+    static func recordedPatterns(_ patterns: Set<String>) -> [String] { patterns.sorted() }
 
     static func recordedGrants(_ granted: Set<String>, before: Set<String>, approving: Set<String>) -> Set<String> {
         granted.subtracting(zigzagGranted.subtracting(before).subtracting(approving))

@@ -65,6 +65,19 @@
   Test: SettingsSiteAccessTests.theMenuSetsSiteAccess
 - On Specific Sites → a list you add sites to and remove them from; choosing it again later starts an empty list.
   Test: SettingsSiteAccessTests.specificSitesAreAddedAndRemoved
+- On Specific Sites → the sites the extension declared and doesn't hold yet are listed as Wanted by this extension, each with Allow and Deny; Allow moves one into its list, Deny stops it being wanted.
+  Test: DeclaredSiteAccessTests.settingsShowWantedSitesWithAllowAndDeny
+  Test: DeclaredSiteAccessTests.allowingAWantedSiteGrantsIt
+  Test: DeclaredSiteAccessTests.denyingAWantedSiteStopsItBeingWanted
+- On Specific Sites with nothing listed and sites wanted → the row says it wants those sites instead of running nowhere; a site it already holds, was declined, or that another wanted site covers isn't listed twice, and `<all_urls>` wants nothing.
+  Test: DeclaredSiteAccessTests.wantedSitesLeaveOutWhatItHolds
+- Under any site access → a grant is never lost: what the extension still holds is recorded with what it was approved for and the version still declares, so a save that didn't apply a site this time keeps it; On Specific Sites writes only what it actually grants, and a pattern the version no longer declares goes.
+  Test: DeclaredSiteAccessTests.grantsUnderSpecificSitesAreKept
+  Test: DeclaredSiteAccessTests.aGrantTheChoiceDidNotApplyIsNotDropped
+  Test: DeclaredSiteAccessTests.allSitesKeepsEveryDeclaredPatternAndDropsDenied
+  Test: DeclaredSiteAccessTests.loadingUnderSpecificSitesKeepsWhatWasGranted
+- An extension granted fewer sites than it declared → one line in the extension log names exactly the ones missing, once a session, never per fetch.
+  Test: DeclaredSiteAccessTests.theShortfallNamesTheMissingPatterns
 - On All Sites or On Click → an Excluded sites list under it: the extension is off on those sites and their subdomains, and works everywhere else; an empty list changes nothing, and a record from before has none.
   Test: ExtensionSiteExclusionTests.anExclusionAppliesUnderAll
   Test: ExtensionSiteExclusionTests.anEmptyExclusionListRestrictsNothing
@@ -93,6 +106,15 @@
   Test: PageBrowserGlobalTests.onlyAListedSiteGetsChromesMessagingAndContentScriptsKeepTheirs
 - An extension asking for a site its site access doesn't cover (`permissions.request`) right after you used it → the more-access sheet asks; Allow grants it, Don't Allow or no recent use answers false.
   Test: ExtensionPermissionRequestTests.sitesOutsideAccessAreAskedAbout
+- Its background fetching a site it declared and doesn't hold, under On Specific Sites → the sheet asks without a click (a background has no page to click on), once per site a session: Allow adds the site and the fetch goes ahead, Deny records it as declined so it's never asked again, Not Now leaves the call as it was; with no window to ask in, the fetch falls back as before and the log says so.
+  Test: DeclaredSiteAccessTests.aDeclaredSiteIsTheOneWorthAskingAbout
+  Test: DeclaredSiteAccessTests.aSiteIsAskedAboutOnce
+  Test: DeclaredSiteAccessTests.denyingASiteStopsTheQuestion
+  Test: DeclaredSiteAccessTests.allowingASiteGrantsItForTheFetch
+- A background fetch for a site outside every pattern it declared → no ask; the call falls back to WebKit's own fetch as before.
+  Test: DeclaredSiteAccessTests.aDeclaredSiteIsTheOneWorthAskingAbout
+- A background fetch refused under On All Sites or On Click → no ask for the site: those choices don't leave it out by a list, and asking must not turn either into On Specific Sites.
+  Test: DeclaredSiteAccessTests.onlySpecificSitesIsAskedAbout
 - A site you allowed it → kept under any site access, until the extension removes it or you choose another site access; a site where extensions are off stays off.
   Test: ExtensionPermissionRequestTests.allowedSitesAreGrantedUnderAnySiteAccess
 - An extension that lists native messaging as optional, as Bitwarden does → it doesn't hold it until it asks (`permissions.request`) right after you used it and you Allow it in the more-access sheet; then it can reach its app on your Mac.

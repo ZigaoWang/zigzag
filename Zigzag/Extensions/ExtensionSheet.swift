@@ -37,6 +37,9 @@ final class ExtensionSheet: FloatingPanelView {
         var destination: Destination?
         /// False for a package from outside the store: the confirm button is never the default, and Return does nothing.
         var returnConfirms = true
+        /// A third answer beside Allow and the cancel, for a question with three outcomes: a site the extension wants,
+        /// which can be allowed, refused for good, or left for later (#688). Nil for the usual two answers.
+        var deny: String?
     }
 
     struct Destination {
@@ -67,7 +70,13 @@ final class ExtensionSheet: FloatingPanelView {
     private var monitor: Any?
     private var onConfirm: () -> Void = {}
     private var onCancel: () -> Void = {}
+    /// Beside Allow and Not Now, when the question has a third answer (a site to refuse for good).
+    private var denyButton: PillButton?
+    private var onDeny: () -> Void = {}
     private var returnConfirms = true
+
+    /// Which answer closed the sheet.
+    private enum Answer { case confirmed, cancelled, denied }
 
     static let width: CGFloat = Tokens.Dialog.width
 
@@ -132,8 +141,16 @@ final class ExtensionSheet: FloatingPanelView {
         }
         addSubview(buttons)
         buttons.trailing = [cancelButton, confirmButton]
-        confirmButton.onClick = { [weak self] _ in self?.finish(confirmed: true) }
-        cancelButton.onClick = { [weak self] _ in self?.finish(confirmed: false) }
+        if let deny = content.deny {
+            // A quiet answer at the leading end, apart from Allow and Not Now: refusing it for good is the rarer
+            // choice, and placing it away from them keeps a misplaced click from choosing it (#688).
+            let button = PillButton(title: deny, style: .quiet)
+            denyButton = button
+            buttons.leading = [button]
+            button.onClick = { [weak self] _ in self?.finish(.denied) }
+        }
+        confirmButton.onClick = { [weak self] _ in self?.finish(.confirmed) }
+        cancelButton.onClick = { [weak self] _ in self?.finish(.cancelled) }
         frame.size = NSSize(width: Self.width, height: layoutContent(dryRun: true))
     }
 
@@ -146,6 +163,14 @@ final class ExtensionSheet: FloatingPanelView {
         present(content, over: controller.root.overlay, card: controller.root.cardFrame, onConfirm: onConfirm, onCancel: onCancel)
     }
 
+    /// Same, with a third answer when `content.deny` names one: refuse for good, rather than for now (#688).
+    @discardableResult
+    static func present(_ content: Content, in controller: BrowserWindowController,
+                        onConfirm: @escaping () -> Void, onCancel: @escaping () -> Void = {},
+                        onDeny: @escaping () -> Void) -> ExtensionSheet {
+        present(content, over: controller.root.overlay, card: controller.root.cardFrame, onConfirm: onConfirm, onCancel: onCancel, onDeny: onDeny)
+    }
+
     /// Same, over any window's view (non-browser windows such as Settings), at the top.
     @discardableResult
     static func present(_ content: Content, over host: NSView,
@@ -154,13 +179,15 @@ final class ExtensionSheet: FloatingPanelView {
     }
 
     private static func present(_ content: Content, over host: NSView, card: NSRect,
-                                onConfirm: @escaping () -> Void, onCancel: @escaping () -> Void) -> ExtensionSheet {
-        current?.finish(confirmed: false)
+                                onConfirm: @escaping () -> Void, onCancel: @escaping () -> Void,
+                                onDeny: @escaping () -> Void = {}) -> ExtensionSheet {
+        current?.finish(.cancelled)
         // One sheet at a time: What's New is informational, so it closes.
         WhatsNewSheet.makeRoom(in: host.window)
         let sheet = ExtensionSheet(content)
         sheet.onConfirm = onConfirm
         sheet.onCancel = onCancel
+        sheet.onDeny = onDeny
         let top = host.isFlipped ? card.minY + Tokens.Space.x6 : card.maxY - Tokens.Space.x6 - sheet.frame.height
         sheet.frame.origin = NSPoint(x: round(card.midX - width / 2), y: top)
         // Stays top-centered as the window resizes.
@@ -180,8 +207,8 @@ final class ExtensionSheet: FloatingPanelView {
             switch event.keyCode {
             case 36 where !typing, 76 where !typing:   // Return, Enter
                 guard sheet.returnConfirms else { return nil }
-                sheet.finish(confirmed: true); return nil
-            case 53: sheet.finish(confirmed: false); return nil      // Escape
+                sheet.finish(.confirmed); return nil
+            case 53: sheet.finish(.cancelled); return nil      // Escape
             default: return event
             }
         }
@@ -189,19 +216,25 @@ final class ExtensionSheet: FloatingPanelView {
     }
 
     #if DEBUG
-    static func debugCancel() { current?.finish(confirmed: false) }
-    static func debugConfirm() { current?.finish(confirmed: true) }
+    static func debugCancel() { current?.finish(.cancelled) }
+    static func debugConfirm() { current?.finish(.confirmed) }
+    static func debugDeny() { current?.finish(.denied) }
     static func debugChoose(destination index: Int) { current?.destinationButton.selectedIndex = index }
     #endif
 
-    private func finish(confirmed: Bool) {
+    private func finish(_ answer: Answer) {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         if Self.current === self { Self.current = nil }
         dismiss()
-        confirmed ? onConfirm() : onCancel()
+        switch answer {
+        case .confirmed: onConfirm()
+        case .cancelled: onCancel()
+        case .denied: onDeny()
+        }
         onConfirm = {}
         onCancel = {}
+        onDeny = {}
     }
 
     override func layout() {

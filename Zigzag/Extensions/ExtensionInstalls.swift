@@ -154,6 +154,10 @@ final class ExtensionInstalls {
         let listed = state.excludedSites ?? []
         return listed + (state.offSites ?? []).filter { !ExtensionInstalls.covers($0, in: listed) }
     }
+    /// The sites the person said no to, whatever site access is chosen. They're kept in the same list as the
+    /// exclusions, so a site declined under On Specific Sites is never asked about again, and applies again if the
+    /// choice later gives the extension more (#688). Unlike `excludedSites`, this is where a decline is looked for.
+    func declinedSites(_ id: String) -> [String] { state(id)?.excludedSites ?? [] }
     func offSites(_ id: String) -> [String] { state(id)?.offSites ?? [] }
     func allowsPrivate(_ id: String) -> Bool { state(id)?.allowsPrivate ?? false }
 
@@ -222,10 +226,11 @@ final class ExtensionInstalls {
     }
 
     /// Adds a site to an extension's Excluded sites list, under On All Sites or On Click. An entry that already covers
-    /// it (`youtube.com` covers `music.youtube.com`) is enough.
+    /// it (`youtube.com` covers `music.youtube.com`) is enough. Under On Specific Sites there is no exclusion list to
+    /// apply, but a site the person said no to is still kept here, as a site it was declined: the extension isn't
+    /// asked about it again, and the entry applies again if the choice later gives it more sites (#688).
     func addExcludedSite(_ id: String, _ site: String) {
-        let access = siteAccess(id)
-        guard access != .sites, !ExtensionInstalls.covers(site, in: excludedSites(id)) else { return }
+        guard !ExtensionInstalls.covers(site, in: declinedSites(id)) else { return }
         update(id) { $0.excludedSites = ($0.excludedSites ?? []) + [site] }
         profile?.extensions.applySiteAccess(id)
     }

@@ -981,8 +981,10 @@ enum ExtensionSiteAccessRows {
     static func listsExclusions(_ access: ExtensionInstalls.SiteAccess) -> Bool { access != .sites }
 
     /// The Site access row, then its list or lists, each listed site with its ×. `changed` hears the site that
-    /// changed, nil for all.
-    static func make(id: String, name: String, installs: ExtensionInstalls, add: @escaping (List) -> Void, changed: @escaping (String?) -> Void) -> [FormRow] {
+    /// changed, nil for all. `declared` is every pattern the extension asked for: under On Specific Sites those it
+    /// doesn't hold yet are listed as wanted, each with Allow and Deny (#688).
+    static func make(id: String, name: String, installs: ExtensionInstalls, declared: [String] = [],
+                     add: @escaping (List) -> Void, changed: @escaping (String?) -> Void) -> [FormRow] {
         let access = installs.siteAccess(id)
         let sites = access == .sites ? installs.accessSites(id) : []
         let excluded = listsExclusions(access) ? installs.excludedSites(id) : []
@@ -1000,8 +1002,18 @@ enum ExtensionSiteAccessRows {
         addButton.onClick = { _ in add(access == .sites ? .sites : .excluded) }
         let stack = NSStackView(views: listsExclusions(access) ? [menu] : [addButton, menu])
         stack.spacing = Tokens.Space.x2
-        let note = access == .sites && sites.isEmpty
-            ? String(localized: "It runs on no site until you add one.", comment: "Under Site access in Settings › Extensions, when On Specific Sites is chosen and no site is listed yet.") : nil
+        // Under On Specific Sites, what it declared and doesn't hold: the sites on its list, the patterns it was
+        // allowed through permissions.request, and the sites it was declined are all held; the rest are wanted
+        // (#688). What the record approved under another choice isn't granted here, so it doesn't count as held.
+        let wanted = access == .sites
+            ? wantedSites(in: declared, granted: installs.state(id)?.requestedMatchPatterns ?? [], sites: sites,
+                          declined: installs.declinedSites(id))
+            : []
+        let note = access == .sites && sites.isEmpty && wanted.isEmpty
+            ? String(localized: "It runs on no site until you add one.", comment: "Under Site access in Settings › Extensions, when On Specific Sites is chosen and no site is listed yet.")
+            : access == .sites && sites.isEmpty && !wanted.isEmpty
+            ? String(localized: "It wants the sites below. Until you allow one, it runs on none of them.", comment: "Under Site access in Settings › Extensions, when On Specific Sites is chosen, no site is listed yet, and the extension declared sites it wants. The sites are listed under it.")
+            : nil
         let row = FormRow(title: String(localized: "Site access", comment: "A setting under an extension in Settings › Extensions: which sites the extension may read and change."),
                           detail: note, control: stack)
         row.isIndented = true
@@ -1013,7 +1025,86 @@ enum ExtensionSiteAccessRows {
             heading.keywords = row.keywords
             return [row, heading] + siteRows(excluded, id: id, installs: installs, name: name, list: .excluded, changed: changed)
         }
-        return [row] + siteRows(sites, id: id, installs: installs, name: name, list: .sites, changed: changed)
+        // What it wants comes first, so a site it asked for but hasn't been given reads beside the ones it has (#688).
+        var rows = [row]
+        if !wanted.isEmpty {
+            let heading = FormRow(title: String(localized: "Wanted by this extension", comment: "Heading over the sites an extension asked for and doesn't hold yet, under Site access in Settings › Extensions, when On Specific Sites is chosen."),
+                                  control: NSView())
+            heading.isIndented = true
+            heading.keywords = "\(name) \(String(localized: "wanted sites", comment: "Words that find an extension's wanted sites with Find a setting in Settings. Not shown."))"
+            rows.append(heading)
+            rows += wantedRows(wanted, id: id, installs: installs, name: name, changed: changed)
+        }
+        return rows + siteRows(sites, id: id, installs: installs, name: name, list: .sites, changed: changed)
+    }
+
+    /// The sites an extension declared but doesn't hold, as names to allow or deny: its declared patterns narrowed to
+    /// their sites, without every-site patterns and without anything already held, on its list, or declined (#688).
+    /// A site another wanted site covers isn't listed twice: `realestate.com.au` already stands for
+    /// `suggest.realestate.com.au`, and allowing it covers both.
+    static func wantedSites(in declared: [String], granted: [String], sites: [String], declined: [String] = []) -> [String] {
+        // Granted every site (`<all_urls>`, `*://*/*`): nothing is left to want.
+        guard !granted.contains(where: Self.isEverySite) else { return [] }
+        let held = heldSites(granted) + sites + declined
+        var candidates: [String] = []
+        for pattern in declared.sorted() {
+            guard let site = site(of: pattern), !ExtensionInstalls.covers(site, in: held), !candidates.contains(site) else { continue }
+            candidates.append(site)
+        }
+        return candidates.filter { site in !candidates.contains { $0 != site && ExtensionInstalls.covers(site, in: [$0]) } }
+    }
+
+    /// Whether a pattern names every site, so a list of sites has nothing to add to it.
+    static func isEverySite(_ pattern: String) -> Bool {
+        guard let parsed = try? WKWebExtension.MatchPattern(string: pattern) else { return false }
+        return ["https://example.com/", "http://example.net/path"].allSatisfy { parsed.matches(URL(string: $0)!) }
+    }
+
+    /// The sites a list of patterns names, one each, in order.
+    static func heldSites(_ patterns: [String]) -> [String] {
+        var sites: [String] = []
+        for pattern in patterns {
+            guard let site = site(of: pattern), !sites.contains(site) else { continue }
+            sites.append(site)
+        }
+        return sites
+    }
+
+    /// A pattern's site, when it names one: `https://www.property.com.au/*` is property.com.au, as the site list
+    /// writes it. Nil for `<all_urls>` and patterns that name no site to list.
+    static func site(of pattern: String) -> String? {
+        guard let scheme = pattern.components(separatedBy: "://").first,
+              ["http", "https", "*"].contains(scheme),
+              let host = pattern.components(separatedBy: "://").last?.prefix(while: { $0 != "/" }) else { return nil }
+        let bare = host.drop { $0 == "*" || $0 == "." }
+        guard !bare.isEmpty, bare.contains(".") else { return nil }
+        return String(bare).hasPrefix("www.") ? String(bare.dropFirst(4)) : String(bare)
+    }
+
+    /// Each wanted site with Allow and Deny: Allow puts it on the list and grants it, Deny records that it's not
+    /// wanted, so the extension isn't asked again (#688).
+    private static func wantedRows(_ sites: [String], id: String, installs: ExtensionInstalls, name: String,
+                                   changed: @escaping (String?) -> Void) -> [FormRow] {
+        sites.map { site in
+            let allow = PillButton(title: String(localized: "Allow", comment: "Button on a wanted site in Settings › Extensions: lets the extension run there."), style: .prominent)
+            allow.onClick = { _ in
+                installs.addAccessSite(id, site)
+                changed(site)
+            }
+            allow.setAccessibilityLabel(String(localized: "Allow \(name) on \(site)", comment: "VoiceOver name of the Allow button on a wanted site in Settings › Extensions. The first placeholder is the extension's name, the second a site, like property.com.au."))
+            let deny = PillButton(title: String(localized: "Deny", comment: "Button on a wanted site in Settings › Extensions: keeps the extension off there and stops it asking."))
+            deny.onClick = { _ in
+                installs.addExcludedSite(id, site)
+                changed(site)
+            }
+            deny.setAccessibilityLabel(String(localized: "Deny \(name) on \(site)", comment: "VoiceOver name of the Deny button on a wanted site in Settings › Extensions. The first placeholder is the extension's name, the second a site, like property.com.au."))
+            let controls = NSStackView(views: [deny, allow])
+            controls.spacing = Tokens.Space.x2
+            let row = FormRow(title: site, control: controls)
+            row.isIndented = true
+            row.keywords = "\(name) \(site)"
+            return row
+        }
     }
 
     /// One list's sites, each with its ×.
@@ -3180,6 +3271,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         // Only for one that asks to read and change sites.
         if !ext.allRequestedMatchPatterns.isEmpty {
             rows += ExtensionSiteAccessRows.make(id: id, name: name, installs: profile.installs,
+                                                 declared: ext.allRequestedMatchPatterns.map(\.string).sorted(),
                                                  add: { [weak self] list in
                                                      guard let self else { return }
                                                      ExtensionSiteAccessRows.addSite(id: id, name: name, installs: self.profile.installs, in: self,
