@@ -325,6 +325,9 @@ final class FormRow: NSView, SettingsSearchable {
     private static let lineGap: CGFloat = 2
 
     private var controlSize: NSSize {
+        // Zigzag's own controls size themselves, with no constraints: the layout engine (`fittingSize`) comes to the
+        // same size, many times slower, and rows ask for it at every measure.
+        if control is Toggle || control is PillButton || control is DropdownButton { return control.intrinsicContentSize }
         let size = control.fittingSize
         return size.width > 0 ? size : control.intrinsicContentSize
     }
