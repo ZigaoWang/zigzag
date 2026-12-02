@@ -16,8 +16,10 @@ struct PerformanceBudgetTests {
     /// Budgets in milliseconds of main-thread time. Beside each, today's median in the full suite (`scripts/test.sh`,
     /// eight test processes at once) and alone (`--only`); the budget is about twice the full suite's.
     enum Budget {
-        /// ⌘T, an address typed, Return, and the new tab shown (today 80 ms, alone 53).
+        /// ⌘T, an address typed, Return, and the new tab shown, with its page's first moments after (today 80 ms, alone 53).
         static let newTab = 160.0
+        /// The same until the new tab's first frame is drawn (today 33 ms, alone 24).
+        static let newTabFrame = 75.0
         /// Ten tab switches between pages already made (today 84 ms, alone 59).
         static let tenSwitches = 200.0
         /// Thirty letters typed in the command bar, results for each (today 175 ms, alone 88).
@@ -26,8 +28,10 @@ struct PerformanceBudgetTests {
         static let spaceSwitch = 100.0
         /// The downloads panel opened and closed (today 22 ms, alone 20).
         static let downloadsPanel = 45.0
-        /// ⌘, until Settings is drawn (today 161 ms, alone 107).
-        static let settings = 320.0
+        /// ⌘, until Settings is drawn, and what it reads after (today 126 ms, alone 82).
+        static let settings = 250.0
+        /// The same until its first frame is drawn (today 88 ms, alone 59).
+        static let settingsFrame = 180.0
         /// A sidebar of 300 tabs reloaded (today 10 ms, alone 7).
         static let reload300 = 20.0
         /// One step of scrolling through that sidebar, its frame drawn (today 12 ms, alone 3).
@@ -54,6 +58,8 @@ struct PerformanceBudgetTests {
     final class Meter {
         private let clock = MainThreadTime()
         private let main = pthread_mach_thread_np(pthread_self())
+        /// The last cost's part until its first frame was drawn, without what came after.
+        private(set) var frame = 0.0
         func stop() { clock.stop() }
 
         func cost(settle: Double = 0.25, _ window: NSWindow?, _ body: () throws -> Void) async rethrows -> Double {
@@ -63,6 +69,7 @@ struct PerformanceBudgetTests {
             window?.displayIfNeeded()
             CATransaction.flush()
             let sync = clock.now - start
+            frame = sync * 1000
             let cpu = MainThreadWatch.sample(main).cpu
             try? await Task.sleep(for: .seconds(settle))
             let after = MainThreadWatch.sample(main).cpu - cpu
@@ -133,7 +140,7 @@ struct PerformanceBudgetTests {
             let manager = controller.tabManager
             let meter = Meter()
             defer { meter.stop() }
-            var runs: [Double] = []
+            var runs: [Double] = [], frames: [Double] = []
             for round in 0..<8 {
                 let ms = await meter.cost(controller.window) {
                     controller.newTab(nil)
@@ -145,10 +152,12 @@ struct PerformanceBudgetTests {
                 manager.close(tab)
                 try? await Task.sleep(for: .milliseconds(100))
                 // The first is the process's first bar; the rest are what a day of ⌘T costs.
-                if round > 0 { runs.append(ms) }
+                if round > 0 { runs.append(ms); frames.append(meter.frame) }
             }
             let median = Self.report("new tab", runs, budget: Budget.newTab)
+            let frame = Self.report("new tab, first frame", frames, budget: Budget.newTabFrame)
             #expect(median < Budget.newTab, "a new tab took \(median) ms of the main thread")
+            #expect(frame < Budget.newTabFrame, "a new tab took \(frame) ms of the main thread to show")
         }
     }
 
@@ -264,7 +273,7 @@ struct PerformanceBudgetTests {
             let manager = controller.tabManager
             let meter = Meter()
             defer { meter.stop() }
-            var runs: [Double] = []
+            var runs: [Double] = [], frames: [Double] = []
             for round in 0..<6 {
                 let ms = await meter.cost(settle: 0.4, controller.window) { SettingsPage.open(in: controller) }
                 let tab = manager.selectedTab
@@ -272,10 +281,12 @@ struct PerformanceBudgetTests {
                 #expect(tab?.settingsView?.window != nil)
                 if let tab { manager.close(tab) }
                 try? await Task.sleep(for: .milliseconds(150))
-                if round > 0 { runs.append(ms) }
+                if round > 0 { runs.append(ms); frames.append(meter.frame) }
             }
             let median = Self.report("settings", runs, budget: Budget.settings)
+            let frame = Self.report("settings, first frame", frames, budget: Budget.settingsFrame)
             #expect(median < Budget.settings, "Settings took \(median) ms of the main thread")
+            #expect(frame < Budget.settingsFrame, "Settings took \(frame) ms of the main thread to show")
         }
     }
 
