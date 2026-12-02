@@ -294,8 +294,9 @@ enum DownloadsPanel {
     /// download is done, unless you're using it; a click elsewhere closes it sooner, as always.
     static func reveal(from anchor: NSView, in controller: BrowserWindowController, closingAfter item: DownloadItem,
                        arrival: FloatingPanelView.Arrival = .burst) {
-        // Already open: it shows this one too, at the top, marked as new.
-        if let current {
+        // Already open here: it shows this one too, at the top, marked as new. One leaving, or open in another
+        // window, gives way to a new one here.
+        if let current, current.superview != nil, !current.dismissing, current.window === controller.window {
             // Showing just one download: the newest takes its place, and the panel goes once it's done.
             if current.focused != nil {
                 current.focused = item

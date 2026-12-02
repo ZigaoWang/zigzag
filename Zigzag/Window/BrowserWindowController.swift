@@ -3001,6 +3001,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     }
     #endif
 
+    /// A landed download opens the panel on it, key window or not (after Ask Each Time's sheet it may not be yet), but
+    /// never over another panel or on a row this window doesn't list (#674).
+    private func mayRevealStarted(_ item: DownloadItem) -> Bool {
+        guard !hasFloatingPanel || DownloadsPanel.isOpen(in: window) else { return false }
+        return DownloadManager.shared.items(isPrivate: tabManager.isPrivate).contains { $0 === item }
+    }
+
     /// Downloads on their way to the button: one that finishes mid-flight waits for the landing before it's announced.
     private(set) var flyingDownloads: Set<UUID> = []
 
@@ -3018,7 +3025,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // come in, and tidies itself away a while after it's done. The ring on the button says the rest.
         let land = { [weak self] in
             guard let self else { return }
-            if refresh, !self.hasFloatingPanel, self.window?.isKeyWindow == true {
+            if refresh, self.mayRevealStarted(item) {
                 DownloadsPanel.reveal(from: target, in: self, closingAfter: item)
             } else if !sidebarShown, !DownloadsPanel.isOpen(in: self.window) {
                 // Nothing opened from it: it stays a moment so you see where the file went, then goes.

@@ -270,6 +270,94 @@ struct DownloadStartTests {
         #expect(DownloadsPanel.isOpen)
         DownloadsPanel.closeCurrent()
     }
+
+    /// A download landing in the Downloads button opens the panel on it, with the window not key (as it may not be
+    /// yet after Ask Each Time's sheet); one this window doesn't list opens nothing (#674).
+    @Test func aLandingDownloadOpensThePanelOnIt() async throws {
+        Tokens.Motion.debugReduceMotion = true
+        defer { Tokens.Motion.debugReduceMotion = false }
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        controller.root.layoutSubtreeIfNeeded()
+        #expect(controller.window?.isKeyWindow != true)
+
+        let item = DownloadItem(filename: "landed.bin", sourceURL: nil, isPrivate: false)
+        DownloadManager.shared.debugAdd(item)
+        defer { DownloadManager.shared.remove(item) }
+        DownloadManager.shared.started.send((item, controller.window))
+        #expect(DownloadsPanel.isOpen(in: controller.window))
+        let panel = controller.root.overlay.subviews.compactMap { $0 as? DownloadsPanelView }.first { $0.superview != nil }
+        #expect(panel?.debugRows.map(\.item).contains { $0 === item } == true)
+        DownloadsPanel.closeCurrent()
+        for _ in 0..<20 where DownloadsPanel.isOpen { try await Task.sleep(for: .milliseconds(50)) }
+
+        let other = DownloadItem(filename: "private.bin", sourceURL: nil, isPrivate: true)
+        DownloadManager.shared.debugAdd(other)
+        defer { DownloadManager.shared.remove(other) }
+        DownloadManager.shared.started.send((other, controller.window))
+        #expect(!DownloadsPanel.isOpen)
+    }
+
+    /// A panel open in another window, or on its way out, gives way: the landing opens one in its own window (#674).
+    @Test func aLandingOpensThePanelInItsOwnWindow() async throws {
+        let space = Library.shared.spaces[0].id
+        let first = TabManager(spaceID: space), second = TabManager(spaceID: space)
+        defer { first.invalidate(); second.invalidate() }
+        let a = BrowserWindowController(tabManager: first, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        let b = BrowserWindowController(tabManager: second, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { a.window?.close(); b.window?.close() }
+        a.root.layoutSubtreeIfNeeded()
+        b.root.layoutSubtreeIfNeeded()
+        let item = DownloadItem(filename: "here.bin", sourceURL: nil, isPrivate: false)
+        DownloadManager.shared.debugAdd(item)
+        defer { DownloadManager.shared.remove(item) }
+
+        DownloadsPanel.show(from: a.sidebar.downloadsAnchor, in: a)
+        #expect(DownloadsPanel.isOpen(in: a.window))
+        DownloadsPanel.reveal(from: b.sidebar.downloadsAnchor, in: b, closingAfter: item)
+        #expect(DownloadsPanel.isOpen(in: b.window))
+
+        // Leaving as the next one lands: a new one comes out rather than the one going away.
+        DownloadsPanel.closeCurrent()
+        DownloadsPanel.reveal(from: b.sidebar.downloadsAnchor, in: b, closingAfter: item)
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(DownloadsPanel.isOpen(in: b.window))
+        DownloadsPanel.closeCurrent()
+    }
+
+    /// Pictures of the panel a landing opens, with the sidebar on the left, hidden and on the right, written to
+    /// build/test-logs/shots for review.
+    @Test func shotsOfTheLandingPanel() async throws {
+        Tokens.Motion.debugReduceMotion = true
+        defer { Tokens.Motion.debugReduceMotion = false }
+        let shots = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("build/test-logs/shots")
+        try FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
+        for layout in ["left", "hidden", "right"] {
+            let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+            defer { manager.invalidate() }
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+            defer { controller.window?.close() }
+            if layout == "hidden" { controller.root.setSidebarVisible(false, animated: false) }
+            if layout == "right" { controller.root.setSidebarOnRight(true, animated: false) }
+            controller.root.layoutSubtreeIfNeeded()
+            let item = DownloadItem(filename: "Shanghai Guide.pdf", sourceURL: nil, isPrivate: false)
+            DownloadManager.shared.debugAdd(item)
+            defer { DownloadManager.shared.remove(item) }
+            DownloadManager.shared.started.send((item, controller.window))
+            #expect(DownloadsPanel.isOpen(in: controller.window))
+            try await Task.sleep(for: .milliseconds(400))
+            let root = controller.root
+            root.layoutSubtreeIfNeeded()
+            let rep = try #require(root.bitmapImageRepForCachingDisplay(in: root.bounds))
+            root.cacheDisplay(in: root.bounds, to: rep)
+            try rep.representation(using: .png, properties: [:])?.write(to: shots.appendingPathComponent("download-landing-\(layout).png"))
+            DownloadsPanel.closeCurrent()
+            for _ in 0..<20 where DownloadsPanel.isOpen { try await Task.sleep(for: .milliseconds(50)) }
+        }
+    }
 }
 
 /// A browser window for the tab, a real window that is never shown, or none.
