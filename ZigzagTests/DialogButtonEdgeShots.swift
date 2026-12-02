@@ -1,0 +1,136 @@
+import AppKit
+import Testing
+import WebKit
+@testable import Zigzag
+
+/// Every dialog with a quiet choice at the start of its button row, light and dark, at rest and hovered: that choice's
+/// fill sits as far in from the panel's edge as the main button's does from the other. Drawn from the window's layers,
+/// never captured; written to build/test-logs/shots as `dialog-edge-<dialog>-<light|dark>-<rest|hover>.png`.
+@MainActor @Suite(.serialized)
+struct DialogButtonEdgeShots {
+    private static var shots: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs/shots")
+    }
+
+    private func pump(_ seconds: TimeInterval) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+
+    private func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+
+    /// The panel and a margin around it, drawn from `content`'s layers.
+    private func save(_ panel: NSView, in content: NSView, _ name: String) throws {
+        content.layoutSubtreeIfNeeded()
+        content.displayIfNeeded()
+        let layer = try #require(content.layer)
+        let scale: CGFloat = 2, size = content.bounds.size
+        let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
+                                                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        let context = try #require(NSGraphicsContext(bitmapImageRep: rep)).cgContext
+        context.scaleBy(x: scale, y: scale)
+        if layer.contentsAreFlipped() || content.isFlipped {
+            context.translateBy(x: 0, y: size.height)
+            context.scaleBy(x: 1, y: -1)
+        }
+        layer.render(in: context)
+        var frame = panel.convert(panel.bounds, to: content).insetBy(dx: -24, dy: -24)
+        if !content.isFlipped { frame.origin.y = size.height - frame.maxY }
+        frame = frame.intersection(content.bounds)
+        let cut = NSRect(x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale)
+        let image = try #require(rep.cgImage?.cropping(to: cut))
+        let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+        try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
+        try png.write(to: Self.shots.appendingPathComponent("dialog-edge-\(name).png"))
+    }
+
+    /// Measures the row with a quiet choice in `content`, and saves it at rest and hovered.
+    private func check(_ name: String, in content: NSView, dark: Bool) throws {
+        content.layoutSubtreeIfNeeded()
+        let row = try #require(all(content).compactMap { $0 as? DialogButtons }.first { $0.leading.contains { !$0.isHidden } }, "\(name): no row")
+        let panel = try #require(row.superview)
+        let quiet = try #require(row.leading.first { !$0.isHidden }, "\(name)")
+        let main = try #require(row.trailing.last { !$0.isHidden }, "\(name)")
+        #expect(quiet.alphaValue == 1, "\(name): the quiet choice stepped aside")
+        let q = quiet.convert(quiet.bounds, to: panel), m = main.convert(main.bounds, to: panel)
+        let left = q.minX, right = panel.bounds.width - m.maxX
+        print("dialog-edge \(name) \(dark ? "dark" : "light"): quiet fill \(left)pt from the left edge, main \(right)pt from the right")
+        #expect(abs(left - right) < 0.5, "\(name): quiet fill \(left)pt from the left, main \(right)pt from the right")
+        #expect(left >= right - 0.5, "\(name): quiet fill closer to its edge than the main button")
+        #expect(abs(q.minY - m.minY) < 0.5 && abs(q.height - m.height) < 0.5, "\(name): \(q) beside \(m)")
+        // Pressed at its very edge.
+        let edge = quiet.convert(NSPoint(x: 1, y: quiet.bounds.midY), to: row.superview)
+        #expect(row.hitTest(edge) === quiet, "\(name): its edge isn't pressable")
+        let look = dark ? "dark" : "light"
+        try save(panel, in: content, "\(name)-\(look)-rest")
+        quiet.isHovered = true
+        try save(panel, in: content, "\(name)-\(look)-hover")
+        quiet.isHovered = false
+    }
+
+    private func window(dark: Bool) -> (BrowserWindowController, NSView, () -> Void) {
+        let (controller, done) = BookmarkStoreTests.window()
+        controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        controller.root.frame = NSRect(x: 0, y: 0, width: 1100, height: 720)
+        return (controller, controller.window!.contentView!, done)
+    }
+
+    @Test func whatsNew() throws {
+        for dark in [false, true] {
+            let (controller, content, done) = window(dark: dark)
+            defer { WhatsNewSheet.makeRoom(in: controller.window); done() }
+            WhatsNewSheet.present(in: controller)
+            pump(0.6)
+            try check("whats-new", in: content, dark: dark)
+        }
+    }
+
+    @Test func savePassword() throws {
+        for dark in [false, true] {
+            let (controller, content, done) = window(dark: dark)
+            defer { SavePasswordPrompt.debugClose(); done() }
+            _ = controller.tabManager.newTab(url: URL(string: "https://example.com")!, select: true)
+            SavePasswordPrompt.debugPreview(in: controller)
+            pump(0.6)
+            // An off-screen window is never key, so the prompt waits hidden: shown here where it would come in.
+            let prompt = try #require(all(content).first { $0 is SavePasswordPrompt })
+            prompt.setFrameOrigin(NSPoint(x: 600, y: 120))
+            prompt.isHidden = false
+            try check("save-password", in: content, dark: dark)
+        }
+    }
+
+    @Test func bookmarkAdded() async throws {
+        await BookmarkStoreTests.loaded()
+        for dark in [false, true] {
+            let (controller, tab, done) = BookmarkEditorTests.window()
+            defer { done() }
+            controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            controller.root.frame = NSRect(x: 0, y: 0, width: 1100, height: 720)
+            controller.bookmarkPage(nil)
+            pump(0.5)
+            try check("bookmark", in: try #require(controller.window?.contentView), dark: dark)
+            withExtendedLifetime(tab) {}
+        }
+    }
+
+    @Test(arguments: ["block-dialogs", "saved-passwords"]) func pageDialog(_ kind: String) async throws {
+        for dark in [false, true] {
+            let (controller, content, done) = window(dark: dark)
+            defer { done() }
+            let page = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+            page.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            content.addSubview(page)
+            let origin = try #require(Origin(URL(string: "https://example.com")))
+            let login = Credential(id: UUID(), origin: origin, username: "student", title: "", notes: "", otpAuth: "", created: Date(), modified: Date())
+            let saved = kind == "saved-passwords" ? PageDialogSheet.SavedLogins(logins: [login], origin: origin, fill: { _ in nil }) : nil
+            let asking = Task { await PageDialogSheet.ask(in: controller.window!, title: "example.com says", message: "Hello", showsCancel: true,
+                                                          offersBlock: kind == "block-dialogs", page: page, savedLogins: saved) }
+            let deadline = Date().addingTimeInterval(2)
+            while !page.subviews.contains(where: { $0 is PageDialogSheet }), Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+            pump(0.5)
+            try check(kind, in: content, dark: dark)
+            PageDialogSheet.cancel(for: page)
+            _ = await asking.value
+            page.removeFromSuperview()
+        }
+    }
+}
