@@ -174,6 +174,7 @@ enum ProblemReport {
         lines.append("Reduce motion \(Tokens.Motion.reduceMotion ? "on" : "off")")
         lines += scrollSettings(dark: DarkPages.mode, bar: BrowserRootView.addressBarPlace, swipes: SwipeNavigator.isOn, held: FramePacing.held,
                                 since: Date().addingTimeInterval(launchUptime - ProcessInfo.processInfo.systemUptime))
+        lines.append("Smooth scrolling with a mouse wheel \(WheelGlide.isOn ? "on" : "off")")
 
         lines += ["", "Extensions"]
         let profile = Profiles.shared.default
