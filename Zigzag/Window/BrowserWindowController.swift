@@ -179,6 +179,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         }
         sidebar.onSwipeLook = { [weak self] space, share, side in self?.swipeLook(toward: space, share: share, side: side) }
         sidebar.selectedFavorite = { [weak self] space in self?.selectedFavorite(in: space) }
+        sidebar.selectedTab = { [weak self] space in self?.tabManager.selectedTab(in: space) }
         sidebar.onSwipeMayStart = { [weak self] spaces in self?.prepareSwipe(to: spaces) }
         sidebar.backButton.onClick = { [weak self] _ in self?.goBack(nil) }
         // Right-click or hold Back or Forward: the pages that way, to jump several at once.
@@ -4875,6 +4876,7 @@ extension BrowserWindowController {
         mirror.onShowTheirSpace = { [weak self] in Headless.showWindow(over: self) }
         mirror.onSwipeLook = { [weak self] space, share, side in self?.swipeLook(toward: space, share: share, side: side) }
         mirror.selectedFavorite = { [weak self] space in self?.selectedFavorite(in: space) }
+        mirror.selectedTab = { [weak self] space in self?.tabManager.selectedTab(in: space) }
         mirror.favorites.onOpen = { [weak self] favorite in
             self?.bringForwardForEdge()
             self?.tabManager.openBookmark(favorite)

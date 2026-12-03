@@ -1509,6 +1509,34 @@ final class SidebarView: NSView {
     private var tipLoading: Bool?
 
     func update(tab: Tab?) {
+        restingTab = tab
+        restingTabSet = true
+        // Mid-swipe past halfway the bar shows the page of the space coming in; the window's own waits for it.
+        guard !showsComingTab else { return }
+        show(tab)
+    }
+
+    /// The page the window's own space shows, for the bar when a swipe gives it back.
+    private weak var restingTab: Tab?
+    private var restingTabSet = false
+    /// The bar shows the selected page of the space a swipe is bringing in (`inkChromeOverLists`).
+    private var showsComingTab = false
+    /// The selected page of a space, for the bar mid-swipe; set by the window.
+    var selectedTab: ((UUID) -> Tab?)?
+
+    private func showComingTab(_ tab: Tab?) {
+        showsComingTab = true
+        show(tab)
+    }
+
+    /// The bar back on the window's own page.
+    private func endComingTab() {
+        guard showsComingTab else { return }
+        showsComingTab = false
+        if restingTabSet { show(restingTab) }
+    }
+
+    private func show(_ tab: Tab?) {
         backButton.isEnabled = tab?.canGoBackOrReturn ?? false
         forwardButton.isEnabled = tab?.canGoForward ?? false
         reloadButton.isEnabled = tab != nil
@@ -2423,8 +2451,18 @@ final class SidebarView: NSView {
         var look = share >= 0.5 ? coming : nil
         let changes = coming.map { $0.isDark != (window?.effectiveAppearance.isDark ?? $0.isDark) } ?? false
         let fade = min(1, abs(share - 0.5) / Self.inkFade)
-        var shown = changes ? fade : 1
+        // The bar's page: past halfway, the selected one of the space coming in, swapped where the buttons are faded
+        // out, so the bar never jumps from one page to the other.
+        let comingTab = tracking ? incoming.flatMap { selectedTab?($0) } : nil
+        let pageChanges = tracking && incoming != nil && (comingTab?.url != restingTab?.url || comingTab?.isNotSecure != restingTab?.isNotSecure
+            || comingTab?.canGoBackOrReturn != restingTab?.canGoBackOrReturn || comingTab?.canGoForward != restingTab?.canGoForward)
+        var shown = changes || pageChanges ? fade : 1
         if tracking {
+            if share >= 0.5, incoming != nil {
+                if !showsComingTab || comingTab !== shownComingTab { shownComingTab = comingTab; showComingTab(comingTab) }
+            } else {
+                endComingTab()
+            }
             chromeAtLift = (look, shown)
         } else if let held = heldChrome {
             // Let go toward a space in the other light or dark: the buttons keep the look and the fade they had under
@@ -2445,6 +2483,8 @@ final class SidebarView: NSView {
         }
         // The favorites too, and past halfway they show the one you're on over there, swapped unseen the same way.
         // Let go, they show whole, and keep that look until the new space is in.
+        // Called off, the bar goes back to the window's page; landing, it keeps the new space's until the switch.
+        if !tracking, !swipeLanding { endComingTab() }
         guard tracking else {
             // Back in from where the fingers left them, not at once.
             if favoritesHeld, favoritesShown < 0.999 {
@@ -2480,6 +2520,12 @@ final class SidebarView: NSView {
         favorites.preview(selected: .none)
         Self.dim(favoritesScroll, to: 1)
     }
+
+    /// From the fingers lifting toward a space until the switch to it is made.
+    private var swipeLanding = false
+
+    /// The page the bar shows from the space coming in.
+    private weak var shownComingTab: Tab?
 
     /// The buttons' look and how much of them showed when the fingers last moved.
     private var chromeAtLift: (look: NSAppearance?, shown: CGFloat) = (nil, 1)
@@ -2970,6 +3016,7 @@ final class SidebarView: NSView {
         let neighbor = direction < 0 ? swipeNeighbors.left : direction > 0 ? swipeNeighbors.right : nil
         if neighbor != nil {
             heldChrome = chromeAtLift
+            swipeLanding = true
             // The switch slides the new list in from where the neighbor is now (transitionList).
             landingVelocity = velocity
             startLanding(direction: CGFloat(direction))
@@ -2979,6 +3026,7 @@ final class SidebarView: NSView {
             landingPane = nil
         }
         heldChrome = nil
+        swipeLanding = false
         settleHome(velocity: velocity)
     }
 
@@ -3033,6 +3081,13 @@ final class SidebarView: NSView {
     /// The space this sidebar shows; set by the window. Leaving one remembers how far down its list was scrolled.
     var currentSpaceID: UUID? {
         didSet {
+            // The switch is made: the bar shows the new space's page, the one it showed, whether or not the window has
+            // told it yet.
+            swipeLanding = false
+            if showsComingTab {
+                showsComingTab = false
+                if let id = currentSpaceID, let pick = selectedTab { show(pick(id)) } else if restingTabSet { show(restingTab) }
+            }
             guard let old = oldValue, old != currentSpaceID else { return }
             // Mid-switch the space on screen is the one in the pane coming in.
             if let pending = handOff, pending.pane.space == old {
