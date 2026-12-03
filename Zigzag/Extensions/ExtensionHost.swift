@@ -618,15 +618,24 @@ final class ExtensionHost: NSObject {
         popupOcclusionObserver = nil
     }
 
-    /// Deletes what an extension stored (its storage, registered scripts, rule cache), for removal.
+    /// Deletes what an extension stored (its storage, registered scripts, rule cache, what its pages kept in this
+    /// profile's store), for removal.
     func removeData(for id: String) {
         ExtensionShortcuts.forget(id)
+        let store = store
+        websiteDataRemoval = Task { [previous = websiteDataRemoval] in
+            await previous?.value
+            await ExtensionOrigin.removeWebsiteData(of: id, in: store)
+        }
         controller.fetchDataRecords(ofTypes: WKWebExtensionController.allExtensionDataTypes) { [weak self] records in
             let mine = records.filter { $0.uniqueIdentifier == id }
             guard !mine.isEmpty else { return }
             self?.controller.removeData(ofTypes: WKWebExtensionController.allExtensionDataTypes, from: mine) {}
         }
     }
+
+    /// The last removal of what an extension's pages kept, which a test waits for.
+    private(set) var websiteDataRemoval: Task<Void, Never>?
 
     /// Drops a removed extension from the list.
     func forget(_ id: String) {

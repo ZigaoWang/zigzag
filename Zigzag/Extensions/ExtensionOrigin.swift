@@ -57,4 +57,44 @@ enum ExtensionOrigin {
         if parts.percentEncodedPath.isEmpty { parts.percentEncodedPath = "/" }
         return parts.url ?? url
     }
+
+    // MARK: Removing
+
+    /// What an extension's own pages kept in a store, localStorage and IndexedDB at either address, removed with it,
+    /// as Chrome does. WebKit lists no records for extension addresses, so its data is first moved to an https
+    /// address that's no site's (`.invalid` never resolves), then removed as a site's is. Nothing else's is touched.
+    static func removeWebsiteData(of id: String, in store: WKWebsiteDataStore) async {
+        let id = id.lowercased()
+        guard ExtensionStore.isExtensionID(id) else { return }
+        guard store.responds(to: renameSelector), let method = class_getInstanceMethod(type(of: store), renameSelector) else {
+            ExtensionLog.write("couldn't remove what \(id)'s pages stored: this WebKit can't move it")
+            return
+        }
+        typealias Rename = @convention(c) (AnyObject, Selector, NSURL, NSURL, NSSet, @escaping @convention(block) () -> Void) -> Void
+        let rename = unsafeBitCast(method_getImplementation(method), to: Rename.self)
+        let types: NSSet = [WKWebsiteDataTypeLocalStorage, WKWebsiteDataTypeIndexedDBDatabases]
+        let parked = parkingHost(for: id)
+        for scheme in [webKit, chrome] {
+            guard let from = URL(string: "\(scheme)://\(id)"), let to = URL(string: "https://\(scheme).\(parked)") else { continue }
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                rename(store, renameSelector, from as NSURL, to as NSURL, types) { done.resume() }
+            }
+        }
+        let records = await store.dataRecords(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes())
+        let mine = records.filter { isParked($0, for: id) }
+        if !mine.isEmpty { await store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), for: mine) }
+    }
+
+    /// _renameOrigin:to:forDataOfTypes:completionHandler:, which moves an origin's storage in the network process.
+    private static let renameSelector = NSSelectorFromString("_renameOrigin:to:forDataOfTypes:completionHandler:")
+
+    /// The address an extension's data is moved to for removing it, never a real site's.
+    static func parkingHost(for id: String) -> String { "\(id.lowercased()).invalid" }
+
+    /// A record of an extension's moved data: named by its parking host, or by a name WebKit gives it.
+    static func isParked(_ record: WKWebsiteDataRecord, for id: String) -> Bool {
+        let host = parkingHost(for: id)
+        let name = record.displayName.lowercased()
+        return name == host || name.hasSuffix("." + host)
+    }
 }
