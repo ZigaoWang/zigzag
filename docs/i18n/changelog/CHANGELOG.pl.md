@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Nowe
+- Płynne przewijanie kółkiem myszy w Ustawieniach › Karty: każdy skok kółka przewija o połowę mniej i płynnie, jak w Firefoksie, a to, co jest pod wskaźnikiem, i witryny, które same obsługują kółko, działają jak dotąd. Nie dotyczy gładzików ani Magic Mouse, a opcja jest domyślnie wyłączona. Podziękowania dla [farfromrefug](https://github.com/farfromrefug). ([#618](https://github.com/ZigaoWang/zigzag/issues/618))
+
 ### Naprawiono
 - Gdy w Ustawienia › Karty › Pokazuj miniodtwarzacz po opuszczeniu Zigzag jest włączone, powrót do Zigzag z widocznym, ale nieklikniętym oknem wideo, na przykład gdy zakrywająca je aplikacja się zamyka albo inne okno Zigzag się odsuwa, oddaje wideo i jego stronę karcie. Wcześniej wideo zostawało w miniodtwarzaczu, a okno było czarne, dopóki go nie kliknięto. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - Zigzag zużywa mniej pamięci przez cały dzień: zamknięte karty całkowicie zwalniają swoje strony, a wcześniej każda zostawiała po sobie ponad megabajt, a obrazy kart i stron, które Zigzag przechowuje, mieszczą się w limicie i są zwalniane, gdy Macowi brakuje pamięci albo Zigzag jest od jakiegoś czasu w tle. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))

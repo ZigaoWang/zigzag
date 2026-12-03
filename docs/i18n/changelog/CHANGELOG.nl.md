@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Nieuw
+- Vloeiend scrollen met een muiswiel in Instellingen › Tabbladen: elke klik van een wiel scrolt half zo ver en glijdt erheen, zoals in Firefox, terwijl wat onder de aanwijzer staat en websites die het wiel zelf afhandelen werken als voorheen. Trackpads en de Magic Mouse blijven hetzelfde, en het staat standaard uit. Met dank aan [farfromrefug](https://github.com/farfromrefug). ([#618](https://github.com/ZigaoWang/zigzag/issues/618))
+
 ### Opgelost
 - Met Instellingen › Tabbladen › Toon een minispeler wanneer je Zigzag verlaat aan, krijgt het tabblad zijn video en pagina terug als je naar Zigzag teruggaat terwijl het venster in beeld is maar niet aangeklikt, zoals wanneer de app erboven stopt of een ander Zigzag-venster opzij gaat. Eerder bleef de video in de minispeler en het venster zwart tot je erop klikte. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - Zigzag gebruikt minder geheugen over een lange dag: gesloten tabbladen laten hun pagina's helemaal los, waar elk eerder meer dan een megabyte achterliet, en de afbeeldingen die Zigzag van tabbladen en pagina's bewaart blijven binnen een grens en worden losgelaten als je Mac weinig geheugen heeft of Zigzag een tijd op de achtergrond staat. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))

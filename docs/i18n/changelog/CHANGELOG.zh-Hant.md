@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+### 新功能
+- 設定 › 分頁新增「滑鼠滾輪平滑捲動」：滾輪每轉一格只捲動一半的距離，並像 Firefox 那樣平滑滑過去；指標下的區域和自己處理滾輪的網站照常運作。不影響觸控板和巧控滑鼠，預設關閉。感謝 [farfromrefug](https://github.com/farfromrefug)。([#618](https://github.com/ZigaoWang/zigzag/issues/618))
+
 ### 修正
 - 開啟 設定 › 分頁 › 離開 Zigzag 時顯示小播放器 後，回到 Zigzag 時影片所在的視窗看得到但沒點過（例如擋著它的 App 結束了，或另一個 Zigzag 視窗移開了），影片和頁面也會回到分頁。以前影片會留在小播放器裡，視窗一直是黑的，直到點一下視窗。感謝 [Lakeland97](https://github.com/Lakeland97)。([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - Zigzag 用一整天也更省記憶體：關掉的標籤頁會把頁面徹底放掉，不再像以前那樣每個留下一 MB 多；Zigzag 存的標籤頁和頁面截圖也有上限，Mac 記憶體不足或 Zigzag 在背景待了一陣子時會放掉。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))

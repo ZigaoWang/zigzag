@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Novo
+- Rolagem suave com a roda do mouse em Ajustes › Abas: cada clique da roda rola metade da distância e desliza até lá, como no Firefox, e o que está sob o ponteiro e os sites que tratam a roda por conta própria funcionam como antes. Trackpads e o Magic Mouse não mudam, e a opção vem desativada. Agradecimentos a [farfromrefug](https://github.com/farfromrefug). ([#618](https://github.com/ZigaoWang/zigzag/issues/618))
+
 ### Corrigido
 - Com Ajustes › Abas › Mostrar um mini player ao sair do Zigzag ativado, voltar ao Zigzag com a janela do vídeo à vista, mas sem clicar nela, como quando o app que a cobria é fechado ou outra janela do Zigzag sai da frente, devolve o vídeo e a página à aba. Antes, ele ficava no mini player e a janela ficava preta até você clicar nela. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - O Zigzag usa menos memória ao longo do dia: as abas fechadas liberam suas páginas por completo, quando antes cada uma deixava mais de um megabyte para trás, e as imagens que o Zigzag guarda de abas e páginas ficam dentro de um limite e são liberadas quando falta memória no seu Mac ou o Zigzag está em segundo plano há algum tempo. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
