@@ -1155,6 +1155,33 @@ enum Tokens {
 
         /// How far `layer` is drawn along x by its "slide" still running: what's on screen, or, for one added since the
         /// screen was last drawn, where it starts (the screen still shows the slide before it). Nil with none.
+        /// How far along a `slide` from `offset` with `velocity` is, `t` seconds after it began, from 0 to 1, and how long
+        /// it takes: the same spring, worked out here, so what follows a slide finishes the moment it settles.
+        static func settling(_ curve: Curve, offset: CGFloat, velocity: CGFloat) -> (duration: TimeInterval, progress: (TimeInterval) -> CGFloat) {
+            guard let bounce = curve.bounce, abs(offset) > 0.5, !reduceMotion else {
+                return (curve.duration, { t in t >= curve.duration ? 1 : CGFloat(1 - pow(1 - max(0, t) / curve.duration, 3)) })
+            }
+            let spring = CASpringAnimation(perceptualDuration: curve.duration, bounce: bounce)
+            let natural = sqrt(spring.stiffness / spring.mass)
+            let start = velocity == 0 ? 0 : min(-velocity / offset, bounce == 0 ? natural : .greatestFiniteMagnitude)
+            spring.initialVelocity = start
+            let duration = spring.settlingDuration
+            let ratio = spring.damping / (2 * sqrt(spring.stiffness * spring.mass))
+            return (duration, { t in
+                guard t < duration else { return 1 }
+                let t = max(0, t)
+                // What's left of the way: critically damped without bounce, under-damped with it.
+                let left: CGFloat
+                if ratio >= 0.999 {
+                    left = (1 + (natural - start) * t) * exp(-natural * t)
+                } else {
+                    let damped = natural * sqrt(1 - ratio * ratio)
+                    left = exp(-ratio * natural * t) * (cos(damped * t) + (ratio * natural - start) / damped * sin(damped * t))
+                }
+                return min(1, max(0, 1 - left))
+            })
+        }
+
         static func shownSlide(_ layer: CALayer) -> CGFloat? {
             guard let slide = layer.animation(forKey: "slide") else { return nil }
             if slide.beginTime == 0, let from = (slide as? CABasicAnimation)?.fromValue as? CGFloat { return from }
@@ -1927,4 +1954,22 @@ enum Tokens {
 
 extension NSAppearance {
     nonisolated var isDark: Bool { bestMatch(from: [.darkAqua, .aqua]) == .darkAqua }
+}
+
+extension NSColor {
+    /// This color as it shows in `appearance`'s light or dark, in sRGB: for moving from one look to another.
+    func resolved(in appearance: NSAppearance) -> NSColor {
+        var shown = self
+        appearance.performAsCurrentDrawingAppearance { shown = NSColor(cgColor: self.cgColor) ?? self }
+        return shown.usingColorSpace(.sRGB) ?? shown
+    }
+
+    /// `share` of the way from this color to `other`, alpha too; both in sRGB (`resolved(in:)`).
+    func mixed(_ share: CGFloat, with other: NSColor) -> NSColor {
+        let t = min(1, max(0, share))
+        return NSColor(srgbRed: redComponent + (other.redComponent - redComponent) * t,
+                       green: greenComponent + (other.greenComponent - greenComponent) * t,
+                       blue: blueComponent + (other.blueComponent - blueComponent) * t,
+                       alpha: alphaComponent + (other.alphaComponent - alphaComponent) * t)
+    }
 }

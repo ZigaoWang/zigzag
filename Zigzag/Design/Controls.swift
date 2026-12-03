@@ -1056,67 +1056,50 @@ final class IconButton: InteractiveView {
         let hover = Tokens.Chrome.buttonWash(pressed: false, on: grounds)
         let fill: NSColor? = !isEnabled ? nil : isPressed ? pressed : (isHovered || isSelected) ? hover : showsFillAtRest ? Tokens.Color.fieldFill : nil
         layer?.set(backgroundColor: fill.map { cgColor($0) }, animated: animated && !isHovered)
-        imageView.contentTintColor = image == nil ? tint : nil
-        imageView.alphaValue = isEnabled ? 1 : Tokens.Opacity.disabled
+        imageView.contentTintColor = image == nil ? inkBlend?.from ?? tint : nil
+        imageView.alphaValue = inkBlend?.shown ?? (isEnabled ? 1 : Tokens.Opacity.disabled)
     }
 
-    /// The button as it shows now, its fill and its glyph tinted and faded, for a cross-fade: drawn straight, as a
-    /// picture of the whole view is several times slower and a symbol's ink isn't in its layer's own render.
-    func picture(scale: CGFloat) -> CGImage? {
-        let size = bounds.size
-        guard size.width > 0, size.height > 0,
-              let context = CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale), bitsPerComponent: 8,
-                                      bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue) else { return nil }
-        context.scaleBy(x: scale, y: scale)
-        if isFlipped {
-            context.translateBy(x: 0, y: size.height)
-            context.scaleBy(x: 1, y: -1)
+    /// Mid-swipe: the glyph going from `from` ink to `to` ink, `share` of the way, with the fingers, showing as
+    /// strongly as `shown`. The glyph is drawn once in each ink, the second laid over the first, and only how much of
+    /// the second shows changes as the fingers move, so nothing is drawn again on the way.
+    func blendInk(from: NSColor, to: NSColor, share: CGFloat, shown: CGFloat) {
+        guard image == nil, let glyph = imageView.image else { return }
+        let over = inkOver ?? {
+            let view = NSImageView()
+            view.imageScaling = imageView.imageScaling
+            addSubview(view, positioned: .above, relativeTo: imageView)
+            inkOver = view
+            return view
+        }()
+        if inkBlend?.from != from || inkBlend?.to != to || over.image !== glyph {
+            over.image = glyph
+            over.contentTintColor = to
+            imageView.contentTintColor = from
         }
-        if let fill = layer?.backgroundColor {
-            context.addPath(CGPath(roundedRect: bounds, cornerWidth: radius, cornerHeight: radius, transform: nil))
-            context.setFillColor(fill)
-            context.fillPath()
+        inkBlend = (from, to, shown)
+        if over.frame != imageView.frame { over.frame = imageView.frame }
+        Tokens.Motion.withoutAnimation {
+            over.isHidden = false
+            imageView.alphaValue = shown
+            over.alphaValue = shown * min(1, max(0, share))
         }
-        if let glyph = imageView.image, !imageView.isHidden {
-            var side = glyph.size
-            let box = imageView.frame
-            if side.width > box.width || side.height > box.height {
-                let fit = min(box.width / side.width, box.height / side.height)
-                side = NSSize(width: side.width * fit, height: side.height * fit)
-            }
-            let rect = NSRect(x: box.midX - side.width / 2, y: box.midY - side.height / 2, width: side.width, height: side.height)
-            context.saveGState()
-            NSGraphicsContext.saveGraphicsState()
-            NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: isFlipped)
-            effectiveAppearance.performAsCurrentDrawingAppearance {
-                // Faded as the glyph is when off.
-                context.setAlpha(imageView.alphaValue)
-                context.beginTransparencyLayer(in: rect, auxiliaryInfo: nil)
-                glyph.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-                if let tint = imageView.contentTintColor, glyph.isTemplate {
-                    tint.setFill()
-                    rect.fill(using: .sourceAtop)
-                }
-                context.endTransparencyLayer()
-            }
-            NSGraphicsContext.restoreGraphicsState()
-            context.restoreGState()
-        }
-        // Layers laid over the glyph, a progress ring's.
-        for sub in layer?.sublayers ?? [] where sub !== imageView.layer && !sub.isHidden && sub.opacity > 0 {
-            context.saveGState()
-            if layer?.isGeometryFlipped == true, !isFlipped {
-                context.translateBy(x: 0, y: size.height)
-                context.scaleBy(x: 1, y: -1)
-            }
-            context.translateBy(x: sub.frame.minX, y: sub.frame.minY)
-            context.setAlpha(CGFloat(sub.opacity))
-            sub.render(in: context)
-            context.restoreGState()
-        }
-        return context.makeImage()
+        inkShown = from.mixed(share, with: to)
     }
+
+    /// The glyph in its own ink again.
+    func endInkBlend() {
+        guard inkBlend != nil else { return }
+        inkBlend = nil
+        inkShown = nil
+        inkOver?.isHidden = true
+        stateDidChange(animated: false)
+    }
+
+    private var inkBlend: (from: NSColor, to: NSColor, shown: CGFloat)?
+    private var inkOver: NSImageView?
+    /// The ink the glyph shows in mid-swipe, for what's drawn to match it (a ring around it).
+    private(set) var inkShown: NSColor?
 
 }
 

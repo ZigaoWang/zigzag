@@ -339,6 +339,20 @@ final class FavoritesView: NSView {
     private var previewedID: UUID??
 
     /// Shows `id` as the favorite you're on until the window says otherwise; `.none`: back to the window's own.
+    /// Mid-swipe: each tile `share` of the way from its look in `from` to its look in `to`, lit there as the favorite
+    /// that space is on would be (`selecting`; `.none`: the one lit here).
+    func blendLook(from: NSAppearance, to: NSAppearance, share: CGFloat, selecting: UUID??) {
+        let there: UUID? = selecting ?? selectedID
+        for tile in tiles {
+            guard let first = tile.bookmark?.id else { continue }
+            let lit = there.map(([first] + tile.partners.map(\.id)).contains) ?? false
+            tile.lookBlend = (from, to, share, lit)
+        }
+    }
+
+    /// The tiles in the window's own look again.
+    func endBlend() { for tile in tiles where tile.lookBlend != nil { tile.lookBlend = nil } }
+
     func preview(selected id: UUID??) {
         guard id != previewedID else { return }
         previewedID = id
@@ -942,6 +956,10 @@ final class FavoriteTile: InteractiveView {
             return
         }
         refreshClose()
+        if let blend = lookBlend {
+            showBlend(blend)
+            return
+        }
         // Space-tinted tile, lighter on hover; the open wash while loaded, as a pinned row has. The current one uses the selected card.
         let fill = isSelected ? (isHovered ? Tokens.Chrome.cardHover : Tokens.Chrome.card)
             : isPressed ? Tokens.Chrome.fieldPressed
@@ -958,6 +976,73 @@ final class FavoriteTile: InteractiveView {
     }
 
     private static var iconSide: CGFloat { Tokens.Sidebar.favoriteIcon }
+
+    /// Mid-swipe: from how the tile looks here to how it looks in the space coming in, its light or dark and whether
+    /// it's the one that space is on, `share` of the way, with the fingers.
+    var lookBlend: (from: NSAppearance, to: NSAppearance, share: CGFloat, lit: Bool)? {
+        didSet {
+            guard lookBlend != nil || oldValue != nil else { return }
+            // On the way, only the blend moves.
+            if let lookBlend, oldValue != nil, !isPlaceholder {
+                showBlend(lookBlend)
+                return
+            }
+            if lookBlend == nil {
+                cardShown = -1
+                if inkLook != nil {
+                    inkLook = nil
+                    for view in subviews { view.appearance = nil }
+                }
+                if let rim = layer?.sublayers?.first(where: { $0.name == "rim" }) { Tokens.Motion.withoutAnimation { rim.opacity = 1 } }
+            }
+            stateDidChange(animated: false)
+        }
+    }
+
+    private var blendEnds: (key: [String], fill: (NSColor, NSColor), edge: (NSColor, NSColor))?
+    /// How much of the selected card a swipe shows on this tile: -1 before it has shown any.
+    private var cardShown: CGFloat = -1
+    /// The look a swipe has given the tile's icons, nil for the window's.
+    private var inkLook: NSAppearance?
+
+    private func showBlend(_ blend: (from: NSAppearance, to: NSAppearance, share: CGFloat, lit: Bool)) {
+        func fill(_ lit: Bool) -> NSColor {
+            lit ? (isHovered ? Tokens.Chrome.cardHover : Tokens.Chrome.card)
+                : isOpen ? (isHovered ? Tokens.Chrome.openTileHover : Tokens.Chrome.openTile)
+                : isHovered ? Tokens.Chrome.tileHover : Tokens.Chrome.tile
+        }
+        let t = blend.share
+        // Both ends worked out once a swipe, not on every move.
+        let key = [blend.from.name.rawValue, blend.to.name.rawValue, "\(isSelected)\(blend.lit)\(isOpen)\(isHovered)"]
+        if blendEnds?.key != key {
+            blendEnds = (key, (fill(isSelected).resolved(in: blend.from), fill(blend.lit).resolved(in: blend.to)),
+                         (Tokens.Chrome.cardEdge.resolved(in: blend.from), Tokens.Chrome.cardEdge.resolved(in: blend.to)))
+        }
+        guard let ends = blendEnds else { return }
+        let shown = ends.fill.0.mixed(t, with: ends.fill.1)
+        // How much of the selected card shows: all of it where it's lit, none where it isn't.
+        let card = (isSelected ? 1 - t : 0) + (blend.lit ? t : 0)
+        let edge = ends.edge.0.mixed(t, with: ends.edge.1)
+        // The card's shadow and rim made only as it starts to show; on the way, only how much of them shows.
+        if (card > 0) != (cardShown > 0) {
+            Tokens.Motion.withoutAnimation { setCardShadow(card > 0) }
+            setCardRim(card > 0)
+        }
+        cardShown = card
+        // The icons and their marks are pictures, not colors: they take the look there past halfway.
+        let look: NSAppearance? = t >= 0.5 ? blend.to : nil
+        if inkLook !== look {
+            inkLook = look
+            for view in subviews { view.appearance = look }
+        }
+        Tokens.Motion.withoutAnimation {
+            layer?.backgroundColor = shown.cgColor
+            layer?.borderWidth = card > 0 ? Tokens.Metric.hairline : 0
+            layer?.borderColor = edge.withAlphaComponent(edge.alphaComponent * card).cgColor
+            if card > 0 { layer?.shadowOpacity = Float(card) }
+            if card > 0, let rim = layer?.sublayers?.first(where: { $0.name == "rim" }) { rim.opacity = Float(card) }
+        }
+    }
 }
 
 /// The row a carried favorite turns into over the tab list: the same row a tab or pinned page has there, a split's or
