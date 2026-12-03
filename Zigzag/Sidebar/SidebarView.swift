@@ -3153,6 +3153,9 @@ final class SidebarView: NSView {
     /// The space this sidebar shows; set by the window. Leaving one remembers how far down its list was scrolled.
     var currentSpaceID: UUID? {
         didSet {
+            // The sidebar's own field and buttons show the new space's page from the switch on, before the window
+            // tells them: they slide in with its list, and must never show the page of the space that's leaving.
+            if oldValue != currentSpaceID, let id = currentSpaceID, let pick = selectedTab { show(pick(id)) }
             guard let old = oldValue, old != currentSpaceID else { return }
             // Mid-switch the space on screen is the one in the pane coming in.
             if let pending = handOff, pending.pane.space == old {
