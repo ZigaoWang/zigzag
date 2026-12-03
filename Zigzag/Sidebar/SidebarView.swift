@@ -805,17 +805,19 @@ final class AddressView: InteractiveView {
         return buttonsOnly ? nil : super.hitTest(point)
     }
 
-    /// Mid-swipe, while a picture of the bar as it was fades out over it: how much of its own field and of its page's
-    /// name show, the rest being the picture's. Nil: all of them.
+    /// Mid-swipe, while a picture of the bar as it was fades out over it: how much of its own field shows, the rest
+    /// being the picture's. Its page's name comes in only over the second half, once the old one has gone. Nil: all.
     var crossfade: CGFloat? {
         didSet {
             guard crossfade != oldValue else { return }
-            let share = crossfade ?? 1
-            label.alphaValue = share
-            lock.alphaValue = share
+            let text = max(0, (crossfade ?? 1) * 2 - 1)
+            label.alphaValue = text
+            lock.alphaValue = text
             stateDidChange(animated: false)
         }
     }
+    /// The page's name and its padlock, pictured apart from the field for a swipe's cross-fade.
+    var textViews: [NSView] { [label, lock] }
 
     override func stateDidChange(animated: Bool) {
         // The space's tinted field, lighter on hover and press. In the top bar, a neutral field that also shows on white.
@@ -2542,9 +2544,12 @@ final class SidebarView: NSView {
             part.frame = convert(view.bounds, from: view)
             picture.addSublayer(part)
         }
-        addressButtons.forEach { $0.isHidden = true }
+        // The field apart from its text: the old text goes before the new comes, never both at once.
+        let texts = address.textViews.filter { !$0.isHidden }
+        (addressButtons + texts).forEach { $0.isHidden = true }
         for view in blending { add(view, Self.blendPart) }
-        addressButtons.forEach { $0.isHidden = false }
+        (addressButtons + texts).forEach { $0.isHidden = false }
+        for view in texts { add(view, Self.textPart) }
         for case let button as IconButton in fadingButtons where !button.isHiddenOrHasHiddenAncestor {
             guard let image = button.picture(scale: scale) else { continue }
             let view: NSView = button
@@ -2612,6 +2617,7 @@ final class SidebarView: NSView {
 
     private static let blendPart = "blend"
     private static let buttonPart = "button"
+    private static let textPart = "text"
 
     /// What cross-fades through a picture: the address's field and text, the favorites, the dots.
     private var blendViews: [NSView] { [address, favoritesScroll] + dots + [theirSpaceDot].compactMap { $0 } }
@@ -2640,7 +2646,9 @@ final class SidebarView: NSView {
         chromeShare = turn
         Tokens.Motion.withoutAnimation {
             chromePicture?.opacity = chromeTurned ? 1 : 0
-            for part in chromePicture?.sublayers ?? [] where part.name != Self.buttonPart { part.opacity = Float(1 - turn) }
+            for part in chromePicture?.sublayers ?? [] where part.name != Self.buttonPart {
+                part.opacity = Float(part.name == Self.textPart ? max(0, 1 - turn * 2) : 1 - turn)
+            }
         }
         address.crossfade = chromeTurned && turn < 1 ? turn : nil
         turnInk(to: chromeTurned && turn >= inkTurnsAt ? 1 : 0)
