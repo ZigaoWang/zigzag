@@ -152,6 +152,14 @@ struct ThrowInSwiftJobLogTests {
         }
     }
 
+    /// What decides whether sign-ins outlast a quit is in the report (#502).
+    @Test func theReportSaysWhatQuittingKeeps() {
+        #expect(ProblemReport.signInSettings(launch: .resume, clearing: []) == ["On launch: continue where you left off", "Cookies cleared on quit: off"])
+        #expect(ProblemReport.signInSettings(launch: .fresh, clearing: [["dev.azure.com"], []])
+            == ["On launch: open a new window", "Cookies cleared on quit: on, keeping dev.azure.com"])
+        #expect(ProblemReport.signInSettings(launch: .resume, clearing: [[]]).last == "Cookies cleared on quit: on, no sites kept")
+    }
+
     @Test func copyPutsTheAddressOnTheClipboard() {
         let board = NSPasteboard(name: .init("zigzag-test-\(UUID().uuidString)"))
         defer { board.releaseGlobally() }

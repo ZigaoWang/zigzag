@@ -172,6 +172,7 @@ enum ProblemReport {
         let filters = AdEngine.shared.status
         lines.append("Ad filter lists: " + (filters.ready ? "\(filters.filters) filters, checked \(AdEngine.shared.listsChecked?.formatted(date: .abbreviated, time: .shortened) ?? "never")" : "not downloaded yet"))
         lines.append("Reduce motion \(Tokens.Motion.reduceMotion ? "on" : "off")")
+        lines += signInSettings(launch: LaunchChoice.choice, clearing: KeptCookies.profilesClearingOnQuit().map { KeptCookies.sites(in: $0.id) })
         lines += scrollSettings(dark: DarkPages.mode, bar: BrowserRootView.addressBarPlace, swipes: SwipeNavigator.isOn, held: FramePacing.held,
                                 since: Date().addingTimeInterval(launchUptime - ProcessInfo.processInfo.systemUptime))
         lines.append("Smooth scrolling with a mouse wheel \(WheelGlide.isOn ? "on" : "off")")
@@ -189,6 +190,16 @@ enum ProblemReport {
         }
 
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// The settings that decide whether sign-ins outlast a quit (#502): what comes back at launch, and the profiles
+    /// that clear cookies on quit with the sites each keeps.
+    static func signInSettings(launch: LaunchChoice, clearing: [Set<String>]) -> [String] {
+        let onLaunch = "On launch: " + (launch == .resume ? "continue where you left off" : "open a new window")
+        guard !clearing.isEmpty else { return [onLaunch, "Cookies cleared on quit: off"] }
+        let sites = Set(clearing.flatMap { $0 }).sorted()
+        let named = sites.isEmpty ? "no sites kept" : "keeping " + sites.prefix(20).joined(separator: ", ") + (sites.count > 20 ? " and \(sites.count - 20) more" : "")
+        return [onLaunch, "Cookies cleared on quit: on, \(named)"]
     }
 
     /// The settings that change how pages scroll and draw: dark pages, where the address bar is, swiping, and how many

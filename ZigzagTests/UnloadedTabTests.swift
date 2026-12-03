@@ -397,7 +397,7 @@ import WebKit
         #expect(await until { open.webView?.title == "v1" && open.webView?.isLoading == false })
         // As Zigzag quits: the open page is read and written down, with a tab saved without its history beside it.
         var read: [UUID: SavedSessionStorage.Saved]?
-        SavedSessionStorage.capture([open, other], within: 2) { read = $0 }
+        SavedSessionStorage.capture([open, other], within: 2) { found, _ in read = found }
         #expect(await until { read != nil })
         let saved = try #require(read?[open.id])
         #expect(read?[other.id] == nil)

@@ -158,6 +158,8 @@ enum SessionCookies {
 
     /// Restores still under way, by the store they're for.
     private static var restoring: [ObjectIdentifier: Task<Void, Never>] = [:]
+    /// Restores a page went on without, noted once each.
+    private static var wentOnWithout: Set<ObjectIdentifier> = []
     /// How long a page waits for them at most.
     static let restoreWait: Duration = .seconds(2)
 
@@ -172,9 +174,20 @@ enum SessionCookies {
         return true
     }
 
+    /// The launch's restore for a profile's store, noted with how many came back and how long it took.
+    private static func restoreAtLaunch(_ url: URL, into store: WKWebsiteDataStore) {
+        let began = ContinuousClock.now
+        putBack(for: store) {
+            let count = await restore(from: url, into: store.httpCookieStore)
+            let took = (ContinuousClock.now - began).formatted(.units(allowed: [.seconds, .milliseconds], width: .narrow))
+            Diagnostics.note("Session cookies put back", "\(count) at launch, in \(took)")
+        }
+    }
+
     /// Runs `work` as a restore: pages wait for it and nothing is saved meanwhile.
     static func putBack(for store: AnyObject, _ work: @escaping @MainActor () async -> Void) {
         let key = ObjectIdentifier(store)
+        wentOnWithout.remove(key)
         restoring[key] = Task { @MainActor in
             await work()
             restoring[key] = nil
@@ -194,6 +207,11 @@ enum SessionCookies {
             }
             Task { @MainActor in
                 try? await Task.sleep(for: restoreWait)
+                // A page goes on without them.
+                if restoring[ObjectIdentifier(store)] == task, !wentOnWithout.contains(ObjectIdentifier(store)) {
+                    wentOnWithout.insert(ObjectIdentifier(store))
+                    Diagnostics.note("Session cookies late", "a page loaded before they were back")
+                }
                 once.tick()
             }
         }
@@ -222,7 +240,7 @@ enum SessionCookies {
             guard FileManager.default.fileExists(atPath: url.path) else { continue }
             if resumes {
                 let store = profile.store
-                prepare(url, resumes: true, for: store) { store.httpCookieStore }
+                restoreAtLaunch(url, into: store)
                 Task { @MainActor in
                     await ready(store)
                     await save(profile)
@@ -274,10 +292,11 @@ enum SessionCookies {
         let candidates = candidates(cookies, keeping: kept)
         let url = file(in: profile.folder)
         // Dated from the file, encoded and written off the main thread; a quit's save waits for it.
-        await SessionFileQueue.shared.update(url) {
-            let chosen = capped(candidates, previous: read(url), now: Date()).kept
-            return (chosen.isEmpty ? nil : encode(chosen), ())
+        let (count, left) = await SessionFileQueue.shared.update(url) {
+            let (chosen, left) = capped(candidates, previous: read(url), now: Date())
+            return (chosen.isEmpty ? nil : encode(chosen), (chosen.count, left))
         }
+        if forQuit { Diagnostics.note("Sign-ins kept at quit", "\(count) session cookies" + (left > 0 ? ", \(left) past the limit left out" : "")) }
     }
 
     /// The saves to run as Zigzag quits, after its cookie clearing: one per profile in use.
@@ -549,16 +568,23 @@ enum SavedSessionStorage {
         }
     }
 
-    /// Writes every profile's file now from what its tabs hold, with `read` for the open ones.
-    static func saveNow(read: [UUID: Saved] = [:]) {
-        guard isOn, !quitting else { return }
+    /// Writes every profile's file now from what its tabs hold, with `read` for the open ones. How many tabs' it
+    /// keeps, and how many held some it can't (past the caps, or not a kept site).
+    @discardableResult
+    static func saveNow(read: [UUID: Saved] = [:]) -> (kept: Int, left: Int) {
+        guard isOn, !quitting else { return (0, 0) }
         let tabs = WindowManager.shared.openTabs
+        var counts = (kept: 0, left: 0)
         for profile in Profiles.shared.all where !profile.isHeadless {
             let kept = KeptCookies.clearsOnQuit(in: profile.id) ? KeptCookies.sites(in: profile.id) : nil
-            let saved = toSave(tabs.filter { $0.profile === profile }.compactMap { entry(for: $0, read: read) }, keeping: kept)
+            let held = tabs.filter { $0.profile === profile }.compactMap { entry(for: $0, read: read) }
+            let saved = toSave(held, keeping: kept)
+            counts.kept += saved.count
+            counts.left += held.count - saved.count
             // Encoded and written off the main thread.
             SessionFileQueue.shared.write(to: file(in: profile.folder)) { encode(saved) }
         }
+        return counts
     }
 
     /// As Zigzag quits: open tabs' pages are asked for their sessionStorage side by side, and what answers within
@@ -566,8 +592,11 @@ enum SavedSessionStorage {
     static func saveForQuit(within wait: TimeInterval, done: @escaping () -> Void) {
         guard isOn, !quitting else { done(); return }
         let open = WindowManager.shared.openTabs.filter { !$0.isPrivate && $0.isLoaded }
-        capture(open, within: wait) { read in
-            saveNow(read: read)
+        capture(open, within: wait) { read, answered in
+            let (kept, left) = saveNow(read: read)
+            let slow = open.count - answered
+            Diagnostics.note("Sign-ins kept at quit", "sessionStorage of \(kept) tabs" + (left > 0 ? ", \(left) past the limit left out" : "")
+                             + (slow > 0 ? ", \(slow) open tabs too slow to answer" : ""))
             SessionFileQueue.shared.finish()
             quitting = true
             done()
@@ -575,7 +604,7 @@ enum SavedSessionStorage {
     }
 
     /// Each tab's page's sessionStorage, read as a tab going to sleep reads it, for those that answer within `wait`.
-    static func capture(_ tabs: [Tab], within wait: TimeInterval, done: @escaping ([UUID: Saved]) -> Void) {
+    static func capture(_ tabs: [Tab], within wait: TimeInterval, done: @escaping ([UUID: Saved], _ answered: Int) -> Void) {
         let reading = Reading(count: tabs.count, done: done)
         guard !tabs.isEmpty else { reading.finish(); return }
         for tab in tabs {
@@ -589,7 +618,10 @@ enum SavedSessionStorage {
                     reading.read[tab.id] = Saved(tab: tab.id, url: page, origin: session.origin, items: session.items, data: session.data)
                 }
             }
-            let both = Countdown(2) { reading.tick() }
+            let both = Countdown(2) {
+                reading.answered += 1
+                reading.tick()
+            }
             tab.readPageState(includingSession: true) { state in
                 answered = state
                 note()
@@ -612,9 +644,11 @@ enum SavedSessionStorage {
     /// The answers `capture` waits for, handed on once: all in, or the wait over.
     private final class Reading: NSObject {
         var read: [UUID: Saved] = [:]
+        /// Tabs whose page and WebKit both answered.
+        var answered = 0
         private var left: Int
-        private var done: (([UUID: Saved]) -> Void)?
-        init(count: Int, done: @escaping ([UUID: Saved]) -> Void) {
+        private var done: (([UUID: Saved], Int) -> Void)?
+        init(count: Int, done: @escaping ([UUID: Saved], Int) -> Void) {
             left = count
             self.done = done
         }
@@ -626,7 +660,7 @@ enum SavedSessionStorage {
             guard let call = done else { return }
             done = nil
             NSObject.cancelPreviousPerformRequests(withTarget: self)
-            call(read)
+            call(read, answered)
         }
     }
 }

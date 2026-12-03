@@ -110,8 +110,11 @@ struct SessionCookiesTests {
         jar.delay = .seconds(5)
         SessionCookies.prepare(url, resumes: true, for: key) { jar }
         let start = Date()
+        defer { Diagnostics.forget(since: start) }
         await SessionCookies.ready(key)
         #expect(Date().timeIntervalSince(start) < 4)
+        // Help › Report a Problem says a page went on without them (#502).
+        #expect(Diagnostics.events.contains { $0.kind == "Session cookies late" && $0.date >= start })
     }
 
     @Test func privateWindowsKeepNone() {
