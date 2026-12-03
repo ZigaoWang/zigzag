@@ -45,6 +45,10 @@
   Test: ExtensionOriginTests.anUpdateKeepsTheAddressAndWhatWasStoredAndAReinstallStartsAtChromesAddress
 - Removed and added again → it's at chrome-extension://<id>/, and what it kept in extension storage is gone, as a reinstall in Chrome starts afresh. One still in another profile keeps its address in every profile.
   Test: ExtensionOriginTests.anUpdateKeepsTheAddressAndWhatWasStoredAndAReinstallStartsAtChromesAddress
+- Removed from a profile → what its pages kept there (localStorage, IndexedDB) goes with its extension storage, at either address, as in Chrome, so adding it again starts empty.
+  Test: ExtensionOriginTests.removingAnExtensionRemovesWhatItsPagesStored
+- An update, or turning it off and on → keeps what its pages kept; removing it from one profile leaves another profile's copy and what that copy kept.
+  Test: ExtensionOriginTests.anUpdateTurningOffOrAnotherProfileKeepsWhatItsPagesStored
 - Firefox add-ons and Safari extensions → stay at webkit-extension://<id>/.
   Test: ExtensionOriginTests.firefoxAddOnsStayAtWebKitsAddress
 - A folder whose manifest has a "key" → takes the ID Chrome gives that key; a folder loaded before by its path, or a key another extension here already has, keeps its path's ID.
