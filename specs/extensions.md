@@ -37,6 +37,24 @@
 - A .xpi that asks for the proxy permission → its sheet and its row in Settings say Firefox's proxy API won't work in Zigzag.
   Test: FirefoxLimitTests.aFirefoxProxyExtensionSaysItsProxyWontWork
 
+## Addresses
+- A Chrome extension added now (Chrome Web Store, .crx file or folder) → its pages are at chrome-extension://<id>/, as in Chrome, under the same ID Chrome gives it, so a site that lets only Chrome's extensions frame it (Meta's Muse side panel) loads in its pages.
+  Test: ExtensionOriginTests.aNewChromeExtensionIsAtChromesAddressAndOneFromBeforeKeepsWebKits
+  Test: ExtensionOriginTests.aSiteThatAllowsOnlyChromesExtensionLoadsInItsPagesAtChromesAddress
+- An extension added before #668 → keeps its webkit-extension://<id>/ address, and an update keeps it there, with everything it stored.
+  Test: ExtensionOriginTests.anUpdateKeepsTheAddressAndWhatWasStoredAndAReinstallStartsAtChromesAddress
+- Removed and added again → it's at chrome-extension://<id>/, and what it kept in extension storage is gone, as a reinstall in Chrome starts afresh. One still in another profile keeps its address in every profile.
+  Test: ExtensionOriginTests.anUpdateKeepsTheAddressAndWhatWasStoredAndAReinstallStartsAtChromesAddress
+- Firefox add-ons and Safari extensions → stay at webkit-extension://<id>/.
+  Test: ExtensionOriginTests.firefoxAddOnsStayAtWebKitsAddress
+- A folder whose manifest has a "key" → takes the ID Chrome gives that key; a folder loaded before by its path, or a key another extension here already has, keeps its path's ID.
+  Test: ExtensionOriginTests.aFolderWithAKeyTakesChromesIDUnlessLoadedBefore
+- At either address → its pages, background messaging (sender.url, sender.origin), getURL, content scripts and popups work the same, with the same powers.
+  Test: ExtensionOriginTests.pagesMessagingAndContentScriptsWorkAtEitherAddress
+  Test: ExtensionOriginTests.everyCheckTakesEitherAddress
+- A site → frames only the resources an extension lists in web_accessible_resources for it, at either address, and can't take a tab to its pages.
+  Test: ExtensionOriginTests.aSiteFramesOnlyWebAccessibleResourcesAtEitherAddress
+
 ## Settings › Extensions
 - Each extension → a box headed by its name, version and switch, with Apps on This Mac, Site access and Allow in private windows inside; folded when more than three are installed.
   Test: SettingsFoldingTests.eachExtensionIsABoxWithItsSettingsInside
