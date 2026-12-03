@@ -1,0 +1,20 @@
+# Network
+
+## Proxies
+- No extension setting a proxy → pages go by the Mac's proxy settings, as in Safari: the HTTP, HTTPS or SOCKS proxy, around it for the bypass list, and by a PAC file.
+  Test: ProxyFailureTests.theMacsKindOfSettingsRouteAsInSafari
+- A page that fails through a proxy on this Mac (Clash and the like) → its error page names the proxy's address and says to check the address and that the proxy app is running; a connection the proxy cut is never called offline or a typo.
+  Test: ProxyCheckTests.theErrorPageNamesTheProxy
+- An address on the Mac's bypass list, a simple host name, or one a PAC file decides → never blamed on a proxy.
+  Test: ProxyCheckTests.theBypassListIsntBlamed
+- A page that fails through an extension's proxy → its error page names the extension and the proxy's address; an address the extension sends around its proxy isn't blamed on it.
+  Test: ProxyFailureTests.aFailingExtensionProxyIsNamed
+- An extension that set a proxy Zigzag can't use (a PAC script) → a page that fails says the extension's proxy isn't in use and pages go by the Mac's settings, until the extension sets one Zigzag can use, clears it, or is turned off.
+  Test: ProxyFailureTests.aProxyZigzagCantUseIsNamed
+- An extension's proxy that asks for a name and password its extension didn't give → Zigzag asks in a sheet, as Chrome does, and the page loads through the proxy; with no window, it's left to the system.
+  Test: ProxyFailureTests.aProxyThatWantsAPasswordIsAskedFor
+  Test: ProxyFailureTests.aProxySignInWithNoWindowIsLeftToTheSystem
+- A proxy that asks for a name and password it isn't given → the page says so and where the Mac keeps them, never a blank page.
+  Test: ProxyCheckTests.aProxySignInIsSaidPlainly
+- Help › Report a Problem → says which of the Mac's proxies are on and at which port on this Mac, and any extension's proxy; a proxy elsewhere is only "elsewhere".
+  Test: ProxyCheckTests.theReportSaysWhichProxiesAreOn
