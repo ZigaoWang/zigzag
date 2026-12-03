@@ -310,6 +310,12 @@ final class BridgeDownloads: BridgeNamespace {
     }
 
     private func announceChanges() {
+        // A host outlives its profile (a namespace holds it): once the profile is gone, it stops watching.
+        guard host.profile != nil else { watching = nil; return }
+        tellChanges()
+    }
+
+    private func tellChanges() {
         let bridge = host.bridge
         let current = visible
         let ids = Set(current.map(\.id))
