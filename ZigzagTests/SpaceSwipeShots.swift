@@ -891,7 +891,12 @@ struct SpaceSwipeShots {
         var misses: [String] = []
         for (name, band) in bands {
             let before = shades(rest, band), after = shades(landed, band)
-            let glyph = zip(before.values, after.values).map { abs($0 - before.ground) > 0.15 && abs($1 - after.ground) > 0.15 }
+            var glyph = zip(before.values, after.values).map { abs($0 - before.ground) > 0.15 && abs($1 - after.ground) > 0.15 }
+            // A row marked most of the way across is the backdrop's stripes showing through clear glass, not a glyph.
+            let across = Array(stride(from: band.minX, to: band.maxX, by: 1)).count
+            for start in stride(from: 0, to: glyph.count, by: across) where glyph[start..<min(glyph.count, start + across)].filter({ $0 }).count > across * 2 / 5 {
+                for i in start..<min(glyph.count, start + across) { glyph[i] = false }
+            }
             let inkBefore = zip(before.values, glyph).filter(\.1).map(\.0).sorted(), inkAfter = zip(after.values, glyph).filter(\.1).map(\.0).sorted()
             guard !inkBefore.isEmpty, !inkAfter.isEmpty else { continue }
             let old = inkBefore[inkBefore.count / 2], new = inkAfter[inkAfter.count / 2]
