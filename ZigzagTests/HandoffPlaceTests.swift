@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import Zigzag
@@ -305,6 +306,89 @@ struct HandoffPanelTests {
         _ = DownloadManager.shared.retry(download)
         #expect(download.handoffLine == nil, "a fresh attempt has not been handed off")
     }
+
+    /// A File handoff downloaded its file, so its row is a file, not a link: it reads as a button whose action is
+    /// Show in Finder, and its click opens the file Zigzag downloaded (#699).
+    @Test func aHandedOffFileRowOffersItsFile() throws {
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent("zigzag-handoff-\(UUID().uuidString).torrent")
+        try Data("d4:info".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let download = item("a.torrent", .finished)
+        DownloadManager.shared.debugSetState(.handedOff, of: download)
+        DownloadManager.shared.debugSetDestination(file, of: download)
+        let line = "Torrents: handed this file to rTorrent"
+        DownloadManager.shared.debugSetHandoffLine(line, of: download)
+
+        let row = DownloadRowView()
+        row.configure(download)
+        #expect(row.debugStatus == line)
+        #expect(row.accessibilityRole() == .button, "a handed-off file is something to open, unlike a URL record")
+        #expect(row.accessibilityCustomActions()?.first?.name == String(localized: "Show in Finder", comment: "Tooltip of a download's button in the downloads panel: shows the file in Finder."))
+
+        var opened: URL?
+        DownloadManager.debugOpened = { opened = $0 }
+        defer { DownloadManager.debugOpened = nil }
+        #expect(DownloadManager.shared.open(download))
+        #expect(opened == file)
+    }
+
+    /// A File handoff's row button shows the file Zigzag downloaded in Finder, as a finished download's does (#699).
+    @Test func aHandedOffFilesButtonShowsItInFinder() throws {
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent("zigzag-handoff-\(UUID().uuidString).torrent")
+        try Data("d4:info".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let download = item("a.torrent", .finished)
+        DownloadManager.shared.debugSetState(.handedOff, of: download)
+        DownloadManager.shared.debugSetDestination(file, of: download)
+        DownloadManager.shared.debugSetHandoffLine("Torrents: handed this file to rTorrent", of: download)
+        DownloadManager.shared.debugAdd(download)
+        defer { DownloadManager.shared.remove(download) }
+
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        controller.root.layoutSubtreeIfNeeded()
+        let panel = DownloadsPanelView(controller: controller)
+        panel.show(from: controller.sidebar.downloadsAnchor)
+        defer { panel.close() }
+        let row = try #require(panel.debugRows.first { $0.item === download })
+        #expect(row.actionButton.toolTip == String(localized: "Show in Finder", comment: "Tooltip of a download's button in the downloads panel: shows the file in Finder."))
+
+        var revealed: URL?
+        DownloadManager.debugRevealed = { revealed = $0 }
+        defer { DownloadManager.debugRevealed = nil }
+        row.onAction?()
+        #expect(revealed == file)
+    }
+
+    /// A handed-off file macOS has since cleared keeps the rule's line and adds that it's gone, offering Download
+    /// Again from the web or Remove otherwise (#699).
+    @Test func aHandedOffFileThatIsGoneOffersWhatItCan() {
+        let gone = FileManager.default.temporaryDirectory
+            .appendingPathComponent("zigzag-gone-\(UUID().uuidString).torrent")
+        let line = "Torrents: handed this file to rTorrent"
+        let missing = String(localized: "Moved or deleted", comment: "Under a download's name in the downloads panel: the downloaded file is no longer where it was saved.")
+
+        let fromWeb = DownloadItem(filename: "gone.torrent", sourceURL: URL(string: "https://example.com/gone.torrent")!, isPrivate: false)
+        DownloadManager.shared.debugSetState(.handedOff, of: fromWeb)
+        DownloadManager.shared.debugSetDestination(gone, of: fromWeb)
+        DownloadManager.shared.debugSetHandoffLine(line, of: fromWeb)
+        let row = DownloadRowView()
+        row.configure(fromWeb)
+        #expect(row.debugStatus == Words.sentences(line, missing))
+        #expect(row.actionButton.toolTip == String(localized: "Download Again", comment: "Tooltip of a download's button in the downloads panel: downloads the missing file again."))
+
+        let fromElsewhere = DownloadItem(filename: "gone.torrent", sourceURL: nil, isPrivate: false)
+        DownloadManager.shared.debugSetState(.handedOff, of: fromElsewhere)
+        DownloadManager.shared.debugSetDestination(gone, of: fromElsewhere)
+        DownloadManager.shared.debugSetHandoffLine(line, of: fromElsewhere)
+        row.configure(fromElsewhere)
+        #expect(row.debugStatus == Words.sentences(line, missing))
+        #expect(row.actionButton.toolTip == String(localized: "Remove", comment: "Tooltip of a download's button in the downloads panel: takes the download off the list."))
+    }
 }
 
 /// The Dock's answer to a finished handoff.
@@ -321,6 +405,111 @@ struct HandoffAttentionTests {
         #expect(asked == 0)
         DockProgress.requestHandoffAttention(isActive: false)
         #expect(asked == 1)
+    }
+}
+
+/// A handoff's flight to the Downloads button: as it is attempted, only where a download's arc would be (#698).
+@MainActor
+struct HandoffFlightTests {
+    /// A URL handoff has no download, so it flies at the attempt. A File handoff, or a download a rule took, already
+    /// flew at `started`; a second arc at completion would be a second arrival for one handoff.
+    @Test func onlyAHandoffWithNoDownloadFliesAtTheAttempt() {
+        #expect(DownloadHandoff.fliesAtAttempt(hasDownload: false))
+        #expect(!DownloadHandoff.fliesAtAttempt(hasDownload: true))
+    }
+
+    /// The flight stays in the window its rule ran in, and in the same kind of browsing: a private handoff's flight
+    /// never appears in a normal window, nor the reverse.
+    @Test func aHandoffFliesOnlyInItsOwnWindowAndKind() {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
+                              styleMask: .borderless, backing: .buffered, defer: true)
+        let other = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
+                             styleMask: .borderless, backing: .buffered, defer: true)
+        #expect(BrowserWindowController.showsHandoffFlight(from: window, isPrivate: false, in: window, privateWindow: false))
+        #expect(!BrowserWindowController.showsHandoffFlight(from: window, isPrivate: false, in: other, privateWindow: false))
+        #expect(!BrowserWindowController.showsHandoffFlight(from: window, isPrivate: true, in: window, privateWindow: false))
+        #expect(!BrowserWindowController.showsHandoffFlight(from: window, isPrivate: false, in: window, privateWindow: true))
+        // One that names no window flies where a download with none does.
+        #expect(BrowserWindowController.showsHandoffFlight(from: nil, isPrivate: false, in: window, privateWindow: false))
+    }
+
+    /// A URL handoff's link leaves for the Downloads button as `perform` begins, before the rule has done anything:
+    /// the arc is feedback that it is under way, not that it finished (#698).
+    @Test func aURLHandoffFliesAsItIsAttempted() async {
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        controller.root.wantsLayer = true
+        controller.root.layoutSubtreeIfNeeded()
+        let animations = Tokens.Motion.debugAnimationsOn
+        let reduce = Tokens.Motion.debugReduceMotion
+        Tokens.Motion.debugAnimationsOn = true
+        Tokens.Motion.debugReduceMotion = false
+        defer { (Tokens.Motion.debugAnimationsOn, Tokens.Motion.debugReduceMotion) = (animations, reduce) }
+
+        var action = DownloadRuleAction(kind: .openApp)
+        action.appPath = "/Applications/No Such App \(UUID().uuidString).app"
+        let rule = DownloadRule(name: "Videos", applies: .linksAndDownloads, match: .any, pattern: "",
+                                action: action, handoffType: .url)
+        let request = DownloadHandoff.Request(url: URL(string: "https://example.com/clip-\(UUID().uuidString).mp4")!,
+                                              window: controller.window)
+        let before = controller.root.overlay.layer?.sublayers?.count ?? 0
+        _ = await DownloadHandoff.perform(rule, request: request)
+        let after = controller.root.overlay.layer?.sublayers?.count ?? 0
+        #expect(after > before, "the link flies as the handoff is attempted")
+    }
+
+    /// A URL handoff that fails still flew: the arc is feedback that it was attempted, not that it worked. The
+    /// failure is the caller's toast.
+    @Test func aFailedURLHandoffStillFlew() async {
+        var action = DownloadRuleAction(kind: .openApp)
+        action.appPath = "/Applications/No Such App \(UUID().uuidString).app"
+        let rule = DownloadRule(name: "Videos", applies: .linksAndDownloads, match: .any, pattern: "",
+                                action: action, handoffType: .url)
+        let request = DownloadHandoff.Request(url: URL(string: "https://example.com/clip-\(UUID().uuidString).mp4")!)
+        var flew = false
+        let token = DownloadHandoff.attempted.observe { if $0.url == request.url { flew = true } }
+        defer { token.cancel() }
+        let outcome = await DownloadHandoff.perform(rule, request: request)
+        #expect(flew, "the arc starts at the attempt, before the outcome is known")
+        if case .failed = outcome {} else { Issue.record("a missing app must fail") }
+    }
+
+    /// With Reduce Motion nothing flies: a row already there still opens the panel, and with no row the landing only
+    /// pulses, so nothing opens on nothing.
+    @Test func aHandoffLandsAtOnceUnderReduceMotion() {
+        let manager = TabManager(spaceID: Library.shared.spaces[0].id)
+        defer { manager.invalidate() }
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        controller.root.wantsLayer = true
+        controller.root.layoutSubtreeIfNeeded()
+        let reduce = Tokens.Motion.debugReduceMotion
+        Tokens.Motion.debugReduceMotion = true
+        defer { Tokens.Motion.debugReduceMotion = reduce }
+
+        // No row for the link yet: the ring answers, and no panel opens on nothing.
+        let missing = DownloadHandoff.Request(url: URL(string: "https://example.com/no-row-\(UUID().uuidString).mp4")!,
+                                              window: controller.window)
+        let before = controller.sidebar.debugPulses
+        DownloadHandoff.attempted.send(missing)
+        #expect(!DownloadsPanel.isOpen(in: controller.window))
+        #expect(controller.sidebar.debugPulses == before + 1)
+
+        // A row for the link: the panel opens out of the button on it.
+        var action = DownloadRuleAction(kind: .openApp)
+        action.appPath = "/Applications/VLC.app"
+        let rule = DownloadRule(name: "Videos", applies: .linksAndDownloads, match: .any, pattern: "",
+                                action: action, handoffType: .url)
+        let request = DownloadHandoff.Request(url: URL(string: "https://example.com/row-\(UUID().uuidString).mp4")!,
+                                              window: controller.window)
+        let record = DownloadManager.shared.recordHandoff(rule, request: request)
+        defer { DownloadManager.shared.remove(record) }
+        let pulses = controller.sidebar.debugPulses
+        DownloadHandoff.attempted.send(request)
+        #expect(DownloadsPanel.isOpen(in: controller.window))
+        #expect(controller.sidebar.debugPulses == pulses)
     }
 }
 
