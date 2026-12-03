@@ -8,6 +8,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 설정 › 탭에 마우스 휠로 부드럽게 스크롤이 추가되었습니다. 휠을 한 칸 돌릴 때마다 Firefox처럼 절반 거리를 부드럽게 스크롤하며, 포인터 아래의 영역과 휠을 직접 처리하는 웹 사이트는 이전처럼 작동합니다. 트랙패드와 Magic Mouse에는 영향을 주지 않으며 처음에는 꺼져 있습니다. [farfromrefug](https://github.com/farfromrefug) 님께 감사드립니다. ([#618](https://github.com/ZigaoWang/zigzag/issues/618))
 
 ### 수정 사항
+- ‘설정 › 탭 › Vim 키’가 켜져 있고 ‘설정 › 단축키’에서 ⌃J 및 ⌃K를 ‘다음 탭’과 ‘이전 탭’에도 지정했을 때, 명령 막대가 열려 있으면 이 키로 그 목록을 이동합니다. 이전에는 막대 뒤에서 탭이 바뀌었습니다. [Laughing0900](https://github.com/Laughing0900) 님께 감사드립니다. ([#567](https://github.com/ZigaoWang/zigzag/issues/567))
 - 확장 프로그램을 사용하던 프로필을 제거한 뒤 클릭하거나 입력하거나 다운로드가 바뀔 때 Zigzag가 종료되지 않습니다. ([#694](https://github.com/ZigaoWang/zigzag/issues/694))
 - 설정 › 탭 › Zigzag를 떠날 때 미니 플레이어 표시가 켜져 있을 때, 비디오의 창이 보이지만 클릭하지 않은 채로 Zigzag로 돌아오면(가리던 앱이 종료되거나 다른 Zigzag 창이 비켜났을 때 등) 비디오와 페이지가 탭으로 돌아옵니다. 이전에는 클릭할 때까지 비디오가 미니 플레이어에 남고 창이 검은색으로 남았습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - 하루 종일 써도 Zigzag가 메모리를 덜 씁니다. 닫은 탭이 페이지를 완전히 놓아주어, 예전처럼 탭마다 1MB 넘게 남지 않습니다. Zigzag가 보관하는 탭과 페이지의 그림도 한도 안에 머물고, Mac의 메모리가 부족하거나 Zigzag가 한동안 백그라운드에 있으면 놓아줍니다. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))

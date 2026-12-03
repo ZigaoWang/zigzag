@@ -8,6 +8,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 「設定 › タブ」に「マウスホイールでスムーズにスクロール」を追加しました。ホイールを1目盛り回すごとに半分の距離を、Firefoxのようになめらかにスクロールします。ポインタの下にあるものや、ホイールを自分で扱うWebサイトはこれまでどおり動きます。トラックパッドとMagic Mouseには影響せず、最初はオフです。[farfromrefug](https://github.com/farfromrefug)さん、ありがとうございます。([#618](https://github.com/ZigaoWang/zigzag/issues/618))
 
 ### 修正
+- 「設定 › タブ › Vimキー」がオンで、「設定 › ショートカット」で⌃Jと⌃Kを「次のタブ」と「前のタブ」にも割り当てているとき、コマンドバーが開いていればこれらのキーでそのリストを移動するようになりました。以前はバーの後ろでタブが切り替わっていました。[Laughing0900](https://github.com/Laughing0900)さん、ありがとうございます。 ([#567](https://github.com/ZigaoWang/zigzag/issues/567))
 - 拡張機能を使っていたプロファイルを削除したあと、クリックや入力、ダウンロードの変化でZigzagが終了することがなくなりました。([#694](https://github.com/ZigaoWang/zigzag/issues/694))
 - 設定 › タブ › Zigzagから離れたときにミニプレーヤーを表示がオンのとき、ビデオのウインドウが見えているがクリックしていない状態でZigzagに戻ると（覆っていたAppが終了したときや、別のZigzagウインドウがどいたときなど）、ビデオとページがタブに戻るようになりました。これまではクリックするまでビデオがミニプレーヤーに残り、ウインドウが黒いままでした。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - 一日中使ってもZigzagのメモリ使用量が増えにくくなりました。閉じたタブはページを完全に手放すようになり、これまでのように1つにつき1MB以上残ることがなくなりました。また、Zigzagが保持するタブやページの画像は上限内に収まり、Macのメモリが不足したときや、Zigzagがしばらくバックグラウンドにあったときに手放されます。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
