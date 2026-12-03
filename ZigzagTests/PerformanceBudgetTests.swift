@@ -39,7 +39,7 @@ struct PerformanceBudgetTests {
         /// A window of 50 restored tabs made, shown and drawn, until its main queue is idle (today 229 ms, alone 193).
         static let launch50 = 480.0
         /// How much the app's own memory (MB) may grow over 50 tabs opened and closed once it's warm. Flat today:
-        /// -20 to +4 MB alone, the swing of measuring a footprint; it was 60 to 85 MB before closed pages' scripts
+        /// 0 to +4 MB, alone or under load, once closed pages are freed; it was 60 to 85 MB before closed pages' scripts
         /// were let go (#651).
         static let memoryGrowth = 25.0
         /// The longest single hold of the main thread while a core animation runs: half a 60 Hz frame.
@@ -109,6 +109,12 @@ struct PerformanceBudgetTests {
         controller.window?.contentView?.layoutSubtreeIfNeeded()
         try? await Task.sleep(for: .milliseconds(300))
         try await body(controller, tabs)
+    }
+
+    /// A page held without keeping it, to see when it's freed.
+    final class Weak<Object: AnyObject> {
+        weak var value: Object?
+        init(_ value: Object) { self.value = value }
     }
 
     private func server() async throws -> (FlowPageServer, URL) {
@@ -354,13 +360,17 @@ struct PerformanceBudgetTests {
         #expect(median < Budget.launch50, "restoring 50 tabs took \(median) ms of the main thread")
     }
 
-    /// Fifty tabs opened and closed, five at a time, twice: the second fifty leave the app's own memory where the
-    /// first did, give or take `memoryGrowth`.
+    /// Fifty tabs opened and closed, five at a time, again and again once the first hundred are warm: each fifty
+    /// leaves the app's own memory where the last did, give or take `memoryGrowth`. Each footprint is read once every
+    /// closed page is freed and the pictures being written are on disk, after dropping what the app drops when memory
+    /// is short, so it isn't read in the middle of a teardown a busy Mac has slowed. The least of three rounds'
+    /// growth counts: a leak grows every round, a footprint read at a bad moment only one.
     @Test func openingAndClosingFiftyTabsKeepsMemoryFlat() async throws {
         let (server, address) = try await server()
         defer { server.listener.cancel() }
         try await inWindow(1, address: address) { controller, _ in
             let manager = controller.tabManager
+            var closed: [Weak<WKWebView>] = []
             @MainActor func fifty(_ round: Int) async {
                 for batch in 0..<10 {
                     let tabs = (0..<5).map { manager.newTab(url: address.appendingPathComponent("memory-\(round)-\(batch)-\($0)"), select: $0 == 4) }
@@ -368,25 +378,40 @@ struct PerformanceBudgetTests {
                         manager.select(tab)
                         await Self.waitUntilLoaded(tab)
                     }
+                    closed += tabs.compactMap { $0.webView }.map { Weak($0) }
                     for tab in tabs { manager.close(tab) }
                 }
             }
             @MainActor func settled() async -> Double {
-                try? await Task.sleep(for: .seconds(1))
+                let start = Date()
+                while closed.contains(where: { $0.value != nil }) {
+                    if Date().timeIntervalSince(start) > 30 {
+                        Issue.record("\(closed.filter { $0.value != nil }.count) closed pages were never freed")
+                        break
+                    }
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
+                closed = []
+                SnapshotStore.finishWriting()
+                MemoryPressure.trimPictures()
                 malloc_zone_pressure_relief(nil, 0)
                 return Self.footprint()
             }
-            // The first hundred fill what's kept on purpose (pictures of recent pages, closed tabs for ⇧⌘T, WebKit's
-            // caches); the next fifty find them full.
+            // The first hundred fill what's kept on purpose (closed tabs for ⇧⌘T, WebKit's caches); the next fifties
+            // find them full.
             await fifty(0)
             await fifty(1)
-            let first = await settled()
-            await fifty(2)
-            let second = await settled()
-            let growth = second - first
-            print(String(format: "PERF BUDGET memory: %.1f MB after 100 tabs, %.1f MB after 150, growth %.1f MB, budget %.0f MB",
-                         first, second, growth, Budget.memoryGrowth))
-            #expect(growth < Budget.memoryGrowth, "the app grew \(growth) MB over 50 tabs opened and closed")
+            var footprints = [await settled()]
+            for round in 2..<5 {
+                await fifty(round)
+                footprints.append(await settled())
+            }
+            let growths = zip(footprints.dropFirst(), footprints).map { $0 - $1 }
+            let growth = growths.min() ?? 0
+            print(String(format: "PERF BUDGET memory: %@ MB after each fifty, growth %@ MB, least %.1f MB, budget %.0f MB",
+                         footprints.map { String(format: "%.1f", $0) }.joined(separator: " "),
+                         growths.map { String(format: "%.1f", $0) }.joined(separator: " "), growth, Budget.memoryGrowth))
+            #expect(growth < Budget.memoryGrowth, "the app grew \(growths) MB a round over 50 tabs opened and closed")
             _ = try #require(manager.selectedTab)
         }
     }
