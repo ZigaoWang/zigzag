@@ -179,6 +179,8 @@ final class Tab: NSObject {
     weak var readerWebView: WKWebView?
     /// The profile Settings was asked to show before this tab had its page: shown once it has.
     private var settingsProfileAsked: UUID?
+    /// The extension Settings was asked to open before this tab had its page: opened once it has.
+    private var settingsExtensionAsked: String?
     private(set) var isPlayingAudio = false
     private(set) var isMuted = false
     private(set) var hasLoadedOnce = false
@@ -3663,6 +3665,8 @@ extension Tab {
         let view = SettingsView(pane: pane)
         if let asked = settingsProfileAsked { view.choose(profile: asked) }
         settingsProfileAsked = nil
+        if let asked = settingsExtensionAsked { view.showExtension(asked) }
+        settingsExtensionAsked = nil
         view.onPaneChange = { [weak self] pane in self?.settingsAddressFollows(pane) }
         settingsView = view
         changed.send(.settings)
@@ -3678,6 +3682,11 @@ extension Tab {
     /// Shows a profile's things in the Settings this tab shows, now or once its page is there.
     func showSettings(of profile: UUID) {
         if let settingsView { settingsView.choose(profile: profile) } else { settingsProfileAsked = profile }
+    }
+
+    /// Opens one extension's box in the Settings this tab shows, now or once its page is there.
+    func showSettings(extension id: String) {
+        if let settingsView { settingsView.showExtension(id) } else { settingsExtensionAsked = id }
     }
 
     /// The address names the section, without adding a page to Back and Forward, so the tab comes back to it.

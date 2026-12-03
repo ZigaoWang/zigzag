@@ -2232,12 +2232,32 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             menu.addItem(SidebarMenus.Item(String(localized: "Settings", comment: "Item in an extension's menu: opens the extension's own settings page."), symbol: "gearshape") { openOptions(options) })
         }
         menu.addItem(siteAccessItem(for: id, profile: profile, tab: tab, isPrivate: isPrivate))
+        if let wants = wantsAccessItem(for: context, profile: profile, over: overlay) { menu.addItem(wants) }
         menu.addItem(SidebarMenus.Item(String(localized: "Turn Off", comment: "Item in an extension's menu: turns the extension off."), symbol: "pause.circle") { installs.setEnabled(id, false) })
         menu.addItem(SidebarMenus.Item(String(localized: "Remove from Zigzag…", comment: "Item in an extension's menu: removes the extension."), symbol: "trash") { [weak overlay] in
             guard let overlay else { return }
             ConfirmSheet.removeExtension(id: id, name: context.webExtension.displayName, from: profile, in: overlay)
         })
         return menu
+    }
+
+    /// Under On Specific Sites, the sites it asked for and can't reach, as Chrome's "wants access" in its extensions
+    /// menu: opens its box in Settings › Extensions, where each has Allow (#688). Nil when it wants none.
+    @available(macOS 15.4, *)
+    static func wantsAccessItem(for context: WKWebExtensionContext, profile: Profile, over overlay: NSView) -> NSMenuItem? {
+        let id = context.uniqueIdentifier
+        let wanted = profile.installs.wantedSites(id, declared: context.webExtension.allRequestedMatchPatterns.map(\.string))
+        guard let first = wanted.first else { return nil }
+        let title = wanted.count == 1
+            ? String(localized: "Wants Access to \(first.name)…", comment: "Item in an extension's menu when, under On Specific Sites, it can't reach one site it asked for: opens it in Settings › Extensions to allow it. The placeholder is a site, like property.com.au.")
+            : String(localized: "Wants Access to \(wanted.count) Sites…", comment: "Item in an extension's menu when, under On Specific Sites, it can't reach several sites it asked for: opens it in Settings › Extensions to allow them.")
+        let profileID = profile.id
+        return SidebarMenus.Item(title, symbol: "hand.raised") { [weak overlay] in
+            let window = overlay?.window
+            guard let controller = WindowManager.shared.controllers.first(where: { $0.window === window })
+                    ?? WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
+            SettingsPage.open(extension: id, of: profileID, in: controller)
+        }
     }
 
     @available(macOS 15.4, *)

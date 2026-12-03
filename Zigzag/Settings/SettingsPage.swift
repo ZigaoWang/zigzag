@@ -23,7 +23,8 @@ enum SettingsPage {
     /// ⌘,: the Settings tab this window already has (in this space first, then any other), or a new one; at `pane`
     /// when one is asked for. What it shows of one profile is the profile of the space it was asked for in, also
     /// when the tab it finds is in a space on another.
-    static func open(_ pane: SettingsPane? = nil, in controller: BrowserWindowController) {
+    @discardableResult
+    static func open(_ pane: SettingsPane? = nil, in controller: BrowserWindowController) -> Tab? {
         // Settings belong to your everyday windows, never a private one: the frontmost normal window, or a new one.
         if controller.tabManager.isPrivate {
             let normal = NSApp.orderedWindows.lazy.compactMap { window in
@@ -31,8 +32,7 @@ enum SettingsPage {
             }.first
             // With none open, your saved windows come back first, so a new empty one never stands in for (and saves over)
             // the session you left.
-            open(pane, in: normal ?? WindowManager.shared.restoreIfNoWindows() ?? WindowManager.shared.newWindow(showCommandBar: false))
-            return
+            return open(pane, in: normal ?? WindowManager.shared.restoreIfNoWindows() ?? WindowManager.shared.newWindow(showCommandBar: false))
         }
         let manager = controller.tabManager
         let asked = manager.profile.id
@@ -47,6 +47,14 @@ enum SettingsPage {
             controller.open(url(for: pane ?? .general), disposition: .foregroundTab, allowSwitch: false)
         }
         controller.window?.makeKeyAndOrderFront(nil)
+        return manager.selectedTab.flatMap { isSettings($0.url) ? $0 : nil }
+    }
+
+    /// Settings › Extensions for one extension of a profile, its box open: from its menu's "Wants Access" (#688).
+    static func open(extension id: String, of profile: UUID, in controller: BrowserWindowController) {
+        guard let tab = open(.extensions, in: controller) else { return }
+        tab.showSettings(of: profile)
+        tab.showSettings(extension: id)
     }
 
     /// What the tab's web view shows under Settings: just its name, and the page's surface so nothing flashes.
