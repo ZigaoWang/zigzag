@@ -153,6 +153,12 @@ Los archivos se abren en una pestaña, desde Markdown y código hasta documentos
 - Ajustes › Descargas ahora nombra Archivos temporales dentro de la frase de cada regla de descarga, así que una regla de archivo ya no parece indicar que la app se llama Archivos temporales; una regla que también captura enlaces los nombra junto a las descargas y solo dice que la descarga se guarda primero. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 - Una pestaña que arrastras fuera de la barra lateral y vuelves a dejar en su sitio se queda ahí, en vez de ir debajo de la pestaña de arriba. Poner una pestaña debajo de otra al arrastrar ahora requiere un movimiento claro de un paso entero a la derecha, y la línea la muestra sangrada antes de soltar. ([#686](https://github.com/ZigaoWang/zigzag/issues/686))
 
+## [0.10.3] - 2026-12-03
+
+### Correcciones
+- Hacer clic en una ventana de Zigzag en Mission Control o App Exposé con otra app delante la trae al frente al instante. Antes, la ventana de la otra app se veía encima un momento. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- Zigzag ya no se congela cuando el servicio de audio de macOS deja de responder mientras una extensión escucha una pestaña: al cabo de unos segundos, la captura de la extensión termina e indica el motivo, y la pestaña sigue sonando. Si macOS no deja que Zigzag grabe sonido, el aviso indica dónde activarlo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+
 ## [0.10.2] - 2026-12-01
 
 ### Correcciones

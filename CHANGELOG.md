@@ -154,6 +154,12 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - The Downloads settings now name Temporary Files inside each download rule's sentence, so a File handoff no longer reads as if Temporary Files were the app's name; a rule that catches links names them alongside downloads and says only the download is saved first. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 - A tab dragged out of the sidebar and back to where it was stays there, instead of going under the tab above it. Putting a tab under another while dragging now takes a clear move of a full step to the right, and the line shows it set in before you let go. ([#686](https://github.com/ZigaoWang/zigzag/issues/686))
 
+## [0.10.3] - 2026-12-03
+
+### Fixed
+- Clicking a Zigzag window in Mission Control or App Exposé while another app is in front brings it forward at once. Before, the other app's window showed over it for a moment first. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- Zigzag no longer freezes when macOS's audio service stops answering while an extension listens to a tab: after a few seconds the extension's capture ends and says why, and the tab keeps playing. When macOS doesn't let Zigzag record sound, the note says where to turn it on. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+
 ## [0.10.2] - 2026-12-01
 
 ### Fixed
@@ -1926,8 +1932,9 @@ Thanks to [@evannotfound](https://github.com/evannotfound) for reporting #1, #2,
 ### New
 - The first public release: signed and notarized, with updates that install themselves.
 
-[Unreleased]: https://github.com/ZigaoWang/zigzag/compare/v0.10.2...HEAD
+[Unreleased]: https://github.com/ZigaoWang/zigzag/compare/v0.10.3...HEAD
 [1.0.0]: https://github.com/ZigaoWang/zigzag/compare/v0.10.1...HEAD
+[0.10.3]: https://github.com/ZigaoWang/zigzag/compare/v0.10.2...v0.10.3
 [0.10.2]: https://github.com/ZigaoWang/zigzag/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/ZigaoWang/zigzag/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/ZigaoWang/zigzag/compare/v0.9.5...v0.10.0

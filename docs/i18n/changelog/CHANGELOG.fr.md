@@ -153,6 +153,12 @@ Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Wo
 - Réglages › Téléchargements nomme désormais Fichiers temporaires dans la phrase de chaque règle de téléchargement : une règle de fichier ne donne plus l’impression que l’app s’appelle Fichiers temporaires ; une règle qui capte aussi les liens les nomme avec les téléchargements et précise seulement que le téléchargement est enregistré d’abord. Merci à [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 - Un onglet glissé hors de la barre latérale puis ramené à sa place y reste, au lieu de passer sous l'onglet du dessus. Mettre un onglet sous un autre en le glissant demande maintenant un vrai déplacement d'un pas entier vers la droite, et la ligne le montre en retrait avant que tu lâches. ([#686](https://github.com/ZigaoWang/zigzag/issues/686))
 
+## [0.10.3] - 2026-12-03
+
+### Corrections
+- Cliquer sur une fenêtre de Zigzag dans Mission Control ou App Exposé alors qu'une autre app est au premier plan l'amène devant tout de suite. Avant, la fenêtre de l'autre app s'affichait un instant par-dessus. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- Zigzag ne se fige plus quand le service audio de macOS ne répond plus pendant qu’une extension écoute un onglet : au bout de quelques secondes, la capture de l’extension s’arrête en indiquant pourquoi, et l’onglet continue de jouer. Si macOS n’autorise pas Zigzag à enregistrer le son, le message indique où l’activer. Merci à [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+
 ## [0.10.2] - 2026-12-01
 
 ### Corrections

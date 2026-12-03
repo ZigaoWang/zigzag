@@ -153,6 +153,12 @@ Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documen
 - Instellingen › Downloads noemt Tijdelijke bestanden nu in de zin van elke downloadregel, zodat een bestandsregel niet meer leest alsof de app Tijdelijke bestanden heet; een regel die ook links vangt, noemt ze samen met downloads en zegt alleen dat de download eerst wordt bewaard. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 - Een tab die je uit de zijbalk sleept en terugzet op zijn plek, blijft daar, in plaats van onder de tab erboven te gaan. Een tab bij het slepen onder een andere zetten vraagt nu een duidelijke beweging van een hele stap naar rechts, en de lijn toont hem ingesprongen voordat je loslaat. ([#686](https://github.com/ZigaoWang/zigzag/issues/686))
 
+## [0.10.3] - 2026-12-03
+
+### Opgelost
+- Klik je in Mission Control of App Exposé op een Zigzag-venster terwijl een andere app vooraan staat, dan komt het meteen naar voren. Eerst was het venster van de andere app even erboven te zien. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- Zigzag loopt niet meer vast als de audiodienst van macOS niet meer antwoordt terwijl een extensie naar een tabblad luistert: na een paar seconden stopt de opname van de extensie met de reden erbij, en het tabblad blijft spelen. Laat macOS Zigzag geen geluid opnemen, dan staat in de melding waar je dat aanzet. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+
 ## [0.10.2] - 2026-12-01
 
 ### Opgelost

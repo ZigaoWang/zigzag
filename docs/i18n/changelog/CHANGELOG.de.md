@@ -153,6 +153,12 @@ Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-
 - Die Einstellungen › Downloads nennen Temporäre Dateien jetzt im Satz jeder Download-Regel, sodass eine Datei-Regel nicht mehr so aussieht, als hieße die App Temporäre Dateien; eine Regel, die auch Links erfasst, nennt sie zusammen mit Downloads und sagt nur beim Download, dass er zuerst gespeichert wird. Danke an [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 - Ein Tab, den du aus der Seitenleiste und zurück an seinen Platz ziehst, bleibt dort, statt unter den Tab darüber zu rutschen. Einen Tab beim Ziehen unter einen anderen zu setzen braucht jetzt eine klare Bewegung um einen ganzen Schritt nach rechts, und die Linie zeigt ihn eingerückt, bevor du loslässt. ([#686](https://github.com/ZigaoWang/zigzag/issues/686))
 
+## [0.10.3] - 2026-12-03
+
+### Behoben
+- Ein Klick auf ein Zigzag-Fenster in Mission Control oder App Exposé, während eine andere App vorne ist, holt es sofort nach vorne. Vorher war kurz das Fenster der anderen App darüber zu sehen. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- Zigzag friert nicht mehr ein, wenn der Audiodienst von macOS nicht mehr antwortet, während eine Erweiterung einem Tab zuhört: Nach ein paar Sekunden endet die Aufnahme der Erweiterung mit einem Hinweis auf den Grund, und der Tab spielt weiter. Erlaubt macOS Zigzag keine Tonaufnahme, sagt der Hinweis, wo man sie einschaltet. Danke an [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+
 ## [0.10.2] - 2026-12-01
 
 ### Behoben

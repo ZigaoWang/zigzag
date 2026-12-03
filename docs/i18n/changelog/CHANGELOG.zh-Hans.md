@@ -161,6 +161,12 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - “设置”›“下载”现在把临时文件写进每条下载规则的句子里，文件规则不会再读成应用名叫“临时文件”；同时处理链接的规则会把链接和下载并列，并只说明下载会先保存。感谢 [Lakeland97](https://github.com/Lakeland97)。([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 - 把标签页拖出侧边栏再拖回原位松开，它会留在原处，不会跑到上面那个标签页下面。拖动时要把标签页放到另一个下面，现在得明确往右移一整格，松手前那条线会缩进显示。([#686](https://github.com/ZigaoWang/zigzag/issues/686))
 
+## [0.10.3] - 2026-12-03
+
+### 修复
+- 其他 App 在前面时，在调度中心或 App Exposé 中点按 Zigzag 的窗口，它会立即来到前面。此前，另一个 App 的窗口会先在它上面闪现一下。([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- 扩展在听某个标签页的声音时，即使 macOS 的音频服务不再响应，Zigzag 也不会再卡住：几秒后扩展的捕获会结束并说明原因，标签页照常播放。如果 macOS 不允许 Zigzag 录制声音，提示会说明在哪里打开。感谢 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+
 ## [0.10.2] - 2026-12-01
 
 ### 修复

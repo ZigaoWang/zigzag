@@ -153,6 +153,12 @@ I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e P
 - Impostazioni › Download ora nomina File temporanei nella frase di ogni regola di download, così una regola per i file non sembra più che l’app si chiami File temporanei; una regola che cattura anche i link li nomina insieme ai download e dice solo che il download viene salvato prima. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 - Una scheda trascinata fuori dalla barra laterale e riportata al suo posto resta lì, invece di finire sotto la scheda sopra. Mettere una scheda sotto un'altra trascinandola ora richiede uno spostamento netto di un passo intero a destra, e la linea la mostra rientrata prima che tu la lasci. ([#686](https://github.com/ZigaoWang/zigzag/issues/686))
 
+## [0.10.3] - 2026-12-03
+
+### Correzioni
+- Un clic su una finestra di Zigzag in Mission Control o App Exposé, con un'altra app in primo piano, la porta subito davanti. Prima la finestra dell'altra app compariva sopra per un attimo. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- Zigzag non si blocca più quando il servizio audio di macOS smette di rispondere mentre un’estensione ascolta un pannello: dopo qualche secondo la cattura dell’estensione termina indicando il motivo, e il pannello continua a suonare. Se macOS non consente a Zigzag di registrare l’audio, l’avviso indica dove attivarlo. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+
 ## [0.10.2] - 2026-12-01
 
 ### Correzioni

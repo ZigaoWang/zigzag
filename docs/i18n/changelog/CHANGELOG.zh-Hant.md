@@ -158,6 +158,12 @@
 - 「設定」›「下載」現在把暫存檔案寫進每條下載規則的句子裡，檔案規則不會再讀成 App 名叫「暫存檔案」；同時處理連結的規則會把連結和下載並列，並只說明下載會先儲存。感謝 [Lakeland97](https://github.com/Lakeland97)。([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 - 把分頁拖出側邊欄再拖回原位放開，它會留在原處，不會跑到上面那個分頁下面。拖動時要把分頁放到另一個下面，現在得明確往右移一整格，放開前那條線會縮排顯示。([#686](https://github.com/ZigaoWang/zigzag/issues/686))
 
+## [0.10.3] - 2026-12-03
+
+### 修正
+- 其他 App 在前面時，在「指揮中心」或 App Exposé 中按一下 Zigzag 的視窗，它會立即來到前面。先前，另一個 App 的視窗會先在它上面閃現一下。([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- 擴充功能在聽某個分頁的聲音時，即使 macOS 的音訊服務不再回應，Zigzag 也不會再卡住：幾秒後擴充功能的擷取會結束並說明原因，分頁照常播放。如果 macOS 不允許 Zigzag 錄製聲音，提示會說明在哪裡開啟。感謝 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+
 ## [0.10.2] - 2026-12-01
 
 ### 修正

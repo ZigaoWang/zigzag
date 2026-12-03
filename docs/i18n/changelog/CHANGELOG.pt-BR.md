@@ -153,6 +153,12 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - Ajustes › Downloads agora citam Arquivos temporários dentro da frase de cada regra de download, então uma regra de arquivo não parece mais que o app se chama Arquivos temporários; uma regra que também captura links os nomeia junto com os downloads e diz apenas que o download é salvo primeiro. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 - Uma aba arrastada para fora da barra lateral e de volta ao seu lugar fica lá, em vez de ir para baixo da aba de cima. Colocar uma aba sob outra ao arrastar agora pede um movimento claro de um passo inteiro para a direita, e a linha a mostra recuada antes de você soltar. ([#686](https://github.com/ZigaoWang/zigzag/issues/686))
 
+## [0.10.3] - 2026-12-03
+
+### Corrigido
+- Clicar em uma janela do Zigzag no Mission Control ou no App Exposé com outro app na frente a traz para a frente na hora. Antes, a janela do outro app aparecia por cima por um instante. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- O Zigzag não trava mais quando o serviço de áudio do macOS para de responder enquanto uma extensão ouve uma aba: depois de alguns segundos, a captura da extensão termina dizendo o motivo, e a aba continua tocando. Se o macOS não deixar o Zigzag gravar som, o aviso diz onde ativar. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+
 ## [0.10.2] - 2026-12-01
 
 ### Corrigido

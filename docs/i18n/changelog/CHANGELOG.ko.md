@@ -153,6 +153,12 @@ Markdown과 코드부터 Word와 Pages 문서까지 파일이 탭에서 열립�
 - 설정 › 다운로드에서 이제 임시 파일 이름이 각 다운로드 규칙의 문장 안에 표시되어, 파일 규칙이 앱 이름이 ‘임시 파일’인 것처럼 읽히지 않습니다. 링크도 처리하는 규칙은 링크를 다운로드와 함께 밝히고, 다운로드만 먼저 저장된다고 설명합니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 - 사이드바 밖으로 끌었다가 원래 자리로 돌려놓은 탭은 위 탭 아래로 들어가지 않고 그 자리에 그대로 있습니다. 끌면서 탭을 다른 탭 아래에 넣으려면 이제 오른쪽으로 한 단계만큼 분명히 움직여야 하고, 놓기 전에 선이 들여쓰기되어 보입니다. ([#686](https://github.com/ZigaoWang/zigzag/issues/686))
 
+## [0.10.3] - 2026-12-03
+
+### 수정 사항
+- 다른 앱이 앞에 있을 때 Mission Control이나 App Exposé에서 Zigzag 윈도우를 클릭하면 바로 앞으로 나옵니다. 이전에는 잠깐 다른 앱의 윈도우가 위에 보였습니다. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- 확장 프로그램이 탭의 소리를 듣는 동안 macOS의 오디오 서비스가 응답하지 않아도 Zigzag가 더 이상 멈추지 않습니다. 몇 초 후 확장 프로그램의 캡처가 이유를 알리며 끝나고, 탭은 계속 재생됩니다. macOS에서 Zigzag의 사운드 녹음을 허용하지 않은 경우 어디에서 켜는지 알려 줍니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+
 ## [0.10.2] - 2026-12-01
 
 ### 수정 사항

@@ -153,6 +153,12 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; k
 - Ustawienia › Pobierania podają teraz Pliki tymczasowe w zdaniu każdej reguły pobierania, więc reguła plików nie wygląda już tak, jakby aplikacja nazywała się Pliki tymczasowe; reguła przechwytująca też linki wymienia je obok pobrań i mówi tylko, że najpierw zapisywane jest pobranie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 - Karta przeciągnięta poza pasek boczny i z powrotem na swoje miejsce zostaje tam, zamiast trafić pod kartę powyżej. Umieszczenie karty pod inną podczas przeciągania wymaga teraz wyraźnego ruchu o cały krok w prawo, a linia pokazuje wcięcie, zanim puścisz. ([#686](https://github.com/ZigaoWang/zigzag/issues/686))
 
+## [0.10.3] - 2026-12-03
+
+### Naprawiono
+- Kliknięcie okna Zigzaga w Mission Control lub App Exposé, gdy z przodu jest inna aplikacja, od razu wysuwa je na wierzch. Wcześniej przez chwilę było nad nim widać okno tej drugiej aplikacji. ([#654](https://github.com/ZigaoWang/zigzag/issues/654))
+- Zigzag nie zawiesza się już, gdy usługa dźwięku macOS przestaje odpowiadać, kiedy rozszerzenie słucha karty: po kilku sekundach przechwytywanie rozszerzenia kończy się z podaniem powodu, a karta gra dalej. Gdy macOS nie pozwala Zigzag nagrywać dźwięku, komunikat mówi, gdzie to włączyć. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+
 ## [0.10.2] - 2026-12-01
 
 ### Naprawiono
