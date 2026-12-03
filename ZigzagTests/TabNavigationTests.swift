@@ -121,6 +121,58 @@ import Testing
         #expect(Shortcuts.reserved(controlJ, in: menu) == VimKeys.title)
     }
 
+    /// ⌃J and ⌃K given to Next Tab and Previous Tab in Settings › Shortcuts still step the command bar's list while
+    /// it's open, and the tab stays; given to anything else, they stay that item's.
+    @Test func vimKeysGivenToNextTabStillStepTheCommandBar() throws {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: VimKeys.key)
+        defer { defaults.set(saved, forKey: VimKeys.key) }
+        VimKeys.isOn = true
+        let menu = NSMenu()
+        let sub = NSMenu()
+        let next = NSMenuItem(title: "Next Tab", action: #selector(BrowserWindowController.selectNextTab(_:)), keyEquivalent: "j")
+        next.keyEquivalentModifierMask = .control
+        let other = NSMenuItem(title: "Yours", action: #selector(NSText.selectAll(_:)), keyEquivalent: "k")
+        other.keyEquivalentModifierMask = .control
+        sub.addItem(next)
+        sub.addItem(other)
+        menu.addItem(withTitle: "View", action: nil, keyEquivalent: "").submenu = sub
+        func control(_ key: String, in window: NSWindow? = nil) throws -> NSEvent {
+            try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .control, timestamp: 0,
+                                           windowNumber: window?.windowNumber ?? 0, context: nil, characters: key,
+                                           charactersIgnoringModifiers: key, isARepeat: false, keyCode: 0))
+        }
+        #expect(VimKeys.move(for: try control("j"), menu: menu) == nil)
+        #expect(VimKeys.listMove(for: try control("j"), menu: menu) == .nextTab)
+        #expect(VimKeys.listMove(for: try control("k"), menu: menu) == nil)
+        #expect(VimKeys.listMove(for: try control("l"), menu: menu) == nil)
+        other.keyEquivalent = ""
+        #expect(VimKeys.listMove(for: try control("k"), menu: menu) == .previousTab)
+        VimKeys.isOn = false
+        #expect(VimKeys.listMove(for: try control("j"), menu: menu) == nil)
+        VimKeys.isOn = true
+
+        // Through the window, with the menu bar's own Next Tab on ⌃J.
+        let item = try #require(Shortcuts.item(for: #selector(BrowserWindowController.selectNextTab(_:))))
+        let was = (item.keyEquivalent, item.keyEquivalentModifierMask)
+        defer { (item.keyEquivalent, item.keyEquivalentModifierMask) = was }
+        item.keyEquivalent = "j"
+        item.keyEquivalentModifierMask = .control
+        try inWindow(["A", "B", "C"]) { controller, tabs, _ in
+            let window = try #require(controller.window)
+            controller.sidebar.list.reload(animated: false)
+            controller.commandBar.show(mode: .newTab)
+            controller.commandBar.debugType("nav")
+            let rows = try #require(controller.commandBar.debugState["rows"] as? [[String: Any]])
+            try #require(rows.count > 1)
+            let first = try #require(controller.commandBar.debugState["selected"] as? Int)
+            #expect(window.performKeyEquivalent(with: try control("j", in: window)))
+            #expect(controller.commandBar.debugState["selected"] as? Int == (first + 1) % rows.count)
+            #expect(controller.tabManager.selectedTab === tabs[0])
+            controller.commandBar.dismiss()
+        }
+    }
+
     /// The order is the sidebar's, not the order the tabs were last used in.
     @Test func ignoresRecentUse() throws {
         try inWindow(["A", "B", "C", "D"]) { controller, tabs, _ in

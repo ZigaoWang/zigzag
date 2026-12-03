@@ -338,9 +338,26 @@ enum VimKeys {
     /// The move a pressed key asks for: Control alone with H, J, K or L, while the setting is on and no menu item
     /// has those keys.
     static func move(for event: NSEvent, menu: NSMenu? = NSApp.mainMenu) -> Move? {
+        guard let (move, item) = pressed(event, menu: menu) else { return nil }
+        return item == nil ? move : nil
+    }
+
+    /// The move ⌃J or ⌃K asks of the command bar's list: as `move(for:)`, and when the menu item with those keys is
+    /// Next Tab or Previous Tab, the same move in the sidebar.
+    static func listMove(for event: NSEvent, menu: NSMenu? = NSApp.mainMenu) -> Move? {
+        guard let (move, item) = pressed(event, menu: menu) else { return nil }
+        switch move {
+        case .nextTab: return item == nil || item?.action == #selector(BrowserWindowController.selectNextTab(_:)) ? move : nil
+        case .previousTab: return item == nil || item?.action == #selector(BrowserWindowController.selectPreviousTab(_:)) ? move : nil
+        case .previousSpace, .nextSpace: return nil
+        }
+    }
+
+    /// A Vim key pressed while the setting is on: its move, and the menu item that has those keys.
+    private static func pressed(_ event: NSEvent, menu: NSMenu?) -> (Move, NSMenuItem?)? {
         guard isOn, event.modifierFlags.intersection([.command, .shift, .option, .control]) == .control,
               let key = event.charactersIgnoringModifiers?.lowercased(), let move = moves[key] else { return nil }
         let combo = Shortcuts.Combo(key: key, modifiers: NSEvent.ModifierFlags.control.rawValue)
-        return Shortcuts.item(for: combo, in: menu) == nil ? move : nil
+        return (move, Shortcuts.item(for: combo, in: menu))
     }
 }

@@ -108,7 +108,12 @@ final class BrowserWindow: NSWindow {
            controller.switcher.handle(event) {
             return true
         }
-        // Vim keys (Settings › Tabs) come before the menu bar and the page.
+        // Vim keys (Settings › Tabs) come before the menu bar and the page. With the command bar open, ⌃J and ⌃K are
+        // its list's even when you gave them to Next Tab and Previous Tab.
+        if let controller = windowController as? BrowserWindowController, controller.commandBar.isVisible,
+           let move = VimKeys.listMove(for: event), controller.handleVimKey(move) {
+            return true
+        }
         if let move = VimKeys.move(for: event), let controller = windowController as? BrowserWindowController,
            controller.handleVimKey(move) {
             return true

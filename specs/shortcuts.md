@@ -21,6 +21,8 @@
   Test: TabNavigationTests.vimKeysGoThroughTabsAndSpacesWhenOn
 - A Vim key you gave a menu item in Settings › Shortcuts stays that item's.
   Test: TabNavigationTests.vimKeysLeaveAKeyYouGaveAMenuItem
+- ⌃J / ⌃K given to Next Tab / Previous Tab in Settings › Shortcuts, with Vim keys on → still step the command bar's list while it's open.
+  Test: TabNavigationTests.vimKeysGivenToNextTabStillStepTheCommandBar
 - ⌃Tab / ⌃⇧Tab → recent-tabs switcher by default; sidebar order when Settings › Tabs says so.
   Test: TabNavigationTests.controlTabFollowsTheSetting
 - ⌘1–⌘8 → that row of the sidebar; ⌘9, or a number past the end → the last row.
