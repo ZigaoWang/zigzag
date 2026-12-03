@@ -24,6 +24,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 打开 设置 › 标签页 › 离开 Zigzag 时显示小播放器 后，回到 Zigzag 时视频所在的窗口看得见但没点过（比如挡着它的 App 退出了，或另一个 Zigzag 窗口挪开了），视频和页面也会回到标签页。以前视频会留在小播放器里，窗口一直是黑的，直到点一下窗口。感谢 [Lakeland97](https://github.com/Lakeland97)。([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - Zigzag 用一整天也更省内存：关掉的标签页会把页面彻底放掉，不再像以前那样每个留下一兆多；Zigzag 存的标签页和页面截图也有上限，Mac 内存紧张或 Zigzag 在后台待了一阵子时会放掉。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 切换空间、关闭标签页以及在边栏中滚动很长的标签页列表时都保持流畅：边栏会重复使用已有的行，而不是每次都新建。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- 地址栏不是自动隐藏时，滚动网页让 Mac 少干不少活：栏不会藏起来，Zigzag 就不再跟着网页的每一下滚动。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 在一个浅色、一个深色的两个透明空间之间轻扫时，窗口的玻璃不再在半路突然从深灰变成浅灰：它会像上面的颜色一样，随着手指从一种过渡到另一种；切换空间时也一样。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - 在浅色空间和深色空间之间轻扫后松手时，边栏的按钮和地址不再以原来的样子闪一帧：它们会保持手指下的样子，直到窗口也变成这样，再从原来的状态淡入。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - 在空间之间轻扫时，边栏的地址也会跟着手指变化：过了一半，它会在按钮淡出时换成即将到来的空间的页面，连同后退和前进；取消轻扫则换回你原来的。松手之前，标签页不会有任何变化。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
