@@ -756,59 +756,6 @@ struct DeclaredSiteAccessTests {
         patterns.compactMap { try? WKWebExtension.MatchPattern(string: $0) }
     }
 
-    // MARK: C — a grant is never lost
-
-    /// Under On Specific Sites, a record keeps every pattern still granted: what the context holds, plus what it held
-    /// before, so a save that didn't apply a site this time can't drop it. The site the person allowed there is
-    /// granted; the declared ones they didn't are not written as granted, so they stay wanted instead (B).
-    @Test func grantsUnderSpecificSitesAreKept() {
-        let recorded = ["https://www.realestate.com.au/*", "https://www.property.com.au/*"]
-        let kept = ExtensionHost.patternGrants(recorded: recorded, granted: ["https://www.realestate.com.au/*"],
-                                               declared: declared, access: .sites)
-        #expect(kept == ["https://www.realestate.com.au/*", "https://www.property.com.au/*"])
-        // A declared site never granted isn't written as granted under On Specific Sites.
-        #expect(!kept.contains("https://www.domain.com.au/*"))
-    }
-
-    /// A grant the context didn't apply this time stays in the record: a save merges what the record already held with
-    /// what the context holds now, so changing the choice and coming back doesn't lose it. What the version no longer
-    /// declares still goes.
-    @Test func aGrantTheChoiceDidNotApplyIsNotDropped() {
-        // The context applied only the person's list, so the property.com.au grant is absent now; the record keeps it.
-        let kept = ExtensionHost.patternGrants(recorded: ["https://www.property.com.au/*"], granted: [],
-                                               declared: declared, access: .sites)
-        #expect(kept == ["https://www.property.com.au/*"])
-        // What the version no longer declares goes, as at load.
-        #expect(ExtensionHost.patternGrants(recorded: ["https://gone.example/*"], granted: [], declared: declared, access: .sites).isEmpty)
-    }
-
-    /// Under On All Sites every declared pattern is still written, as an install approves them; a pattern the context
-    /// denies now never is, so a denied site stays denied.
-    @Test func allSitesKeepsEveryDeclaredPatternAndDropsDenied() {
-        let kept = ExtensionHost.patternGrants(recorded: nil, granted: ["https://www.realestate.com.au/*"], declared: declared, access: .all)
-        #expect(kept == Set(declared))
-        let denied = ExtensionHost.patternGrants(recorded: nil, granted: [], denied: ["https://www.property.com.au/*"],
-                                                 declared: declared, access: .all)
-        #expect(!denied.contains("https://www.property.com.au/*"))
-        #expect(denied.contains("https://www.realestate.com.au/*"))
-    }
-
-    /// The whole point of C, end to end: under On Specific Sites, loading an extension with four of its five sites
-    /// allowed keeps those four granted, and the record no longer depends on which path wrote it first.
-    @Test func loadingUnderSpecificSitesKeepsWhatWasGranted() async throws {
-        let context = try await Self.context()
-        let approved = Array(context.webExtension.allRequestedMatchPatterns)
-        let allowed = ["realestate.com.au", "suggest.realestate.com.au", "domain.com.au"]
-        ExtensionHost.applySiteAccess(.sites, approved: approved, sites: allowed, offSites: [], approvesActiveTab: false, to: context)
-        let held = context.grantedPermissionMatchPatterns.keys.map(\.string)
-        #expect(held.contains { $0.contains("realestate.com.au") })
-        #expect(held.contains { $0.contains("domain.com.au") })
-        // The site the person didn't allow stays out of the context and out of the record's grants.
-        let recorded = ExtensionHost.patternGrants(recorded: held, granted: held, declared: approved.map(\.string), access: .sites)
-        #expect(!recorded.contains { $0.contains("property.com.au") })
-        #expect(!context.hasAccess(to: try #require(URL(string: "https://www.property.com.au/nsw/uki-2484/"))))
-    }
-
     // MARK: D — the log names the difference
 
     /// Granted fewer patterns than declared: the shortfall names exactly the missing ones, sorted, once. When it holds

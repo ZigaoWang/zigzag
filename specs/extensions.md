@@ -71,11 +71,6 @@
   Test: DeclaredSiteAccessTests.denyingAWantedSiteStopsItBeingWanted
 - On Specific Sites with nothing listed and sites wanted → the row says it wants those sites instead of running nowhere; a site it already holds, was declined, or that another wanted site covers isn't listed twice, and `<all_urls>` wants nothing.
   Test: DeclaredSiteAccessTests.wantedSitesLeaveOutWhatItHolds
-- Under any site access → a grant is never lost: what the extension still holds is recorded with what it was approved for and the version still declares, so a save that didn't apply a site this time keeps it; On Specific Sites writes only what it actually grants, and a pattern the version no longer declares goes.
-  Test: DeclaredSiteAccessTests.grantsUnderSpecificSitesAreKept
-  Test: DeclaredSiteAccessTests.aGrantTheChoiceDidNotApplyIsNotDropped
-  Test: DeclaredSiteAccessTests.allSitesKeepsEveryDeclaredPatternAndDropsDenied
-  Test: DeclaredSiteAccessTests.loadingUnderSpecificSitesKeepsWhatWasGranted
 - An extension granted fewer sites than it declared → one line in the extension log names exactly the ones missing, once a session, never per fetch.
   Test: DeclaredSiteAccessTests.theShortfallNamesTheMissingPatterns
 - On All Sites or On Click → an Excluded sites list under it: the extension is off on those sites and their subdomains, and works everywhere else; an empty list changes nothing, and a record from before has none.

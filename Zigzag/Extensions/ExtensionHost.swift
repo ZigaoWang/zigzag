@@ -1022,58 +1022,30 @@ final class ExtensionHost: NSObject {
 
     /// Records what the extension is granted. WebKit keeps the bridge's permissions among the granted ones, so they're
     /// recorded with the rest; Zigzag's own two only as the person approved them (`approving`, or an earlier record).
-    ///
-    /// Site patterns are recorded under every site access (#688). What's written is what the context holds now after
-    /// `applySiteAccess`, not whichever snapshot landed first, together with what was approved and the version still
-    /// declares, so On Specific Sites never drops a grant it merely didn't apply this time. A pattern the context
-    /// denies now is never written, so a denied site stays denied.
     fileprivate func saveGrants(of context: WKWebExtensionContext, approving: Set<String> = []) {
         defer { bridge.userScripts.refresh() }
-        let id = context.uniqueIdentifier
-        let before = Set(installs.state(id)?.grantedPermissions ?? [])
+        let before = Set(installs.state(context.uniqueIdentifier)?.grantedPermissions ?? [])
         var granted = Set(context.grantedPermissions.keys.map(\.rawValue))
         // The activeTab "On Click" lends isn't an approval.
-        if installs.siteAccess(id) == .click, !before.union(approving).contains(WKWebExtension.Permission.activeTab.rawValue) {
+        if installs.siteAccess(context.uniqueIdentifier) == .click, !before.union(approving).contains(WKWebExtension.Permission.activeTab.rawValue) {
             granted.remove(WKWebExtension.Permission.activeTab.rawValue)
         }
         let permissions = Self.recordedGrants(granted, before: before, approving: approving).sorted()
-        let patterns = Self.recordedPatterns(Self.patternGrants(recorded: installs.state(id)?.grantedMatchPatterns,
-                                                               granted: context.grantedPermissionMatchPatterns.keys.map(\.string),
-                                                               denied: context.deniedPermissionMatchPatterns.keys.map(\.string),
-                                                               declared: context.webExtension.allRequestedMatchPatterns.map(\.string),
-                                                               access: installs.siteAccess(id)))
-        installs.update(id) {
+        // Per-site grants come from site access, not approval; only an "all sites" extension's grants are its approvals.
+        guard installs.siteAccess(context.uniqueIdentifier) == .all || installs.state(context.uniqueIdentifier)?.grantedMatchPatterns == nil else {
+            installs.update(context.uniqueIdentifier) {
+                $0.grantedPermissions = permissions
+                $0.bridgeRecorded = true
+            }
+            return
+        }
+        let patterns = context.grantedPermissionMatchPatterns.keys.map(\.string).sorted()
+        installs.update(context.uniqueIdentifier) {
             $0.grantedPermissions = permissions
             $0.grantedMatchPatterns = patterns
             $0.bridgeRecorded = true
         }
     }
-
-    /// What a record's site patterns become after a save: everything the context granted now, everything the record
-    /// already held that the version still declares, and the rest of what it declared unless On Specific Sites says
-    /// where it runs. Under On Specific Sites a declared pattern the person didn't allow isn't granted, so it isn't
-    /// written as granted: it stays wanted instead (#688). A pattern the context denies now is never written. What the
-    /// version no longer declares is dropped, as at load (`boundedGrants`).
-    static func patternGrants(recorded: [String]?, granted: [String], denied: [String] = [], declared: [String],
-                              access: ExtensionInstalls.SiteAccess) -> Set<String> {
-        let declaredPatterns = declared.compactMap { try? WKWebExtension.MatchPattern(string: $0) }
-        let deniedPatterns = denied.compactMap { try? WKWebExtension.MatchPattern(string: $0) }
-        func covered(_ pattern: String) -> Bool {
-            guard let pattern = try? WKWebExtension.MatchPattern(string: pattern) else { return true }
-            return declaredPatterns.contains { $0 == pattern || $0.matches(pattern) }
-        }
-        func refused(_ pattern: String) -> Bool {
-            guard let pattern = try? WKWebExtension.MatchPattern(string: pattern) else { return false }
-            return deniedPatterns.contains { $0 == pattern || $0.matches(pattern) }
-        }
-        let kept = (recorded ?? []).filter { covered($0) && !refused($0) }
-        let held = granted.filter { covered($0) && !refused($0) }
-        guard access != .sites else { return Set(kept).union(held) }
-        return Set(kept).union(held).union(declared.filter { !refused($0) })
-    }
-
-    /// Sorted and without repeats, the way a record keeps them.
-    static func recordedPatterns(_ patterns: Set<String>) -> [String] { patterns.sorted() }
 
     static func recordedGrants(_ granted: Set<String>, before: Set<String>, approving: Set<String>) -> Set<String> {
         granted.subtracting(zigzagGranted.subtracting(before).subtracting(approving))
