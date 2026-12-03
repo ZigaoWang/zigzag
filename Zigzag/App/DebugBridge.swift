@@ -1437,7 +1437,7 @@ enum DebugBridge {
                 let store = tab.webView?.configuration.websiteDataStore
                 return ["title": tab.displayTitle, "space": library.space(tab.spaceID)?.name ?? "", "profile": library.directory.profile(tab.profile.id)?.name ?? "",
                         "store": store == nil ? "no page" : store?.identifier?.uuidString ?? (store?.isPersistent == true ? "default" : "private"),
-                        "told": tab.toldTo.map { library.directory.profile($0.profile.id)?.name ?? "" } ?? "no one"]
+                        "told": tab.toldTo.map { library.directory.profile($0.profileID)?.name ?? "" } ?? "no one"]
             }
             let json: [String: Any] = ["profiles": profiles, "tabs": tabs, "many": library.hasManyProfiles,
                                        "current": controller.tabManager.currentSpace.name, "selected": controller.tabManager.selectedTab?.displayTitle ?? ""]
@@ -4597,7 +4597,8 @@ enum PerfBench {
 
         func start() {
             // Last of the run loop's observers, so the drawing Core Animation does before a wait counts.
-            let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.allActivities.rawValue, true, CFIndex.max) { [unowned self] _, activity in
+            let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.allActivities.rawValue, true, CFIndex.max) { [weak self] _, activity in
+                guard let self else { return }
                 let now = CACurrentMediaTime()
                 if self.awake {
                     let gap = (now - self.last) * 1000

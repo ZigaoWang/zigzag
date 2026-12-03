@@ -17,7 +17,7 @@ final class BridgeWebRequest: BridgeNamespace {
     static let name = "webRequest"
     static let permission = "webRequest"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
     static let event = "webRequest.onAuthRequired"
     /// How long extensions have to answer before the sheet asks. 1Password answers at once, from its own fill.
@@ -63,8 +63,8 @@ final class BridgeWebRequest: BridgeNamespace {
     /// Extensions that have listened for sign-ins this run, so one whose background went to sleep is woken to answer.
     private var heard: Set<String> = []
     /// How a question reaches an extension; tests stand in for the bridge's port.
-    lazy var send: (String, [String: Any]) -> Void = { [unowned self] in host.bridge.emit(BridgeWebRequest.event, [$1], to: $0) }
-    lazy var isListening: (String) -> Bool = { [unowned self] in host.bridge.isListened(BridgeWebRequest.event, by: $0) }
+    lazy var send: (String, [String: Any]) -> Void = { [weak self] in self?.host.bridge.emit(BridgeWebRequest.event, [$1], to: $0) }
+    lazy var isListening: (String) -> Bool = { [weak self] in self?.host.bridge.isListened(BridgeWebRequest.event, by: $0) ?? false }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
         switch fn {

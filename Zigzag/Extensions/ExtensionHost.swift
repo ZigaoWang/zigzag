@@ -178,14 +178,16 @@ struct OnePasswordTrust {
 /// set up for you, so they work the way they do in other browsers.
 @available(macOS 15.4, *)
 final class ExtensionHost: NSObject {
-    /// Whose extensions these are.
-    unowned let profile: Profile
-    /// The same profile, read before `profile` by work that waited: nil once it's gone.
-    private weak var owner: Profile?
+    /// Whose extensions these are: nil once it's freed, since a page, popup or watcher can keep the host longer.
+    private(set) weak var profile: Profile?
+    /// What the host reads of its profile, kept so it still answers once the profile is gone.
+    let profileID: UUID
+    let store: WKWebsiteDataStore
+    let installs: ExtensionInstalls
     /// Set when the profile is removed: loading that was waiting stops.
     private var stopped = false
     /// Whether the profile is removed or gone, so work that waited mustn't touch it.
-    private var isGone: Bool { stopped || owner == nil }
+    private var isGone: Bool { stopped || profile == nil }
     let controller: WKWebExtensionController
     private(set) var contexts: [WKWebExtensionContext] = []
     /// Fires when extensions load or their toolbar actions change.
@@ -219,7 +221,9 @@ final class ExtensionHost: NSObject {
 
     init(profile: Profile) {
         self.profile = profile
-        owner = profile
+        profileID = profile.id
+        store = profile.store
+        installs = profile.installs
         // Under the profile's own identifier: what its extensions store (chrome.storage, their rules) is kept apart
         // from any other profile's copy of the same extension.
         let configuration = WKWebExtensionController.Configuration(identifier: profile.id)
@@ -285,7 +289,7 @@ final class ExtensionHost: NSObject {
             // A profile removed or freed before this runs has nothing to load.
             guard let self, !self.isGone else { return }
             // An extension that went while this profile wasn't in use takes its pin with it.
-            profile.installs.pins = profile.installs.pins.keeping(profile.installs.hasRecord)
+            installs.pins = installs.pins.keeping(installs.hasRecord)
             await loadInstalled()
         }
     }
@@ -297,10 +301,10 @@ final class ExtensionHost: NSObject {
     /// what's already loaded stays as it is.
     func loadInstalled() async {
         guard !isGone else { return }
-        for id in profile.installs.installedIDs {
+        for id in installs.installedIDs {
             // Each load waits; the profile may have gone meanwhile.
             guard !isGone else { return }
-            if profile.installs.isEnabled(id) {
+            if installs.isEnabled(id) {
                 await load(id)
             } else if installed[id] == nil, let dir = ExtensionStore.packageDirectory(for: id),
                       let ext = try? await ExtensionLoader.load(dir), !isGone {
@@ -331,10 +335,10 @@ final class ExtensionHost: NSObject {
     /// OldTwitter's challenge call, in this web view's extension world, when the extension is on. A private page gets
     /// it only when OldTwitter may run there.
     func attachOldTwitterSolver(to configuration: WKWebViewConfiguration, isPrivate: Bool) {
-        guard let id = profile.installs.installedIDs.first(where: {
+        guard let id = installs.installedIDs.first(where: {
                   OldTwitterSolver.isOldTwitter(id: $0, manifest: ExtensionStore.manifest(for: $0) ?? [:])
               }),
-              profile.installs.state(id)?.enabled == true else { return }
+              installs.state(id)?.enabled == true else { return }
         oldTwitterSolver.attach(to: configuration, extensionID: id, isPrivate: isPrivate)
     }
 
@@ -496,7 +500,7 @@ final class ExtensionHost: NSObject {
     private func watchGestures() {
         gestureMonitor = TouchPress.addMonitor(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
             // Ignore key repeats.
-            if let self, ExtensionUse.isGesture(event.type, isRepeat: event.type == .keyDown && event.isARepeat) {
+            if let self, !self.isGone, ExtensionUse.isGesture(event.type, isRepeat: event.type == .keyDown && event.isARepeat) {
                 if let id = self.extensionPage(under: event) {
                     self.use.touched(id)
                     let window = WindowManager.shared.controller(for: event.window) ?? WindowManager.shared.controller(for: event.window?.parent)
@@ -530,7 +534,7 @@ final class ExtensionHost: NSObject {
     private func webPage(under event: NSEvent) -> Tab? {
         guard let page = webView(under: event) as? BrowserWebView, let tab = page.owner else { return nil }
         if tab.isPrivate { return runsInPrivate && tab.profile === profile ? tab : nil }
-        return page.configuration.websiteDataStore === profile.store ? tab : nil
+        return page.configuration.websiteDataStore === store ? tab : nil
     }
 
     /// A page click or key counts for an extension once its content script reported it (`ExtensionUse.carriesPageGesture`).
@@ -543,7 +547,7 @@ final class ExtensionHost: NSObject {
     private func extensionPage(under event: NSEvent) -> String? {
         let view = webView(under: event)
         // The same extension can be open in another profile at the same address: only this profile's page counts here.
-        guard let page = view, page.configuration.websiteDataStore === profile.store,
+        guard let page = view, page.configuration.websiteDataStore === store,
               let url = page.url, url.scheme == "webkit-extension", let id = url.host(), context(for: id) != nil else { return nil }
         return id
     }
@@ -628,7 +632,7 @@ final class ExtensionHost: NSObject {
     @discardableResult
     func load(_ id: String) async -> WKWebExtensionContext? {
         if let existing = context(for: id) { return existing }
-        guard !isGone, profile.installs.isEnabled(id), let directory = await profile.installs.loadDirectory(for: id) else { return nil }
+        guard !isGone, installs.isEnabled(id), let directory = await installs.loadDirectory(for: id) else { return nil }
         do {
             // A Safari web extension is loaded from its .appex bundle, everything else from its folder.
             let ext = try await ExtensionLoader.load(directory)
@@ -637,7 +641,7 @@ final class ExtensionHost: NSObject {
             // Asked for twice at once (the profile's extensions starting as one is added): the first to finish stands.
             if let existing = context(for: id) { return existing }
             // Turned off while it was being read.
-            guard profile.installs.isEnabled(id) else { return nil }
+            guard installs.isEnabled(id) else { return nil }
             installed[id] = ext
             let context = WKWebExtensionContext(for: ext)
             // The store ID, so runtime.id matches Chrome's and storage persists across launches.
@@ -649,7 +653,7 @@ final class ExtensionHost: NSObject {
             context.isInspectable = true
             #endif
             restoreGrants(for: context, extension: ext)
-            context.hasAccessToPrivateData = profile.installs.allowsPrivate(id)
+            context.hasAccessToPrivateData = installs.allowsPrivate(id)
             try controller.load(context)
             // The keys you gave its commands, which WebKit holds only while it's loaded.
             ExtensionShortcuts.restore(context)
@@ -694,26 +698,26 @@ final class ExtensionHost: NSObject {
     private func restoreGrants(for context: WKWebExtensionContext, extension ext: WKWebExtension) {
         let id = context.uniqueIdentifier
         let declared = ExtensionStore.declaredPermissions(id).required
-        var state = profile.installs.state(id)
+        var state = installs.state(id)
         // A record from before the bridge's permissions were kept in it: what it was always given, taken once.
         if var known = state, let granted = known.grantedPermissions, known.bridgeRecorded != true {
             known.grantedPermissions = Self.migratedGrants(Set(granted), declared: declared, fromFolder: ExtensionStore.isUnpacked(id)).sorted()
             known.bridgeRecorded = true
-            profile.installs.save(known, for: id)
+            installs.save(known, for: id)
             state = known
         }
         // Old records got webRequestBlocking with webRequest without recording it; add it once instead of asking again.
         if var known = state, let granted = known.grantedPermissions,
            let carried = Self.carryingBlocking(granted, declared: declared) {
             known.grantedPermissions = carried
-            profile.installs.save(known, for: id)
+            installs.save(known, for: id)
             state = known
         }
         // What this version no longer declares goes, as in Chrome; what it still declares stays.
         if let known = state, ExtensionStore.manifest(for: id) != nil,
            let bounded = Self.boundedGrants(known, declared: declared.union(ExtensionStore.declaredPermissions(id).optional),
                                             patterns: ext.allRequestedMatchPatterns.union(ext.optionalPermissionMatchPatterns)) {
-            profile.installs.save(bounded, for: id)
+            installs.save(bounded, for: id)
             state = bounded
         }
         let asked = Self.askedPermissions(requested: Set(ext.requestedPermissions.map(\.rawValue)), declared: declared)
@@ -729,7 +733,7 @@ final class ExtensionHost: NSObject {
         for pattern in patterns { context.setPermissionStatus(.grantedExplicitly, for: pattern) }
         if state?.grantedPermissions == nil { saveGrants(of: context, approving: asked) }
         applySiteAccess(to: context)
-        let wanted = asked.subtracting(profile.installs.state(id)?.grantedPermissions ?? [])
+        let wanted = asked.subtracting(installs.state(id)?.grantedPermissions ?? [])
         if !wanted.isEmpty { askForNewAccess(wanted, for: context) }
     }
 
@@ -872,11 +876,11 @@ final class ExtensionHost: NSObject {
     }
 
     private func forgetRemoved(permissions: Set<String>, patterns: Set<String>, of context: WKWebExtensionContext?) {
-        guard let context, self.context(for: context.uniqueIdentifier) === context, let state = profile.installs.state(context.uniqueIdentifier) else { return }
+        guard let context, self.context(for: context.uniqueIdentifier) === context, let state = installs.state(context.uniqueIdentifier) else { return }
         let forgotten = Self.removedGrants(permissions: permissions, patterns: patterns, recorded: state,
                                            granted: (Set(context.grantedPermissions.keys.map(\.rawValue)), Set(context.grantedPermissionMatchPatterns.keys.map(\.string))))
         guard !forgotten.permissions.isEmpty || !forgotten.patterns.isEmpty else { return }
-        profile.installs.update(context.uniqueIdentifier) {
+        installs.update(context.uniqueIdentifier) {
             $0.grantedPermissions = $0.grantedPermissions?.filter { !forgotten.permissions.contains($0) }
             $0.grantedMatchPatterns = $0.grantedMatchPatterns?.filter { !forgotten.patterns.contains($0) }
             let requested = ($0.requestedMatchPatterns ?? []).filter { !forgotten.patterns.contains($0) }
@@ -910,12 +914,12 @@ final class ExtensionHost: NSObject {
     /// says where it runs itself).
     private func applySiteAccess(to context: WKWebExtensionContext) {
         let id = context.uniqueIdentifier
-        let state = profile.installs.state(id)
+        let state = installs.state(id)
         let approved = (state?.grantedMatchPatterns ?? []).compactMap { try? WKWebExtension.MatchPattern(string: $0) }
         let requested = (state?.requestedMatchPatterns ?? []).compactMap { try? WKWebExtension.MatchPattern(string: $0) }
-        Self.applySiteAccess(state?.siteAccess, approved: approved, sites: profile.installs.accessSites(id), requested: requested,
-                             excludedSites: profile.installs.excludedSites(id),
-                             offSites: ExtensionStore.extensionsOffSitesInEffect(in: profile).union(profile.installs.offSites(id)),
+        Self.applySiteAccess(state?.siteAccess, approved: approved, sites: installs.accessSites(id), requested: requested,
+                             excludedSites: installs.excludedSites(id),
+                             offSites: (profile.map(ExtensionStore.extensionsOffSitesInEffect(in:)) ?? SiteCompatibility.sites).union(installs.offSites(id)),
                              approvesActiveTab: state?.grantedPermissions?.contains(WKWebExtension.Permission.activeTab.rawValue) ?? false,
                              to: context)
     }
@@ -961,9 +965,9 @@ final class ExtensionHost: NSObject {
     /// A site the person excluded gets nothing from a click either.
     func grantsTabOnGesture(_ context: WKWebExtensionContext, url: URL?) -> Bool {
         let id = context.uniqueIdentifier
-        return Self.givesTabOnGesture(access: profile.installs.siteAccess(id), excluded: profile.installs.excludedSites(id), url: url,
+        return Self.givesTabOnGesture(access: installs.siteAccess(id), excluded: installs.excludedSites(id), url: url,
                                       asksFor: Self.asksFor(url, in: context.webExtension),
-                                      approvesActiveTab: profile.installs.state(id)?.grantedPermissions?.contains(WKWebExtension.Permission.activeTab.rawValue) ?? false)
+                                      approvesActiveTab: installs.state(id)?.grantedPermissions?.contains(WKWebExtension.Permission.activeTab.rawValue) ?? false)
     }
 
     /// The same decision from what it's made of, so it can be checked without a running extension: a click lends the
@@ -983,8 +987,8 @@ final class ExtensionHost: NSObject {
 
     /// Asks for sites only as optional and has none yet, so "On All Sites" isn't its state until chosen.
     func asksForSitesOnlyOptionally(_ id: String) -> Bool {
-        guard let context = context(for: id), profile.installs.state(id)?.siteAccess == nil else { return false }
-        return (profile.installs.state(id)?.grantedMatchPatterns ?? []).isEmpty && !context.webExtension.optionalPermissionMatchPatterns.isEmpty
+        guard let context = context(for: id), installs.state(id)?.siteAccess == nil else { return false }
+        return (installs.state(id)?.grantedMatchPatterns ?? []).isEmpty && !context.webExtension.optionalPermissionMatchPatterns.isEmpty
     }
 
     /// A site and its subdomains, over http and https, with a trailing dot too (bank.com. is bank.com).
@@ -996,23 +1000,23 @@ final class ExtensionHost: NSObject {
     /// recorded with the rest; Zigzag's own two only as the person approved them (`approving`, or an earlier record).
     fileprivate func saveGrants(of context: WKWebExtensionContext, approving: Set<String> = []) {
         defer { bridge.userScripts.refresh() }
-        let before = Set(profile.installs.state(context.uniqueIdentifier)?.grantedPermissions ?? [])
+        let before = Set(installs.state(context.uniqueIdentifier)?.grantedPermissions ?? [])
         var granted = Set(context.grantedPermissions.keys.map(\.rawValue))
         // The activeTab "On Click" lends isn't an approval.
-        if profile.installs.siteAccess(context.uniqueIdentifier) == .click, !before.union(approving).contains(WKWebExtension.Permission.activeTab.rawValue) {
+        if installs.siteAccess(context.uniqueIdentifier) == .click, !before.union(approving).contains(WKWebExtension.Permission.activeTab.rawValue) {
             granted.remove(WKWebExtension.Permission.activeTab.rawValue)
         }
         let permissions = Self.recordedGrants(granted, before: before, approving: approving).sorted()
         // Per-site grants come from site access, not approval; only an "all sites" extension's grants are its approvals.
-        guard profile.installs.siteAccess(context.uniqueIdentifier) == .all || profile.installs.state(context.uniqueIdentifier)?.grantedMatchPatterns == nil else {
-            profile.installs.update(context.uniqueIdentifier) {
+        guard installs.siteAccess(context.uniqueIdentifier) == .all || installs.state(context.uniqueIdentifier)?.grantedMatchPatterns == nil else {
+            installs.update(context.uniqueIdentifier) {
                 $0.grantedPermissions = permissions
                 $0.bridgeRecorded = true
             }
             return
         }
         let patterns = context.grantedPermissionMatchPatterns.keys.map(\.string).sorted()
-        profile.installs.update(context.uniqueIdentifier) {
+        installs.update(context.uniqueIdentifier) {
             $0.grantedPermissions = permissions
             $0.grantedMatchPatterns = patterns
             $0.bridgeRecorded = true
@@ -1026,13 +1030,13 @@ final class ExtensionHost: NSObject {
     /// Real native hosts (a companion app) only for an extension the person allowed native messaging. Zigzag grants
     /// it to every extension for its own bridge, so WebKit's grant can't tell; what was recorded can.
     private func mayUseNativeHosts(_ context: WKWebExtensionContext) -> Bool {
-        profile.installs.approves(WKWebExtension.Permission.nativeMessaging.rawValue, for: context.uniqueIdentifier)
+        installs.approves(WKWebExtension.Permission.nativeMessaging.rawValue, for: context.uniqueIdentifier)
     }
 
     /// Whether the person allowed the extension's native messaging: what its permissions.contains reads when the
     /// manifest lists it as optional (BridgeNativeHosts), since WebKit's grant is for Zigzag's bridge.
     func allowsNativeHosts(_ id: String) -> Bool {
-        profile.installs.approves(WKWebExtension.Permission.nativeMessaging.rawValue, for: id)
+        installs.approves(WKWebExtension.Permission.nativeMessaging.rawValue, for: id)
     }
 
     /// permissions.request for native messaging listed as optional (Bitwarden, before Touch ID unlock): the
@@ -1087,7 +1091,7 @@ final class ExtensionHost: NSObject {
         let declared = ExtensionStore.declaredPermissions(id)
         guard declared.optional.contains(permission), !declared.required.contains(permission) else { return false }
         let held = allowsNativeHosts(id)
-        profile.installs.update(id) { $0.grantedPermissions?.removeAll { $0 == permission } }
+        installs.update(id) { $0.grantedPermissions?.removeAll { $0 == permission } }
         NativeMessagingHost.terminateAll(for: id, of: self)
         return held
     }
@@ -1124,14 +1128,14 @@ final class ExtensionHost: NSObject {
 
     /// The extensions with a button in the address, left to right. Only their icons are drawn.
     func pinnedActions(for tab: Tab?) -> [ActionItem] {
-        profile.installs.pins.shown(among: Set(running(in: tab).map(\.uniqueIdentifier))).compactMap { id in
+        installs.pins.shown(among: Set(running(in: tab).map(\.uniqueIdentifier))).compactMap { id in
             context(for: id).flatMap { actionItem($0, for: tab) }
         }
     }
 
     /// The pins past the address bar's three, left to right, for its overflow menu (#596).
     func hiddenPinnedActions(for tab: Tab?) -> [ActionItem] {
-        profile.installs.pins.notShown(among: Set(running(in: tab).map(\.uniqueIdentifier))).reversed().compactMap { id in
+        installs.pins.notShown(among: Set(running(in: tab).map(\.uniqueIdentifier))).reversed().compactMap { id in
             context(for: id).flatMap { actionItem($0, for: tab) }
         }
     }
@@ -1319,7 +1323,7 @@ final class ExtensionHost: NSObject {
                        action: open, duration: 6, in: controller)
         }
         // "On Click": the click gives it this tab's site until the tab leaves it or closes (activeTab).
-        if profile.installs.siteAccess(item.id) == .click, let tab { item.context.userGesturePerformed(in: tab) }
+        if installs.siteAccess(item.id) == .click, let tab { item.context.userGesturePerformed(in: tab) }
         // A click always does something: if the extension has no popup at all and opens no page, its options page
         // opens instead. One with a popup is left alone, however long it takes: a locked 1Password is slow, not broken.
         popupShownAt = nil
@@ -1376,7 +1380,7 @@ final class ExtensionHost: NSObject {
             // This profile's copy of its options, in a space on this profile, never in a private window.
             let key = WindowManager.shared.keyController.flatMap { $0.tabManager.isPrivate ? nil : $0 }
             guard let options = context.optionsPageURL, let controller = key ?? self.openWindows.first,
-                  let space = controller.tabManager.space(for: self.profile) else { return }
+                  let profile = self.profile, let space = controller.tabManager.space(for: profile) else { return }
             ExtensionLog.write("click did nothing; opening its options")
             controller.tabManager.newTab(url: options, spaceID: space)
         }
@@ -1718,7 +1722,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
     }
 
     private func isOurs(_ popup: PopupWindowController) -> Bool {
-        !popup.isPrivate && popup.webView.configuration.websiteDataStore === profile.store
+        !popup.isPrivate && popup.webView.configuration.websiteDataStore === store
     }
 
     /// A Mini of this profile's. The edge preview's page is a browser tab already, so its Mini is no window of theirs.
@@ -1727,7 +1731,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
     /// Whether the side panel a window shows is this profile's copy of an extension's, not another profile's copy
     /// of the same one.
     func showsSidePanel(of id: String, in controller: BrowserWindowController) -> Bool {
-        controller.root.sidePanel.extensionID == id && controller.root.sidePanel.webView?.configuration.websiteDataStore === profile.store
+        controller.root.sidePanel.extensionID == id && controller.root.sidePanel.webView?.configuration.websiteDataStore === store
     }
 
     /// What an extension hears when it asks for a tab or window and its profile has no space to open it in.
@@ -1746,13 +1750,14 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
             ?? WindowManager.shared.restoreIfNoWindows() ?? WindowManager.shared.newWindow(showCommandBar: false)
         // In a space on this profile: the page is the extension's, with this profile's sign-ins. A profile with no
         // space yet has nowhere to put it: better not opened than opened in another profile.
-        guard let space = window.tabManager.space(for: profile) else { completionHandler(nil, Self.noSpace); return }
+        guard let profile, let space = window.tabManager.space(for: profile) else { completionHandler(nil, Self.noSpace); return }
         let tab = window.tabManager.newTab(url: configuration.url, spaceID: space, select: configuration.shouldBeActive)
         completionHandler(tab, nil)
     }
 
     func webExtensionController(_ controller: WKWebExtensionController, openNewWindowUsing configuration: WKWebExtension.WindowConfiguration,
                                 for extensionContext: WKWebExtensionContext, completionHandler: @escaping ((any WKWebExtensionWindow)?, (any Error)?) -> Void) {
+        guard let profile else { completionHandler(nil, Self.noSpace); return }
         // A small window of the extension's own page (a volume control), as Chrome opens it, not a whole browser window.
         if configuration.windowType == .popup, configuration.tabURLs.count <= 1, !configuration.shouldBePrivate {
             let url = configuration.tabURLs.first.map(Tab.extensionPageAddress) ?? extensionContext.baseURL
@@ -1805,7 +1810,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
         // Never in a private window, where extensions don't run: their options page would be a blank one there.
         let key = WindowManager.shared.keyController.flatMap { $0.tabManager.isPrivate ? nil : $0 }
         guard let url = extensionContext.optionsPageURL, let window = key ?? openWindows.first else { completionHandler(nil); return }
-        guard let space = window.tabManager.space(for: profile) else { completionHandler(Self.noSpace); return }
+        guard let profile, let space = window.tabManager.space(for: profile) else { completionHandler(Self.noSpace); return }
         window.tabManager.newTab(url: url, spaceID: space, title: extensionContext.webExtension.displayName)
         completionHandler(nil)
     }
@@ -1890,7 +1895,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
             completionHandler(within.union(asked), nil)
             DispatchQueue.main.async {
                 guard let self, let extensionContext, self.context(for: id) === extensionContext else { return }
-                self.profile.installs.update(id) {
+                self.installs.update(id) {
                     $0.requestedMatchPatterns = Array(Set(($0.requestedMatchPatterns ?? []) + asked.map(\.string))).sorted()
                 }
             }
@@ -2057,7 +2062,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
             }
             let key = ObjectIdentifier(port)
             socketBridges[key] = WebSocketBridge(port: port, extensionID: extensionContext.uniqueIdentifier,
-                                                 proxies: profile.store.proxyConfigurations,
+                                                 proxies: store.proxyConfigurations,
                                                  mayConnect: { [weak extensionContext] url in
                                                      extensionContext.map { WebSocketBridge.allows(url, context: $0) } ?? false
                                                  }) { [weak self] in
@@ -2507,7 +2512,7 @@ final class NativeMessagingHost {
     func connect(_ port: WKWebExtension.MessagePort, onClose: @escaping () -> Void) {
         let id = extensionID
         // Which profile's copy, for telling two copies' helpers apart in the log.
-        let place = owner.map { "\(id) in profile \($0.profile.id.uuidString.prefix(4))" } ?? id
+        let place = owner.map { "\(id) in profile \($0.profileID.uuidString.prefix(4))" } ?? id
         var received = 0
         var sent = 0
         // What the extension says before the helper is up waits for it.

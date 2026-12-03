@@ -137,11 +137,11 @@ final class EnergyWatch {
     @available(macOS 15.4, *)
     func extensionIsBusy(_ id: String, name: String, in tab: Tab, host: ExtensionHost) {
         guard Self.sleepsBusyTabs, let controller = Self.window(holding: tab), !controller.tabManager.isPrivate,
-              toldExtensions.insert("\(host.profile.id)|\(id)").inserted else { return }
+              toldExtensions.insert("\(host.profileID)|\(id)").inserted else { return }
         let site = tab.url.flatMap { ContentBlocker.site(of: $0) }
         let text = site.map { String(localized: "\(name) is using a lot of energy on \($0)", comment: "Toast when an extension keeps a tab busy, caught in a loop there. The name is the extension's; the site is a domain, like example.com.") }
             ?? String(localized: "\(name) is using a lot of energy", comment: "Toast when an extension keeps a tab busy, caught in a loop there. The name is the extension's.")
-        let installs = host.profile.installs
+        let installs = host.installs
         let profile = host.profile
         Toast.show(text, symbol: "bolt",
                    action: (String(localized: "Turn Off…", comment: "Button in the toast saying an extension is using a lot of energy: shows where to turn it off, on the site or everywhere."), {

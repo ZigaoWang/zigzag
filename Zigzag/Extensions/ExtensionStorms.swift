@@ -267,7 +267,7 @@ nonisolated enum BackgroundWake {
 @available(macOS 15.4, *)
 @MainActor
 final class ExtensionStorms {
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     /// Throttled extensions per tab, for EnergyWatch's busy tab note.
     private var byTab: [UUID: Set<String>] = [:]
     /// Extension and site pairs already logged; one line each.

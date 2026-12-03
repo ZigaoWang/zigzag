@@ -20,7 +20,7 @@ final class BridgeProxy: BridgeNamespace {
     static let name = "proxy"
     static let permission = "proxy"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
 
     /// Each extension's setting, as it gave it.
@@ -88,7 +88,7 @@ final class BridgeProxy: BridgeNamespace {
     }
 
     private func installed(_ id: String) -> Date {
-        (try? host.profile.installs.folder(for: id).resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
+        (try? host.installs.folder(for: id).resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
     }
 
     /// Chrome's answer to settings.get: what applies now, and whether it's this extension's to change.
@@ -131,7 +131,7 @@ final class BridgeProxy: BridgeNamespace {
         guard key != applied else { return }
         applied = key
         // Only its own profile's pages go through it.
-        host.profile.store.proxyConfigurations = configurations
+        host.store.proxyConfigurations = configurations
     }
 
     private static func configuration(for server: ProxyServer) -> ProxyConfiguration {
@@ -174,7 +174,7 @@ final class BridgeProxy: BridgeNamespace {
 
     // MARK: Keeping
 
-    private func file(for id: String) -> URL { host.profile.installs.folder(for: id).appendingPathComponent("proxy.json") }
+    private func file(for id: String) -> URL { host.installs.folder(for: id).appendingPathComponent("proxy.json") }
 
     private func save(_ value: [String: Any], for id: String) {
         guard let data = try? JSONSerialization.data(withJSONObject: value) else { return }
@@ -197,7 +197,7 @@ final class BridgeProxy: BridgeNamespace {
 
     /// At launch, before any page loads: the settings of extensions still installed and on, as they left them.
     func restore() {
-        for id in host.profile.installs.installedIDs where host.profile.installs.isEnabled(id) && host.profile.installs.approves(Self.permission, for: id) {
+        for id in host.installs.installedIDs where host.installs.isEnabled(id) && host.installs.approves(Self.permission, for: id) {
             guard let data = try? Data(contentsOf: file(for: id)), let value = Self.setting(from: data) else { continue }
             settings[id] = value
         }

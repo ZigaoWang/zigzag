@@ -37,7 +37,7 @@ final class BridgeUserScripts: BridgeNamespace {
     static let name = "userScripts"
     static let permission = "userScripts"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
     /// The folder in the extension's loaded copy that earlier versions wrote scripts to, removed when found.
     static let folderName = "zigzag-user-scripts"
@@ -138,7 +138,7 @@ final class BridgeUserScripts: BridgeNamespace {
     }
 
     private func removeOldFiles(_ extensionID: String) {
-        if let folder = host.profile.installs.overlayDirectory(for: extensionID)?.appendingPathComponent(Self.folderName, isDirectory: true) {
+        if let folder = host.installs.overlayDirectory(for: extensionID)?.appendingPathComponent(Self.folderName, isDirectory: true) {
             try? FileManager.default.removeItem(at: folder)
         }
     }
@@ -277,7 +277,7 @@ final class BridgeUserScripts: BridgeNamespace {
         if let built = built[isPrivate], built.generation == generation { return (built.scripts, built.handlers) }
         var scripts: [WKUserScript] = [], handlers: [(world: WKContentWorld, name: String)] = []
         var usesPage = false
-        for id in host.profile.installs.installedIDs {
+        for id in host.installs.installedIDs {
             guard let context = host.context(for: id), PrivateAccess.sees(isPrivate: isPrivate, allowed: context.hasAccessToPrivateData) else { continue }
             // Any extension's content-script world may report throttled connects (ConnectGuard).
             handlers.append((Self.contentScriptWorld(id), ConnectGuard.handlerName))
@@ -579,7 +579,7 @@ final class BridgeUserScripts: BridgeNamespace {
     /// A script's code, each source in turn: its own, or a file of the extension's package, never one outside it.
     private func sources(of script: [String: Any], key: String = "js", extensionID: String) throws -> [String] {
         // A Safari web extension's files sit beside its manifest in Contents/Resources, inside its .appex.
-        let package = host.profile.installs.overlayDirectory(for: extensionID) ?? ExtensionStore.packageDirectory(for: extensionID)
+        let package = host.installs.overlayDirectory(for: extensionID) ?? ExtensionStore.packageDirectory(for: extensionID)
         let root = package.map(ExtensionLoader.manifestFolder(for:))?.standardizedFileURL
         return try (script[key] as? [[String: Any]] ?? []).map { source in
             if let code = source.string("code") { return code }
@@ -968,7 +968,7 @@ final class BridgeUserScripts: BridgeNamespace {
     // MARK: Registry
 
     private func registryFile(for extensionID: String) -> URL {
-        host.profile.installs.folder(for: extensionID).appendingPathComponent("UserScripts.json")
+        host.installs.folder(for: extensionID).appendingPathComponent("UserScripts.json")
     }
 
     private func registry(for extensionID: String) -> Registry {

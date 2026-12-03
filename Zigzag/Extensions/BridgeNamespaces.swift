@@ -18,7 +18,7 @@ final class BridgeNativeHosts: BridgeNamespace {
     static let name = "nativeHosts"
     static let permission = ""
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
@@ -40,11 +40,13 @@ final class BridgeHistory: BridgeNamespace {
     static let name = "history"
     static let permission = "history"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
-    private var store: HistoryStore { host.profile.history }
+    /// Nil once the profile is gone.
+    private var store: HistoryStore? { host.profile?.history }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
+        guard let store else { throw BridgeError("The profile is gone") }
         switch fn {
         case "search":
             let query = args.object(0)
@@ -80,13 +82,13 @@ final class BridgeHistory: BridgeNamespace {
     }
 
     func startEvents() {
-        guard store.onVisit == nil else { return }
-        store.onVisit = { [unowned self] url in
-            guard host.bridge.isListened("history.onVisited"), let found = store.item(for: url) else { return }
+        guard let store, store.onVisit == nil else { return }
+        store.onVisit = { [weak self, weak store] url in
+            guard let self, let store, host.bridge.isListened("history.onVisited"), let found = store.item(for: url) else { return }
             host.bridge.emit("history.onVisited", [Self.item(found)])
         }
-        store.onRemove = { [unowned self] urls in
-            host.bridge.emit("history.onVisitRemoved", [["allHistory": urls == nil, "urls": (urls ?? []).map(\.absoluteString)] as [String: Any]])
+        store.onRemove = { [weak self] urls in
+            self?.host.bridge.emit("history.onVisitRemoved", [["allHistory": urls == nil, "urls": (urls ?? []).map(\.absoluteString)] as [String: Any]])
         }
     }
 
@@ -105,14 +107,14 @@ final class BridgeTopSites: BridgeNamespace {
     static let name = "topSites"
     static let permission = "topSites"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
         guard fn == "get" else { throw BridgeError.unsupported(Self.name, fn) }
         var seen = Set<String>(), sites: [[String: Any]] = []
-        let favorites = Library.shared.favorites(in: host.profile.id).map { ($0.url, $0.title) }
-        let visited = host.profile.history.mostVisited(limit: 20).map { ($0.url, $0.title) }
+        let favorites = Library.shared.favorites(in: host.profileID).map { ($0.url, $0.title) }
+        let visited = (host.profile?.history.mostVisited(limit: 20) ?? []).map { ($0.url, $0.title) }
         for (url, title) in favorites + visited where sites.count < 10 && seen.insert(url.absoluteString).inserted {
             sites.append(["url": url.absoluteString, "title": title])
         }
@@ -132,7 +134,7 @@ final class BridgeSessions: BridgeNamespace {
     /// Chrome's MAX_SESSION_RESULTS: the default and the most getRecentlyClosed returns.
     static let maxResults = 25
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
     private var watching: SignalToken?
     private let announce = Coalescer()
@@ -203,7 +205,7 @@ final class BridgeSessions: BridgeNamespace {
     /// This profile's closed tabs and windows, from every everyday window.
     private func closed() -> [Entry] {
         let found = WindowManager.shared.recentlyClosed
-        return Self.mine(tabs: found.tabs, windows: found.windows, profile: host.profile.id, profileOf: Library.shared.profileID(ofSpace:))
+        return Self.mine(tabs: found.tabs, windows: found.windows, profile: host.profileID, profileOf: Library.shared.profileID(ofSpace:))
     }
 
     /// The tabs with a page and the windows on `profile`, each tab once.
@@ -262,7 +264,7 @@ final class BridgeNotifications: BridgeNamespace {
     static let name = "notifications"
     static let permission = "notifications"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
     static let prefix = ExtensionNotificationKey.prefix
 
@@ -292,7 +294,7 @@ final class BridgeNotifications: BridgeNamespace {
     }
 
     private func key(_ extensionID: String, _ id: String) -> String {
-        ExtensionNotificationKey(profile: host.profile.isDefault ? nil : host.profile.id, extensionID: extensionID, id: id).string
+        ExtensionNotificationKey(profile: host.profileID == Profile.defaultID ? nil : host.profileID, extensionID: extensionID, id: id).string
     }
 
     /// macOS said it was clicked or swiped away: tell the extension that made it, in the profile it's in.
@@ -429,7 +431,7 @@ final class BridgeContexts: BridgeNamespace {
     static let name = "contexts"
     static let permission = ""
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
     private let names = ContextNames()
 
@@ -499,12 +501,12 @@ final class BridgeRuntime: BridgeNamespace {
     static let name = "runtime"
     static let permission = ""
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
         guard fn == "isNewInstall" else { throw BridgeError.unsupported(Self.name, fn) }
-        return host.profile.installs.newlyInstalled.remove(extensionID) != nil
+        return host.installs.newlyInstalled.remove(extensionID) != nil
     }
 }
 
@@ -518,11 +520,11 @@ final class BridgePasswordSaving: BridgeNamespace {
     static let name = "passwordSaving"
     static let permission = "privacy"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
-        let profile = host.profile.id
+        let profile = host.profileID
         switch fn {
         case "get":
             return PasswordSavingClaims.answer(for: extensionID, in: profile).dictionary
@@ -540,7 +542,7 @@ final class BridgePasswordSaving: BridgeNamespace {
 
     /// Each listener hears what it now reads, and Zigzag's passkeys step aside or come back.
     func changed() {
-        let profile = host.profile.id
+        let profile = host.profileID
         for id in Set(host.contexts.map(\.uniqueIdentifier)) {
             host.bridge.emit("passwordSaving.onChange", [PasswordSavingClaims.answer(for: id, in: profile).dictionary], to: id)
         }
@@ -557,7 +559,7 @@ final class BridgeToolbarAppearance: BridgeNamespace {
     static let name = "toolbarAppearance"
     static let permission = ""
     /// One profile's extensions.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
     /// What listeners last heard.
     private var told: Bool?
@@ -565,7 +567,7 @@ final class BridgeToolbarAppearance: BridgeNamespace {
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
         switch fn {
-        case "get": return Self.isDark(in: host.profile).map { ["dark": $0] }
+        case "get": return host.profile.flatMap(Self.isDark(in:)).map { ["dark": $0] }
         default: throw BridgeError.unsupported(Self.name, fn)
         }
     }
@@ -577,7 +579,7 @@ final class BridgeToolbarAppearance: BridgeNamespace {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             scheduled = false
-            guard let dark = Self.isDark(in: host.profile), dark != told else { return }
+            guard let dark = host.profile.flatMap(Self.isDark(in:)), dark != told else { return }
             told = dark
             host.bridge.emit("toolbarAppearance.onChange", [["dark": dark]])
         }
@@ -608,7 +610,7 @@ final class BridgeContextMenus: BridgeNamespace {
     static let name = "contextMenusKept"
     static let permission = ""
     /// One profile's extensions.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     /// Restored since last start; once per start so removed items stay removed.
     private var restored: Set<String> = []
     /// Items per extension, read from disk once, so an extension updating items on every selection doesn't hit the disk.
@@ -643,7 +645,7 @@ final class BridgeContextMenus: BridgeNamespace {
             return nil
         case "restore":
             guard restored.insert(extensionID).inserted else { return ["items": [], "browserUpdated": false] }
-            let isNewInstall = host.profile.installs.newlyInstalled.contains(extensionID)
+            let isNewInstall = host.installs.newlyInstalled.contains(extensionID)
             let persistent = context.webExtension.hasPersistentBackgroundContent
             let items = Self.toRestore(kept, version: version, isNewInstall: isNewInstall, persistentBackground: persistent)
             let neverKept = pending[extensionID] == nil && !FileManager.default.fileExists(atPath: file(for: extensionID).path)
@@ -740,7 +742,7 @@ final class BridgeContextMenus: BridgeNamespace {
     // MARK: Saved
 
     private func file(for extensionID: String) -> URL {
-        host.profile.installs.folder(for: extensionID).appendingPathComponent("ContextMenus.json")
+        host.installs.folder(for: extensionID).appendingPathComponent("ContextMenus.json")
     }
 
     private func load(_ extensionID: String) -> Kept {
@@ -769,7 +771,7 @@ final class BridgeContextMenus: BridgeNamespace {
             work.cancel()
             pending[extensionID] = nil
             guard let kept = cache[extensionID], let data = Self.encoded(kept) else { continue }
-            let folder = host.profile.installs.folder(for: extensionID), file = file(for: extensionID)
+            let folder = host.installs.folder(for: extensionID), file = file(for: extensionID)
             let write: @Sendable () -> Void = {
                 try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 try? data.write(to: file, options: .atomic)
@@ -807,7 +809,7 @@ final class BridgeFavicons: BridgeNamespace {
 
     private var encoded: [ObjectIdentifier: (image: NSImage, url: String)] = [:]
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
@@ -875,7 +877,7 @@ final class BridgeDisplay: BridgeNamespace {
     static let name = "system.display"
     static let permission = "system.display"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
@@ -916,7 +918,7 @@ final class BridgeIdle: BridgeNamespace {
     static let name = "idle"
     static let permission = "idle"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
     private var interval: Double = 60
     private var timer: Timer?
@@ -960,7 +962,7 @@ final class BridgeSpeech: NSObject, BridgeNamespace, AVSpeechSynthesizerDelegate
     static let name = "tts"
     static let permission = "tts"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     private let synthesizer = AVSpeechSynthesizer()
     /// The utterance speaking, with the extension and the ID its script gave it for `onEvent`.
     private var speaking: [ObjectIdentifier: (extensionID: String, id: String)] = [:]
@@ -1084,7 +1086,7 @@ final class BridgePower: BridgeNamespace {
     static let name = "power"
     static let permission = "power"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
     private var assertions: [String: IOPMAssertionID] = [:]
 
@@ -1123,7 +1125,7 @@ final class BridgeOffscreen: BridgeNamespace {
     static let name = "offscreen"
     static let permission = "offscreen"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
     private var pages: [String: WKWebView] = [:]
     /// Open offscreen page, for runtime.getContexts.
@@ -1280,7 +1282,7 @@ private final class PageLoad: NSObject, WKNavigationDelegate {
 @available(macOS 15.4, *)
 @MainActor
 final class BridgeExtensionFetch: BridgeNamespace {
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
     static let name = "extensionFetch"
     // Fetching with cookies needs host access, not the cookies API's separate permission to inspect them.
@@ -1310,12 +1312,12 @@ final class BridgeExtensionFetch: BridgeNamespace {
         // This Mac is its own door, opened by the Settings switch and this extension's own, not by a manifest
         // permission. With either off, the call goes as it did before there was a door: host access decides.
         if LocalReceivers.isLoopback(url) {
-            guard LocalReceivers.isEnabled, host.profile.installs.localReceivers(extensionID) else {
+            guard LocalReceivers.isEnabled, host.installs.localReceivers(extensionID) else {
                 guard let before = Self.withoutDoor(options) else { return ["fallback": true] }
                 return try await sendWithHostAccess(before, url: url, context: context, extensionID: extensionID, requestID: requestID)
             }
             var local = try Self.localReceiverRequest(options, url: url)
-            let store = host.profile.store
+            let store = host.store
             if local.credentials.sendsCookies, let cookie = await LocalReceivers.cookies(for: url, in: store, crossSite: false) {
                 local.headers["Cookie"] = cookie
             }
@@ -1345,7 +1347,7 @@ final class BridgeExtensionFetch: BridgeNamespace {
         guard Self.allows(url, context: context) else { return ["fallback": true] }
         // Each hop of a redirect is checked against the extension's access as it is then.
         let authorize: @MainActor @Sendable (URL) -> Bool = { hop in host.context(for: extensionID) === context && Self.allows(hop, context: context) }
-        let store = host.profile.store, sameSiteCookies = sameSiteCookies
+        let store = host.store, sameSiteCookies = sameSiteCookies
         return try await requests.withHostAccess(options, url: url, extensionID: extensionID, store: store, requestID: requestID,
                                                  keepsSameSiteCookies: { await sameSiteCookies.has(url, in: store) }, authorize: authorize)
     }
@@ -1931,7 +1933,7 @@ final class BridgeIdentity: NSObject, BridgeNamespace, WKNavigationDelegate, NSW
     static let name = "identity"
     static let permission = "identity"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host; super.init() }
     private struct Flow {
         let extensionID: String
@@ -1966,7 +1968,8 @@ final class BridgeIdentity: NSObject, BridgeNamespace, WKNavigationDelegate, NSW
     }
 
     private func start(_ url: URL, interactive: Bool, extensionID: String, finish: @escaping (Result<URL, BridgeError>) -> Void) {
-        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 480, height: 640), configuration: WebKitSetup.makeConfiguration(for: host.profile))
+        guard let profile = host.profile else { finish(.failure(BridgeError("The profile is gone"))); return }
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 480, height: 640), configuration: WebKitSetup.makeConfiguration(for: profile))
         webView.navigationDelegate = self
         var window: NSWindow?
         if interactive {
@@ -2058,7 +2061,7 @@ final class BridgeSidePanel: BridgeNamespace {
     static let name = "sidePanel"
     static let permission = "sidePanel"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
     private var paths: [String: String] = [:]
     /// Pages set for one tab, by the extension's id for the tab.
@@ -2218,7 +2221,7 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
     static let name = "tabCapture"
     static let permission = "tabCapture"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host; super.init() }
     private static let world = WKContentWorld.world(name: "zigzag-tab-capture")
     private static func resource(_ name: String) -> String {
@@ -2421,8 +2424,8 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
         guard let context = host.context(for: extensionID),
               PrivateAccess.sees(isPrivate: controller.tabManager.isPrivate || tab.isPrivate, allowed: context.hasAccessToPrivateData),
               let webView = tab.webView, let url = webView.url ?? tab.url else { throw BridgeError("Cannot capture a tab here") }
-        guard Self.siteAllows(url, offSites: ExtensionStore.extensionsOffSitesInEffect(in: host.profile),
-                              hasAccess: context.hasAccess(to: url, in: tab), allSites: host.profile.installs.siteAccess(extensionID) == .all) else {
+        guard Self.siteAllows(url, offSites: host.profile.map(ExtensionStore.extensionsOffSitesInEffect(in:)) ?? SiteCompatibility.sites,
+                              hasAccess: context.hasAccess(to: url, in: tab), allSites: host.installs.siteAccess(extensionID) == .all) else {
             throw BridgeError("Extension manifest must request permission to access this host.")
         }
     }
@@ -2727,7 +2730,7 @@ nonisolated private final class FakeSharedTap: SharedSoundCapture.Tap, @unchecke
 final class BridgeCommandKeys: BridgeNamespace {
     static let name = "commandKeys"
     static let permission = ""
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {

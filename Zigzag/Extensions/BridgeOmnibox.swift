@@ -192,7 +192,7 @@ final class BridgeOmnibox: BridgeNamespace {
     static let permission = ""
     static let events = ["omnibox.onInputStarted", "omnibox.onInputChanged", "omnibox.onInputEntered", "omnibox.onInputCancelled"]
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
 
     struct Suggestion: Equatable {
@@ -211,12 +211,12 @@ final class BridgeOmnibox: BridgeNamespace {
     private var flushWork: DispatchWorkItem?
 
     /// How an event reaches an extension; tests stand in for the bridge's port.
-    lazy var send: (String, String, [Any], Bool) -> Void = { [unowned self] id, event, args, isPrivate in
-        host.bridge.emit(event, args, to: id, isPrivate: isPrivate)
+    lazy var send: (String, String, [Any], Bool) -> Void = { [weak self] id, event, args, isPrivate in
+        self?.host.bridge.emit(event, args, to: id, isPrivate: isPrivate)
     }
-    lazy var isListening: (String, String) -> Bool = { [unowned self] id, event in host.bridge.isListened(event, by: id) }
-    lazy var wake: (String) -> Void = { [unowned self] id in
-        guard let context = host.context(for: id), context.webExtension.hasBackgroundContent else { return }
+    lazy var isListening: (String, String) -> Bool = { [weak self] id, event in self?.host.bridge.isListened(event, by: id) ?? false }
+    lazy var wake: (String) -> Void = { [weak self] id in
+        guard let context = self?.host.context(for: id), context.webExtension.hasBackgroundContent else { return }
         Task { try? await context.loadBackgroundContent() }
     }
 

@@ -19,8 +19,9 @@ final class ExtensionBridge {
     static let hostName = "zigzag.bridge"
 
     /// The extensions it answers: one profile's. What a namespace keeps by an extension's ID is kept here, so two
-    /// profiles' copies of the same extension never see each other's.
-    unowned let host: ExtensionHost
+    /// profiles' copies of the same extension never see each other's. Held, as by every namespace: a page's message
+    /// handler or a watcher can keep a namespace after the profile lets go of the host.
+    let host: ExtensionHost
     private let namespaces: [String: any BridgeNamespace]
     /// Side panels, which the toolbar's click handling asks first (ExtensionHost.performAction).
     let sidePanel: BridgeSidePanel

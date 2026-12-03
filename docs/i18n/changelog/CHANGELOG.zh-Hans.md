@@ -16,6 +16,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 设置 › 标签页新增“鼠标滚轮平滑滚动”：滚轮每转一格只滚动一半的距离，并像 Firefox 那样平滑滑过去；指针下的区域和自己处理滚轮的网站照常工作。不影响触控板和妙控鼠标，默认关闭。感谢 [farfromrefug](https://github.com/farfromrefug)。([#618](https://github.com/ZigaoWang/zigzag/issues/618))
 
 ### 修复
+- 删掉一份扩展还在用的个人资料后，点击、打字或下载有变化时 Zigzag 不会再退出。([#694](https://github.com/ZigaoWang/zigzag/issues/694))
 - 打开 设置 › 标签页 › 离开 Zigzag 时显示小播放器 后，回到 Zigzag 时视频所在的窗口看得见但没点过（比如挡着它的 App 退出了，或另一个 Zigzag 窗口挪开了），视频和页面也会回到标签页。以前视频会留在小播放器里，窗口一直是黑的，直到点一下窗口。感谢 [Lakeland97](https://github.com/Lakeland97)。([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - Zigzag 用一整天也更省内存：关掉的标签页会把页面彻底放掉，不再像以前那样每个留下一兆多；Zigzag 存的标签页和页面截图也有上限，Mac 内存紧张或 Zigzag 在后台待了一阵子时会放掉。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 切换空间、关闭标签页以及在边栏中滚动很长的标签页列表时都保持流畅：边栏会重复使用已有的行，而不是每次都新建。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))

@@ -10,10 +10,10 @@ final class BridgeBookmarks: BridgeNamespace {
     static let name = "bookmarks"
     static let permission = "bookmarks"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
     private var store: BookmarkStore { .shared }
-    private var profile: UUID { host.profile.id }
+    private var profile: UUID { host.profileID }
     /// The tree as last told to listening extensions, to work out what changed.
     private var lastSeen: [String: BookmarksAPI.Placed]?
     private var watching: SignalToken?

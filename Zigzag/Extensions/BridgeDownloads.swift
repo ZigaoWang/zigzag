@@ -10,7 +10,7 @@ final class BridgeDownloads: BridgeNamespace {
     static let name = "downloads"
     static let permission = "downloads"
     /// The extensions it answers: one profile's.
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
     private let manager = DownloadManager.shared
     /// Chrome's download IDs are numbers that last the session; each Zigzag download gets one when first seen.
@@ -20,7 +20,14 @@ final class BridgeDownloads: BridgeNamespace {
     /// Each download's state as last told, to say what changed.
     private var lastSeen: [UUID: [String: Any]] = [:]
     /// The fetcher for downloads no tab started: your normal cookies, never a private window's.
-    private lazy var fetcher = WKWebView(frame: .zero, configuration: WebKitSetup.makeConfiguration(for: host.profile))
+    private var made: WKWebView?
+    /// Nil once the profile is gone.
+    private var fetcher: WKWebView? {
+        if let made { return made }
+        guard let profile = host.profile else { return nil }
+        made = WKWebView(frame: .zero, configuration: WebKitSetup.makeConfiguration(for: profile))
+        return made
+    }
     /// A page of each extension's own, for a blob: download when it has no offscreen page open. WebKit lets only
     /// the origin that made a blob read it, and a page of Zigzag's has an origin of its own.
     private var originViews: [String: WKWebView] = [:]
@@ -120,7 +127,7 @@ final class BridgeDownloads: BridgeNamespace {
         }
         let webView = try await downloadView(for: url, extensionID: extensionID)
         let window = WindowManager.shared.keyController?.window
-        let manager = manager, profile = host.profile.id
+        let manager = manager, profile = host.profileID
         // Tracked in the handler: a blob answers at once, and WebKit drops a download with no delegate yet.
         let item: DownloadItem = await withCheckedContinuation { done in
             webView.startDownload(using: request) { done.resume(returning: manager.track($0, window: window, saveTo: destination, profile: profile)) }
@@ -130,7 +137,10 @@ final class BridgeDownloads: BridgeNamespace {
 
     /// The view a download starts in: a blob: in a view on the origin that made it, the only one WebKit lets read it.
     private func downloadView(for url: URL, extensionID: String) async throws -> WKWebView {
-        guard url.scheme?.lowercased() == "blob" else { return fetcher }
+        guard url.scheme?.lowercased() == "blob" else {
+            guard let fetcher else { throw BridgeError("The profile is gone") }
+            return fetcher
+        }
         guard Self.blobOwner(url) == extensionID else { throw BridgeError("Invalid URL") }
         guard let view = await originView(for: extensionID) else {
             throw BridgeError("Saving a blob needs a page of the extension's own to read it")
@@ -147,7 +157,7 @@ final class BridgeDownloads: BridgeNamespace {
             return kept
         }
         guard let context = host.context(for: extensionID), let configuration = context.webViewConfiguration,
-              let directory = host.profile.installs.overlayDirectory(for: extensionID) else { return nil }
+              let directory = host.installs.overlayDirectory(for: extensionID) else { return nil }
         let file = directory.appendingPathComponent(Self.originPageFile)
         if !FileManager.default.fileExists(atPath: file.path),
            (try? Self.originPage.write(to: file, atomically: true, encoding: .utf8)) == nil { return nil }
@@ -199,12 +209,12 @@ final class BridgeDownloads: BridgeNamespace {
     }
 
     /// The downloads this profile's extensions could see, newest first: private ones too, which only some may.
-    private var visible: [DownloadItem] { manager.items.filter { $0.state != .handedOff && Self.sees($0, in: host.profile.id, seesPrivate: true) } }
+    private var visible: [DownloadItem] { manager.items.filter { $0.state != .handedOff && Self.sees($0, in: host.profileID, seesPrivate: true) } }
 
     /// The downloads this extension sees, newest first.
     private func visible(to extensionID: String) -> [DownloadItem] {
         let seesPrivate = host.seesPrivate(extensionID)
-        return manager.items.filter { $0.state != .handedOff && Self.sees($0, in: host.profile.id, seesPrivate: seesPrivate) }
+        return manager.items.filter { $0.state != .handedOff && Self.sees($0, in: host.profileID, seesPrivate: seesPrivate) }
     }
 
     private func item(_ number: Int, for extensionID: String) -> DownloadItem? {

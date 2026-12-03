@@ -8,7 +8,7 @@ final class BridgeContentScripts: BridgeNamespace {
     static let name = "contentScripts"
     /// Host access limits it, as in Firefox.
     static let permission = ""
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     init(host: ExtensionHost) { self.host = host }
 
     struct Registration {

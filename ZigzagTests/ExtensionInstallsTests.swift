@@ -684,4 +684,23 @@ struct ExtensionHostLifetimeTests {
         #expect(host.contexts.isEmpty)
         #expect(await host.load(id) == nil)
     }
+
+    /// A click on a page after the profile is freed: the host's click watcher still runs and must not read it.
+    @Test func aClickAfterTheProfileIsFreedIsLeftAlone() throws {
+        var profile: Profile? = Profile(id: UUID())
+        let folder = try #require(profile).folder
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let host = try #require(profile).extensions
+        weak var freed = profile
+        profile = nil
+        #expect(freed == nil)
+        let window = BrowserWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 500))
+        let content = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
+        content.addSubview(WKWebView(frame: NSRect(x: 300, y: 0, width: 500, height: 500)))
+        window.contentView = content
+        let watch = try #require(content.superview?.gestureRecognizers.compactMap { $0 as? TouchWatch }.first)
+        watch.touchDown(at: NSPoint(x: 500, y: 250))
+        #expect(host.profile == nil && host.installs.profileID == host.profileID)
+        window.close()
+    }
 }

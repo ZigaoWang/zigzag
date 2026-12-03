@@ -4,9 +4,18 @@ import Foundation
 /// and which are pinned to the address. The packages themselves are shared (ExtensionStore): every profile runs the
 /// same files, each with its own answers here.
 final class ExtensionInstalls {
-    unowned let profile: Profile
+    /// Nil once the profile is freed: an extension host can keep this longer.
+    private(set) weak var profile: Profile?
+    let profileID: UUID
+    private let isDefault: Bool
+    private let profileFolder: URL
 
-    init(profile: Profile) { self.profile = profile }
+    init(profile: Profile) {
+        self.profile = profile
+        profileID = profile.id
+        isDefault = profile.isDefault
+        profileFolder = profile.folder
+    }
 
     // MARK: State
 
@@ -73,8 +82,8 @@ final class ExtensionInstalls {
     /// extension set through Zigzag (a proxy, user scripts). The first profile's have always been in the package's
     /// own folder; another profile's are in the profile's.
     func folder(for id: String) -> URL {
-        guard !profile.isDefault else { return ExtensionStore.folder(for: id) }
-        return profile.folder.appendingPathComponent("Extensions", isDirectory: true).appendingPathComponent(id, isDirectory: true)
+        guard !isDefault else { return ExtensionStore.folder(for: id) }
+        return profileFolder.appendingPathComponent("Extensions", isDirectory: true).appendingPathComponent(id, isDirectory: true)
     }
 
     private func stateFile(for id: String) -> URL { folder(for: id).appendingPathComponent("state.json") }
@@ -95,7 +104,7 @@ final class ExtensionInstalls {
     /// The profile no longer has it. Its package stays for the profiles that do.
     func remove(_ id: String) {
         forgetPasswordSaving(id)
-        if profile.isDefault {
+        if isDefault {
             // Its file is the package's too.
             ExtensionStore.remove(keys: State.keys, from: stateFile(for: id))
             for name in ["loaded", "proxy.json", "UserScripts.json", "ContextMenus.json"] { try? FileManager.default.removeItem(at: folder(for: id).appendingPathComponent(name)) }
@@ -162,7 +171,7 @@ final class ExtensionInstalls {
     func setAllowsPrivate(_ id: String, _ allowed: Bool) {
         guard allowsPrivate(id) != allowed else { return }
         update(id) { $0.allowsPrivate = allowed ? true : nil }
-        profile.extensions.applyPrivateAccess(id)
+        profile?.extensions.applyPrivateAccess(id)
     }
 
     /// Whether this extension may reach a program listening on this Mac. The person's switch, never a manifest
@@ -181,7 +190,7 @@ final class ExtensionInstalls {
             if off { sites.append(site) }
             $0.offSites = sites.isEmpty ? nil : sites
         }
-        profile.extensions.applySiteAccess(id)
+        profile?.extensions.applySiteAccess(id)
     }
 
     func setSiteAccess(_ id: String, _ access: SiteAccess, sites: [String]? = nil) {
@@ -191,7 +200,7 @@ final class ExtensionInstalls {
             $0.siteAccess = access
             if access == .sites, let sites { $0.accessSites = sites } else if access != .sites { $0.accessSites = nil }
         }
-        profile.extensions.applySiteAccess(id)
+        profile?.extensions.applySiteAccess(id)
     }
 
     /// Settings' Site access choice: a new choice starts with no sites, as the address menu's do. The excluded sites
@@ -218,7 +227,7 @@ final class ExtensionInstalls {
         let access = siteAccess(id)
         guard access != .sites, !ExtensionInstalls.covers(site, in: excludedSites(id)) else { return }
         update(id) { $0.excludedSites = ($0.excludedSites ?? []) + [site] }
-        profile.extensions.applySiteAccess(id)
+        profile?.extensions.applySiteAccess(id)
     }
 
     /// Takes a site off the list, and an entry that covers it with it, as allowing a site covers its subdomains.
@@ -228,7 +237,7 @@ final class ExtensionInstalls {
             let off = $0.offSites?.filter { !ExtensionInstalls.covers(site, in: [$0]) } ?? []
             $0.offSites = off.isEmpty ? nil : off
         }
-        profile.extensions.applySiteAccess(id)
+        profile?.extensions.applySiteAccess(id)
     }
 
     /// The high-energy notice's Turn Off on a site: onto the Excluded sites list, or, under On Specific Sites, which
@@ -241,19 +250,19 @@ final class ExtensionInstalls {
         guard isEnabled(id) != enabled else { return }
         update(id) { $0.enabled = enabled }
         if enabled {
-            Task { await profile.extensions.load(id) }
+            Task { [weak profile] in await profile?.extensions.load(id) }
         } else {
             // Its search engine goes with it, if it was yours.
             ExtensionSearchProvider.reconcile()
             forgetPasswordSaving(id)
-            profile.extensions.unload(id)
+            profile?.extensions.unload(id)
         }
     }
 
     /// Turned off or removed: what it set the browser's password saving to goes too (#513).
     private func forgetPasswordSaving(_ id: String) {
-        guard PasswordSavingClaims.clear(by: id, in: profile.id) else { return }
-        guard #available(macOS 15.4, *), let host = profile.startedExtensions else { return }
+        guard PasswordSavingClaims.clear(by: id, in: profileID) else { return }
+        guard #available(macOS 15.4, *), let host = profile?.startedExtensions else { return }
         Task { @MainActor in host.bridge.passwordSaving.changed() }
     }
 
@@ -262,7 +271,7 @@ final class ExtensionInstalls {
 
     // MARK: Pins
 
-    private var pinsKey: String { ProfileKey.extensionsPinned.name(in: profile.id) }
+    private var pinsKey: String { ProfileKey.extensionsPinned.name(in: profileID) }
 
     /// The extensions pinned to the address bar, in every window showing this profile.
     var pins: ExtensionPins {
@@ -272,7 +281,7 @@ final class ExtensionInstalls {
 
     /// Pins it or unpins it: decided from what's true now, whoever asks.
     func togglePin(_ id: String) {
-        changePins(pins.contains(id) ? pins.unpinning(id) : pins.pinning(id, loaded: Set(profile.extensions.contexts.map(\.uniqueIdentifier))))
+        changePins(pins.contains(id) ? pins.unpinning(id) : pins.pinning(id, loaded: Set(profile?.extensions.contexts.map(\.uniqueIdentifier) ?? [])))
     }
 
     /// The showing pins dropped into a new order.
@@ -285,7 +294,7 @@ final class ExtensionInstalls {
     private func changePins(_ new: ExtensionPins) {
         guard new != pins else { return }
         pins = new
-        profile.extensions.changed.send()
+        profile?.extensions.changed.send()
     }
 
     // MARK: What pages need to know

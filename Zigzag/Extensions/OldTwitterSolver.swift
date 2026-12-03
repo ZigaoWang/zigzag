@@ -253,7 +253,7 @@ final class OldTwitterSolver: NSObject {
         return home == self.home && name.hasPrefix("Old Twitter Layout")
     }
 
-    unowned let host: ExtensionHost
+    let host: ExtensionHost
     /// The copy of OldTwitter this profile runs.
     private(set) var extensionID: String?
     /// The sandbox script, read from the extension's loaded copy once.
@@ -287,7 +287,7 @@ final class OldTwitterSolver: NSObject {
     /// Whether OldTwitter may run in a private window, from what the person allowed. WebKit holds the same answer on
     /// its context, but a page can be made before the extension has loaded, so the stored setting is what's read.
     private func mayRunInPrivate(_ extensionID: String) -> Bool {
-        host.profile.installs.allowsPrivate(extensionID)
+        host.installs.allowsPrivate(extensionID)
     }
 
     /// Puts the one call into this web view's extension world, for x.com and twitter.com. A private page gets it only
@@ -475,7 +475,7 @@ final class OldTwitterSolver: NSObject {
 
     private func script() throws -> String {
         if let sandboxScript { return sandboxScript }
-        guard let extensionID, let directory = host.profile.installs.overlayDirectory(for: extensionID) else {
+        guard let extensionID, let directory = host.installs.overlayDirectory(for: extensionID) else {
             throw Failure("OldTwitter's sandbox isn't in its loaded copy")
         }
         let html = try String(contentsOf: directory.appendingPathComponent("sandbox.html"), encoding: .utf8)
