@@ -4366,7 +4366,7 @@ final class DebugMenu: NSObject, NSMenuItemValidation {
 #if DEBUG
 /// perfsuite <plan.json>: measured scrolls of pages, for comparing Zigzag's tab with a plain web view. Each run loads a
 /// page in the front tab (`tab`, less the page scripts named in `skip`) or in a plain web view laid over it (`bare`:
-/// WebKit's defaults with Zigzag's feature flags and ad list, no scripts), waits, then scrolls it (`wheel`: trackpad
+/// WebKit's defaults with Zigzag's feature flags and ad list, no scripts; `bare:near60` at WebKit's own near-60 pace), waits, then scrolls it (`wheel`: trackpad
 /// scrolls through the window at 120 Hz; `js`: scrollBy each animation frame; `idle`: none) and notes the page
 /// process's and Zigzag's CPU time, Zigzag's main thread busy time, the page's animation frame gaps, and the messages
 /// and script calls between page and Zigzag. Results go to the plan's `out` as JSON.
@@ -4660,6 +4660,8 @@ enum PerfBench {
             if ContentBlocker.isEnabled, let list = ContentBlocker.activeList { configuration.userContentController.add(list) }
             if #available(macOS 15.4, *), with.contains("ext") { configuration.webExtensionController = profile.extensions.controller }
             if with.contains("dev") { configuration.preferences.setValue(true, forKey: "developerExtrasEnabled") }
+            // WebKit's own pace, near 60 fps on a faster display: Safari's default and other WebKit browsers'.
+            if with.contains("near60") { FeatureFlags.engine.set(true, key: FeatureFlags.sixtyFPSKey, in: configuration.preferences) }
             configuration.preferences.isFraudulentWebsiteWarningEnabled = with.contains("fraud")
         }
         configuration.mediaTypesRequiringUserActionForPlayback = .all
@@ -4801,7 +4803,7 @@ enum PerfBench {
         result["changes"] = changes
         result["screenFPS"] = screenFPS
         result["occluded"] = !window.occlusionState.contains(.visible)
-        result["near60"] = FramePacing.holds(webView)
+        result["near60"] = run.variant.contains("near60") || FramePacing.holds(webView)
         if let text = value as? String, let data = text.data(using: .utf8),
            let measuredPage = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
             let gaps = measuredPage["gaps"] as? [Double] ?? []
