@@ -4,7 +4,7 @@
 // callbacks. Every other page is left as it was: no `chrome` that would make it think it's in Chrome.
 // WebKit also gives every web page `browser.runtime`; only the sites above keep it (#551).
 (() => {
-  if (location.protocol === 'webkit-extension:' || String(self.origin).startsWith('webkit-extension:')) return;
+  if (/^(webkit|chrome)-extension:/.test(location.protocol) || /^(webkit|chrome)-extension:/.test(String(self.origin))) return;
   const patterns = __PATTERNS__;   // extension ID -> the sites it lets message it
   // Chrome's match patterns ("https://*.claude.ai/*"): scheme, host (a leading "*." for any subdomain), path.
   const matches = (pattern) => {
@@ -56,8 +56,9 @@
   const runtime = window.browser && window.browser.runtime;
   if (!runtime || typeof runtime.sendMessage !== 'function') return;
   // Inside one of these extensions' own pages (Claude's side panel shows claude.ai in a frame), the site checks it's
-  // framed by the extension as Chrome names it: chrome-extension://<id>. WebKit's name for the same page is
-  // webkit-extension://<id>; the site reads Chrome's, and what it sends back to that page goes to WebKit's.
+  // framed by the extension as Chrome names it: chrome-extension://<id>. An install from before #668 has its pages at
+  // WebKit's webkit-extension://<id>; the site reads Chrome's, and what it sends back to that page goes to WebKit's.
+  // One added since is at Chrome's address already, and nothing here changes for it.
   const toChrome = (origin) => {
     const match = /^webkit-extension:\/\/([a-p]{32})$/.exec(origin || '');
     return match && reachable.includes(match[1]) ? 'chrome-extension://' + match[1] : origin;

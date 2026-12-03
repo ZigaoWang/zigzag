@@ -651,11 +651,13 @@ final class PopupWindowController: NSWindowController, NSWindowDelegate, WKUIDel
            await handOffIfWanted(url, request: navigationAction.request, appliesToLinks: true, wasClicked: true) { return .cancel }
         // Zigzag's own pages (History) open in its tabs, never in a page's pop-up.
         if navigationAction.request.url?.scheme?.lowercased() == HistoryPage.scheme { return .cancel }
-        // Chrome's address for a page of the extension showing here goes to Zigzag's own for it (Tab.extensionPageAddress).
-        if let url = navigationAction.request.url, url.scheme?.lowercased() == "chrome-extension" {
+        // Chrome's address for a page of the extension showing here, when it's at WebKit's address, goes to that
+        // (Tab.extensionPageAddress). One at Chrome's address is that page.
+        if let url = navigationAction.request.url, url.scheme?.lowercased() == ExtensionOrigin.chrome,
+           Tab.extensionPageAddress(url).scheme != ExtensionOrigin.chrome {
             let page = Tab.extensionPageAddress(url)
             let source = navigationAction.sourceFrame.securityOrigin
-            if navigationAction.targetFrame?.isMainFrame ?? true, source.protocol == "webkit-extension", source.host.lowercased() == page.host() {
+            if navigationAction.targetFrame?.isMainFrame ?? true, ExtensionOrigin.isExtensionScheme(source.protocol), source.host.lowercased() == page.host() {
                 DispatchQueue.main.async { [weak webView] in webView?.load(URLRequest(url: page)) }
             }
             return .cancel

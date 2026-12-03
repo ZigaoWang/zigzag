@@ -105,7 +105,7 @@
     return value;
   };
   const workerPage = (() => {
-    if (isWorker || typeof location === 'undefined' || location.protocol !== 'webkit-extension:') return null;
+    if (isWorker || typeof location === 'undefined' || !/^(webkit|chrome)-extension:$/.test(location.protocol)) return null;
     const container = globalThis.navigator && navigator.serviceWorker;
     if (!container || typeof ServiceWorker === 'undefined') return null;
     const own = location.origin + '/';
@@ -249,7 +249,7 @@
     // (`vAPI.getURL = browser.runtime.getURL`) and builds its messaging origin from `vAPI.getURL('').slice(0, -1)`, which
     // threw, left `vAPI.messaging` undefined, and stopped the rest of its background — context menus, commands, alarms and
     // admin storage never attached, and its popup stayed empty (#629, #636). Bound, so a copy still answers the root.
-    // It must stay WebKit's `webkit-extension://<id>/`: the extension's own pages are recognised by it below.
+    // It must stay the extension's own address (chrome-extension:// or webkit-extension://): its pages are recognised by it below.
     // Set through setMemberIn so the runtime it's set on is kept, like every other fix here.
     for (const root of roots) {
       const runtime = root.runtime;
@@ -531,7 +531,7 @@
     // kills it, so the site just reloaded (iCloud Passwords' "Enable Password AutoFill", #248). Zigzag opens the popup
     // itself on a click in the frame.
     const framedOnSite = !isWorker && typeof window !== 'undefined' && window.top !== window && location.ancestorOrigins
-      && Array.from(location.ancestorOrigins).some((origin) => !origin.startsWith('webkit-extension:'));
+      && Array.from(location.ancestorOrigins).some((origin) => !/^(webkit|chrome)-extension:/.test(origin));
     const openPopupHandler = framedOnSite && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.zigzagOpenPopup;
     if (framedOnSite) {
       for (const name of ['action', 'browserAction']) {
@@ -827,7 +827,7 @@
     // A Firefox add-on's menu URL patterns may use any scheme (uBlock's 'abp:*'); WebKit refuses the item, so it's retried without them (#629).
     {
       const urlKeys = ['targetUrlPatterns', 'documentUrlPatterns'];
-      const readable = (pattern) => pattern === '<all_urls>' || /^(\*|https?|wss?|ftp|file|webkit-extension):\/\/[^/]*\/.*$/.test(String(pattern));
+      const readable = (pattern) => pattern === '<all_urls>' || /^(\*|https?|wss?|ftp|file|webkit-extension|chrome-extension):\/\/[^/]*\/.*$/.test(String(pattern));
       const unreadable = (props) => !!props && typeof props === 'object' && urlKeys.some((key) => Array.isArray(props[key]) && props[key].some((pattern) => !readable(pattern)));
       const nowhere = 'https://nowhere.invalid/*';
       const narrowed = (props) => {

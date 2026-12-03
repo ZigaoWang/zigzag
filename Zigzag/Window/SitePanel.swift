@@ -201,7 +201,7 @@ final class SitePanel: FloatingPanelView {
     private init?(controller: BrowserWindowController?, pageHost: SitePanelPageHost? = nil, tab asked: Tab?) {
         // With no page (a new tab), it still opens: your extensions are always one click away.
         guard let tab = asked ?? controller.map({ $0.tabManager.selectedTab ?? Tab(url: nil, spaceID: $0.tabManager.currentSpaceID) }) else { return nil }
-        let url = tab.url.flatMap { ["http", "https", "webkit-extension"].contains($0.scheme ?? "") ? $0 : nil }
+        let url = tab.url.flatMap { ["http", "https"].contains($0.scheme ?? "") || ExtensionOrigin.isExtensionURL($0) ? $0 : nil }
         isBlank = url == nil
         self.controller = controller
         self.pageHost = pageHost

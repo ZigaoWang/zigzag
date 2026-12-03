@@ -5,7 +5,7 @@
 // against the extension's other pages. Stealing a lock is refused; nothing seen so far asks for it.
 (() => {
   const mark = Symbol.for('zigzag.webLocks');
-  if (globalThis[mark] || !globalThis.navigator || !('locks' in globalThis.navigator) || globalThis.location?.protocol !== 'webkit-extension:') return;
+  if (globalThis[mark] || !globalThis.navigator || !('locks' in globalThis.navigator) || !/^(webkit|chrome)-extension:$/.test(globalThis.location?.protocol)) return;
   const navigatorProto = Object.getPrototypeOf(globalThis.navigator);
   try { Object.defineProperty(globalThis, mark, { value: true }); } catch (e) { return; }
   const queues = new Map();

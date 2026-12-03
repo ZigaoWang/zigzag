@@ -190,7 +190,7 @@ final class EnergyWatch {
         do {
             for tab in WindowManager.shared.everyOpenTab where tab.webView.flatMap(Self.processID) == pid && !kept.contains(where: { $0 === tab }) {
                 let mustStay = spared.contains(tab.id)
-                    || Self.staysAwake(extensionPage: url.scheme == "webkit-extension", playing: tab.isPlayingAudio, inUse: tab.isInUse,
+                    || Self.staysAwake(extensionPage: ExtensionOrigin.isExtensionURL(url), playing: tab.isPlayingAudio, inUse: tab.isInUse,
                                        notifies: tab.notifiesUser, favorite: tab.isFavorite, keptAwake: KeepAwake.isOn(for: tab.url),
                                        typed: tab.pageState?.hasTypedText == true)
                 if mustStay { awake.append(tab) } else if now.timeIntervalSince(tab.lastActivated) <= Self.recentlySeen { soon = true } else { sleepers.append(tab) }
@@ -252,9 +252,9 @@ final class EnergyWatch {
     /// Busy, but nothing of it may sleep: only pointed out, once per site (an extension's own page, once per page).
     private func warnAwake(about tab: Tab, url: URL, in controller: BrowserWindowController) {
         let site = Self.site(of: url)
-        guard told.insert(url.scheme == "webkit-extension" ? "\(tab.id)" : site).inserted else { return }
+        guard told.insert(ExtensionOrigin.isExtensionURL(url) ? "\(tab.id)" : site).inserted else { return }
         // An extension's own page: name the extension, and offer to close the page.
-        if url.scheme == "webkit-extension", #available(macOS 15.4, *) {
+        if ExtensionOrigin.isExtensionURL(url), #available(macOS 15.4, *) {
             let name = ExtensionCenter.webExtension(ofPage: url)?.displayName
             Toast.show(name.map { String(localized: "\($0)’s page is using a lot of energy", comment: "Toast when an extension's own page uses a lot of energy. The name is the extension's.") }
                            ?? String(localized: "An extension’s page is using a lot of energy", comment: "Toast when the page of an extension with no name uses a lot of energy."),

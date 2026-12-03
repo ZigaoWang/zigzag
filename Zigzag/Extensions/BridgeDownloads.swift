@@ -175,11 +175,11 @@ final class BridgeDownloads: BridgeNamespace {
         return view
     }
 
-    /// The extension that made a blob: URL, as `blob:webkit-extension://<id>/…`. Nil for one a page made.
+    /// The extension that made a blob: URL, as `blob:chrome-extension://<id>/…` (or WebKit's scheme). Nil for one a page made.
     nonisolated static func blobOwner(_ url: URL) -> String? {
         guard url.scheme?.lowercased() == "blob" else { return nil }
         let inner = String(url.absoluteString.dropFirst("blob:".count))
-        guard let made = URL(string: inner), made.scheme?.lowercased() == "webkit-extension" else { return nil }
+        guard let made = URL(string: inner), ExtensionOrigin.isExtensionURL(made) else { return nil }
         return made.host()
     }
 

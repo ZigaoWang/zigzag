@@ -341,7 +341,7 @@ nonisolated struct Context {
     var frameID = 0
     var incognito = false
 
-    /// Origin with the real scheme (`webkit-extension://` for now), never translated.
+    /// Origin with the real scheme (`chrome-extension://`, or `webkit-extension://` for an install from before #668), never translated.
     var documentOrigin: String? {
         guard let documentURL, let scheme = documentURL.scheme, let host = documentURL.host() else { return nil }
         return "\(scheme)://\(host)"

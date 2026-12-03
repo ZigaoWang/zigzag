@@ -93,19 +93,23 @@ enum ExtensionStore {
         var firefoxID: String?
         /// A Chrome package installed from a .crx file: the store isn't asked to update it.
         var fromFile: Bool?
-        fileprivate static let keys = ["version", "pendingVersion", "unpackedPath", "kind", "firefoxID", "fromFile"]
+        /// The scheme its pages are at (ExtensionOrigin): "chrome-extension" for a Chrome extension added since #668.
+        /// Nil, as in every record from before, is WebKit's "webkit-extension", kept so what it stored stays.
+        var pageScheme: String?
+        fileprivate static let keys = ["version", "pendingVersion", "unpackedPath", "kind", "firefoxID", "fromFile", "pageScheme"]
 
         init(version: String, pendingVersion: String? = nil, unpackedPath: String? = nil,
-             kind: String = ExtensionKind.chromium.rawValue, firefoxID: String? = nil, fromFile: Bool? = nil) {
+             kind: String = ExtensionKind.chromium.rawValue, firefoxID: String? = nil, fromFile: Bool? = nil, pageScheme: String? = nil) {
             self.version = version
             self.pendingVersion = pendingVersion
             self.unpackedPath = unpackedPath
             self.kind = kind
             self.firefoxID = firefoxID
             self.fromFile = fromFile
+            self.pageScheme = pageScheme
         }
 
-        private enum CodingKeys: String, CodingKey { case version, pendingVersion, unpackedPath, kind, firefoxID, fromFile }
+        private enum CodingKeys: String, CodingKey { case version, pendingVersion, unpackedPath, kind, firefoxID, fromFile, pageScheme }
 
         /// A record that has no `kind` is a Chrome one, as every record written before Firefox packages existed.
         init(from decoder: Decoder) throws {
@@ -116,6 +120,7 @@ enum ExtensionStore {
             kind = try fields.decodeIfPresent(String.self, forKey: .kind) ?? ExtensionKind.chromium.rawValue
             firefoxID = try fields.decodeIfPresent(String.self, forKey: .firefoxID)
             fromFile = try fields.decodeIfPresent(Bool.self, forKey: .fromFile)
+            pageScheme = try fields.decodeIfPresent(String.self, forKey: .pageScheme)
         }
     }
 
@@ -507,7 +512,7 @@ enum ExtensionStore {
                     var cleared = sqlite3_open_v2(folder.appendingPathComponent(name).path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK
                     // WebKit from the last launch may still be letting go of the file: a moment's wait, not a skip.
                     sqlite3_busy_timeout(db, 2000)
-                    cleared = cleared && sqlite3_exec(db, "DELETE FROM Records WHERE scriptURL LIKE 'webkit-extension://%'", nil, nil, nil) == SQLITE_OK
+                    cleared = cleared && sqlite3_exec(db, "DELETE FROM Records WHERE scriptURL LIKE 'webkit-extension://%' OR scriptURL LIKE 'chrome-extension://%'", nil, nil, nil) == SQLITE_OK
                     if !cleared { ExtensionLog.write("couldn't forget service workers in \(name): \(String(cString: sqlite3_errmsg(db)))") }
                     sqlite3_close(db)
                 }
@@ -803,8 +808,11 @@ enum ExtensionStore {
         let existing = package(id)
         let kind = prepared.kind == .firefox ? ExtensionKind.firefox
             : (existing.flatMap { ExtensionKind(rawValue: $0.kind) } ?? .chromium)
+        // A package new here is at Chrome's address when it's a Chrome extension; one already here keeps its own.
+        let pageScheme = existing.map(\.pageScheme) ?? ExtensionOrigin.scheme(forNew: kind)
         save(Package(version: prepared.version, kind: kind.rawValue,
-                     firefoxID: prepared.firefoxID ?? existing.flatMap(\.firefoxID), fromFile: prepared.fromFile ? true : nil), for: id)
+                     firefoxID: prepared.firefoxID ?? existing.flatMap(\.firefoxID), fromFile: prepared.fromFile ? true : nil,
+                     pageScheme: pageScheme), for: id)
         var next = installs.state(id) ?? ExtensionInstalls.State()
         // Approved just now, from what the sheet showed.
         if let asked {
@@ -889,7 +897,10 @@ enum ExtensionStore {
               FileManager.default.fileExists(atPath: ExtensionLoader.manifestFolder(for: url).appendingPathComponent("manifest.json").path) else { return nil }
         let id = unpackedID(for: url)
         if !profile.installs.hasRecord(id) { profile.installs.newlyInstalled.insert(id) }
-        save(unpackedPackage(for: url), for: id)
+        var record = unpackedPackage(for: url)
+        // Loaded before, it stays at the address it was at; new, a Chrome folder is at Chrome's.
+        record.pageScheme = package(id).map(\.pageScheme) ?? ExtensionOrigin.scheme(forNew: ExtensionKind(rawValue: record.kind) ?? .chromium)
+        save(record, for: id)
         // Loaded again from its folder, it starts as a new install would: on, with what it asks for approved afresh.
         profile.installs.save(ExtensionInstalls.State(), for: id)
         removedIDs.remove(id)
@@ -1741,9 +1752,9 @@ function useIframeNavigation(e) {
 
     /// Motrix pairs with its app over a WebSocket, and both sides prove who they are with the extension's origin:
     /// the app reads it from the connection (Zigzag's WebSocketBridge sends Chrome's, chrome-extension://<id>), the
-    /// extension works it out from `runtime.getURL('/')`. That's webkit-extension://<id>/ here, a shape it refuses,
-    /// so pairing stopped before it began ("连接失败"). Only that one call, with just "/", gets Chrome's name; every
-    /// other address, and `getURL('')` it checks its own pages' senders against, stays WebKit's.
+    /// extension works it out from `runtime.getURL('/')`. For an install from before #668 that's webkit-extension://<id>/,
+    /// a shape it refuses, so pairing stopped before it began ("连接失败"). Only that one call, with just "/", gets
+    /// Chrome's name; every other address, and `getURL('')` it checks its own pages' senders against, stays its own.
     static let motrixPrelude = """
     (() => {
       const held = (globalThis.__zigzagHeld = globalThis.__zigzagHeld || []);
@@ -1772,9 +1783,9 @@ function useIframeNavigation(e) {
     /// people have, goes first: Violentmonkey's page is left out while the tab is still on a script's address or
     /// already on Tampermonkey's page. Anywhere else (its own "Install from URL") it opens as usual.
     static func leavesInstallToTampermonkey(_ extensionID: String, loading url: URL, tabURL: URL?, tampermonkeyOn: Bool) -> Bool {
-        guard tampermonkeyOn, extensionID == violentmonkeyID, url.scheme == "webkit-extension", url.host() == violentmonkeyID,
+        guard tampermonkeyOn, extensionID == violentmonkeyID, ExtensionOrigin.isExtensionURL(url), url.host() == violentmonkeyID,
               url.path() == "/confirm/index.html", let tabURL else { return false }
-        if tabURL.scheme == "webkit-extension" { return tabURL.host().map(tampermonkeyIDs.contains) ?? false }
+        if ExtensionOrigin.isExtensionURL(tabURL) { return tabURL.host().map(tampermonkeyIDs.contains) ?? false }
         return ["http", "https", "file"].contains(tabURL.scheme ?? "") && tabURL.path().lowercased().hasSuffix(".user.js")
     }
 
@@ -1786,10 +1797,10 @@ function useIframeNavigation(e) {
     private static let tampermonkeyStartPatch = Patch(file: "background.js", find: #"try{importScripts("/test.js")}catch(e){console.error(e)}"#, replace: "")
 
     /// Its background answers its popup and dashboard only when their address starts with Chrome's
-    /// "chrome-extension:", written into it; WebKit's extension pages are "webkit-extension:". So every popup
-    /// request went unanswered and the popup stayed blank.
+    /// "chrome-extension:", written into it; an install from before #668 has its pages at WebKit's "webkit-extension:".
+    /// So every popup request went unanswered and the popup stayed blank. Both are its own pages' addresses.
     private static let tampermonkeyPagesPatch = Patch(file: "background.js", find: #"INTERNAL_PAGE_PROTOCOLS:["chrome-extension:"]"#,
-                                                      replace: #"INTERNAL_PAGE_PROTOCOLS:["webkit-extension:"]"#)
+                                                      replace: #"INTERNAL_PAGE_PROTOCOLS:["chrome-extension:","webkit-extension:"]"#)
 
     /// Opening a script's .user.js address should open Tampermonkey's install page. Its usual way is a
     /// declarativeNetRequest redirect whose patterns WebKit can't read (`(?:…|…)`), and WebKit drops such rules

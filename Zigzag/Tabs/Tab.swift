@@ -1162,7 +1162,7 @@ final class Tab: NSObject {
         let scheme = url.scheme?.lowercased() ?? ""
         if ["http", "https", "about", "blob"].contains(scheme) { return .load }
         if scheme == "file" { return page?.isFileURL == true || FilePages.source(of: page)?.isFileURL == true ? .load : .refuse }
-        if scheme.isEmpty || ["javascript", "data", "webkit-extension", "chrome-extension", HistoryPage.scheme].contains(scheme) { return .refuse }
+        if scheme.isEmpty || ExtensionOrigin.isExtensionScheme(scheme) || ["javascript", "data", HistoryPage.scheme].contains(scheme) { return .refuse }
         return .app
     }
 
@@ -1251,21 +1251,12 @@ final class Tab: NSObject {
     /// Whether WebKit has started this load: a load still in flight before it may keep `isLoading` on until then.
     func hasStarted(_ navigation: WKNavigation) -> Bool { startedNavigations.contains(navigation) }
 
-    static func isExtensionPage(_ url: URL?) -> Bool { url?.scheme == "webkit-extension" }
+    static func isExtensionPage(_ url: URL?) -> Bool { ExtensionOrigin.isExtensionURL(url) }
 
-    /// Chrome's address for an extension's page, chrome-extension://<id>/<path>, as Zigzag's own: each extension's
-    /// pages are at webkit-extension://<id>/ (ExtensionHost). Any other address comes back as it was.
-    nonisolated static func extensionPageAddress(_ url: URL) -> URL {
-        guard url.scheme?.lowercased() == "chrome-extension", var parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              let id = parts.host?.lowercased(), !id.isEmpty else { return url }
-        parts.scheme = "webkit-extension"
-        parts.host = id
-        parts.user = nil
-        parts.password = nil
-        parts.port = nil
-        if parts.percentEncodedPath.isEmpty { parts.percentEncodedPath = "/" }
-        return parts.url ?? url
-    }
+    /// An extension's page, as Chrome or WebKit names it, at the address that extension is at here: Chrome's
+    /// chrome-extension://<id>/ for one added since #668, WebKit's webkit-extension://<id>/ for one from before
+    /// (ExtensionOrigin). Any other address comes back as it was.
+    static func extensionPageAddress(_ url: URL) -> URL { ExtensionOrigin.address(url) }
 
     /// What a page may open in a new window or tab (window.open, target=_blank, Open Link in New Tab): anything but
     /// Zigzag's own pages, which open from Zigzag.
@@ -2371,11 +2362,12 @@ extension Tab: WKNavigationDelegate {
             DispatchQueue.main.async { [weak self] in self?.load(file, by: .page) }
             return (.cancel, preferences)
         }
-        // Chrome's address for an extension's page: opened from Zigzag or that extension's own pages, refused from others.
-        if url.scheme?.lowercased() == "chrome-extension" {
+        // Chrome's address for the page of an extension at WebKit's address here: opened from Zigzag or that
+        // extension's own pages, refused from others. One at Chrome's address is that page, as any extension page is.
+        if url.scheme?.lowercased() == ExtensionOrigin.chrome, Self.extensionPageAddress(url).scheme != ExtensionOrigin.chrome {
             let page = Self.extensionPageAddress(url)
             let source = navigationAction.sourceFrame.securityOrigin
-            let ownPage = source.protocol == "webkit-extension" && source.host.lowercased() == page.host()
+            let ownPage = ExtensionOrigin.isExtensionScheme(source.protocol) && source.host.lowercased() == page.host()
             if Self.isExtensionPage(page), navigationAction.targetFrame?.isMainFrame ?? true, ownSender != nil || ownPage {
                 DispatchQueue.main.async { [weak self] in self?.load(page, by: ownSender ?? .page) }
             } else {
@@ -2395,7 +2387,7 @@ extension Tab: WKNavigationDelegate {
         // cross: a website sending you into an extension's own pages would get them a web view set up with the
         // extension's powers, so that's refused (Zigzag's own loads, from the address bar or an extension, swap in load).
         if navigationAction.targetFrame?.isMainFrame ?? true, Self.isExtensionPage(url) != showsExtensionPage,
-           ["http", "https", "webkit-extension"].contains(url.scheme?.lowercased() ?? "") {
+           ["http", "https"].contains(url.scheme?.lowercased() ?? "") || Self.isExtensionPage(url) {
             if showsExtensionPage { DispatchQueue.main.async { [weak self] in self?.load(url) } }
             return (.cancel, preferences)
         }

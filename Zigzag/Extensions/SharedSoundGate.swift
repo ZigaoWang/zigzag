@@ -73,7 +73,7 @@ nonisolated struct SoundSource: Sendable, Equatable {
     static func all(capturing captured: WKWebView?, extensionHost: String?) -> [SoundSource] {
         WebViews.live.map { view in
             let url = view.url
-            let ownPage = extensionHost != nil && url?.scheme == "webkit-extension" && url?.host() == extensionHost
+            let ownPage = extensionHost != nil && ExtensionOrigin.isExtensionURL(url) && url?.host() == extensionHost
             return SoundSource(isPlaying: WebViews.isPlayingSound(view), isPictureInPicture: WebViews.isInPictureInPicture(view),
                                isCaptured: captured != nil && view === captured, isCapturingExtension: ownPage)
         }

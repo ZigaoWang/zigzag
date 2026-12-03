@@ -409,7 +409,7 @@ nonisolated enum MCPSafety {
         switch url.scheme?.lowercased() ?? "" {
         case "http", "https": return nil
         case "zigzag": return .ownPage
-        case "webkit-extension", "chrome-extension", "safari-web-extension": return .extensionPage
+        case let scheme where ExtensionOrigin.isExtensionScheme(scheme) || scheme == "safari-web-extension": return .extensionPage
         default: return .notAWebPage
         }
     }

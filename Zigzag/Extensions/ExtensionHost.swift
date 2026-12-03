@@ -224,6 +224,8 @@ final class ExtensionHost: NSObject {
     private var refusedLogged: [String: Set<String>] = [:]
 
     init(profile: Profile) {
+        // Normally done at launch; before this controller makes its first page in any case.
+        ExtensionOrigin.registerSchemes()
         self.profile = profile
         profileID = profile.id
         store = profile.store
@@ -255,13 +257,13 @@ final class ExtensionHost: NSObject {
         firefoxMarked = Set(firefoxIDs)
         // The compatibility layer on every extension page too (popups, options), before their own scripts.
         configuration.webViewConfiguration.userContentController.addUserScript(
-            WKUserScript(source: "if (location.protocol === 'webkit-extension:') {\n\(ExtensionBridgeScript.source)\n\(ExtensionShims.compatibility)\n\(ExtensionBridgeScript.afterCompatibility)\n}",
+            WKUserScript(source: "if \(ExtensionOrigin.pageCheck) {\n\(ExtensionBridgeScript.source)\n\(ExtensionShims.compatibility)\n\(ExtensionBridgeScript.afterCompatibility)\n}",
                          injectionTime: .atDocumentStart, forMainFrameOnly: false))
         // Chrome gives extension pages its system font (and a smaller base size) unless they set their own; many
         // popups rely on it and would otherwise fall to WebKit's default serif. Zero specificity, first in the
         // document, so any style of the extension's own wins.
         let fonts = """
-            if (location.protocol === 'webkit-extension:') {
+            if \(ExtensionOrigin.pageCheck) {
               const style = document.createElement('style');
               style.textContent = ':where(body) { font-family: system-ui, sans-serif; font-size: 75%; }';
               document.documentElement.prepend(style);
@@ -348,7 +350,7 @@ final class ExtensionHost: NSObject {
 
     /// The extension, loaded in this profile, that the page at this address is one of.
     func context(forPage url: URL?) -> WKWebExtensionContext? {
-        guard let url, url.scheme == "webkit-extension" else { return nil }
+        guard let url, ExtensionOrigin.isExtensionURL(url) else { return nil }
         return controller.extensionContext(for: url)
     }
 
@@ -552,7 +554,7 @@ final class ExtensionHost: NSObject {
         let view = webView(under: event)
         // The same extension can be open in another profile at the same address: only this profile's page counts here.
         guard let page = view, page.configuration.websiteDataStore === store,
-              let url = page.url, url.scheme == "webkit-extension", let id = url.host(), context(for: id) != nil else { return nil }
+              let url = page.url, ExtensionOrigin.isExtensionURL(url), let id = url.host(), context(for: id) != nil else { return nil }
         return id
     }
 
@@ -650,8 +652,9 @@ final class ExtensionHost: NSObject {
             let context = WKWebExtensionContext(for: ext)
             // The store ID, so runtime.id matches Chrome's and storage persists across launches.
             context.uniqueIdentifier = id
-            // A fixed address, so its pages (settings, dashboards) still open after a relaunch.
-            if let base = URL(string: "webkit-extension://\(id)/") { context.baseURL = base }
+            // A fixed address, so its pages (settings, dashboards) still open after a relaunch: Chrome's for a Chrome
+            // extension added since #668, WebKit's for one from before, where what it stored is (ExtensionOrigin).
+            if let base = ExtensionOrigin.baseURL(for: id) { context.baseURL = base }
             context.unsupportedAPIs = ExtensionShims.shim(for: id)?.unsupportedAPIs ?? []
             #if DEBUG
             context.isInspectable = true
@@ -1656,7 +1659,7 @@ enum CompanionAppNotice {
       if (!e) return false;
       if (e.tagName === 'INPUT' && e.type === 'password') return true;
       if (signIn(e)) return true;
-      if (e.tagName === 'IFRAME' && (e.getAttribute('src') || '').startsWith('webkit-extension://')) return true;
+      if (e.tagName === 'IFRAME' && /^(webkit|chrome)-extension:/.test(e.getAttribute('src') || '')) return true;
       return e.tagName.toLowerCase().startsWith('com-1password');
     })()
     """

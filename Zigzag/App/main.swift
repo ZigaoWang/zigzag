@@ -16,6 +16,8 @@ if ProcessInfo.processInfo.environment["ZIGZAG_GESTURE_CRASH"] != "0", ProcessIn
 #endif
 // Before any web view exists, so every page process starts with it.
 WebKitSetup.shareUserScriptSources()
+// Before any web view exists: chrome-extension: is an extension scheme in every page process (ExtensionOrigin).
+ExtensionOrigin.registerSchemes()
 // Before any web view exists: the guard on tab capture's shared sound needs to know every one (SharedSoundGate.swift).
 WebViews.watchAll()
 let delegate = AppDelegate()

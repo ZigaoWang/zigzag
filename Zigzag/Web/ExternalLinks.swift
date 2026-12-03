@@ -9,7 +9,7 @@ import WebKit
 @MainActor
 enum ExternalLinks {
     /// What the web view handles itself; everything else is for another app.
-    static let webSchemes: Set<String> = ["http", "https", "about", "data", "blob", "file", "javascript", "webkit-extension", "zigzag"]
+    static let webSchemes: Set<String> = Set(["http", "https", "about", "data", "blob", "file", "javascript", "zigzag"]).union(ExtensionOrigin.schemes)
     private static let everyday: Set<String> = ["mailto", "tel", "facetime", "facetime-audio", "sms"]
     /// What's been asked this session, by site and scheme.
     struct Asked {

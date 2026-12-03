@@ -154,7 +154,7 @@ enum WebKitSetup {
             // An extension's own page in a frame on a site (1Password's sign-in banner, Bitwarden's autofill menu)
             // answers as Chrome's would, as its pages elsewhere do.
             configuration.userContentController.addUserScript(WKUserScript(
-                source: "if (location.protocol === 'webkit-extension:') {\n\(ExtensionBridgeScript.differences)\n}",
+                source: "if \(ExtensionOrigin.pageCheck) {\n\(ExtensionBridgeScript.differences)\n}",
                 injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page))
             configuration.userContentController.addScriptMessageHandler(FramedExtensionPopups.shared, contentWorld: .page, name: FramedExtensionPopups.messageName)
         }
@@ -618,7 +618,7 @@ final class ExtensionPageErrors: NSObject, WKScriptMessageHandler {
 
     static let script = WKUserScript(source: """
     (() => {
-      if (location.protocol !== 'webkit-extension:') return;
+      if (!\(ExtensionOrigin.pageCheck)) return;
       const post = (kind, text) => { try { window.webkit.messageHandlers.\(messageName).postMessage(kind + ': ' + String(text).slice(0, 240)); } catch (e) {} };
       window.addEventListener('error', (e) => post('error', (e.message || '') + ' @ ' + (e.filename || '').split('/').pop() + ':' + (e.lineno || 0)));
       window.addEventListener('unhandledrejection', (e) => post('rejection', (e.reason && (e.reason.message || e.reason.name)) || e.reason));
@@ -641,7 +641,7 @@ final class ExtensionPageErrors: NSObject, WKScriptMessageHandler {
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.frameInfo.securityOrigin.protocol == "webkit-extension", let text = message.body as? String else { return }
+        guard ExtensionOrigin.isExtensionScheme(message.frameInfo.securityOrigin.protocol), let text = message.body as? String else { return }
         ExtensionLog.write("page \(message.frameInfo.securityOrigin.host.prefix(8)) \(text)")
     }
 }
@@ -655,7 +655,7 @@ final class FramedExtensionPopups: NSObject, WKScriptMessageHandlerWithReply {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping @MainActor (Any?, String?) -> Void) {
         let origin = message.frameInfo.securityOrigin
-        guard origin.protocol == "webkit-extension", !message.frameInfo.isMainFrame,
+        guard ExtensionOrigin.isExtensionScheme(origin.protocol), !message.frameInfo.isMainFrame,
               let tab = (message.webView as? BrowserWebView)?.owner else {
             replyHandler(nil, "Not allowed")
             return

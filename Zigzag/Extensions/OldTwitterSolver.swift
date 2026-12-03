@@ -39,15 +39,17 @@ final class OldTwitterSolver: NSObject {
         if (event.source !== window || !data || !data.__zigzagSolverReply || typeof data.token !== "string") return;
         try { handler.postMessage({ op: "reply", token: data.token, message: data.message }).catch(() => {}); } catch (e) {}
       });
-      // OldTwitter's layout names its own files with Chrome's address. WebKit serves the same files at its own
-      // address, which the page's security policy lets through, so the addresses are fixed as the layout is made:
-      // its icon font, the loading picture, its images and the tab's icon.
+      // OldTwitter's layout names its own files with Chrome's address. An install from before #668 is served at
+      // WebKit's address, which the page's security policy lets through, so the addresses are fixed as the layout is
+      // made: its icon font, the loading picture, its images and the tab's icon. One at Chrome's needs nothing.
       const api = globalThis.chrome || globalThis.browser;
       const id = api && api.runtime && api.runtime.id;
       if (!id) return;
       const from = "chrome-extension://" + id;
-      const to = "webkit-extension://" + id;
-      const fixed = (text) => (text.includes(from) ? text.split(from).join(to) : text);
+      let to = from;
+      try { to = api.runtime.getURL("").slice(0, -1); } catch (e) {}
+      const moved = to !== from;
+      const fixed = (text) => text.split(from).join(to);
       // A quoted tweet is a link to itself, and its video sits inside it. WebKit's play button on that video never
       // reaches the page: it follows the quote's link in the UI instead, so play opened the quote in a new tab and a
       // click could not be taken back. The link is kept aside, so the video is not inside a link at all, and a click
@@ -123,15 +125,15 @@ final class OldTwitterSolver: NSObject {
         addPlay(element);
         if (element.tagName === "STYLE") {
           const text = element.textContent;
-          if (text && text.includes(from)) element.textContent = fixed(text);
+          if (moved && text && text.includes(from)) element.textContent = fixed(text);
           return;
         }
         for (const name of ["src", "href", "srcset", "poster", "data"]) {
           const value = element.getAttribute(name);
-          if (value && value.includes(from)) element.setAttribute(name, fixed(value));
+          if (moved && value && value.includes(from)) element.setAttribute(name, fixed(value));
         }
         const style = element.getAttribute("style");
-        if (style && style.includes(from)) element.setAttribute("style", fixed(style));
+        if (moved && style && style.includes(from)) element.setAttribute("style", fixed(style));
       };
       const fixTree = (node) => {
         fix(node);

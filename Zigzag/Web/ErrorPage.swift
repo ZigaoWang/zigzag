@@ -73,7 +73,7 @@ enum ErrorPage {
                         style: PageStyle.css(theme: Brand.Theme.for(webView)), nonce: nonce)
         if kind == .offline { OfflineRetry.wait(webView, for: url) } else { OfflineRetry.forget(webView) }
         // WebKit won't show anything at an address of an extension it doesn't have, so that page has none.
-        if url.scheme == "webkit-extension" {
+        if ExtensionOrigin.isExtensionURL(url) {
             webView.loadHTMLString(page, baseURL: nil)
         } else {
             webView.loadSimulatedRequest(URLRequest(url: url), responseHTML: page)
@@ -137,7 +137,7 @@ enum ErrorPage {
 
     static func kind(of error: NSError, url: URL) -> Kind {
         // An extension's own page, from an extension that's been removed or turned off.
-        if url.scheme == "webkit-extension" { return .extensionGone }
+        if ExtensionOrigin.isExtensionURL(url) { return .extensionGone }
         if error.domain == crashDomain { return .stopped }
         // WebKit's own errors.
         if error.domain == "WebKitErrorDomain" {
@@ -275,7 +275,7 @@ enum ErrorPage {
         var name: String
         if url.isFileURL {
             name = url.lastPathComponent
-        } else if url.scheme == "webkit-extension" {
+        } else if ExtensionOrigin.isExtensionURL(url) {
             return nil
         } else if let host = url.host(), !host.isEmpty {
             name = host.contains(":") ? "[\(host)]" : host
