@@ -71,14 +71,18 @@ struct ProxyRulesTests {
 @Suite(.serialized)
 struct ProfileProxyTests {
     /// A one-reply HTTP proxy on loopback: answers every request, CONNECT tunnels too, with a page titled "through".
-    nonisolated private final class LocalProxy: @unchecked Sendable {
+    /// `failing`: what it does instead, as a proxy app does when it can't reach the site or wants a password.
+    nonisolated final class LocalProxy: @unchecked Sendable {
+        enum Failing { case none, closes, refusesTunnel, wantsPassword }
+        private let failing: Failing
         private let listener: NWListener
         private let queue = DispatchQueue(label: "zigzag-test-proxy")
         private let lock = NSLock()
         private var seen: [String] = []
         private(set) var port = 0
 
-        init() async throws {
+        init(failing: Failing = .none) async throws {
+            self.failing = failing
             let listener = try NWListener(using: .tcp, on: .any)
             self.listener = listener
             listener.newConnectionHandler = { [weak self] connection in self?.serve(connection) }
@@ -111,6 +115,19 @@ struct ProfileProxyTests {
                 let text = String(decoding: data, as: UTF8.self)
                 let line = text.components(separatedBy: "\r\n").first ?? ""
                 self.lock.withLock { self.seen.append(line) }
+                switch self.failing {
+                case .closes:
+                    connection.cancel()
+                    return
+                case .refusesTunnel:
+                    connection.send(content: Data("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8), completion: .contentProcessed { _ in connection.cancel() })
+                    return
+                case .wantsPassword where line.hasPrefix("CONNECT ") && !text.contains("Proxy-Authorization: Basic \(Data("me:secret".utf8).base64EncodedString())"):
+                    let ask = "HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm=\"test\"\r\nContent-Length: 0\r\n\r\n"
+                    connection.send(content: Data(ask.utf8), completion: .contentProcessed { _ in self.read(connection) })
+                    return
+                case .none, .wantsPassword: break
+                }
                 if line.hasPrefix("CONNECT ") {
                     connection.send(content: Data("HTTP/1.1 200 Connection Established\r\n\r\n".utf8), completion: .contentProcessed { _ in self.read(connection) })
                     return
@@ -124,7 +141,7 @@ struct ProfileProxyTests {
     }
 
     /// An extension folder and a profile no list knows, with an installed extension that may set the proxy.
-    private final class Workspace {
+    final class Workspace {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-profile-proxy-\(UUID().uuidString)")
         let profile = Profile(id: UUID())
         private(set) var id = ""
@@ -239,5 +256,171 @@ struct ProfileProxyTests {
         #expect(work.profile.store.proxyConfigurations.count == 1)
         ExtensionStore.uninstall(work.id, from: work.profile)
         #expect(work.profile.store.proxyConfigurations.isEmpty)
+    }
+}
+
+/// What a page's error page says when a proxy is in the way (#697), with real failures from local proxies.
+@MainActor
+@Suite(.serialized)
+struct ProxyFailureTests {
+    /// Follows one load: its error, or its title once it finished. Sign-ins go to Zigzag's own prompt, in `window`.
+    private final class Load: NSObject, WKNavigationDelegate {
+        var error: NSError?
+        var finished = false
+        let window: NSWindow?
+        init(window: NSWindow? = nil) { self.window = window }
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { finished = true }
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { self.error = error as NSError }
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { self.error = error as NSError }
+        func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+            await AuthenticationPrompt.respond(to: challenge, window: window, store: webView.configuration.websiteDataStore, page: webView)
+        }
+    }
+
+    private func load(_ url: URL, in store: WKWebsiteDataStore, window: NSWindow? = nil, while waiting: (() -> Void)? = nil) async throws -> (WKWebView, Load) {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = store
+        let page = WKWebView(frame: NSRect(x: 0, y: 0, width: 400, height: 300), configuration: configuration)
+        let load = Load(window: window)
+        page.navigationDelegate = load
+        window?.contentView = page
+        page.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10))
+        for _ in 0..<300 where load.error == nil && !load.finished {
+            waiting?()
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return (page, load)
+    }
+
+    /// An extension's proxy that's down, cuts the connection or can't open the way: never "offline" or "a typo",
+    /// and the page names the extension and its proxy.
+    @Test func aFailingExtensionProxyIsNamed() async throws {
+        let work = try await ProfileProxyTests.Workspace()
+        defer { work.cleanUp() }
+        let url = URL(string: "https://proxied.zigzag-test.invalid/")!
+        let name = work.profile.extensions.displayName(for: work.id)
+        let closes = try await ProfileProxyTests.LocalProxy(failing: .closes), refuses = try await ProfileProxyTests.LocalProxy(failing: .refusesTunnel)
+        defer { closes.stop(); refuses.stop() }
+        // Port 9 (discard) has nothing listening.
+        for port in [9, closes.port, refuses.port] {
+            try await work.set(port: port)
+            let (_, load) = try await load(url, in: work.profile.store)
+            let error = try #require(load.error, "\(port)")
+            let route = ProxyCheck.route(for: url, in: work.profile.store)
+            #expect(route == .fromExtension(name: name, server: "127.0.0.1:\(port)"), "\(port) \(error.code)")
+            #expect(ErrorPage.blamesProxy(error, url: url), "\(port) \(error.code)")
+            #expect(ErrorPage.kind(of: error, url: url, proxy: route) == .proxy, "\(port) \(error.code)")
+            let (title, message) = ErrorPage.describe(error, url: url, proxy: route)
+            #expect(title == "Can’t open this site" && message.contains(name) && message.contains("127.0.0.1:\(port)"), "\(port)")
+        }
+        // An address the extension sends around its proxy isn't blamed on it.
+        let value: [String: Any] = ["mode": "fixed_servers", "rules": ["singleProxy": ["host": "127.0.0.1", "port": 9], "bypassList": ["*.zigzag-test.invalid"]]]
+        _ = try await work.profile.extensions.bridge.proxy.call("settings.set", args: [["value": value]], extensionID: work.id)
+        #expect(ProxyCheck.route(for: url, in: work.profile.store) == nil)
+    }
+
+    /// A PAC script Zigzag can't run: the failed set is named on the page until the extension sets one it can, clears
+    /// it, or is turned off.
+    @Test func aProxyZigzagCantUseIsNamed() async throws {
+        let work = try await ProfileProxyTests.Workspace()
+        defer { work.cleanUp() }
+        let url = URL(string: "https://example.zigzag-test.invalid/")!
+        let proxy = work.profile.extensions.bridge.proxy
+        let name = work.profile.extensions.displayName(for: work.id)
+        let pac: [String: Any] = ["mode": "pac_script", "pacScript": ["data": "function FindProxyForURL() { return 'PROXY 127.0.0.1:9'; }"]]
+        await #expect(throws: BridgeError.self) { _ = try await proxy.call("settings.set", args: [["value": pac]], extensionID: work.id) }
+        #expect(work.profile.store.proxyConfigurations.isEmpty)
+        let route = ProxyCheck.route(for: url, in: work.profile.store)
+        #expect(route == .refusedFromExtension(name: name))
+        let failure = NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut)
+        #expect(ErrorPage.describe(failure, url: url, proxy: route).1.contains("\(name) set a kind of proxy Zigzag can’t use yet"))
+        #expect(proxy.summary == "\(name) set one Zigzag can't use")
+        try await work.set(port: 9)
+        #expect(ProxyCheck.route(for: url, in: work.profile.store) == .fromExtension(name: name, server: "127.0.0.1:9"))
+        await #expect(throws: BridgeError.self) { _ = try await proxy.call("settings.set", args: [["value": pac]], extensionID: work.id) }
+        _ = try await proxy.call("settings.clear", args: [[:]], extensionID: work.id)
+        #expect(ProxyCheck.route(for: url, in: work.profile.store) != .refusedFromExtension(name: name))
+        await #expect(throws: BridgeError.self) { _ = try await proxy.call("settings.set", args: [["value": pac]], extensionID: work.id) }
+        work.profile.installs.setEnabled(work.id, false)
+        #expect(ProxyCheck.route(for: url, in: work.profile.store) != .refusedFromExtension(name: name))
+    }
+
+    /// An extension's proxy that wants a password its extension didn't give: Zigzag asks for it, as Chrome does,
+    /// rather than refusing, and the page loads through the proxy with it.
+    @Test func aProxyThatWantsAPasswordIsAskedFor() async throws {
+        let proxy = try await ProfileProxyTests.LocalProxy(failing: .wantsPassword)
+        defer { proxy.stop() }
+        let work = try await ProfileProxyTests.Workspace()
+        defer { work.cleanUp() }
+        try await work.set(port: proxy.port)
+        let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.orderBack(nil)
+        defer { window.orderOut(nil) }
+        let space = URLProtectionSpace(proxyHost: "127.0.0.1", port: proxy.port, type: NSURLProtectionSpaceHTTPSProxy, realm: "test",
+                                       authenticationMethod: NSURLAuthenticationMethodHTTPBasic)
+        let key = AuthenticationPrompt.proxyKey(space, store: work.profile.store)
+        var answered = 0
+        let (page, load) = try await load(URL(string: "http://signed-in.zigzag-test.invalid/")!, in: work.profile.store, window: window) {
+            if PageDialogSheet.answer(tag: key, with: ["me", "secret"]) { answered += 1 }
+        }
+        // One sheet, however many connections to the proxy ask.
+        #expect(answered == 1)
+        #expect(load.error == nil && load.finished, "\(proxy.requests) \(String(describing: load.error))")
+        #expect(page.title == "through")
+    }
+
+    /// With no one to ask (no window), a proxy's sign-in is left to the system rather than refused outright.
+    @Test func aProxySignInWithNoWindowIsLeftToTheSystem() async throws {
+        let space = URLProtectionSpace(proxyHost: "127.0.0.1", port: 7890, type: NSURLProtectionSpaceHTTPSProxy, realm: nil,
+                                       authenticationMethod: NSURLAuthenticationMethodHTTPBasic)
+        final class Sender: NSObject, URLAuthenticationChallengeSender {
+            func use(_ credential: URLCredential, for challenge: URLAuthenticationChallenge) {}
+            func continueWithoutCredential(for challenge: URLAuthenticationChallenge) {}
+            func cancel(_ challenge: URLAuthenticationChallenge) {}
+        }
+        let challenge = URLAuthenticationChallenge(protectionSpace: space, proposedCredential: nil, previousFailureCount: 0, failureResponse: nil, error: nil, sender: Sender())
+        let page = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        page.loadHTMLString("<p>x</p>", baseURL: URL(string: "https://elsewhere.example/"))
+        let answer = await AuthenticationPrompt.respond(to: challenge, window: nil, store: page.configuration.websiteDataStore, page: page)
+        #expect(answer.0 == .performDefaultHandling)
+    }
+
+    /// Pages in a store with the Mac's kind of proxy settings (WebKit's own, as System Settings gives them) go as
+    /// Safari's do: through the HTTP or SOCKS proxy, around it for the bypass list, and by a PAC file. Zigzag's stores
+    /// set none of their own (ProfileProxyTests), so this is what its pages do with the Mac's settings.
+    @Test func theMacsKindOfSettingsRouteAsInSafari() async throws {
+        let http = try await ProfileProxyTests.LocalProxy()
+        defer { http.stop() }
+        func store(_ settings: [String: Any]) throws -> WKWebsiteDataStore {
+            let type = try #require(NSClassFromString("_WKWebsiteDataStoreConfiguration") as? NSObject.Type)
+            let made = try #require(type.perform(NSSelectorFromString("alloc"))?.takeUnretainedValue() as? NSObject)
+            let configuration = try #require(made.perform(NSSelectorFromString("initNonPersistentConfiguration"))?.takeUnretainedValue() as? NSObject)
+            configuration.setValue(settings, forKey: "proxyConfiguration")
+            let blank = try #require(WKWebsiteDataStore.perform(NSSelectorFromString("alloc"))?.takeUnretainedValue() as? NSObject)
+            return try #require(blank.perform(NSSelectorFromString("_initWithConfiguration:"), with: configuration)?.takeUnretainedValue() as? WKWebsiteDataStore)
+        }
+        let url = URL(string: "http://site.zigzag-test.invalid/")!
+        let settings: [String: Any] = ["HTTPEnable": 1, "HTTPProxy": "127.0.0.1", "HTTPPort": http.port, "HTTPSEnable": 1, "HTTPSProxy": "127.0.0.1",
+                                       "HTTPSPort": http.port, "ExceptionsList": ["*.bypass.invalid"]]
+        let (page, _) = try await load(url, in: try store(settings))
+        #expect(page.title == "through")
+        #expect(ProxyCheck.localProxy(in: settings, for: url) == "127.0.0.1:\(http.port)")
+        // Around the proxy: it never hears of the address, and the error page doesn't blame it.
+        let around = URL(string: "http://www.bypass.invalid/")!
+        let before = http.requests.count
+        _ = try await load(around, in: try store(settings))
+        #expect(http.requests.count == before)
+        #expect(ProxyCheck.localProxy(in: settings, for: around) == nil)
+        // A PAC file: its answer for each address.
+        let pac = "function FindProxyForURL(url, host) { return dnsDomainIs(host, '.bypass.invalid') ? 'DIRECT' : 'PROXY 127.0.0.1:\(http.port)'; }"
+        let auto: [String: Any] = ["ProxyAutoConfigEnable": 1, "ProxyAutoConfigJavaScript": pac]
+        let (paced, _) = try await load(URL(string: "http://paced.zigzag-test.invalid/")!, in: try store(auto))
+        #expect(paced.title == "through")
+        let counted = http.requests.count
+        _ = try await load(around, in: try store(auto))
+        #expect(http.requests.count == counted)
+        // SOCKS alone carries both kinds of address.
+        #expect(ProxyCheck.localProxy(in: ["SOCKSEnable": 1, "SOCKSProxy": "127.0.0.1", "SOCKSPort": 7891], for: URL(string: "https://x.example/")!) == "127.0.0.1:7891")
     }
 }

@@ -175,6 +175,8 @@ enum ProblemReport {
         lines += scrollSettings(dark: DarkPages.mode, bar: BrowserRootView.addressBarPlace, swipes: SwipeNavigator.isOn, held: FramePacing.held,
                                 since: Date().addingTimeInterval(launchUptime - ProcessInfo.processInfo.systemUptime))
         lines.append("Smooth scrolling with a mouse wheel \(WheelGlide.isOn ? "on" : "off")")
+        lines.append("Mac proxy settings: \(ProxyCheck.summary)")
+        if let proxy = Profiles.shared.default.startedExtensions?.bridge.proxy.summary { lines.append("Extension proxy: \(proxy)") }
 
         lines += ["", "Extensions"]
         let profile = Profiles.shared.default

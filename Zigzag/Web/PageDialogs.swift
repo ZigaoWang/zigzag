@@ -398,6 +398,8 @@ enum AuthenticationPrompt {
         guard method == NSURLAuthenticationMethodHTTPBasic || method == NSURLAuthenticationMethodHTTPDigest || method == NSURLAuthenticationMethodNTLM else {
             return (.performDefaultHandling, nil)
         }
+        // The proxy pages go through, not the site: asked as Chrome asks, whatever page needed it.
+        if challenge.protectionSpace.isProxy() { return await askForProxy(challenge, window: window, store: store, page: page) }
         // Only the page's own site can sign in over it. Cross-site resources (images, frames) get no sheet and no
         // saved credentials; checked before saved logins are read.
         let pageHost = await MainActor.run { page?.url?.host() }
@@ -450,6 +452,42 @@ enum AuthenticationPrompt {
         return answer
     }
 
+    /// WebKit asks only about a proxy an extension set (BridgeProxy) whose extension gave no sign-in; the Mac's own
+    /// proxies sign in with what System Settings keeps. Several loads asking at once get one sheet. Your saved
+    /// passwords are for sites, so none are offered. With no window, the system's answer.
+    @MainActor
+    private static func askForProxy(_ challenge: URLAuthenticationChallenge, window: NSWindow?, store: WKWebsiteDataStore,
+                                    page: WKWebView?) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+        guard let window else { return (.performDefaultHandling, nil) }
+        let space = challenge.protectionSpace
+        let key = proxyKey(space, store: store)
+        // Each connection to the proxy asks again: what you gave holds until Zigzag quits, as in Chrome, unless the
+        // proxy turns it down.
+        if challenge.previousFailureCount == 0, let given = proxySignIns[key] { return (.useCredential, given) }
+        proxySignIns[key] = nil
+        if challenge.previousFailureCount == 0, let asking = signingIn[key] {
+            return await asking.task?.value ?? (.cancelAuthenticationChallenge, nil)
+        }
+        let attempt = SigningIn()
+        signingIn[key] = attempt
+        let task = Task { @MainActor () -> (URLSession.AuthChallengeDisposition, URLCredential?) in
+            await ask(challenge, window: window, page: page, tag: key, offersYours: false, proxy: true) { nil }
+        }
+        attempt.task = task
+        let answer = await task.value
+        if signingIn[key] === attempt { signingIn[key] = nil }
+        if answer.0 == .useCredential, let given = answer.1 { proxySignIns[key] = given }
+        return answer
+    }
+
+    /// Proxy sign-ins given this session, by `proxyKey`. Never written down.
+    @MainActor private static var proxySignIns: [String: URLCredential] = [:]
+
+    /// The sheet's tag for a proxy's sign-in, which tests answer it by.
+    nonisolated static func proxyKey(_ space: URLProtectionSpace, store: WKWebsiteDataStore) -> String {
+        "proxy|\(ObjectIdentifier(store).hashValue)|\(space.host):\(space.port)|\(space.realm ?? "")"
+    }
+
     /// Only on its own site; with no page, allowed.
     nonisolated static func mayAnswer(pageHost: String?, askingHost: String) -> Bool {
         guard let pageHost = pageHost?.lowercased(), !pageHost.isEmpty else { return true }
@@ -483,12 +521,16 @@ enum AuthenticationPrompt {
 
     @MainActor
     /// `offersYours`: whether your saved passwords for the site are offered in the sheet.
+    /// `proxy`: the proxy pages go through asks, not the site.
     private static func ask(_ challenge: URLAuthenticationChallenge, window: NSWindow,
-                            page: WKWebView?, tag: String, offersYours: Bool, shown: () -> [String]?) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+                            page: WKWebView?, tag: String, offersYours: Bool, proxy: Bool = false, shown: () -> [String]?) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         let isPrivate = page?.configuration.websiteDataStore.isPersistent != true
-        Diagnostics.note(challenge.previousFailureCount > 0 ? "Site sign-in didn’t work" : "Site asked to sign in", site: challenge.protectionSpace.host,
+        let asker = proxy ? "Proxy" : "Site"
+        Diagnostics.note(challenge.previousFailureCount > 0 ? "\(asker) sign-in didn’t work" : "\(asker) asked to sign in", site: proxy ? nil : challenge.protectionSpace.host,
                          isPrivate: isPrivate)
-        let message = challenge.previousFailureCount > 0 ? String(localized: "That name or password didn’t work. Try again.", comment: "Message in the sheet a site's HTTP sign-in asks with, after a wrong name or password.") : String(localized: "This site needs a name and password.", comment: "Message in the sheet a site's HTTP sign-in asks with.")
+        let message = challenge.previousFailureCount > 0 ? String(localized: "That name or password didn’t work. Try again.", comment: "Message in the sheet a site's HTTP sign-in asks with, after a wrong name or password.")
+            : proxy ? String(localized: "The proxy pages go through needs a name and password.", comment: "Message in the sheet a proxy's sign-in asks with, for a proxy an extension set.")
+            : String(localized: "This site needs a name and password.", comment: "Message in the sheet a site's HTTP sign-in asks with.")
         var fields: [PageDialogSheet.Field] = [.init(placeholder: String(localized: "Username", comment: "Placeholder of the name field in a site's HTTP sign-in sheet.")), .init(placeholder: String(localized: "Password", comment: "Placeholder of the password field in a site's HTTP sign-in sheet."), secure: true)]
         // Passwords you saved for the site: the one saved for this exact address comes filled in; others (several, or
         // saved for another part of the site) wait behind a quiet button. Filling asks for no Touch ID, as filling a
@@ -507,7 +549,8 @@ enum AuthenticationPrompt {
         guard window.isVisible, page.map({ $0.window === window }) ?? true else { return (.cancelAuthenticationChallenge, nil) }
         // An extension answered while saved passwords were read: no sheet.
         if let early = shown(), early.count == 2 { return (.useCredential, URLCredential(user: early[0], password: early[1], persistence: .forSession)) }
-        let result = await PageDialogSheet.ask(in: window, title: String(localized: "Sign in to \(challenge.protectionSpace.host)", comment: "Title of the sheet a site's HTTP sign-in asks with. The placeholder is the site's host name."), message: message,
+        let host = proxy ? ProxyCheck.address(challenge.protectionSpace.host, port: challenge.protectionSpace.port) : challenge.protectionSpace.host
+        let result = await PageDialogSheet.ask(in: window, title: String(localized: "Sign in to \(host)", comment: "Title of the sheet a site's HTTP sign-in asks with. The placeholder is the site's host name."), message: message,
                                                fields: fields, confirmTitle: String(localized: "Sign In", comment: "Button in a site's HTTP sign-in sheet."), showsCancel: true, offersBlock: false, page: page,
                                                savedLogins: offered, tag: tag)
         guard case .confirmed(let values) = result, values.count == 2 else { return (.cancelAuthenticationChallenge, nil) }

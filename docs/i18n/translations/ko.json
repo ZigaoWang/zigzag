@@ -13083,10 +13083,10 @@
         "value": "Mac에서 Zigzag가 이 항목을 열도록 허용하지 않습니다."
       }
     },
-    "Your Mac sends pages through a proxy (%@). The address may have a typo, or the proxy couldn’t reach the site. Check the address, or try again with the proxy off.": {
+    "Pages go through a proxy on your Mac (%@), and it couldn’t reach this site. Check the address, and that your proxy app is running, then try again.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Mac이 프록시(%@)를 통해 페이지를 보냅니다. 주소에 오타가 있거나 프록시가 사이트에 연결하지 못했을 수 있습니다. 주소를 확인하거나 프록시를 끈 상태로 다시 시도하세요."
+        "value": "페이지가 Mac의 프록시(%@)를 거치는데, 프록시가 이 사이트에 연결하지 못했습니다. 주소와 프록시 앱이 실행 중인지 확인한 다음 다시 시도하세요."
       }
     },
     "Your Profiles": {
@@ -15349,6 +15349,36 @@
       "stringUnit": {
         "state": "translated",
         "value": "다운로드는 먼저 임시 파일에 저장됩니다."
+      }
+    },
+    "Pages go through a proxy set by %@ (%@), and it couldn’t reach this site. Check the address, and that the proxy is running, or turn the proxy off in %@.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "페이지가 %1$@에서 설정한 프록시(%2$@)를 거치는데, 프록시가 이 사이트에 연결하지 못했습니다. 주소와 프록시가 실행 중인지 확인하거나 %3$@에서 프록시를 끄세요."
+      }
+    },
+    "%@ set a kind of proxy Zigzag can’t use yet, so pages go by your Mac’s own network settings. In %@, choose a single proxy server instead, or turn on your proxy app’s system proxy.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@에서 Zigzag가 아직 사용할 수 없는 종류의 프록시를 설정해서 페이지는 Mac의 네트워크 설정을 따릅니다. %2$@에서 대신 프록시 서버 하나를 선택하거나 프록시 앱의 시스템 프록시를 켜세요."
+      }
+    },
+    "The proxy needs a password": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "프록시에 암호가 필요합니다"
+      }
+    },
+    "The proxy pages go through asks for a name and password. For a proxy set on your Mac, enter them under Proxies for your connection in System Settings › Network; for one an extension set, try again to sign in.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "페이지가 거치는 프록시가 이름과 암호를 요청합니다. Mac에서 설정한 프록시라면 시스템 설정 › 네트워크에서 연결의 프록시 항목에 입력하고, 확장 프로그램이 설정한 프록시라면 다시 시도해서 로그인하세요."
+      }
+    },
+    "The proxy pages go through needs a name and password.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "페이지가 거치는 프록시에 이름과 암호가 필요합니다."
       }
     }
   },

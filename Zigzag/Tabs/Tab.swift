@@ -2610,8 +2610,8 @@ extension Tab: WKNavigationDelegate {
         }
         // A site that asks to be reached only securely gets no "Visit anyway" on a certificate warning later.
         StrictTransport.note(response, in: webView.configuration.websiteDataStore)
-        // A server error with nothing in it (a proxy on this Mac that couldn't reach the site) would be a blank
-        // page: the error page says what happened instead, once this load has stopped.
+        // A server error with nothing in it (a proxy on this Mac that couldn't reach the site), or a proxy asking for
+        // a password, would be a blank page: the error page says what happened instead, once this load has stopped.
         if navigationResponse.isForMainFrame, let failure = ErrorPage.emptyServerFailure(response) {
             DispatchQueue.main.async { [weak self, weak webView] in
                 guard let self, let webView, self.webView === webView else { return }
@@ -3128,7 +3128,9 @@ extension Tab: WKNavigationDelegate {
         certificateWarningCertificate = offers ? certificate : nil
         certificateWarningNonce = offers ? CertificateExceptions.makeNonce() : nil
         let noWayPast: ErrorPage.NoWayPast? = !ErrorPage.offersProceed(nsError) || offers ? nil : strict ? .strictTransport : .noCertificate
-        Diagnostics.note("Page didn’t load", site: failingURL?.host(), Diagnostics.describe(nsError), isPrivate: isPrivate)
+        // Through which proxy, if one is in the way: a proxy on this Mac or an extension's.
+        let route = failingURL.flatMap { ErrorPage.blamesProxy(nsError, url: $0) ? ProxyCheck.route(for: $0, in: store) : nil }
+        Diagnostics.note("Page didn’t load", site: failingURL?.host(), Diagnostics.describe(nsError) + (route.map { ", \($0.summary)" } ?? ""), isPrivate: isPrivate)
         ErrorPage.show(error: nsError, url: failingURL, in: webView, proceedNonce: certificateWarningNonce, noWayPast: noWayPast)
     }
 

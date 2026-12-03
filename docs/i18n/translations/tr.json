@@ -13359,10 +13359,10 @@
         "value": "Mac’iniz Zigzag’in bunu açmasına izin vermiyor."
       }
     },
-    "Your Mac sends pages through a proxy (%@). The address may have a typo, or the proxy couldn’t reach the site. Check the address, or try again with the proxy off.": {
+    "Pages go through a proxy on your Mac (%@), and it couldn’t reach this site. Check the address, and that your proxy app is running, then try again.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Mac’iniz sayfaları bir proxy (%@) üzerinden gönderiyor. Adreste yazım hatası olabilir veya proxy siteye ulaşamamış olabilir. Adresi kontrol edin veya proxy kapalıyken yeniden deneyin."
+        "value": "Sayfalar Mac’inizdeki bir proxy (%@) üzerinden gidiyor ve proxy bu siteye ulaşamadı. Adresi ve proxy uygulamanızın çalıştığını kontrol edip yeniden deneyin."
       }
     },
     "Your Profiles": {
@@ -15703,6 +15703,36 @@
       "stringUnit": {
         "state": "translated",
         "value": "İndirmeler önce Geçici dosyalara kaydedilir."
+      }
+    },
+    "Pages go through a proxy set by %@ (%@), and it couldn’t reach this site. Check the address, and that the proxy is running, or turn the proxy off in %@.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Sayfalar %1$@ tarafından ayarlanan bir proxy (%2$@) üzerinden gidiyor ve proxy bu siteye ulaşamadı. Adresi ve proxy’nin çalıştığını kontrol edin ya da proxy’yi %3$@ içinde kapatın."
+      }
+    },
+    "%@ set a kind of proxy Zigzag can’t use yet, so pages go by your Mac’s own network settings. In %@, choose a single proxy server instead, or turn on your proxy app’s system proxy.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@, Zigzag’in henüz kullanamadığı türde bir proxy ayarladı; bu yüzden sayfalar Mac’inizin ağ ayarlarına göre gidiyor. %2$@ içinde bunun yerine tek bir proxy sunucusu seçin ya da proxy uygulamanızın sistem proxy’sini açın."
+      }
+    },
+    "The proxy needs a password": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Proxy bir parola istiyor"
+      }
+    },
+    "The proxy pages go through asks for a name and password. For a proxy set on your Mac, enter them under Proxies for your connection in System Settings › Network; for one an extension set, try again to sign in.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Sayfaların geçtiği proxy bir ad ve parola istiyor. Mac’inizde ayarlanan bir proxy için bunları Sistem Ayarları › Ağ’da bağlantınızın proxy ayarlarına girin; bir uzantının ayarladığı proxy için oturum açmak üzere yeniden deneyin."
+      }
+    },
+    "The proxy pages go through needs a name and password.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Sayfaların geçtiği proxy bir ad ve parola gerektiriyor."
       }
     }
   },

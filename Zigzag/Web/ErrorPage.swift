@@ -12,6 +12,10 @@ enum ErrorPage {
     enum Kind: CaseIterable {
         case offline, notFound, refused, timedOut, secureFailed, certificate, clientCertificate, redirects, broken
         case badAddress, port, blocked, filtered, missingFile, unreadableFile, unavailable, extensionGone, stopped, other
+        /// A proxy on this Mac, or an extension's, couldn't reach the site (`ProxyCheck.Route`).
+        case proxy
+        /// The proxy pages go through wants a name and password it wasn't given.
+        case proxySignIn
     }
 
     /// What the page's buttons do; the first is the primary, and Return presses it.
@@ -61,13 +65,14 @@ enum ErrorPage {
         guard let url else { return }
         let error = ClientCertificates.explain(error, url: url, store: webView.configuration.websiteDataStore)
         pending.add(webView)
-        let kind = Self.kind(of: error, url: url)
+        // A proxy in the way is the likelier cause than the network or the site.
+        let proxy = blamesProxy(error, url: url) ? ProxyCheck.route(for: url, in: webView.configuration.websiteDataStore) : nil
+        let kind = Self.kind(of: error, url: url, proxy: proxy)
         // For a certificate you know is fine (your router, a dev server), a quiet way through, with the reason first.
         let proceed = proceedNonce.flatMap { offersProceed(error) ? CertificateExceptions.proceedLink(for: url, nonce: $0) : nil }
         // Over a page that was showing, Back goes to it; on the same address (Try Again, a page that stopped), to
         // whatever was before it.
         let canGoBack = webView.url == nil ? false : webView.url == url ? webView.canGoBack : true
-        let proxy = blamesProxy(kind, url: url) ? ProxyCheck.localProxy(for: url) : nil
         let nonce = UUID().uuidString
         let page = html(error: error, url: url, canGoBack: canGoBack, proceedLink: proceed, noWayPast: proceed == nil ? noWayPast : nil, proxy: proxy,
                         style: PageStyle.css(theme: Brand.Theme.for(webView)), nonce: nonce)
@@ -111,9 +116,16 @@ enum ErrorPage {
 
     /// A response that's only a server error with nothing in it, as a proxy on this Mac sends for an address it
     /// can't reach: shown as a broken page rather than a blank one. A real error page from a site has a body, and
-    /// is shown as the site sent it.
+    /// is shown as the site sent it. A proxy's own request for a name and password (407) is never the site's page:
+    /// the proxy wasn't given them, which its error page says.
     static func emptyServerFailure(_ response: URLResponse) -> NSError? {
-        guard let http = response as? HTTPURLResponse, http.statusCode >= 500, http.expectedContentLength == 0 else { return nil }
+        guard let http = response as? HTTPURLResponse else { return nil }
+        if http.statusCode == 407 {
+            var info: [String: Any] = [NSLocalizedDescriptionKey: "HTTP 407 \(HTTPURLResponse.localizedString(forStatusCode: 407))"]
+            if let url = http.url { info[NSURLErrorFailingURLErrorKey] = url }
+            return NSError(domain: NSURLErrorDomain, code: NSURLErrorUserAuthenticationRequired, userInfo: info)
+        }
+        guard http.statusCode >= 500, http.expectedContentLength == 0 else { return nil }
         var info: [String: Any] = [NSLocalizedDescriptionKey: "HTTP \(http.statusCode) \(HTTPURLResponse.localizedString(forStatusCode: http.statusCode))"]
         if let url = http.url { info[NSURLErrorFailingURLErrorKey] = url }
         return NSError(domain: NSURLErrorDomain, code: NSURLErrorBadServerResponse, userInfo: info)
@@ -121,11 +133,19 @@ enum ErrorPage {
 
     // MARK: - What it says
 
-    /// The kinds a proxy on this Mac would cause, for a site out on the web: the proxy answers for every address,
-    /// so one it can't reach fails as a cut-off, an unanswered or a broken connection.
-    static func blamesProxy(_ kind: Kind, url: URL) -> Bool {
+    /// The failures a proxy would cause, for a site out on the web: the proxy answers for every address, so one it
+    /// can't reach fails as a cut-off, an unanswered or a broken connection. A proxy that closes the connection
+    /// instead of opening the way to the site gets "connection lost" or "bad URL" from WebKit, which would otherwise
+    /// read as offline or a typo.
+    static func blamesProxy(_ error: NSError, url: URL) -> Bool {
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), !isOnThisMac(url) else { return false }
-        return [.secureFailed, .refused, .timedOut, .broken].contains(kind)
+        if error.domain == NSURLErrorDomain, [NSURLErrorNetworkConnectionLost, NSURLErrorBadURL].contains(error.code) { return true }
+        return [.secureFailed, .refused, .timedOut, .broken].contains(kind(of: error, url: url))
+    }
+
+    /// The kind as the page shows it: a proxy's failure when `proxy` is in the way (`blamesProxy`).
+    static func kind(of error: NSError, url: URL, proxy: ProxyCheck.Route?) -> Kind {
+        proxy != nil && blamesProxy(error, url: url) ? .proxy : kind(of: error, url: url)
     }
 
     /// Errors an https address gets from an http-only server, so http is tried next (`Tab.fallbackURL`): TLS failed
@@ -159,6 +179,9 @@ enum ErrorPage {
         case NSURLErrorSecureConnectionFailed: return .secureFailed
         case _ where offersProceed(error): return .certificate
         case NSURLErrorClientCertificateRequired, NSURLErrorClientCertificateRejected: return .clientCertificate
+        // WebKit shows a site's own request for a password as its page (401); a load that fails for want of one was
+        // asked by the proxy in between.
+        case NSURLErrorUserAuthenticationRequired: return .proxySignIn
         case NSURLErrorCannotConnectToHost: return .refused
         case NSURLErrorHTTPTooManyRedirects, NSURLErrorRedirectToNonExistentLocation: return .redirects
         case NSURLErrorBadServerResponse, NSURLErrorZeroByteResource, NSURLErrorCannotDecodeRawData, NSURLErrorCannotDecodeContentData,
@@ -186,15 +209,26 @@ enum ErrorPage {
     }
 
     /// The title and message for an error, in plain words. Never the system's own text, which reads like a log, and
-    /// never the site's name, which the page shows whole on a line of its own. `proxy`: the proxy on this Mac pages
-    /// go through (host:port), which is then the likelier cause than the network or the site.
-    static func describe(_ error: NSError, url: URL, proxy: String? = nil) -> (String, String) {
-        let kind = Self.kind(of: error, url: url)
-        if let proxy, blamesProxy(kind, url: url) {
-            return (String(localized: "Can’t open this site", comment: "Title of the page Zigzag shows when a page can't load through a proxy on this Mac (like Clash)."),
-                    String(localized: "Your Mac sends pages through a proxy (\(proxy)). The address may have a typo, or the proxy couldn’t reach the site. Check the address, or try again with the proxy off.", comment: "Message on the page Zigzag shows when a page can't load through a proxy on this Mac (like Clash). The placeholder is the proxy's address, like 127.0.0.1:7890."))
-        }
+    /// never the site's name, which the page shows whole on a line of its own. `proxy`: the proxy pages go through,
+    /// which is then the likelier cause than the network or the site.
+    static func describe(_ error: NSError, url: URL, proxy: ProxyCheck.Route? = nil) -> (String, String) {
+        let kind = Self.kind(of: error, url: url, proxy: proxy)
         switch kind {
+        case .proxy:
+            let title = String(localized: "Can’t open this site", comment: "Title of the page Zigzag shows when a page can't load through a proxy on this Mac (like Clash).")
+            switch proxy {
+            case .system(let server):
+                return (title, String(localized: "Pages go through a proxy on your Mac (\(server)), and it couldn’t reach this site. Check the address, and that your proxy app is running, then try again.", comment: "Message on the page Zigzag shows when a page can't load through a proxy on this Mac (like Clash) that the Mac's network settings name. The placeholder is the proxy's address, like 127.0.0.1:7890."))
+            case .fromExtension(let name, let server):
+                return (title, String(localized: "Pages go through a proxy set by \(name) (\(server)), and it couldn’t reach this site. Check the address, and that the proxy is running, or turn the proxy off in \(name).", comment: "Message on the page Zigzag shows when a page can't load through a proxy an extension set. The first and last placeholders are the extension's name, like SwitchyOmega; the second is the proxy's address, like 127.0.0.1:1080."))
+            case .refusedFromExtension(let name):
+                return (title, String(localized: "\(name) set a kind of proxy Zigzag can’t use yet, so pages go by your Mac’s own network settings. In \(name), choose a single proxy server instead, or turn on your proxy app’s system proxy.", comment: "Message on the page Zigzag shows when a page can't load and an extension asked for a proxy Zigzag can't use, like a PAC script. Both placeholders are the extension's name, like SwitchyOmega."))
+            case nil:
+                return describe(error, url: url)
+            }
+        case .proxySignIn:
+            return (String(localized: "The proxy needs a password", comment: "Title of the page Zigzag shows when the proxy pages go through asks for a name and password it wasn't given."),
+                    String(localized: "The proxy pages go through asks for a name and password. For a proxy set on your Mac, enter them under Proxies for your connection in System Settings › Network; for one an extension set, try again to sign in.", comment: "Message on the page Zigzag shows when the proxy pages go through asks for a name and password it wasn't given."))
         case .offline:
             return (String(localized: "You’re offline", comment: "Title of the page Zigzag shows when a page can't load."),
                     String(localized: "Check your Wi-Fi or network connection. Zigzag tries again by itself once you’re back online.", comment: "Message on the page Zigzag shows when a page can't load because the Mac is offline."))
@@ -462,9 +496,9 @@ enum ErrorPage {
     // MARK: - The page
 
     /// The whole page, everything on it escaped, its one script allowed by `nonce` and nothing loaded from anywhere.
-    static func html(error: NSError, url: URL, canGoBack: Bool, proceedLink: URL?, noWayPast: NoWayPast? = nil, proxy: String? = nil,
+    static func html(error: NSError, url: URL, canGoBack: Bool, proceedLink: URL?, noWayPast: NoWayPast? = nil, proxy: ProxyCheck.Route? = nil,
                      style: String, nonce: String) -> String {
-        let kind = Self.kind(of: error, url: url)
+        let kind = Self.kind(of: error, url: url, proxy: proxy)
         let (title, message) = describe(error, url: url, proxy: proxy)
         let site = siteName(for: url)
         let actions = Self.actions(for: kind, canGoBack: canGoBack)
@@ -602,6 +636,11 @@ enum ErrorPage {
         case .broken: drawing = page + #"<path d="M9 19.5l3-2.5 3 2.5 3-2.5 3 2.5 3-2.5"/>"#
         case .missingFile: drawing = page + question(16.5, 16.5)
         case .unreadableFile: drawing = lock
+        // A server between Zigzag and the site.
+        case .proxy:
+            drawing = #"<rect x="11" y="11" width="10" height="10" rx="2.5"/><path d="M4 16h7M21 16h3.5"/><path d="M26 13.5l2.5 5M28.5 13.5l-2.5 5"/>"#
+        case .proxySignIn:
+            drawing = #"<rect x="4" y="15" width="13" height="10" rx="2.5"/><path d="M7 15v-3a3.5 3.5 0 0 1 7 0v3"/><path d="M17 20h4"/><rect x="21" y="15" width="7" height="10" rx="2"/>"#
         case .port, .blocked, .filtered: drawing = barred
         case .extensionGone: drawing = #"<path d="M6.5 11.5h5.2a3 3 0 1 1 6 0h5.2v5.2a3 3 0 1 1 0 6v5.3H6.5z"/>"#
         case .stopped:

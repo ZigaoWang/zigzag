@@ -84,7 +84,8 @@ struct ErrorPageTests {
          .redirects: error(NSURLErrorHTTPTooManyRedirects), .broken: error(NSURLErrorBadServerResponse), .badAddress: error(NSURLErrorBadURL),
          .port: error(103, "WebKitErrorDomain"), .blocked: error(104, "WebKitErrorDomain"), .filtered: error(105, "WebKitErrorDomain"),
          .missingFile: error(NSURLErrorFileDoesNotExist), .unreadableFile: error(NSURLErrorNoPermissionsToReadFile),
-         .unavailable: error(NSURLErrorResourceUnavailable), .stopped: error(1, ErrorPage.crashDomain)]
+         .unavailable: error(NSURLErrorResourceUnavailable), .stopped: error(1, ErrorPage.crashDomain),
+         .proxySignIn: error(NSURLErrorUserAuthenticationRequired)]
     }
 
     @Test func aServerOnThisMacIsntCalledDown() throws {

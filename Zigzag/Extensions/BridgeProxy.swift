@@ -7,7 +7,7 @@ import WebKit
 /// WebKit takes fixed proxy servers: HTTP CONNECT (in the clear, or over TLS for Chrome's "https") and SOCKS5, one for
 /// all of a store's traffic, with domains that go around it. So `fixed_servers` works, and `system` and `direct` hand
 /// back to the Mac's own network settings (WebKit has no way to go around a proxy the Mac sets). PAC scripts and
-/// auto-detection have nothing in WebKit to run on, and say so.
+/// auto-detection have nothing in WebKit to run on, and say so; a page that then fails names the extension.
 ///
 /// Private windows stay on the Mac's settings: Chrome applies an extension's proxy to incognito only when the extension
 /// is allowed there, and Zigzag keeps private windows hidden from extensions altogether.
@@ -33,6 +33,10 @@ final class BridgeProxy: BridgeNamespace {
     private var asked = 0
     /// What WebKit was last given, so the same again changes nothing.
     private var applied: String?
+    /// Extensions whose last setting Zigzag couldn't follow (a PAC script), until they set one it can or clear theirs.
+    private var refused: Set<String> = []
+    /// Each store's, once it has set or refused a proxy, for that store's error pages (`ProxyCheck.route`).
+    static let byStore = NSMapTable<WKWebsiteDataStore, BridgeProxy>.weakToWeakObjects()
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
         let details = args.object(0)
@@ -40,8 +44,16 @@ final class BridgeProxy: BridgeNamespace {
         case "settings.get":
             return describe(for: extensionID)
         case "settings.set":
-            // Read first: a setting WebKit can't follow changes nothing, as a failed set in Chrome.
-            let (value, parsed) = try Self.setting(in: details)
+            // Read first: a setting WebKit can't follow changes nothing, as a failed set in Chrome. It's noted, so a
+            // page that then fails can say which extension's proxy isn't in use.
+            let value: [String: Any], parsed: ProxyRules.Parsed
+            try Self.checkScope(details)
+            do { (value, parsed) = try Self.setting(in: details) } catch {
+                refused.insert(extensionID)
+                Self.byStore.setObject(self, forKey: host.store)
+                throw error
+            }
+            refused.remove(extensionID)
             settings[extensionID] = value
             save(value, for: extensionID)
             if case .fixed(let server, _) = parsed, credentials[extensionID]?.server != server { credentials[extensionID] = nil }
@@ -102,6 +114,28 @@ final class BridgeProxy: BridgeNamespace {
         return ["value": value, "levelOfControl": level]
     }
 
+    /// The proxy a page at `url` goes through, for its error page: the extension's in control, unless the address goes
+    /// around it; else one whose setting couldn't be followed, so pages go by the Mac's settings. Nil when neither.
+    func route(for url: URL) -> ProxyCheck.Route? {
+        if let holder, let value = settings[holder], case .fixed(let server, let excluded) = try? ProxyRules.parse(value) {
+            guard let address = url.host(), !ProxyRules.excludes(excluded, host: address) else { return nil }
+            return .fromExtension(name: host.displayName(for: holder), server: ProxyCheck.address(server.host, port: server.port))
+        }
+        let installs = host.installs
+        guard let id = refused.sorted(by: { installed($0) > installed($1) }).first(where: { installs.isEnabled($0) }) else { return nil }
+        return .refusedFromExtension(name: host.displayName(for: id))
+    }
+
+    /// The extension proxy in a line, for Help › Report a Problem; nil when no extension set one.
+    var summary: String? {
+        if let holder, let value = settings[holder], case .fixed(let server, let excluded) = try? ProxyRules.parse(value) {
+            let place = ProxyCheck.isOnThisMac(server.host) ? ProxyCheck.address(server.host, port: server.port) : "elsewhere"
+            return "\(host.displayName(for: holder)), \(server.kind.rawValue) \(place), \(excluded.count) bypass rules"
+        }
+        if case .refusedFromExtension(let name) = route(for: URL(string: "https://example.com/")!) { return "\(name) set one Zigzag can't use" }
+        return nil
+    }
+
     // MARK: Applying
 
     /// Sets WebKit's proxies to what the extension in control asked for, and tells every extension listening.
@@ -132,6 +166,7 @@ final class BridgeProxy: BridgeNamespace {
         applied = key
         // Only its own profile's pages go through it.
         host.store.proxyConfigurations = configurations
+        Self.byStore.setObject(self, forKey: host.store)
     }
 
     private static func configuration(for server: ProxyServer) -> ProxyConfiguration {
@@ -188,6 +223,7 @@ final class BridgeProxy: BridgeNamespace {
     }
 
     private func forget(_ id: String) {
+        refused.remove(id)
         try? FileManager.default.removeItem(at: file(for: id))
         credentials[id] = nil
         asking = asking.filter { $0.value.extensionID != id }
@@ -292,6 +328,12 @@ enum ProxyRules {
         if loopback { domains = ["localhost", "127.0.0.1", "::1"] + domains }
         var seen = Set<String>()
         return domains.filter { seen.insert($0).inserted }
+    }
+
+    /// Whether WebKit sends `host` around the proxy: one of the excluded domains, or under one.
+    static func excludes(_ domains: [String], host: String) -> Bool {
+        let host = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        return domains.contains { host == $0 || host.hasSuffix("." + $0) }
     }
 
     private static func domain(_ rule: String) -> String? {

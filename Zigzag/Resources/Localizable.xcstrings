@@ -196116,89 +196116,6 @@
         }
       }
     },
-    "Your Mac sends pages through a proxy (%@). The address may have a typo, or the proxy couldn’t reach the site. Check the address, or try again with the proxy off." : {
-      "comment" : "Message on the page Zigzag shows when a page can't load through a proxy on this Mac (like Clash). The placeholder is the proxy's address, like 127.0.0.1:7890.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dein Mac leitet Seiten über einen Proxy (%@). Die Adresse enthält vielleicht einen Tippfehler, oder der Proxy konnte die Website nicht erreichen. Prüfe die Adresse oder versuche es mit ausgeschaltetem Proxy erneut."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu Mac envía las páginas por un proxy (%@). Puede que la dirección tenga una errata o que el proxy no pudiera llegar al sitio. Comprueba la dirección o vuelve a intentarlo con el proxy desactivado."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre Mac fait passer les pages par un proxy (%@). L’adresse contient peut-être une faute de frappe, ou le proxy n’a pas pu atteindre le site. Vérifiez l’adresse, ou réessayez avec le proxy désactivé."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il Mac invia le pagine tramite un proxy (%@). L’indirizzo potrebbe contenere un errore di battitura, oppure il proxy non è riuscito a raggiungere il sito. Controlla l’indirizzo, oppure riprova con il proxy disattivato."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Macはプロキシ（%@）経由でページを開いています。アドレスに入力ミスがあるか、プロキシがサイトに接続できなかった可能性があります。アドレスを確認するか、プロキシをオフにしてもう一度お試しください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mac이 프록시(%@)를 통해 페이지를 보냅니다. 주소에 오타가 있거나 프록시가 사이트에 연결하지 못했을 수 있습니다. 주소를 확인하거나 프록시를 끈 상태로 다시 시도하세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je Mac stuurt pagina’s via een proxy (%@). Het adres bevat mogelijk een typefout, of de proxy kon de website niet bereiken. Controleer het adres of probeer het opnieuw met de proxy uit."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mac wysyła strony przez serwer proxy (%@). W adresie może być literówka lub proxy nie mogło połączyć się z witryną. Sprawdź adres lub spróbuj ponownie z wyłączonym proxy."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seu Mac envia as páginas por um proxy (%@). O endereço pode ter um erro de digitação, ou o proxy não conseguiu alcançar o site. Verifique o endereço ou tente novamente com o proxy desativado."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ваш Mac отправляет страницы через прокси (%@). В адресе может быть опечатка, или прокси не смог связаться с сайтом. Проверьте адрес или повторите попытку с выключенным прокси."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mac’iniz sayfaları bir proxy (%@) üzerinden gönderiyor. Adreste yazım hatası olabilir veya proxy siteye ulaşamamış olabilir. Adresi kontrol edin veya proxy kapalıyken yeniden deneyin."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的 Mac 通过代理（%@）打开网页。地址可能有误，或者代理连不上这个网站。请检查地址，或关掉代理再试一次。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的 Mac 透過代理（%@）開啟網頁。網址可能有誤，或者代理連不上這個網站。請檢查網址，或關掉代理再試一次。"
-          }
-        }
-      }
-    },
     "Your Profiles" : {
       "comment" : "A heading in Settings › Profiles.",
       "localizations" : {
@@ -234038,6 +233955,504 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增伺服器…"
+          }
+        }
+      }
+    },
+    "Pages go through a proxy on your Mac (%@), and it couldn’t reach this site. Check the address, and that your proxy app is running, then try again." : {
+      "comment" : "Message on the page Zigzag shows when a page can't load through a proxy on this Mac (like Clash) that the Mac's network settings name. The placeholder is the proxy's address, like 127.0.0.1:7890.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seiten laufen über einen Proxy auf deinem Mac (%@), und er konnte diese Website nicht erreichen. Prüfe die Adresse und ob deine Proxy-App läuft, und versuche es dann erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las páginas pasan por un proxy en tu Mac (%@), y no pudo llegar a este sitio. Comprueba la dirección y que tu app de proxy esté abierta, y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les pages passent par un proxy sur votre Mac (%@), et il n’a pas pu atteindre ce site. Vérifiez l’adresse et que votre app de proxy est ouverte, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le pagine passano da un proxy sul Mac (%@), che non è riuscito a raggiungere questo sito. Controlla l’indirizzo e che l’app del proxy sia aperta, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページはこのMacのプロキシ（%@）を経由していますが、プロキシがこのサイトに接続できませんでした。アドレスと、プロキシアプリが起動していることを確認してから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지가 Mac의 프록시(%@)를 거치는데, 프록시가 이 사이트에 연결하지 못했습니다. 주소와 프록시 앱이 실행 중인지 확인한 다음 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagina’s gaan via een proxy op je Mac (%@), en die kon deze website niet bereiken. Controleer het adres en of je proxy-app draait, en probeer het opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strony przechodzą przez proxy na tym Macu (%@), które nie mogło połączyć się z tą witryną. Sprawdź adres i czy aplikacja proxy działa, a potem spróbuj ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As páginas passam por um proxy no seu Mac (%@), e ele não conseguiu alcançar este site. Verifique o endereço e se o app de proxy está aberto e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страницы идут через прокси на этом Mac (%@), и он не смог связаться с сайтом. Проверьте адрес и что приложение прокси запущено, затем повторите попытку."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayfalar Mac’inizdeki bir proxy (%@) üzerinden gidiyor ve proxy bu siteye ulaşamadı. Adresi ve proxy uygulamanızın çalıştığını kontrol edip yeniden deneyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网页经由这台 Mac 上的代理（%@）访问，但代理连不上这个网站。请检查地址，并确认代理 App 正在运行，然后再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網頁經由這台 Mac 上的代理（%@）連線，但代理連不上這個網站。請檢查網址，並確認代理 App 正在執行，然後再試一次。"
+          }
+        }
+      }
+    },
+    "Pages go through a proxy set by %@ (%@), and it couldn’t reach this site. Check the address, and that the proxy is running, or turn the proxy off in %@." : {
+      "comment" : "Message on the page Zigzag shows when a page can't load through a proxy an extension set. The first and last placeholders are the extension's name, like SwitchyOmega; the second is the proxy's address, like 127.0.0.1:1080.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seiten laufen über einen Proxy, den %1$@ eingerichtet hat (%2$@), und er konnte diese Website nicht erreichen. Prüfe die Adresse und ob der Proxy läuft, oder schalte den Proxy in %3$@ aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las páginas pasan por un proxy configurado por %1$@ (%2$@), y no pudo llegar a este sitio. Comprueba la dirección y que el proxy esté funcionando, o desactiva el proxy en %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les pages passent par un proxy défini par %1$@ (%2$@), et il n’a pas pu atteindre ce site. Vérifiez l’adresse et que le proxy fonctionne, ou désactivez le proxy dans %3$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le pagine passano da un proxy impostato da %1$@ (%2$@), che non è riuscito a raggiungere questo sito. Controlla l’indirizzo e che il proxy sia attivo, oppure disattiva il proxy in %3$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページは%1$@が設定したプロキシ（%2$@）を経由していますが、プロキシがこのサイトに接続できませんでした。アドレスと、プロキシが動作していることを確認するか、%3$@でプロキシをオフにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지가 %1$@에서 설정한 프록시(%2$@)를 거치는데, 프록시가 이 사이트에 연결하지 못했습니다. 주소와 프록시가 실행 중인지 확인하거나 %3$@에서 프록시를 끄세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagina’s gaan via een proxy die %1$@ heeft ingesteld (%2$@), en die kon deze website niet bereiken. Controleer het adres en of de proxy draait, of zet de proxy uit in %3$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strony przechodzą przez proxy ustawione przez %1$@ (%2$@), które nie mogło połączyć się z tą witryną. Sprawdź adres i czy proxy działa albo wyłącz proxy w %3$@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As páginas passam por um proxy definido por %1$@ (%2$@), e ele não conseguiu alcançar este site. Verifique o endereço e se o proxy está funcionando, ou desative o proxy em %3$@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страницы идут через прокси, заданный расширением %1$@ (%2$@), и он не смог связаться с сайтом. Проверьте адрес и что прокси работает, или выключите прокси в %3$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayfalar %1$@ tarafından ayarlanan bir proxy (%2$@) üzerinden gidiyor ve proxy bu siteye ulaşamadı. Adresi ve proxy’nin çalıştığını kontrol edin ya da proxy’yi %3$@ içinde kapatın."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网页经由 %1$@ 设置的代理（%2$@）访问，但代理连不上这个网站。请检查地址，并确认代理正在运行，或在 %3$@ 中关闭代理。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網頁經由 %1$@ 設定的代理（%2$@）連線，但代理連不上這個網站。請檢查網址，並確認代理正在執行，或在 %3$@ 中關閉代理。"
+          }
+        }
+      }
+    },
+    "%@ set a kind of proxy Zigzag can’t use yet, so pages go by your Mac’s own network settings. In %@, choose a single proxy server instead, or turn on your proxy app’s system proxy." : {
+      "comment" : "Message on the page Zigzag shows when a page can't load and an extension asked for a proxy Zigzag can't use, like a PAC script. Both placeholders are the extension's name, like SwitchyOmega.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ hat eine Art Proxy eingerichtet, die Zigzag noch nicht nutzen kann, daher folgen Seiten den Netzwerkeinstellungen deines Mac. Wähle in %2$@ stattdessen einen einzelnen Proxyserver oder schalte den Systemproxy deiner Proxy-App ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ configuró un tipo de proxy que Zigzag aún no puede usar, así que las páginas siguen los ajustes de red de tu Mac. En %2$@, elige un solo servidor proxy o activa el proxy del sistema en tu app de proxy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a défini un type de proxy que Zigzag ne peut pas encore utiliser : les pages suivent donc les réglages réseau de votre Mac. Dans %2$@, choisissez plutôt un seul serveur proxy, ou activez le proxy système de votre app de proxy."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ha impostato un tipo di proxy che Zigzag non può ancora usare, quindi le pagine seguono le impostazioni di rete del Mac. In %2$@ scegli invece un singolo server proxy, oppure attiva il proxy di sistema nell’app del proxy."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@が設定した種類のプロキシにはZigzagがまだ対応していないため、ページはMacのネットワーク設定に従います。%2$@で代わりにプロキシサーバを1つ選ぶか、プロキシアプリでシステムプロキシをオンにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@에서 Zigzag가 아직 사용할 수 없는 종류의 프록시를 설정해서 페이지는 Mac의 네트워크 설정을 따릅니다. %2$@에서 대신 프록시 서버 하나를 선택하거나 프록시 앱의 시스템 프록시를 켜세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ heeft een soort proxy ingesteld die Zigzag nog niet kan gebruiken, dus pagina’s volgen de netwerkinstellingen van je Mac. Kies in %2$@ in plaats daarvan één proxyserver, of zet de systeemproxy van je proxy-app aan."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ustawia rodzaj proxy, którego Zigzag jeszcze nie obsługuje, więc strony korzystają z ustawień sieci Maca. W %2$@ wybierz zamiast tego jeden serwer proxy albo włącz proxy systemowe w aplikacji proxy."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ definiu um tipo de proxy que o Zigzag ainda não consegue usar, então as páginas seguem os ajustes de rede do seu Mac. Em %2$@, escolha um único servidor proxy ou ative o proxy do sistema no seu app de proxy."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Расширение %1$@ задало прокси такого вида, который Zigzag пока не поддерживает, поэтому страницы идут по сетевым настройкам Mac. В %2$@ выберите вместо этого один прокси-сервер или включите системный прокси в приложении прокси."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, Zigzag’in henüz kullanamadığı türde bir proxy ayarladı; bu yüzden sayfalar Mac’inizin ağ ayarlarına göre gidiyor. %2$@ içinde bunun yerine tek bir proxy sunucusu seçin ya da proxy uygulamanızın sistem proxy’sini açın."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 设置了 Zigzag 暂时无法使用的代理类型，所以网页会按这台 Mac 自己的网络设置访问。请在 %2$@ 中改选单个代理服务器，或打开代理 App 的系统代理。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 設定了 Zigzag 暫時無法使用的代理類型，所以網頁會依這台 Mac 本身的網路設定連線。請在 %2$@ 中改選單一代理伺服器，或開啟代理 App 的系統代理。"
+          }
+        }
+      }
+    },
+    "The proxy needs a password" : {
+      "comment" : "Title of the page Zigzag shows when the proxy pages go through asks for a name and password it wasn't given.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Proxy braucht ein Passwort"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proxy necesita una contraseña"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le proxy demande un mot de passe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il proxy richiede una password"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロキシにパスワードが必要です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프록시에 암호가 필요합니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De proxy vraagt om een wachtwoord"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy wymaga hasła"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O proxy precisa de uma senha"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прокси нужен пароль"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy bir parola istiyor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代理需要密码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代理需要密碼"
+          }
+        }
+      }
+    },
+    "The proxy pages go through asks for a name and password. For a proxy set on your Mac, enter them under Proxies for your connection in System Settings › Network; for one an extension set, try again to sign in." : {
+      "comment" : "Message on the page Zigzag shows when the proxy pages go through asks for a name and password it wasn't given.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Proxy, über den Seiten laufen, verlangt einen Namen und ein Passwort. Ist der Proxy auf deinem Mac eingerichtet, gib sie unter „Systemeinstellungen“ › „Netzwerk“ bei den Proxys deiner Verbindung ein. Hat ihn eine Erweiterung eingerichtet, versuche es erneut, um dich anzumelden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proxy por el que pasan las páginas pide un nombre y una contraseña. Si el proxy está configurado en tu Mac, introdúcelos en Proxies de tu conexión, en Ajustes del Sistema › Red; si lo configuró una extensión, vuelve a intentarlo para iniciar sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le proxy par lequel passent les pages demande un nom et un mot de passe. Pour un proxy défini sur votre Mac, saisissez-les dans les proxys de votre connexion, dans Réglages Système › Réseau ; pour un proxy défini par une extension, réessayez pour vous connecter."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il proxy da cui passano le pagine chiede un nome e una password. Per un proxy impostato sul Mac, inseriscili nei proxy della tua connessione in Impostazioni di Sistema › Rete; per uno impostato da un’estensione, riprova per accedere."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページが経由するプロキシが名前とパスワードを求めています。Macで設定したプロキシの場合は、「システム設定 › ネットワーク」で接続の「プロキシ」に入力してください。機能拡張が設定したプロキシの場合は、再試行してログインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지가 거치는 프록시가 이름과 암호를 요청합니다. Mac에서 설정한 프록시라면 시스템 설정 › 네트워크에서 연결의 프록시 항목에 입력하고, 확장 프로그램이 설정한 프록시라면 다시 시도해서 로그인하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De proxy waar pagina’s via gaan, vraagt om een naam en wachtwoord. Is de proxy op je Mac ingesteld, vul ze dan in bij de proxy’s van je verbinding in Systeeminstellingen › Netwerk. Heeft een extensie hem ingesteld, probeer het dan opnieuw om in te loggen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy, przez które przechodzą strony, prosi o nazwę i hasło. Dla proxy ustawionego na Macu wpisz je w ustawieniach proxy swojego połączenia w „Ustawienia systemowe” › „Sieć”; dla proxy ustawionego przez rozszerzenie spróbuj ponownie, aby się zalogować."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O proxy pelo qual as páginas passam pede um nome e uma senha. Para um proxy definido no seu Mac, digite-os nos proxies da sua conexão, em Ajustes do Sistema › Rede; para um definido por uma extensão, tente novamente para iniciar sessão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прокси, через который идут страницы, запрашивает имя и пароль. Если прокси задан на Mac, введите их в настройках прокси для вашего подключения в разделе «Системные настройки» › «Сеть»; если его задало расширение, повторите попытку, чтобы войти."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayfaların geçtiği proxy bir ad ve parola istiyor. Mac’inizde ayarlanan bir proxy için bunları Sistem Ayarları › Ağ’da bağlantınızın proxy ayarlarına girin; bir uzantının ayarladığı proxy için oturum açmak üzere yeniden deneyin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网页经由的代理需要名称和密码。如果代理是在这台 Mac 上设置的，请在“系统设置 › 网络”中当前连接的代理设置里填写；如果是扩展设置的，请再试一次以登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網頁經由的代理需要名稱和密碼。如果代理是在這台 Mac 上設定的，請在「系統設定 › 網路」中目前連線的代理設定裡填寫；如果是延伸功能設定的，請再試一次以登入。"
+          }
+        }
+      }
+    },
+    "The proxy pages go through needs a name and password." : {
+      "comment" : "Message in the sheet a proxy's sign-in asks with, for a proxy an extension set.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Proxy, über den Seiten laufen, erfordert einen Namen und ein Passwort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proxy por el que pasan las páginas necesita un nombre y una contraseña."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le proxy par lequel passent les pages requiert un nom et un mot de passe."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il proxy da cui passano le pagine richiede un nome e una password."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページが経由するプロキシには名前とパスワードが必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지가 거치는 프록시에 이름과 암호가 필요합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De proxy waar pagina’s via gaan, heeft een naam en wachtwoord nodig."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy, przez które przechodzą strony, wymaga nazwy i hasła."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O proxy pelo qual as páginas passam precisa de um nome e uma senha."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прокси, через который идут страницы, нужны имя и пароль."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sayfaların geçtiği proxy bir ad ve parola gerektiriyor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网页经由的代理需要名称和密码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網頁經由的代理需要名稱和密碼。"
           }
         }
       }

@@ -14110,10 +14110,10 @@
         "value": "Ваш Mac не позволяет Zigzag открыть это."
       }
     },
-    "Your Mac sends pages through a proxy (%@). The address may have a typo, or the proxy couldn’t reach the site. Check the address, or try again with the proxy off.": {
+    "Pages go through a proxy on your Mac (%@), and it couldn’t reach this site. Check the address, and that your proxy app is running, then try again.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Ваш Mac отправляет страницы через прокси (%@). В адресе может быть опечатка, или прокси не смог связаться с сайтом. Проверьте адрес или повторите попытку с выключенным прокси."
+        "value": "Страницы идут через прокси на этом Mac (%@), и он не смог связаться с сайтом. Проверьте адрес и что приложение прокси запущено, затем повторите попытку."
       }
     },
     "Your Profiles": {
@@ -16460,6 +16460,36 @@
       "stringUnit": {
         "state": "translated",
         "value": "Загрузки сначала сохраняются во Временных файлах."
+      }
+    },
+    "Pages go through a proxy set by %@ (%@), and it couldn’t reach this site. Check the address, and that the proxy is running, or turn the proxy off in %@.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Страницы идут через прокси, заданный расширением %1$@ (%2$@), и он не смог связаться с сайтом. Проверьте адрес и что прокси работает, или выключите прокси в %3$@."
+      }
+    },
+    "%@ set a kind of proxy Zigzag can’t use yet, so pages go by your Mac’s own network settings. In %@, choose a single proxy server instead, or turn on your proxy app’s system proxy.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Расширение %1$@ задало прокси такого вида, который Zigzag пока не поддерживает, поэтому страницы идут по сетевым настройкам Mac. В %2$@ выберите вместо этого один прокси-сервер или включите системный прокси в приложении прокси."
+      }
+    },
+    "The proxy needs a password": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Прокси нужен пароль"
+      }
+    },
+    "The proxy pages go through asks for a name and password. For a proxy set on your Mac, enter them under Proxies for your connection in System Settings › Network; for one an extension set, try again to sign in.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Прокси, через который идут страницы, запрашивает имя и пароль. Если прокси задан на Mac, введите их в настройках прокси для вашего подключения в разделе «Системные настройки» › «Сеть»; если его задало расширение, повторите попытку, чтобы войти."
+      }
+    },
+    "The proxy pages go through needs a name and password.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Прокси, через который идут страницы, нужны имя и пароль."
       }
     }
   },

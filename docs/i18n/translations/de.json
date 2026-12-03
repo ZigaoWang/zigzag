@@ -13378,10 +13378,10 @@
         "value": "Dein Mac lässt Zigzag sie nicht öffnen."
       }
     },
-    "Your Mac sends pages through a proxy (%@). The address may have a typo, or the proxy couldn’t reach the site. Check the address, or try again with the proxy off.": {
+    "Pages go through a proxy on your Mac (%@), and it couldn’t reach this site. Check the address, and that your proxy app is running, then try again.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Dein Mac leitet Seiten über einen Proxy (%@). Die Adresse enthält vielleicht einen Tippfehler, oder der Proxy konnte die Website nicht erreichen. Prüfe die Adresse oder versuche es mit ausgeschaltetem Proxy erneut."
+        "value": "Seiten laufen über einen Proxy auf deinem Mac (%@), und er konnte diese Website nicht erreichen. Prüfe die Adresse und ob deine Proxy-App läuft, und versuche es dann erneut."
       }
     },
     "Your Profiles": {
@@ -15752,6 +15752,36 @@
       "stringUnit": {
         "state": "translated",
         "value": "Downloads werden zuerst in Temporären Dateien gespeichert."
+      }
+    },
+    "Pages go through a proxy set by %@ (%@), and it couldn’t reach this site. Check the address, and that the proxy is running, or turn the proxy off in %@.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Seiten laufen über einen Proxy, den %1$@ eingerichtet hat (%2$@), und er konnte diese Website nicht erreichen. Prüfe die Adresse und ob der Proxy läuft, oder schalte den Proxy in %3$@ aus."
+      }
+    },
+    "%@ set a kind of proxy Zigzag can’t use yet, so pages go by your Mac’s own network settings. In %@, choose a single proxy server instead, or turn on your proxy app’s system proxy.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%1$@ hat eine Art Proxy eingerichtet, die Zigzag noch nicht nutzen kann, daher folgen Seiten den Netzwerkeinstellungen deines Mac. Wähle in %2$@ stattdessen einen einzelnen Proxyserver oder schalte den Systemproxy deiner Proxy-App ein."
+      }
+    },
+    "The proxy needs a password": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Der Proxy braucht ein Passwort"
+      }
+    },
+    "The proxy pages go through asks for a name and password. For a proxy set on your Mac, enter them under Proxies for your connection in System Settings › Network; for one an extension set, try again to sign in.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Der Proxy, über den Seiten laufen, verlangt einen Namen und ein Passwort. Ist der Proxy auf deinem Mac eingerichtet, gib sie unter „Systemeinstellungen“ › „Netzwerk“ bei den Proxys deiner Verbindung ein. Hat ihn eine Erweiterung eingerichtet, versuche es erneut, um dich anzumelden."
+      }
+    },
+    "The proxy pages go through needs a name and password.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Der Proxy, über den Seiten laufen, erfordert einen Namen und ein Passwort."
       }
     }
   },
