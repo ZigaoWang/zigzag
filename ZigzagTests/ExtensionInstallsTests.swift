@@ -881,3 +881,111 @@ struct DeclaredSiteAccessTests {
         #expect(ExtensionHost.shortfall(declared: all, granted: listed) == nil)
     }
 }
+
+/// A removed profile's extensions let go of everything (#694): the host, its bridge and every namespace are freed once
+/// it's shut down, and what arrives late (a download, a history visit, a click) finds nothing to do.
+extension ExtensionHostLifetimeTests {
+    private final class Weak {
+        weak var value: AnyObject?
+        init(_ value: AnyObject) { self.value = value }
+    }
+
+    private func makeExtension() async throws -> (WKWebExtensionContext, URL) {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("host-lifetime-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let manifest = """
+        {"manifest_version":3,"name":"Lifetime","version":"1.0","action":{"default_popup":"popup.html"},
+         "background":{"service_worker":"background.js"},"permissions":["downloads","history","idle"]}
+        """
+        try Data(manifest.utf8).write(to: folder.appendingPathComponent("manifest.json"))
+        try Data("self.addEventListener('install', () => {});".utf8).write(to: folder.appendingPathComponent("background.js"))
+        try Data("<!doctype html><p>Popup</p>".utf8).write(to: folder.appendingPathComponent("popup.html"))
+        let context = WKWebExtensionContext(for: try await WKWebExtension(resourceBaseURL: folder))
+        context.uniqueIdentifier = "host-lifetime-\(UUID().uuidString.prefix(6))"
+        return (context, folder)
+    }
+
+    private func download(_ name: String, in profile: UUID) -> DownloadItem {
+        let item = DownloadItem(filename: name, sourceURL: nil, isPrivate: false, profile: profile)
+        DownloadManager.shared.debugSetDestination(FileManager.default.temporaryDirectory.appendingPathComponent(name), of: item)
+        DownloadManager.shared.debugSetState(.finished, of: item)
+        return item
+    }
+
+    /// True once `check` holds, given a moment for work already under way to finish.
+    private func eventually(_ check: () -> Bool) async -> Bool {
+        for _ in 0..<150 {
+            if check() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return check()
+    }
+
+    @Test func aRemovedProfilesExtensionsAreFreed() async throws {
+        let info = Library.shared.addProfile(name: "Host lifetime test")
+        let (context, folder) = try await makeExtension()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var refs: [Weak] = []
+        var visit: ((URL) -> Void)?
+        var removeVisit: (([URL]?) -> Void)?
+        let history: HistoryStore
+        do {
+            let profile = Profiles.shared.profile(info.id)
+            let host = profile.extensions
+            try host.debugAdopt(context)
+            // Its background and popup run, and every namespace watches as if listened to.
+            try? await context.loadBackgroundContent()
+            _ = context.action(for: nil)?.popupWebView
+            host.bridge.debugStartEvents()
+            history = profile.history
+            visit = history.onVisit
+            removeVisit = history.onRemove
+            let theirs = download("host-lifetime-before.bin", in: info.id)
+            DownloadManager.shared.debugAdd(theirs)
+            DownloadManager.shared.debugRemove(theirs)
+            refs = [Weak(host), Weak(host.bridge), Weak(host.storms), Weak(host.oldTwitterSolver)] + host.bridge.debugNamespaces.map { Weak($0) }
+        }
+        #expect(visit != nil)
+        #expect(await Profiles.shared.remove(info.id))
+        #expect(history.onVisit == nil && history.onRemove == nil)
+        #expect(await eventually { refs.allSatisfy { $0.value == nil } })
+        #expect(refs.filter { $0.value != nil }.map { String(describing: type(of: $0.value!)) } == [])
+
+        // Late callbacks: a download changing, a visit recorded, a click on a page.
+        let late = download("host-lifetime-after.bin", in: info.id)
+        DownloadManager.shared.debugAdd(late)
+        DownloadManager.shared.debugRemove(late)
+        visit?(URL(string: "https://example.com/")!)
+        removeVisit?(nil)
+        let window = BrowserWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 500))
+        let content = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
+        content.addSubview(WKWebView(frame: NSRect(x: 300, y: 0, width: 500, height: 500)))
+        window.contentView = content
+        if let watch = content.superview?.gestureRecognizers.compactMap({ $0 as? TouchWatch }).first {
+            watch.touchDown(at: NSPoint(x: 500, y: 250))
+        }
+        window.close()
+    }
+
+    /// Shut down but still held (a page's handler, a watcher): every call says the profile is gone, nothing crashes.
+    @Test func aShutDownBridgeAnswersNothing() async throws {
+        var profile: Profile? = Profile(id: UUID())
+        let folder = try #require(profile).folder
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let host = try #require(profile).extensions
+        let bridge = host.bridge
+        bridge.debugStartEvents()
+        let namespaces = bridge.debugNamespaces
+        await host.shutDown()
+        profile = nil
+        #expect(bridge.host == nil)
+        for namespace in namespaces {
+            #expect(namespace.host == nil)
+            await #expect(throws: (any Error).self) { try await namespace.call("get", args: [], extensionID: "gone") }
+            namespace.startEvents()
+            namespace.release("gone")
+        }
+        bridge.emit("history.onVisited", [])
+        #expect(!bridge.isListened("history.onVisited"))
+    }
+}
