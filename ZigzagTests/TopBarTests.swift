@@ -368,7 +368,7 @@ struct TopBarTests {
         let root = BrowserRootView(sidebar: sidebar)
         root.frame = window
         root.layoutSubtreeIfNeeded()
-        #expect(sidebar.address.superview === sidebar)
+        #expect(sidebar.address.superview?.superview === sidebar)
 
         sidebar.holdsAddress = false
         root.topBar.hold(buttons: sidebar.addressButtons, address: sidebar.address)
@@ -395,7 +395,8 @@ struct TopBarTests {
         sidebar.holdsAddress = true
         root.showsTopBar = false
         root.layoutSubtreeIfNeeded()
-        #expect(sidebar.address.superview === sidebar)
+        // The field in the sidebar's clip, which keeps it to the sidebar as it slides with a space (#649).
+        #expect(sidebar.address.superview?.superview === sidebar)
         #expect(sidebar.addressButtons.allSatisfy { $0.superview === sidebar })
         #expect(root.topBar.isHidden)
         #expect(sidebar.address.frame.minY == Tokens.Sidebar.addressTop)
@@ -521,7 +522,7 @@ struct TopBarTests {
             #expect(card.header.isDescendant(of: card) && !card.header.isHidden && !card.header.isInBar)
             #expect(card.header.frame.height == PaneHeaderView.height)
         }
-        #expect(sidebar.address.superview === sidebar && !sidebar.address.isHidden)
+        #expect(sidebar.address.superview?.superview === sidebar && !sidebar.address.isHidden)
         #expect(sidebar.addressButtons.allSatisfy { !$0.isHidden })
         // And on again.
         sidebar.holdsAddress = false
