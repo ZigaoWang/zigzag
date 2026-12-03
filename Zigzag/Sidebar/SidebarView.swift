@@ -2466,9 +2466,15 @@ final class SidebarView: NSView {
 
     /// After a switch, once things are still, the spaces either side are put in their panes, out of sight, so the next
     /// swipe finds them made and only has to bring them up to date.
-    private func scheduleNeighbors() {
+    private func scheduleNeighbors(postponed: Int = 0) {
         neighborWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.prepareNeighbors(next: 0) }
+        let seen = SidebarListView.changes
+        let work = DispatchWorkItem { [weak self] in
+            // The list changed meanwhile (a tab closed, one opened) and its rows may still be moving: the neighbors
+            // wait for a still moment, a few times at most.
+            if SidebarListView.changes != seen, postponed < 4 { self?.scheduleNeighbors(postponed: postponed + 1); return }
+            self?.prepareNeighbors(next: 0)
+        }
         neighborWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
     }
