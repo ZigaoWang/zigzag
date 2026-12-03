@@ -8,7 +8,7 @@ final class BridgeContentScripts: BridgeNamespace {
     static let name = "contentScripts"
     /// Host access limits it, as in Firefox.
     static let permission = ""
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
 
     struct Registration {
@@ -67,7 +67,7 @@ final class BridgeContentScripts: BridgeNamespace {
         let before = list.map(\.id)
         body(&list)
         registrations[extensionID] = list.isEmpty ? nil : list
-        if list.map(\.id) != before { host.bridge.userScripts.refresh() }
+        if list.map(\.id) != before { host?.bridge.userScripts.refresh() }
     }
 
     /// Firefox's checks on contentScriptOptions, in its words.

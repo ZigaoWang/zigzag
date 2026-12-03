@@ -192,12 +192,25 @@ final class ExtensionHost: NSObject {
     private(set) var contexts: [WKWebExtensionContext] = []
     /// Fires when extensions load or their toolbar actions change.
     let changed = Signal<Void>()
-    /// Answers the Chrome APIs WebKit doesn't have, for this profile's extensions.
-    private(set) lazy var bridge = ExtensionBridge(host: self)
+    /// Answers the Chrome APIs WebKit doesn't have, for this profile's extensions. Its pieces hold the host weakly;
+    /// after `tearDown` it stays, shut down, so nothing late starts a new one.
+    var bridge: ExtensionBridge {
+        if let madeBridge { return madeBridge }
+        let made = ExtensionBridge(host: self)
+        madeBridge = made
+        return made
+    }
+    private var madeBridge: ExtensionBridge?
     /// Content scripts held back for reconnecting in a loop (ConnectGuard).
     private(set) lazy var storms = ExtensionStorms(host: self)
     /// The sandbox OldTwitter's request signing needs, outside its content scripts and the site's policy.
-    private(set) lazy var oldTwitterSolver = OldTwitterSolver(host: self)
+    var oldTwitterSolver: OldTwitterSolver {
+        if let madeSolver { return madeSolver }
+        let made = OldTwitterSolver(host: self)
+        madeSolver = made
+        return made
+    }
+    private var madeSolver: OldTwitterSolver?
     /// Passes its two signals on to the ones views watch for any profile (ExtensionCenter).
     private var forwarding: [SignalToken] = []
     private var nativePorts: [ObjectIdentifier: NativeMessagingHost] = [:]
@@ -341,7 +354,7 @@ final class ExtensionHost: NSObject {
     /// OldTwitter's challenge call, in this web view's extension world, when the extension is on. A private page gets
     /// it only when OldTwitter may run there.
     func attachOldTwitterSolver(to configuration: WKWebViewConfiguration, isPrivate: Bool) {
-        guard let id = installs.installedIDs.first(where: {
+        guard !isGone, let id = installs.installedIDs.first(where: {
                   OldTwitterSolver.isOldTwitter(id: $0, manifest: ExtensionStore.manifest(for: $0) ?? [:])
               }),
               installs.state(id)?.enabled == true else { return }
@@ -609,13 +622,34 @@ final class ExtensionHost: NSObject {
         let types = WKWebExtensionController.allExtensionDataTypes
         let records = await controller.dataRecords(ofTypes: types)
         if !records.isEmpty { await controller.removeData(ofTypes: types, from: records) }
+        tearDown()
+    }
+
+    /// Stops every extension and lets go of all the host watches or put in pages: observers, timers, message
+    /// handlers, popups, helpers. The bridge's pieces stop and drop the host, so nothing keeps it alive and a late
+    /// callback finds nothing to do. Once only; what it stored stays (`shutDown` deletes that).
+    func tearDown() {
+        stopped = true
+        for context in contexts { unload(context.uniqueIdentifier) }
+        close(Array(openPopups.values))
         controller.delegate = nil
         // What it watched app-wide goes with it.
         if let gestureMonitor { TouchPress.removeMonitor(gestureMonitor) }
-        for observer in [menuObserver, popupOcclusionObserver].compactMap({ $0 }) { NotificationCenter.default.removeObserver(observer) }
+        let observers = [menuObserver, popupOcclusionObserver].compactMap { $0 } + removedGrantObservers + popupCloseObservers.values.flatMap { $0 }
+        for observer in observers { NotificationCenter.default.removeObserver(observer) }
         gestureMonitor = nil
         menuObserver = nil
         popupOcclusionObserver = nil
+        removedGrantObservers = []
+        popupCloseObservers = [:]
+        popupSizeWatches.values.forEach { $0.invalidate() }
+        popupSizeWatches = [:]
+        forwarding = []
+        nativePorts = [:]
+        socketBridges = [:]
+        keepAlivePorts = KeepAlivePorts()
+        madeBridge?.shutDown()
+        madeSolver?.shutDown()
     }
 
     /// Deletes what an extension stored (its storage, registered scripts, rule cache, what its pages kept in this

@@ -19,9 +19,9 @@ final class ExtensionBridge {
     static let hostName = "zigzag.bridge"
 
     /// The extensions it answers: one profile's. What a namespace keeps by an extension's ID is kept here, so two
-    /// profiles' copies of the same extension never see each other's. Held, as by every namespace: a page's message
-    /// handler or a watcher can keep a namespace after the profile lets go of the host.
-    let host: ExtensionHost
+    /// profiles' copies of the same extension never see each other's. Weak, as in every namespace, and dropped at
+    /// `shutDown`: a page's message handler or a watcher can keep a namespace after the host is gone.
+    weak var host: ExtensionHost?
     private let namespaces: [String: any BridgeNamespace]
     /// Side panels, which the toolbar's click handling asks first (ExtensionHost.performAction).
     let sidePanel: BridgeSidePanel
@@ -97,7 +97,10 @@ final class ExtensionBridge {
             return
         }
         let args = body["args"] as? [Any] ?? []
-        let host = host
+        guard let host else {
+            reply(Self.answer(.failure(BridgeError.gone)), nil)
+            return
+        }
         Task { @MainActor in
             do {
                 // A queued fetch must not inherit a replacement context's grants after unload/reload.
@@ -144,7 +147,7 @@ final class ExtensionBridge {
 
     /// The same, by the extension's ID, for namespaces that check a further permission ("downloads.open").
     func allows(_ permission: String, for extensionID: String) -> Bool {
-        host.context(for: extensionID).map { Self.allows(permission, for: $0) } ?? false
+        host?.context(for: extensionID).map { Self.allows(permission, for: $0) } ?? false
     }
 
     // MARK: Events
@@ -176,6 +179,7 @@ final class ExtensionBridge {
     /// Tells every extension listening to `event` (all of them, or only `extensionID`). About a private window
     /// (`isPrivate`), only those allowed in private windows.
     func emit(_ event: String, _ args: [Any], to extensionID: String? = nil, isPrivate: Bool = false) {
+        guard let host else { return }
         let payload: [String: Any] = ["event": event, "args": Self.plain(args) ?? []]
         for entry in ports.values where entry.events.contains(event) && (extensionID == nil || entry.id == extensionID)
             && PrivateAccess.sees(isPrivate: isPrivate, allowed: host.seesPrivate(entry.id)) {
@@ -188,6 +192,20 @@ final class ExtensionBridge {
         for namespace in namespaces.values { namespace.release(extensionID) }
         ports = ports.filter { $0.value.id != extensionID }
     }
+
+    /// The profile's extensions are shutting down: every namespace stops watching and lets go of the host, and no
+    /// event goes out after.
+    func shutDown() {
+        for namespace in namespaces.values { namespace.shutDown() }
+        ports = [:]
+        host = nil
+    }
+
+    #if DEBUG
+    /// Tests: every namespace, and each watching as if something listened.
+    var debugNamespaces: [any BridgeNamespace] { Array(namespaces.values) }
+    func debugStartEvents() { namespaces.values.forEach { $0.startEvents() } }
+    #endif
 
     // MARK: Values
 
@@ -213,6 +231,8 @@ nonisolated struct BridgeError: Error {
     let message: String
     init(_ message: String) { self.message = message }
     static func unsupported(_ ns: String, _ fn: String) -> BridgeError { BridgeError("\(ns).\(fn) isn't available in Zigzag") }
+    /// What a call gets once its profile's extensions are shut down.
+    static let gone = BridgeError("The profile is gone")
 }
 
 /// The script side of the bridge (Resources/Extensions/bridge.js), run before an extension's own code.
@@ -478,17 +498,29 @@ protocol BridgeNamespace: AnyObject {
     static var permission: String { get }
     /// Made for one profile's extensions.
     init(host: ExtensionHost)
+    /// The profile's extensions: weak, and nil after `shutDown`, so a namespace never keeps them alive.
+    var host: ExtensionHost? { get set }
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any?
     /// Something now listens to this namespace's events: start watching for them, if it needs to.
     func startEvents()
     /// The extension is gone: let go of anything kept for it.
     func release(_ extensionID: String)
+    /// The profile's extensions are shutting down: stop every watcher and timer, and let go of the host. Calls after
+    /// this fail and events go nowhere.
+    func shutDown()
 }
 
 @available(macOS 15.4, *)
 extension BridgeNamespace {
     func startEvents() {}
     func release(_ extensionID: String) {}
+    func shutDown() { host = nil }
+
+    /// The host, or the error a call gets once it's shut down.
+    func liveHost() throws -> ExtensionHost {
+        guard let host else { throw BridgeError.gone }
+        return host
+    }
 }
 
 extension Int {

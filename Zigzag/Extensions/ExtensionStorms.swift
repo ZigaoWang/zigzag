@@ -267,7 +267,7 @@ nonisolated enum BackgroundWake {
 @available(macOS 15.4, *)
 @MainActor
 final class ExtensionStorms {
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     /// Throttled extensions per tab, for EnergyWatch's busy tab note.
     private var byTab: [UUID: Set<String>] = [:]
     /// Extension and site pairs already logged; one line each.
@@ -289,7 +289,7 @@ final class ExtensionStorms {
             wakeBackground(id)
             return
         }
-        guard let context = host.context(for: id), let tab = (message.webView as? BrowserWebView)?.owner,
+        guard let context = host?.context(for: id), let tab = (message.webView as? BrowserWebView)?.owner,
               byTab[tab.id]?.contains(id) != true else { return }
         let rate = ((message.body as? [String: Any])?["perSecond"] as? NSNumber)?.intValue ?? 0
         noted(id, name: context.webExtension.displayName ?? id, rate: rate, in: tab)
@@ -301,7 +301,7 @@ final class ExtensionStorms {
     /// A content script's message went unanswered: asks WebKit to start the background, which does nothing to one
     /// that's running.
     func wakeBackground(_ id: String) {
-        guard let context = host.context(for: id), context.webExtension.hasBackgroundContent,
+        guard let context = host?.context(for: id), context.webExtension.hasBackgroundContent,
               BackgroundWake.due(last: wokenAt[id], now: Date()) else { return }
         let first = wokenAt[id] == nil
         wokenAt[id] = Date()
@@ -332,7 +332,7 @@ final class ExtensionStorms {
             lines += 1
             ExtensionLog.write("\(name) reconnected to its background \(rate) times a second on \(site); held back there to one try a second or less")
         }
-        EnergyWatch.shared.extensionIsBusy(id, name: name, in: tab, host: host)
+        if let host { EnergyWatch.shared.extensionIsBusy(id, name: name, in: tab, host: host) }
     }
 
     /// The site named in the log; a private tab's is left out.

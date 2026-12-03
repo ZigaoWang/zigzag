@@ -37,8 +37,13 @@ final class BridgeUserScripts: BridgeNamespace {
     static let name = "userScripts"
     static let permission = "userScripts"
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
-    init(host: ExtensionHost) { self.host = host }
+    weak var host: ExtensionHost?
+    /// The profile's extension settings, kept so a late call never needs the host.
+    private let installs: ExtensionInstalls
+    init(host: ExtensionHost) {
+        self.host = host
+        installs = host.installs
+    }
     /// The folder in the extension's loaded copy that earlier versions wrote scripts to, removed when found.
     static let folderName = "zigzag-user-scripts"
 
@@ -138,7 +143,7 @@ final class BridgeUserScripts: BridgeNamespace {
     }
 
     private func removeOldFiles(_ extensionID: String) {
-        if let folder = host.installs.overlayDirectory(for: extensionID)?.appendingPathComponent(Self.folderName, isDirectory: true) {
+        if let folder = installs.overlayDirectory(for: extensionID)?.appendingPathComponent(Self.folderName, isDirectory: true) {
             try? FileManager.default.removeItem(at: folder)
         }
     }
@@ -241,6 +246,7 @@ final class BridgeUserScripts: BridgeNamespace {
 
     /// A web view's pages run the profile's user scripts from now on.
     func attach(_ controller: WKUserContentController, isPrivate: Bool = false) {
+        guard host != nil else { return }
         (isPrivate ? privateControllers : controllers).add(controller)
         sync(controller)
     }
@@ -249,6 +255,26 @@ final class BridgeUserScripts: BridgeNamespace {
     func refresh() {
         generation += 1
         for controller in controllers.allObjects + privateControllers.allObjects { sync(controller) }
+    }
+
+    /// The profile's extensions are shutting down: every page lets go of their scripts and message handlers.
+    func shutDown() {
+        host = nil
+        for controller in controllers.allObjects + privateControllers.allObjects {
+            OwnScripts.remove(from: controller, where: Self.isOurs)
+            for key in installed.object(forKey: controller)?.handlers ?? [] {
+                let parts = key.split(separator: "\u{0}", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+                let world = parts.count > 1 && !parts[1].isEmpty ? WKContentWorld.world(name: parts[1]) : .page
+                controller.removeScriptMessageHandler(forName: parts[0], contentWorld: world)
+            }
+            installed.removeObject(forKey: controller)
+        }
+        controllers.removeAllObjects()
+        privateControllers.removeAllObjects()
+        registries = [:]
+        frames = [:]
+        executions = [:]
+        built = [:]
     }
 
     private func sync(_ controller: WKUserContentController) {
@@ -275,9 +301,10 @@ final class BridgeUserScripts: BridgeNamespace {
     /// page, only those also allowed in private windows.
     private func currentScripts(isPrivate: Bool) -> (scripts: [WKUserScript], handlers: [(world: WKContentWorld, name: String)]) {
         if let built = built[isPrivate], built.generation == generation { return (built.scripts, built.handlers) }
+        guard let host else { return ([], []) }
         var scripts: [WKUserScript] = [], handlers: [(world: WKContentWorld, name: String)] = []
         var usesPage = false
-        for id in host.installs.installedIDs {
+        for id in installs.installedIDs {
             guard let context = host.context(for: id), PrivateAccess.sees(isPrivate: isPrivate, allowed: context.hasAccessToPrivateData) else { continue }
             // Any extension's content-script world may report throttled connects (ConnectGuard).
             handlers.append((Self.contentScriptWorld(id), ConnectGuard.handlerName))
@@ -330,7 +357,7 @@ final class BridgeUserScripts: BridgeNamespace {
 
     /// A Firefox package's contentScripts.register scripts (BridgeContentScripts).
     private func firefoxScripts(_ id: String, context: WKWebExtensionContext) -> (scripts: [WKUserScript], usesPage: Bool) {
-        let registrations = host.bridge.contentScripts.registrations[id] ?? []
+        let registrations = host?.bridge.contentScripts.registrations[id] ?? []
         guard !registrations.isEmpty else { return ([], false) }
         return Self.firefoxScripts(registrations.map(\.options), extensionID: id, access: Self.siteAccess(of: context)) { options, key in
             (try? self.sources(of: options, key: key, extensionID: id)) ?? []
@@ -579,7 +606,7 @@ final class BridgeUserScripts: BridgeNamespace {
     /// A script's code, each source in turn: its own, or a file of the extension's package, never one outside it.
     private func sources(of script: [String: Any], key: String = "js", extensionID: String) throws -> [String] {
         // A Safari web extension's files sit beside its manifest in Contents/Resources, inside its .appex.
-        let package = host.installs.overlayDirectory(for: extensionID) ?? ExtensionStore.packageDirectory(for: extensionID)
+        let package = installs.overlayDirectory(for: extensionID) ?? ExtensionStore.packageDirectory(for: extensionID)
         let root = package.map(ExtensionLoader.manifestFolder(for:))?.standardizedFileURL
         return try (script[key] as? [[String: Any]] ?? []).map { source in
             if let code = source.string("code") { return code }
@@ -621,9 +648,10 @@ final class BridgeUserScripts: BridgeNamespace {
     /// A message from a user-script world (`world`) or from the extension's content-script world in that frame.
     fileprivate func receive(_ message: WKScriptMessage) async -> (Any?, String?) {
         if message.name == ConnectGuard.handlerName {
-            host.storms.receive(message)
+            host?.storms.receive(message)
             return (nil, nil)
         }
+        guard let host else { return (nil, "Could not establish connection. Receiving end does not exist.") }
         guard let webView = message.webView, let body = message.body as? [String: Any], let kind = body.string("kind") else { return (nil, "Unknown message") }
         let frame = message.frameInfo
         let isPrivate = !webView.configuration.websiteDataStore.isPersistent
@@ -681,7 +709,7 @@ final class BridgeUserScripts: BridgeNamespace {
         frames = frames.filter { $0.value.webView != nil }
         // Only while the extension still has user scripts and the world may still talk; both can be revoked after it first
         // listened.
-        guard let context = host.context(for: extensionID), ExtensionBridge.allows(Self.permission, for: context) else { return ["reached": 0] }
+        guard let context = host?.context(for: extensionID), ExtensionBridge.allows(Self.permission, for: context) else { return ["reached": 0] }
         let worlds = registry(for: extensionID).worlds
         let reached = frames.filter { _, frame in
             frame.extensionID == extensionID && frame.tabID == tab && (frameID == nil || frame.frameID == frameID) && (documentID == nil || frame.documentID == documentID)
@@ -968,7 +996,7 @@ final class BridgeUserScripts: BridgeNamespace {
     // MARK: Registry
 
     private func registryFile(for extensionID: String) -> URL {
-        host.installs.folder(for: extensionID).appendingPathComponent("UserScripts.json")
+        installs.folder(for: extensionID).appendingPathComponent("UserScripts.json")
     }
 
     private func registry(for extensionID: String) -> Registry {

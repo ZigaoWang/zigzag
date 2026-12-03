@@ -192,7 +192,7 @@ final class BridgeOmnibox: BridgeNamespace {
     static let permission = ""
     static let events = ["omnibox.onInputStarted", "omnibox.onInputChanged", "omnibox.onInputEntered", "omnibox.onInputCancelled"]
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
 
     struct Suggestion: Equatable {
@@ -212,17 +212,17 @@ final class BridgeOmnibox: BridgeNamespace {
 
     /// How an event reaches an extension; tests stand in for the bridge's port.
     lazy var send: (String, String, [Any], Bool) -> Void = { [weak self] id, event, args, isPrivate in
-        self?.host.bridge.emit(event, args, to: id, isPrivate: isPrivate)
+        self?.host?.bridge.emit(event, args, to: id, isPrivate: isPrivate)
     }
-    lazy var isListening: (String, String) -> Bool = { [weak self] id, event in self?.host.bridge.isListened(event, by: id) ?? false }
+    lazy var isListening: (String, String) -> Bool = { [weak self] id, event in self?.host?.bridge.isListened(event, by: id) ?? false }
     lazy var wake: (String) -> Void = { [weak self] id in
-        guard let context = self?.host.context(for: id), context.webExtension.hasBackgroundContent else { return }
+        guard let context = self?.host?.context(for: id), context.webExtension.hasBackgroundContent else { return }
         Task { try? await context.loadBackgroundContent() }
     }
 
     /// The keywords of the extensions that are on, in the order they load; in a private window, only those allowed there.
     func keywords(isPrivate: Bool) -> [OmniboxKeyword] {
-        OmniboxKeyword.usable(OmniboxKeyword.unique(host.contexts.compactMap { context in
+        OmniboxKeyword.usable(OmniboxKeyword.unique((host?.contexts ?? []).compactMap { context in
             guard PrivateAccess.sees(isPrivate: isPrivate, allowed: context.hasAccessToPrivateData),
                   let keyword = OmniboxKeyword.keyword(in: context.webExtension.manifest) else { return nil }
             return OmniboxKeyword(extensionID: context.uniqueIdentifier, keyword: keyword, name: context.webExtension.displayName ?? keyword)
@@ -232,7 +232,7 @@ final class BridgeOmnibox: BridgeNamespace {
     private static var siteSearchKeys: Set<String> { Set(SiteSearch.all.flatMap(\.keys)) }
 
     func icon(for extensionID: String) -> NSImage? {
-        host.context(for: extensionID)?.webExtension.icon(for: NSSize(width: Tokens.Metric.favicon, height: Tokens.Metric.favicon))
+        host?.context(for: extensionID)?.webExtension.icon(for: NSSize(width: Tokens.Metric.favicon, height: Tokens.Metric.favicon))
     }
 
     func defaultSuggestion(for extensionID: String) -> String? { defaults[extensionID] }
@@ -329,6 +329,14 @@ final class BridgeOmnibox: BridgeNamespace {
         inputs[extensionID]?.isOpen = false
         inputs[extensionID] = nil
         queued[extensionID] = nil
+    }
+
+    func shutDown() {
+        flushWork?.cancel()
+        flushWork = nil
+        for id in Array(inputs.keys) { release(id) }
+        queued = [:]
+        host = nil
     }
 }
 

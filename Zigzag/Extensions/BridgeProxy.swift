@@ -20,8 +20,15 @@ final class BridgeProxy: BridgeNamespace {
     static let name = "proxy"
     static let permission = "proxy"
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
-    init(host: ExtensionHost) { self.host = host }
+    weak var host: ExtensionHost?
+    /// The profile's store and extension settings, kept so a late call never needs the host.
+    private let store: WKWebsiteDataStore
+    private let installs: ExtensionInstalls
+    init(host: ExtensionHost) {
+        self.host = host
+        store = host.store
+        installs = host.installs
+    }
 
     /// Each extension's setting, as it gave it.
     private var settings: [String: [String: Any]] = [:]
@@ -50,7 +57,7 @@ final class BridgeProxy: BridgeNamespace {
             try Self.checkScope(details)
             do { (value, parsed) = try Self.setting(in: details) } catch {
                 refused.insert(extensionID)
-                Self.byStore.setObject(self, forKey: host.store)
+                Self.byStore.setObject(self, forKey: store)
                 throw error
             }
             refused.remove(extensionID)
@@ -100,7 +107,7 @@ final class BridgeProxy: BridgeNamespace {
     }
 
     private func installed(_ id: String) -> Date {
-        (try? host.installs.folder(for: id).resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
+        (try? installs.folder(for: id).resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
     }
 
     /// Chrome's answer to settings.get: what applies now, and whether it's this extension's to change.
@@ -119,18 +126,18 @@ final class BridgeProxy: BridgeNamespace {
     func route(for url: URL) -> ProxyCheck.Route? {
         if let holder, let value = settings[holder], case .fixed(let server, let excluded) = try? ProxyRules.parse(value) {
             guard let address = url.host(), !ProxyRules.excludes(excluded, host: address) else { return nil }
-            return .fromExtension(name: host.displayName(for: holder), server: ProxyCheck.address(server.host, port: server.port))
+            return .fromExtension(name: (host?.displayName(for: holder) ?? holder), server: ProxyCheck.address(server.host, port: server.port))
         }
-        let installs = host.installs
+        let installs = installs
         guard let id = refused.sorted(by: { installed($0) > installed($1) }).first(where: { installs.isEnabled($0) }) else { return nil }
-        return .refusedFromExtension(name: host.displayName(for: id))
+        return .refusedFromExtension(name: host?.displayName(for: id) ?? id)
     }
 
     /// The extension proxy in a line, for Help › Report a Problem; nil when no extension set one.
     var summary: String? {
         if let holder, let value = settings[holder], case .fixed(let server, let excluded) = try? ProxyRules.parse(value) {
             let place = ProxyCheck.isOnThisMac(server.host) ? ProxyCheck.address(server.host, port: server.port) : "elsewhere"
-            return "\(host.displayName(for: holder)), \(server.kind.rawValue) \(place), \(excluded.count) bypass rules"
+            return "\(host?.displayName(for: holder) ?? holder), \(server.kind.rawValue) \(place), \(excluded.count) bypass rules"
         }
         if case .refusedFromExtension(let name) = route(for: URL(string: "https://example.com/")!) { return "\(name) set one Zigzag can't use" }
         return nil
@@ -141,9 +148,9 @@ final class BridgeProxy: BridgeNamespace {
     /// Sets WebKit's proxies to what the extension in control asked for, and tells every extension listening.
     private func changed() {
         apply()
-        for context in host.contexts {
+        for context in host?.contexts ?? [] {
             let id = context.uniqueIdentifier
-            host.bridge.emit("proxy.settings.onChange", [describe(for: id)], to: id)
+            host?.bridge.emit("proxy.settings.onChange", [describe(for: id)], to: id)
         }
     }
 
@@ -165,8 +172,8 @@ final class BridgeProxy: BridgeNamespace {
         guard key != applied else { return }
         applied = key
         // Only its own profile's pages go through it.
-        host.store.proxyConfigurations = configurations
-        Self.byStore.setObject(self, forKey: host.store)
+        store.proxyConfigurations = configurations
+        Self.byStore.setObject(self, forKey: store)
     }
 
     private static func configuration(for server: ProxyServer) -> ProxyConfiguration {
@@ -188,7 +195,7 @@ final class BridgeProxy: BridgeNamespace {
     private func askForSignIn(_ extensionID: String, again: Bool = false) {
         guard holder == extensionID, let value = settings[extensionID], case .fixed(let server, _) = try? ProxyRules.parse(value),
               server.kind != .socks5, again || credentials[extensionID]?.server != server,
-              host.bridge.isListened("proxy.onAuthRequired", by: extensionID) else { return }
+              host?.bridge.isListened("proxy.onAuthRequired", by: extensionID) == true else { return }
         asked += 1
         let id = "zigzag-proxy-\(asked)"
         // Only the latest question counts; a proxy with no password is never answered.
@@ -199,7 +206,7 @@ final class BridgeProxy: BridgeNamespace {
             "type": "other", "timeStamp": Date().timeIntervalSince1970 * 1000, "isProxy": true, "scheme": "basic", "realm": "",
             "challenger": ["host": server.host, "port": server.port], "statusCode": 407, "statusLine": "HTTP/1.1 407 Proxy Authentication Required",
         ]
-        host.bridge.emit("proxy.onAuthRequired", [details], to: extensionID)
+        host?.bridge.emit("proxy.onAuthRequired", [details], to: extensionID)
     }
 
     /// Its listeners may start listening after it set the proxy: they're asked then.
@@ -209,7 +216,7 @@ final class BridgeProxy: BridgeNamespace {
 
     // MARK: Keeping
 
-    private func file(for id: String) -> URL { host.installs.folder(for: id).appendingPathComponent("proxy.json") }
+    private func file(for id: String) -> URL { installs.folder(for: id).appendingPathComponent("proxy.json") }
 
     private func save(_ value: [String: Any], for id: String) {
         guard let data = try? JSONSerialization.data(withJSONObject: value) else { return }
@@ -233,7 +240,7 @@ final class BridgeProxy: BridgeNamespace {
 
     /// At launch, before any page loads: the settings of extensions still installed and on, as they left them.
     func restore() {
-        for id in host.installs.installedIDs where host.installs.isEnabled(id) && host.installs.approves(Self.permission, for: id) {
+        for id in installs.installedIDs where installs.isEnabled(id) && installs.approves(Self.permission, for: id) {
             guard let data = try? Data(contentsOf: file(for: id)), let value = Self.setting(from: data) else { continue }
             settings[id] = value
         }

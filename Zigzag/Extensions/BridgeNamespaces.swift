@@ -18,10 +18,11 @@ final class BridgeNativeHosts: BridgeNamespace {
     static let name = "nativeHosts"
     static let permission = ""
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
+        let host = try liveHost()
         switch fn {
         case "held": return host.allowsNativeHosts(extensionID)
         case "request": return await host.askForNativeHosts(extensionID)
@@ -40,13 +41,15 @@ final class BridgeHistory: BridgeNamespace {
     static let name = "history"
     static let permission = "history"
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
-    /// Nil once the profile is gone.
-    private var store: HistoryStore? { host.profile?.history }
+    /// Nil once the profile or its extensions are gone.
+    private var store: HistoryStore? { host?.profile?.history }
+    /// The store whose visits it watches, so shutting down stops exactly that.
+    private weak var watched: HistoryStore?
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
-        guard let store else { throw BridgeError("The profile is gone") }
+        guard let store else { throw BridgeError.gone }
         switch fn {
         case "search":
             let query = args.object(0)
@@ -83,13 +86,21 @@ final class BridgeHistory: BridgeNamespace {
 
     func startEvents() {
         guard let store, store.onVisit == nil else { return }
+        watched = store
         store.onVisit = { [weak self, weak store] url in
-            guard let self, let store, host.bridge.isListened("history.onVisited"), let found = store.item(for: url) else { return }
-            host.bridge.emit("history.onVisited", [Self.item(found)])
+            guard let bridge = self?.host?.bridge, let store, bridge.isListened("history.onVisited"), let found = store.item(for: url) else { return }
+            bridge.emit("history.onVisited", [Self.item(found)])
         }
         store.onRemove = { [weak self] urls in
-            self?.host.bridge.emit("history.onVisitRemoved", [["allHistory": urls == nil, "urls": (urls ?? []).map(\.absoluteString)] as [String: Any]])
+            self?.host?.bridge.emit("history.onVisitRemoved", [["allHistory": urls == nil, "urls": (urls ?? []).map(\.absoluteString)] as [String: Any]])
         }
+    }
+
+    func shutDown() {
+        watched?.onVisit = nil
+        watched?.onRemove = nil
+        watched = nil
+        host = nil
     }
 
     private static func item(_ found: (id: Int64, entry: HistoryEntry)) -> [String: Any] {
@@ -107,11 +118,12 @@ final class BridgeTopSites: BridgeNamespace {
     static let name = "topSites"
     static let permission = "topSites"
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
         guard fn == "get" else { throw BridgeError.unsupported(Self.name, fn) }
+        let host = try liveHost()
         var seen = Set<String>(), sites: [[String: Any]] = []
         let favorites = Library.shared.favorites(in: host.profileID).map { ($0.url, $0.title) }
         let visited = (host.profile?.history.mostVisited(limit: 20) ?? []).map { ($0.url, $0.title) }
@@ -134,8 +146,10 @@ final class BridgeSessions: BridgeNamespace {
     /// Chrome's MAX_SESSION_RESULTS: the default and the most getRecentlyClosed returns.
     static let maxResults = 25
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
-    init(host: ExtensionHost) { self.host = host }
+    weak var host: ExtensionHost?
+    /// Kept, so what it reads after shutdown is still only this profile's.
+    private let profileID: UUID
+    init(host: ExtensionHost) { self.host = host; profileID = host.profileID }
     private var watching: SignalToken?
     private let announce = Coalescer()
     /// The session ids last told about, so another profile's closing never reaches this one's extensions.
@@ -199,13 +213,19 @@ final class BridgeSessions: BridgeNamespace {
         let now = Self.newestFirst(closed()).map(\.sessionID)
         guard now != lastSeen else { return }
         lastSeen = now
-        host.bridge.emit("sessions.onChanged", [])
+        host?.bridge.emit("sessions.onChanged", [])
+    }
+
+    func shutDown() {
+        watching = nil
+        announce.cancel()
+        host = nil
     }
 
     /// This profile's closed tabs and windows, from every everyday window.
     private func closed() -> [Entry] {
         let found = WindowManager.shared.recentlyClosed
-        return Self.mine(tabs: found.tabs, windows: found.windows, profile: host.profileID, profileOf: Library.shared.profileID(ofSpace:))
+        return Self.mine(tabs: found.tabs, windows: found.windows, profile: profileID, profileOf: Library.shared.profileID(ofSpace:))
     }
 
     /// The tabs with a page and the windows on `profile`, each tab once.
@@ -264,11 +284,14 @@ final class BridgeNotifications: BridgeNamespace {
     static let name = "notifications"
     static let permission = "notifications"
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
-    init(host: ExtensionHost) { self.host = host }
+    weak var host: ExtensionHost?
+    /// Kept, so its notifications' keys never need the host.
+    private let profileID: UUID
+    init(host: ExtensionHost) { self.host = host; profileID = host.profileID }
     static let prefix = ExtensionNotificationKey.prefix
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
+        let host = try liveHost()
         switch fn {
         case "create", "update":
             // create(id?, options) or create(options); update(id, options).
@@ -294,7 +317,7 @@ final class BridgeNotifications: BridgeNamespace {
     }
 
     private func key(_ extensionID: String, _ id: String) -> String {
-        ExtensionNotificationKey(profile: host.profileID == Profile.defaultID ? nil : host.profileID, extensionID: extensionID, id: id).string
+        ExtensionNotificationKey(profile: profileID == Profile.defaultID ? nil : profileID, extensionID: extensionID, id: id).string
     }
 
     /// macOS said it was clicked or swiped away: tell the extension that made it, in the profile it's in.
@@ -431,12 +454,13 @@ final class BridgeContexts: BridgeNamespace {
     static let name = "contexts"
     static let permission = ""
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
     private let names = ContextNames()
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
         guard fn == "getContexts" else { throw BridgeError.unsupported(Self.name, fn) }
+        let host = try liveHost()
         guard let context = host.context(for: extensionID) else { return [Any]() }
         var contexts: [Context] = []
         if context.webExtension.hasBackgroundContent,
@@ -501,12 +525,12 @@ final class BridgeRuntime: BridgeNamespace {
     static let name = "runtime"
     static let permission = ""
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
         guard fn == "isNewInstall" else { throw BridgeError.unsupported(Self.name, fn) }
-        return host.installs.newlyInstalled.remove(extensionID) != nil
+        return try liveHost().installs.newlyInstalled.remove(extensionID) != nil
     }
 }
 
@@ -520,11 +544,11 @@ final class BridgePasswordSaving: BridgeNamespace {
     static let name = "passwordSaving"
     static let permission = "privacy"
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
-        let profile = host.profileID
+        let profile = try liveHost().profileID
         switch fn {
         case "get":
             return PasswordSavingClaims.answer(for: extensionID, in: profile).dictionary
@@ -542,6 +566,7 @@ final class BridgePasswordSaving: BridgeNamespace {
 
     /// Each listener hears what it now reads, and Zigzag's passkeys step aside or come back.
     func changed() {
+        guard let host else { return }
         let profile = host.profileID
         for id in Set(host.contexts.map(\.uniqueIdentifier)) {
             host.bridge.emit("passwordSaving.onChange", [PasswordSavingClaims.answer(for: id, in: profile).dictionary], to: id)
@@ -559,7 +584,7 @@ final class BridgeToolbarAppearance: BridgeNamespace {
     static let name = "toolbarAppearance"
     static let permission = ""
     /// One profile's extensions.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
     /// What listeners last heard.
     private var told: Bool?
@@ -567,7 +592,7 @@ final class BridgeToolbarAppearance: BridgeNamespace {
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
         switch fn {
-        case "get": return host.profile.flatMap(Self.isDark(in:)).map { ["dark": $0] }
+        case "get": return try liveHost().profile.flatMap(Self.isDark(in:)).map { ["dark": $0] }
         default: throw BridgeError.unsupported(Self.name, fn)
         }
     }
@@ -579,7 +604,7 @@ final class BridgeToolbarAppearance: BridgeNamespace {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             scheduled = false
-            guard let dark = host.profile.flatMap(Self.isDark(in:)), dark != told else { return }
+            guard let host, let dark = host.profile.flatMap(Self.isDark(in:)), dark != told else { return }
             told = dark
             host.bridge.emit("toolbarAppearance.onChange", [["dark": dark]])
         }
@@ -610,7 +635,7 @@ final class BridgeContextMenus: BridgeNamespace {
     static let name = "contextMenusKept"
     static let permission = ""
     /// One profile's extensions.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     /// Restored since last start; once per start so removed items stay removed.
     private var restored: Set<String> = []
     /// Items per extension, read from disk once, so an extension updating items on every selection doesn't hit the disk.
@@ -623,8 +648,12 @@ final class BridgeContextMenus: BridgeNamespace {
     /// Debounce before writing.
     static let writeDelay: TimeInterval = 1
 
+    /// The profile's extension settings, kept so a late write never needs the host.
+    private let installs: ExtensionInstalls
+
     init(host: ExtensionHost) {
         self.host = host
+        installs = host.installs
         // Quitting right after a change still saves it.
         quitting = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.flush(waiting: true) }
@@ -632,7 +661,7 @@ final class BridgeContextMenus: BridgeNamespace {
     }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
-        guard let context = host.context(for: extensionID) else { return nil }
+        guard let context = try liveHost().context(for: extensionID) else { return nil }
         let version = context.webExtension.version ?? ""
         var kept = load(extensionID)
         switch fn {
@@ -645,7 +674,7 @@ final class BridgeContextMenus: BridgeNamespace {
             return nil
         case "restore":
             guard restored.insert(extensionID).inserted else { return ["items": [], "browserUpdated": false] }
-            let isNewInstall = host.installs.newlyInstalled.contains(extensionID)
+            let isNewInstall = installs.newlyInstalled.contains(extensionID)
             let persistent = context.webExtension.hasPersistentBackgroundContent
             let items = Self.toRestore(kept, version: version, isNewInstall: isNewInstall, persistentBackground: persistent)
             let neverKept = pending[extensionID] == nil && !FileManager.default.fileExists(atPath: file(for: extensionID).path)
@@ -661,6 +690,14 @@ final class BridgeContextMenus: BridgeNamespace {
         restored.remove(extensionID)
         flush(extensionID, waiting: true)
         cache[extensionID] = nil
+    }
+
+    func shutDown() {
+        flush(waiting: true)
+        if let quitting { NotificationCenter.default.removeObserver(quitting) }
+        quitting = nil
+        cache = [:]
+        host = nil
     }
 
     /// Item cap; past it new items aren't saved (they still show this session).
@@ -742,7 +779,7 @@ final class BridgeContextMenus: BridgeNamespace {
     // MARK: Saved
 
     private func file(for extensionID: String) -> URL {
-        host.installs.folder(for: extensionID).appendingPathComponent("ContextMenus.json")
+        installs.folder(for: extensionID).appendingPathComponent("ContextMenus.json")
     }
 
     private func load(_ extensionID: String) -> Kept {
@@ -771,7 +808,7 @@ final class BridgeContextMenus: BridgeNamespace {
             work.cancel()
             pending[extensionID] = nil
             guard let kept = cache[extensionID], let data = Self.encoded(kept) else { continue }
-            let folder = host.installs.folder(for: extensionID), file = file(for: extensionID)
+            let folder = installs.folder(for: extensionID), file = file(for: extensionID)
             let write: @Sendable () -> Void = {
                 try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 try? data.write(to: file, options: .atomic)
@@ -809,11 +846,12 @@ final class BridgeFavicons: BridgeNamespace {
 
     private var encoded: [ObjectIdentifier: (image: NSImage, url: String)] = [:]
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
         guard fn == "forPages", let asked = args.first as? [Any] else { throw BridgeError.unsupported(Self.name, fn) }
+        let host = try liveHost()
         guard let context = host.context(for: extensionID) else { return [] }
         let readsAll = context.hasPermission(.tabs)
         // Its own profile's tabs: the only ones it's told about.
@@ -877,7 +915,7 @@ final class BridgeDisplay: BridgeNamespace {
     static let name = "system.display"
     static let permission = "system.display"
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
@@ -918,7 +956,7 @@ final class BridgeIdle: BridgeNamespace {
     static let name = "idle"
     static let permission = "idle"
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
     private var interval: Double = 60
     private var timer: Timer?
@@ -939,9 +977,9 @@ final class BridgeIdle: BridgeNamespace {
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                guard self.host.bridge.isListened("idle.onStateChanged") else { self.timer?.invalidate(); self.timer = nil; return }
+                guard let bridge = self.host?.bridge, bridge.isListened("idle.onStateChanged") else { self.timer?.invalidate(); self.timer = nil; return }
                 let now = Self.state(threshold: self.interval)
-                if now != self.last { self.last = now; self.host.bridge.emit("idle.onStateChanged", [now]) }
+                if now != self.last { self.last = now; bridge.emit("idle.onStateChanged", [now]) }
             }
         }
     }
@@ -950,6 +988,12 @@ final class BridgeIdle: BridgeNamespace {
         if let session = CGSessionCopyCurrentDictionary() as? [String: Any], session["CGSSessionScreenIsLocked"] as? Bool == true { return "locked" }
         let quiet = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
         return quiet >= threshold ? "idle" : "active"
+    }
+
+    func shutDown() {
+        timer?.invalidate()
+        timer = nil
+        host = nil
     }
 }
 
@@ -962,7 +1006,7 @@ final class BridgeSpeech: NSObject, BridgeNamespace, AVSpeechSynthesizerDelegate
     static let name = "tts"
     static let permission = "tts"
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     private let synthesizer = AVSpeechSynthesizer()
     /// The utterance speaking, with the extension and the ID its script gave it for `onEvent`.
     private var speaking: [ObjectIdentifier: (extensionID: String, id: String)] = [:]
@@ -998,6 +1042,7 @@ final class BridgeSpeech: NSObject, BridgeNamespace, AVSpeechSynthesizerDelegate
     nonisolated private struct Carried<Value>: @unchecked Sendable { let value: Value }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
+        _ = try liveHost()
         let before = last
         let arguments = Carried(value: args)
         let task = Task<Carried<Any?>, Error> { @MainActor in
@@ -1046,11 +1091,18 @@ final class BridgeSpeech: NSObject, BridgeNamespace, AVSpeechSynthesizerDelegate
         if speaking.values.contains(where: { $0.extensionID == extensionID }) { synthesizer.stopSpeaking(at: .immediate) }
     }
 
+    func shutDown() {
+        host = nil
+        if !speaking.isEmpty { synthesizer.stopSpeaking(at: .immediate) }
+        speaking = [:]
+        kept = [:]
+    }
+
     private func report(_ utterance: AVSpeechUtterance, _ type: String, charIndex: Int? = nil) {
         guard let owner = speaking[ObjectIdentifier(utterance)] else { return }
         var event: [String: Any] = ["type": type]
         if let charIndex { event["charIndex"] = charIndex }
-        host.bridge.emit("tts.utterance", [owner.id, event], to: owner.extensionID)
+        host?.bridge.emit("tts.utterance", [owner.id, event], to: owner.extensionID)
         if ["end", "interrupted", "cancelled"].contains(type) {
             speaking[ObjectIdentifier(utterance)] = nil
             kept[ObjectIdentifier(utterance)] = nil
@@ -1086,7 +1138,7 @@ final class BridgePower: BridgeNamespace {
     static let name = "power"
     static let permission = "power"
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
     private var assertions: [String: IOPMAssertionID] = [:]
 
@@ -1096,7 +1148,7 @@ final class BridgePower: BridgeNamespace {
             release(extensionID)
             let type = args.string(0) == "display" ? kIOPMAssertionTypePreventUserIdleDisplaySleep : kIOPMAssertionTypePreventUserIdleSystemSleep
             var id: IOPMAssertionID = 0
-            let reason = "An extension in Zigzag (\(host.displayName(for: extensionID)))" as CFString
+            let reason = "An extension in Zigzag (\(try liveHost().displayName(for: extensionID)))" as CFString
             if IOPMAssertionCreateWithName(type as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn), reason, &id) == kIOReturnSuccess {
                 assertions[extensionID] = id
             }
@@ -1112,6 +1164,11 @@ final class BridgePower: BridgeNamespace {
     func release(_ extensionID: String) {
         if let id = assertions.removeValue(forKey: extensionID) { IOPMAssertionRelease(id) }
     }
+
+    func shutDown() {
+        for id in Array(assertions.keys) { release(id) }
+        host = nil
+    }
 }
 
 // MARK: - offscreen
@@ -1125,7 +1182,7 @@ final class BridgeOffscreen: BridgeNamespace {
     static let name = "offscreen"
     static let permission = "offscreen"
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
     private var pages: [String: WKWebView] = [:]
     /// Open offscreen page, for runtime.getContexts.
@@ -1167,6 +1224,7 @@ final class BridgeOffscreen: BridgeNamespace {
         switch fn {
         case "createDocument":
             guard pages[extensionID] == nil else { throw BridgeError("Only a single offscreen document may be created.") }
+            let host = try liveHost()
             guard let context = host.context(for: extensionID), let configuration = context.webViewConfiguration,
                   let path = args.object(0).string("url"), let url = URL(string: path, relativeTo: context.baseURL)?.absoluteURL,
                   url.scheme == context.baseURL.scheme, url.host() == context.baseURL.host() else {
@@ -1198,6 +1256,11 @@ final class BridgeOffscreen: BridgeNamespace {
 
     func release(_ extensionID: String) {
         remove(extensionID)
+    }
+
+    func shutDown() {
+        for id in Array(pages.keys) { remove(id) }
+        host = nil
     }
 }
 
@@ -1282,7 +1345,7 @@ private final class PageLoad: NSObject, WKNavigationDelegate {
 @available(macOS 15.4, *)
 @MainActor
 final class BridgeExtensionFetch: BridgeNamespace {
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
     static let name = "extensionFetch"
     // Fetching with cookies needs host access, not the cookies API's separate permission to inspect them.
@@ -1307,7 +1370,7 @@ final class BridgeExtensionFetch: BridgeNamespace {
         let options = args.object(0)
         guard let requestID = options.string("requestID").flatMap(UUID.init(uuidString:)),
               let text = options.string("url"), let url = URL(string: text) else { throw BridgeError("Invalid extension request.") }
-        let host = host
+        let host = try liveHost()
         guard let context = host.context(for: extensionID) else { throw BridgeError("The extension is no longer loaded.") }
         // This Mac is its own door, opened by the Settings switch and this extension's own, not by a manifest
         // permission. With either off, the call goes as it did before there was a door: host access decides.
@@ -1342,7 +1405,7 @@ final class BridgeExtensionFetch: BridgeNamespace {
 
     private func sendWithHostAccess(_ options: [String: Any], url: URL, context: WKWebExtensionContext, extensionID: String,
                                     requestID: UUID) async throws -> Any? {
-        let host = host
+        let host = try liveHost()
         // Without host access, ordinary WebKit fetch decides what is available through the site's CORS policy.
         guard Self.allows(url, context: context) else {
             // A site it declared and can't reach: said in the log, and its menu and Settings offer to allow it (#688).
@@ -1937,7 +2000,7 @@ final class BridgeIdentity: NSObject, BridgeNamespace, WKNavigationDelegate, NSW
     static let name = "identity"
     static let permission = "identity"
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host; super.init() }
     private struct Flow {
         let extensionID: String
@@ -1972,7 +2035,7 @@ final class BridgeIdentity: NSObject, BridgeNamespace, WKNavigationDelegate, NSW
     }
 
     private func start(_ url: URL, interactive: Bool, extensionID: String, finish: @escaping (Result<URL, BridgeError>) -> Void) {
-        guard let profile = host.profile else { finish(.failure(BridgeError("The profile is gone"))); return }
+        guard let host, let profile = host.profile else { finish(.failure(BridgeError.gone)); return }
         let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 480, height: 640), configuration: WebKitSetup.makeConfiguration(for: profile))
         webView.navigationDelegate = self
         var window: NSWindow?
@@ -2008,6 +2071,12 @@ final class BridgeIdentity: NSObject, BridgeNamespace, WKNavigationDelegate, NSW
         flow.window?.delegate = nil
         flow.window?.close()
         flow.finish(result)
+    }
+
+    /// Every sign-in still open ends, as if its window were closed.
+    func shutDown() {
+        host = nil
+        for flow in Array(flows.values) { end(flow.webView, .failure(BridgeError.gone)) }
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
@@ -2065,7 +2134,7 @@ final class BridgeSidePanel: BridgeNamespace {
     static let name = "sidePanel"
     static let permission = "sidePanel"
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
     private var paths: [String: String] = [:]
     /// Pages set for one tab, by the extension's id for the tab.
@@ -2077,6 +2146,7 @@ final class BridgeSidePanel: BridgeNamespace {
     private var opensOnClick: Set<String> = []
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
+        let host = try liveHost()
         switch fn {
         case "setOptions":
             let options = args.object(0)
@@ -2149,7 +2219,7 @@ final class BridgeSidePanel: BridgeNamespace {
     /// A click on the extension's button: opens or closes its panel when that's what the click is for (it asked, or
     /// it has a panel and no popup). False leaves the click to WebKit.
     func handleClick(_ extensionID: String, hasPopup: Bool, in controller: BrowserWindowController?) -> Bool {
-        guard !disabled.contains(extensionID), path(for: extensionID) != nil,
+        guard let host, !disabled.contains(extensionID), path(for: extensionID) != nil,
               opensOnClick.contains(extensionID) || !hasPopup else { return false }
         if let controller, controller.root.showsSidePanel, host.showsSidePanel(of: extensionID, in: controller) {
             hide(in: controller)
@@ -2161,7 +2231,7 @@ final class BridgeSidePanel: BridgeNamespace {
 
     @discardableResult
     func open(_ extensionID: String, in controller: BrowserWindowController?, tab: Int? = nil) -> Bool {
-        guard let controller, isEnabled(extensionID, tab: tab), let path = path(for: extensionID, tab: tab),
+        guard let host, let controller, isEnabled(extensionID, tab: tab), let path = path(for: extensionID, tab: tab),
               let context = host.context(for: extensionID), PrivateAccess.sees(isPrivate: controller.tabManager.isPrivate, allowed: context.hasAccessToPrivateData),
               let configuration = context.webViewConfiguration,
               let url = URL(string: path, relativeTo: context.baseURL)?.absoluteURL, url.host() == context.baseURL.host() else { return false }
@@ -2193,6 +2263,7 @@ final class BridgeSidePanel: BridgeNamespace {
     }
 
     private func close(_ extensionID: String) {
+        guard let host else { return }
         for controller in WindowManager.shared.controllers where host.showsSidePanel(of: extensionID, in: controller) { hide(in: controller) }
     }
 
@@ -2225,8 +2296,10 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
     static let name = "tabCapture"
     static let permission = "tabCapture"
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host; super.init() }
+    /// The extension's name, for what you're told and what's logged.
+    private func displayName(_ extensionID: String) -> String { host?.displayName(for: extensionID) ?? extensionID }
     private static let world = WKContentWorld.world(name: "zigzag-tab-capture")
     private static func resource(_ name: String) -> String {
         guard let url = Bundle.main.url(forResource: name, withExtension: "js") else { return "" }
@@ -2310,6 +2383,7 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
     }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
+        let host = try liveHost()
         switch fn {
         case "getMediaStreamId":
             let (tab, _) = try invokedTab(for: extensionID)
@@ -2354,7 +2428,7 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
             let page = options.string("page") ?? ""
             if let routed, routed > 0 {
                 taps[id] = Tap(extensionID: extensionID, webView: webView, tabID: tab.id, world: .page, script: Self.pageScript, page: page, opening: currentOpening(extensionID))
-                ExtensionLog.write("tab capture for \(host.displayName(for: extensionID)): the page's own audio, \(routed) source(s)")
+                ExtensionLog.write("tab capture for \(displayName(extensionID)): the page's own audio, \(routed) source(s)")
             } else {
                 let result = try await webView.callAsyncJavaScript(Self.elementScript, arguments: ["tap": id, "stop": false], in: nil, contentWorld: Self.world) as? [String: Any]
                 // Streamed sound (YouTube, most video sites) never reaches Web Audio, and nothing in the tab was
@@ -2362,19 +2436,19 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
                 // while this tab is the one page with sound.
                 if result?["streamed"] as? Bool == true {
                     taps[id] = Tap(extensionID: extensionID, webView: webView, tabID: tab.id, world: Self.world, script: Self.elementScript, page: page, opening: currentOpening(extensionID))
-                    ExtensionLog.write("tab capture for \(host.displayName(for: extensionID)): streamed, so WebKit's sound, only while this tab is the one with sound")
+                    ExtensionLog.write("tab capture for \(displayName(extensionID)): streamed, so WebKit's sound, only while this tab is the one with sound")
                     // Another page already has sound: it begins paused, and says so.
                     if !startShared(id) {
-                        Toast.show(Self.pausedText(host.displayName(for: extensionID)), symbol: "pause.circle", duration: 3, in: controller)
+                        Toast.show(Self.pausedText(displayName(extensionID)), symbol: "pause.circle", duration: 3, in: controller)
                         return ["id": id, "tabId": tab.id.hashValue & 0x7fffffff]
                     }
                 } else {
                     guard let elements = (result?["tapped"] as? NSNumber)?.intValue else { throw BridgeError("Play something in the tab first, then try again") }
                     taps[id] = Tap(extensionID: extensionID, webView: webView, tabID: tab.id, world: Self.world, script: Self.elementScript, page: page, opening: currentOpening(extensionID))
-                    ExtensionLog.write("tab capture for \(host.displayName(for: extensionID)): \(elements) media element(s)")
+                    ExtensionLog.write("tab capture for \(displayName(extensionID)): \(elements) media element(s)")
                 }
             }
-            Toast.show(String(localized: "\(host.displayName(for: extensionID)) is listening to this tab", comment: "Toast when an extension starts hearing a tab's sound. The placeholder is the extension's name."), symbol: "waveform", duration: 3, in: controller)
+            Toast.show(String(localized: "\(displayName(extensionID)) is listening to this tab", comment: "Toast when an extension starts hearing a tab's sound. The placeholder is the extension's name."), symbol: "waveform", duration: 3, in: controller)
             return ["id": id, "tabId": tab.id.hashValue & 0x7fffffff]
         case "read":
             // The page collects what's arrived since it last asked: steadier than pushing to it, since WebKit can
@@ -2413,6 +2487,7 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
     /// showed then, and only while the popup or window of that use is open or a moment after. A private tab only for an
     /// extension allowed there, and never a site the extension can't reach or where extensions are off.
     private func invokedTab(for extensionID: String) throws -> (Tab, BrowserWindowController) {
+        let host = try liveHost()
         guard let invocation = host.use.invocations[extensionID], let found = tab(invocation.tabID),
               host.use.mayCapture(extensionID, tabID: found.0.id, origin: SiteOrigin.of(found.0.webView?.url ?? found.0.url),
                                   popupShown: host.isPopupShown(for: extensionID),
@@ -2425,6 +2500,7 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
 
     /// A tab the extension may hear: an everyday one, with its page, on a site its site access reaches.
     private func ensureReachable(_ tab: Tab, in controller: BrowserWindowController, by extensionID: String) throws {
+        let host = try liveHost()
         guard let context = host.context(for: extensionID),
               PrivateAccess.sees(isPrivate: controller.tabManager.isPrivate || tab.isPrivate, allowed: context.hasAccessToPrivateData),
               let webView = tab.webView, let url = webView.url ?? tab.url else { throw BridgeError("Cannot capture a tab here") }
@@ -2477,7 +2553,7 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
     }
 
     private func tellBusy(_ extensionID: String, holder: String, in controller: BrowserWindowController) {
-        Toast.show(Self.busyText(host.displayName(for: extensionID), holder: host.displayName(for: holder)), symbol: "waveform", duration: 5, in: controller)
+        Toast.show(Self.busyText(displayName(extensionID), holder: displayName(holder)), symbol: "waveform", duration: 5, in: controller)
     }
 
     /// Whether the capture's extension still hears it. Just after a capture starts, its page is still saying it
@@ -2499,7 +2575,7 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
 
     private func stop(_ id: String, because reason: String = "the extension stopped it") {
         guard let tap = taps.removeValue(forKey: id) else { return }
-        ExtensionLog.write("tab capture for \(host.displayName(for: tap.extensionID)) ended after \(Int(Date().timeIntervalSince(tap.started))) s: \(reason)")
+        ExtensionLog.write("tab capture for \(displayName(tap.extensionID)) ended after \(Int(Date().timeIntervalSince(tap.started))) s: \(reason)")
         // A shared capture's tap goes with it (WebKit's sound comes back), and so does what the extension played.
         tap.shared?.end()
         NativeAudioOut.shared.end(sourcesStartingWith: id)
@@ -2519,7 +2595,7 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
         let tap = taps[id]
         stop(id, because: "audio cannot be captured within this tab")
         if let tap, let controller = tab(tap.tabID)?.1 {
-            let name = host.displayName(for: tap.extensionID)
+            let name = displayName(tap.extensionID)
             let text = Self.unreachableText(name, failure: failure)
             // Longer for the one that says where to change it.
             Toast.show(text, symbol: "waveform.slash", duration: text == Self.unreachableText(name) ? 5 : 8, in: controller)
@@ -2552,8 +2628,8 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
     @discardableResult
     private func startShared(_ id: String) -> Bool {
         guard var tap = taps[id], let webView = tap.webView else { return false }
-        let name = self.host.displayName(for: tap.extensionID)
-        let host = self.host.context(for: tap.extensionID)?.baseURL.host()
+        let name = self.displayName(tap.extensionID)
+        let host = self.host?.context(for: tap.extensionID)?.baseURL.host()
         let shared = SharedSoundCapture(SoundSource.all(capturing: webView, extensionHost: host), now: SystemAudioTap.now()) { [weak webView] receive in
             let chunks = SharedSoundChunks(send: receive)
             chunks.report = { peak in
@@ -2601,14 +2677,14 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
         guard tap.origin != nil, SiteOrigin.of(webView.url) == tap.origin else { stop(id, because: "its tab went to another site"); return }
         guard (try? ensureReachable(tab, in: controller, by: tap.extensionID)) != nil else { stop(id, because: "it may no longer hear this site"); return }
         guard isListening(tap) else { stop(id, because: "it stopped listening"); return }
-        let name = self.host.displayName(for: tap.extensionID)
+        let name = self.displayName(tap.extensionID)
         let now = SystemAudioTap.now()
-        let host = self.host.context(for: tap.extensionID)?.baseURL.host()
+        let host = self.host?.context(for: tap.extensionID)?.baseURL.host()
         let change = shared.update(SoundSource.all(capturing: webView, extensionHost: host), now: now)
         if let failure = shared.failure {
             ExtensionLog.write("tab capture for \(name): hearing WebKit's sound failed: \(failure)")
             Diagnostics.note("Tab capture sound failed", site: webView.url?.host(), "\(failure)")
-            self.host.bridge.emit("tabCapture.onStatusChanged", [["tabId": tab.id.hashValue & 0x7fffffff, "status": "error", "fullscreen": false] as [String: Any]], to: tap.extensionID)
+            self.host?.bridge.emit("tabCapture.onStatusChanged", [["tabId": tab.id.hashValue & 0x7fffffff, "status": "error", "fullscreen": false] as [String: Any]], to: tap.extensionID)
             stopUnavailableCapture(id, because: failure)
             return
         }
@@ -2655,7 +2731,7 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
             tap.script = Self.elementScript
             tap.switching = false
             self.taps[id] = tap
-            let name = self.host.displayName(for: tap.extensionID)
+            let name = self.displayName(tap.extensionID)
             ExtensionLog.write("tab capture for \(name): the page's own audio is silent and streamed, so WebKit's sound, only while this tab is the one with sound")
             if !self.startShared(id), let controller = self.tab(tap.tabID)?.1 {
                 Toast.show(Self.pausedText(name), symbol: "pause.circle", duration: 3, in: controller)
@@ -2706,6 +2782,20 @@ final class BridgeTabCapture: NSObject, BridgeNamespace, WKScriptMessageHandler 
         for (id, tap) in taps where tap.extensionID == extensionID { stop(id, because: "the extension went away") }
         pending = pending.filter { $0.value.extensionID != extensionID }
     }
+
+    /// Every capture ends and every page loses the handler, whatever is still being set up.
+    func shutDown() {
+        for id in Array(taps.keys) { stop(id, because: "the profile went away") }
+        pending = [:]
+        for controller in listening.values {
+            controller.removeScriptMessageHandler(forName: "zigzagTap", contentWorld: Self.world)
+            controller.removeScriptMessageHandler(forName: "zigzagTap", contentWorld: .page)
+        }
+        listening = [:]
+        sharedTimer?.invalidate()
+        sharedTimer = nil
+        host = nil
+    }
 }
 
 #if DEBUG
@@ -2734,7 +2824,7 @@ nonisolated private final class FakeSharedTap: SharedSoundCapture.Tap, @unchecke
 final class BridgeCommandKeys: BridgeNamespace {
     static let name = "commandKeys"
     static let permission = ""
-    let host: ExtensionHost
+    weak var host: ExtensionHost?
     init(host: ExtensionHost) { self.host = host }
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
@@ -2742,7 +2832,7 @@ final class BridgeCommandKeys: BridgeNamespace {
         switch fn {
         case "update":
             let details = args.object(0)
-            guard let name = details.string("name"), host.context(for: extensionID)?.commands.contains(where: { $0.id == name }) == true else {
+            guard let name = details.string("name"), try liveHost().context(for: extensionID)?.commands.contains(where: { $0.id == name }) == true else {
                 throw BridgeError("No command by that name")
             }
             // Only the keys can change: a command's description is the manifest's.

@@ -10,16 +10,18 @@ final class BridgeBookmarks: BridgeNamespace {
     static let name = "bookmarks"
     static let permission = "bookmarks"
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
-    init(host: ExtensionHost) { self.host = host }
+    weak var host: ExtensionHost?
     private var store: BookmarkStore { .shared }
-    private var profile: UUID { host.profileID }
+    /// Kept, so a call after shutdown still reads only this profile's tree.
+    private let profile: UUID
+    init(host: ExtensionHost) { self.host = host; profile = host.profileID }
     /// The tree as last told to listening extensions, to work out what changed.
     private var lastSeen: [String: BookmarksAPI.Placed]?
     private var watching: SignalToken?
     private var watchingImports: SignalToken?
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
+        _ = try liveHost()
         await withCheckedContinuation { done in store.whenLoaded { done.resume() } }
         var tree = store.tree(profile)
         let before = tree
@@ -40,13 +42,19 @@ final class BridgeBookmarks: BridgeNamespace {
             guard let self, change.profile == self.profile else { return }
             // Changes made before it belong outside it; its own onCreated events land between the two.
             self.announceChanges()
-            self.host.bridge.emit(change.started ? "bookmarks.onImportBegan" : "bookmarks.onImportEnded", [])
+            self.host?.bridge.emit(change.started ? "bookmarks.onImportBegan" : "bookmarks.onImportEnded", [])
         }
+    }
+
+    func shutDown() {
+        watching = nil
+        watchingImports = nil
+        host = nil
     }
 
     /// The bookmarks changed: work out what, and tell listening extensions as Chrome would.
     private func announceChanges() {
-        guard let before = lastSeen else { return }
+        guard let before = lastSeen, let host else { return }
         let tree = store.tree(profile)
         let after = BookmarksAPI.snapshot(tree)
         lastSeen = after

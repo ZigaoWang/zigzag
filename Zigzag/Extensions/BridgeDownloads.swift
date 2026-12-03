@@ -10,8 +10,10 @@ final class BridgeDownloads: BridgeNamespace {
     static let name = "downloads"
     static let permission = "downloads"
     /// The extensions it answers: one profile's.
-    let host: ExtensionHost
-    init(host: ExtensionHost) { self.host = host }
+    weak var host: ExtensionHost?
+    /// Kept, so what it reads after shutdown is still only this profile's.
+    private let profileID: UUID
+    init(host: ExtensionHost) { self.host = host; profileID = host.profileID }
     private let manager = DownloadManager.shared
     /// Chrome's download IDs are numbers that last the session; each Zigzag download gets one when first seen.
     private var numbers: [UUID: Int] = [:]
@@ -24,7 +26,7 @@ final class BridgeDownloads: BridgeNamespace {
     /// Nil once the profile is gone.
     private var fetcher: WKWebView? {
         if let made { return made }
-        guard let profile = host.profile else { return nil }
+        guard let profile = host?.profile else { return nil }
         made = WKWebView(frame: .zero, configuration: WebKitSetup.makeConfiguration(for: profile))
         return made
     }
@@ -39,6 +41,7 @@ final class BridgeDownloads: BridgeNamespace {
     private static let originPage = "<!DOCTYPE html>\n<meta charset=\"utf-8\">\n"
 
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
+        let host = try liveHost()
         switch fn {
         case "download":
             return try await start(args.object(0), extensionID: extensionID)
@@ -127,7 +130,7 @@ final class BridgeDownloads: BridgeNamespace {
         }
         let webView = try await downloadView(for: url, extensionID: extensionID)
         let window = WindowManager.shared.keyController?.window
-        let manager = manager, profile = host.profileID
+        let manager = manager, profile = profileID
         // Tracked in the handler: a blob answers at once, and WebKit drops a download with no delegate yet.
         let item: DownloadItem = await withCheckedContinuation { done in
             webView.startDownload(using: request) { done.resume(returning: manager.track($0, window: window, saveTo: destination, profile: profile)) }
@@ -151,6 +154,7 @@ final class BridgeDownloads: BridgeNamespace {
     /// A view on the extension's origin: its offscreen page when one is open, else a small blank page of its own kept
     /// for this. Nil when Zigzag has no writable copy of the extension.
     private func originView(for extensionID: String) async -> WKWebView? {
+        guard let host else { return nil }
         if let open = host.bridge.offscreen.page(for: extensionID) { return open }
         if let kept = originViews[extensionID] {
             await originLoads[extensionID]?.value
@@ -209,12 +213,12 @@ final class BridgeDownloads: BridgeNamespace {
     }
 
     /// The downloads this profile's extensions could see, newest first: private ones too, which only some may.
-    private var visible: [DownloadItem] { manager.items.filter { $0.state != .handedOff && Self.sees($0, in: host.profileID, seesPrivate: true) } }
+    private var visible: [DownloadItem] { manager.items.filter { $0.state != .handedOff && Self.sees($0, in: profileID, seesPrivate: true) } }
 
     /// The downloads this extension sees, newest first.
     private func visible(to extensionID: String) -> [DownloadItem] {
-        let seesPrivate = host.seesPrivate(extensionID)
-        return manager.items.filter { $0.state != .handedOff && Self.sees($0, in: host.profileID, seesPrivate: seesPrivate) }
+        let seesPrivate = host?.seesPrivate(extensionID) ?? false
+        return manager.items.filter { $0.state != .handedOff && Self.sees($0, in: profileID, seesPrivate: seesPrivate) }
     }
 
     private func item(_ number: Int, for extensionID: String) -> DownloadItem? {
@@ -310,13 +314,21 @@ final class BridgeDownloads: BridgeNamespace {
     }
 
     private func announceChanges() {
-        // A host outlives its profile (a namespace holds it): once the profile is gone, it stops watching.
-        guard host.profile != nil else { watching = nil; return }
-        tellChanges()
+        // Once the profile or its extensions are gone, it stops watching.
+        guard let host, host.profile != nil else { watching = nil; return }
+        tellChanges(host.bridge)
     }
 
-    private func tellChanges() {
-        let bridge = host.bridge
+    func shutDown() {
+        watching = nil
+        made = nil
+        originLoads.values.forEach { $0.cancel() }
+        originLoads = [:]
+        originViews = [:]
+        host = nil
+    }
+
+    private func tellChanges(_ bridge: ExtensionBridge) {
         let current = visible
         let ids = Set(current.map(\.id))
         for item in current {
