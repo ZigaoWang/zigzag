@@ -89,6 +89,31 @@ struct SwallowedExceptionTests {
     }
 }
 
+/// An exception thrown inside a Swift job is logged where it was thrown in debug builds: caught outside the job, it
+/// crashes later and far away (#695).
+@MainActor
+struct ThrowInSwiftJobLogTests {
+    /// Throws and catches in its isolated deinit, which runs as a job when let go of off the main thread.
+    private final class Thrower {
+        static var caught: NSException?
+        isolated deinit {
+            Self.caught = catchingException {
+                NSException(name: .genericException, reason: "named where thrown", userInfo: nil).raise()
+            }
+        }
+    }
+
+    @Test func aThrowInsideAJobIsNamed() async throws {
+        Thrower.caught = nil
+        nonisolated(unsafe) var thrower: Thrower? = Thrower()
+        DispatchQueue.global().async { thrower = nil }
+        let end = Date().addingTimeInterval(5)
+        while Thrower.caught == nil, Date() < end { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(Thrower.caught != nil)
+        #expect(lastThrowInSwiftJob() == "NSGenericException: named where thrown")
+    }
+}
+
 /// A download macOS couldn't mark as from the web is in Report a Problem: without the mark, its first open isn't checked.
 @MainActor struct QuarantineNoteTests {
     @Test func aFileThatCantBeMarkedIsNoted() {
