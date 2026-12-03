@@ -18,6 +18,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ### 修复
 - 设为“在特定网站上”的扩展现在会显示它请求了但访问不到的网站：“设置 › 扩展”在“此扩展请求的网站”下列出它们，每个都有“允许”按钮，扩展的菜单里也会显示“请求访问”。“允许”只给它在这个网站上请求的权限，不会多给。以前它在这些网站上的请求会直接失败，也看不出原因。感谢 [Lakeland97](https://github.com/Lakeland97)。([#688](https://github.com/ZigaoWang/zigzag/issues/688))
 - 打开“设置 › 标签页 › Vim 键位”，并在“设置 › 快捷键”里把 ⌃J 和 ⌃K 也设给了“下一个标签页”和“上一个标签页”时，命令栏打开期间这两个键会在它的列表里移动。以前它们会在命令栏后面切换标签页。感谢 [Laughing0900](https://github.com/Laughing0900)。([#567](https://github.com/ZigaoWang/zigzag/issues/567))
+- 新加的扩展现在跑在和 Chrome 一样的地址上，像 Meta 的 Muse 侧边栏这种只认 Chrome 扩展的网站也能在里面打开了。已经装好的扩展保持原来的地址和数据。([#668](https://github.com/ZigaoWang/zigzag/issues/668))
 - 删掉一份扩展还在用的个人资料后，点击、打字或下载有变化时 Zigzag 不会再退出。([#694](https://github.com/ZigaoWang/zigzag/issues/694))
 - 打开 设置 › 标签页 › 离开 Zigzag 时显示小播放器 后，回到 Zigzag 时视频所在的窗口看得见但没点过（比如挡着它的 App 退出了，或另一个 Zigzag 窗口挪开了），视频和页面也会回到标签页。以前视频会留在小播放器里，窗口一直是黑的，直到点一下窗口。感谢 [Lakeland97](https://github.com/Lakeland97)。([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - Zigzag 用一整天也更省内存：关掉的标签页会把页面彻底放掉，不再像以前那样每个留下一兆多；Zigzag 存的标签页和页面截图也有上限，Mac 内存紧张或 Zigzag 在后台待了一阵子时会放掉。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
