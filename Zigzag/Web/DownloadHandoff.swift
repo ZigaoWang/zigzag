@@ -46,6 +46,18 @@ enum DownloadHandoff {
         forDownload && rule.handoffType == .file
     }
 
+    /// A handoff's flight is feedback that it is under way, so it happens when the handoff is attempted, as a
+    /// download's arc does — not when `perform` returns (#698).
+    ///
+    /// Only a handoff with no download of its own flies at the attempt. A File handoff downloads the file in Zigzag,
+    /// so `DownloadManager.started` already flies for it, and a download a rule takes has had that same start; flying
+    /// again would be a second arc for one handoff.
+    nonisolated static func fliesAtAttempt(hasDownload: Bool) -> Bool { !hasDownload }
+
+    /// A handoff that has no download to fly for it: the window its rule ran in shows it leaving for the Downloads
+    /// button. Sent at the decision, before `perform`, so a slow or failed handoff still shows that it began.
+    static let attempted = Signal<Request>()
+
     /// The matching rule, if any. `appliesToLinks` is true for links, false for downloads.
     static func firstMatch(_ url: URL, appliesToLinks: Bool, filename: String = "", isPrivate: Bool = false, in profile: Profile?) -> DownloadRule? {
         guard isHandoffable(url) else { return nil }
@@ -256,8 +268,14 @@ enum DownloadHandoff {
 
     /// Cookies are read only when the action uses them; temporary files are removed afterwards. `file` is the saved
     /// download for a File handoff, nil for a link or a URL handoff.
+    ///
+    /// `hasDownload` says a download of this same attempt has already flown to the Downloads button (`started`), so
+    /// the handoff must not fly again. A link handed off has no download, and flies as it is attempted (#698).
     @discardableResult
-    static func perform(_ rule: DownloadRule, request: Request, file: URL? = nil) async -> Outcome {
+    static func perform(_ rule: DownloadRule, request: Request, file: URL? = nil, hasDownload: Bool = false) async -> Outcome {
+        // The decision is made and the attempt begins now: show it leaving before the work, which may take a while
+        // or fail. Only for a handoff with no download of its own to have flown for it.
+        if fliesAtAttempt(hasDownload: hasDownload) { attempted.send(request) }
         var values = HandoffValues(link: request.url, file: file, referrer: request.referrer, filename: request.filename,
                                    mime: request.mime, space: request.space)
         // The file's real name may have gained a number to avoid another download.

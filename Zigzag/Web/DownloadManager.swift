@@ -48,9 +48,10 @@ final class DownloadItem {
     /// Why it stopped, in a few plain words, when it failed ("the connection dropped").
     fileprivate(set) var failure: String?
 
-    /// Finished, but the file isn't where it was saved any more (deleted, or moved in Finder).
+    /// Finished, but the file isn't where it was saved any more (deleted, or moved in Finder). A handed-off file has
+    /// one the same way, whether its state is `.finished` or `.handedOff` (#699).
     var fileIsMissing: Bool {
-        guard state == .finished else { return false }
+        guard state == .finished || state == .handedOff, destination != nil else { return false }
         DiskWatch.note()
         return !(destination.map { FileManager.default.fileExists(atPath: $0.path) } ?? false)
     }
@@ -337,8 +338,11 @@ final class DownloadManager: NSObject {
         changed.send(item)
     }
     func debugPromiseOpen(_ on: Bool, on item: DownloadItem) { item.opensWhenFinished = on }
-    /// What was opened, instead of opening it: the finish path, run without a download (`debugFinish`).
+    /// What was opened, instead of opening it: a row's click, and the finish path run without a download
+    /// (`debugFinish`).
     static var debugOpened: ((URL) -> Void)?
+    /// What was shown in Finder, instead of showing it: a row's Show in Finder button.
+    static var debugRevealed: ((URL) -> Void)?
     /// The file chosen in the save sheet, for a test: the sheet isn't shown, and this gets the name and window.
     static var debugAskWhere: ((String, NSWindow?) -> URL?)?
     /// The last step of `downloadDidFinish`, for a test: the item is finished, and opens if it was promised to.
@@ -614,20 +618,27 @@ final class DownloadManager: NSObject {
 
     func reveal(_ item: DownloadItem) {
         guard let url = item.destination else { return }
+        #if DEBUG
+        if let debugRevealed = Self.debugRevealed { debugRevealed(url); return }
+        #endif
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
     /// A click on a row: opens a finished file, or one still coming in when it finishes. False when nothing will open.
+    /// A handed-off file opens like a finished one; a handed-off link has no file to open (#699).
     @discardableResult
     func open(_ item: DownloadItem) -> Bool {
         switch item.state {
-        case .finished:
+        case .finished, .handedOff:
             guard let url = item.destination else { return false }
+            #if DEBUG
+            if let debugOpened = Self.debugOpened { debugOpened(url); return true }
+            #endif
             NSWorkspace.shared.open(url)
             return true
         case .downloading, .paused:
             return queueToOpen(item)
-        case .failed, .cancelled, .handedOff:
+        case .failed, .cancelled:
             return false
         }
     }
@@ -961,7 +972,7 @@ extension DownloadManager: WKDownloadDelegate {
                 if DownloadHandoff.defersToSavedFile(rule, forDownload: true) {
                     fileHandoff = PendingFileHandoff(rule: rule, request: handoff)
                 } else {
-                    let outcome = await DownloadHandoff.perform(rule, request: handoff)
+                    let outcome = await DownloadHandoff.perform(rule, request: handoff, hasDownload: true)
                     if outcome == .handedOff {
                         items.removeAll { $0.download === download }
                         changed.send(nil)
@@ -1195,7 +1206,7 @@ extension DownloadManager: WKDownloadDelegate {
                 return
             }
             Task { @MainActor in
-                let outcome = await DownloadHandoff.perform(handoff.rule, request: handoff.request, file: file)
+                let outcome = await DownloadHandoff.perform(handoff.rule, request: handoff.request, file: file, hasDownload: true)
                 if case .failed = outcome { DownloadHandoff.report(outcome, rule: handoff.rule, request: handoff.request) }
                 if outcome == .handedOff {
                     self.recordHandoff(handoff.rule, request: handoff.request, file: file, item: item)

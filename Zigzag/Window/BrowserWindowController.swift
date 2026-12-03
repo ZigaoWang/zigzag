@@ -338,6 +338,15 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             if let source = item.window, source !== self.window, self.window?.isKeyWindow != true { return }
             self.bothSidebars { $0.pulseDownloads() }
         })
+        // A URL handoff has no download, so it flies as it is attempted, the way a download's arc does (#698).
+        tokens.append(DownloadHandoff.attempted.observe { [weak self] request in
+            guard let self,
+                  Self.showsHandoffFlight(from: request.window, isPrivate: request.isPrivate,
+                                          in: self.window, privateWindow: self.tabManager.isPrivate),
+                  !self.flyingHandoffs.contains(request.url.absoluteString),
+                  !self.hasFloatingPanel || DownloadsPanel.isOpen(in: self.window) else { return }
+            self.flyHandoff(request)
+        })
         if #available(macOS 15.4, *) {
             tokens.append(ExtensionCenter.changed.observe { [weak self] in self?.scheduleExtensionActions() })
             tokens.append(ExtensionCenter.popupsChanged.observe { [weak self] in self?.scheduleExtensionActions() })
@@ -3050,11 +3059,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         sidebar.layoutSubtreeIfNeeded()
         let overlay = root.overlay
         guard let host = overlay.layer, let window else { return }
-        let anchor = sidebar.downloadsAnchor
         let sidebarShown = root.chromeSidebarShown || root.isSidebarFloatingVisible
         // Sidebar hidden: its Downloads button stands in at the same corner, and the download flies there.
         if !sidebarShown { showFloatingDownloads() }
-        let target = sidebarShown ? anchor : floatingDownloadsButton
+        let target = sidebarShown ? sidebar.downloadsAnchor : floatingDownloadsButton
         // The landing is one moment: the file goes into the button and the panel opens out of it, showing the file
         // come in, and tidies itself away a while after it's done. The ring on the button says the rest.
         let land = { [weak self] in
@@ -3066,18 +3074,88 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in self?.hideFloatingDownloads() }
             }
         }
-        // With Reduce Motion nothing flies: it lands at once.
+        let ext = (item.filename as NSString).pathExtension
+        let icon = NSWorkspace.shared.icon(for: UTType(filenameExtension: ext) ?? .data)
+        fly(icon: icon, overlay: overlay, host: host, target: target) { [weak self] in
+            self?.flyingDownloads.insert(item.id)
+        } land: { [weak self] in
+            self?.flyingDownloads.remove(item.id)
+            land()
+        }
+    }
+
+    /// Whether a handoff attempted in `source` flies in this window (#698): only in the window its rule ran in, and
+    /// only in the same kind of browsing, so a private handoff's flight never shows in a normal window or the reverse.
+    /// One that names no window flies as a download with none does.
+    static func showsHandoffFlight(from source: NSWindow?, isPrivate: Bool, in window: NSWindow?,
+                                   privateWindow: Bool) -> Bool {
+        isPrivate == privateWindow && (source == nil || source === window)
+    }
+
+    /// A URL handoff has no download, so nothing flies for it as Zigzag works; it is the one handoff that must be
+    /// shown leaving (#698). The link glyph — what the row draws for a handed-off link — arcs to the Downloads button
+    /// as it is attempted. The record is made only once the handoff succeeds, after this starts, so the landing opens
+    /// the panel on the row only if it is there by then, and otherwise just pulses as a download's does.
+    private func flyHandoff(_ request: DownloadHandoff.Request) {
+        sidebar.layoutSubtreeIfNeeded()
+        let overlay = root.overlay
+        guard let host = overlay.layer, let window else { return }
+        let sidebarShown = root.chromeSidebarShown || root.isSidebarFloatingVisible
+        if !sidebarShown { showFloatingDownloads() }
+        let target = sidebarShown ? sidebar.downloadsAnchor : floatingDownloadsButton
+        let land = { [weak self] in
+            guard let self else { return }
+            if let item = self.handoffRecord(for: request) {
+                if self.mayRevealStarted(item) {
+                    DownloadsPanel.reveal(from: target, in: self, closingAfter: item)
+                }
+            } else {
+                // No row to open on (yet, or ever, for one that failed): the ring says something was attempted.
+                self.bothSidebars { $0.pulseDownloads() }
+                if !sidebarShown, !DownloadsPanel.isOpen(in: self.window) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in self?.hideFloatingDownloads() }
+                }
+            }
+        }
+        // The same glyph the panel row draws for a handed-off link, at the size a file's icon flies.
+        let size: CGFloat = 44
+        let config = NSImage.SymbolConfiguration(pointSize: size, weight: .regular)
+            .applying(.init(paletteColors: [Tokens.Color.textSecondary]))
+        let glyph = NSImage(systemSymbolName: "link", accessibilityDescription: nil)?
+            .withSymbolConfiguration(config) ?? NSImage()
+        fly(icon: glyph, overlay: overlay, host: host, target: target) { [weak self] in
+            self?.flyingHandoffs.insert(request.url.absoluteString)
+        } land: { [weak self] in
+            self?.flyingHandoffs.remove(request.url.absoluteString)
+            land()
+        }
+    }
+
+    /// The row a handoff just made for this request, if it is listed here: a URL handoff's record has no file, so it
+    /// is the `.handedOff` row for the same link, made in the same window.
+    private func handoffRecord(for request: DownloadHandoff.Request) -> DownloadItem? {
+        DownloadManager.shared.items(isPrivate: request.isPrivate).first {
+            $0.state == .handedOff && $0.destination == nil && $0.sourceURL == request.url
+                && ($0.window == nil || $0.window === request.window)
+        }
+    }
+
+    /// Handoffs on their way to the button, by their link: a second attempt for the same one doesn't fly again.
+    private(set) var flyingHandoffs: Set<String> = []
+
+    /// The arc itself, shared by a download's file and a handoff's link. With Reduce Motion nothing flies: it lands
+    /// at once, so the panel still opens.
+    private func fly(icon: NSImage, overlay: NSView, host: CALayer, target: NSView,
+                     started: @escaping () -> Void, land: @escaping () -> Void) {
         guard !Tokens.Motion.reduceMotion else { land(); return }
         let card = root.cardFrame
         // From the pointer if it's over the page, otherwise the middle of the page.
-        let mouse = overlay.convert(window.mouseLocationOutsideOfEventStream, from: nil)
+        let mouse = overlay.convert(window?.mouseLocationOutsideOfEventStream ?? .zero, from: nil)
         let start = card.contains(mouse) ? mouse : NSPoint(x: card.midX, y: card.midY)
         floatingDownloads.layoutSubtreeIfNeeded()
         let end: NSPoint = !target.isHiddenOrHasHiddenAncestor
             ? overlay.convert(NSPoint(x: target.bounds.midX, y: target.bounds.midY), from: target)
             : NSPoint(x: card.minX + 24, y: card.maxY - 24)
-        let ext = (item.filename as NSString).pathExtension
-        let icon = NSWorkspace.shared.icon(for: UTType(filenameExtension: ext) ?? .data)
         let size: CGFloat = 56
         let flyer = CALayer()
         flyer.contents = icon
@@ -3131,10 +3209,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let group = CAAnimationGroup()
         group.animations = [move, scale, fade]
         group.duration = duration
-        flyingDownloads.insert(item.id)
+        started()
         CATransaction.begin()
-        CATransaction.setCompletionBlock { [weak self] in
-            self?.flyingDownloads.remove(item.id)
+        CATransaction.setCompletionBlock {
             Tokens.Motion.withoutAnimation { flyer.removeFromSuperlayer() }
             land()
         }
