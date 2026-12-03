@@ -47,7 +47,8 @@ enum SettingsPage {
             controller.open(url(for: pane ?? .general), disposition: .foregroundTab, allowSwitch: false)
         }
         controller.window?.makeKeyAndOrderFront(nil)
-        return manager.selectedTab.flatMap { isSettings($0.url) ? $0 : nil }
+        // The tab Settings is in, or is loading in: what's asked of it waits for its page.
+        return manager.selectedTab
     }
 
     /// Settings › Extensions for one extension of a profile, its box open: from its menu's "Wants Access" (#688).
