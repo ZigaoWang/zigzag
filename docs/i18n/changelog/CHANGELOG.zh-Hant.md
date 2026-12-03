@@ -9,27 +9,6 @@
 
 ## [Unreleased]
 
-### 新功能
-- 設定 › 分頁新增「滑鼠滾輪平滑捲動」：滾輪每轉一格只捲動一半的距離，並像 Firefox 那樣平滑滑過去；指標下的區域和自己處理滾輪的網站照常運作。不影響觸控板和巧控滑鼠，預設關閉。感謝 [farfromrefug](https://github.com/farfromrefug)。([#618](https://github.com/ZigaoWang/zigzag/issues/618))
-
-### 修正
-- 規則轉交的連結現在會在送出時像下載一樣飛向下載按鈕。下載面板裡轉交過的檔案那一列現在可以打開檔案、在 Finder 中顯示，macOS 清掉檔案後會顯示「已移動或刪除」。感謝 [Lakeland97](https://github.com/Lakeland97)。([#698](https://github.com/ZigaoWang/zigzag/issues/698), [#699](https://github.com/ZigaoWang/zigzag/issues/699))
-- 設為「在特定網站上」的延伸功能現在會顯示它請求了但存取不到的網站：「設定 › 延伸功能」在「此延伸功能請求的網站」下列出它們，每個都有「允許」按鈕，延伸功能的選單裡也會顯示「請求存取」。「允許」只給它在這個網站上請求的權限，不會多給。以前它在這些網站上的請求會直接失敗，也看不出原因。感謝 [Lakeland97](https://github.com/Lakeland97)。([#688](https://github.com/ZigaoWang/zigzag/issues/688))
-- 開啟「設定 › 分頁 › Vim 按鍵」，並在「設定 › 鍵盤快速鍵」裡把 ⌃J 和 ⌃K 也設給「下一個分頁」和「上一個分頁」時，指令列開啟期間這兩個鍵會在它的清單裡移動。以前它們會在指令列後面切換分頁。感謝 [Laughing0900](https://github.com/Laughing0900)。([#567](https://github.com/ZigaoWang/zigzag/issues/567))
-- 新加入的擴充功能現在在和 Chrome 一樣的位址上執行，像 Meta 的 Muse 側邊欄這類只信任 Chrome 擴充功能的網站也能在裡面載入。已經安裝的擴充功能保留原本的位址和資料。([#668](https://github.com/ZigaoWang/zigzag/issues/668))
-- 移除擴充功能時現在會和 Chrome 一樣把它儲存的資料一起移除，再加回來就是全新的狀態。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
-- 刪除一份擴充功能還在使用的個人資料後，點按、打字或下載有變化時 Zigzag 不會再結束。([#694](https://github.com/ZigaoWang/zigzag/issues/694))
-- 開啟 設定 › 分頁 › 離開 Zigzag 時顯示小播放器 後，回到 Zigzag 時影片所在的視窗看得到但沒點過（例如擋著它的 App 結束了，或另一個 Zigzag 視窗移開了），影片和頁面也會回到分頁。以前影片會留在小播放器裡，視窗一直是黑的，直到點一下視窗。感謝 [Lakeland97](https://github.com/Lakeland97)。([#690](https://github.com/ZigaoWang/zigzag/issues/690))
-- Zigzag 用一整天也更省記憶體：關掉的標籤頁會把頁面徹底放掉，不再像以前那樣每個留下一 MB 多；Zigzag 存的標籤頁和頁面截圖也有上限，Mac 記憶體不足或 Zigzag 在背景待了一陣子時會放掉。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-- 切換空間、關閉分頁，以及在側邊欄中捲動很長的分頁列表時都保持流暢：側邊欄會重複使用既有的列，而不是每次都新建。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-- 網址列不是自動隱藏時，捲動網頁讓 Mac 少做不少事：列不會藏起來，Zigzag 就不再跟著網頁的每一下捲動。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-- 在一個淺色、一個深色的兩個透明空間之間滑動時，視窗的玻璃不再在半途突然從深灰變成淺灰：它會像上面的顏色一樣，隨著手指從一種過渡到另一種；切換空間時也一樣。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- 在淺色空間和深色空間之間滑動後放手時，側邊欄的按鈕和網址不再以原本的樣子閃一下：它們會保持手指下的樣子，直到視窗也變成這樣，再從原本的狀態淡入。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- 網頁無法透過代理開啟時，錯誤頁面會說明是哪個代理：這台 Mac 上的代理 App（如 Clash 或 Surge）及其位址，或設定它的延伸功能名稱。代理中斷連線不會再被說成離線或網址有誤，Mac 例外清單裡的網站也不會算到代理頭上，頁面會建議檢查代理 App 是否在執行，而不是關掉代理。延伸功能設定的代理需要密碼時，現在會像 Chrome 一樣詢問你；延伸功能設定了 Zigzag 暫時無法使用的代理類型（如 SwitchyOmega 的自動切換）時，頁面會寫出是哪個延伸功能。「輔助說明 › 報告問題」會寫明開著哪些代理。 ([#697](https://github.com/ZigaoWang/zigzag/issues/697))
-- 在空間之間滑動時，側邊欄的控制項不再消失：大約從三分之一到三分之二的位置，網址會交叉淡化成即將到來的空間的頁面，網址欄、喜好項目和圓點也交叉淡化成那個空間的樣子，按鈕始終完整顯示，顏色在最清楚的位置以短暫淡入淡出切換。取消滑動會以同樣方式換回原本的；放手之前，分頁不會有任何變化。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- 依賴工作階段 Cookie 的登入（如 Microsoft 365 和 Azure DevOps）現在即使在 Zigzag 累積了許多網站的工作階段 Cookie 後，重新啟動也能保持：超出為下次啟動保留的上限時，留下的是網站最近設定的那些，而不再是依名稱排在前面的，以前這可能把 Microsoft 的登入擠掉。「輔助說明 › 報告問題」現在也會寫明結束時保留了什麼、啟動時放回了什麼。感謝 [retorquere](https://github.com/retorquere)。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
-- 在空間之間滑動時，網址會像分頁一樣跟著自己的空間一起滑動：即將到來的空間帶著自己的網址，以自己的淺色或深色出現，所以網址不會閃爍、變空白或在半路切換。按鈕、圓點和喜好項目留在原處，隨著手指變為新空間的淺色或深色，並在分頁到位時同時完成，不會延遲。滑到之前開過頁面的空間時，滑動不會再卡一下。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-
 ## [1.0.0] - 2026-11-30
 
 檔案可在分頁中打開，從 Markdown 和程式碼到 Word 和 Pages 文件；密碼鑰匙會顯示在登入欄位下方；AI 應用程式可以只取得你交給它們的分頁。滑動、網站控制、側邊欄和 Zigzag 的各個面板更沉穩，處處對齊。
@@ -60,6 +39,7 @@
 - 轉交連結或檔案的規則現在會在下載面板裡留下一列，用規則自己的話說明它去了哪裡，重新開啟 Zigzag 後這一列也還在；連結的那一列沒有可以打開的東西。轉交完成時，下載按鈕的圓環會閃一下；如果 Zigzag 在其他 App 後面，Dock 圖示會跳一下。感謝 [Lakeland97](https://github.com/Lakeland97)。([#677](https://github.com/ZigaoWang/zigzag/issues/677))
 - 「輔助說明」›「報告問題」新增「在 GitHub 上報告」，會在分頁中開啟只填好版本和 Mac 機型的新議題，並顯示支援電子郵件地址和「複製」按鈕，方便郵件連結在其他瀏覽器的網頁郵件中開啟時使用。截圖或影片可以拖進電子郵件或議題，報告也一樣。「輔助說明」›「GitHub 上的 Zigzag」會在 Zigzag 分頁中開啟，「關於 Zigzag」中「原始碼」一列顯示「在 GitHub 上加星號」。 ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
 - 啟動後打開第一個標籤頁時，Zigzag 不再卡一下：深色頁面用的網站修正會在啟動時於背景讀取。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- 設定 › 分頁新增「滑鼠滾輪平滑捲動」：滾輪每轉一格只捲動一半的距離，並像 Firefox 那樣平滑滑過去；指標下的區域和自己處理滾輪的網站照常運作。不影響觸控板和巧控滑鼠，預設關閉。感謝 [farfromrefug](https://github.com/farfromrefug)。([#618](https://github.com/ZigaoWang/zigzag/issues/618))
 
 ### 變更
 - 現在可以固定任意數量的延伸功能。網址列顯示三個：新固定的延伸功能會馬上出現在那裡，被擠出來的延伸功能仍然固定，排在網站設定的延伸功能最前面。固定對所有網站都有效，所以延伸功能選單裡的選項改為「固定到網址列」和「從網址列取消固定」。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -172,6 +152,22 @@
 - 開啟 設定 › 分頁 › 離開 Zigzag 時顯示小播放器 後，點到別的 App 時，只要視窗還看得到（在那個 App 旁邊或另一個顯示器上），影片就不會再跑進小播放器。視窗被完全擋住、縮到 Dock、隱藏或切到別的桌面後才會移過去。感謝 [Lakeland97](https://github.com/Lakeland97)。([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
 - 「設定」›「下載」現在把暫存檔案寫進每條下載規則的句子裡，檔案規則不會再讀成 App 名叫「暫存檔案」；同時處理連結的規則會把連結和下載並列，並只說明下載會先儲存。感謝 [Lakeland97](https://github.com/Lakeland97)。([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 - 把分頁拖出側邊欄再拖回原位放開，它會留在原處，不會跑到上面那個分頁下面。拖動時要把分頁放到另一個下面，現在得明確往右移一整格，放開前那條線會縮排顯示。([#686](https://github.com/ZigaoWang/zigzag/issues/686))
+- 規則轉交的連結現在會在送出時像下載一樣飛向下載按鈕。下載面板裡轉交過的檔案那一列現在可以打開檔案、在 Finder 中顯示，macOS 清掉檔案後會顯示「已移動或刪除」。感謝 [Lakeland97](https://github.com/Lakeland97)。([#698](https://github.com/ZigaoWang/zigzag/issues/698), [#699](https://github.com/ZigaoWang/zigzag/issues/699))
+- 設為「在特定網站上」的延伸功能現在會顯示它請求了但存取不到的網站：「設定 › 延伸功能」在「此延伸功能請求的網站」下列出它們，每個都有「允許」按鈕，延伸功能的選單裡也會顯示「請求存取」。「允許」只給它在這個網站上請求的權限，不會多給。以前它在這些網站上的請求會直接失敗，也看不出原因。感謝 [Lakeland97](https://github.com/Lakeland97)。([#688](https://github.com/ZigaoWang/zigzag/issues/688))
+- 開啟「設定 › 分頁 › Vim 按鍵」，並在「設定 › 鍵盤快速鍵」裡把 ⌃J 和 ⌃K 也設給「下一個分頁」和「上一個分頁」時，指令列開啟期間這兩個鍵會在它的清單裡移動。以前它們會在指令列後面切換分頁。感謝 [Laughing0900](https://github.com/Laughing0900)。([#567](https://github.com/ZigaoWang/zigzag/issues/567))
+- 新加入的擴充功能現在在和 Chrome 一樣的位址上執行，像 Meta 的 Muse 側邊欄這類只信任 Chrome 擴充功能的網站也能在裡面載入。已經安裝的擴充功能保留原本的位址和資料。([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- 移除擴充功能時現在會和 Chrome 一樣把它儲存的資料一起移除，再加回來就是全新的狀態。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- 刪除一份擴充功能還在使用的個人資料後，點按、打字或下載有變化時 Zigzag 不會再結束。([#694](https://github.com/ZigaoWang/zigzag/issues/694))
+- 開啟 設定 › 分頁 › 離開 Zigzag 時顯示小播放器 後，回到 Zigzag 時影片所在的視窗看得到但沒點過（例如擋著它的 App 結束了，或另一個 Zigzag 視窗移開了），影片和頁面也會回到分頁。以前影片會留在小播放器裡，視窗一直是黑的，直到點一下視窗。感謝 [Lakeland97](https://github.com/Lakeland97)。([#690](https://github.com/ZigaoWang/zigzag/issues/690))
+- Zigzag 用一整天也更省記憶體：關掉的標籤頁會把頁面徹底放掉，不再像以前那樣每個留下一 MB 多；Zigzag 存的標籤頁和頁面截圖也有上限，Mac 記憶體不足或 Zigzag 在背景待了一陣子時會放掉。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- 切換空間、關閉分頁，以及在側邊欄中捲動很長的分頁列表時都保持流暢：側邊欄會重複使用既有的列，而不是每次都新建。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- 網址列不是自動隱藏時，捲動網頁讓 Mac 少做不少事：列不會藏起來，Zigzag 就不再跟著網頁的每一下捲動。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- 在一個淺色、一個深色的兩個透明空間之間滑動時，視窗的玻璃不再在半途突然從深灰變成淺灰：它會像上面的顏色一樣，隨著手指從一種過渡到另一種；切換空間時也一樣。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- 在淺色空間和深色空間之間滑動後放手時，側邊欄的按鈕和網址不再以原本的樣子閃一下：它們會保持手指下的樣子，直到視窗也變成這樣，再從原本的狀態淡入。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- 網頁無法透過代理開啟時，錯誤頁面會說明是哪個代理：這台 Mac 上的代理 App（如 Clash 或 Surge）及其位址，或設定它的延伸功能名稱。代理中斷連線不會再被說成離線或網址有誤，Mac 例外清單裡的網站也不會算到代理頭上，頁面會建議檢查代理 App 是否在執行，而不是關掉代理。延伸功能設定的代理需要密碼時，現在會像 Chrome 一樣詢問你；延伸功能設定了 Zigzag 暫時無法使用的代理類型（如 SwitchyOmega 的自動切換）時，頁面會寫出是哪個延伸功能。「輔助說明 › 報告問題」會寫明開著哪些代理。 ([#697](https://github.com/ZigaoWang/zigzag/issues/697))
+- 在空間之間滑動時，側邊欄的控制項不再消失：大約從三分之一到三分之二的位置，網址會交叉淡化成即將到來的空間的頁面，網址欄、喜好項目和圓點也交叉淡化成那個空間的樣子，按鈕始終完整顯示，顏色在最清楚的位置以短暫淡入淡出切換。取消滑動會以同樣方式換回原本的；放手之前，分頁不會有任何變化。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- 依賴工作階段 Cookie 的登入（如 Microsoft 365 和 Azure DevOps）現在即使在 Zigzag 累積了許多網站的工作階段 Cookie 後，重新啟動也能保持：超出為下次啟動保留的上限時，留下的是網站最近設定的那些，而不再是依名稱排在前面的，以前這可能把 Microsoft 的登入擠掉。「輔助說明 › 報告問題」現在也會寫明結束時保留了什麼、啟動時放回了什麼。感謝 [retorquere](https://github.com/retorquere)。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
+- 在空間之間滑動時，網址會像分頁一樣跟著自己的空間一起滑動：即將到來的空間帶著自己的網址，以自己的淺色或深色出現，所以網址不會閃爍、變空白或在半路切換。按鈕、圓點和喜好項目留在原處，隨著手指變為新空間的淺色或深色，並在分頁到位時同時完成，不會延遲。滑到之前開過頁面的空間時，滑動不會再卡一下。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [0.10.3] - 2026-12-03
 

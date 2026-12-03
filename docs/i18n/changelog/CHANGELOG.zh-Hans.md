@@ -12,27 +12,6 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
-### 新功能
-- 设置 › 标签页新增“鼠标滚轮平滑滚动”：滚轮每转一格只滚动一半的距离，并像 Firefox 那样平滑滑过去；指针下的区域和自己处理滚轮的网站照常工作。不影响触控板和妙控鼠标，默认关闭。感谢 [farfromrefug](https://github.com/farfromrefug)。([#618](https://github.com/ZigaoWang/zigzag/issues/618))
-
-### 修复
-- 规则转交的链接现在会在发出时像下载一样飞向下载按钮。下载面板里转交过的文件那一行现在可以打开文件、在“访达”中显示，macOS 清掉文件后会显示“已移动或删除”。感谢 [Lakeland97](https://github.com/Lakeland97)。([#698](https://github.com/ZigaoWang/zigzag/issues/698), [#699](https://github.com/ZigaoWang/zigzag/issues/699))
-- 设为“在特定网站上”的扩展现在会显示它请求了但访问不到的网站：“设置 › 扩展”在“此扩展请求的网站”下列出它们，每个都有“允许”按钮，扩展的菜单里也会显示“请求访问”。“允许”只给它在这个网站上请求的权限，不会多给。以前它在这些网站上的请求会直接失败，也看不出原因。感谢 [Lakeland97](https://github.com/Lakeland97)。([#688](https://github.com/ZigaoWang/zigzag/issues/688))
-- 打开“设置 › 标签页 › Vim 键位”，并在“设置 › 快捷键”里把 ⌃J 和 ⌃K 也设给了“下一个标签页”和“上一个标签页”时，命令栏打开期间这两个键会在它的列表里移动。以前它们会在命令栏后面切换标签页。感谢 [Laughing0900](https://github.com/Laughing0900)。([#567](https://github.com/ZigaoWang/zigzag/issues/567))
-- 新加的扩展现在跑在和 Chrome 一样的地址上，像 Meta 的 Muse 侧边栏这种只认 Chrome 扩展的网站也能在里面打开了。已经装好的扩展保持原来的地址和数据。([#668](https://github.com/ZigaoWang/zigzag/issues/668))
-- 删除扩展时现在会和 Chrome 一样把它存的数据一起删掉，再加回来就是全新的。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
-- 删掉一份扩展还在用的个人资料后，点击、打字或下载有变化时 Zigzag 不会再退出。([#694](https://github.com/ZigaoWang/zigzag/issues/694))
-- 打开 设置 › 标签页 › 离开 Zigzag 时显示小播放器 后，回到 Zigzag 时视频所在的窗口看得见但没点过（比如挡着它的 App 退出了，或另一个 Zigzag 窗口挪开了），视频和页面也会回到标签页。以前视频会留在小播放器里，窗口一直是黑的，直到点一下窗口。感谢 [Lakeland97](https://github.com/Lakeland97)。([#690](https://github.com/ZigaoWang/zigzag/issues/690))
-- Zigzag 用一整天也更省内存：关掉的标签页会把页面彻底放掉，不再像以前那样每个留下一兆多；Zigzag 存的标签页和页面截图也有上限，Mac 内存紧张或 Zigzag 在后台待了一阵子时会放掉。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-- 切换空间、关闭标签页以及在边栏中滚动很长的标签页列表时都保持流畅：边栏会重复使用已有的行，而不是每次都新建。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-- 地址栏不是自动隐藏时，滚动网页让 Mac 少干不少活：栏不会藏起来，Zigzag 就不再跟着网页的每一下滚动。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
-- 在一个浅色、一个深色的两个透明空间之间轻扫时，窗口的玻璃不再在半路突然从深灰变成浅灰：它会像上面的颜色一样，随着手指从一种过渡到另一种；切换空间时也一样。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- 在浅色空间和深色空间之间轻扫后松手时，边栏的按钮和地址不再以原来的样子闪一帧：它们会保持手指下的样子，直到窗口也变成这样，再从原来的状态淡入。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- 网页无法通过代理打开时，错误页面会说明是哪个代理：这台 Mac 上的代理 App（如 Clash 或 Surge）及其地址，或设置它的扩展的名称。代理断开连接不会再被说成离线或地址有误，Mac 例外列表里的网站也不会算到代理头上，页面会建议检查代理 App 是否在运行，而不是关掉代理。扩展设置的代理需要密码时，现在会像 Chrome 一样询问你；扩展设置了 Zigzag 暂时无法使用的代理类型（如 SwitchyOmega 的自动切换）时，页面会写出是哪个扩展。“帮助 › 报告问题”会写明开着哪些代理。 ([#697](https://github.com/ZigaoWang/zigzag/issues/697))
-- 在空间之间轻扫时，边栏的控件不再消失：大约从三分之一到三分之二的位置，地址会交叉淡化成即将到来的空间的页面，地址栏、个人收藏和圆点也交叉淡化成那个空间的样子，按钮始终完整显示，颜色在最清楚的位置以短暂淡入淡出切换。取消轻扫会以同样方式换回原来的；松手之前，标签页不会有任何变化。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- 依赖会话 Cookie 的登录（如 Microsoft 365 和 Azure DevOps）现在即使在 Zigzag 积累了许多网站的会话 Cookie 后，重启也能保持：超出为下次启动保留的上限时，留下的是网站最近设置的那些，而不再是按名称排在前面的，以前这可能把 Microsoft 的登录挤掉。“帮助 › 报告问题”现在也会写明退出时保留了什么、启动时放回了什么。感谢 [retorquere](https://github.com/retorquere)。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
-- 在空间之间轻扫时，地址会像标签页一样跟着自己的空间一起滑动：即将到来的空间带着自己的地址，以自己的浅色或深色出现，所以地址不会闪烁、变空白或在半路切换。按钮、圆点和个人收藏留在原处，随着手指变为新空间的浅色或深色，并在标签页到位时同时完成，不会滞后。滑到之前打开过页面的空间时，轻扫不会再卡一下。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-
 ## [1.0.0] - 2026-11-30
 
 文件可在标签页中打开，从 Markdown 和代码到 Word 和 Pages 文稿；通行密钥显示在登录栏下方；AI 应用可以只获得你交给它们的标签页。轻扫、网站控制、边栏和 Zigzag 的各个面板更加沉稳，处处对齐。
@@ -63,6 +42,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 转交链接或文件的规则现在会在下载面板里留下一行，用规则自己的话说明它去了哪里，重新打开 Zigzag 后这一行也还在；链接的那一行没有可以打开的东西。转交完成时，下载按钮的圆环会闪一下；如果 Zigzag 在其他 App 后面，程序坞图标会跳一下。感谢 [Lakeland97](https://github.com/Lakeland97)。([#677](https://github.com/ZigaoWang/zigzag/issues/677))
 - “帮助”›“报告问题”新增“在 GitHub 上报告”，会在标签页中打开一个只填好版本和 Mac 型号的新 Issue；同时显示支持邮箱地址和“拷贝”按钮，方便邮件链接在其他浏览器的网页邮箱中打开时使用。截屏或视频可以拖进电子邮件或 Issue，报告也一样。“帮助”›“GitHub 上的 Zigzag”会在 Zigzag 标签页中打开，“关于 Zigzag”中“源代码”一行显示“在 GitHub 上加星标”。 ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
 - 启动后打开第一个标签页时，Zigzag 不再卡一下：深色页面用的网站修正会在启动时于后台读取。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- 设置 › 标签页新增“鼠标滚轮平滑滚动”：滚轮每转一格只滚动一半的距离，并像 Firefox 那样平滑滑过去；指针下的区域和自己处理滚轮的网站照常工作。不影响触控板和妙控鼠标，默认关闭。感谢 [farfromrefug](https://github.com/farfromrefug)。([#618](https://github.com/ZigaoWang/zigzag/issues/618))
 
 ### 更改
 - 现在可以固定任意数量的扩展。地址栏显示三个：新固定的扩展会马上出现在那里，被挤出来的扩展仍然固定，排在网站设置的扩展最前面。固定对所有网站都有效，所以扩展菜单里的选项改为“固定到地址栏”和“从地址栏取消固定”。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -175,6 +155,22 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 打开 设置 › 标签页 › 离开 Zigzag 时显示小播放器 后，点到别的 App 时，只要窗口还看得见（在那个 App 旁边或另一块显示器上），视频就不会再跑进小播放器。窗口被完全挡住、最小化、隐藏或切到别的桌面后才会移过去。感谢 [Lakeland97](https://github.com/Lakeland97)。([#496](https://github.com/ZigaoWang/zigzag/issues/496), [#683](https://github.com/ZigaoWang/zigzag/issues/683))
 - “设置”›“下载”现在把临时文件写进每条下载规则的句子里，文件规则不会再读成应用名叫“临时文件”；同时处理链接的规则会把链接和下载并列，并只说明下载会先保存。感谢 [Lakeland97](https://github.com/Lakeland97)。([#678](https://github.com/ZigaoWang/zigzag/issues/678))
 - 把标签页拖出侧边栏再拖回原位松开，它会留在原处，不会跑到上面那个标签页下面。拖动时要把标签页放到另一个下面，现在得明确往右移一整格，松手前那条线会缩进显示。([#686](https://github.com/ZigaoWang/zigzag/issues/686))
+- 规则转交的链接现在会在发出时像下载一样飞向下载按钮。下载面板里转交过的文件那一行现在可以打开文件、在“访达”中显示，macOS 清掉文件后会显示“已移动或删除”。感谢 [Lakeland97](https://github.com/Lakeland97)。([#698](https://github.com/ZigaoWang/zigzag/issues/698), [#699](https://github.com/ZigaoWang/zigzag/issues/699))
+- 设为“在特定网站上”的扩展现在会显示它请求了但访问不到的网站：“设置 › 扩展”在“此扩展请求的网站”下列出它们，每个都有“允许”按钮，扩展的菜单里也会显示“请求访问”。“允许”只给它在这个网站上请求的权限，不会多给。以前它在这些网站上的请求会直接失败，也看不出原因。感谢 [Lakeland97](https://github.com/Lakeland97)。([#688](https://github.com/ZigaoWang/zigzag/issues/688))
+- 打开“设置 › 标签页 › Vim 键位”，并在“设置 › 快捷键”里把 ⌃J 和 ⌃K 也设给了“下一个标签页”和“上一个标签页”时，命令栏打开期间这两个键会在它的列表里移动。以前它们会在命令栏后面切换标签页。感谢 [Laughing0900](https://github.com/Laughing0900)。([#567](https://github.com/ZigaoWang/zigzag/issues/567))
+- 新加的扩展现在跑在和 Chrome 一样的地址上，像 Meta 的 Muse 侧边栏这种只认 Chrome 扩展的网站也能在里面打开了。已经装好的扩展保持原来的地址和数据。([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- 删除扩展时现在会和 Chrome 一样把它存的数据一起删掉，再加回来就是全新的。 ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
+- 删掉一份扩展还在用的个人资料后，点击、打字或下载有变化时 Zigzag 不会再退出。([#694](https://github.com/ZigaoWang/zigzag/issues/694))
+- 打开 设置 › 标签页 › 离开 Zigzag 时显示小播放器 后，回到 Zigzag 时视频所在的窗口看得见但没点过（比如挡着它的 App 退出了，或另一个 Zigzag 窗口挪开了），视频和页面也会回到标签页。以前视频会留在小播放器里，窗口一直是黑的，直到点一下窗口。感谢 [Lakeland97](https://github.com/Lakeland97)。([#690](https://github.com/ZigaoWang/zigzag/issues/690))
+- Zigzag 用一整天也更省内存：关掉的标签页会把页面彻底放掉，不再像以前那样每个留下一兆多；Zigzag 存的标签页和页面截图也有上限，Mac 内存紧张或 Zigzag 在后台待了一阵子时会放掉。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- 切换空间、关闭标签页以及在边栏中滚动很长的标签页列表时都保持流畅：边栏会重复使用已有的行，而不是每次都新建。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- 地址栏不是自动隐藏时，滚动网页让 Mac 少干不少活：栏不会藏起来，Zigzag 就不再跟着网页的每一下滚动。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- 在一个浅色、一个深色的两个透明空间之间轻扫时，窗口的玻璃不再在半路突然从深灰变成浅灰：它会像上面的颜色一样，随着手指从一种过渡到另一种；切换空间时也一样。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- 在浅色空间和深色空间之间轻扫后松手时，边栏的按钮和地址不再以原来的样子闪一帧：它们会保持手指下的样子，直到窗口也变成这样，再从原来的状态淡入。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- 网页无法通过代理打开时，错误页面会说明是哪个代理：这台 Mac 上的代理 App（如 Clash 或 Surge）及其地址，或设置它的扩展的名称。代理断开连接不会再被说成离线或地址有误，Mac 例外列表里的网站也不会算到代理头上，页面会建议检查代理 App 是否在运行，而不是关掉代理。扩展设置的代理需要密码时，现在会像 Chrome 一样询问你；扩展设置了 Zigzag 暂时无法使用的代理类型（如 SwitchyOmega 的自动切换）时，页面会写出是哪个扩展。“帮助 › 报告问题”会写明开着哪些代理。 ([#697](https://github.com/ZigaoWang/zigzag/issues/697))
+- 在空间之间轻扫时，边栏的控件不再消失：大约从三分之一到三分之二的位置，地址会交叉淡化成即将到来的空间的页面，地址栏、个人收藏和圆点也交叉淡化成那个空间的样子，按钮始终完整显示，颜色在最清楚的位置以短暂淡入淡出切换。取消轻扫会以同样方式换回原来的；松手之前，标签页不会有任何变化。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- 依赖会话 Cookie 的登录（如 Microsoft 365 和 Azure DevOps）现在即使在 Zigzag 积累了许多网站的会话 Cookie 后，重启也能保持：超出为下次启动保留的上限时，留下的是网站最近设置的那些，而不再是按名称排在前面的，以前这可能把 Microsoft 的登录挤掉。“帮助 › 报告问题”现在也会写明退出时保留了什么、启动时放回了什么。感谢 [retorquere](https://github.com/retorquere)。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
+- 在空间之间轻扫时，地址会像标签页一样跟着自己的空间一起滑动：即将到来的空间带着自己的地址，以自己的浅色或深色出现，所以地址不会闪烁、变空白或在半路切换。按钮、圆点和个人收藏留在原处，随着手指变为新空间的浅色或深色，并在标签页到位时同时完成，不会滞后。滑到之前打开过页面的空间时，轻扫不会再卡一下。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [0.10.3] - 2026-12-03
 
