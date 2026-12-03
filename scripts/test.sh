@@ -121,6 +121,7 @@ in_build() { running_from "$products"; }
 cleanup() {
   trap - EXIT INT TERM
   [ -n "${sampler:-}" ] && { kill "$sampler"; wait "$sampler"; } 2>/dev/null
+  [ ${#watchers[@]} -gt 0 ] && { kill "${watchers[@]}"; wait "${watchers[@]}"; } 2>/dev/null
   [ ${#pids[@]} -gt 0 ] && kill "${pids[@]}" 2>/dev/null
   left=$(in_build)
   if [ -n "$left" ]; then
@@ -152,17 +153,94 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
+
+# A shard whose log hasn't grown and whose processes used under 1% CPU for ZZ_HANG_MINUTES (8) is hung: its test host
+# is sampled to build/test-logs/hang-<shard>.txt, it's stopped, and the suites it left unfinished are marked failed.
+hang_minutes=${ZZ_HANG_MINUTES:-8}
+# The shard's test hosts: this build's Zigzag started with its ZZ_TEST_SHARD.
+shard_hosts() {
+  for host in $(running_from "$app/Contents/MacOS/Zigzag"); do
+    ps -E -o command= -p "$host" 2>/dev/null | grep -q -E "(^| )ZZ_TEST_SHARD=$1( |$)" && echo "$host"
+  done
+}
+# The process $1 and everything under it.
+tree_of() {
+  ps -axo pid=,ppid= | awk -v root="$1" '{ parent[$1] = $2 } END {
+    for (p in parent) { q = p; while (q != "" && q != 0 && q != 1) { if (q == root) { print p; break } q = parent[q] } } }'
+}
+# Their CPU time so far, in seconds.
+cpu_seconds() {
+  [ $# -gt 0 ] || { echo 0; return; }
+  ps -o time= -p "$(echo "$@" | tr ' ' ,)" 2>/dev/null | awk '{ n = split($1, f, ":"); s = 0; for (i = 1; i <= n; i++) s = s * 60 + f[i]; t += s } END { printf "%.2f\n", t }'
+}
+watch_shard() {
+  local name=$1 pid=$2 log=$3 since size cpu now last_size last_cpu procs
+  since=$(date +%s); last_size=0; last_cpu=0
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep 15
+    procs="$(tree_of "$pid") $(shard_hosts "$name")"
+    size=$(wc -c < "$log" 2>/dev/null || echo 0)
+    # shellcheck disable=SC2086
+    cpu=$(cpu_seconds $procs)
+    now=$(date +%s)
+    # Any output, a process ending, or 1% of a CPU since the last activity counts as activity.
+    if [ "$size" != "$last_size" ] || awk -v c="$cpu" -v l="$last_cpu" -v e=$((now - since)) 'BEGIN { exit !(c < l || c - l >= 0.01 * e) }'; then
+      since=$now; last_size=$size; last_cpu=$cpu
+      continue
+    fi
+    [ $((now - since)) -ge $((hang_minutes * 60)) ] || continue
+    kill -0 "$pid" 2>/dev/null || return 0
+    # The last test that started and didn't finish (else the last started), and the suites left unfinished.
+    local last suites hung
+    last=$(grep -a -o -E '(◇ Test .* started|[✔✘] Test .* (passed|failed))' "$log" | awk '
+      /^◇/ { sub(/^◇ Test /, ""); sub(/ started$/, ""); if ($0 != "run") { open[$0] = ++n; latest = $0 } next }
+      { sub(/^[✔✘] Test /, ""); sub(/ (passed|failed).*$/, ""); delete open[$0] }
+      END { for (t in open) if (open[t] > best) { best = open[t]; name = t } print (name != "" ? name : latest) }')
+    suites=$(grep -a -o -E '(◇ Suite [A-Za-z0-9_]+ started|[✔✘] Suite [A-Za-z0-9_]+ (passed|failed))' "$log" | awk '
+      /^◇/ { open[$3] = 1; next } { delete open[$3] } END { for (s in open) print s }' | sort)
+    if [ -z "$suites" ] && grep -q -- -only-testing "$logs/$name"; then
+      suites=$(tr ' ' '\n' < "$logs/$name" | sed -n 's|^-only-testing:ZigzagTests/||p' | while read -r s; do
+        grep -a -q -E "✔ Suite $s passed" "$log" || echo "$s"; done)
+    fi
+    # In a log of its own: xcodebuild writes over lines added to its log.
+    echo "HUNG: $name ($(echo $suites)) after $hang_minutes min, last test: ${last:-none started}" | tee "$logs/$name-hang.log"
+    for s in $suites; do echo "✘ Suite $s failed: hung, stopped by the watchdog" >> "$logs/$name-hang.log"; done
+    hung=$(shard_hosts "$name")
+    rm -f "$logs/hang-$name.txt"
+    # shellcheck disable=SC2086
+    for host in ${hung:-$pid}; do
+      sample "$host" 3 -file "$logs/hang-$name.tmp" >/dev/null 2>&1
+      cat "$logs/hang-$name.tmp" >> "$logs/hang-$name.txt" 2>/dev/null; rm -f "$logs/hang-$name.tmp"
+    done
+    # xcodebuild first, or it starts the test host again.
+    procs=$(tree_of "$pid")
+    # shellcheck disable=SC2086
+    kill $procs 2>/dev/null
+    for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+    # shellcheck disable=SC2086
+    kill -9 $procs 2>/dev/null
+    # shellcheck disable=SC2086
+    kill -9 $hung $(shard_hosts "$name") 2>/dev/null
+    return 0
+  done
+}
+watchers=()
 # The test hosts are gone by the end, so their IDs are noted while they run.
 (while :; do running_from "$app/Contents/MacOS/Zigzag" >> "$hosts"; sleep 1; done) &
 sampler=$!
 for shard in $(ls "$logs" | grep -E '^shard-([0-9]+|pseudo)$' | sed "s|^|$logs/|"); do
   # The pseudo shard's test host starts with every string pseudo-localized.
   case "$shard" in *-pseudo) export TEST_RUNNER_ZIGZAG_PSEUDO_LOCALIZE=1 ;; *) unset TEST_RUNNER_ZIGZAG_PSEUDO_LOCALIZE ;; esac
+  # The test host is told its shard, so the watchdog can find it.
+  export TEST_RUNNER_ZZ_TEST_SHARD="${shard##*/}"
   # shellcheck disable=SC2046
-  "${xcb[@]}" test-without-building -parallel-testing-enabled NO -resultBundlePath "$shard.xcresult" $(cat "$shard") > "$shard.log" 2>&1 &
+  "${xcb[@]}" test-without-building -parallel-testing-enabled NO -test-timeouts-enabled YES \
+    -maximum-test-execution-time-allowance 600 -resultBundlePath "$shard.xcresult" $(cat "$shard") > "$shard.log" 2>&1 &
   pids+=($!)
+  watch_shard "${shard##*/}" $! "$shard.log" &
+  watchers+=($!)
 done
-unset TEST_RUNNER_ZIGZAG_PSEUDO_LOCALIZE
+unset TEST_RUNNER_ZIGZAG_PSEUDO_LOCALIZE TEST_RUNNER_ZZ_TEST_SHARD
 status=0
 for pid in "${pids[@]}"; do wait "$pid" || status=1; done
 
