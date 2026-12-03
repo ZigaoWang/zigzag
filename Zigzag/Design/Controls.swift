@@ -1060,6 +1060,64 @@ final class IconButton: InteractiveView {
         imageView.alphaValue = isEnabled ? 1 : Tokens.Opacity.disabled
     }
 
+    /// The button as it shows now, its fill and its glyph tinted and faded, for a cross-fade: drawn straight, as a
+    /// picture of the whole view is several times slower and a symbol's ink isn't in its layer's own render.
+    func picture(scale: CGFloat) -> CGImage? {
+        let size = bounds.size
+        guard size.width > 0, size.height > 0,
+              let context = CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale), bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue) else { return nil }
+        context.scaleBy(x: scale, y: scale)
+        if isFlipped {
+            context.translateBy(x: 0, y: size.height)
+            context.scaleBy(x: 1, y: -1)
+        }
+        if let fill = layer?.backgroundColor {
+            context.addPath(CGPath(roundedRect: bounds, cornerWidth: radius, cornerHeight: radius, transform: nil))
+            context.setFillColor(fill)
+            context.fillPath()
+        }
+        if let glyph = imageView.image, !imageView.isHidden {
+            var side = glyph.size
+            let box = imageView.frame
+            if side.width > box.width || side.height > box.height {
+                let fit = min(box.width / side.width, box.height / side.height)
+                side = NSSize(width: side.width * fit, height: side.height * fit)
+            }
+            let rect = NSRect(x: box.midX - side.width / 2, y: box.midY - side.height / 2, width: side.width, height: side.height)
+            context.saveGState()
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: isFlipped)
+            effectiveAppearance.performAsCurrentDrawingAppearance {
+                // Faded as the glyph is when off.
+                context.setAlpha(imageView.alphaValue)
+                context.beginTransparencyLayer(in: rect, auxiliaryInfo: nil)
+                glyph.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+                if let tint = imageView.contentTintColor, glyph.isTemplate {
+                    tint.setFill()
+                    rect.fill(using: .sourceAtop)
+                }
+                context.endTransparencyLayer()
+            }
+            NSGraphicsContext.restoreGraphicsState()
+            context.restoreGState()
+        }
+        // Layers laid over the glyph, a progress ring's.
+        for sub in layer?.sublayers ?? [] where sub !== imageView.layer && !sub.isHidden && sub.opacity > 0 {
+            context.saveGState()
+            if layer?.isGeometryFlipped == true, !isFlipped {
+                context.translateBy(x: 0, y: size.height)
+                context.scaleBy(x: 1, y: -1)
+            }
+            context.translateBy(x: sub.frame.minX, y: sub.frame.minY)
+            context.setAlpha(CGFloat(sub.opacity))
+            sub.render(in: context)
+            context.restoreGState()
+        }
+        return context.makeImage()
+    }
+
 }
 
 /// A plain text label that never wraps and never accepts clicks.

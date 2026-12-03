@@ -805,12 +805,26 @@ final class AddressView: InteractiveView {
         return buttonsOnly ? nil : super.hitTest(point)
     }
 
+    /// Mid-swipe, while a picture of the bar as it was fades out over it: how much of its own field and of its page's
+    /// name show, the rest being the picture's. Nil: all of them.
+    var crossfade: CGFloat? {
+        didSet {
+            guard crossfade != oldValue else { return }
+            let share = crossfade ?? 1
+            label.alphaValue = share
+            lock.alphaValue = share
+            stateDidChange(animated: false)
+        }
+    }
+
     override func stateDidChange(animated: Bool) {
         // The space's tinted field, lighter on hover and press. In the top bar, a neutral field that also shows on white.
         // None for buttons alone.
         let fill = buttonsOnly ? NSColor.clear : isOnPage ? (isPressed ? Tokens.Color.pressedFill : isHovered ? Tokens.Color.highlight : Tokens.Color.fieldFill)
             : isPressed ? Tokens.Chrome.fieldPressed : isHovered ? Tokens.Chrome.fieldHover : Tokens.Chrome.field
-        layer?.set(backgroundColor: cgColor(fill), animated: animated && !isHovered)
+        var drawn = cgColor(fill)
+        if let crossfade, let faded = drawn.copy(alpha: drawn.alpha * crossfade) { drawn = faded }
+        layer?.set(backgroundColor: drawn, animated: animated && !isHovered)
         Tokens.Motion.withoutAnimation {
             layer?.borderWidth = 0
         }
@@ -1524,10 +1538,13 @@ final class SidebarView: NSView {
     /// The selected page of a space, for the bar mid-swipe; set by the window.
     var selectedTab: ((UUID) -> Tab?)?
 
+    /// The address shows the page of the space coming in; the buttons follow at halfway (`showChromeTurn`).
     private func showComingTab(_ tab: Tab?) {
         showsComingTab = true
-        show(tab)
+        comingTab = tab
+        showAddress(tab)
     }
+    private weak var comingTab: Tab?
 
     /// The bar back on the window's own page.
     private func endComingTab() {
@@ -1537,6 +1554,16 @@ final class SidebarView: NSView {
     }
 
     private func show(_ tab: Tab?) {
+        showButtons(tab)
+        showAddress(tab)
+    }
+
+    private func showAddress(_ tab: Tab?) {
+        address.show(url: tab?.url, notSecure: tab?.isNotSecure ?? false)
+    }
+
+    /// The buttons for `tab`: back, forward, reload, and the address's star and site controls.
+    private func showButtons(_ tab: Tab?) {
         backButton.isEnabled = tab?.canGoBackOrReturn ?? false
         forwardButton.isEnabled = tab?.canGoForward ?? false
         reloadButton.isEnabled = tab != nil
@@ -1547,7 +1574,6 @@ final class SidebarView: NSView {
             tipLoading = loading
             reloadButton.toolTip = Self.reloadTip(loading: loading)
         }
-        address.show(url: tab?.url, notSecure: tab?.isNotSecure ?? false)
         address.setSaved(tab?.bookmarkID != nil && tab?.isPrivate != true, canSave: AddressView.canSave(for: tab))
         SitePanel.markCompatibility(address.siteControlsButton, url: tab?.url)
     }
@@ -2107,8 +2133,8 @@ final class SidebarView: NSView {
         super.viewDidChangeEffectiveAppearance()
         // At once, with the arrow drawn over it, so the circle never shows in the old ink for a moment.
         Tokens.Motion.withoutAnimation { tintDownloadsRing() }
-        // The window took the look the buttons kept since the fingers lifted.
-        if heldChrome != nil { inkChromeOverLists() }
+        // The window took the look the controls kept since the fingers lifted.
+        if chromeTurned { inkChromeOverLists() }
     }
 
     var downloadsAnchor: NSView { downloadsButton }
@@ -2436,75 +2462,264 @@ final class SidebarView: NSView {
         inkChromeOverLists()
     }
 
-    /// The sidebar's buttons, address and dots stay put over the blending color: while the fingers hold the lists, past
-    /// halfway they take the light or dark of the space coming in, as the color under them is more that space's by then.
-    /// When that changes their light or dark, they fade out toward halfway and back in after it, with the fingers, so
-    /// the change happens unseen and going back and forth over it never flickers. Let go, they follow the window.
+    /// The sidebar's buttons, address, favorites and dots stay put over the blending color, always there: from 35% of
+    /// a swipe to 65% they cross-fade to how they'll look in the space coming in, its light or dark and the page it's
+    /// on, as the color under them is more that space's. The live controls turn to the new space at once and a picture
+    /// of them as they were lies over them, fading out with the fingers: the address's field and text, the favorites and
+    /// the dots cross-fade between the two. A button both have stays whole: its ink, light on a dark space and dark on a
+    /// light one, turns at halfway, where the color under it is as far from either, since an ink half one and half
+    /// the other is the color under it there and would vanish. Let go, the rest of the way follows the lists; called
+    /// off, back the same way.
     private func inkChromeOverLists() {
-        let chrome: [NSView] = [sidebarButton, backButton, forwardButton, reloadButton, address, downloadsButton, newSpaceButton, updateCard]
-            + dots + [theirSpaceDot].compactMap { $0 } + nowPlayingCards
         let width = bounds.width
         let incoming = swipeOffset > 0 ? swipeNeighbors.left : swipeOffset < 0 ? swipeNeighbors.right : nil
         let tracking = swipeState == .tracking && width > 0
-        let share = tracking ? min(abs(swipeOffset) / width, 1) : 0
-        let coming = tracking ? incoming.flatMap { Library.shared.space($0) }?.windowAppearance : nil
-        var look = share >= 0.5 ? coming : nil
-        let changes = coming.map { $0.isDark != (window?.effectiveAppearance.isDark ?? $0.isDark) } ?? false
-        let fade = min(1, abs(share - 0.5) / Self.inkFade)
-        // The bar's page: past halfway, the selected one of the space coming in, swapped where the buttons are faded
-        // out, so the bar never jumps from one page to the other.
-        let comingTab = tracking ? incoming.flatMap { selectedTab?($0) } : nil
-        let pageChanges = tracking && incoming != nil && (comingTab?.url != restingTab?.url || comingTab?.isNotSecure != restingTab?.isNotSecure
-            || comingTab?.canGoBackOrReturn != restingTab?.canGoBackOrReturn || comingTab?.canGoForward != restingTab?.canGoForward)
-        var shown = changes || pageChanges ? fade : 1
         if tracking {
-            if share >= 0.5, incoming != nil {
-                if !showsComingTab || comingTab !== shownComingTab { shownComingTab = comingTab; showComingTab(comingTab) }
-            } else {
-                endComingTab()
+            chromeFade = nil
+            let share = min(abs(swipeOffset) / width, 1)
+            let turn = incoming == nil ? 0 : Self.crossfade(at: share)
+            if turn > 0, let incoming {
+                if !chromeTurned || turnedFor != incoming {
+                    if chromeTurned { turnChrome(to: nil) }
+                    keepChromePicture()
+                    turnChrome(to: incoming)
+                }
+            } else if chromeTurned {
+                // Under the whole picture of how they were, so it doesn't show.
+                showChromeTurn(0)
+                turnChrome(to: nil)
             }
-            chromeAtLift = (look, shown)
-        } else if let held = heldChrome {
-            // Let go toward a space in the other light or dark: the buttons keep the look and the fade they had under
-            // the fingers until the window has that look too, so they never show the old one for a frame between the
-            // fingers lifting and the switch, and then come back in from where they were.
-            if let kept = held.look, kept.isDark != window?.effectiveAppearance.isDark {
-                look = kept
-                shown = held.shown
-            } else {
-                heldChrome = nil
-                for view in chrome where view.isDescendant(of: self) && held.shown < 0.999 { Self.undim(view, from: held.shown) }
-            }
-        }
-        for view in chrome where view.isDescendant(of: self) {
-            if view.appearance !== look { view.appearance = look }
-            if heldChrome == nil, view.layer?.animation(forKey: Self.undimKey) != nil { continue }
-            Self.dim(view, to: shown)
-        }
-        // The favorites too, and past halfway they show the one you're on over there, swapped unseen the same way.
-        // Let go, they show whole, and keep that look until the new space is in.
-        // Called off, the bar goes back to the window's page; landing, it keeps the new space's until the switch.
-        if !tracking, !swipeLanding { endComingTab() }
-        guard tracking else {
-            // Back in from where the fingers left them, not at once.
-            if favoritesHeld, favoritesShown < 0.999 {
-                Self.undim(favoritesScroll, from: favoritesShown)
-                favoritesShown = 1
-            }
-            if landingPane == nil, handOff == nil { restFavorites() }
+            showChromeTurn(turn)
             return
         }
-        favoritesHeld = true
-        let picked = incoming.flatMap { selectedFavorite?($0) }
-        let repicks = incoming != nil && picked != favorites.selectedID
-        if favoritesScroll.appearance !== look { favoritesScroll.appearance = look }
-        favorites.preview(selected: share >= 0.5 && repicks ? .some(picked) : .none)
-        favoritesShown = changes || repicks ? fade : 1
-        Self.dim(favoritesScroll, to: favoritesShown)
+        // Landing: once the window has the new space's light or dark too, the controls follow it again.
+        if chromeTurned, !swipeLanding, chromeFade == nil, chromeShare >= 1,
+           let look = turnedLook, look.isDark == window?.effectiveAppearance.isDark {
+            let fold = turnedFor
+            turnChrome(to: nil, keepingPage: true)
+            _ = fold
+        }
+        if !chromeTurned, landingPane == nil, handOff == nil { restFavorites() }
     }
 
-    /// How much of the favorites showed when the fingers last moved.
-    private var favoritesShown: CGFloat = 1
+    /// How far through the cross-fade a swipe `share` of the way is: none to 35%, all of it from 65%.
+    static func crossfade(at share: CGFloat) -> CGFloat { min(1, max(0, (share - 0.35) / 0.3)) }
+
+    private var chromeViews: [NSView] {
+        ([sidebarButton, backButton, forwardButton, reloadButton, address, downloadsButton, newSpaceButton, updateCard]
+            + dots + [theirSpaceDot].compactMap { $0 } + nowPlayingCards).filter { $0.isDescendant(of: self) }
+    }
+
+    /// The live controls show the space a swipe is bringing in.
+    private var chromeTurned = false
+    private var turnedFor: UUID?
+    private var turnedLook: NSAppearance?
+    /// How much of the turned controls shows through the picture of how they were.
+    private var chromeShare: CGFloat = 0
+    /// A fade of the rest of the way, after the fingers lift.
+    private var chromeFade: (from: CGFloat, to: CGFloat, began: CFTimeInterval, done: () -> Void)?
+    /// Pictures of the controls as they were before the swipe turned them, over them.
+    private var chromePicture: CALayer?
+
+    /// A picture of each control as it is now, for the cross-fade.
+    private func keepChromePicture() {
+        chromePicture?.removeFromSuperlayer()
+        guard let root = layer else { return }
+        let picture = CALayer()
+        picture.zPosition = 1000
+        picture.opacity = 0
+        let scale = window?.backingScaleFactor ?? 2
+        // The address's field and text, the favorites and the dots, and the buttons' glyphs on their own.
+        let addressButtons = fieldButtons.filter { !$0.isHidden }
+        let blending: [NSView] = [address, favoritesScroll] + dots + [theirSpaceDot].compactMap { $0 }
+        func add(_ view: NSView, _ name: String) {
+            guard !view.isHiddenOrHasHiddenAncestor, view.bounds.width > 0, view.bounds.height > 0,
+                  let image = Self.picture(of: view, scale: scale) else { return }
+            let part = CALayer()
+            part.name = name
+            part.contents = image
+            part.contentsScale = scale
+            part.frame = convert(view.bounds, from: view)
+            picture.addSublayer(part)
+        }
+        addressButtons.forEach { $0.isHidden = true }
+        for view in blending { add(view, Self.blendPart) }
+        addressButtons.forEach { $0.isHidden = false }
+        for case let button as IconButton in fadingButtons where !button.isHiddenOrHasHiddenAncestor {
+            guard let image = button.picture(scale: scale) else { continue }
+            let view: NSView = button
+            let part = CALayer()
+            part.name = Self.buttonPart
+            part.contents = image
+            part.contentsScale = scale
+            part.frame = convert(view.bounds, from: view)
+            picture.addSublayer(part)
+        }
+        Tokens.Motion.withoutAnimation {
+            picture.frame = bounds
+            root.addSublayer(picture)
+        }
+        chromePicture = picture
+    }
+
+    /// `view` and what's in it as drawn now, at `scale`.
+    private static func picture(of view: NSView, scale: CGFloat) -> CGImage? {
+        guard let layer = view.layer else { return nil }
+        let size = view.bounds.size
+        guard let context = CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale), bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue) else { return nil }
+        context.scaleBy(x: scale, y: scale)
+        // A flipped layer draws top down: turned over, the picture reads as the view does.
+        if layer.isGeometryFlipped || view.isFlipped {
+            context.translateBy(x: 0, y: size.height)
+            context.scaleBy(x: 1, y: -1)
+        }
+        layer.render(in: context)
+        return context.makeImage()
+    }
+
+    /// The live controls as the space coming in shows them (nil: as the window's own space does).
+    private func turnChrome(to space: UUID?, keepingPage: Bool = false) {
+        let look = space.flatMap { Library.shared.space($0)?.windowAppearance }
+        for view in blendViews where view.appearance !== look { view.appearance = look }
+        if space == nil {
+            // Landed, the buttons show the page of the space it's on, whether or not the window has told the bar yet.
+            let landed = keepingPage ? currentSpaceID.flatMap { selectedTab?($0) } : nil
+            turnButtons(look: nil, tab: landed, resting: !keepingPage)
+            for view in fadingButtons { view.alphaValue = 1 }
+            buttonsTurned = false
+        }
+        if let space {
+            showComingTab(selectedTab?(space))
+            let picked = selectedFavorite?(space)
+            favorites.preview(selected: picked != favorites.selectedID ? .some(picked) : .none)
+            favoritesHeld = true
+            for view in fadingButtons where view.appearance !== look { view.appearance = look }
+            showButtons(comingTab)
+        } else {
+            if !keepingPage { endComingTab() }
+            favorites.preview(selected: .none)
+            address.crossfade = nil
+            chromePicture?.removeFromSuperlayer()
+            chromePicture = nil
+        }
+        if space != turnedFor { inkFade = nil; inkShown = 0 }
+        chromeTurned = space != nil
+        turnedFor = space
+        turnedLook = look
+    }
+
+    private static let blendPart = "blend"
+    private static let buttonPart = "button"
+
+    /// What cross-fades through a picture: the address's field and text, the favorites, the dots.
+    private var blendViews: [NSView] { [address, favoritesScroll] + dots + [theirSpaceDot].compactMap { $0 } }
+    /// What turns at halfway: the buttons, the address's own among them.
+    private var buttonViews: [NSView] {
+        chromeViews.filter { view in !blendViews.contains { $0 === view } } + fieldButtons
+    }
+    /// The address's own buttons, however deep in it they sit.
+    private var fieldButtons: [NSView] {
+        func buttons(in view: NSView) -> [NSView] { view.subviews.flatMap { $0 is IconButton ? [$0] : buttons(in: $0) } }
+        return buttons(in: address)
+    }
+    /// The buttons whose glyphs cross-fade; the cards among the buttons turn at halfway.
+    private var fadingButtons: [NSView] { buttonViews.filter { $0 is IconButton } }
+
+    /// The buttons in `look` (nil: the window's), and in the state of `tab`'s page; `resting`: the window's own.
+    private func turnButtons(look: NSAppearance?, tab: Tab?, resting: Bool) {
+        for view in buttonViews where view.appearance !== look { view.appearance = look }
+        if resting { if restingTabSet { showButtons(restingTab) } } else { showButtons(tab) }
+    }
+    /// Whether the buttons show the space coming in.
+    private var buttonsTurned = false
+
+    /// `turn` of the way from the picture of how the controls were to the live ones turned to the new space.
+    private func showChromeTurn(_ turn: CGFloat) {
+        chromeShare = turn
+        Tokens.Motion.withoutAnimation {
+            chromePicture?.opacity = chromeTurned ? 1 : 0
+            for part in chromePicture?.sublayers ?? [] where part.name != Self.buttonPart { part.opacity = Float(1 - turn) }
+        }
+        address.crossfade = chromeTurned && turn < 1 ? turn : nil
+        turnInk(to: chromeTurned && turn >= inkTurnsAt ? 1 : 0)
+        // The cards among the buttons turn at halfway.
+        let turned = chromeTurned && turn >= 0.5
+        if turned != buttonsTurned {
+            buttonsTurned = turned
+            let look = turned ? turnedLook : nil
+            for view in buttonViews where !(view is IconButton) && view.appearance !== look { view.appearance = look }
+        }
+    }
+
+    /// How far the glyphs' ink has turned to the space coming in, and where it's going.
+    private var inkShown: CGFloat = 0
+    private var inkFade: (from: CGFloat, to: CGFloat, began: CFTimeInterval)?
+    /// What `showInk` last put on screen, so a move that doesn't change it costs nothing.
+    private var inkApplied: CGFloat = 1
+    private weak var inkPicture: CALayer?
+
+    /// The glyphs' ink turns at one point, cross-fading over a moment of its own rather than with the fingers: light
+    /// ink and dark mixed are the glass's own shade midway, so held anywhere a glyph shows in one ink, whole.
+    /// Where in the cross-fade the ink turns. Dark ink reads on all but the darkest glass, light ink only on dark:
+    /// so dark ink comes in as soon as the cross-fade starts and goes out only as it ends.
+    private var inkTurnsAt: CGFloat {
+        guard let look = turnedLook, let window else { return 0.5 }
+        let dark = { (appearance: NSAppearance) in appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua }
+        if dark(look) == dark(window.effectiveAppearance) { return 0.5 }
+        return dark(look) ? 1 : 0.05
+    }
+
+    private func turnInk(to target: CGFloat) {
+        guard chromeTurned else { inkFade = nil; inkShown = 0; showInk(); return }
+        if let fade = inkFade, fade.to == target { return }
+        guard inkFade != nil || inkShown != target else { showInk(); return }
+        guard !Tokens.Motion.reduceMotion else { inkFade = nil; inkShown = target; showInk(); return }
+        inkFade = (inkShown, target, CACurrentMediaTime())
+        stepInk()
+    }
+
+    private func stepInk() {
+        guard let fade = inkFade else { return }
+        let t = min(1, (CACurrentMediaTime() - fade.began) / Tokens.Motion.state)
+        inkShown = fade.from + (fade.to - fade.from) * (t * t * (3 - 2 * t))
+        showInk()
+        guard t < 1 else { inkFade = nil; return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0 / 120) { [weak self] in self?.stepInk() }
+    }
+
+    private func showInk() {
+        let shown = chromeTurned ? inkShown : 1
+        guard shown != inkApplied || chromePicture !== inkPicture else { return }
+        inkApplied = shown
+        inkPicture = chromePicture
+        Tokens.Motion.withoutAnimation {
+            for part in chromePicture?.sublayers ?? [] where part.name == Self.buttonPart { part.opacity = Float(1 - inkShown) }
+            for view in fadingButtons { view.alphaValue = chromeTurned ? inkShown : 1 }
+        }
+    }
+
+    /// After the fingers lift: the rest of the cross-fade, to `target`, as quickly as the lists settle.
+    private func finishChromeTurn(to target: CGFloat, then done: @escaping () -> Void) {
+        let from = chromeShare
+        guard abs(target - from) > 0.001, !Tokens.Motion.reduceMotion else { showChromeTurn(target); done(); return }
+        chromeFade = (from, target, CACurrentMediaTime(), done)
+        stepChromeFade()
+    }
+
+    private func stepChromeFade() {
+        guard let fade = chromeFade else { return }
+        let t = min(1, (CACurrentMediaTime() - fade.began) / Tokens.Motion.standard)
+        let eased = 1 - (1 - t) * (1 - t)
+        showChromeTurn(fade.from + (fade.to - fade.from) * eased)
+        guard t < 1 else {
+            chromeFade = nil
+            fade.done()
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0 / 120) { [weak self] in self?.stepChromeFade() }
+    }
 
     /// The favorite you're on in a space, if you're on one there.
     var selectedFavorite: ((UUID) -> UUID?)?
@@ -2518,51 +2733,10 @@ final class SidebarView: NSView {
         favoritesHeld = false
         favoritesScroll.appearance = nil
         favorites.preview(selected: .none)
-        Self.dim(favoritesScroll, to: 1)
     }
 
     /// From the fingers lifting toward a space until the switch to it is made.
     private var swipeLanding = false
-
-    /// The page the bar shows from the space coming in.
-    private weak var shownComingTab: Tab?
-
-    /// The buttons' look and how much of them showed when the fingers last moved.
-    private var chromeAtLift: (look: NSAppearance?, shown: CGFloat) = (nil, 1)
-    /// Kept from the fingers lifting until the window takes the space landed on (`inkChromeOverLists`).
-    private var heldChrome: (look: NSAppearance?, shown: CGFloat)?
-    private static let undimKey = "swipeUndim"
-
-    /// Brings `view` back from `share` of its opacity to all of it, as quickly as the color settles.
-    private static func undim(_ view: NSView, from share: CGFloat) {
-        guard let layer = view.layer else { return }
-        layer.removeAnimation(forKey: dimKey)
-        let back = CABasicAnimation(keyPath: "opacity")
-        back.isAdditive = true
-        back.fromValue = Float(share - 1) * layer.opacity
-        back.toValue = Float(0)
-        back.duration = Tokens.Motion.standard
-        back.timingFunction = Tokens.Motion.easeOut
-        layer.add(back, forKey: undimKey)
-    }
-
-    /// How far either side of halfway the sidebar's buttons take to fade out and back in, as a share of the width.
-    private static let inkFade: CGFloat = 0.2
-    private static let dimKey = "swipeDim"
-
-    /// Holds `view` at `share` of its own opacity, on top of whatever it has, with no animation; 1 lets it be.
-    private static func dim(_ view: NSView, to share: CGFloat) {
-        guard let layer = view.layer else { return }
-        guard share < 0.999 else { layer.removeAnimation(forKey: dimKey); return }
-        let hold = CABasicAnimation(keyPath: "opacity")
-        hold.isAdditive = true
-        hold.fromValue = Float(share - 1) * layer.opacity
-        hold.toValue = hold.fromValue
-        hold.duration = Tokens.Motion.hold
-        hold.fillMode = .both
-        hold.isRemovedOnCompletion = false
-        layer.add(hold, forKey: dimKey)
-    }
 
     #if DEBUG
     /// How much of a sidebar button shows, as drawn now.
@@ -3014,9 +3188,16 @@ final class SidebarView: NSView {
         let direction = cancelled ? 0 : SpaceSwipe.landing(offset: swipeTarget, velocity: velocity, width: bounds.width,
                                                            moved: swipeTarget - swipeBase)
         let neighbor = direction < 0 ? swipeNeighbors.left : direction > 0 ? swipeNeighbors.right : nil
-        if neighbor != nil {
-            heldChrome = chromeAtLift
+        if let neighbor {
             swipeLanding = true
+            // The rest of the cross-fade to the space it lands on; the controls keep its look until the window has it.
+            if !chromeTurned || turnedFor != neighbor {
+                if chromeTurned { turnChrome(to: nil) }
+                keepChromePicture()
+                turnChrome(to: neighbor)
+                showChromeTurn(0)
+            }
+            finishChromeTurn(to: 1) { [weak self] in self?.inkChromeOverLists() }
             // The switch slides the new list in from where the neighbor is now (transitionList).
             landingVelocity = velocity
             startLanding(direction: CGFloat(direction))
@@ -3025,8 +3206,9 @@ final class SidebarView: NSView {
             landingStart = nil
             landingPane = nil
         }
-        heldChrome = nil
         swipeLanding = false
+        // Called off: back the same way to how they were.
+        if chromeTurned { finishChromeTurn(to: 0) { [weak self] in self?.turnChrome(to: nil) } }
         settleHome(velocity: velocity)
     }
 
