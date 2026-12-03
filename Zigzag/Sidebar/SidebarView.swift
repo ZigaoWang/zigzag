@@ -2149,6 +2149,7 @@ final class SidebarView: NSView {
 
         // The new space beside the list, where the fingers had it, or a width away.
         if incoming.scroll.isHidden || incoming.space != target { load(incoming, space: target) }
+        incoming.list.fillNow()
         incoming.scroll.isHidden = false
         incoming.scroll.layer?.removeAnimation(forKey: "slide")
         incoming.scroll.layer?.removeAnimation(forKey: "fade")
@@ -2256,6 +2257,7 @@ final class SidebarView: NSView {
         // there, and the pane that was there takes the side the new space came from.
         panes = panes.left === incoming ? (left: panes.right, right: old) : (left: old, right: panes.left)
         main = incoming
+        incoming.list.rowsPerTurn = nil
         incoming.list.takeOver(from: old.list, asIs: asIs)
         Tokens.Motion.withoutAnimation {
             for view in [incoming.scroll, old.scroll] {
@@ -2343,8 +2345,10 @@ final class SidebarView: NSView {
     }
 
     /// Fills a pane with a space's list, scrolled where you left that space.
-    private func load(_ pane: SpacePane, space: UUID) {
+    /// `ahead`: filled out of sight for a swipe to come, a row a turn (`SidebarListView.rowsPerTurn`).
+    private func load(_ pane: SpacePane, space: UUID, ahead: Bool = false) {
         pane.list.privateLabel = list.privateLabel
+        pane.list.rowsPerTurn = ahead ? 1 : nil
         Tokens.Motion.withoutAnimation {
             pane.scroll.frame = scrollView.frame
             pane.list.spaceOverride = space
@@ -2531,7 +2535,7 @@ final class SidebarView: NSView {
         let neighbor = at + Int(side)
         let pane = pane(side)
         if pane.scroll.isHidden, spaces.indices.contains(neighbor), pane.space != spaces[neighbor].id || pane.list.subviews.isEmpty {
-            load(pane, space: spaces[neighbor].id)
+            load(pane, space: spaces[neighbor].id, ahead: true)
         }
         let work = DispatchWorkItem { [weak self] in self?.prepareNeighbors(next: index + 1) }
         neighborWork = work
@@ -2860,6 +2864,8 @@ final class SidebarView: NSView {
                 || shown.list.frame.width != shown.scroll.contentSize.width {
                 load(shown, space: neighbor)
             }
+            // Filled ahead a few rows a turn: what's left comes now.
+            shown.list.fillNow()
             shown.scroll.isHidden = false
         } else if shown.space != neighbor {
             load(shown, space: neighbor)

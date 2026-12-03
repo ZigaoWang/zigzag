@@ -424,6 +424,7 @@ final class SidebarListView: NSView {
     private(set) static var changes = 0
 
     private func apply(items displayed: [SidebarItem], animated: Bool) {
+        madeThisTurn = 0
         let layout = frames(for: displayed)
         let visible = Set(displayed)
         shownLayout = layout
@@ -511,6 +512,7 @@ final class SidebarListView: NSView {
                 // Out of sight it waits, made just after (or when a scroll comes to it), unless it's a page on its way
                 // from a row in sight.
                 guard Self.overlaps(frame, inSight) || Self.alwaysMade(item) || (animated && pageID(item).map { departing[$0] != nil } == true) else { continue }
+                if !takesRow(item) { continue }
                 let view = makeRow(item)
                 if animated, let id = pageID(item), let from = departing[id] {
                     view.frame = from
@@ -786,10 +788,30 @@ final class SidebarListView: NSView {
             rows[item] = nil
             setAside(view, of: item)
         }
+        madeThisTurn = 0
         for (item, frame) in shownLayout where rows[item] == nil && (Self.overlaps(frame, near) || Self.alwaysMade(item)) {
+            guard takesRow(item) else { fillSoon(); break }
             let view = makeRow(item)
             view.frame = NSRect(x: frame.minX, y: frame.minY, width: bounds.width - frame.minX, height: frame.height)
         }
+    }
+
+    /// Filling a list ahead, out of sight: so many rows a turn of the run loop, the rest on the turns after, so filling
+    /// it never holds up what's on screen. Nil: all at once.
+    var rowsPerTurn: Int?
+    private var madeThisTurn = 0
+
+    /// Whether `item`'s row may be made this turn.
+    private func takesRow(_ item: SidebarItem) -> Bool {
+        guard let rowsPerTurn, !Self.alwaysMade(item) else { return true }
+        madeThisTurn += 1
+        return madeThisTurn <= rowsPerTurn
+    }
+
+    /// About to show: every row near the screen made now.
+    func fillNow() {
+        rowsPerTurn = nil
+        fillNear()
     }
 
     /// The list takes in its scroll view's scrolling, to make the rows it comes to.
