@@ -2248,8 +2248,10 @@ final class SidebarView: NSView {
     }
     /// The field showing `space`'s page and where it's drawn, from where the field rests; nil while none shows it.
     func debugAddress(of space: UUID) -> (text: String, x: CGFloat)? {
-        let field = space == currentSpaceID ? address : swipeAddressShows?.space == space && !swipeAddress.isHidden ? swipeAddress : nil
-        return field.map { ($0.accessibilityLabel() ?? "", Self.shownSlide($0)) }
+        debugAddressView(of: space).map { ($0.accessibilityLabel() ?? "", Self.shownSlide($0)) }
+    }
+    func debugAddressView(of space: UUID) -> AddressView? {
+        space == currentSpaceID ? address : swipeAddressShows?.space == space && !swipeAddress.isHidden ? swipeAddress : nil
     }
     /// The list showing beside the sidebar's own: the space a swipe pulls in, or a switch slides in.
     var debugShownPane: SidebarListView? { [panes.left, panes.right].first { !$0.scroll.isHidden }?.list }

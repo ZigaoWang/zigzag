@@ -290,11 +290,15 @@ struct SpaceSwitchLookTests {
             let clip = try #require(sidebar.debugListClip(of: shown))
             #expect(clip.column.minX >= column.minX - 0.5 && clip.column.maxX <= column.maxX + 0.5, "\(clip) for \(column)")
         }
-        // Halfway in, the buttons take School's light or dark, as the color under them is more School's by then.
+        // Halfway in, the buttons' ink is halfway from Fun's to School's, as the color under them is; School's own
+        // address comes in with its list, in School's look (#649).
         for button in [sidebar.sidebarButton, sidebar.backButton, sidebar.forwardButton, sidebar.reloadButton, sidebar.downloadsButton, sidebar.newSpaceButton] {
-            #expect(button.effectiveAppearance.isDark, "\(button.toolTip ?? "")")
+            let shown = try #require(button.inkShown, "\(button.toolTip ?? "")")
+            let from = rgba(button.tint, in: funLook), to = rgba(button.tint, in: schoolLook), now = rgba(shown, in: funLook)
+            #expect(zip(zip(from, to), now).allSatisfy { abs(($0.0 + $0.1) / 2 - $1) < 0.08 }, "\(button.toolTip ?? ""): \(now) between \(from) and \(to)")
         }
-        #expect(sidebar.address.effectiveAppearance.isDark)
+        #expect(sidebar.debugAddressView(of: school.id)?.effectiveAppearance.isDark == true)
+        #expect(sidebar.address.effectiveAppearance.isDark == false)
         shot(controller, "050")
 
         try pull(sidebar, from: 0.5, to: 0.8)
@@ -308,7 +312,7 @@ struct SpaceSwitchLookTests {
         // The downloads circle takes the new ink with its arrow, in the same frame.
         let circle = sidebar.downloadsCircle
         #expect(circle.animation(forKey: "strokeColor") == nil)
-        let ink = rgba(sidebar.downloadsButton.tint, in: sidebar.effectiveAppearance)
+        let ink = rgba(sidebar.downloadsButton.inkShown ?? sidebar.downloadsButton.tint, in: sidebar.effectiveAppearance)
         #expect(close(rgba((circle.presentation() ?? circle).strokeColor), ink), "circle \(rgba(circle.strokeColor)) for \(ink)")
         shot(controller, "release")
 
