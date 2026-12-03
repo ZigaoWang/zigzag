@@ -247,6 +247,9 @@
   Test: ProfileProxyTests.aKeptProxyGoesWhenItsExtensionIsRemovedBeforeLoading
 - A constant Zigzag adds to an extension's API, like `scripting.ExecutionWorld` → still there after WebKit has remade the namespace, so a background reading it later doesn't stop.
   Test: ExtensionScriptTests.theSurfacesEnumSurvivesWebKitRemakingTheNamespace
+- A profile removed → its extensions stop, everything they watched or put in pages (downloads, history, timers, message handlers) goes, and nothing of them stays in memory; a download, visit or click that arrives after does nothing.
+  Test: ExtensionHostLifetimeTests.aRemovedProfilesExtensionsAreFreed
+  Test: ExtensionHostLifetimeTests.aShutDownBridgeAnswersNothing
 - A Firefox add-on's page that keeps a copy of `browser.runtime.getURL` and calls it on another object → gets the extension's root, as in Firefox.
   Test: FirefoxBuildPageTests.aCopyTakenAsThePageLoadsAnswersTheRoot
 - An extension page that asks `i18n.getMessage('')`, as uBlock Origin's popup does for an empty label → gets an empty string, as in Chrome and Firefox, and the page goes on loading.
