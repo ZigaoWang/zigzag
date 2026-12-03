@@ -233374,18 +233374,6 @@
       "comment" : "Under Site access in Settings › Extensions, when On Specific Sites is chosen, no site is listed yet, and the extension declared sites it wants. The sites are listed under it.",
       "extractionState" : "manual"
     },
-    "It asked for this site when it was added and doesn’t have it yet, so part of it may not work." : {
-      "comment" : "Under the title of the sheet shown when an extension's background asks to reach a site it declared.",
-      "extractionState" : "manual"
-    },
-    "%@ wants to reach %@" : {
-      "comment" : "Title of the sheet shown when an extension's background asks to reach a site it declared. The first placeholder is the extension's name, the second a site, like property.com.au.",
-      "extractionState" : "manual"
-    },
-    "This extension wants to reach %@" : {
-      "comment" : "Title of the sheet shown when an extension with no name asks to reach a site it declared. The placeholder is a site, like property.com.au.",
-      "extractionState" : "manual"
-    },
     "Allow %@ on %@" : {
       "comment" : "VoiceOver name of the Allow button on a wanted site in Settings › Extensions. The first placeholder is the extension's name, the second a site, like property.com.au.",
       "extractionState" : "manual"

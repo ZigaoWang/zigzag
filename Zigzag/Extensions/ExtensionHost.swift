@@ -220,9 +220,6 @@ final class ExtensionHost: NSObject {
     private var keepAlivePorts = KeepAlivePorts<WKWebExtension.MessagePort>()
     /// The extensions whose shortfall line is already written this session, so it's one line each (#688).
     private var shortfallLogged: Set<String> = []
-    /// Each extension and site a background fetch asked about this session: one ask per site, so a fetch loop can't
-    /// keep a sheet up. A site the person allowed or declined is remembered in the record instead.
-    private var askedSites: [String: Set<String>] = [:]
 
     init(profile: Profile) {
         self.profile = profile
@@ -849,83 +846,6 @@ final class ExtensionHost: NSObject {
             if wanted.contains(BridgeUserScripts.permission) { context.setPermissionStatus(.grantedExplicitly, for: .scripting) }
             self.saveGrants(of: context, approving: wanted)
         })
-    }
-
-    // MARK: Sites a background needs
-
-    /// The site a refused URL names, when the extension declared it: the moment to ask, not to fall back silently
-    /// (#688). Nil for a URL outside every pattern it declared, where no ask is Zigzag's to make, and for one that
-    /// isn't an ordinary web address.
-    static func declaredSite(for url: URL, in ext: WKWebExtension) -> String? {
-        guard ["http", "https"].contains(url.scheme ?? ""), let host = url.host(), url.user == nil, url.password == nil else { return nil }
-        guard ext.allRequestedMatchPatterns.contains(where: { $0.matches(url) }) else { return nil }
-        return ContentBlocker.site(of: url) ?? host.lowercased()
-    }
-
-    /// Whether this site access can leave a declared site out by a list, so a refused fetch there is worth asking
-    /// about: only On Specific Sites. On All Sites already gives every declared site, and On Click is a choice to click.
-    static func asksForDeclaredSites(_ access: ExtensionInstalls.SiteAccess) -> Bool { access == .sites }
-
-    /// Whether a site is worth asking about: one the extension declared, not one already asked about this session,
-    /// allowed, declined before, or where extensions are off. A declared site is the only one Zigzag may put to the
-    /// person (#688).
-    static func wantsDeclaredSite(_ site: String, declared: [WKWebExtension.MatchPattern], asked: Set<String>,
-                                  held: [String], declined: [String], offSites: [String]) -> Bool {
-        // A declared pattern may name the site with `www.` and a list without it: both are the same site.
-        let urls = ["https://\(site)/", "https://www.\(site)/"].compactMap(URL.init(string:))
-        guard declared.contains(where: { pattern in urls.contains { pattern.matches($0) } }), !asked.contains(site) else { return false }
-        return !ExtensionInstalls.covers(site, in: held) && !ExtensionInstalls.covers(site, in: declined)
-            && !ExtensionInstalls.covers(site, in: offSites)
-    }
-
-    /// A background fetch for a site the extension declared and the person hasn't given it asks here, without a
-    /// click: a background has no page to click on, and refusing it silently is the whole bug (#688). Allow adds the
-    /// site to its list and grants it, so the fetch goes ahead; Deny records it as declined, so it's never asked again;
-    /// Not Now leaves this call as it was. Once per extension and site a session, so a fetch loop can't keep a sheet up.
-    /// False when there's nothing to ask about, or no window to ask in: the caller then falls back as it did before.
-    func askForDeclaredSite(_ url: URL, of context: WKWebExtensionContext) async -> Bool {
-        let id = context.uniqueIdentifier
-        guard self.context(for: id) === context, let site = Self.declaredSite(for: url, in: context.webExtension) else { return false }
-        // Only On Specific Sites leaves a declared site out by a list. Asking must not turn another choice into it.
-        guard Self.asksForDeclaredSites(installs.siteAccess(id)) else { return false }
-        guard let profile else { return false }
-        let off = Array(ExtensionStore.extensionsOffSitesInEffect(in: profile).union(installs.offSites(id)))
-        guard Self.wantsDeclaredSite(site, declared: Array(context.webExtension.allRequestedMatchPatterns),
-                                     asked: askedSites[id] ?? [], held: installs.accessSites(id),
-                                     declined: installs.declinedSites(id), offSites: off) else { return false }
-        guard !ExtensionSheet.isShowing,
-              let window = WindowManager.shared.keyController.flatMap({ $0.tabManager.isPrivate ? nil : $0 }) ?? openWindows.first else {
-            ExtensionLog.write("\(context.webExtension.displayName ?? id) needs \(site) and there is no window to ask in; not granted")
-            return false
-        }
-        askedSites[id, default: []].insert(site)
-        ExtensionLog.write("\(context.webExtension.displayName ?? id) needs \(site), which it declared; asking")
-        var content = Self.moreAccessSheet(for: context, report: ExtensionReport(requesting: [], patterns: ["*://\(site)/*"], id: id))
-        content.title = context.webExtension.displayName.map {
-            String(localized: "\($0) wants to reach \(site)", comment: "Title of the sheet shown when an extension's background asks to reach a site it declared. The first placeholder is the extension's name, the second a site, like property.com.au.")
-        } ?? String(localized: "This extension wants to reach \(site)", comment: "Title of the sheet shown when an extension with no name asks to reach a site it declared. The placeholder is a site, like property.com.au.")
-        content.subtitle = String(localized: "It asked for this site when it was added and doesn’t have it yet, so part of it may not work.", comment: "Under the title of the sheet shown when an extension's background asks to reach a site it declared.")
-        content.confirm = String(localized: "Allow", comment: "Button in the sheet shown when an extension asks to reach a site it declared: gives it the site.")
-        content.cancel = String(localized: "Not Now", comment: "Button in the sheet shown when an extension asks to reach a site it declared: leaves the question for later.")
-        content.deny = String(localized: "Deny", comment: "Button in the sheet shown when an extension asks to reach a site it declared: keeps it off there and doesn't ask again.")
-        return await withCheckedContinuation { continuation in
-            var answered = false
-            let answer = { (allowed: Bool) in
-                guard !answered else { return }
-                answered = true
-                continuation.resume(returning: allowed)
-            }
-            ExtensionSheet.present(content, in: window, onConfirm: { [weak self] in
-                guard let self, self.context(for: id) === context else { answer(false); return }
-                self.installs.addAccessSite(id, site)
-                answer(true)
-            }, onCancel: { answer(false) }, onDeny: { [weak self] in
-                guard let self else { answer(false); return }
-                self.installs.addExcludedSite(id, site)
-                ExtensionLog.write("\(self.displayName(for: id)) was denied \(site); not asking again")
-                answer(false)
-            })
-        }
     }
 
     // MARK: Private windows

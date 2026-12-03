@@ -106,15 +106,6 @@
   Test: PageBrowserGlobalTests.onlyAListedSiteGetsChromesMessagingAndContentScriptsKeepTheirs
 - An extension asking for a site its site access doesn't cover (`permissions.request`) right after you used it → the more-access sheet asks; Allow grants it, Don't Allow or no recent use answers false.
   Test: ExtensionPermissionRequestTests.sitesOutsideAccessAreAskedAbout
-- Its background fetching a site it declared and doesn't hold, under On Specific Sites → the sheet asks without a click (a background has no page to click on), once per site a session: Allow adds the site and the fetch goes ahead, Deny records it as declined so it's never asked again, Not Now leaves the call as it was; with no window to ask in, the fetch falls back as before and the log says so.
-  Test: DeclaredSiteAccessTests.aDeclaredSiteIsTheOneWorthAskingAbout
-  Test: DeclaredSiteAccessTests.aSiteIsAskedAboutOnce
-  Test: DeclaredSiteAccessTests.denyingASiteStopsTheQuestion
-  Test: DeclaredSiteAccessTests.allowingASiteGrantsItForTheFetch
-- A background fetch for a site outside every pattern it declared → no ask; the call falls back to WebKit's own fetch as before.
-  Test: DeclaredSiteAccessTests.aDeclaredSiteIsTheOneWorthAskingAbout
-- A background fetch refused under On All Sites or On Click → no ask for the site: those choices don't leave it out by a list, and asking must not turn either into On Specific Sites.
-  Test: DeclaredSiteAccessTests.onlySpecificSitesIsAskedAbout
 - A site you allowed it → kept under any site access, until the extension removes it or you choose another site access; a site where extensions are off stays off.
   Test: ExtensionPermissionRequestTests.allowedSitesAreGrantedUnderAnySiteAccess
 - An extension that lists native messaging as optional, as Bitwarden does → it doesn't hold it until it asks (`permissions.request`) right after you used it and you Allow it in the more-access sheet; then it can reach its app on your Mac.
