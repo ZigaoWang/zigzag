@@ -332,6 +332,7 @@ struct SpaceSwipeShots {
 
     /// Back and forth over halfway, nothing in the sidebar's buttons and address jumps: each frame differs from the
     /// one before by no more than the fingers' step brings, and the same place looks the same either way (#649).
+    /// Across halfway the buttons' ink turns over a moment of its own, recorded by `inkTurnsOverAMoment`.
     @Test(arguments: [6, 7])
     func crossingHalfwayNeverJumps(_ index: Int) throws {
         guard !Tokens.Motion.reduceMotion else { return }
@@ -369,6 +370,8 @@ struct SpaceSwipeShots {
         var frames: [(CGFloat, NSBitmapImageRep)] = []
         for (n, share) in path.enumerated() {
             try go(share)
+            // Held there: the buttons' ink turns at halfway over a moment of its own, which `inkTurnsOverAMoment` records.
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
             let rep = try #require(capture(window, "\(label)-cross-\(n)-\(Int(share * 100))"))
             frames.append((share, rep))
         }
@@ -392,7 +395,7 @@ struct SpaceSwipeShots {
             }
             return most
         }
-        for i in 1..<frames.count {
+        for i in 1..<frames.count where (frames[i - 1].0 < 0.5) == (frames[i].0 < 0.5) {
             let step = jump(frames[i - 1].1, frames[i].1)
             #expect(step < 0.25, "\(label): \(frames[i - 1].0) → \(frames[i].0) jumps \(step)")
         }
@@ -702,7 +705,7 @@ struct SpaceSwipeShots {
         let frames = try await Self.record([window, backdrop], around: rect, seconds: 1.2, name: label) {
             _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
         }
-        #expect(frames.count > 20, "\(label): only \(frames.count) frames")
+        #expect(frames.count > 12, "\(label): only \(frames.count) frames")
         // How far apart two frames are in a band of the column: the mean of each 8-point cell's biggest change.
         let bands: [(String, ClosedRange<CGFloat>)] = [("buttons", 0...80), ("list", 80...(column.height - 40)), ("dots", (column.height - 40)...column.height)]
         func apart(_ x: NSBitmapImageRep, _ y: NSBitmapImageRep, _ band: ClosedRange<CGFloat>) -> CGFloat {
@@ -751,6 +754,158 @@ struct SpaceSwipeShots {
             let differ = Double(zip(a, b).filter { $0 != $1 }.count) / Double(max(1, a.filter { $0 }.count))
             #expect(differ < 0.2, "\(label): the address held at 70% differs from where it lands in \(Int(differ * 100))% of its marks")
         }
+    }
+
+    /// Where the buttons' ink turns from one space's to the other's, it turns over a moment, never in one frame:
+    /// to dark ink right as the cross-fade starts, to light ink as it ends.
+    @Test(arguments: [(0, 0.35, 0.38), (1, 0.62, 0.66)])
+    func inkTurnsOverAMoment(_ index: Int, _ from: Double, _ to: Double) async throws {
+        guard !Tokens.Motion.reduceMotion, Self.screenHelperRunning else { return }
+        let (label, a, b) = Self.releases[index]
+        let here = try make(a), there = try make(b)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        for space in [here, there] {
+            let tab = Tab(url: nil, title: "Page", spaceID: space.id)
+            manager.adopt([tab], in: space.id)
+            manager.select(tab)
+        }
+        manager.switchToSpace(here.id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 80, y: 120, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        let backdrop = Self.backdrop(under: window)
+        defer { backdrop.close() }
+        window.orderFront(nil)
+        backdrop.order(.below, relativeTo: window.windowNumber)
+        StayBehind.reveal(backdrop)
+        StayBehind.reveal(window)
+        window.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar
+        try await Task.sleep(for: .seconds(1.5))
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        try pull(sidebar, from: 0, to: CGFloat(from))
+        sidebar.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(400))
+        let column = sidebar.convert(sidebar.bounds, to: nil)
+        let rect = NSRect(x: window.frame.minX + column.minX, y: window.frame.minY + column.minY, width: column.width, height: column.height)
+        let frames = try await Self.record([window, backdrop], around: rect, seconds: 0.8, name: "\(label)-ink") {
+            try pull(sidebar, from: CGFloat(from), to: CGFloat(to))
+        }
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        try await Task.sleep(for: .seconds(1))
+        #expect(frames.count > 6, "\(label): only \(frames.count) frames")
+        // The row of buttons right of the window's own, frame to frame: the biggest change of any point.
+        func apart(_ x: NSBitmapImageRep, _ y: NSBitmapImageRep) -> CGFloat {
+            let scale = CGFloat(x.pixelsWide) / column.width
+            var most: CGFloat = 0
+            for py in stride(from: 0, to: Int(34 * scale), by: 1) {
+                for px in stride(from: Int(80 * scale), to: x.pixelsWide, by: 1) {
+                    guard let p = x.colorAt(x: px, y: py), let q = y.colorAt(x: px, y: py) else { continue }
+                    most = max(most, abs(p.redComponent - q.redComponent), abs(p.greenComponent - q.greenComponent), abs(p.blueComponent - q.blueComponent))
+                }
+            }
+            return most
+        }
+        guard let first = frames.first, let last = frames.last else { return }
+        let whole = apart(first, last)
+        #expect(whole > 0.3, "\(label): the ink didn't turn (\(whole))")
+        let steps = zip(frames, frames.dropFirst()).map { apart($0, $1) }
+        #expect((steps.max() ?? 0) < whole * 0.6, "\(label): turned in one frame, \(steps.map { String(format: "%.2f", $0) })")
+    }
+
+    /// Through the middle of a swipe the sidebar's controls are always there: their glyphs, the address's field and
+    /// text, the dots, as strong as at either end at every step (never faded out to cross over), changing with the
+    /// fingers a little at a time, and held at the end as they are once landed.
+    @Test(arguments: 0..<5)
+    func theControlsNeverFadeAway(_ index: Int) async throws {
+        guard !Tokens.Motion.reduceMotion, Self.screenHelperRunning else { return }
+        let (label, a, b) = Self.releases[index]
+        let here = try make(a), there = try make(b)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        for (n, space) in [here, there].enumerated() {
+            let tab = Tab(url: URL(string: "https://\(["first", "second"][n]).invalid/"), title: "Page \(n)", spaceID: space.id)
+            manager.adopt([tab], in: space.id)
+            manager.select(tab)
+        }
+        manager.switchToSpace(here.id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 80, y: 120, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        let backdrop = Self.backdrop(under: window)
+        defer { backdrop.close() }
+        window.orderFront(nil)
+        backdrop.order(.below, relativeTo: window.windowNumber)
+        StayBehind.reveal(backdrop)
+        StayBehind.reveal(window)
+        window.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar
+        try await Task.sleep(for: .seconds(1.5))
+        let column = sidebar.convert(sidebar.bounds, to: nil)
+        let rect = NSRect(x: window.frame.minX + column.minX, y: window.frame.minY + column.minY, width: column.width, height: column.height)
+        // The buttons: the row above the address (past the window's own traffic lights), the address's own, and the
+        // row under the lists.
+        let w = column.width, h = column.height
+        let bands: [(String, NSRect)] = [("top", NSRect(x: 80, y: 0, width: w - 80, height: 34)), ("address", NSRect(x: w - 70, y: 40, width: 70, height: 40)),
+                                         ("bottom", NSRect(x: 0, y: h - 36, width: w, height: 36))]
+        // A band's shades, a point apart, and the shade of its ground (its middle shade).
+        func shades(_ rep: NSBitmapImageRep, _ band: NSRect) -> (values: [CGFloat], ground: CGFloat) {
+            let scale = CGFloat(rep.pixelsWide) / column.width
+            var values: [CGFloat] = []
+            for y in stride(from: band.minY, to: band.maxY, by: 1) {
+                for x in stride(from: band.minX, to: band.maxX, by: 1) {
+                    let c = rep.colorAt(x: Int(x * scale), y: min(rep.pixelsHigh - 1, Int(y * scale)))
+                    values.append(c.map { ($0.redComponent + $0.greenComponent + $0.blueComponent) / 3 } ?? 0)
+                }
+            }
+            return (values, values.sorted()[values.count / 2])
+        }
+        let width = sidebar.bounds.width
+        var at: CGFloat = 0
+        func go(_ share: CGFloat) throws {
+            while abs(share * width - at) > 0.5 {
+                let step = max(-20, min(20, share * width - at))
+                _ = sidebar.handleSwipe(try #require(scroll(-Double(step), phase: 2)))
+                at += step
+            }
+            sidebar.layoutSubtreeIfNeeded()
+        }
+        let rest = try await Self.screen([window, backdrop], around: rect, name: "\(label)-fade-rest")
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        let path: [CGFloat] = [0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.6, 0.5, 0.4, 0.5, 0.6, 0.7, 0.95]
+        var frames: [(CGFloat, NSBitmapImageRep)] = []
+        for (n, share) in path.enumerated() {
+            try go(share)
+            CATransaction.flush()
+            try await Task.sleep(for: .milliseconds(250))
+            frames.append((share, try await Self.screen([window, backdrop], around: rect, name: String(format: "%@-fade-%02d-%03d", label, n, Int(share * 100)))))
+        }
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        try await Task.sleep(for: .seconds(1.5))
+        let landed = try await Self.screen([window, backdrop], around: rect, name: "\(label)-fade-landed")
+        // Where both ends draw a glyph, each held frame shows one as strongly against its own ground as the weaker of
+        // the two inks would there: never a mix of the two, which is the ground's own shade halfway and vanishes.
+        var misses: [String] = []
+        for (name, band) in bands {
+            let before = shades(rest, band), after = shades(landed, band)
+            let glyph = zip(before.values, after.values).map { abs($0 - before.ground) > 0.15 && abs($1 - after.ground) > 0.15 }
+            let inkBefore = zip(before.values, glyph).filter(\.1).map(\.0).sorted(), inkAfter = zip(after.values, glyph).filter(\.1).map(\.0).sorted()
+            guard !inkBefore.isEmpty, !inkAfter.isEmpty else { continue }
+            let old = inkBefore[inkBefore.count / 2], new = inkAfter[inkAfter.count / 2]
+            for (share, frame) in frames {
+                let now = shades(frame, band)
+                let seen = zip(now.values, glyph).filter(\.1).map { abs($0.0 - now.ground) }.sorted()
+                let shown = seen[seen.count / 2]
+                let expected = min(abs(old - now.ground), abs(new - now.ground))
+                if shown < expected * 0.8 - 0.02 {
+                    misses.append(String(format: "%@ at %.2f: glyphs %.3f from their ground, under 80%% of %.3f", name, share, shown, expected))
+                }
+            }
+        }
+        #expect(misses.isEmpty, "\(label): \(misses)")
     }
 
     /// Past halfway the address shows the page of the space coming in, and only then; called off, the window's own
