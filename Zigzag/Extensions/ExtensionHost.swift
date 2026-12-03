@@ -220,6 +220,8 @@ final class ExtensionHost: NSObject {
     private var keepAlivePorts = KeepAlivePorts<WKWebExtension.MessagePort>()
     /// The extensions whose shortfall line is already written this session, so it's one line each (#688).
     private var shortfallLogged: Set<String> = []
+    /// The sites each extension's background was refused this session, so each is one line (#688).
+    private var refusedLogged: [String: Set<String>] = [:]
 
     init(profile: Profile) {
         self.profile = profile
@@ -741,24 +743,35 @@ final class ExtensionHost: NSObject {
         if !wanted.isEmpty { askForNewAccess(wanted, for: context) }
     }
 
-    /// The patterns an extension declared but doesn't hold now: what to name in the log and how many it holds of how
-    /// many it asked for. Nil when it holds every one (#688).
+    /// The patterns an extension declared but can't reach now: what to name in the log and how many it can reach of
+    /// how many it asked for. A pattern counts as held when a granted one covers it. Nil when it holds every one (#688).
     static func shortfall(declared: Set<WKWebExtension.MatchPattern>,
                           granted: Set<WKWebExtension.MatchPattern>) -> (missing: [String], held: Int, asked: Int)? {
-        let missing = declared.subtracting(granted)
+        let missing = declared.filter { pattern in !granted.contains { $0 == pattern || $0.matches(pattern) } }
         guard !missing.isEmpty else { return nil }
-        return (missing.map(\.string).sorted(), granted.count, declared.count)
+        return (missing.map(\.string).sorted(), declared.count - missing.count, declared.count)
     }
 
-    /// One line per extension per session naming the sites it declared and isn't granted, so the next occurrence is
-    /// one grep away (#688). Written after the first load's grants are recorded; never per fetch, and never twice.
+    /// One line per extension per session naming the sites it declared and can't reach, so the next occurrence is
+    /// one grep away (#688). Not under On Click, where holding none until a click is the choice.
     private func logShortfall(of context: WKWebExtensionContext) {
         let id = context.uniqueIdentifier
-        guard !shortfallLogged.contains(id) else { return }
+        guard installs.siteAccess(id) != .click, !shortfallLogged.contains(id) else { return }
         guard let gap = Self.shortfall(declared: context.webExtension.allRequestedMatchPatterns,
                                        granted: Set(context.grantedPermissionMatchPatterns.keys)) else { return }
         shortfallLogged.insert(id)
-        ExtensionLog.write("\(context.webExtension.displayName ?? id) holds \(gap.held) of \(gap.asked) site patterns; declared but not granted: \(gap.missing)")
+        ExtensionLog.write("\(displayName(for: id)) can reach \(gap.held) of the \(gap.asked) site patterns it declared; not granted: \(gap.missing.joined(separator: ", "))")
+    }
+
+    /// A background request refused for a site it declared: one line a site a session, saying where to allow it. The
+    /// request still fails, as in Chrome, and nothing is asked (#688). True when it wrote the line.
+    @discardableResult
+    func noteRefused(_ url: URL, of context: WKWebExtensionContext) -> Bool {
+        let id = context.uniqueIdentifier
+        guard let site = url.host()?.lowercased(), context.webExtension.allRequestedMatchPatterns.contains(where: { $0.matches(url) }),
+              refusedLogged[id, default: []].insert(site).inserted else { return false }
+        ExtensionLog.write("\(displayName(for: id)) was refused \(site), which it declared; allow it in Settings › Extensions")
+        return true
     }
 
     /// A record kept to what the version declares, required or optional: Chrome bounds what an extension holds the

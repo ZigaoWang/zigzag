@@ -1344,7 +1344,11 @@ final class BridgeExtensionFetch: BridgeNamespace {
                                     requestID: UUID) async throws -> Any? {
         let host = host
         // Without host access, ordinary WebKit fetch decides what is available through the site's CORS policy.
-        guard Self.allows(url, context: context) else { return ["fallback": true] }
+        guard Self.allows(url, context: context) else {
+            // A site it declared and can't reach: said in the log, and its menu and Settings offer to allow it (#688).
+            host.noteRefused(url, of: context)
+            return ["fallback": true]
+        }
         // Each hop of a redirect is checked against the extension's access as it is then.
         let authorize: @MainActor @Sendable (URL) -> Bool = { hop in host.context(for: extensionID) === context && Self.allows(hop, context: context) }
         let store = host.store, sameSiteCookies = sameSiteCookies
