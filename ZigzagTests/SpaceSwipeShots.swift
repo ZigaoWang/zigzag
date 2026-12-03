@@ -521,6 +521,108 @@ struct SpaceSwipeShots {
         #expect(misses.isEmpty, "\(label): \(misses)")
     }
 
+    /// See-through spaces in each light and dark, and solid ones, with no page over the window's middle.
+    private static let glassBlends: [(String, Side, Side)] = {
+        let dark = Side(name: "Dark", clear: true, color: .peach, light: false, tabs: false) { $0.translucency = 1; $0.appearance = "dark"; $0.tint = 0.07 }
+        let light = Side(name: "Light", clear: true, color: .sky, light: true, tabs: false) { $0.translucency = 1; $0.appearance = "light"; $0.tint = 0.07 }
+        let solidLight = Side(name: "Green", clear: false, color: .sage, light: true, tabs: false) { $0.brightness = 0.465; $0.appearance = "light" }
+        let solidDark = Side(name: "Ink", clear: false, color: .ink, light: false, tabs: false) { $0.appearance = "dark" }
+        return [("glass-dark-light", dark, light), ("glass-light-dark", light, dark), ("glass-dark-solid", dark, solidLight),
+                ("solid-glass-dark", solidLight, dark), ("glass-light-solid", light, solidDark), ("solid-glass-light", solidDark, light)]
+    }()
+
+    /// On screen, glass and all, the window's surface blends from one space's to the next with the fingers in every
+    /// combination of glass, solid, light and dark: no frame jumps more than its step of the swipe brings, the same
+    /// place looks the same coming back over halfway, and letting go carries on smoothly to where it lands. The glass
+    /// is drawn in one light or dark at a time, so turning it at once showed as the whole window going from dark gray
+    /// to light gray in one frame mid-swipe.
+    @Test(arguments: 0..<6)
+    func theGlassBlendsWithTheFingers(_ index: Int) async throws {
+        // Only with the capture helper beside it (it has the screen recording the test host doesn't).
+        guard !Tokens.Motion.reduceMotion, Self.screenHelperRunning else { return }
+        let (label, a, b) = Self.glassBlends[index]
+        let here = try make(a), there = try make(b)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        manager.switchToSpace(here.id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 80, y: 120, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        let backdrop = Self.backdrop(under: window)
+        defer { backdrop.close() }
+        window.orderFront(nil)
+        backdrop.order(.below, relativeTo: window.windowNumber)
+        StayBehind.reveal(backdrop)
+        StayBehind.reveal(window)
+        window.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar
+        try await Task.sleep(for: .seconds(1.5))
+        let around = window.frame
+        // Two patches of bare window: low in the sidebar, under its rows, and a corner of the empty page.
+        let patches = [NSRect(x: 30, y: 430, width: 150, height: 150), NSRect(x: 850, y: 470, width: 160, height: 150)]
+        func surface(_ name: String) async throws -> [CGFloat] {
+            CATransaction.flush()
+            try await Task.sleep(for: .milliseconds(50))
+            let rep = try await Self.screen([window, backdrop], around: around, name: "\(label)-\(name)")
+            let scale = CGFloat(rep.pixelsWide) / around.width
+            return patches.flatMap { patch -> [CGFloat] in
+                var sum: [CGFloat] = [0, 0, 0], n: CGFloat = 0
+                for y in stride(from: patch.minY, to: patch.maxY, by: 3) {
+                    for x in stride(from: patch.minX, to: patch.maxX, by: 3) {
+                        guard let c = rep.colorAt(x: Int(x * scale), y: Int(y * scale))?.usingColorSpace(.sRGB) else { continue }
+                        sum[0] += c.redComponent; sum[1] += c.greenComponent; sum[2] += c.blueComponent; n += 1
+                    }
+                }
+                return sum.map { $0 / max(n, 1) }
+            }
+        }
+        func apart(_ x: [CGFloat], _ y: [CGFloat]) -> CGFloat { zip(x, y).map { abs($0 - $1) }.max() ?? 0 }
+        let width = sidebar.bounds.width
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        var at: CGFloat = 0
+        func go(_ share: CGFloat) throws {
+            while abs(share * width - at) > 0.5 {
+                let step = max(-20, min(20, share * width - at))
+                _ = sidebar.handleSwipe(try #require(scroll(-Double(step), phase: 2)))
+                at += step
+            }
+            sidebar.layoutSubtreeIfNeeded()
+        }
+        let path: [CGFloat] = [0, 0.1, 0.2, 0.3, 0.4, 0.45, 0.5, 0.55, 0.6, 0.7, 0.8, 0.9, 0.95, 0.8, 0.6, 0.55, 0.5, 0.45, 0.4, 0.5, 0.6]
+        var frames: [(CGFloat, [CGFloat])] = []
+        for (n, share) in path.enumerated() {
+            try go(share)
+            frames.append((share, try await surface(String(format: "%02d-%03d", n, Int(share * 100)))))
+        }
+        var misses: [String] = []
+        let range = max(apart(frames[0].1, frames[12].1), 0.02)
+        for i in 1..<frames.count {
+            let step = apart(frames[i - 1].1, frames[i].1), allowed = range * abs(frames[i].0 - frames[i - 1].0) * 2.5 + 0.025
+            if step > allowed { misses.append(String(format: "%.2f → %.2f moves %.3f (allowed %.3f of %.3f)", frames[i - 1].0, frames[i].0, step, allowed, range)) }
+        }
+        for (i, j) in [(8, 14), (7, 15), (6, 16), (5, 17), (4, 18), (6, 19), (8, 20)] {
+            let off = apart(frames[i].1, frames[j].1)
+            if off > 0.03 { misses.append(String(format: "%.2f differs coming back by %.3f", frames[i].0, off)) }
+        }
+        // Let go near the end: it lands on the next space, each frame on from the one before, ending as the held end
+        // did. (Let go earlier, the landing runs faster than pictures can be taken of it.)
+        try go(0.95)
+        let held = try await surface("held")
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        var landing: [[CGFloat]] = [held]
+        for n in 0..<8 { landing.append(try await surface("land-\(n)")) }
+        try await Task.sleep(for: .seconds(1))
+        landing.append(try await surface("settled"))
+        for i in 1..<landing.count {
+            let step = apart(landing[i - 1], landing[i])
+            if step > range * 0.15 + 0.025 { misses.append(String(format: "landing frame %d jumps %.3f", i, step)) }
+        }
+        let end = apart(landing.last!, frames[12].1)
+        if end > range * 0.1 + 0.03 { misses.append(String(format: "settled differs from the held end by %.3f", end)) }
+        #expect(misses.isEmpty, "\(label) (range \(range)): \(misses)")
+    }
+
     /// Frame pacing seen by the main thread: a display link's ticks while a swipe runs.
     final class Ticks: NSObject {
         var times: [CFTimeInterval] = []
