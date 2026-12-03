@@ -706,8 +706,7 @@ struct ExtensionHostLifetimeTests {
 }
 
 /// A site an extension declared and the person hasn't given it (#688): under On Specific Sites it stays wanted
-/// rather than vanishing, Settings says so with Allow and Deny, a background fetch that needs it asks once, and a
-/// grant is never lost just because the choice wasn't applied that time.
+/// rather than vanishing, Settings says so with Allow.
 @MainActor
 struct DeclaredSiteAccessTests {
     private let id = "declared-site-access-test"
@@ -775,9 +774,9 @@ struct DeclaredSiteAccessTests {
 
     // MARK: B — Settings says what it wants
 
-    /// Under On Specific Sites the empty state becomes the sites it wants, and each has Allow and Deny. Nothing is
+    /// Under On Specific Sites the empty state becomes the sites it wants, and each has Allow. Nothing is
     /// wanted where the extension isn't On Specific Sites, or where it holds everything it declared.
-    @Test func settingsShowWantedSitesWithAllowAndDeny() throws {
+    @Test func settingsShowWantedSitesWithAllow() throws {
         try withInstalls { installs in
             installs.chooseSiteAccess(id, .sites)
             let shown = rows(installs, declared: declared)
@@ -787,8 +786,7 @@ struct DeclaredSiteAccessTests {
             // Still no site it runs on: the note says it wants these instead of running nowhere for no reason.
             #expect(!shown[0].detailText.isEmpty)
             let row = try #require(shown.first { $0.debugTitle == wanted })
-            let controls = try #require(row.control.subviews.compactMap { $0 as? PillButton } as [PillButton]?)
-            #expect(controls.map(\.title) == ["Deny", "Allow"])
+            #expect((row.control as? PillButton)?.title == "Allow")
         }
     }
 
@@ -797,36 +795,20 @@ struct DeclaredSiteAccessTests {
         try withInstalls { installs in
             installs.chooseSiteAccess(id, .sites)
             let row = try #require(rows(installs, declared: declared).first { $0.debugTitle == wanted })
-            let allow = try #require(row.control.subviews.compactMap { $0 as? PillButton }.first { $0.title == "Allow" })
+            let allow = try #require(row.control as? PillButton)
             allow.onClick?(click)
             #expect(installs.accessSites(id) == [wanted])
             let after = rows(installs, declared: declared).map(\.debugTitle)
             #expect(after.contains(wanted))
             // It's still wanted for nothing: it's now a site it runs on, and the rest stay wanted.
-            #expect(!ExtensionSiteAccessRows.wantedSites(in: declared, granted: [], sites: installs.accessSites(id),
-                                                         declined: installs.declinedSites(id)).contains(wanted))
-        }
-    }
-
-    /// Deny records the site as declined, so it isn't wanted and won't be asked about again.
-    @Test func denyingAWantedSiteStopsItBeingWanted() throws {
-        try withInstalls { installs in
-            installs.chooseSiteAccess(id, .sites)
-            let row = try #require(rows(installs, declared: declared).first { $0.debugTitle == wanted })
-            let deny = try #require(row.control.subviews.compactMap { $0 as? PillButton }.first { $0.title == "Deny" })
-            deny.onClick?(click)
-            #expect(installs.declinedSites(id) == [wanted])
-            #expect(!rows(installs, declared: declared).map(\.debugTitle).contains(wanted))
-            // Under On Specific Sites there is still no Excluded sites list to show it in: it's a decline, not an exclusion.
-            #expect(!rows(installs, declared: declared).map(\.debugTitle).contains("Excluded sites"))
+            #expect(!ExtensionSiteAccessRows.wantedSites(in: declared, granted: [], sites: installs.accessSites(id)).contains(wanted))
         }
     }
 
     /// What it already holds, or declares with every site, isn't wanted; nor is anything it never declared.
     @Test func wantedSitesLeaveOutWhatItHolds() {
         // suggest.realestate.com.au is covered by realestate.com.au, a wanted site, so it isn't listed twice.
-        #expect(ExtensionSiteAccessRows.wantedSites(in: declared, granted: [], sites: ["realestate.com.au"],
-                                                    declined: ["domain.com.au"]) == ["supabase.co", "property.com.au"])
+        #expect(ExtensionSiteAccessRows.wantedSites(in: declared, granted: [], sites: ["realestate.com.au", "domain.com.au"]) == ["supabase.co", "property.com.au"])
         // `<all_urls>` holds every site: nothing left to want.
         #expect(ExtensionSiteAccessRows.wantedSites(in: ["<all_urls>"], granted: ["<all_urls>"], sites: []).isEmpty)
         // Every declared site held: nothing wanted.

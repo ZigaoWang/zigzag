@@ -233358,10 +233358,6 @@
         }
       }
     },
-    "Deny" : {
-      "comment" : "Button on a wanted site in Settings › Extensions: keeps the extension off there and stops it asking.",
-      "extractionState" : "manual"
-    },
     "Wanted by this extension" : {
       "comment" : "Heading over the sites an extension asked for and doesn't hold yet, under Site access in Settings › Extensions, when On Specific Sites is chosen.",
       "extractionState" : "manual"
@@ -233376,10 +233372,6 @@
     },
     "Allow %@ on %@" : {
       "comment" : "VoiceOver name of the Allow button on a wanted site in Settings › Extensions. The first placeholder is the extension's name, the second a site, like property.com.au.",
-      "extractionState" : "manual"
-    },
-    "Deny %@ on %@" : {
-      "comment" : "VoiceOver name of the Deny button on a wanted site in Settings › Extensions. The first placeholder is the extension's name, the second a site, like property.com.au.",
       "extractionState" : "manual"
     }
   },

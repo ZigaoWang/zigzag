@@ -65,11 +65,10 @@
   Test: SettingsSiteAccessTests.theMenuSetsSiteAccess
 - On Specific Sites → a list you add sites to and remove them from; choosing it again later starts an empty list.
   Test: SettingsSiteAccessTests.specificSitesAreAddedAndRemoved
-- On Specific Sites → the sites the extension declared and doesn't hold yet are listed as Wanted by this extension, each with Allow and Deny; Allow moves one into its list, Deny stops it being wanted.
-  Test: DeclaredSiteAccessTests.settingsShowWantedSitesWithAllowAndDeny
+- On Specific Sites → the sites the extension declared and doesn't hold yet are listed as Wanted by this extension, each with Allow; Allow moves one into its list.
+  Test: DeclaredSiteAccessTests.settingsShowWantedSitesWithAllow
   Test: DeclaredSiteAccessTests.allowingAWantedSiteGrantsIt
-  Test: DeclaredSiteAccessTests.denyingAWantedSiteStopsItBeingWanted
-- On Specific Sites with nothing listed and sites wanted → the row says it wants those sites instead of running nowhere; a site it already holds, was declined, or that another wanted site covers isn't listed twice, and `<all_urls>` wants nothing.
+- On Specific Sites with nothing listed and sites wanted → the row says it wants those sites instead of running nowhere; a site it already holds, or that another wanted site covers isn't listed twice, and `<all_urls>` wants nothing.
   Test: DeclaredSiteAccessTests.wantedSitesLeaveOutWhatItHolds
 - An extension granted fewer sites than it declared → one line in the extension log names exactly the ones missing, once a session, never per fetch.
   Test: DeclaredSiteAccessTests.theShortfallNamesTheMissingPatterns
