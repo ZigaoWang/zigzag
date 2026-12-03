@@ -14,8 +14,12 @@ enum SessionCookies {
         var secure: Bool
         var httpOnly: Bool
         var sameSite: String?
+        /// When a save first found it with this value; nil in a file from before Zigzag noted it.
+        var changed: Date? = nil
 
-        init(name: String, value: String, domain: String, path: String = "/", secure: Bool = false, httpOnly: Bool = false, sameSite: String? = nil) {
+        init(name: String, value: String, domain: String, path: String = "/", secure: Bool = false, httpOnly: Bool = false, sameSite: String? = nil,
+             changed: Date? = nil) {
+            self.changed = changed
             self.name = name
             self.value = value
             self.domain = domain
@@ -41,6 +45,9 @@ enum SessionCookies {
 
         var bytes: Int { name.utf8.count + value.utf8.count + domain.utf8.count + path.utf8.count }
 
+        /// The same cookie, whatever its value.
+        var key: String { "\(domain)\n\(path)\n\(name)" }
+
         var description: String { "SessionCookie(\(name) for \(domain))" }
         var debugDescription: String { description }
         var customMirror: Mirror { Mirror(self, children: []) }
@@ -52,28 +59,49 @@ enum SessionCookies {
     }
 
     /// At most this many are kept per profile, and this many bytes of them.
-    nonisolated static let maxCount = 1000
-    nonisolated static let maxBytes = 512 * 1024
+    nonisolated static let maxCount = 2000
+    nonisolated static let maxBytes = 1024 * 1024
 
     nonisolated static func file(in folder: URL) -> URL { folder.appendingPathComponent("SessionCookies.json") }
 
     // MARK: Choosing and writing
 
-    /// The session cookies among `cookies`, in a fixed order, within the caps. `kept`: only those sites' (a profile
-    /// that clears cookies when Zigzag quits keeps no others).
-    nonisolated static func toSave(_ cookies: [HTTPCookie], keeping kept: Set<String>? = nil) -> [Saved] {
-        var saved = cookies.filter(\.isSessionOnly).map(Saved.init)
-        if let kept { saved = saved.filter { KeptCookies.covers(kept, record: $0.domain.trimmingCharacters(in: CharacterSet(charactersIn: "."))) } }
-        saved.sort { ($0.domain, $0.path, $0.name) < ($1.domain, $1.path, $1.name) }
+    /// The session cookies among `cookies`, in a fixed order, within the caps (`capped`). `kept`: only those sites'
+    /// (a profile that clears cookies when Zigzag quits keeps no others).
+    nonisolated static func toSave(_ cookies: [HTTPCookie], keeping kept: Set<String>? = nil, previous: [Saved] = [], now: Date = Date()) -> [Saved] {
+        capped(candidates(cookies, keeping: kept), previous: previous, now: now).kept
+    }
+
+    /// The session cookies among `cookies` that may be kept.
+    nonisolated static func candidates(_ cookies: [HTTPCookie], keeping kept: Set<String>? = nil) -> [Saved] {
+        let saved = cookies.filter(\.isSessionOnly).map(Saved.init)
+        guard let kept else { return saved }
+        return saved.filter { KeptCookies.covers(kept, record: $0.domain.trimmingCharacters(in: CharacterSet(charactersIn: "."))) }
+    }
+
+    /// `cookies` within the caps, dated from the `previous` save: past them, the ones set or changed most recently are
+    /// kept (a sign-in), not the first by name (#502). In a fixed order, with how many were left out.
+    nonisolated static func capped(_ cookies: [Saved], previous: [Saved], now: Date) -> (kept: [Saved], left: Int) {
+        let before = Dictionary(previous.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
+        let dated = cookies.map { cookie in
+            var cookie = cookie
+            if let old = before[cookie.key], old.value == cookie.value { cookie.changed = old.changed } else { cookie.changed = now }
+            return cookie
+        }
+        func byKey(_ a: Saved, _ b: Saved) -> Bool { (a.domain, a.path, a.name) < (b.domain, b.path, b.name) }
+        let newestFirst = dated.sorted { a, b in
+            let (dateA, dateB) = (a.changed ?? .distantPast, b.changed ?? .distantPast)
+            return dateA != dateB ? dateA > dateB : byKey(a, b)
+        }
         var total = 0
         var capped: [Saved] = []
-        for cookie in saved where capped.count < maxCount {
+        for cookie in newestFirst where capped.count < maxCount {
             // A single oversized one is skipped, not the rest.
             guard total + cookie.bytes <= maxBytes else { continue }
             total += cookie.bytes
             capped.append(cookie)
         }
-        return capped
+        return (capped.sorted(by: byKey), cookies.count - capped.count)
     }
 
     nonisolated static func encode(_ cookies: [Saved]) -> Data? { JSONStore.encode(File(cookies: cookies)) }
@@ -243,9 +271,13 @@ enum SessionCookies {
         // Read from a process that ended meanwhile: the next save writes them.
         guard NetworkProcessCookies.noted(store, cookies: cookies, process: process) else { return }
         let kept = KeptCookies.clearsOnQuit(in: id) ? KeptCookies.sites(in: id) : nil
-        let chosen = toSave(cookies, keeping: kept)
-        // Encoded and written off the main thread; a quit's save waits for it.
-        await SessionFileQueue.shared.writeAndWait(to: file(in: profile.folder)) { chosen.isEmpty ? nil : encode(chosen) }
+        let candidates = candidates(cookies, keeping: kept)
+        let url = file(in: profile.folder)
+        // Dated from the file, encoded and written off the main thread; a quit's save waits for it.
+        await SessionFileQueue.shared.update(url) {
+            let chosen = capped(candidates, previous: read(url), now: Date()).kept
+            return (chosen.isEmpty ? nil : encode(chosen), ())
+        }
     }
 
     /// The saves to run as Zigzag quits, after its cookie clearing: one per profile in use.
@@ -614,10 +646,17 @@ nonisolated final class SessionFileQueue: @unchecked Sendable {
 
     /// `write`, returning once it's on disk.
     func writeAndWait(to url: URL, _ make: @escaping @Sendable () -> Data?) async {
-        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+        await update(url) { (make(), ()) }
+    }
+
+    /// Writes what `make` gives, made on the queue where it may read the file first, returning once it's on disk with
+    /// what else `make` gave.
+    func update<T: Sendable>(_ url: URL, _ make: @escaping @Sendable () -> (Data?, T)) async -> T {
+        await withCheckedContinuation { (done: CheckedContinuation<T, Never>) in
             queue.async {
-                self.put(make(), at: url)
-                done.resume()
+                let (data, result) = make()
+                self.put(data, at: url)
+                done.resume(returning: result)
             }
         }
     }

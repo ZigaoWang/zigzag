@@ -149,13 +149,41 @@ struct SessionCookiesTests {
     }
 
     @Test func theSizeIsCapped() throws {
-        let many = (0..<1500).map { cookie("c\($0)", domain: "example.com") }
+        let many = (0..<(SessionCookies.maxCount + 500)).map { cookie("c\($0)", domain: "example.com") }
         #expect(SessionCookies.toSave(many).count == SessionCookies.maxCount)
         let value = String(repeating: "x", count: 3000)
-        let big = try (0..<300).map { try #require(HTTPCookie(properties: [.name: "b\($0)", .value: value, .domain: "example.com", .path: "/"])) }
+        let big = try (0..<500).map { try #require(HTTPCookie(properties: [.name: "b\($0)", .value: value, .domain: "example.com", .path: "/"])) }
         let saved = SessionCookies.toSave(big)
-        #expect(saved.count < 300 && !saved.isEmpty)
+        #expect(saved.count < 500 && !saved.isEmpty)
         #expect(saved.map(\.bytes).reduce(0, +) <= SessionCookies.maxBytes)
+    }
+
+    /// Session cookies pile up across relaunches; past the limit, the ones a site set lately (a sign-in) stay, not the
+    /// first by name, which put every host-only one after every domain-wide one (#502).
+    @Test func pastTheLimitARecentSignInStaysOverOldCookies() {
+        let old = Date(timeIntervalSince1970: 1_000_000)
+        let piled = (0..<SessionCookies.maxCount).map { cookie("s", domain: ".site\($0).example") }
+        let before = SessionCookies.toSave(piled, now: old)
+        #expect(before.count == SessionCookies.maxCount)
+        let signIn = cookie("ESTSAUTH", domain: "login.microsoftonline.com", secure: true, httpOnly: true)
+        let saved = SessionCookies.toSave(piled + [signIn], previous: before, now: old.addingTimeInterval(60))
+        #expect(saved.count == SessionCookies.maxCount)
+        #expect(saved.contains { $0.name == "ESTSAUTH" && $0.domain == "login.microsoftonline.com" })
+        // One a site changed counts as new too; one left as it was keeps its date.
+        let changed = cookie("s", domain: ".site5.example", expires: nil)
+        let renewed = SessionCookies.toSave([changed], previous: [SessionCookies.Saved(name: "s", value: "older", domain: ".site5.example", changed: old)], now: old.addingTimeInterval(60))
+        #expect(renewed.first?.changed == old.addingTimeInterval(60))
+        #expect(SessionCookies.toSave([changed], previous: before, now: old.addingTimeInterval(60)).first?.changed == old)
+    }
+
+    /// Files written before cookies were dated still come back.
+    @Test func anUndatedFileStillComesBack() async throws {
+        defer { cleanUp() }
+        let data = Data(#"{"version":1,"cookies":[{"name":"sid","value":"v","domain":"example.com","path":"/","secure":false,"httpOnly":false}]}"#.utf8)
+        SessionCookies.write(data, to: url)
+        let jar = FakeJar()
+        #expect(await SessionCookies.restore(from: url, into: jar) == 1)
+        #expect(jar.cookies.first?.name == "sid")
     }
 
     @Test func aValueNeverShowsInADescription() {
