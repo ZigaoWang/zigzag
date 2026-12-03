@@ -639,6 +639,7 @@
 		D4F0729005EDD32CB834490B /* FilePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DEDE116CD654B48C4E2D7F7 /* FilePage.swift */; };
 		D574A631E7B56DD664FFB5FE /* CHANGELOG.ko.md in Resources */ = {isa = PBXBuildFile; fileRef = 077A9EF737964B66028DD822 /* CHANGELOG.ko.md */; };
 		D612AEFE45EB8B9AF7F71EDE /* SavePath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D97BA411C7C7F4944594B04 /* SavePath.swift */; };
+		D6A62540AD14FBB728EA8433 /* HandoffFlightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B7425209ACEB3E4D85B2313 /* HandoffFlightTests.swift */; };
 		D6D76DD61EB6256891FC1DF8 /* hsts_preload.txt in Resources */ = {isa = PBXBuildFile; fileRef = 716A069979B5264F4ECB33CA /* hsts_preload.txt */; };
 		D74907D5CCE0237B80574027 /* Headless.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EA0D565010B8C2B00F68765 /* Headless.swift */; };
 		D7DA27736AE177FF489E42C3 /* ChromeProfilesImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B6C77CFE33BFCD7CC963266 /* ChromeProfilesImportTests.swift */; };
@@ -1265,6 +1266,7 @@
 		9AD01A7A43B5EDAF47909918 /* CRXPackage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CRXPackage.swift; sourceTree = "<group>"; };
 		9B09FDD82E339C4D35FD657C /* InlineCompletionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InlineCompletionTests.swift; sourceTree = "<group>"; };
 		9B14798B8A091AAE19C57100 /* SitePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SitePanel.swift; sourceTree = "<group>"; };
+		9B7425209ACEB3E4D85B2313 /* HandoffFlightTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandoffFlightTests.swift; sourceTree = "<group>"; };
 		9B8A46E0AC7442B76186A940 /* orion-extensions.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "orion-extensions.plist"; sourceTree = "<group>"; };
 		9B8AD3EFD5A1CFCAF0DABB46 /* SyncMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncMapping.swift; sourceTree = "<group>"; };
 		9C0965306995FC15D2984827 /* ExportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportTests.swift; sourceTree = "<group>"; };
@@ -2381,6 +2383,7 @@
 				3C753D7948805748B235F981 /* FreezeReportTests.swift */,
 				654024C7AC83D2E07BA4F09C /* FreezeWatchTests.swift */,
 				CA5B3FEDCB77BF8318440300 /* GrowingPageScrollTests.swift */,
+				9B7425209ACEB3E4D85B2313 /* HandoffFlightTests.swift */,
 				A125472A500C7CBAF7919860 /* HandoffPlaceTests.swift */,
 				DA533B4FD706740C09F14C07 /* HeadlessTests.swift */,
 				DFE07FDA7BF129CAB175F5D7 /* HelperLifetimeTests.swift */,
@@ -3465,6 +3468,7 @@
 				0C5C2F5738FFF3C9FE3D145D /* FreezeReportTests.swift in Sources */,
 				B7A09A9E91F03A3CB5EE3BFC /* FreezeWatchTests.swift in Sources */,
 				47740AB4A93E54F853D38B78 /* GrowingPageScrollTests.swift in Sources */,
+				D6A62540AD14FBB728EA8433 /* HandoffFlightTests.swift in Sources */,
 				5F1CB5DEDD3ED14D1B181B53 /* HandoffPlaceTests.swift in Sources */,
 				609C10EBEC9EFE990A5D7167 /* HeadlessTests.swift in Sources */,
 				3D6AE7FC0AE0B16808BB2971 /* HelperLifetimeTests.swift in Sources */,

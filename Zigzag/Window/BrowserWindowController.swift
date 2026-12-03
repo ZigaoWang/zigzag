@@ -334,6 +334,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         tokens.append(DownloadManager.shared.finished.observe { [weak self] item in self?.downloadFinished(item) })
         tokens.append(DownloadManager.shared.handoffCompleted.observe { [weak self] item in
             guard let self, item.isPrivate == self.tabManager.isPrivate else { return }
+            // A URL handoff is a new row that hasn't flown: it lands in its own window's Downloads button as a
+            // download does. A File handoff only added a line to the row its download already flew.
+            if Self.handoffFlies(item.state, isPrivate: item.isPrivate,
+                                 from: item.window.map(ObjectIdentifier.init), in: self.window.map(ObjectIdentifier.init),
+                                 windowIsPrivate: self.tabManager.isPrivate) {
+                self.flyDownload(item)
+            }
             // The window it came from pulses; if that isn't the one you're in, this one does too, so it's seen.
             if let source = item.window, source !== self.window, self.window?.isKeyWindow != true { return }
             self.bothSidebars { $0.pulseDownloads() }
@@ -3042,10 +3049,40 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         return DownloadManager.shared.items(isPrivate: tabManager.isPrivate).contains { $0 === item }
     }
 
+    /// Whether a handoff completing should fly as a download does (#698). Only a URL handoff's own row does: a File
+    /// handoff adds a line to the row its download already flew. It flies in the window it came from, and only a
+    /// window of its own kind, so a private handoff never crosses into a normal window or the other way.
+    static func handoffFlies(_ state: DownloadItem.State, isPrivate: Bool, from source: ObjectIdentifier?,
+                            in window: ObjectIdentifier?, windowIsPrivate: Bool) -> Bool {
+        state == .handedOff && isPrivate == windowIsPrivate && (source == nil || source == window)
+    }
+
     /// Downloads on their way to the button: one that finishes mid-flight waits for the landing before it's announced.
     private(set) var flyingDownloads: Set<UUID> = []
+    #if DEBUG
+    /// Every flight this window has started, so a test can count them without watching the layer.
+    private(set) var debugFlights: [UUID] = []
+    #endif
+
+    /// The glyph a handed-off record flies as: the same `link` symbol its row draws, since a link has no extension
+    /// to give a file icon. Nil for a download, which flies as its file's own icon (#698).
+    static func flyerSymbol(for state: DownloadItem.State) -> String? {
+        state == .handedOff ? "link" : nil
+    }
+
+    /// What lifts off for a download or a URL handoff's record.
+    static func flyerIcon(for item: DownloadItem) -> NSImage {
+        if let symbol = flyerSymbol(for: item.state) {
+            return MaterialImages.symbol(symbol, color: Tokens.Color.textSecondary, size: 28) ?? NSImage()
+        }
+        let ext = (item.filename as NSString).pathExtension
+        return NSWorkspace.shared.icon(for: UTType(filenameExtension: ext) ?? .data)
+    }
 
     private func flyDownload(_ item: DownloadItem, refresh: Bool = true) {
+        #if DEBUG
+        debugFlights.append(item.id)
+        #endif
         if refresh { downloadsChanged() }
         sidebar.layoutSubtreeIfNeeded()
         let overlay = root.overlay
@@ -3076,8 +3113,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let end: NSPoint = !target.isHiddenOrHasHiddenAncestor
             ? overlay.convert(NSPoint(x: target.bounds.midX, y: target.bounds.midY), from: target)
             : NSPoint(x: card.minX + 24, y: card.maxY - 24)
-        let ext = (item.filename as NSString).pathExtension
-        let icon = NSWorkspace.shared.icon(for: UTType(filenameExtension: ext) ?? .data)
+        // A handed-off link has no file to show: it flies as the row's own link glyph, at the row's icon's size.
+        let icon = Self.flyerIcon(for: item)
         let size: CGFloat = 56
         let flyer = CALayer()
         flyer.contents = icon

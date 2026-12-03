@@ -119,6 +119,16 @@
 - A handoff completing → the sidebar's downloads ring pulses once, unless a download under way already shows on it; the Dock bounces once only when Zigzag isn't frontmost.
   Test: DownloadsRingTests.aHandoffPulsesTheDownloadsRing
   Test: HandoffAttentionTests.aHandoffBouncesTheDockOnlyWhenZigzagIsNotFrontmost
+- A URL handoff completing → its new row flies into the Downloads button and lands there as a download's does: it arcs from the pointer or the page's middle, drawn as the row's `link` glyph, and the panel opens on just that row as it lands, in the window it came from. With Reduce Motion it lands at once and the panel still opens. Never over another panel, and a private handoff's flight stays in private windows and a normal one's in normal windows.
+  Test: HandoffFlightTests.aURLHandoffFliesAsTheRowsLink
+  Test: HandoffFlightTests.onlyANewURLHandoffRowFlies
+  Test: HandoffFlightTests.aHandoffFliesOnlyInTheWindowItCameFrom
+  Test: HandoffFlightTests.aPrivateHandoffNeverFliesInANormalWindow
+  Test: HandoffFlightTests.onlyAURLHandoffReachesTheFlight
+  Test: HandoffFlightTests.aHandoffLandsThePanelOnItsRowAndNeverOverAnotherPanel
+- A File handoff completing → its row does not fly again: the download it decorated already flew when it started.
+  Test: HandoffFlightTests.onlyANewURLHandoffRowFlies
+  Test: HandoffFlightTests.onlyAURLHandoffReachesTheFlight
 
 ## Download rules
 - Rules in Settings › Downloads → the first one that matches, top to bottom, takes the download.
