@@ -48,9 +48,10 @@ final class DownloadItem {
     /// Why it stopped, in a few plain words, when it failed ("the connection dropped").
     fileprivate(set) var failure: String?
 
-    /// Finished, but the file isn't where it was saved any more (deleted, or moved in Finder).
+    /// Finished, but the file isn't where it was saved any more (deleted, or moved in Finder). A handed-off file is
+    /// one too: Zigzag downloaded it, so its place can be emptied (Temporary Files) or the file moved.
     var fileIsMissing: Bool {
-        guard state == .finished else { return false }
+        guard state == .finished || state == .handedOff else { return false }
         DiskWatch.note()
         return !(destination.map { FileManager.default.fileExists(atPath: $0.path) } ?? false)
     }
@@ -618,6 +619,7 @@ final class DownloadManager: NSObject {
     }
 
     /// A click on a row: opens a finished file, or one still coming in when it finishes. False when nothing will open.
+    /// A handoff only a link left behind has no file; one that carried a file Zigzag downloaded opens that file.
     @discardableResult
     func open(_ item: DownloadItem) -> Bool {
         switch item.state {
@@ -627,7 +629,11 @@ final class DownloadManager: NSObject {
             return true
         case .downloading, .paused:
             return queueToOpen(item)
-        case .failed, .cancelled, .handedOff:
+        case .handedOff:
+            guard let url = item.destination else { return false }
+            NSWorkspace.shared.open(url)
+            return true
+        case .failed, .cancelled:
             return false
         }
     }

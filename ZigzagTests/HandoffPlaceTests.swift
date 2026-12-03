@@ -305,6 +305,52 @@ struct HandoffPanelTests {
         _ = DownloadManager.shared.retry(download)
         #expect(download.handoffLine == nil, "a fresh attempt has not been handed off")
     }
+
+    /// A File handoff Zigzag downloaded itself leaves a row with a file behind it: it opens, shows in Finder, and
+    /// drags out, though the state is `.handedOff` (#699).
+    @Test func aHandedOffFileRowOpensAndShowsItsFile() throws {
+        let download = item("a.torrent", .finished)
+        let present = FileManager.default.temporaryDirectory
+            .appendingPathComponent("zigzag-handed-off-\(UUID().uuidString).torrent")
+        try Data("d4:info".utf8).write(to: present)
+        defer { try? FileManager.default.removeItem(at: present) }
+        DownloadManager.shared.debugSetDestination(present, of: download)
+        DownloadManager.shared.debugSetHandoffLine("Torrents: handed this file to rTorrent", of: download)
+        DownloadManager.shared.debugSetState(.handedOff, of: download)
+
+        let row = DownloadRowView()
+        row.configure(download)
+        #expect(!row.debugActionHidden, "a file handoff has a file, so its row has a button")
+        #expect(row.debugStatus == "Torrents: handed this file to rTorrent")
+        #expect(download.destination != nil)
+        #expect(!download.fileIsMissing, "the file is there, so nothing says it's gone")
+    }
+
+    /// Once macOS empties Temporary Files, a handed-off file's row says so and offers it again when the source can be
+    /// fetched: the same words a finished download's row uses (#699).
+    @Test func aHandedOffFileThatIsGoneSaysSoAndCanComeBack() throws {
+        var action = DownloadRuleAction(kind: .openApp)
+        action.appPath = "/Applications/rTorrent.app"
+        let rule = DownloadRule(name: "Torrents", applies: .downloads, match: .fileType, pattern: "torrent",
+                                action: action, handoffType: .file)
+        let request = DownloadHandoff.Request(url: URL(string: "https://example.com/a.torrent")!)
+        let download = DownloadItem(filename: "a.torrent", sourceURL: request.url, isPrivate: false)
+        DownloadManager.shared.debugSetState(.finished, of: download)
+        let record = DownloadManager.shared.recordHandoff(rule, request: request, file: nil, item: download)
+        defer { DownloadManager.shared.remove(record) }
+        let gone = FileManager.default.temporaryDirectory
+            .appendingPathComponent("zigzag-handed-off-gone-\(UUID().uuidString).torrent")
+        DownloadManager.shared.debugSetDestination(gone, of: record)
+        DownloadManager.shared.debugSetState(.handedOff, of: record)
+
+        #expect(record.fileIsMissing, "a handed-off file's place can be emptied")
+        #expect(DownloadManager.shared.canRetry(record), "its source can be fetched again")
+        let row = DownloadRowView()
+        row.configure(record)
+        let label = row.accessibilityLabel() ?? ""
+        #expect(label.contains("Moved or deleted"))
+        #expect(!row.debugActionHidden)
+    }
 }
 
 /// The Dock's answer to a finished handoff.

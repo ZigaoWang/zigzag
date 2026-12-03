@@ -109,6 +109,9 @@
 - A handed-off row → says where its file went, in the same words the notice over the page used, rather than the size alone; a file macOS has since cleared keeps that sentence and adds that it's gone.
   Test: HandoffPanelTests.aHandedOffDownloadSaysWhereItWentInTheToastsWords
   Test: HandoffPanelTests.onlyASuccessfulHandoffSaysWhereItWent
+- A handoff that carried a file Zigzag downloaded → its row is a file's row: its own icon, a click opens the file, Show in Finder reveals it, and it drags out; a file that's gone says so and offers it again when the source can be fetched. Only a link's record has nothing here to open (#699).
+  Test: HandoffPanelTests.aHandedOffFileRowOpensAndShowsItsFile
+  Test: HandoffPanelTests.aHandedOffFileThatIsGoneSaysSoAndCanComeBack
 - A URL handoff → a row of its own: the download's name, a magnet link's own name, or the link's last path component (or its host when the path is empty), the rule's own line, and no file, Open or Show in Finder; it is a record, not a download.
   Test: HandoffPanelTests.aURLHandoffIsListedWithItsLineAndNoFile
   Test: HandoffPanelTests.aHandoffRecordIsNamedByWhatItCarried

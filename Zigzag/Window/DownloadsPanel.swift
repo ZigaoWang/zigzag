@@ -65,8 +65,8 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         actionButton.keyboardFocusChanged = { [weak self] _ in self?.refreshAction() }
         // A finished file drags out of the list, into Finder, Mail or any app, like a file in Finder.
         onDragStart = { [weak self] event in
-            guard let self, let item = self.item, item.state == .finished, let url = item.destination,
-                  FileManager.default.fileExists(atPath: url.path) else { return false }
+            guard let self, let item = self.item, item.state == .finished || (item.state == .handedOff && item.destination != nil),
+                  let url = item.destination, FileManager.default.fileExists(atPath: url.path) else { return false }
             let dragItem = NSDraggingItem(pasteboardWriter: url as NSURL)
             let image = NSWorkspace.shared.icon(forFile: url.path)
             dragItem.setDraggingFrame(self.icon.frame, contents: image)
@@ -120,8 +120,9 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     /// The file's own icon, as Finder shows it (a disk image looks like one); a picture of it for images, PDFs and
     /// videos once they're here.
     private func showIcon(for item: DownloadItem) {
-        if item.state == .handedOff {
-            // A glyph at text size, centered in the icon column, not stretched to a file icon's size.
+        if item.state == .handedOff, item.destination == nil {
+            // A glyph at text size, centered in the icon column, not stretched to a file icon's size. Only a link's
+            // record: a handed-off file shows its own icon, as any file does (#699).
             icon.image = NSImage(systemSymbolName: "link", accessibilityDescription: nil)?
                 .withSymbolConfiguration(.init(pointSize: 17, weight: .regular))
             icon.imageScaling = .scaleNone
@@ -203,10 +204,25 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
             actionButton.symbol = "magnifyingglass"
             actionButton.toolTip = String(localized: "Show in Finder", comment: "Tooltip of a download's button in the downloads panel: shows the file in Finder.")
         case .handedOff:
-            // A record of a link sent somewhere else: the rule's own words, and nothing to open here.
-            status.stringValue = item.handoffLine ?? item.sourceURL?.host() ?? ""
-            actionButton.symbol = "link"
-            actionButton.toolTip = nil
+            // Two kinds of row share this state: a link handed somewhere else, which is a record with nothing here
+            // to open, and a file Zigzag downloaded itself and then handed on, which is a file like any other
+            // (#699). The place it was saved says which.
+            let line = item.handoffLine ?? item.sourceURL?.host() ?? ""
+            if item.destination == nil {
+                status.stringValue = line
+                actionButton.symbol = "link"
+                actionButton.toolTip = nil
+            } else if fileMissing {
+                // macOS empties Temporary Files, or the file was moved: say so, and offer it again when that's possible.
+                let canFetch = ["http", "https"].contains(item.sourceURL?.scheme?.lowercased() ?? "")
+                status.stringValue = Words.sentences(line, String(localized: "Moved or deleted", comment: "Under a download's name in the downloads panel: the downloaded file is no longer where it was saved."))
+                actionButton.symbol = canFetch ? "arrow.down" : "xmark"
+                actionButton.toolTip = canFetch ? String(localized: "Download Again", comment: "Tooltip of a download's button in the downloads panel: downloads the missing file again.") : String(localized: "Remove", comment: "Tooltip of a download's button in the downloads panel: takes the download off the list.")
+            } else {
+                status.stringValue = line
+                actionButton.symbol = "magnifyingglass"
+                actionButton.toolTip = String(localized: "Show in Finder", comment: "Tooltip of a download's button in the downloads panel: shows the file in Finder.")
+            }
         case .failed, .cancelled:
             // Say what happened, and offer to try again rather than only to remove it.
             let canRetry = DownloadManager.shared.canRetry(item)
@@ -226,8 +242,8 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
         // Something that needs you reads in the caution color; what's simply gone is quieter.
         status.textColor = item.state == .failed ? Tokens.Color.caution : isFresh ? Brand.Theme.for(self).accent : Tokens.Color.textSecondary
         alphaValue = (item.state == .cancelled || missing) ? 0.6 : 1
-        if item.state == .handedOff {
-            // A record, not something to open: no button, and nothing it could do.
+        if item.state == .handedOff, item.destination == nil {
+            // A link's record, not something to open: no button, and nothing it could do.
             setAccessibilityRole(.staticText)
             setAccessibilityCustomActions(nil)
         } else {
@@ -292,8 +308,8 @@ final class DownloadRowView: InteractiveView, NSDraggingSource {
     /// A finished file's Show in Finder waits for the pointer, so a list of downloads reads as files, not buttons.
     /// Anything that needs you (under way, paused, failed, missing) keeps its button in view.
     private func refreshAction() {
-        // A handed-off link has nothing here to open or find.
-        if item?.state == .handedOff {
+        // A handed-off link has nothing here to open or find. One that carried a file Zigzag downloaded does (#699).
+        if item?.state == .handedOff, item?.destination == nil {
             actionButton.isHidden = true
             promiseMark.isHidden = true
             return
@@ -680,8 +696,8 @@ final class DownloadsPanelView: FloatingPanelView {
         let row = DownloadRowView()
         row.onClick = { [weak row] _ in
             guard let item = row?.item else { return }
-            // A handed-off link is a record, not a file to open.
-            if item.state == .handedOff { return }
+            // A handed-off link is a record, not a file to open. One that carried a file opens it (#699).
+            if item.state == .handedOff, item.destination == nil { return }
             // Still coming in: opens when it finishes, unless the type is refused.
             if item.state == .downloading || item.state == .paused {
                 DownloadManager.shared.queueToOpen(item)
@@ -696,7 +712,10 @@ final class DownloadsPanelView: FloatingPanelView {
             case .finished where item.fileIsMissing:
                 if !DownloadManager.shared.downloadAgain(item) { DownloadManager.shared.remove(item) }
             case .finished: DownloadManager.shared.reveal(item)
-            case .handedOff: break
+            case .handedOff where item.destination == nil: break
+            case .handedOff where item.fileIsMissing:
+                if !DownloadManager.shared.downloadAgain(item) { DownloadManager.shared.remove(item) }
+            case .handedOff: DownloadManager.shared.reveal(item)
             default:
                 // Fetched on the download's own data store, so a private one never uses your cookies.
                 if !DownloadManager.shared.retry(item) { DownloadManager.shared.remove(item) }
