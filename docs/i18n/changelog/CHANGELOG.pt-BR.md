@@ -8,6 +8,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Com Ajustes › Abas › Mostrar um mini player ao sair do Zigzag ativado, voltar ao Zigzag com a janela do vídeo à vista, mas sem clicar nela, como quando o app que a cobria é fechado ou outra janela do Zigzag sai da frente, devolve o vídeo e a página à aba. Antes, ele ficava no mini player e a janela ficava preta até você clicar nela. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - O Zigzag usa menos memória ao longo do dia: as abas fechadas liberam suas páginas por completo, quando antes cada uma deixava mais de um megabyte para trás, e as imagens que o Zigzag guarda de abas e páginas ficam dentro de um limite e são liberadas quando falta memória no seu Mac ou o Zigzag está em segundo plano há algum tempo. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Trocar de espaço, fechar uma aba e rolar uma lista longa de abas na barra lateral continuam fluidos: a barra lateral reaproveita suas linhas em vez de criar novas a cada vez. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Ao deslizar entre dois espaços transparentes, um claro e um escuro, o vidro da janela não pula mais no meio do caminho de cinza-escuro para cinza-claro: ele passa de um para o outro com seus dedos, como a cor por cima dele, e também ao trocar de espaço. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

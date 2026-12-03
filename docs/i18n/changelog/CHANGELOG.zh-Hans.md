@@ -16,6 +16,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 打开 设置 › 标签页 › 离开 Zigzag 时显示小播放器 后，回到 Zigzag 时视频所在的窗口看得见但没点过（比如挡着它的 App 退出了，或另一个 Zigzag 窗口挪开了），视频和页面也会回到标签页。以前视频会留在小播放器里，窗口一直是黑的，直到点一下窗口。感谢 [Lakeland97](https://github.com/Lakeland97)。([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - Zigzag 用一整天也更省内存：关掉的标签页会把页面彻底放掉，不再像以前那样每个留下一兆多；Zigzag 存的标签页和页面截图也有上限，Mac 内存紧张或 Zigzag 在后台待了一阵子时会放掉。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 切换空间、关闭标签页以及在边栏中滚动很长的标签页列表时都保持流畅：边栏会重复使用已有的行，而不是每次都新建。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- 在一个浅色、一个深色的两个透明空间之间轻扫时，窗口的玻璃不再在半路突然从深灰变成浅灰：它会像上面的颜色一样，随着手指从一种过渡到另一种；切换空间时也一样。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

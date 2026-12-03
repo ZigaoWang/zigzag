@@ -8,6 +8,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy w Ustawienia › Karty › Pokazuj miniodtwarzacz po opuszczeniu Zigzag jest włączone, powrót do Zigzag z widocznym, ale nieklikniętym oknem wideo, na przykład gdy zakrywająca je aplikacja się zamyka albo inne okno Zigzag się odsuwa, oddaje wideo i jego stronę karcie. Wcześniej wideo zostawało w miniodtwarzaczu, a okno było czarne, dopóki go nie kliknięto. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#690](https://github.com/ZigaoWang/zigzag/issues/690))
 - Zigzag zużywa mniej pamięci przez cały dzień: zamknięte karty całkowicie zwalniają swoje strony, a wcześniej każda zostawiała po sobie ponad megabajt, a obrazy kart i stron, które Zigzag przechowuje, mieszczą się w limicie i są zwalniane, gdy Macowi brakuje pamięci albo Zigzag jest od jakiegoś czasu w tle. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Przełączanie przestrzeni, zamykanie karty i przewijanie długiej listy kart na pasku bocznym pozostają płynne: pasek boczny używa ponownie swoich wierszy, zamiast za każdym razem tworzyć nowe. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
+- Przy przesuwaniu między dwiema przezroczystymi przestrzeniami, jasną i ciemną, szkło okna nie przeskakuje już w połowie z ciemnoszarego na jasnoszare: przechodzi z jednego w drugie razem z palcami, tak jak kolor na nim, również przy przełączaniu przestrzeni. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 
