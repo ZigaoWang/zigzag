@@ -903,6 +903,86 @@ struct SpaceSwipeShots {
         #expect(sidebar.debugAddress(of: here.id).map { abs($0.x) >= sidebar.bounds.width - 1 } ?? true, "landed, the old field still shows")
     }
 
+    /// On every frame from the fingers lifting till well after the lists settle, each field shows its own space's page
+    /// and the field at rest is the page of the space you're in, with its back and forward: a slow swipe, a quick
+    /// flick and one called off. The sidebar's own field never shows the page of the space that's leaving.
+    @Test func noFrameShowsAnotherSpacesAddress() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let here = try make(Self.releases[0].1), there = try make(Self.releases[0].2)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        for (name, space) in [("here", here), ("there", there)] {
+            let tab = Tab(url: URL(string: "https://\(name).invalid/"), title: name, spaceID: space.id)
+            manager.adopt([tab], in: space.id)
+            manager.select(tab)
+        }
+        manager.switchToSpace(here.id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 80, y: 120, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        window.orderFront(nil)
+        window.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar
+        try await Task.sleep(for: .seconds(1))
+        let width = Double(sidebar.bounds.width)
+        let names = [here.id: "here", there.id: "there"]
+        var misses: [String] = []
+        final class Looks: NSObject {
+            var look: () -> Void = {}
+            @objc func tick(_ link: CADisplayLink) { look() }
+        }
+        let looks = Looks()
+        let link = try #require(window.contentView).displayLink(target: looks, selector: #selector(Looks.tick(_:)))
+        link.add(to: .main, forMode: .common)
+        defer { link.invalidate() }
+        func swipe(_ label: String, _ shares: [Double], direction: Double, lands: UUID) async throws {
+            var frames = 0
+            looks.look = {}
+            _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+            var last = 0.0
+            for share in shares {
+                try await Task.sleep(for: .milliseconds(8))
+                let to = share * width * direction
+                _ = sidebar.handleSwipe(try #require(scroll(-(to - last), phase: 2)))
+                last = to
+            }
+            try await Task.sleep(for: .milliseconds(8))
+            // Each time the switch puts what it has on screen, before the window tells the bar the new page.
+            controller.debugBeforeSpaceFlush = {
+                for (space, name) in names {
+                    guard let field = sidebar.debugAddress(of: space) else { continue }
+                    if !field.text.contains(name) { misses.append("\(label) as the switch shows: \(name)'s field shows \(field.text)") }
+                }
+            }
+            // From the frame the fingers lift on.
+            looks.look = {
+                frames += 1
+                for (space, name) in names {
+                    guard let field = sidebar.debugAddress(of: space) else { continue }
+                    if !field.text.contains(name) { misses.append("\(label) frame \(frames): \(name)'s field shows \(field.text)") }
+                }
+                // The field at rest is the space you're in.
+                if let current = sidebar.currentSpaceID, let field = sidebar.debugAddress(of: current), abs(field.x) < 0.5,
+                   let name = names[current], !field.text.contains(name) {
+                    misses.append("\(label) frame \(frames): the field at rest shows \(field.text) in \(name)")
+                }
+            }
+            _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+            try await Task.sleep(for: .seconds(1.8))
+            looks.look = {}
+            #expect(manager.currentSpaceID == lands, "\(label)")
+            let tab = try #require(manager.selectedTab)
+            #expect(sidebar.debugAddress(of: lands).map { $0.text.contains(names[lands] ?? "?") && abs($0.x) < 0.5 } == true, "\(label): settled")
+            #expect(sidebar.backButton.isEnabled == tab.canGoBackOrReturn && sidebar.forwardButton.isEnabled == tab.canGoForward, "\(label): buttons")
+            #expect(frames > 60, "\(label): only \(frames) frames looked at")
+        }
+        try await swipe("slow", (1...80).map { 0.8 * Double($0) / 80 }, direction: 1, lands: there.id)
+        try await swipe("flick", (1...6).map { 0.6 * Double($0) / 6 }, direction: -1, lands: here.id)
+        try await swipe("called off", (1...20).map { 0.2 * Double($0) / 20 }, direction: 1, lands: here.id)
+        #expect(misses.isEmpty, "\(misses.prefix(8))")
+    }
+
     /// The frames the screen shows while a swipe runs and lands, as the app's display link sees them: every one on
     /// time, slow fingers and a quick flick alike, with the window on screen.
     @Test(arguments: [0, 1, 4])

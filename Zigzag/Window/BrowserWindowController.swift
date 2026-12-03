@@ -570,13 +570,23 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // The slide goes to Core Animation first, so it carries on from the fingers at once: the new color (and with
         // it light or dark, which restyles everything) follows a moment later, and the page after that (tens of
         // milliseconds of WebKit work). From here they run on their own, so a swipe never catches on that work.
+        #if DEBUG
+        debugBeforeSpaceFlush?()
+        #endif
         CATransaction.flush()
         // No window-wide cross-fade on a switch: the list is already sliding in, and a fade through a picture of the
         // window would freeze that slide and ghost the traffic lights.
         applySpaceColor(animated: true, crossFadesMode: false)
         desk.spaceChanged()
+        #if DEBUG
+        debugBeforeSpaceFlush?()
+        #endif
         CATransaction.flush()
     }
+    #if DEBUG
+    /// Called as a switch puts what it has so far on screen, before the window has told the bar the new page.
+    var debugBeforeSpaceFlush: (() -> Void)?
+    #endif
 
     /// A favorite held over another space's dot opens that space after a beat, so it can be dropped among that
     /// space's tabs, as a tab can. Nil: the drag is over.
