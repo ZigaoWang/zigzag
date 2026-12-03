@@ -3579,6 +3579,11 @@ enum DebugBridge {
             look.intensity2 = look.hue2 == nil ? nil : 0.6
             look.translucency = Double(f[2]).flatMap { $0 > 0 ? $0 : nil }
             Library.shared.setLook(look)
+        case "spacemode":
+            // spacemode light|dark|auto: the current space's own light or dark.
+            guard var look = Library.shared.space(controller.tabManager.currentSpaceID) else { break }
+            look.appearance = arg == "light" || arg == "dark" ? arg : nil
+            Library.shared.setLook(look)
         case "addfav", "addpin":
             // addfav <url> <title>, addpin <url> <title>: a favorite or a pinned page, without loading its page.
             let f = arg.split(separator: " ", maxSplits: 1).map(String.init)
