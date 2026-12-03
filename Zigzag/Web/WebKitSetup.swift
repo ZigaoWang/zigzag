@@ -364,7 +364,8 @@ enum PageScripts {
     """
 }
 
-/// The page's own scrolls for Autohide: one report a frame, from the main frame only (#359).
+/// The page's own scrolls for Autohide: one report a frame, from the main frame only (#359). The script listens only
+/// while Autohide is on for its page.
 final class ScrollMessages: NSObject, WKScriptMessageHandler {
     static let shared = ScrollMessages()
     static let messageName = "zigzagScroll"
@@ -379,15 +380,17 @@ final class ScrollMessages: NSObject, WKScriptMessageHandler {
       const markKey = () => { input = keyInput = Date.now(); };
       const keys = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
       const options = { capture: true, passive: true };
-      window.addEventListener('wheel', (event) => { if (event.isTrusted) mark(); }, options);
-      window.addEventListener('keydown', (event) => { if (event.isTrusted && keys.has(event.key)) markKey(); }, options);
-      // On the scroll bar, not a click on the page: a link that jumps somewhere is the page scrolling.
-      window.addEventListener('mousedown', (event) => {
-        const html = document.documentElement;
-        if (event.isTrusted && (event.target === html || event.clientX >= html.clientWidth)) pressed = true;
-      }, options);
-      window.addEventListener('mouseup', () => { pressed = false; }, options);
-      window.addEventListener('blur', () => { pressed = false; }, options);
+      const listeners = {
+        wheel: (event) => { if (event.isTrusted) mark(); },
+        keydown: (event) => { if (event.isTrusted && keys.has(event.key)) markKey(); },
+        // On the scroll bar, not a click on the page: a link that jumps somewhere is the page scrolling.
+        mousedown: (event) => {
+          const html = document.documentElement;
+          if (event.isTrusted && (event.target === html || event.clientX >= html.clientWidth)) pressed = true;
+        },
+        mouseup: () => { pressed = false; },
+        blur: () => { pressed = false; },
+      };
       const root = document.scrollingElement || document.documentElement;
       const y = () => Math.max(0, window.scrollY || root.scrollTop || 0);
       // A field has the focus: the bar stays where it is while the person types (a page's own field counts too).
@@ -400,9 +403,9 @@ final class ScrollMessages: NSObject, WKScriptMessageHandler {
       };
       // `dy` is the page's own movement since the last report, without the browser's scrolls back (`__zigzagScrollBy`).
       let pending = null, frame = 0, last = null;
+      let on = false;
       const report = (trusted) => {
-        // Off unless the window's address bar is on Autohide.
-        if (!window.__zigzagAutohide) { last = null; pending = null; return; }
+        if (!on) return;
         const now = y();
         const next = { y: now, dy: last == null ? 0 : now - last, trusted, key: Date.now() - keyInput < 400, editing: editing(), dragging: pressed };
         last = now;
@@ -427,13 +430,29 @@ final class ScrollMessages: NSObject, WKScriptMessageHandler {
         window.scrollBy({ top: dy, behavior: 'instant' });
         if (last != null) last += y() - before;
       };
-      window.addEventListener('scroll', (event) => {
+      listeners.scroll = (event) => {
         const target = event.target;
         // A page's own elements scroll inside it all the time; only the page itself moves the bar.
         if (target !== document && target !== document.documentElement && target !== root) return;
         // A key's smooth scroll runs on a little after the key, and a dragged scroll bar for as long as it's held.
         report(pressed || Date.now() - input < 400);
-      }, options);
+      };
+      // Listening only while the window's address bar is on Autohide: otherwise every wheel and scroll event of a
+      // scroll was handed to this script for nothing.
+      Object.defineProperty(window, '__zigzagAutohide', {
+        configurable: true,
+        get: () => on,
+        set: (value) => {
+          value = !!value;
+          if (value === on) return;
+          on = value;
+          last = null; pending = null; pressed = false;
+          for (const type in listeners) {
+            if (on) window.addEventListener(type, listeners[type], options);
+            else window.removeEventListener(type, listeners[type], options);
+          }
+        },
+      });
     })();
     """, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .defaultClient)
 

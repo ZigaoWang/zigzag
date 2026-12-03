@@ -1103,18 +1103,21 @@ struct TopBarTests {
         document.scrollingElement = document.documentElement;
         window.scrollY = 0;
         window.addEventListener = function (type, f) { handlers[type] = f; };
+        window.removeEventListener = function (type, f) { if (handlers[type] === f) delete handlers[type]; };
         var requestAnimationFrame = function (f) { frames.push(f); return frames.length; };
         var flush = function () { var q = frames; frames = []; q.forEach(function (f) { f(); }); };
         window.webkit = { messageHandlers: { \(ScrollMessages.messageName): { postMessage: function (m) { posted.push(m); } } } };
         """)
         context.evaluateScript(ScrollMessages.script.source)
-        context.evaluateScript("window.scrollY = 40; handlers.scroll({ target: document }); flush();")
+        #expect(context.evaluateScript("Object.keys(handlers).length").toInt32() == 0, "no listeners until Autohide is on")
         #expect(context.evaluateScript("posted.length").toInt32() == 0)
         context.evaluateScript("window.__zigzagAutohide = true; window.scrollY = 60; handlers.scroll({ target: document }); flush();")
         #expect(context.evaluateScript("posted.length").toInt32() == 1)
         #expect(context.evaluateScript("posted[0].dy").toInt32() == 0, "turned on, the first report is a starting place")
         context.evaluateScript("window.scrollY = 75; handlers.scroll({ target: document }); flush();")
         #expect(context.evaluateScript("posted[1].dy").toInt32() == 15)
+        context.evaluateScript("window.__zigzagAutohide = false")
+        #expect(context.evaluateScript("Object.keys(handlers).length").toInt32() == 0, "off again, the listeners go")
     }
 
     /// ⌘L brings the bar back to edit the address there, and the next scroll down can take it again.
