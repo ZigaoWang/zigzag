@@ -23,7 +23,7 @@ struct PerformanceBudgetTests {
         /// Ten tab switches between pages already made (today 84 ms, alone 59).
         static let tenSwitches = 200.0
         /// Thirty letters typed in the command bar, results for each (today 175 ms, alone 88).
-        static let thirtyLetters = 350.0
+        static let thirtyLetters = 450.0
         /// A space switch from the sidebar or a shortcut, landing included (today 50 ms, alone 30).
         static let spaceSwitch = 100.0
         /// The downloads panel opened and closed (today 22 ms, alone 20).

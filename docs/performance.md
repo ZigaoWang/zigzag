@@ -23,7 +23,7 @@ isn't counted, so other test processes filling the Mac don't fail it.
 | ⌘T, an address, Return, the new tab shown | 80 ms | 160 ms |
 | The same until the new tab's first frame | 33 ms | 75 ms |
 | Ten tab switches | 84 ms | 200 ms |
-| Thirty letters typed in the command bar, with results | 175 ms | 350 ms |
+| Thirty letters typed in the command bar, with results | 175 ms | 450 ms |
 | A space switch, landing included | 50 ms | 100 ms |
 | The downloads panel opened and closed | 22 ms | 45 ms |
 | ⌘, until Settings is drawn, and what it reads after | 126 ms | 250 ms |
