@@ -24,8 +24,8 @@ struct PerformanceBudgetTests {
         static let tenSwitches = 200.0
         /// Thirty letters typed in the command bar, results for each (today 175 ms, alone 88).
         static let thirtyLetters = 450.0
-        /// A space switch from the sidebar or a shortcut, landing included (today 50 ms, alone 30).
-        static let spaceSwitch = 100.0
+        /// A space switch from the sidebar or a shortcut, landing included (today 40 ms, alone 26).
+        static let spaceSwitch = 80.0
         /// The downloads panel opened and closed (today 22 ms, alone 20).
         static let downloadsPanel = 45.0
         /// ⌘, until Settings is drawn, and what it reads after (today 126 ms, alone 82).
@@ -44,12 +44,6 @@ struct PerformanceBudgetTests {
         static let memoryGrowth = 25.0
         /// The longest single hold of the main thread while a core animation runs: half a 60 Hz frame.
         static let frame = 8.0
-        /// A space switch's landing holds the main thread past a frame in the full suite (median 18 ms, alone 5):
-        /// drawing the rows of the space coming in, and the frame Core Animation commits for every window then. Held
-        /// to that until it's cut, then to `frame`.
-        static let spaceSwitchHold = 36.0
-        /// So does a closed tab's row going (today 13 ms, alone 2), most of it the same commit.
-        static let tabCloseHold = 26.0
     }
 
     // MARK: Measuring
@@ -445,7 +439,7 @@ struct PerformanceBudgetTests {
             #expect(!manager.tabs(in: here).contains { $0 === tab })
         }
         for (name, values) in holds.sorted(by: { $0.key < $1.key }) {
-            let budget = name.hasPrefix("space switch") ? Budget.spaceSwitchHold : name == "tab close" ? Budget.tabCloseHold : Budget.frame
+            let budget = Budget.frame
             print(String(format: "PERF BUDGET animation %@: longest hold %.1f ms (%@), budget %.0f ms", name, values.max() ?? 0,
                          values.map { String(format: "%.1f", $0) }.joined(separator: " "), budget))
             // The middle of three, so one hiccup of the Mac's own doesn't fail it; a hold every time does.

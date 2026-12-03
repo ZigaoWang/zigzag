@@ -24,7 +24,7 @@ isn't counted, so other test processes filling the Mac don't fail it.
 | The same until the new tab's first frame | 33 ms | 75 ms |
 | Ten tab switches | 84 ms | 200 ms |
 | Thirty letters typed in the command bar, with results | 175 ms | 450 ms |
-| A space switch, landing included | 50 ms | 100 ms |
+| A space switch, landing included | 40 ms | 80 ms |
 | The downloads panel opened and closed | 22 ms | 45 ms |
 | ⌘, until Settings is drawn, and what it reads after | 126 ms | 250 ms |
 | ⌘, until Settings' first frame | 88 ms | 180 ms |
@@ -56,14 +56,15 @@ pictures.
 
 `PerformanceBudgetTests.coreAnimationsNeverHoldTheMainThread` watches the main thread while the sidebar hides and
 shows, the downloads panel opens, a space switch lands and a closed tab's row goes. No single hold may pass 8 ms, half
-a 60 Hz frame, so none of them misses a frame for Zigzag's sake. Alone, all of them pass it now. In the full suite two
-still miss it and are held to twice their cost there until they're fixed: a space switch's landing (about 18 ms,
-alone 5, budget 36 ms) and a closed tab's row (about 13 ms, alone 2, budget 26 ms). Most of each is the frame Core
-Animation commits then, drawing the rows that changed.
+a 60 Hz frame, so none of them misses a frame for Zigzag's sake. In the full suite a space switch's landing holds it
+about 1 ms and a closed tab's row about 2.
 
 The sidebar keeps these cheap by using its rows again, as NSTableView does its cells: a row that leaves the list is
-hidden and kept, and the next row of its kind takes it, so a space switch, a scroll or a reload sets up rows that are
-already in the window instead of making new ones. A closed page's Screen Time is stopped after its row has gone.
+hidden and kept, and the next row of its kind takes it, so a scroll or a reload sets up rows that are already in the
+window instead of making new ones. A space switch's landing trades lists instead: the list that slid the new space in,
+already drawn, becomes the sidebar's, and the one that slid out keeps its space beside it for a swipe back. The spaces
+either side are filled ahead out of sight a row a turn, once the sidebar is still. A closed page's Screen Time is
+stopped after its row has gone.
 
 ## Raising a budget
 
