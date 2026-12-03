@@ -616,7 +616,7 @@ final class DownloadsPanelView: FloatingPanelView {
         guard item.state != .downloading else { return }
         watched = nil
         // Done: it tidies itself away. Paused or failed: it stays, so you see what happened.
-        if item.state == .finished { closeLater() }
+        if item.state == .finished || item.state == .handedOff { closeLater() }
     }
 
     /// Six seconds after the download is done, if nobody has reached for it; with the pointer on it, it waits.

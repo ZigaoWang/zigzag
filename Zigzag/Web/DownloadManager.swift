@@ -972,7 +972,9 @@ extension DownloadManager: WKDownloadDelegate {
                 if DownloadHandoff.defersToSavedFile(rule, forDownload: true) {
                     fileHandoff = PendingFileHandoff(rule: rule, request: handoff)
                 } else {
-                    let outcome = await DownloadHandoff.perform(rule, request: handoff, hasDownload: true)
+                    // Ask Each Time holds a download's arc for the sheet, so one handed off first hasn't flown yet.
+                    let flown = item(for: download)?.announced == true
+                    let outcome = await DownloadHandoff.perform(rule, request: handoff, hasDownload: flown)
                     if outcome == .handedOff {
                         items.removeAll { $0.download === download }
                         changed.send(nil)

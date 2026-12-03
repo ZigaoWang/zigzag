@@ -3105,16 +3105,15 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let target = sidebarShown ? sidebar.downloadsAnchor : floatingDownloadsButton
         let land = { [weak self] in
             guard let self else { return }
-            if let item = self.handoffRecord(for: request) {
-                if self.mayRevealStarted(item) {
-                    DownloadsPanel.reveal(from: target, in: self, closingAfter: item)
-                }
-            } else {
-                // No row to open on (yet, or ever, for one that failed): the ring says something was attempted.
-                self.bothSidebars { $0.pulseDownloads() }
-                if !sidebarShown, !DownloadsPanel.isOpen(in: self.window) {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in self?.hideFloatingDownloads() }
-                }
+            let record = self.handoffRecord(for: request)
+            if let record, self.mayRevealStarted(record) {
+                DownloadsPanel.reveal(from: target, in: self, closingAfter: record)
+                return
+            }
+            // No row to open on (yet, or ever, for one that failed): the ring says something was attempted.
+            if record == nil { self.bothSidebars { $0.pulseDownloads() } }
+            if !sidebarShown, !DownloadsPanel.isOpen(in: self.window) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in self?.hideFloatingDownloads() }
             }
         }
         // The same glyph the panel row draws for a handed-off link, at the size a file's icon flies.
