@@ -15,6 +15,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Zigzag zużywa mniej pamięci przez cały dzień: zamknięte karty całkowicie zwalniają swoje strony, a wcześniej każda zostawiała po sobie ponad megabajt, a obrazy kart i stron, które Zigzag przechowuje, mieszczą się w limicie i są zwalniane, gdy Macowi brakuje pamięci albo Zigzag jest od jakiegoś czasu w tle. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Przełączanie przestrzeni, zamykanie karty i przewijanie długiej listy kart na pasku bocznym pozostają płynne: pasek boczny używa ponownie swoich wierszy, zamiast za każdym razem tworzyć nowe. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Przy przesuwaniu między dwiema przezroczystymi przestrzeniami, jasną i ciemną, szkło okna nie przeskakuje już w połowie z ciemnoszarego na jasnoszare: przechodzi z jednego w drugie razem z palcami, tak jak kolor na nim, również przy przełączaniu przestrzeni. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Po puszczeniu przesunięcia między jasną a ciemną przestrzenią przyciski i adres na pasku bocznym nie pokazują już przez jedną klatkę starego wyglądu: zachowują wygląd spod palców, aż okno też go przyjmie, i wracają od miejsca, w którym były. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

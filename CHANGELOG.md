@@ -16,6 +16,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Zigzag uses less memory over a long day: closed tabs let go of their pages completely, where each used to leave over a megabyte behind, and the pictures Zigzag keeps of tabs and pages stay within a budget and are let go when your Mac is short of memory or Zigzag has been in the background for a while. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Switching spaces, closing a tab and scrolling a long list of tabs in the sidebar stay smooth: the sidebar reuses its rows instead of making new ones each time. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Swiping between two see-through spaces, one light and one dark, no longer flips the window's glass from dark gray to light gray partway: the glass blends from one to the other with your fingers, as the color over it does, and on a switch too. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Letting go of a swipe between a light space and a dark one no longer shows the sidebar's buttons and address in the old look for a frame: they keep the look they had under your fingers until the window has it too, and fade back in from where they were. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 
