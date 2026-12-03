@@ -216,8 +216,13 @@ final class BrowserWebView: WKWebView {
         owner?.scrolledSinceSave = true
         // Pictured where it stops, so a swipe back to it shows it as you left it, even after an address change.
         owner?.refreshPictureAfterScroll()
+        if wheelGlide.take(event) { return }
         super.scrollWheel(with: swipe.forPage(touchLocked(event)))
     }
+
+    /// A mouse wheel's notches, glided when Settings asks for smooth scrolling (`WheelGlide`).
+    private lazy var wheelGlide = WheelGlide(view: self) { [weak self] step in self?.superScrollWheel(step) }
+    private func superScrollWheel(_ event: NSEvent) { super.scrollWheel(with: event) }
 
     /// Fingers on the screen scrolling this gesture, and the axis they keep to (`TouchScrollLock`).
     private var touchLock: TouchScrollLock?
