@@ -4480,6 +4480,89 @@
         }
       }
     },
+    "Each click of the wheel scrolls a shorter step and glides. Trackpads aren’t affected." : {
+      "comment" : "Explanation under “Smooth scrolling with a mouse wheel” in Settings › Tabs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Klick des Mausrads scrollt einen kürzeren Schritt und gleitet dabei. Trackpads sind nicht betroffen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada clic de la rueda desplaza un paso más corto y se desliza. No afecta a los trackpads."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque cran de la molette fait défiler d’un pas plus court, en glissant. Les trackpads ne sont pas concernés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni scatto della rotellina scorre di un passo più breve, in modo fluido. I trackpad non cambiano."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホイールを1目盛り回すごとに、短い距離をなめらかにスクロールします。トラックパッドには影響しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휠을 한 칸 돌릴 때마다 더 짧게, 부드럽게 스크롤합니다. 트랙패드에는 영향을 주지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elke klik van het wiel scrolt een kortere stap en glijdt. Trackpads blijven hetzelfde."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Każdy skok kółka przewija o krótszy krok, płynnie. Nie dotyczy gładzików."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada clique da roda rola um passo menor e desliza. Trackpads não mudam."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждый щелчок колеса прокручивает на меньший шаг, плавно. Трекпады это не затрагивает."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekerleğin her tıkı daha kısa bir adım kaydırır ve süzülür. Dokunmatik yüzeyler etkilenmez."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滚轮每转一格，滚动更短的距离并平滑滑动。不影响触控板。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滾輪每轉一格，捲動較短的距離並平滑滑動。不影響觸控板。"
+          }
+        }
+      }
+    },
     "Edit Bookmark" : {
       "comment" : "Title of the panel Bookmark Page… opens on a page that's already bookmarked.\nTitle of the sheet that changes a bookmark's name and address.\nUndo action name, shown in the Edit menu as Undo Edit Bookmark.",
       "localizations" : {
@@ -7079,6 +7162,89 @@
         }
       }
     },
+    "scroll scrolling wheel mouse smooth jumpy speed notch step glide" : {
+      "comment" : "Words that find the Smooth scrolling with a mouse wheel setting with Find a setting in Settings. Not shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scrollen bildlauf mausrad maus sanft weich ruckelig geschwindigkeit schritt gleiten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "desplazar desplazamiento rueda ratón suave brusco velocidad paso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "défiler défilement molette souris fluide saccadé vitesse cran"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scorrere scorrimento rotellina mouse fluido scatti velocità passo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スクロール ホイール マウス スムーズ なめらか カクカク 速度"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크롤 휠 마우스 부드러운 끊김 속도"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scrollen muiswiel muis vloeiend schokkerig snelheid stap"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "przewijanie przewijać kółko mysz płynne skokowe szybkość krok"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rolar rolagem roda mouse suave travando velocidade passo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "прокрутка колесо мышь плавная рывки скорость шаг"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kaydırma tekerlek fare yumuşak hız adım"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滚动 滚轮 鼠标 平滑 顺滑 卡顿 速度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捲動 滾輪 滑鼠 平滑 順暢 卡頓 速度"
+          }
+        }
+      }
+    },
     "Search bookmarks" : {
       "comment" : "Placeholder of the search field on the Bookmarks page.",
       "localizations" : {
@@ -7926,6 +8092,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "來源"
+          }
+        }
+      }
+    },
+    "Smooth scrolling with a mouse wheel" : {
+      "comment" : "A setting in Settings › Tabs: each click of a mouse wheel scrolls a shorter step and glides there, as in Firefox.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sanftes Scrollen mit dem Mausrad"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desplazamiento suave con la rueda del ratón"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Défilement fluide avec la molette de la souris"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scorrimento fluido con la rotellina del mouse"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マウスホイールでスムーズにスクロール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마우스 휠로 부드럽게 스크롤"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vloeiend scrollen met een muiswiel"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Płynne przewijanie kółkiem myszy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rolagem suave com a roda do mouse"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Плавная прокрутка колесом мыши"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fare tekerleğiyle yumuşak kaydırma"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鼠标滚轮平滑滚动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑鼠滾輪平滑捲動"
           }
         }
       }

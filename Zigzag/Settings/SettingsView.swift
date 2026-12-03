@@ -1669,6 +1669,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var shareTabsToggle = Toggle()
     private lazy var swipeToggle = Toggle()
     private lazy var pinchToggle = Toggle()
+    private lazy var smoothWheelToggle = Toggle()
     private lazy var paneStripsToggle = Toggle()
     private lazy var miniToggle = Toggle()
     private lazy var inPageMiniToggle = Toggle()
@@ -2324,6 +2325,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         tabsGroup.add(FormRow(title: String(localized: "Pinch to show all tabs", comment: "A setting in Settings › Tabs: pinching in on a page opens Show All Tabs."),
                               detail: String(localized: "Pinch in on a page at its usual size, on the trackpad or a touch screen. When off, pinching only zooms.", comment: "Explanation under “Pinch to show all tabs” in Settings › Tabs."),
                               control: pinchToggle))
+        smoothWheelToggle.onChange = { on in WheelGlide.isOn = on }
+        let smoothWheelRow = FormRow(title: String(localized: "Smooth scrolling with a mouse wheel", comment: "A setting in Settings › Tabs: each click of a mouse wheel scrolls a shorter step and glides there, as in Firefox."),
+                                     detail: String(localized: "Each click of the wheel scrolls a shorter step and glides. Trackpads aren’t affected.", comment: "Explanation under “Smooth scrolling with a mouse wheel” in Settings › Tabs."),
+                                     control: smoothWheelToggle)
+        smoothWheelRow.keywords = String(localized: "scroll scrolling wheel mouse smooth jumpy speed notch step glide", comment: "Words that find the Smooth scrolling with a mouse wheel setting with Find a setting in Settings. Not shown.")
+        tabsGroup.add(smoothWheelRow)
         paneStripsToggle.onChange = { on in PaneStrips.shown = on }
         let paneStripsRow = FormRow(title: String(localized: "Show bars above split pages", comment: "A setting in Settings › Tabs: each page of a split view has a small bar on top with its address and buttons. Off, the bar shows only when the pointer comes to the top of that page."),
                                     detail: String(localized: "When off, a page's bar shows when you point at its top.", comment: "Explanation under “Show bars above split pages” in Settings › Tabs."),
@@ -5234,6 +5241,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             shareTabsToggle.isOn = TabStore.windowsShareTabs
             swipeToggle.isOn = SwipeNavigator.isOn
             pinchToggle.isOn = TouchPinch.showsAllTabs
+            smoothWheelToggle.isOn = WheelGlide.isOn
             paneStripsToggle.isOn = PaneStrips.shown
             energyToggle.isOn = EnergyWatch.sleepsBusyTabs
             archiveAfter.selectedIndex = TabArchive.After.allCases.firstIndex(of: TabArchive.after) ?? 0
