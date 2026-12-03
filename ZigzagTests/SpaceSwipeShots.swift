@@ -623,6 +623,113 @@ struct SpaceSwipeShots {
         #expect(misses.isEmpty, "\(label) (range \(range)): \(misses)")
     }
 
+    /// Every frame the window server shows of `windows` around `rect` for `seconds`, from the capture helper's
+    /// recording, started before `during` runs: what a release looks like frame by frame.
+    static func record(_ windows: [NSWindow], around rect: NSRect, seconds: Double, name: String,
+                       during: () async throws -> Void) async throws -> [NSBitmapImageRep] {
+        let main = try #require(NSScreen.screens.first)
+        let out = shots.appendingPathComponent("rec-\(name)")
+        try? FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
+        for suffix in [".started", ".done"] { try? FileManager.default.removeItem(atPath: out.path + suffix) }
+        let request: [String: Any] = ["ids": windows.map(\.windowNumber), "rect": [rect.minX, main.frame.maxY - rect.maxY, rect.width, rect.height],
+                                      "out": out.path, "scale": 1.0, "record": seconds]
+        try JSONSerialization.data(withJSONObject: request).write(to: screenRequests.appendingPathComponent("rec-\(name).req"))
+        let asked = Date()
+        while !FileManager.default.fileExists(atPath: out.path + ".started") {
+            if Date().timeIntervalSince(asked) > 10 { Issue.record("\(name): the recording didn't start"); return [] }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        try await during()
+        while !FileManager.default.fileExists(atPath: out.path + ".done") {
+            if Date().timeIntervalSince(asked) > seconds + 30 { Issue.record("\(name): the recording didn't finish"); return [] }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        var frames: [NSBitmapImageRep] = []
+        for i in 0... {
+            let file = String(format: "%@-%03d.png", out.path, i)
+            guard let data = FileManager.default.contents(atPath: file), let rep = NSBitmapImageRep(data: data) else { break }
+            frames.append(rep)
+        }
+        return frames
+    }
+
+    private static let releases: [(String, Side, Side)] = {
+        let dark = Side(name: "Dark", clear: true, color: .slate, light: false, tabs: true) { $0.translucency = 1; $0.appearance = "dark" }
+        let light = Side(name: "Light", clear: true, color: .slate, light: true, tabs: true) { $0.translucency = 1; $0.appearance = "light" }
+        let solid = Side(name: "Green", clear: false, color: .sage, light: true, tabs: true) { $0.brightness = 0.465; $0.appearance = "light" }
+        let ink = Side(name: "Ink", clear: false, color: .ink, light: false, tabs: true) { $0.appearance = "dark" }
+        return [("dark-light", dark, light), ("light-dark", light, dark), ("dark-solid", dark, solid), ("solid-dark", solid, dark), ("solid-ink", solid, ink)]
+    }()
+
+    /// Letting go of a swipe, nothing in the sidebar shows for a single frame: no button, icon or row is drawn one
+    /// way for one frame and another before and after it. Recorded on screen, every frame, from just before the
+    /// fingers lift until the switch has landed.
+    @Test(arguments: 0..<5)
+    func lettingGoNeverFlashes(_ index: Int) async throws {
+        guard !Tokens.Motion.reduceMotion, Self.screenHelperRunning else { return }
+        let (label, a, b) = Self.releases[index]
+        let here = try make(a), there = try make(b)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        for (n, space) in [here, there].enumerated() {
+            let tabs = (0..<3).map { Tab(url: nil, title: "Page \(n)-\($0)", spaceID: space.id) }
+            manager.adopt(tabs, in: space.id)
+            manager.select(tabs[0])
+        }
+        manager.switchToSpace(here.id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 80, y: 120, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        let backdrop = Self.backdrop(under: window)
+        defer { backdrop.close() }
+        window.orderFront(nil)
+        backdrop.order(.below, relativeTo: window.windowNumber)
+        StayBehind.reveal(backdrop)
+        StayBehind.reveal(window)
+        window.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar
+        try await Task.sleep(for: .seconds(1.5))
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        try pull(sidebar, from: 0, to: 0.7)
+        sidebar.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(300))
+        let column = sidebar.convert(sidebar.bounds, to: nil)
+        // The sidebar's column, in screen points.
+        let rect = NSRect(x: window.frame.minX + column.minX, y: window.frame.minY + column.minY, width: column.width, height: column.height)
+        let frames = try await Self.record([window, backdrop], around: rect, seconds: 1.2, name: label) {
+            _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        }
+        #expect(frames.count > 20, "\(label): only \(frames.count) frames")
+        // How far apart two frames are in a band of the column: the mean of each 8-point cell's biggest change.
+        let bands: [(String, ClosedRange<CGFloat>)] = [("buttons", 0...80), ("list", 80...(column.height - 40)), ("dots", (column.height - 40)...column.height)]
+        func apart(_ x: NSBitmapImageRep, _ y: NSBitmapImageRep, _ band: ClosedRange<CGFloat>) -> CGFloat {
+            let scale = CGFloat(x.pixelsWide) / column.width
+            var most: CGFloat = 0
+            for py in stride(from: Int(band.lowerBound * scale), to: min(x.pixelsHigh, Int(band.upperBound * scale)), by: 2) {
+                for px in stride(from: 0, to: x.pixelsWide, by: 2) {
+                    guard let p = x.colorAt(x: px, y: py), let q = y.colorAt(x: px, y: py) else { continue }
+                    most = max(most, abs(p.redComponent - q.redComponent), abs(p.greenComponent - q.greenComponent), abs(p.blueComponent - q.blueComponent))
+                }
+            }
+            return most
+        }
+        var flashes: [String] = []
+        if frames.count > 2 {
+            for i in 1..<(frames.count - 1) {
+                for (name, band) in bands {
+                    // Drawn one way for this frame alone: far from the frames either side, which are close to each other.
+                    let before = apart(frames[i - 1], frames[i], band), after = apart(frames[i], frames[i + 1], band)
+                    let across = apart(frames[i - 1], frames[i + 1], band)
+                    let flash = min(before, after) - across
+                    if flash > 0.2 { flashes.append(String(format: "%@ frame %d: %.2f (%.2f, %.2f, across %.2f)", name, i, flash, before, after, across)) }
+                }
+            }
+        }
+        #expect(flashes.isEmpty, "\(label): \(flashes)")
+    }
+
     /// Frame pacing seen by the main thread: a display link's ticks while a swipe runs.
     final class Ticks: NSObject {
         var times: [CFTimeInterval] = []
