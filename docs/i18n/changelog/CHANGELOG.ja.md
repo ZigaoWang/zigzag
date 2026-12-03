@@ -8,6 +8,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - 「設定 › タブ」に「マウスホイールでスムーズにスクロール」を追加しました。ホイールを1目盛り回すごとに半分の距離を、Firefoxのようになめらかにスクロールします。ポインタの下にあるものや、ホイールを自分で扱うWebサイトはこれまでどおり動きます。トラックパッドとMagic Mouseには影響せず、最初はオフです。[farfromrefug](https://github.com/farfromrefug)さん、ありがとうございます。([#618](https://github.com/ZigaoWang/zigzag/issues/618))
 
 ### 修正
+- ルールが転送するリンクは、送られるときにダウンロードと同じようにダウンロードボタンへ飛ぶようになりました。転送したファイルのダウンロードパネルの行は、ファイルを開いたりFinderで表示したりできるようになり、macOSが消したあとは「移動または削除済み」と表示します。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#698](https://github.com/ZigaoWang/zigzag/issues/698), [#699](https://github.com/ZigaoWang/zigzag/issues/699))
 - 「特定のサイトで使用」に設定した機能拡張が、求めているのにアクセスできないサイトを表示するようになりました。「設定 › 機能拡張」の「この機能拡張が求めるサイト」にそれぞれ「許可」ボタン付きで並び、機能拡張のメニューには「アクセスを求めています」と表示されます。「許可」で与えるのは、そのサイトについて機能拡張が求めたものだけです。以前はそこへのリクエストが理由を示さずに失敗していました。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#688](https://github.com/ZigaoWang/zigzag/issues/688))
 - 「設定 › タブ › Vimキー」がオンで、「設定 › ショートカット」で⌃Jと⌃Kを「次のタブ」と「前のタブ」にも割り当てているとき、コマンドバーが開いていればこれらのキーでそのリストを移動するようになりました。以前はバーの後ろでタブが切り替わっていました。[Laughing0900](https://github.com/Laughing0900)さん、ありがとうございます。 ([#567](https://github.com/ZigaoWang/zigzag/issues/567))
 - これから追加する拡張機能はChromeと同じ種類のアドレスで動くようになり、MetaのMuseのサイドパネルのようにChromeの拡張機能だけを信頼するサイトも読み込めます。すでにある拡張機能はこれまでのアドレスとデータをそのまま使います。([#668](https://github.com/ZigaoWang/zigzag/issues/668))

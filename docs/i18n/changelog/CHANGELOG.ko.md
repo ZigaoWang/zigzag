@@ -8,6 +8,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 설정 › 탭에 마우스 휠로 부드럽게 스크롤이 추가되었습니다. 휠을 한 칸 돌릴 때마다 Firefox처럼 절반 거리를 부드럽게 스크롤하며, 포인터 아래의 영역과 휠을 직접 처리하는 웹 사이트는 이전처럼 작동합니다. 트랙패드와 Magic Mouse에는 영향을 주지 않으며 처음에는 꺼져 있습니다. [farfromrefug](https://github.com/farfromrefug) 님께 감사드립니다. ([#618](https://github.com/ZigaoWang/zigzag/issues/618))
 
 ### 수정 사항
+- 규칙이 전달하는 링크가 이제 보낼 때 다운로드처럼 다운로드 버튼으로 날아갑니다. 전달한 파일의 다운로드 패널 행은 이제 파일을 열고 Finder에서 보여 주며, macOS가 지운 뒤에는 '이동되었거나 삭제됨'이라고 표시합니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#698](https://github.com/ZigaoWang/zigzag/issues/698), [#699](https://github.com/ZigaoWang/zigzag/issues/699))
 - '특정 사이트에서'로 설정한 확장 프로그램이 요청했지만 접근할 수 없는 사이트를 보여 줍니다. '설정 › 확장 프로그램'의 '이 확장 프로그램이 원하는 사이트'에 사이트마다 '허용' 버튼과 함께 나열되고, 확장 프로그램 메뉴에는 '접근하려고 함'이 표시됩니다. '허용'은 그 사이트에 대해 확장 프로그램이 요청한 것만 줍니다. 이전에는 그 사이트로의 요청이 이유를 알 수 없이 실패했습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#688](https://github.com/ZigaoWang/zigzag/issues/688))
 - ‘설정 › 탭 › Vim 키’가 켜져 있고 ‘설정 › 단축키’에서 ⌃J 및 ⌃K를 ‘다음 탭’과 ‘이전 탭’에도 지정했을 때, 명령 막대가 열려 있으면 이 키로 그 목록을 이동합니다. 이전에는 막대 뒤에서 탭이 바뀌었습니다. [Laughing0900](https://github.com/Laughing0900) 님께 감사드립니다. ([#567](https://github.com/ZigaoWang/zigzag/issues/567))
 - 이제 추가하는 확장 프로그램은 Chrome과 같은 종류의 주소에서 실행되므로, Meta의 Muse 사이드 패널처럼 Chrome 확장 프로그램만 신뢰하는 사이트도 그 안에서 로드됩니다. 이미 있는 확장 프로그램은 기존 주소와 데이터를 그대로 유지합니다. ([#668](https://github.com/ZigaoWang/zigzag/issues/668))
