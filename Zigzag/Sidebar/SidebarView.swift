@@ -2079,6 +2079,8 @@ final class SidebarView: NSView {
         super.viewDidChangeEffectiveAppearance()
         // At once, with the arrow drawn over it, so the circle never shows in the old ink for a moment.
         Tokens.Motion.withoutAnimation { tintDownloadsRing() }
+        // The window took the look the buttons kept since the fingers lifted.
+        if heldChrome != nil { inkChromeOverLists() }
     }
 
     var downloadsAnchor: NSView { downloadsButton }
@@ -2418,18 +2420,37 @@ final class SidebarView: NSView {
         let tracking = swipeState == .tracking && width > 0
         let share = tracking ? min(abs(swipeOffset) / width, 1) : 0
         let coming = tracking ? incoming.flatMap { Library.shared.space($0) }?.windowAppearance : nil
-        let look = share >= 0.5 ? coming : nil
+        var look = share >= 0.5 ? coming : nil
         let changes = coming.map { $0.isDark != (window?.effectiveAppearance.isDark ?? $0.isDark) } ?? false
         let fade = min(1, abs(share - 0.5) / Self.inkFade)
-        let shown = changes ? fade : 1
+        var shown = changes ? fade : 1
+        if tracking {
+            chromeAtLift = (look, shown)
+        } else if let held = heldChrome {
+            // Let go toward a space in the other light or dark: the buttons keep the look and the fade they had under
+            // the fingers until the window has that look too, so they never show the old one for a frame between the
+            // fingers lifting and the switch, and then come back in from where they were.
+            if let kept = held.look, kept.isDark != window?.effectiveAppearance.isDark {
+                look = kept
+                shown = held.shown
+            } else {
+                heldChrome = nil
+                for view in chrome where view.isDescendant(of: self) && held.shown < 0.999 { Self.undim(view, from: held.shown) }
+            }
+        }
         for view in chrome where view.isDescendant(of: self) {
             if view.appearance !== look { view.appearance = look }
+            if heldChrome == nil, view.layer?.animation(forKey: Self.undimKey) != nil { continue }
             Self.dim(view, to: shown)
         }
         // The favorites too, and past halfway they show the one you're on over there, swapped unseen the same way.
         // Let go, they show whole, and keep that look until the new space is in.
         guard tracking else {
-            if favoritesHeld { Self.dim(favoritesScroll, to: 1) }
+            // Back in from where the fingers left them, not at once.
+            if favoritesHeld, favoritesShown < 0.999 {
+                Self.undim(favoritesScroll, from: favoritesShown)
+                favoritesShown = 1
+            }
             if landingPane == nil, handOff == nil { restFavorites() }
             return
         }
@@ -2438,8 +2459,12 @@ final class SidebarView: NSView {
         let repicks = incoming != nil && picked != favorites.selectedID
         if favoritesScroll.appearance !== look { favoritesScroll.appearance = look }
         favorites.preview(selected: share >= 0.5 && repicks ? .some(picked) : .none)
-        Self.dim(favoritesScroll, to: changes || repicks ? fade : 1)
+        favoritesShown = changes || repicks ? fade : 1
+        Self.dim(favoritesScroll, to: favoritesShown)
     }
+
+    /// How much of the favorites showed when the fingers last moved.
+    private var favoritesShown: CGFloat = 1
 
     /// The favorite you're on in a space, if you're on one there.
     var selectedFavorite: ((UUID) -> UUID?)?
@@ -2454,6 +2479,25 @@ final class SidebarView: NSView {
         favoritesScroll.appearance = nil
         favorites.preview(selected: .none)
         Self.dim(favoritesScroll, to: 1)
+    }
+
+    /// The buttons' look and how much of them showed when the fingers last moved.
+    private var chromeAtLift: (look: NSAppearance?, shown: CGFloat) = (nil, 1)
+    /// Kept from the fingers lifting until the window takes the space landed on (`inkChromeOverLists`).
+    private var heldChrome: (look: NSAppearance?, shown: CGFloat)?
+    private static let undimKey = "swipeUndim"
+
+    /// Brings `view` back from `share` of its opacity to all of it, as quickly as the color settles.
+    private static func undim(_ view: NSView, from share: CGFloat) {
+        guard let layer = view.layer else { return }
+        layer.removeAnimation(forKey: dimKey)
+        let back = CABasicAnimation(keyPath: "opacity")
+        back.isAdditive = true
+        back.fromValue = Float(share - 1) * layer.opacity
+        back.toValue = Float(0)
+        back.duration = Tokens.Motion.standard
+        back.timingFunction = Tokens.Motion.easeOut
+        layer.add(back, forKey: undimKey)
     }
 
     /// How far either side of halfway the sidebar's buttons take to fade out and back in, as a share of the width.
@@ -2925,6 +2969,7 @@ final class SidebarView: NSView {
                                                            moved: swipeTarget - swipeBase)
         let neighbor = direction < 0 ? swipeNeighbors.left : direction > 0 ? swipeNeighbors.right : nil
         if neighbor != nil {
+            heldChrome = chromeAtLift
             // The switch slides the new list in from where the neighbor is now (transitionList).
             landingVelocity = velocity
             startLanding(direction: CGFloat(direction))
@@ -2933,6 +2978,7 @@ final class SidebarView: NSView {
             landingStart = nil
             landingPane = nil
         }
+        heldChrome = nil
         settleHome(velocity: velocity)
     }
 
