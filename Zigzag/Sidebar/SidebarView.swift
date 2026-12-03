@@ -987,13 +987,16 @@ final class SidebarView: NSView {
     let favoritesScroll = NSScrollView()
     /// Tiles running on below the grid's cap fade out there, as tabs do at the list's foot.
     private let favoritesFade = CAGradientLayer()
-    let list = SidebarListView()
-    private let scrollView = NSScrollView()
+    /// The list of the space on show, in its scroll view. A space switch's landing swaps it with the pane that slid
+    /// the space in, so the lists trade places rather than rows (`endHandOff`).
+    private var main = SpacePane()
+    var list: SidebarListView { main.list }
+    private var scrollView: NSScrollView { main.scroll }
     /// Tabs running on below the bottom of the list fade out there, rather than being sliced off by the footer.
-    private let bottomFade = CAGradientLayer()
+    private var bottomFade: CAGradientLayer { main.fade }
     /// The spaces either side, each in a list of its own: the one a swipe pulls in beside the current list, and the
     /// one a switch slides in. Made ahead of time, so a swipe never waits for a list to be built.
-    private let panes = (left: SpacePane(), right: SpacePane())
+    private var panes = (left: SpacePane(), right: SpacePane())
     private func pane(_ side: CGFloat) -> SpacePane { side < 0 ? panes.left : panes.right }
 
     private let bottomBar = NSView()
@@ -1161,28 +1164,23 @@ final class SidebarView: NSView {
             }
         }
 
-        scrollView.drawsBackground = false
-        scrollView.hasHorizontalScroller = false
-        scrollView.scrollerStyle = .overlay
-        scrollView.autohidesScrollers = true
-        scrollView.verticalScrollElasticity = .allowed
-        scrollView.horizontalScrollElasticity = .none
-        scrollView.automaticallyAdjustsContentInsets = false
-        scrollView.contentView.postsBoundsChangedNotifications = true
-        scrollView.documentView = list
-        // Like Arc, the sidebar scrolls without showing a scroll bar.
-        scrollView.hasVerticalScroller = false
+        main.scroll.isHidden = false
+        main.list.fillsAhead = false
         addSubview(scrollView)
-        scrollView.wantsLayer = true
-        scrollView.layer?.mask = bottomFade
         addSubview(panes.left.scroll)
         addSubview(panes.right.scroll)
+        // One set of spare rows for the three lists: a row one lets go can show in another.
+        panes.left.list.spares = list.spares
+        panes.right.list.spares = list.spares
         topSeparator.alphaValue = 0
         addSubview(topSeparator)
-        NotificationCenter.default.addObserver(self, selector: #selector(listScrolled), name: NSView.boundsDidChangeNotification, object: scrollView.contentView)
-        // Tabs opened or closed: the fade at the list's foot shows only while some run on under it.
-        list.postsFrameChangedNotifications = true
-        NotificationCenter.default.addObserver(self, selector: #selector(listScrolled), name: NSView.frameDidChangeNotification, object: list)
+        // Any of the three lists can be the one on show (`endHandOff`): each is watched, and only that one counts.
+        for pane in [main, panes.left, panes.right] {
+            NotificationCenter.default.addObserver(self, selector: #selector(listScrolled(_:)), name: NSView.boundsDidChangeNotification, object: pane.scroll.contentView)
+            // Tabs opened or closed: the fade at the list's foot shows only while some run on under it.
+            pane.list.postsFrameChangedNotifications = true
+            NotificationCenter.default.addObserver(self, selector: #selector(listScrolled(_:)), name: NSView.frameDidChangeNotification, object: pane.list)
+        }
 
         updateCard.isHidden = true
         addSubview(updateCard)
@@ -1313,7 +1311,8 @@ final class SidebarView: NSView {
         !scrollView.isHidden && scrollView.frame.contains(convert(event.locationInWindow, from: nil))
     }
 
-    @objc private func listScrolled() {
+    @objc private func listScrolled(_ note: Notification) {
+        guard note.object as AnyObject? === scrollView.contentView || note.object as AnyObject? === list else { return }
         list.pinHeader()
         updateBottomFade()
         updateTopSeparator()
@@ -2220,10 +2219,17 @@ final class SidebarView: NSView {
         guard let pending = handOff else { return }
         handOff = nil
         pending.work.cancel()
+        let override = space == currentSpaceID ? nil : space
+        if override == nil, pending.pane.space == currentSpaceID, !list.isDragging, !pending.pane.list.isDragging {
+            trade(with: pending.pane)
+            scheduleNeighbors()
+            followLists()
+            return
+        }
         let shown = pending.pane.scroll.contentView.bounds.origin.y
         scrollView.layer?.removeAnimation(forKey: "slide")
         scrollView.layer?.removeAnimation(forKey: "fade")
-        list.spaceOverride = space == currentSpaceID ? nil : space
+        list.spaceOverride = override
         Tokens.Motion.withoutAnimation {
             scrollView.frame.origin.x = Tokens.Sidebar.edge
             list.reload(animated: false)
@@ -2236,6 +2242,39 @@ final class SidebarView: NSView {
         }
         if space == nil { scheduleNeighbors() }
         followLists()
+    }
+
+    /// A landing on the space `incoming` slid in: the lists trade places instead of rows. The pane, set up and drawn
+    /// for that space where the list rests and scrolled the same, becomes the sidebar's list, and the list that slid
+    /// out becomes a pane that still shows the space it left. Nothing on screen moves or is drawn again, where taking
+    /// the space into the old list made and drew every row on the frame the switch landed (#651).
+    private func trade(with incoming: SpacePane) {
+        let old = main
+        // Nothing changed since the pane was filled: its rows are as the list would set them.
+        let asIs = incoming.loadedAt == SidebarListView.changes
+        // The space left behind is now on the other side, where the next swipe back looks for it: its list goes
+        // there, and the pane that was there takes the side the new space came from.
+        panes = panes.left === incoming ? (left: panes.right, right: old) : (left: old, right: panes.left)
+        main = incoming
+        incoming.list.takeOver(from: old.list, asIs: asIs)
+        Tokens.Motion.withoutAnimation {
+            for view in [incoming.scroll, old.scroll] {
+                view.layer?.removeAnimation(forKey: "slide")
+                view.layer?.removeAnimation(forKey: "fade")
+            }
+            var frame = old.scroll.frame
+            frame.origin.x = Tokens.Sidebar.edge
+            if incoming.scroll.frame != frame { incoming.scroll.frame = frame }
+            list.spaceOverride = nil
+            list.reload(animated: false)
+            list.layoutSubtreeIfNeeded()
+            updateBottomFade()
+            hidePane(old)
+        }
+        // The list that left showed its space up to now.
+        old.loadedAt = SidebarListView.changes
+        list.pinHeader()
+        updateTopSeparator()
     }
 
     /// How far a view is drawn from its frame by a slide still running.
@@ -3181,12 +3220,20 @@ private final class SpacePane {
     let scroll = NSScrollView()
     let fade = CAGradientLayer()
 
+    /// Set up alike, so the sidebar's own list and a pane's can trade places.
     init() {
         scroll.drawsBackground = false
-        scroll.hasVerticalScroller = false
         scroll.hasHorizontalScroller = false
+        scroll.scrollerStyle = .overlay
+        scroll.autohidesScrollers = true
+        scroll.verticalScrollElasticity = .allowed
+        scroll.horizontalScrollElasticity = .none
         scroll.automaticallyAdjustsContentInsets = false
+        scroll.contentView.postsBoundsChangedNotifications = true
         scroll.documentView = list
+        // Like Arc, the sidebar scrolls without showing a scroll bar.
+        scroll.hasVerticalScroller = false
+        list.fillsAhead = true
         scroll.isHidden = true
         scroll.wantsLayer = true
         scroll.layer?.mask = fade

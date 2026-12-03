@@ -408,14 +408,17 @@ final class SidebarListView: NSView {
         debugReloads += 1
         #endif
         // Re-place the space name after a reload, which may recreate its row at a new size.
-        defer { followMarks(); pinHeader() }
+        defer { followMarks(); pinHeader(); rowsAsIs = false }
         guard drag == nil else { return }
-        // A window's own list reloads whenever its tabs or spaces change: a list filled ahead for a neighbor space
-        // knows by this whether it may be out of date.
-        if spaceOverride == nil { Self.changes += 1 }
+        // A window's own list reloads whenever its tabs or spaces change, the space it shows mid-switch or not: a list
+        // filled ahead for a neighbor space knows by this whether it may be out of date.
+        if !fillsAhead { Self.changes += 1 }
         items = buildItems()
         apply(items: items, animated: animated)
     }
+
+    /// A list beside the sidebar's own, filled ahead with a neighbor space: its reloads aren't the window's changes.
+    var fillsAhead = false
 
     /// Counts reloads of the lists that show a window's own space.
     private(set) static var changes = 0
@@ -496,7 +499,7 @@ final class SidebarListView: NSView {
                     unfoldFrom = nil
                     continue
                 }
-                configure(view, for: item)
+                if !rowsAsIs { configure(view, for: item) }
                 // Skip the space name; it's pinned to the top while scrolled.
                 unfoldFrom = view === drag?.view || item == .header ? nil : view.frame.maxY + (item == .separator ? 0 : rowGap)
                 // `pinHeader` places the space name while scrolled.
@@ -540,6 +543,7 @@ final class SidebarListView: NSView {
         if carriedRowShown { for item in drag?.faint ?? [] { rows[item]?.alphaValue = CarriedCopy.faint } }
         shownPages = [:]
         for item in displayed { if let id = pageID(item) { shownPages[item] = id } }
+        rowsAsIs = false
         updateDocumentHeight()
         pinHeader()
         slideCard()
@@ -669,7 +673,7 @@ final class SidebarListView: NSView {
     // is hidden and set aside instead, still in the list, and the next row of its kind takes it, as NSTableView reuses
     // its cell views. Rows that fold away, are being renamed or carried, or are pressed are let go as before.
 
-    private enum RowKind {
+    fileprivate enum RowKind {
         case tab, pinned, folder, group
         init?(_ item: SidebarItem) {
             switch item {
@@ -681,9 +685,45 @@ final class SidebarListView: NSView {
             }
         }
     }
-    /// About two screenfuls of each kind: more than a scroll or a space switch hands on at once.
-    private static let spareLimit = 40
-    private var spareRows: [RowKind: [SidebarRowView]] = [:]
+    /// About two screenfuls of each kind for a sidebar's lists: more than a scroll or a space switch hands on at once.
+    private static let spareLimit = 60
+
+    /// Rows set aside, hidden in the list that let them go: one set for a sidebar's lists, so a row the list on
+    /// screen lets go can show the next space beside it, and the other way round.
+    final class SpareRows {
+        fileprivate var byKind: [RowKind: [SidebarRowView]] = [:]
+    }
+    var spares = SpareRows()
+    private var spareRows: [RowKind: [SidebarRowView]] {
+        get { spares.byKind }
+        set { spares.byKind = newValue }
+    }
+
+    /// Set when this list takes over from the sidebar's own at a space switch's landing with nothing changed since it
+    /// was filled: its rows are already set up and drawn for the space, so the reload after leaves them be.
+    private var rowsAsIs = false
+
+    /// A space switch's landing: this list, filled ahead and slid in with the space coming in, becomes the sidebar's
+    /// own in place of `old`, so the frame it lands on moves and draws nothing. It takes what the window set on `old`.
+    /// `asIs`: nothing changed since it was filled.
+    func takeOver(from old: SidebarListView, asIs: Bool) {
+        privateLabel = old.privateLabel
+        onFold = old.onFold
+        old.onFold = nil
+        pinnedTile = old.pinnedTile
+        old.pinnedTile = nil
+        allowsDragging = old.allowsDragging
+        marked = old.marked
+        old.marked = []
+        let numbers = old.numbers, zoom = old.zoomedTabID
+        old.showNumbers([:])
+        old.zoomedTabID = nil
+        rowsAsIs = asIs && zoomedTabID == zoom && numbers.isEmpty && marked.isEmpty && clearPreview == nil
+        showNumbers(numbers)
+        zoomedTabID = zoom
+        fillsAhead = false
+        old.fillsAhead = true
+    }
 
     /// A row leaving the list at once: hidden and kept for the next of its kind, or let go.
     private func setAside(_ view: NSView, of item: SidebarItem) {
@@ -704,6 +744,8 @@ final class SidebarListView: NSView {
     private func reusedRow(for item: SidebarItem) -> NSView? {
         guard drag == nil, let kind = RowKind(item), let row = spareRows[kind]?.popLast() else { return nil }
         rows[item] = row
+        // Set aside by another of the sidebar's lists.
+        if row.superview !== self { addSubview(row) }
         // A new row comes in still: nothing it was set to turns or fades into place.
         row.isSettingUp = true
         Tokens.Motion.withoutAnimation {
