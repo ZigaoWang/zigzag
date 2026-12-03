@@ -1,4 +1,5 @@
 import Foundation
+import WebKit
 
 /// What one profile decided about its extensions: which it has, whether each is on, what each is allowed and where,
 /// and which are pinned to the address. The packages themselves are shared (ExtensionStore): every profile runs the
@@ -219,6 +220,69 @@ final class ExtensionInstalls {
 
     func removeAccessSite(_ id: String, _ site: String) {
         setSiteAccess(id, .sites, sites: accessSites(id).filter { $0 != site })
+    }
+
+    /// The patterns it was allowed beyond its site access: through permissions.request, or Allow on a site it wants.
+    func allowedPatterns(_ id: String) -> [String] { state(id)?.requestedMatchPatterns ?? [] }
+
+    /// Allow on a site it wants (#688): exactly the patterns it declared for that site, not the whole site, kept as
+    /// a site allowed when it asked is, until you remove it or choose another site access.
+    func allowPatterns(_ id: String, _ patterns: [String]) {
+        update(id) { $0.requestedMatchPatterns = Set(($0.requestedMatchPatterns ?? []) + patterns).sorted() }
+        profile?.extensions.applySiteAccess(id)
+    }
+
+    func removeAllowedPatterns(_ id: String, _ patterns: [String]) {
+        update(id) {
+            let kept = ($0.requestedMatchPatterns ?? []).filter { !patterns.contains($0) }
+            $0.requestedMatchPatterns = kept.isEmpty ? nil : kept
+        }
+        profile?.extensions.applySiteAccess(id)
+    }
+
+    /// A site an extension declared and can't reach under On Specific Sites, with the declared patterns for it.
+    struct WantedSite: Equatable {
+        let name: String
+        let patterns: [String]
+    }
+
+    /// What it declared and doesn't hold under On Specific Sites, by site (#688). Empty under the other choices: On
+    /// All Sites holds what it declared, and On Click holds nothing until a click.
+    func wantedSites(_ id: String, declared: [String]) -> [WantedSite] {
+        guard siteAccess(id) == .sites else { return [] }
+        return Self.wantedSites(declared: declared, sites: accessSites(id), allowed: allowedPatterns(id), off: offSites(id))
+    }
+
+    /// The same from what it's made of: a declared pattern is held when a listed site or an allowed pattern covers
+    /// it. One covered by another wanted pattern isn't listed again, and every-site patterns name no site to list.
+    static func wantedSites(declared: [String], sites: [String], allowed: [String], off: [String] = []) -> [WantedSite] {
+        let held = sites.flatMap(ExtensionHost.patterns(for:)) + allowed.compactMap { try? WKWebExtension.MatchPattern(string: $0) }
+        let open = declared.compactMap { string -> (String, WKWebExtension.MatchPattern)? in
+            guard let name = siteName(of: string), !covers(name, in: off),
+                  let pattern = try? WKWebExtension.MatchPattern(string: string),
+                  !held.contains(where: { $0 == pattern || $0.matches(pattern) }) else { return nil }
+            return (name, pattern)
+        }
+        let wanted = open.filter { entry in !open.contains { $0.1 != entry.1 && $0.1.matches(entry.1) } }
+        var names: [String] = []
+        var patterns: [String: [String]] = [:]
+        for (name, pattern) in wanted {
+            if patterns[name] == nil { names.append(name) }
+            patterns[name, default: []].append(pattern.string)
+        }
+        return names.sorted().map { WantedSite(name: $0, patterns: patterns[$0, default: []].sorted()) }
+    }
+
+    /// The site a pattern names, as a list writes it: `https://www.property.com.au/*` is property.com.au. Nil for
+    /// `<all_urls>`, `*://*/*` and patterns that aren't for web pages.
+    static func siteName(of pattern: String) -> String? {
+        let parts = pattern.components(separatedBy: "://")
+        guard parts.count == 2, ["http", "https", "*"].contains(parts[0]) else { return nil }
+        var host = parts[1].prefix { $0 != "/" }.lowercased()
+        if host.hasPrefix("*.") { host.removeFirst(2) }
+        if host.hasPrefix("www.") { host.removeFirst(4) }
+        guard host.contains("."), !host.contains("*") else { return nil }
+        return host
     }
 
     /// Adds a site to an extension's Excluded sites list, under On All Sites or On Click. An entry that already covers
