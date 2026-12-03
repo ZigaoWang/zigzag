@@ -23,7 +23,7 @@ struct TampermonkeyBetaTests {
 
     @Test func itsPagesAreAnsweredAndAutoWatchesTheTab() throws {
         let pages = #"B={HAS_SENDER_ID:!0,INTERNAL_PAGE_PROTOCOLS:["chrome-extension:"],SENDS_ORIGIN:!0}"#
-        #expect(apply("background.js", pages)?.contains(#"INTERNAL_PAGE_PROTOCOLS:["webkit-extension:"]"#) == true)
+        #expect(apply("background.js", pages)?.contains(#"INTERNAL_PAGE_PROTOCOLS:["chrome-extension:","webkit-extension:"]"#) == true)
 
         let detection = "Cn=()=>{\nconst e=En.values.scriptUrlDetection;return\"auto\"!=e?e:E()>=152?\"inline\":\"newtab\"\n}"
         let patched = try #require(apply("background.js", detection))

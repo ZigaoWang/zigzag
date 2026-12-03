@@ -3,8 +3,9 @@ import Testing
 import WebKit
 @testable import Zigzag
 
-/// chrome-extension:// addresses, as extensions and people write them, open the extension's page at Zigzag's own
-/// webkit-extension:// address (#475).
+/// chrome-extension:// addresses, as extensions and people write them, open the page of an extension from before
+/// #668 at its webkit-extension:// address (#475). One added since is at the chrome-extension:// address
+/// (ExtensionOriginTests).
 @MainActor
 struct ChromeExtensionAddressTests {
     private let id = "nlbejmccbhkncgokjcmghpfloaajcffj"

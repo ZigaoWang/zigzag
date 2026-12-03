@@ -1893,7 +1893,8 @@ struct ServiceWorkerRegistrationTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
         let file = folder.appendingPathComponent("ServiceWorkerRegistrations-8.sqlite3")
-        registrations(at: file, ["webkit-extension://aeblfdkhhhdcdjpifhhbdiojplfjncoa/zigzag-entry.js", "https://example.com/sw.js"])
+        registrations(at: file, ["webkit-extension://aeblfdkhhhdcdjpifhhbdiojplfjncoa/zigzag-entry.js", "https://example.com/sw.js",
+                                 "chrome-extension://jnakhhjmpmoohbjgfccbccfoifnmbdjd/zigzag-entry.js"])
         // A layout WebKit changed: no Records table, left as it is.
         registrations(at: other.appendingPathComponent("ServiceWorkerRegistrations-9.sqlite3"), nil)
 
