@@ -65,12 +65,19 @@
   Test: SettingsSiteAccessTests.theMenuSetsSiteAccess
 - On Specific Sites → a list you add sites to and remove them from; choosing it again later starts an empty list.
   Test: SettingsSiteAccessTests.specificSitesAreAddedAndRemoved
-- On Specific Sites → the sites the extension declared and doesn't hold yet are listed as Wanted by this extension, each with Allow; Allow moves one into its list.
+- On Specific Sites → the sites the extension declared and can't reach are listed under Wanted by this extension, each with Allow, below the sites it runs on; with none of either, the row says it runs on no site until you allow or add one. On All Sites and On Click list none.
   Test: DeclaredSiteAccessTests.settingsShowWantedSitesWithAllow
-  Test: DeclaredSiteAccessTests.allowingAWantedSiteGrantsIt
-- On Specific Sites with nothing listed and sites wanted → the row says it wants those sites instead of running nowhere; a site it already holds, or that another wanted site covers isn't listed twice, and `<all_urls>` wants nothing.
+  Test: DeclaredSiteAccessTests.onlySpecificSitesWantsSites
+- Allow on a wanted site → grants exactly the patterns it declared for that site, never the whole site, and the site moves up among the ones it runs on, with its × to take it back; nothing is granted without that click.
+  Test: DeclaredSiteAccessTests.allowGrantsExactlyTheDeclaredPattern
+  Test: DeclaredSiteAccessTests.removingAnAllowedSiteMakesItWantedAgain
+- What a listed site or an allowed pattern covers isn't wanted; a pattern another wanted one covers is listed once, under the wider one; `<all_urls>` and sites where it's off name nothing.
   Test: DeclaredSiteAccessTests.wantedSitesLeaveOutWhatItHolds
-- An extension granted fewer sites than it declared → one line in the extension log names exactly the ones missing, once a session, never per fetch.
+- Its menu, by the address and in Site Controls → under On Specific Sites, "Wants Access to" the one site or the number of sites it wants, which opens its box in Settings › Extensions; nothing when it wants none.
+  Test: DeclaredSiteAccessTests.theMenuSaysItWantsAccess
+- Its background asking for a declared site it can't reach → the request fails as in Chrome, no sheet appears and nothing is granted; the extension log says so once a site a session.
+  Test: DeclaredSiteAccessTests.aRefusedRequestIsLoggedAndAsksNothing
+- An extension that can reach fewer sites than it declared (not under On Click) → one line in the extension log names the patterns no grant covers, once a session.
   Test: DeclaredSiteAccessTests.theShortfallNamesTheMissingPatterns
 - On All Sites or On Click → an Excluded sites list under it: the extension is off on those sites and their subdomains, and works everywhere else; an empty list changes nothing, and a record from before has none.
   Test: ExtensionSiteExclusionTests.anExclusionAppliesUnderAll
