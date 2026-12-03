@@ -17,6 +17,13 @@ final class ZigzagApplication: NSApplication {
         unsafeBitCast(class_getMethodImplementation(NSApplication.self, selector), to: Report.self)(self, selector, exception)
     }
 
+    override func finishLaunching() {
+        super.finishLaunching()
+        #if DEBUG
+        logThrowsInSwiftJobs()
+        #endif
+    }
+
     /// Whether a Swift job ran between the throw and the catch.
     nonisolated static func leftASwiftJob(thrownAt: [String], caughtAt: [String]) -> Bool {
         func jobs(_ frames: [String]) -> Int { frames.count { $0.contains("swift_job_run") } }
