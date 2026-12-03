@@ -13,6 +13,7 @@
 - 設定 › 分頁新增「滑鼠滾輪平滑捲動」：滾輪每轉一格只捲動一半的距離，並像 Firefox 那樣平滑滑過去；指標下的區域和自己處理滾輪的網站照常運作。不影響觸控板和巧控滑鼠，預設關閉。感謝 [farfromrefug](https://github.com/farfromrefug)。([#618](https://github.com/ZigaoWang/zigzag/issues/618))
 
 ### 修正
+- 設為「在特定網站上」的延伸功能現在會顯示它請求了但存取不到的網站：「設定 › 延伸功能」在「此延伸功能請求的網站」下列出它們，每個都有「允許」按鈕，延伸功能的選單裡也會顯示「請求存取」。「允許」只給它在這個網站上請求的權限，不會多給。以前它在這些網站上的請求會直接失敗，也看不出原因。感謝 [Lakeland97](https://github.com/Lakeland97)。([#688](https://github.com/ZigaoWang/zigzag/issues/688))
 - 開啟「設定 › 分頁 › Vim 按鍵」，並在「設定 › 鍵盤快速鍵」裡把 ⌃J 和 ⌃K 也設給「下一個分頁」和「上一個分頁」時，指令列開啟期間這兩個鍵會在它的清單裡移動。以前它們會在指令列後面切換分頁。感謝 [Laughing0900](https://github.com/Laughing0900)。([#567](https://github.com/ZigaoWang/zigzag/issues/567))
 - 刪除一份擴充功能還在使用的個人資料後，點按、打字或下載有變化時 Zigzag 不會再結束。([#694](https://github.com/ZigaoWang/zigzag/issues/694))
 - 開啟 設定 › 分頁 › 離開 Zigzag 時顯示小播放器 後，回到 Zigzag 時影片所在的視窗看得到但沒點過（例如擋著它的 App 結束了，或另一個 Zigzag 視窗移開了），影片和頁面也會回到分頁。以前影片會留在小播放器裡，視窗一直是黑的，直到點一下視窗。感謝 [Lakeland97](https://github.com/Lakeland97)。([#690](https://github.com/ZigaoWang/zigzag/issues/690))
