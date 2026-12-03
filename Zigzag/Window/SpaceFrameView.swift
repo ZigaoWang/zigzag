@@ -8,6 +8,8 @@ class SpaceFrameView: ColorView {
     /// always dark graphite, with no effects. Returns the color and gradient end it used, for what floats on it.
     @discardableResult
     func paint(_ space: SpaceInfo, isPrivate: Bool, animated: Bool, crossFadesMode: Bool = true) -> (color: NSColor, end: NSColor?) {
+        // The glass's light or dark as it shows now, before the window takes the space's.
+        let shownLook = shownGlassLook
         if !isPrivate {
             let mode = space.readableAppearance
             let name: NSAppearance.Name? = mode == "light" ? .aqua : mode == "dark" ? .darkAqua : nil
@@ -32,6 +34,8 @@ class SpaceFrameView: ColorView {
         // glass turns to the solid color first, and only then does the glass go, under it, unseen.
         if animated, !clear, glassWanted, !Tokens.Motion.reduceMotion {
             let turn = glassTurn
+            // The glass keeps the light or dark it shows (the window's may have just changed) until it goes.
+            if !stacked { setGlassLook(NSAppearance(named: shownLook)) }
             setColor(color, animated: false)
             setGradient(from: color, to: end ?? color, angle: space.gradientAngle, animated: true)
             DispatchQueue.main.asyncAfter(deadline: .now() + Tokens.Motion.large + 0.05) { [weak self] in
@@ -39,13 +43,16 @@ class SpaceFrameView: ColorView {
                 self.window?.isOpaque = !seeThroughWindow
                 self.window?.backgroundColor = seeThroughWindow ? NSWindow.seeThroughBackground : .windowBackgroundColor
                 self.setGlass(false)
+                self.endBlend()
+                self.restGlassLook()
                 self.setGradient(from: color, to: end, angle: space.gradientAngle, animated: false)
             }
         } else {
             window?.isOpaque = !seeThroughWindow
             window?.backgroundColor = seeThroughWindow ? NSWindow.seeThroughBackground : .windowBackgroundColor
+            let kindBefore = glassWanted ? glassLiquid : nil
             setGlass(clear, clear: liquid, tint: space.frameColor)
-            setGlassLook(nil)
+            settleGlassLook(from: shownLook, kindBefore: kindBefore, animated: animated && clear)
             // See-through, the wash goes in the gradient layer, the one above the frosted desktop (the frame's own
             // color sits under it and would be hidden); a single color washes as a gradient of itself.
             setFrameColor(clear ? .clear : color, animated: animated)
@@ -79,6 +86,9 @@ class SpaceFrameView: ColorView {
         fade.timingFunction = Tokens.Motion.easeOut
         layer.add(fade, forKey: "backgroundColor")
     }
+
+    /// The glass in the window's light or dark again.
+    private func restGlassLook() { setGlassLook(nil) }
 
     /// The glass's own light or dark, nil to follow the window's.
     private func setGlassLook(_ look: NSAppearance?) {
@@ -119,14 +129,26 @@ class SpaceFrameView: ColorView {
                 setGlass(true, clear: kind.liquid, tint: tint)
             }
             // The glass is the see-through space's, in its own light or dark from the first move: under a solid
-            // space's color it's covered then, so it never changes as the swipe lands (#649).
-            let owner = a.clear && (!b.clear || share < 0.5) ? space : next
-            setGlassLook(owner.windowAppearance)
+            // space's color it's covered then, so it never changes as the swipe lands (#649). Two see-through spaces
+            // in different light and dark: the coming one's glass fades in over the other's with the fingers, so the
+            // glass never turns at once at some point of the swipe.
+            let from = a.clear ? space.windowAppearance : next.windowAppearance
+            let to = b.clear ? next.windowAppearance : space.windowAppearance
+            if Self.look(from) != Self.look(to) {
+                blendTurn += 1
+                stackGlass(darkness: Self.darkness(from) * (1 - share) + Self.darkness(to) * share)
+            } else {
+                endBlend()
+                setGlassLook(from)
+            }
         } else if glassWanted {
             // Glass left from a wash that hadn't gone yet: two solid colors cover it all.
             window?.isOpaque = true
             window?.backgroundColor = .windowBackgroundColor
             setGlass(false)
+            endBlend()
+        } else {
+            endBlend()
         }
         setColor(glassy ? .clear : color, animated: false)
         let t = Double(min(max(share, 0), 1))
@@ -268,6 +290,8 @@ class SpaceFrameView: ColorView {
             let made = makeClearGlass()
             made.isHidden = true
         }
+        // And the dark glass that goes over a light one between light and dark spaces, while one shows.
+        if blendGlass == nil, shownGlass != nil { _ = blendGlassView() }
     }
 
     /// The glass the window shows through now, nil while it's solid: what the floating sidebar's glass matches.
@@ -328,6 +352,160 @@ class SpaceFrameView: ColorView {
         let on = glassWanted && (visible || keptThroughLock) && !glassIsCovered
         if let clearGlass, !clearGlass.isHidden || on { clearGlass.alphaValue = on ? 1 : 0 }
         glassView.alphaValue = on ? 1 : 0
+        if let blendGlass { blendGlass.alphaValue = on ? blendShare : 0 }
+    }
+
+    // MARK: Glass between light and dark
+
+    /// Light or dark, of an appearance.
+    private static func look(_ appearance: NSAppearance?) -> NSAppearance.Name {
+        (appearance ?? NSApp.effectiveAppearance).bestMatch(from: [.aqua, .darkAqua]) ?? .aqua
+    }
+
+    /// The glass shown now: Liquid Glass, or the frosting.
+    private var shownGlass: NSView? {
+        if let clearGlass, !clearGlass.isHidden { return clearGlass }
+        return glassView.isHidden ? nil : glassView
+    }
+
+    /// The light or dark of the glass under any blend, as it shows now.
+    private var shownGlassLook: NSAppearance.Name {
+        Self.look(shownGlass?.appearance ?? window?.appearance)
+    }
+
+    /// Going between two see-through spaces in different light and dark, the glass is two: one in light under one in
+    /// dark, shown as much as the swipe or switch has gone toward the dark space. The window server draws a glass in
+    /// one light or dark at a time, so turning it at once showed as the whole window jumping from dark gray to light
+    /// gray mid-swipe. Measured on screen, a dark glass over a light one at full strength looks as a dark one alone
+    /// and anything less blends evenly between them, still blurred; two glasses each half-faded let the desktop show
+    /// through sharp, and a light one over a dark one never gets as light as a light one alone.
+    private var blendGlass: NSView?
+    /// How much of the dark glass shows over the light one, while they're stacked.
+    private var blendShare: CGFloat = 0
+    private var stacked = false
+    /// Counts blends, so a fade finishing leaves a newer one alone.
+    private var blendTurn = 0
+    /// Grain inside the dark glass, as in the clear glass.
+    private lazy var blendGrain: CALayer = {
+        let grain = CALayer()
+        grain.backgroundColor = glassGrain.backgroundColor
+        grain.opacity = glassGrain.opacity
+        return grain
+    }()
+
+    private static func darkness(_ appearance: NSAppearance?) -> CGFloat { look(appearance) == .darkAqua ? 1 : 0 }
+    private static func darkness(_ name: NSAppearance.Name) -> CGFloat { name == .darkAqua ? 1 : 0 }
+
+    /// The light glass under the dark one at `darkness`.
+    @discardableResult
+    private func stackGlass(darkness: CGFloat, collapses: Bool = true) -> NSView? {
+        // All the way either side, one glass in that look, which looks the same and is what rests there.
+        if collapses, darkness <= 0 || darkness >= 1 {
+            endBlend()
+            setGlassLook(NSAppearance(named: darkness >= 1 ? .darkAqua : .aqua))
+            return nil
+        }
+        guard let dark = blendGlassView() else { return nil }
+        setGlassLook(NSAppearance(named: .aqua))
+        if Self.look(dark.appearance) != .darkAqua { dark.appearance = NSAppearance(named: .darkAqua) }
+        stacked = true
+        blendShare = min(max(darkness, 0), 1)
+        dark.layer?.removeAllAnimations()
+        Tokens.Motion.withoutAnimation { dark.alphaValue = blendShare }
+        return dark
+    }
+
+    /// A glass of the shown glass's kind, over it, out of sight until a blend shows it.
+    private func blendGlassView() -> NSView? {
+        guard let under = shownGlass else { return nil }
+        let liquid = under === clearGlass
+        if let blendGlass, (blendGlass is NSVisualEffectView) != liquid {
+            place(blend: blendGlass, like: under)
+            return blendGlass
+        }
+        blendGlass?.removeFromSuperview()
+        let made: NSView
+        if #available(macOS 26.0, *), liquid {
+            let glass = NSGlassEffectView()
+            glass.style = .regular
+            let content = NSView()
+            content.wantsLayer = true
+            content.layer?.addSublayer(blendGrain)
+            glass.contentView = content
+            made = glass
+        } else {
+            let frosted = NSVisualEffectView()
+            frosted.blendingMode = .behindWindow
+            frosted.material = glassView.material
+            frosted.state = .followsWindowActiveState
+            made = frosted
+        }
+        made.wantsLayer = true
+        // Over the glass under it, under the wash over both.
+        made.layer?.zPosition = -2.5
+        made.alphaValue = 0
+        addSubview(made, positioned: .below, relativeTo: nil)
+        blendGlass = made
+        place(blend: made, like: under)
+        return made
+    }
+
+    private func place(blend: NSView, like under: NSView) {
+        blend.frame = under.frame
+        if #available(macOS 26.0, *), let liquid = blend as? NSGlassEffectView, let shown = under as? NSGlassEffectView {
+            if liquid.cornerRadius != shown.cornerRadius { liquid.cornerRadius = shown.cornerRadius }
+            Tokens.Motion.withoutAnimation {
+                blendGrain.frame = NSRect(origin: .zero, size: blend.frame.size)
+                blendGrain.backgroundColor = glassGrain.backgroundColor
+                blendGrain.opacity = glassGrain.opacity
+            }
+        } else if let frosted = blend as? NSVisualEffectView, let shown = under as? NSVisualEffectView {
+            frosted.material = shown.material
+            frosted.maskImage = shown.maskImage
+        }
+    }
+
+    /// No blend: the glass shows its own light or dark alone.
+    private func endBlend() {
+        blendTurn += 1
+        blendShare = 0
+        stacked = false
+        guard let blendGlass else { return }
+        blendGlass.layer?.removeAllAnimations()
+        Tokens.Motion.withoutAnimation { blendGlass.alphaValue = 0 }
+    }
+
+    /// At rest on a space (a switch, or a swipe's fingers lifted): the glass takes the window's light or dark, which
+    /// it may just have changed. Animated, the stacked glasses go there from as far as a swipe had brought them, or
+    /// from the look shown before (`shown`), in step with the color over them; then one glass in that look takes
+    /// over, which looks the same.
+    private func settleGlassLook(from shown: NSAppearance.Name, kindBefore: Bool?, animated: Bool) {
+        let target = Self.look(window?.appearance)
+        guard animated, !Tokens.Motion.reduceMotion, kindBefore == glassLiquid, stacked || shown != target else {
+            restGlassLook()
+            endBlend()
+            return
+        }
+        let start = stacked ? blendShare : Self.darkness(shown), end = Self.darkness(target)
+        blendTurn += 1
+        let turn = blendTurn
+        guard let dark = stackGlass(darkness: start, collapses: false) else {
+            restGlassLook()
+            endBlend()
+            return
+        }
+        blendShare = end
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = Tokens.Motion.large
+            context.timingFunction = Tokens.Motion.easeOut
+            dark.animator().alphaValue = end
+        }, completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.blendTurn == turn else { return }
+                self.restGlassLook()
+                self.endBlend()
+            }
+        })
     }
 
     #if DEBUG
@@ -342,7 +520,8 @@ class SpaceFrameView: ColorView {
         ["opaque": window?.isOpaque ?? false, "wanted": glassWanted, "frosted": !glassView.isHidden, "frostedAlpha": glassView.alphaValue,
          "clear": clearGlass.map { !$0.isHidden } ?? false, "clearAlpha": clearGlass?.alphaValue ?? -1,
          "clearFrame": NSStringFromRect(clearGlass?.frame ?? .zero), "frostedFrame": NSStringFromRect(glassView.frame), "occlusionVisible": window?.occlusionState.contains(.visible) ?? false,
-         "background": window?.backgroundColor.description ?? "", "radius": glassCornerRadius]
+         "background": window?.backgroundColor.description ?? "", "radius": glassCornerRadius,
+         "stacked": stacked, "darkOver": blendShare]
     }
 
     /// How round the shown glass's corners are.
@@ -446,6 +625,7 @@ class SpaceFrameView: ColorView {
             Tokens.Motion.withoutAnimation {
                 grainLayer.backgroundColor = MaterialImages.texture(texture).cgColor
                 glassGrain.backgroundColor = MaterialImages.texture(texture).cgColor
+                if blendGlass != nil { blendGrain.backgroundColor = glassGrain.backgroundColor }
             }
         }
         guard grainLayer.opacity != target || glassGrain.opacity != target else { return }
@@ -455,6 +635,7 @@ class SpaceFrameView: ColorView {
         CATransaction.setAnimationTimingFunction(Tokens.Motion.easeOut)
         grainLayer.opacity = target
         glassGrain.opacity = target
+        if blendGlass != nil { blendGrain.opacity = target }
         CATransaction.commit()
     }
 
