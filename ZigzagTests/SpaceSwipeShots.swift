@@ -674,7 +674,8 @@ struct SpaceSwipeShots {
         let manager = TabManager(spaceID: here.id)
         defer { manager.invalidate() }
         for (n, space) in [here, there].enumerated() {
-            let tabs = (0..<3).map { Tab(url: nil, title: "Page \(n)-\($0)", spaceID: space.id) }
+            // Each space on a page of its own, so the address changes with the space.
+            let tabs = (0..<3).map { Tab(url: URL(string: "https://\(["first", "second"][n])-\($0).invalid/"), title: "Page \(n)-\($0)", spaceID: space.id) }
             manager.adopt(tabs, in: space.id)
             manager.select(tabs[0])
         }
@@ -728,6 +729,74 @@ struct SpaceSwipeShots {
             }
         }
         #expect(flashes.isEmpty, "\(label): \(flashes)")
+        // Held at 70%, the address and its buttons already show what the switch lands on: where their marks are
+        // against their own ground (the window's color, still blending there) is where they are once it lands.
+        if let held = frames.first, let settled = frames.last {
+            func marks(_ rep: NSBitmapImageRep) -> [Bool] {
+                let scale = CGFloat(rep.pixelsWide) / column.width
+                var values: [CGFloat] = []
+                // Inside the address's own field, against the field: its text and marks.
+                for py in stride(from: Int(46 * scale), to: Int(70 * scale), by: 1) {
+                    for px in stride(from: Int(12 * scale), to: Int((column.width - 12) * scale), by: 1) {
+                        guard let c = rep.colorAt(x: px, y: py) else { values.append(0); continue }
+                        values.append((c.redComponent + c.greenComponent + c.blueComponent) / 3)
+                    }
+                }
+                let ground = values.sorted()[values.count / 2]
+                // Half way to its strongest mark, so text on a lighter or darker ground counts the same.
+                let strongest = values.map { abs($0 - ground) }.max() ?? 0
+                return values.map { abs($0 - ground) > max(0.08, strongest / 2) }
+            }
+            let a = marks(held), b = marks(settled)
+            let differ = Double(zip(a, b).filter { $0 != $1 }.count) / Double(max(1, a.filter { $0 }.count))
+            #expect(differ < 0.2, "\(label): the address held at 70% differs from where it lands in \(Int(differ * 100))% of its marks")
+        }
+    }
+
+    /// Past halfway the address shows the page of the space coming in, and only then; called off, the window's own
+    /// page again. The page and the selection don't change until the switch.
+    @Test func theAddressFollowsTheSwipe() throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let here = try make(Self.releases[0].1), there = try make(Self.releases[0].2)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        for (name, space) in [("here", here), ("there", there)] {
+            let tab = Tab(url: URL(string: "https://\(name).invalid/"), title: name, spaceID: space.id)
+            manager.adopt([tab], in: space.id)
+            manager.select(tab)
+        }
+        manager.switchToSpace(here.id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        func shown() -> String { sidebar.address.accessibilityLabel() ?? "" }
+        let selected = manager.selectedTab
+        #expect(shown().contains("here"))
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        try pull(sidebar, from: 0, to: 0.4)
+        #expect(shown().contains("here"), "before halfway: \(shown())")
+        try pull(sidebar, from: 0.4, to: 0.7)
+        #expect(shown().contains("there"), "past halfway: \(shown())")
+        #expect(manager.selectedTab === selected && manager.currentSpaceID == here.id)
+        // Back under halfway and let go there: called off, the window's own page again.
+        var at = 0.7 * sidebar.bounds.width
+        while at > 20 {
+            _ = sidebar.handleSwipe(try #require(scroll(20, phase: 2)))
+            at -= 20
+        }
+        #expect(shown().contains("here"), "back under halfway: \(shown())")
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        #expect(manager.currentSpaceID == here.id && shown().contains("here"), "called off: \(shown())")
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        try pull(sidebar, from: 0, to: 0.7)
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        #expect(manager.currentSpaceID == there.id)
+        #expect(shown().contains("there"), "landed: \(shown())")
     }
 
     /// Frame pacing seen by the main thread: a display link's ticks while a swipe runs.
