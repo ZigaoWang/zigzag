@@ -17,6 +17,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Space’ler arasında geçiş, bir sekmeyi kapatma ve kenar çubuğunda uzun bir sekme listesini kaydırma akıcı kalıyor: kenar çubuğu her seferinde yeni satırlar oluşturmak yerine satırlarını yeniden kullanıyor. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Biri açık biri koyu iki saydam Space arasında kaydırırken pencerenin camı artık yarı yolda koyu griden açık griye birden geçmiyor: üzerindeki renk gibi parmaklarınla birlikte birinden ötekine geçiyor, Space değiştirirken de. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Açık bir Space ile koyu bir Space arasında kaydırmayı bıraktığınızda kenar çubuğunun düğmeleri ve adresi artık bir kare boyunca eski görünümle gösterilmiyor: pencere de o görünümü alana kadar parmaklarınızın altındaki görünümü koruyor ve kaldıkları yerden geri geliyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Space’ler arasında kaydırırken kenar çubuğundaki adres de parmaklarınızı izliyor: yarıyı geçince düğmelerin soluklaştığı yerde değişerek gelen Space’in sayfasını geri ve ileri durumuyla gösteriyor; kaydırmayı iptal ederseniz sizinki geri geliyor. Bırakana kadar sekmelerinizde hiçbir şey değişmiyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

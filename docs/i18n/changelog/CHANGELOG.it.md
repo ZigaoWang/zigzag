@@ -17,6 +17,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Passare da uno spazio all’altro, chiudere un pannello e scorrere un lungo elenco di pannelli nella barra laterale restano fluidi: la barra laterale riusa le sue righe invece di crearne di nuove ogni volta. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Scorrendo tra due spazi trasparenti, uno chiaro e uno scuro, il vetro della finestra non salta più a metà da grigio scuro a grigio chiaro: passa dall’uno all’altro con le dita, come il colore sopra di esso, e anche quando cambi spazio. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Rilasciando uno scorrimento tra uno spazio chiaro e uno scuro, i pulsanti e l’indirizzo della barra laterale non mostrano più per un fotogramma l’aspetto precedente: mantengono quello che avevano sotto le dita finché la finestra non lo prende anch’essa, e riappaiono da dove erano. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Scorrendo tra gli spazi, anche l’indirizzo della barra laterale segue le dita: oltre metà mostra la pagina dello spazio in arrivo, con indietro e avanti, scambiata dove i pulsanti svaniscono, e se annulli lo scorrimento torna il tuo. Nei tuoi pannelli non cambia nulla finché non rilasci. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

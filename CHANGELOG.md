@@ -18,6 +18,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Switching spaces, closing a tab and scrolling a long list of tabs in the sidebar stay smooth: the sidebar reuses its rows instead of making new ones each time. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Swiping between two see-through spaces, one light and one dark, no longer flips the window's glass from dark gray to light gray partway: the glass blends from one to the other with your fingers, as the color over it does, and on a switch too. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Letting go of a swipe between a light space and a dark one no longer shows the sidebar's buttons and address in the old look for a frame: they keep the look they had under your fingers until the window has it too, and fade back in from where they were. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Swiping between spaces, the sidebar's address follows your fingers too: past halfway it shows the page of the space coming in, with its back and forward, swapped where the buttons fade, and calling the swipe off brings yours back. Nothing changes in your tabs until you let go. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

@@ -17,6 +17,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Cambiar de espacio, cerrar una pestaña y desplazarse por una lista larga de pestañas en la barra lateral siguen siendo fluidos: la barra lateral reutiliza sus filas en lugar de crear filas nuevas cada vez. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Al deslizar entre dos espacios transparentes, uno claro y otro oscuro, el cristal de la ventana ya no salta a mitad de camino de gris oscuro a gris claro: pasa de uno a otro con tus dedos, como el color que lleva encima, y también al cambiar de espacio. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Al soltar un deslizamiento entre un espacio claro y uno oscuro, los botones y la dirección de la barra lateral ya no aparecen un fotograma con el aspecto anterior: conservan el aspecto que tenían bajo tus dedos hasta que la ventana lo adopta y vuelven a aparecer desde donde estaban. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Al deslizar entre espacios, la dirección de la barra lateral también sigue tus dedos: a partir de la mitad muestra la página del espacio que llega, con su atrás y adelante, cambiada donde los botones se desvanecen, y si cancelas el deslizamiento vuelve la tuya. Tus pestañas no cambian hasta que sueltas. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

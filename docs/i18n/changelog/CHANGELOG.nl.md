@@ -17,6 +17,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Wisselen tussen spaces, een tabblad sluiten en door een lange lijst tabbladen in de navigatiekolom scrollen blijven vloeiend: de navigatiekolom gebruikt zijn rijen opnieuw in plaats van telkens nieuwe te maken. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Bij het vegen tussen twee doorzichtige spaces, een lichte en een donkere, springt het glas van het venster halverwege niet meer van donkergrijs naar lichtgrijs: het loopt met je vingers van het ene in het andere over, net als de kleur erop, en ook bij het wisselen. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Bij het loslaten van een veegbeweging tussen een lichte en een donkere space tonen de knoppen en het adres van de navigatiekolom niet meer één frame het oude uiterlijk: ze houden het uiterlijk onder je vingers tot het venster het ook heeft, en komen vanaf daar weer terug. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Bij het vegen tussen spaces volgt ook het adres in de navigatiekolom je vingers: voorbij de helft toont het de pagina van de space die eraan komt, met terug en vooruit, gewisseld waar de knoppen vervagen, en breek je het vegen af, dan komt het jouwe terug. Aan je tabbladen verandert niets tot je loslaat. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

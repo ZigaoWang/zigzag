@@ -17,6 +17,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Trocar de espaço, fechar uma aba e rolar uma lista longa de abas na barra lateral continuam fluidos: a barra lateral reaproveita suas linhas em vez de criar novas a cada vez. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Ao deslizar entre dois espaços transparentes, um claro e um escuro, o vidro da janela não pula mais no meio do caminho de cinza-escuro para cinza-claro: ele passa de um para o outro com seus dedos, como a cor por cima dele, e também ao trocar de espaço. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Ao soltar um deslize entre um espaço claro e um escuro, os botões e o endereço da barra lateral não aparecem mais por um quadro com a aparência antiga: mantêm a aparência que tinham sob seus dedos até a janela também tê-la e voltam a partir de onde estavam. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Ao deslizar entre espaços, o endereço da barra lateral também acompanha seus dedos: passando da metade, mostra a página do espaço que está chegando, com voltar e avançar, trocada onde os botões somem, e, se você desistir do deslize, o seu volta. Nada muda nas suas abas até você soltar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

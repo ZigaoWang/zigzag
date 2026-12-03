@@ -17,6 +17,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Changer d’espace, fermer un onglet et faire défiler une longue liste d’onglets dans la barre latérale restent fluides : la barre latérale réutilise ses lignes au lieu d’en créer de nouvelles à chaque fois. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - En balayant entre deux espaces transparents, l’un clair et l’autre sombre, le verre de la fenêtre ne passe plus d’un coup du gris foncé au gris clair à mi-chemin : il se fond de l’un à l’autre avec vos doigts, comme la couleur posée dessus, et aussi lors d’un changement d’espace. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - En relâchant un balayage entre un espace clair et un espace sombre, les boutons et l’adresse de la barre latérale ne s’affichent plus une image dans l’ancien aspect : ils gardent celui qu’ils avaient sous vos doigts jusqu’à ce que la fenêtre le prenne aussi, puis réapparaissent depuis là où ils en étaient. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- En balayant entre les espaces, l’adresse de la barre latérale suit aussi vos doigts : passé la moitié, elle montre la page de l’espace qui arrive, avec ses boutons Précédent et Suivant, échangée là où les boutons s’estompent, et si vous annulez le balayage, la vôtre revient. Rien ne change dans vos onglets avant que vous ne relâchiez. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

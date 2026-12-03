@@ -17,6 +17,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Przełączanie przestrzeni, zamykanie karty i przewijanie długiej listy kart na pasku bocznym pozostają płynne: pasek boczny używa ponownie swoich wierszy, zamiast za każdym razem tworzyć nowe. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Przy przesuwaniu między dwiema przezroczystymi przestrzeniami, jasną i ciemną, szkło okna nie przeskakuje już w połowie z ciemnoszarego na jasnoszare: przechodzi z jednego w drugie razem z palcami, tak jak kolor na nim, również przy przełączaniu przestrzeni. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Po puszczeniu przesunięcia między jasną a ciemną przestrzenią przyciski i adres na pasku bocznym nie pokazują już przez jedną klatkę starego wyglądu: zachowują wygląd spod palców, aż okno też go przyjmie, i wracają od miejsca, w którym były. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Przy przesuwaniu między przestrzeniami adres na pasku bocznym też podąża za palcami: po połowie pokazuje stronę nadchodzącej przestrzeni razem z Wstecz i Dalej, podmienioną tam, gdzie przyciski znikają, a gdy przerwiesz przesuwanie, wraca twój. W kartach nic się nie zmienia, dopóki nie puścisz. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 
