@@ -109,6 +109,11 @@
 - A handed-off row → says where its file went, in the same words the notice over the page used, rather than the size alone; a file macOS has since cleared keeps that sentence and adds that it's gone.
   Test: HandoffPanelTests.aHandedOffDownloadSaysWhereItWentInTheToastsWords
   Test: HandoffPanelTests.onlyASuccessfulHandoffSaysWhereItWent
+- A File handoff's row → the rule's line, Show in Finder and a click that opens the file Zigzag downloaded, in Downloads or Temporary Files while it's there; a file macOS has cleared keeps the line, adds Moved or deleted, and offers Download Again from the web or Remove. A URL handoff's row stays a record with no file, button or gesture.
+  Test: HandoffPanelTests.aHandedOffFileRowOffersItsFile
+  Test: HandoffPanelTests.aHandedOffFilesButtonShowsItInFinder
+  Test: HandoffPanelTests.aHandedOffFileThatIsGoneOffersWhatItCan
+  Test: HandoffPanelTests.aHandedOffURLRowOffersNoFileActions
 - A URL handoff → a row of its own: the download's name, a magnet link's own name, or the link's last path component (or its host when the path is empty), the rule's own line, and no file, Open or Show in Finder; it is a record, not a download.
   Test: HandoffPanelTests.aURLHandoffIsListedWithItsLineAndNoFile
   Test: HandoffPanelTests.aHandoffRecordIsNamedByWhatItCarried
@@ -119,6 +124,12 @@
 - A handoff completing → the sidebar's downloads ring pulses once, unless a download under way already shows on it; the Dock bounces once only when Zigzag isn't frontmost.
   Test: DownloadsRingTests.aHandoffPulsesTheDownloadsRing
   Test: HandoffAttentionTests.aHandoffBouncesTheDockOnlyWhenZigzagIsNotFrontmost
+- A URL handoff → flies to the Downloads button as it is attempted, with the link glyph, and lands there: the panel opens on its row if it is there by then, otherwise the ring pulses. A File handoff's download already flew at its start; its completion adds no second arc.
+  Test: HandoffFlightTests.onlyAHandoffWithNoDownloadFliesAtTheAttempt
+  Test: HandoffFlightTests.aURLHandoffFliesAsItIsAttempted
+  Test: HandoffFlightTests.aFailedURLHandoffStillFlew
+  Test: HandoffFlightTests.aHandoffFliesOnlyInItsOwnWindowAndKind
+  Test: HandoffFlightTests.aHandoffLandsAtOnceUnderReduceMotion
 
 ## Download rules
 - Rules in Settings › Downloads → the first one that matches, top to bottom, takes the download.
