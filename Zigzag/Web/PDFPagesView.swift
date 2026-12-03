@@ -213,6 +213,7 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         addSubview(scrollView)
         canvas.owner = self
         NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: scrollView.contentView)
+        NotificationCenter.default.addObserver(self, selector: #selector(clipResized), name: NSView.frameDidChangeNotification, object: scrollView.contentView)
         applyBackdrop()
         setAccessibilityRole(.group)
         setAccessibilityLabel(String(localized: "PDF", comment: "VoiceOver label of the pages in the PDF viewer."))
@@ -252,7 +253,9 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     override func layout() {
         super.layout()
         let anchor = pageLayout.frames.isEmpty ? nil : topAnchor()
+        isRelayingOut = true
         scrollView.frame = bounds
+        isRelayingOut = false
         // Only a new width moves the pages.
         if laidOutWidth != scrollView.contentSize.width { relayout(keeping: anchor) }
     }
@@ -275,8 +278,12 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
 
     private func topAnchor() -> Anchor? { anchor(at: CGPoint(x: visible.width / 2, y: 0)) }
 
+    private var isRelayingOut = false
+
     private func relayout(keeping anchor: Anchor?) {
         guard !pageSizes.isEmpty else { return }
+        isRelayingOut = true
+        defer { isRelayingOut = false }
         let width = scrollView.contentSize.width
         laidOutWidth = width
         if autoScales { scale = PDFLayout.fitScale(sizes: pageSizes, twoUp: spread, width: width) }
@@ -297,6 +304,20 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         let maxX = max(0, canvas.frame.width - clip.bounds.width), maxY = max(0, canvas.frame.height - clip.bounds.height)
         clip.scroll(to: CGPoint(x: min(max(origin.x, 0), maxX), y: min(max(origin.y, 0), maxY)))
         scrollView.reflectScrolledClipView(clip)
+    }
+
+    /// A shown or hidden scroller (Show scroll bars: Always, or a mouse) changes the width the pages fit.
+    @objc private func clipResized() {
+        // Mid-layout: once it's done, as the pages' new size can show or hide a scroller.
+        if isRelayingOut { DispatchQueue.main.async { [weak self] in self?.clipResized() }; return }
+        let width = scrollView.contentSize.width
+        guard laidOutWidth >= 0, width != laidOutWidth, !pageSizes.isEmpty else { return }
+        // Wider only if the pages fitted to it still need no scroller, or it would come and go forever.
+        if width > laidOutWidth, autoScales {
+            let fit = PDFLayout.fitScale(sizes: pageSizes, twoUp: spread, width: width)
+            if PDFLayout(sizes: pageSizes, scale: fit, twoUp: spread, width: width, bottom: bottomInset).size.height > scrollView.contentSize.height { return }
+        }
+        relayout(keeping: pageLayout.frames.isEmpty ? nil : topAnchor())
     }
 
     @objc private func scrolled() {
