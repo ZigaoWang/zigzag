@@ -318,12 +318,130 @@ struct ExtensionOriginTests {
         // Removed and added again, it starts afresh at Chrome's address, as a reinstall does in Chrome.
         ExtensionStore.uninstall(id, from: work.profile)
         #expect(ExtensionStore.package(id) == nil)
-        try await Task.sleep(for: .seconds(1))
+        await work.profile.extensions.websiteDataRemoval?.value
         context = try await Self.install("1.1", in: work.profile)
         #expect(context.baseURL.scheme == "chrome-extension")
         page = try await work.open("page.html", of: context)
-        // What it kept in extension storage is gone with it, as before.
-        #expect(try await Self.stored(in: page).hasSuffix(" -"))
+        // What it kept is gone with it, its localStorage too.
+        #expect(try await Self.stored(in: page) == "- -")
+    }
+
+
+
+    // MARK: Removing
+
+    /// What its page kept in localStorage, IndexedDB and chrome.storage.local, "- - -" when nothing.
+    private static func kept(in page: WKWebView) async throws -> String {
+        try await page.callAsyncJavaScript("""
+            const { k } = await chrome.storage.local.get('k');
+            const names = (await indexedDB.databases()).map((db) => db.name);
+            let value = '-';
+            if (names.includes('db')) {
+                value = await new Promise((done) => {
+                    const open = indexedDB.open('db');
+                    open.onsuccess = () => {
+                        const read = open.result.transaction('s').objectStore('s').get('k');
+                        read.onsuccess = () => { done(read.result || '-'); open.result.close(); };
+                        read.onerror = () => done('-');
+                    };
+                    open.onerror = () => done('-');
+                });
+            }
+            return (localStorage.getItem('k') || '-') + ' ' + value + ' ' + (k || '-');
+            """, contentWorld: .page) as? String ?? ""
+    }
+
+    /// Has its page keep `value` in all three.
+    private static func keep(_ value: String, in page: WKWebView) async throws {
+        _ = try await page.callAsyncJavaScript("""
+            localStorage.setItem('k', value);
+            await chrome.storage.local.set({ k: value });
+            await new Promise((done, fail) => {
+                const open = indexedDB.open('db', 1);
+                open.onupgradeneeded = () => open.result.createObjectStore('s');
+                open.onsuccess = () => {
+                    const write = open.result.transaction('s', 'readwrite');
+                    write.objectStore('s').put(value, 'k');
+                    write.oncomplete = () => { open.result.close(); done(); };
+                    write.onerror = fail;
+                };
+                open.onerror = fail;
+            });
+            """, arguments: ["value": value], contentWorld: .page)
+        #expect(try await kept(in: page) == "\(value) \(value) \(value)")
+    }
+
+    @Test(arguments: [false, true])
+    func removingAnExtensionRemovesWhatItsPagesStored(legacy: Bool) async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        var context = try await Self.install("1.0", in: work.profile)
+        let id = context.uniqueIdentifier
+        if legacy {
+            ExtensionStore.update(id) { $0.pageScheme = nil }
+            work.profile.extensions.unload(id)
+            context = try #require(await work.profile.extensions.load(id))
+            #expect(context.baseURL.scheme == "webkit-extension")
+        }
+        do {
+            // Its page closes with it, as WebKit closes an extension's tabs when it's removed.
+            let page = try await work.open("page.html", of: context)
+            try await Self.keep("kept", in: page)
+        }
+
+        ExtensionStore.uninstall(id, from: work.profile)
+        await work.profile.extensions.websiteDataRemoval?.value
+        // Nothing of it is left in the store's list either.
+        let records = await work.profile.store.dataRecords(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes())
+        #expect(!records.contains { $0.displayName.contains(id) || $0.displayName.contains("invalid") })
+
+        // Added again, it starts afresh, at either address.
+        context = try await Self.install("1.0", in: work.profile)
+        var page = try await work.open("page.html", of: context)
+        let atChromes = try await Self.kept(in: page)
+        #expect(atChromes == "- - -")
+        ExtensionStore.update(id) { $0.pageScheme = nil }
+        work.profile.extensions.unload(id)
+        context = try #require(await work.profile.extensions.load(id))
+        page = try await work.open("page.html", of: context)
+        let atWebKits = try await Self.kept(in: page)
+        #expect(atWebKits == "- - -")
+    }
+
+    @Test func anUpdateTurningOffOrAnotherProfileKeepsWhatItsPagesStored() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        let work = try await Workspace()
+        let other = Profile(id: UUID())
+        defer {
+            for id in other.installs.installedIDs { other.extensions.unload(id) }
+            try? FileManager.default.removeItem(at: other.folder)
+            work.cleanUp()
+        }
+        while !other.extensions.finishedLoading { await Task.yield() }
+        var context = try await Self.install("1.0", in: work.profile)
+        let id = context.uniqueIdentifier
+        try await Self.keep("mine", in: try await work.open("page.html", of: context))
+        let theirs = try await Self.install("1.0", in: other)
+        try await Self.keep("theirs", in: try await work.open("page.html", of: theirs))
+
+        // An update keeps it.
+        context = try await Self.install("1.1", in: work.profile)
+        #expect(ExtensionStore.package(id)?.version == "1.1")
+        #expect(try await Self.kept(in: try await work.open("page.html", of: context)) == "mine mine mine")
+
+        // Turned off and on again, it's kept.
+        work.profile.installs.setEnabled(id, false)
+        #expect(work.profile.extensions.context(for: id) == nil)
+        work.profile.installs.setEnabled(id, true)
+        context = try #require(await work.profile.extensions.load(id))
+        #expect(try await Self.kept(in: try await work.open("page.html", of: context)) == "mine mine mine")
+
+        // Removed from one profile, the other's copy keeps what it stored.
+        ExtensionStore.uninstall(id, from: work.profile)
+        await work.profile.extensions.websiteDataRemoval?.value
+        let still = try #require(await other.extensions.load(id))
+        #expect(try await Self.kept(in: try await work.open("page.html", of: still)) == "theirs theirs theirs")
     }
 
     @Test func firefoxAddOnsStayAtWebKitsAddress() async throws {
