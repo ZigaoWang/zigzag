@@ -3231,6 +3231,19 @@ enum DebugBridge {
                 debugLog("extclick \(item.label) attention=\(item.attention != nil)")
                 extensions(in: controller).performAction(item, tab: controller.tabManager.selectedTab, in: controller)
             } else { debugLog("extclick: no action for \(arg)") }
+        case "extmenu":
+            // extmenu <extension id>: its menu, open under the address, as a right-click on its button opens it.
+            if #available(macOS 15.4, *), let context = controller.tabManager.profile.extensions.context(for: arg) {
+                let address = controller.sidebar.address
+                controller.extensionMenu(for: context).popUp(positioning: nil, at: NSPoint(x: 0, y: address.isFlipped ? address.bounds.maxY : 0), in: address)
+            }
+        case "extwants":
+            // extwants <extension id>: chooses "Wants Access to…" in its menu.
+            if #available(macOS 15.4, *), let context = controller.tabManager.profile.extensions.context(for: arg),
+               let item = BrowserWindowController.wantsAccessItem(for: context, profile: controller.tabManager.profile, over: controller.root.overlay),
+               let action = item.action {
+                NSApp.sendAction(action, to: item.target, from: item)
+            }
         case "loadunpacked": Task { _ = await ExtensionStore.loadUnpacked(URL(fileURLWithPath: arg, isDirectory: true), in: controller.tabManager.profile) }
         case "extaccess":
             // extaccess <id> <all|click|sites> [site,site]
