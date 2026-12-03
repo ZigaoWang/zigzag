@@ -186,3 +186,32 @@ struct ExtensionDownloadsTests {
 @MainActor private final class AnsweredOnce {
     var done = false
 }
+
+/// A profile's extensions stop watching downloads once the profile is gone: its host lives on in its namespaces, and
+/// kept watching, each change to any download read the disk on the main thread for the gone profile's downloads.
+@MainActor
+struct ExtensionDownloadsGoneProfileTests {
+    private func finished(_ name: String, profile: UUID) -> DownloadItem {
+        let item = DownloadItem(filename: name, sourceURL: nil, isPrivate: false, profile: profile)
+        DownloadManager.shared.debugSetDestination(FileManager.default.temporaryDirectory.appendingPathComponent(name), of: item)
+        DownloadManager.shared.debugSetState(.finished, of: item)
+        return item
+    }
+
+    @Test func aGoneProfilesDownloadsBridgeStopsWatching() {
+        var profile: Profile? = Profile(id: UUID())
+        let folder = profile!.folder
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let theirs = finished("gone-profile-theirs.bin", profile: profile!.id)
+        DownloadManager.shared.debugAdd(theirs)
+        defer { DownloadManager.shared.debugRemove(theirs) }
+        let downloads = BridgeDownloads(host: profile!.extensions)
+        downloads.startEvents()
+        profile = nil
+        let other = finished("gone-profile-other.bin", profile: Profile.defaultID)
+        defer { DownloadManager.shared.debugRemove(other) }
+        let before = DiskWatch.count
+        DownloadManager.shared.debugAdd(other)
+        #expect(DiskWatch.count == before)
+    }
+}
