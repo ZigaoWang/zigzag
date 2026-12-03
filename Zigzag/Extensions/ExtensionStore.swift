@@ -870,10 +870,21 @@ enum ExtensionStore {
         return (ext, ExtensionReport(newIn: ext, manifest: newManifest, comparedTo: oldManifest, id: id))
     }
 
-    /// The ID of an extension read from a folder: from the folder's path, the way Chrome makes it, so loading the
-    /// same folder again keeps its data.
+    /// The ID of an extension read from a folder, the way Chrome makes it: from the manifest's "key" when it has one,
+    /// otherwise from the folder's path, so loading the same folder again keeps its data. A folder loaded before by
+    /// its path keeps that ID, and one whose key names an extension already here from elsewhere keeps its path's.
     static func unpackedID(for url: URL) -> String {
-        CRXPackage.extensionID(Array(SHA256.hash(data: Data(url.standardizedFileURL.path.utf8)).prefix(16)))
+        let byPath = CRXPackage.extensionID(Array(SHA256.hash(data: Data(url.standardizedFileURL.path.utf8)).prefix(16)))
+        guard !ExtensionLoader.isAppex(url), package(byPath) == nil, let byKey = keyID(in: url) else { return byPath }
+        if let other = package(byKey), other.unpackedPath != url.standardizedFileURL.path { return byPath }
+        return byKey
+    }
+
+    /// The ID a manifest's "key" gives, as Chrome derives it: the first 16 bytes of the key's SHA-256, in a–p.
+    static func keyID(in folder: URL) -> String? {
+        guard let key = manifest(in: folder)?["key"] as? String,
+              let bytes = Data(base64Encoded: key.filter { !$0.isWhitespace }), !bytes.isEmpty else { return nil }
+        return CRXPackage.extensionID(Array(SHA256.hash(data: bytes).prefix(16)))
     }
 
     /// What an extension in a folder asks for, for the same sheet a store package shows before it's added. Nil when
