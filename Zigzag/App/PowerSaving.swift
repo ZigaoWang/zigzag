@@ -9,7 +9,9 @@ enum PowerSaving {
 
     #if DEBUG
     /// A test copy started with `ZIGZAG_IGNORE_POWER=1` keeps clear glass in Low Power Mode.
-    static var isOn: Bool { ProcessInfo.processInfo.environment["ZIGZAG_IGNORE_POWER"] == "1" ? false : lowPowerMode }
+    static var isOn: Bool { ignored ? false : lowPowerMode }
+    /// Read once: the environment is copied whole on every read, and this is asked on every frame of a swipe.
+    private static let ignored = ProcessInfo.processInfo.environment["ZIGZAG_IGNORE_POWER"] == "1"
     #else
     static var isOn: Bool { lowPowerMode }
     #endif
