@@ -933,6 +933,26 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 tab.prepareReadySnapshot()
             }
             root.prepareGlass(for: space)
+            // Its page told now that it's coming into this window, so the landing doesn't wait on it (#649).
+            if let page = tabManager.selectedTab(in: id)?.webView, page.window == nil { Self.prepareMove(of: page, to: window) }
+        }
+    }
+
+    /// Tells WebKit a page is about to come into `window` (nil: it isn't after all). Moved in unannounced, a page that
+    /// was shown before holds the main thread until its process has drawn for the window, up to a quarter second,
+    /// which would stop a swipe's landing; told ahead, its process gets ready while the fingers move, and the move
+    /// itself waits on nothing. Not moved in soon, it's told it isn't coming, so it doesn't stay awake out of sight.
+    static func prepareMove(of page: WKWebView, to window: NSWindow?) {
+        let prepare = NSSelectorFromString("_prepareForMoveToWindow:completionHandler:")
+        guard page.responds(to: prepare) else { return }
+        typealias Prepare = @convention(c) (AnyObject, Selector, NSWindow?, @escaping @convention(block) () -> Void) -> Void
+        unsafeBitCast(page.method(for: prepare), to: Prepare.self)(page, prepare, window, {})
+        guard window != nil else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak page] in
+            MainActor.assumeIsolated {
+                guard let page, page.window == nil else { return }
+                prepareMove(of: page, to: nil)
+            }
         }
     }
 
