@@ -60,6 +60,26 @@
 - Dark pages Off or When the Mac Is Dark → a page's light or dark (`prefers-color-scheme`) follows the Mac as it changes, in every tab, whatever the window's space.
   Test: DarkPagesTests.aPagesLightOrDarkFollowsTheMacLive
 
+## Mouse wheel
+- Smooth scrolling with a mouse wheel in Settings › Tabs, off by default → a wheel that clicks scrolls as in Safari: 40 points a click, at once, one wheel event for the page.
+  Test: WheelGlideTests.offAWheelScrollsAsItAlwaysHas
+- Smooth scrolling with a mouse wheel on → each click scrolls 20 points, half as far, gliding there over about 140 ms, slowing as it arrives; the page hears it as a few pixel wheel events that add up to the same.
+  Test: WheelGlideTests.onANotchGlidesHalfAsFarOverFrames
+  Test: WheelGlideTests.aNotchEasesOutAndArrivesExactly
+- Clicks in a row → one glide that carries on from where the last one was going, never back; a click the other way drops what was left. Spinning faster still goes further, by as much as the wheel says.
+  Test: WheelGlideTests.notchesInARowMakeOneLongerGlide
+  Test: WheelGlideTests.notchesInARowAddUpAndTurningBackDropsTheRest
+  Test: WheelGlideTests.aFastSpinStillGoesFurther
+- The glide scrolls what's under the pointer, as a click does: a scrolling box or a frame, else the page; sideways and Shift with the wheel the same.
+  Test: WheelGlideTests.theScrollerUnderThePointerScrolls
+  Test: WheelGlideTests.sidewaysToo
+- A page that keeps the wheel for itself (a map, an editor, `preventDefault`) → it gets every step and nothing scrolls.
+  Test: WheelGlideTests.aPageThatKeepsTheWheelGetsItAndNothingScrolls
+- Reduce Motion on → each click takes the shorter step at once, no glide.
+  Test: WheelGlideTests.reduceMotionTakesTheShorterStepAtOnce
+- A trackpad or Magic Mouse → scrolls, swipes and pinches as before, on or off; the sidebar's own scrolling and its sideways switch between spaces are left alone.
+  Test: WheelGlideTests.aTrackpadIsLeftAlone
+
 ## Installed Apps
 - An installed app on a disk that isn't connected → it stays in Settings › General › Installed Apps and in what's saved, marked On a disk that isn't connected, with Open and Show in Finder off until the disk is back.
   Test: WebAppTests.anAppOnADiskThatIsntConnectedStaysListed
