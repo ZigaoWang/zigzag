@@ -92,10 +92,19 @@ enum SiteUserAgents {
     }
 
     /// What a page at `url` is sent outside the developer tools: Firefox's on addons.mozilla.org, then the site's
-    /// choice; nil for Zigzag's own.
+    /// choice, then Slack's; nil for Zigzag's own.
     static func agent(for url: URL?) -> String? {
         if let url, Tab.addonsPage(url) != nil { return DeveloperState.UserAgent.firefox.string }
-        return choice(for: url)?.string
+        return choice(for: url)?.string ?? slackAgent(for: url)
+    }
+
+    /// Slack turns away Safari before 26 (#708), the latest for macOS 15 without the update included; its pages are
+    /// sent Zigzag's own as Safari 26.0 then. Nil anywhere else, or with Safari 26 or later installed.
+    static func slackAgent(for url: URL?, safari: String = WebKitSetup.safariVersion) -> String? {
+        guard ["http", "https"].contains(url?.scheme?.lowercased() ?? ""), let host = url?.host?.lowercased(),
+              host == "slack.com" || host.hasSuffix(".slack.com"),
+              (Int(safari.split(separator: ".").first ?? "") ?? 0) < 26 else { return nil }
+        return WebKitSetup.userAgent(safari: "26.0")
     }
 
     /// Site Controls' dropdown: Default (nil), the presets, and the site's typed one while it has one.
