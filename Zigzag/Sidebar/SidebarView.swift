@@ -2929,6 +2929,8 @@ final class SidebarView: NSView {
     private var swipeEndWork: DispatchWorkItem?
     /// Counts gestures, so a spring-back finishing late doesn't hide the neighbor a newer gesture is showing.
     private var swipeGeneration = 0
+    /// Taps once as the fingers pass the point where letting go would switch, and again coming back under it.
+    private var swipeCrossing = SpaceSwipe.Crossing()
 
     private func beginSwipe() {
         swipeGeneration += 1
@@ -2973,12 +2975,15 @@ final class SidebarView: NSView {
         // Picked up mid-landing, the list starts away from home: these fingers' own movement is from there.
         swipeBase = SpaceSwipe.offset(forTravel: swipeTravel, width: bounds.width,
                                       hasLeft: swipeNeighbors.left != nil, hasRight: swipeNeighbors.right != nil)
+        swipeCrossing.reset(offset: swipeBase, width: bounds.width, hasLeft: swipeNeighbors.left != nil, hasRight: swipeNeighbors.right != nil)
         moveSwipe()
     }
 
     private func moveSwipe() {
         swipeTarget = SpaceSwipe.offset(forTravel: swipeTravel, width: bounds.width,
                                         hasLeft: swipeNeighbors.left != nil, hasRight: swipeNeighbors.right != nil)
+        if swipeCrossing.update(offset: swipeTarget, width: bounds.width,
+                                hasLeft: swipeNeighbors.left != nil, hasRight: swipeNeighbors.right != nil) { Haptics.snap() }
         // With Reduce Motion nothing slides: the gesture still decides, and the space changes in place.
         guard !Tokens.Motion.reduceMotion else { return }
         swipeOffset = swipeTarget
@@ -3091,7 +3096,9 @@ final class SidebarView: NSView {
             // The rest of the blend rides the same slide, so it's done the moment the lists settle.
             let settle = Tokens.Motion.settling(Tokens.Motion.swipeSettle, offset: side * bounds.width + from, velocity: velocity)
             finishChromeBlend(to: 1, began: landingStart?.began ?? CACurrentMediaTime(), settle) { [weak self] in self?.endChromeBlend() }
-            if onSwipeSpace?(direction) == true { Haptics.snap(); return }
+            // Already tapped as the fingers crossed to this side; a flick that never crossed taps here.
+            let tapped = swipeCrossing.side == direction
+            if onSwipeSpace?(direction) == true { if !tapped { Haptics.snap() }; return }
             landingVelocity = nil
             landingStart = nil
             landingPane = nil
@@ -3236,6 +3243,40 @@ enum SpaceSwipe {
         }
         guard offset != 0 else { return 0 }
         return abs(offset) >= width * landingShare ? (offset > 0 ? -1 : 1) : 0
+    }
+
+    /// How far back under the landing point the fingers go before passing it again taps again.
+    static let crossingGive: CGFloat = 0.05
+
+    /// Follows the list's offset through a swipe and says when it passes the landing point toward a space it can
+    /// switch to, or comes clearly back under it. None past the first or last space.
+    struct Crossing {
+        /// The way letting go would switch now by position: -1 left, 1 right, 0 none.
+        private(set) var side = 0
+
+        /// Picks up at `offset` without a tap.
+        mutating func reset(offset: CGFloat, width: CGFloat, hasLeft: Bool, hasRight: Bool) {
+            side = 0
+            _ = update(offset: offset, width: width, hasLeft: hasLeft, hasRight: hasRight)
+        }
+
+        /// True when this move crosses the landing point either way.
+        mutating func update(offset: CGFloat, width: CGFloat, hasLeft: Bool, hasRight: Bool) -> Bool {
+            guard width > 0 else { return false }
+            let way = offset > 0 ? -1 : offset < 0 ? 1 : 0
+            let open = way < 0 ? hasLeft : way > 0 ? hasRight : false
+            let share = abs(offset) / width
+            let next: Int
+            if open, share >= landingShare {
+                next = way
+            } else if side != 0, side == way, share > landingShare - crossingGive {
+                next = side
+            } else {
+                next = 0
+            }
+            defer { side = next }
+            return next != side
+        }
     }
 
     /// The fingers' speed at `now`, in points per second, from the movement in the last moment.

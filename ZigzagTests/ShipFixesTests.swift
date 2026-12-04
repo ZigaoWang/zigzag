@@ -868,6 +868,33 @@ struct BookmarkFolderTests {
         #expect(SpaceSwipe.offset(forTravel: 900, width: 300, hasLeft: true, hasRight: true) == 300)
     }
 
+    @Test func swipeTapsOnceAtTheLandingPoint() {
+        func taps(_ offsets: [CGFloat], hasLeft: Bool = true, hasRight: Bool = true) -> Int {
+            var crossing = SpaceSwipe.Crossing()
+            return offsets.filter { crossing.update(offset: $0, width: 300, hasLeft: hasLeft, hasRight: hasRight) }.count
+        }
+        // Past the landing point (105 of 300) taps once, however far on.
+        #expect(taps([20, 60, 100, 110, 200, 300]) == 1)
+        // Jitter right at it doesn't tap again.
+        #expect(taps([100, 106, 104, 107, 103, 106, 95, 108]) == 1)
+        // Clearly back under it taps once more, and crossing again taps again.
+        #expect(taps([60, 110, 80, 40]) == 2)
+        #expect(taps([110, 80, 110]) == 3)
+        // The other way too.
+        #expect(taps([-50, -120, -60]) == 2)
+        // At the first or last space nothing can switch: no tap.
+        #expect(taps([60, 140, 150, 60], hasLeft: false) == 0)
+        #expect(taps([-60, -140, -150, -60], hasRight: false) == 0)
+        // Picked up already past it, as a swipe still landing is: no tap until it comes back under.
+        var crossing = SpaceSwipe.Crossing()
+        crossing.reset(offset: 200, width: 300, hasLeft: true, hasRight: true)
+        #expect(crossing.side == -1)
+        let stillPast = crossing.update(offset: 180, width: 300, hasLeft: true, hasRight: true)
+        let backUnder = crossing.update(offset: 50, width: 300, hasLeft: true, hasRight: true)
+        #expect(!stillPast)
+        #expect(backUnder)
+    }
+
     @Test func swipeLandsPastAThirdOrOnAFlick() {
         // Moving right brings in the space on the left.
         #expect(SpaceSwipe.landing(offset: 106, velocity: 0, width: 300) == -1)

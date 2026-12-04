@@ -26,6 +26,8 @@
 - Swipes in a row: one started while the last is still landing picks the window up from where it is, with no jump, and a flick moves a space the way the fingers went, so quick swipes in a row move through several spaces, one each. At the first or last space a swipe gives a little and comes back.
   Test: SpaceSwipeShots.swipesInARowEachMoveASpace
   Test: BookmarkFolderTests.swipeLandsPastAThirdOrOnAFlick
+- On a Force Touch trackpad a swipe taps once as the fingers pass the point where letting go would switch, and once more going clearly back under it; none at the first or last space, and none again as it lands.
+  Test: BookmarkFolderTests.swipeTapsOnceAtTheLandingPoint
 - On screen, every corner of the window stays as round as at rest through a swipe, glass or solid, and where a sliding page meets the sidebar its corners stay round as the resting page's.
   Test: SpaceSwipeShots.cornersStayRoundOnScreen
 - Pulled all the way over with the fingers still down, the window already looks as it will once let go: letting go changes nothing on screen but the window's own buttons.
