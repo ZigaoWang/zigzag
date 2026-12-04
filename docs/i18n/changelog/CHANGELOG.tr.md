@@ -6,7 +6,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Yeni Özellikler
 - Google Drive ve Gmail artık adres çubuğundan arama yapabileceğiniz siteler arasında: drive veya gmail yazıp Sekme tuşuna basarak dosyalarınızda veya postalarınızda arayın. Teşekkürler: [marjorie-lixo](https://github.com/marjorie-lixo). ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-- Site araması artık arama yaptığınız siteleri öğreniyor: bir sitenin kendi arama kutusunda bir kez arayın, sonrasında adını adres çubuğuna yazıp Sekme tuşuna basmak o sitede arar. Ayarlar › Arama › Site Araması bunları sizin siteleriniz ile Zigzag’ın siteleri arasında listeler; Zigzag’ınkiler dahil oradaki her site artık düzenlenebilir, öğrenilenler kapatılabilir veya kaldırılabilir. Özel pencerelerde hiçbir şey öğrenilmez. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Site araması artık arama yaptığınız siteleri öğreniyor: bir sitenin kendi arama kutusunda bir kez arayın, sonrasında adını adres çubuğuna yazıp Sekme tuşuna basmak o sitede arar. Ayarlar › Arama sitelerinizi, öğrenilenleri ve Zigzag’ınkileri kısayollarıyla listeler; düzenlemek ya da kapatmak için Zigzag’ınkiler dahil herhangi birine tıklayın. Site eklemek için sitede zigzag diye arayıp sonuçların adresini yapıştırın. Özel pencerelerde hiçbir şey öğrenilmez. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### Değişiklikler
 - Kenar çubuğunda alanlar arasında kaydırırken, parmaklar bırakınca alanın değişeceği noktayı geçtiğinde Force Touch trackpad bir kez hafifçe tıklar, geri döndüğünde bir kez daha. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

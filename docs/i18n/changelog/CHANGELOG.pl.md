@@ -6,7 +6,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Nowe
 - Google Drive i Gmail są teraz wśród witryn, które możesz przeszukiwać z paska adresu: wpisz drive lub gmail i naciśnij Tab, aby szukać w plikach lub w poczcie. Podziękowania dla [marjorie-lixo](https://github.com/marjorie-lixo). ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-- Wyszukiwanie w witrynach zapamiętuje teraz witryny, w których szukasz: wyszukaj raz w polu wyszukiwania witryny, a potem wpisanie jej nazwy na pasku adresu i naciśnięcie Tab przeszuka tę witrynę. Ustawienia › Wyszukiwanie › Wyszukiwanie w witrynach pokazuje je między Twoimi a witrynami Zigzag, a każdą witrynę na liście, także te od Zigzag, można teraz edytować; zapamiętane można wyłączyć lub usunąć. W oknach prywatnych nic nie jest zapamiętywane. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Wyszukiwanie w witrynach zapamiętuje teraz witryny, w których szukasz: wyszukaj raz w polu wyszukiwania witryny, a potem wpisanie jej nazwy na pasku adresu i naciśnięcie Tab przeszuka tę witrynę. Ustawienia › Wyszukiwanie pokazują Twoje witryny, zapamiętane i te od Zigzag, każdą ze skrótem; kliknij dowolną, także od Zigzag, aby ją edytować lub wyłączyć. Aby dodać witrynę, wyszukaj w niej zigzag i wklej adres wyników. W oknach prywatnych nic nie jest zapamiętywane. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### Zmieniono
 - Przesuwanie między przestrzeniami na pasku bocznym daje na gładziku Force Touch jedno delikatne stuknięcie, gdy palce miną punkt, od którego puszczenie zmienia przestrzeń, i kolejne, gdy wrócą poniżej niego. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

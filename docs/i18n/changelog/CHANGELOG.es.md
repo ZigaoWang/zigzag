@@ -6,7 +6,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Nuevo
 - Google Drive y Gmail ya están entre los sitios que puedes buscar desde la barra de direcciones: escribe drive o gmail y pulsa Tab para buscar en tus archivos o en tu correo. Gracias a [marjorie-lixo](https://github.com/marjorie-lixo). ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-- La búsqueda en sitios ahora aprende los sitios en los que buscas: busca una vez en el buscador del propio sitio y, desde entonces, escribir su nombre en la barra de direcciones y pulsar Tab busca en ese sitio. Ajustes › Búsqueda › Búsqueda en sitios los muestra entre los tuyos y los de Zigzag, y ahora puedes editar cualquier sitio de la lista, también los de Zigzag; los aprendidos se pueden desactivar o quitar. En las ventanas privadas no se aprende nada. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- La búsqueda en sitios ahora aprende los sitios en los que buscas: busca una vez en el buscador del propio sitio y, desde entonces, escribir su nombre en la barra de direcciones y pulsar Tab busca en ese sitio. Ajustes › Búsqueda muestra tus sitios, los aprendidos y los de Zigzag, cada uno con su atajo; haz clic en cualquiera, también en los de Zigzag, para editarlo o desactivarlo. Para añadir un sitio, busca zigzag en él y pega la dirección de los resultados. En las ventanas privadas no se aprende nada. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### Cambios
 - Al deslizar entre espacios en la barra lateral, un trackpad Force Touch da un toque suave cuando los dedos pasan el punto en que soltar cambia de espacio, y otro si vuelven por debajo. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
