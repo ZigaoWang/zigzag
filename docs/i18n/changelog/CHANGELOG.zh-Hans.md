@@ -12,6 +12,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
+### 修复
+- 在装有 Safari 26 之前版本的 Mac 上登录 Slack，不再提示浏览器不受支持。Slack 会拒绝这些版本，所以现在 Slack 的页面会被告知 Zigzag 是 Safari 26。感谢 [Br04lkv4m](https://github.com/Br04lkv4m)。([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+
 ## [1.0.0] - 2026-11-30
 
 文件可在标签页中打开，从 Markdown 和代码到 Word 和 Pages 文稿；通行密钥显示在登录栏下方；AI 应用可以只获得你交给它们的标签页。轻扫、网站控制、边栏和 Zigzag 的各个面板更加沉稳，处处对齐。

@@ -4,6 +4,9 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ## [Unreleased]
 
+### 修正
+- Safari 26 より前の Mac で、Slack へのサインインに「ブラウザがサポートされていません」と表示されなくなりました。Slack はそれらのバージョンを受け付けないため、Slack のページには Zigzag を Safari 26 として伝えます。[Br04lkv4m](https://github.com/Br04lkv4m)さん、ありがとうございます。([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown やコードから Word や Pages の書類まで、ファイルがタブで開くようになりました。パスキーがサインインフィールドの下に表示され、AI アプリにはあなたが渡したタブだけを使わせることができます。スワイプ、サイトコントロール、サイドバー、Zigzag のパネルは落ち着いた表示になり、どこでも揃っています。

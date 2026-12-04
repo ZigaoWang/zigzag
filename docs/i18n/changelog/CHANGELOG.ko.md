@@ -4,6 +4,9 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
+### 수정 사항
+- Safari 26 이전 버전이 있는 Mac에서 Slack에 로그인할 때 브라우저가 지원되지 않는다는 메시지가 더 이상 나오지 않습니다. Slack이 그 버전들을 거부하므로 이제 Slack 페이지에는 Zigzag가 Safari 26이라고 알립니다. [Br04lkv4m](https://github.com/Br04lkv4m) 님께 감사드립니다. ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown과 코드부터 Word와 Pages 문서까지 파일이 탭에서 열립니다. 패스키가 로그인 필드 아래에 표시되며, AI 앱에는 사용자가 건넨 탭만 허용할 수 있습니다. 쓸어넘기기, 사이트 제어, 사이드바와 Zigzag의 패널이 더 차분해지고 어디서나 가지런히 정렬됩니다.
