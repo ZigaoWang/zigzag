@@ -14,6 +14,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 更改
 - 在侧边栏滑动切换空间时，手指越过松手即可切换的位置，Force Touch 触控板会轻轻震一下，退回去时再震一下。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+### 新功能
+- Google Drive 和 Gmail 现在也可以在地址栏里直接搜索了：输入 drive 或 gmail 后按 Tab 键，就能搜索你的文件或邮件。感谢 [marjorie-lixo](https://github.com/marjorie-lixo)。([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### 修复
 - 在装有 Safari 26 之前版本的 Mac 上登录 Slack，不再提示浏览器不受支持。Slack 会拒绝这些版本，所以现在 Slack 的页面会被告知 Zigzag 是 Safari 26。感谢 [Br04lkv4m](https://github.com/Br04lkv4m)。([#708](https://github.com/ZigaoWang/zigzag/issues/708))
