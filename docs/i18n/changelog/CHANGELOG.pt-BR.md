@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Alterado
+- Deslizar entre espaços na barra lateral dá um toque suave no trackpad Force Touch quando os dedos passam do ponto em que soltar troca de espaço, e outro se voltarem para antes dele. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ### Corrigido
 - Entrar no Slack não diz mais que o navegador não é compatível em um Mac com Safari anterior ao 26. O Slack recusa essas versões, então agora as páginas dele ficam sabendo que o Zigzag é o Safari 26. Agradecimentos a [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
 

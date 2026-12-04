@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+### 變更
+- 在側邊欄滑動切換空間時，手指越過放開即可切換的位置，Force Touch 觸控板會輕輕震一下，退回去時再震一下。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ### 修正
 - 在裝有 Safari 26 之前版本的 Mac 上登入 Slack，不再顯示瀏覽器不受支援。Slack 會拒絕這些版本，所以現在 Slack 的頁面會被告知 Zigzag 是 Safari 26。感謝 [Br04lkv4m](https://github.com/Br04lkv4m)。([#708](https://github.com/ZigaoWang/zigzag/issues/708))
 

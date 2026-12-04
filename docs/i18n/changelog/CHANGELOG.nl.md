@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Gewijzigd
+- Vegen tussen spaces in de zijbalk geeft op een Force Touch-trackpad één zacht tikje zodra je vingers het punt passeren waarop loslaten van space wisselt, en nog een als ze er weer onder komen. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ### Opgelost
 - Inloggen bij Slack meldt op een Mac met Safari ouder dan 26 niet meer dat je browser niet wordt ondersteund. Slack weigert die versies, dus de pagina’s van Slack krijgen nu te horen dat Zigzag Safari 26 is. Met dank aan [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
 

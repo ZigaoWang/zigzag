@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Modifications
+- En balayant entre les espaces dans la barre latérale, un trackpad Force Touch donne un léger tapotement quand les doigts passent le point où relâcher change d’espace, et un autre s’ils repassent en dessous. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ### Corrections
 - La connexion à Slack n’indique plus que le navigateur n’est pas pris en charge sur un Mac avec Safari antérieur à la version 26. Slack refuse ces versions, ses pages apprennent donc désormais que Zigzag est Safari 26. Merci à [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
 
