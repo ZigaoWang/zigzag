@@ -5,8 +5,8 @@ import WebKit
 /// (#238), and back when you return to that tab. Off unless enabled in Settings › Tabs › Show a mini player when you
 /// leave Zigzag. Only for a real switch: Zigzag must stay in the background for `AutoPictureInPictureModel.delay`,
 /// with a regular app in front (not a system prompt, Spotlight, menu bar, Notification Center or a Zigzag web app),
-/// and the window out of sight (`AutoPictureInPictureModel.isOutOfSight`, #496, #683).
-/// Only a video you're watching moves (`PageVideo.isWatched`, #582): muted, paused, small or offscreen videos stay,
+/// and the window or the video out of sight (`AutoPictureInPictureModel.isOutOfSight`, #496, #683, #691).
+/// Only a video you're watching moves (`PageVideo.isWatched`, #582): muted, paused, small or mostly offscreen videos stay,
 /// as do ones already in Picture in Picture or full screen, and an existing
 /// mini player isn't replaced. If the mini player can't take the video, nothing happens; Picture in Picture never
 /// starts automatically.
@@ -29,6 +29,7 @@ final class AutoPictureInPicture {
     private weak var leavingIn: BrowserWindowController?
     private var leaveWork: DispatchWorkItem?
     private var observers: [NSObjectProtocol] = []
+    private var reports: SignalToken?
 
     func start() {
         guard observers.isEmpty else { return }
@@ -54,6 +55,7 @@ final class AutoPictureInPicture {
                                                                             queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.sightChanged(nil) }
         })
+        reports = PageVideos.shared.reported.observe { [weak self] webView in self?.pageReported(webView) }
     }
 
     // MARK: Leaving
@@ -79,8 +81,8 @@ final class AutoPictureInPicture {
         scheduleLeave(keepIfNot: true) { [weak self] in
             guard !NSApp.isActive, !ScreenLock.shared.isLocked, AutoPictureInPictureModel.isRealSwitch(to: Self.frontApp()) else { return false }
             guard let window = self?.leavingIn?.window else { return false }
-            let out = AutoPictureInPictureModel.isOutOfSight(Self.sight(of: window))
-            if !out { debugLog("autopip: window still in sight, waiting") }
+            let out = AutoPictureInPictureModel.isOutOfSight(Self.sight(of: window, tab: self?.leaving))
+            if !out { debugLog("autopip: window and video still in sight, waiting") }
             return out
         }
     }
@@ -99,11 +101,23 @@ final class AutoPictureInPicture {
         scheduleAway()
     }
 
+    /// The page said where its videos are. While away and waiting, the watched one scrolled entirely out of view
+    /// starts the leave; scrolled back before it ends, the leave finds it seen and keeps waiting (#691).
+    private func pageReported(_ webView: WKWebView) {
+        guard leaveWork == nil, !NSApp.isActive, let tab = leaving, tab.webView === webView, let window = leavingIn?.window,
+              AutoPictureInPictureModel.isOutOfSight(Self.sight(of: window, tab: tab)),
+              AutoPictureInPictureModel.isRealSwitch(to: Self.frontApp()) else { return }
+        scheduleAway()
+    }
+
     /// What the window itself says about being on screen: AppKit counts a fully covered window, one minimized to the
-    /// Dock, one hidden and one on another space as not visible; partly covered stays visible (#683).
-    private static func sight(of window: NSWindow) -> AutoPictureInPictureModel.Sight {
-        .init(isHidden: NSApp.isHidden, isMinimized: window.isMiniaturized,
-              isVisible: window.occlusionState.contains(.visible))
+    /// Dock, one hidden and one on another space as not visible; partly covered stays visible (#683). And where the
+    /// tab's watched video is in its frame, as the page last reported it (#691).
+    private static func sight(of window: NSWindow, tab: Tab?) -> AutoPictureInPictureModel.Sight {
+        let followed = tab.flatMap { tab in tab.webView.flatMap { PageVideos.shared.followed(in: $0, leavingPage: tab.isLeavingPage, anywhere: true) } }
+        return .init(isHidden: NSApp.isHidden, isMinimized: window.isMiniaturized,
+                     isVisible: window.occlusionState.contains(.visible),
+                     video: followed?.video.rect, viewport: followed?.frame.viewport ?? .zero)
     }
 
     /// Another desktop came up while Zigzag stays active (none of its windows there).
@@ -132,6 +146,7 @@ final class AutoPictureInPicture {
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                self.leaveWork = nil
                 let tab = self.leaving, controller = self.leavingIn
                 let away = stillAway()
                 if !away && keepIfNot && !NSApp.isActive { return }
@@ -148,16 +163,17 @@ final class AutoPictureInPicture {
     /// Only if the video qualifies and the mini player accepts it.
     private func take(_ tab: Tab, in controller: BrowserWindowController) {
         guard controller.tabManager.selectedTab === tab, let webView = tab.webView else { return }
-        let followed = PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage)
+        let followed = PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage, anywhere: true)
         let page = AutoPictureInPictureModel.Page(
             video: followed?.video,
             isInView: followed.map { MiniPlayerLayout.isInView($0.video.rect, viewport: $0.frame.viewport) } ?? false,
+            isOutOfView: followed.map { MiniPlayerLayout.isOutOfView($0.video.rect, viewport: $0.frame.viewport) } ?? false,
             isTabMuted: tab.isMuted,
             // A page with The Whole Screen stays in its space, as one in WebKit's full screen does.
             isPresentingItself: PageVideos.shared.isPresentingItself(webView) || controller.hasWholeScreen(tab),
             isMiniPlayerBusy: controller.miniPlayer.isShowing)
         guard model.leaving(tab.id, page: page, isOn: Self.isOn) else {
-            debugLog("autopip: not moving (video=\(followed != nil) inView=\(page.isInView) muted=\(page.video?.isMuted ?? false)/\(page.isTabMuted) presenting=\(page.isPresentingItself) busy=\(page.isMiniPlayerBusy))")
+            debugLog("autopip: not moving (video=\(followed != nil) inView=\(page.isInView) out=\(page.isOutOfView) muted=\(page.video?.isMuted ?? false)/\(page.isTabMuted) presenting=\(page.isPresentingItself) busy=\(page.isMiniPlayerBusy))")
             return
         }
         guard controller.miniPlayer.takeOnLeaving(tab) else {
@@ -219,6 +235,8 @@ nonisolated struct AutoPictureInPictureModel {
         var video: PageVideo?
         /// At least half of it in view (`MiniPlayerLayout.isInView`).
         var isInView: Bool
+        /// None of it in view (`MiniPlayerLayout.isOutOfView`): scrolled away, so unseen (#691).
+        var isOutOfView = false
         /// Muted from the sidebar.
         var isTabMuted: Bool
         /// The page itself shows it in Picture in Picture or full screen.
@@ -233,13 +251,17 @@ nonisolated struct AutoPictureInPictureModel {
         /// AppKit's occlusion: false when fully covered, minimized, hidden or on another space; partly covered stays
         /// true (#683).
         var isVisible: Bool
+        /// The watched video's place and its frame's viewport, as the page reports them; nil without one.
+        var video: CGRect? = nil
+        var viewport: CGSize = .zero
     }
 
-    /// Hidden, minimized, or not visible to AppKit (fully covered, or on a desktop not showing). Whether another
-    /// app, or the pointer, is on some other display never matters: a window you can still see keeps its video
-    /// (#496, #683).
+    /// Hidden, minimized, or not visible to AppKit (fully covered, or on a desktop not showing), or the video
+    /// scrolled entirely out of its page's view (#691). Whether another app, or the pointer, is on some other display
+    /// never matters: a window you can still see keeps its video (#496, #683), as does a video still partly in view.
     static func isOutOfSight(_ sight: Sight) -> Bool {
         sight.isHidden || sight.isMinimized || !sight.isVisible
+            || sight.video.map { MiniPlayerLayout.isOutOfView($0, viewport: sight.viewport) } == true
     }
 
     /// What the window says about being in front again. Focus is not part of it: a window in sight on this desktop
@@ -278,10 +300,10 @@ nonisolated struct AutoPictureInPictureModel {
         return app.isRegular && !app.isZigzag && !app.isZigzagWebApp
     }
 
-    /// Setting on, a video you're watching (`PageVideo.isWatched`) playing at least half in view, not already
-    /// presented elsewhere, and the mini player free.
+    /// Setting on, a video you're watching (`PageVideo.isWatched`) playing at least half in view or scrolled entirely
+    /// out of it (#691), not already presented elsewhere, and the mini player free.
     static func moves(_ page: Page, isOn: Bool, now: Date = Date()) -> Bool {
-        guard isOn, let video = page.video, page.isInView, !page.isTabMuted, !page.isPresentingItself, !page.isMiniPlayerBusy else { return false }
+        guard isOn, let video = page.video, page.isInView || page.isOutOfView, !page.isTabMuted, !page.isPresentingItself, !page.isMiniPlayerBusy else { return false }
         return MiniPlayerLayout.plays(video) && video.isWatched(now: now) && !video.blocksPictureInPicture
     }
 

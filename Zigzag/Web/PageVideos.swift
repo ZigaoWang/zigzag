@@ -225,13 +225,14 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
     }
 
     /// The video leaving this page takes along, by `MiniPlayerLayout.followed`.
-    func followed(in webView: WKWebView, leavingPage: Bool) -> (frame: Frame, video: PageVideo)? {
+    func followed(in webView: WKWebView, leavingPage: Bool, anywhere: Bool = false) -> (frame: Frame, video: PageVideo)? {
         #if DEBUG
         // A test copy with ZIGZAG_MINI_ANY=1, whose pages are all muted: any playing video follows, to see the card.
         if ProcessInfo.processInfo.environment["ZIGZAG_MINI_ANY"] == "1" { return leavingPage ? nil : playing(in: webView, any: true) }
         #endif
         let all = frames(in: webView)
-        return MiniPlayerLayout.followed(in: all.map { ($0.viewport, $0.videos) }, leavingPage: leavingPage, presentingItself: isPresentingItself(webView))
+        return MiniPlayerLayout.followed(in: all.map { ($0.viewport, $0.videos) }, leavingPage: leavingPage, presentingItself: isPresentingItself(webView),
+                                       anywhere: anywhere)
             .map { (frame: all[$0.frame], video: $0.video) }
     }
 

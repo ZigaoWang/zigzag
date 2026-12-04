@@ -306,6 +306,10 @@
   Test: AutoPictureInPictureTests.aWindowStillOnScreenKeepsItsVideo
 - The same, with the window still in view on another display → the video stays in its page until that window goes out of sight.
   Test: AutoPictureInPictureTests.aWindowOnAnotherDisplayKeepsItsVideo
+- The same, with the window in view but the watched video scrolled entirely out of the page → after a moment it moves into the mini player; half of it still in view, or scrolled back before that moment, it stays in its page.
+  Test: AutoPictureInPictureTests.aVideoScrolledOutOfThePageIsUnseen
+  Test: AutoPictureInPictureTests.aVideoHalfOffThePageIsStillSeen
+  Test: AutoPictureInPictureTests.aVideoScrolledBackWhileAwayIsSeenAgain
 - The same, switching to the menu bar, the Dock, Spotlight, Notification Center or a system prompt → no regular app is in front, so the video stays in its page.
   Test: AutoPictureInPictureTests.onlyARealSwitchCounts
 - The same, with a video you're not watching (muted, small, or started by the page a moment ago) → it stays in its page.

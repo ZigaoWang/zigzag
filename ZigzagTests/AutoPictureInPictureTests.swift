@@ -110,6 +110,62 @@ import Testing
         #expect(Model.isOutOfSight(Self.sight(hidden: true)))
     }
 
+    /// The page's viewport, and a 640 by 360 video at `y` in it, as the page reports them (#691).
+    private static let viewport = CGSize(width: 1280, height: 720)
+    private static func sight(videoAt y: CGFloat, visible: Bool = true) -> Model.Sight {
+        Model.Sight(isHidden: false, isMinimized: false, isVisible: visible, video: CGRect(x: 0, y: y, width: 640, height: 360),
+                    viewport: viewport)
+    }
+
+    /// Away with the window in view, a video half off the page is still partly seen (#691).
+    @Test func aVideoHalfOffThePageIsStillSeen() {
+        #expect(!Model.isOutOfSight(Self.sight(videoAt: -180)))
+        #expect(!Model.isOutOfSight(Self.sight(videoAt: 540)))
+        // A sliver left in view still counts.
+        #expect(!Model.isOutOfSight(Self.sight(videoAt: -359)))
+    }
+
+    /// Scrolled entirely out of the page's view, it's unseen even with the window in view (#691).
+    @Test func aVideoScrolledOutOfThePageIsUnseen() {
+        #expect(Model.isOutOfSight(Self.sight(videoAt: -360)))
+        #expect(Model.isOutOfSight(Self.sight(videoAt: 720)))
+        #expect(Model.isOutOfSight(Self.sight(videoAt: -2000)))
+        // Not knowing the page's view or the video's size decides nothing.
+        var unknown = Self.sight(videoAt: -2000)
+        unknown.viewport = .zero
+        #expect(!Model.isOutOfSight(unknown))
+        #expect(!Model.isOutOfSight(Model.Sight(isHidden: false, isMinimized: false, isVisible: true)))
+    }
+
+    @Test func aWindowOutOfSightHidesAVideoInView() {
+        #expect(Model.isOutOfSight(Self.sight(videoAt: 0, visible: false)))
+    }
+
+    /// Scrolled back while still away, the next report flips the decision back (#691).
+    @Test func aVideoScrolledBackWhileAwayIsSeenAgain() {
+        var sight = Self.sight(videoAt: 900)
+        #expect(Model.isOutOfSight(sight))
+        sight.video = CGRect(x: 0, y: 600, width: 640, height: 360)
+        #expect(!Model.isOutOfSight(sight))
+    }
+
+    /// One scrolled entirely out of view moves; one mostly out but still partly in view stays, as before (#691).
+    @Test func movesAVideoScrolledOutOfView() {
+        var page = Self.page(inView: false)
+        page.isOutOfView = true
+        #expect(Model.moves(page, isOn: true))
+        #expect(!Model.moves(Self.page(inView: false), isOn: true))
+        // Followed from anywhere on the page only when leaving Zigzag.
+        let below = PageVideo(index: 0, rect: CGRect(x: 0, y: 900, width: 640, height: 360), natural: CGSize(width: 1280, height: 720),
+                              isPlaying: true, isStartedByUser: true)
+        #expect(MiniPlayerLayout.followed(in: [(Self.viewport, [below])], leavingPage: false, presentingItself: false) == nil)
+        #expect(MiniPlayerLayout.followed(in: [(Self.viewport, [below])], leavingPage: false, presentingItself: false, anywhere: true)?.video == below)
+    }
+
+    @Test func aTabNotShownIsNotSeenWhateverItsVideosPlace() {
+        #expect(!Model.isInFront(Self.front(), showsTab: false))
+    }
+
     private static func front(visible: Bool = true, onThisSpace: Bool = true, minimized: Bool = false) -> Model.Front.Window {
         Model.Front.Window(isVisible: visible, isOnActiveSpace: onThisSpace, isMinimized: minimized)
     }

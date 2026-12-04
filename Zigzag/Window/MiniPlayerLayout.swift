@@ -106,6 +106,12 @@ nonisolated enum MiniPlayerLayout {
         let area = rect.width * rect.height
         return area > 0 && visibleArea(rect, viewport: viewport) >= area * inViewShare
     }
+
+    /// Whether none of it is in view: scrolled entirely out of its frame's viewport (#691). Not when either size is
+    /// unknown.
+    static func isOutOfView(_ rect: CGRect, viewport: CGSize) -> Bool {
+        rect.width > 0 && rect.height > 0 && viewport.width > 0 && viewport.height > 0 && visibleArea(rect, viewport: viewport) == 0
+    }
     /// The card's width: a third of the page area, within these.
     static let minimumWidth: CGFloat = 240
     static let maximumWidth: CGFloat = 480
@@ -143,9 +149,9 @@ nonisolated enum MiniPlayerLayout {
     }
 
     /// Whether it would follow you out of its tab: playing, one you're watching (`PageVideo.isWatched`), and at
-    /// least half of it in view.
-    static func follows(_ video: PageVideo, in viewport: CGSize, now: Date = Date()) -> Bool {
-        plays(video) && video.isWatched(now: now) && isInView(video.rect, viewport: viewport)
+    /// least half of it in view. `anywhere`: wherever it is on the page, for leaving Zigzag (#691).
+    static func follows(_ video: PageVideo, in viewport: CGSize, anywhere: Bool = false, now: Date = Date()) -> Bool {
+        plays(video) && video.isWatched(now: now) && (anywhere || isInView(video.rect, viewport: viewport))
     }
 
     /// Whether the card, once showing, takes it: the next clip of a feed it's following.
@@ -167,9 +173,9 @@ nonisolated enum MiniPlayerLayout {
     /// videos): none while the page is on its way out (`leavingPage`, a link followed: what's still playing is the
     /// page you're done with), or floats or fills the screen with a video itself.
     static func followed(in frames: [(viewport: CGSize, videos: [PageVideo])], leavingPage: Bool, presentingItself: Bool,
-                         now: Date = Date()) -> (frame: Int, video: PageVideo)? {
+                         anywhere: Bool = false, now: Date = Date()) -> (frame: Int, video: PageVideo)? {
         guard !leavingPage, !presentingItself else { return nil }
-        return best(in: frames) { follows($0, in: $1, now: now) }
+        return best(in: frames) { follows($0, in: $1, anywhere: anywhere, now: now) }
     }
 
     /// Across frames, by `choose`: each frame's best by its own viewport, then the best of those.

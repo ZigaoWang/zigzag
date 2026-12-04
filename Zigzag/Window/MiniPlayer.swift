@@ -144,9 +144,10 @@ final class MiniPlayer {
 
     /// Whether this tab's video would follow you out of it: its page is on screen, and plays a video you were
     /// watching (`MiniPlayerLayout.followed`), not one it's leaving behind for a page on its way in.
-    private func follows(_ tab: Tab) -> Bool {
+    /// `anywhere`: scrolled out of view too, for leaving Zigzag (#691).
+    private func follows(_ tab: Tab, anywhere: Bool = false) -> Bool {
         guard !tab.isOutsideTabList, !tab.isClosed, let webView = tab.webView, webView.window != nil, Self.isInPageCard(tab.pageHolder) else { return false }
-        return PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage) != nil
+        return PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage, anywhere: anywhere) != nil
     }
 
     /// Whether the page is shown in one of the window's page cards (not the mini player's), however
@@ -180,7 +181,7 @@ final class MiniPlayer {
     /// moves into the card and keeps playing over other apps. Not when the card already has a video. Returns whether it
     /// did.
     func takeOnLeaving(_ tab: Tab) -> Bool {
-        guard model.tab == nil, card == nil, isOnScreen(tab), follows(tab) else { return false }
+        guard model.tab == nil, card == nil, isOnScreen(tab), follows(tab, anywhere: true) else { return false }
         apply(model.left(tab.id))
         return holds(tab)
     }
@@ -325,8 +326,9 @@ final class MiniPlayer {
     // MARK: Showing and going
 
     private func start(_ tab: Tab) {
+        // A tab still on screen is only taken on leaving Zigzag, where its video may be scrolled out of view (#691).
         guard let controller, let webView = tab.webView, let holder = tab.pageHolder,
-              let (frame, video) = PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage) else {
+              let (frame, video) = PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage, anywhere: isOnScreen(tab)) else {
             _ = model.lost(tab.id)
             return
         }
@@ -836,7 +838,7 @@ final class MiniPlayer {
          "page": pageArea.map(NSStringFromRect) ?? "",
          "panel": panel.map { ["number": $0.windowNumber, "visible": $0.isVisible, "level": $0.level.rawValue, "key": $0.isKeyWindow] as [String: Any] } ?? [:], "playing": video?.isPlaying ?? false, "time": video?.time ?? 0,
          "selected": controller?.tabManager.selectedTab?.displayTitle ?? "", "space": controller?.tabManager.currentSpaceID.uuidString ?? "",
-         "follows": controller?.tabManager.allTabs.filter(follows).map(\.displayTitle) ?? [],
+         "follows": controller?.tabManager.allTabs.filter { follows($0) }.map(\.displayTitle) ?? [],
          // Each tab's videos as its page last told them, and whether its page is on its way out.
          "videos": controller?.tabManager.allTabs.map { tab -> [String: Any] in
              let videos = tab.webView.map { PageVideos.shared.frames(in: $0).flatMap(\.videos) } ?? []
