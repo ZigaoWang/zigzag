@@ -1,4 +1,3 @@
-import AppKit
 import WebKit
 
 /// Find on a web page with WebKit's own find, the one Safari uses (#180). It counts the very matches it goes through
