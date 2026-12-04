@@ -219,6 +219,77 @@ struct FirstHourShots {
         }
     }
 
+    /// The welcome window's hello and every step, light and dark, at its own size.
+    @Test func welcomeSteps() throws {
+        // Files of its own to bring from, so no run reads a real browser's folders.
+        let detect = OnboardingView.detectSources
+        defer { OnboardingView.detectSources = detect }
+        OnboardingView.detectSources = { ImportLayoutTests.files(2) }
+        for dark in [false, true] {
+            let size = NSSize(width: 1000, height: 660)
+            let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -6000, y: 200), size: size), styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            window.backgroundColor = Tokens.Color.formBackground
+            let view = OnboardingView(frame: NSRect(origin: .zero, size: size))
+            window.contentView = view
+            for step in OnboardingView.Step.allCases {
+                view.show(step, animated: false)
+                // One browser checked, one not: both boxes read on the card in light and dark.
+                if step == .bring { view.debugChoose("zigzag-layout-0.csv", on: true) }
+                Self.pump(step == .hello ? 1.6 : 0.6)
+                try save(view, "welcome-\(step)-\(dark ? "dark" : "light")")
+            }
+        }
+    }
+
+    /// No other browser on this Mac: the import step still offers a file, inside the card, under its line.
+    @Test func welcomeWithNoBrowsers() throws {
+        let detect = OnboardingView.detectSources
+        defer { OnboardingView.detectSources = detect }
+        OnboardingView.detectSources = { [] }
+        for dark in [false, true] {
+            let size = NSSize(width: 1000, height: 660)
+            let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -6000, y: 200), size: size), styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let view = OnboardingView(frame: NSRect(origin: .zero, size: size))
+            window.contentView = view
+            view.show(.bring, animated: false)
+            Self.pump(0.4)
+            func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+            let link = try #require(all(view).compactMap { $0 as? PillButton }.first { $0.title == String(localized: "Choose File…", comment: "Button in the Import window: choose a passwords export or Safari export file.") })
+            #expect(!link.isHidden)
+            let card = try #require(link.superview?.superview)
+            let frame = link.convert(link.bounds, to: card)
+            #expect(card.bounds.contains(frame), "the link \(frame) runs out of its card \(card.bounds)")
+            try save(view, "welcome-bring-none-\(dark ? "dark" : "light")")
+            // Measured in the picture: the words keep equal room above and below on the card, and start on one column.
+            let url = Self.shots.appendingPathComponent("first-welcome-bring-none-\(dark ? "dark" : "light").png")
+            let rep = try #require(NSBitmapImageRep(data: try Data(contentsOf: url)))
+            let box = card.convert(card.bounds, to: view)
+            let s: CGFloat = 2
+            let (x0, x1) = (Int((box.minX + 12) * s), Int((box.maxX - 12) * s))
+            let (y0, y1) = (Int((box.minY + 12) * s), Int((box.maxY - 12) * s))
+            let paper = try #require(rep.colorAt(x: x0, y: y0))
+            func ink(_ x: Int, _ y: Int) -> Bool {
+                guard let c = rep.colorAt(x: x, y: y) else { return false }
+                return abs(c.brightnessComponent - paper.brightnessComponent) > 0.25
+            }
+            let rows = (y0..<y1).filter { y in (x0..<x1).contains { ink($0, y) } }
+            let top = try #require(rows.first), bottom = try #require(rows.last)
+            let above = CGFloat(top) / s - box.minY, below = box.maxY - CGFloat(bottom + 1) / s
+            #expect(abs(above - below) <= 2, "\(dark ? "dark" : "light"): \(above) above the words, \(below) below")
+            // The first ink of the line's top row band and of the link's.
+            let gap = try #require(zip(rows, rows.dropFirst()).first { $1 - $0 > 4 })
+            func left(_ band: ClosedRange<Int>) -> Int? { (x0..<x1).first { x in band.contains { ink(x, $0) } } }
+            let lineLeft = try #require(left(top...gap.0)), linkLeft = try #require(left(gap.1...bottom))
+            #expect(abs(lineLeft - linkLeft) <= 2, "the line starts at \(lineLeft), the link at \(linkLeft) (pixels)")
+        }
+    }
+
     /// Zigzag Mini over a page, light and dark: its strip's buttons sit evenly, the page under it.
     @Test func zigzagMini() async throws {
         try await eachLayout { controller, tab, name in
