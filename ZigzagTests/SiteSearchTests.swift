@@ -385,6 +385,7 @@ import WebKit
     @Test func learnedSitesSyncAndAreBackedUp() {
         #expect(SyncPreferences.keys.contains(SiteSearches.learnedKey))
         #expect(ZigzagBackup.settingKeys.contains(SiteSearches.learnedKey))
+        #expect(SyncPreferences.keys.contains(SiteSearches.builtInKey) && ZigzagBackup.settingKeys.contains(SiteSearches.builtInKey))
     }
 
     @Test func settingsListsLearnedSitesBetweenYoursAndZigzags() async throws {
@@ -435,10 +436,17 @@ import WebKit
             #expect(delete.title == "Delete")
             #expect(delete.accessibilityPerformPress())
             #expect(asked == mine)
-            // Zigzag's own have none: they're switched off instead.
+            // Zigzag's own: Hide, and Reset once changed.
             let builtIn = SiteSearchSheet.show(.builtIn(SiteSearch.builtIn[0]), in: host)
-            #expect(builtIn.leadingButtons.isEmpty)
-            builtIn.close()
+            #expect(builtIn.leadingButtons.map(\.title) == ["Hide"])
+            #expect(builtIn.leadingButtons[0].accessibilityPerformPress())
+            #expect(!SiteSearches.builtIns.contains { $0.id == "youtube" })
+            #expect(SiteSearches.editBuiltIn("github", name: "GitHub", keyword: "gh", template: "https://github.com/search?q=%s&type=code"))
+            let github = try #require(SiteSearches.builtIns.first { $0.id == "github" })
+            let edited = SiteSearchSheet.show(.builtIn(github), in: host)
+            #expect(edited.leadingButtons.map(\.title) == ["Hide", "Reset to Default"])
+            #expect(edited.leadingButtons[1].accessibilityPerformPress())
+            #expect(!SiteSearches.isEdited(builtIn: "github"))
         }
     }
 
@@ -466,36 +474,70 @@ import WebKit
         #expect(SiteSearches.template(pasted: "https://zigzagbrowser.com/search?q=zigzag&oq=zigzag") == "https://zigzagbrowser.com/search?q=%s&oq=zigzag")
         // A template as before.
         #expect(SiteSearches.template(pasted: "https://example.com/?q={query}") == "https://example.com/?q=%s")
-        #expect(SiteSearches.template(pasted: "https://example.com/search?q=cats") == nil)
+        // Any results page: the part sites use for search, or the step after /search/.
+        #expect(SiteSearches.template(pasted: "https://example.com/search?lang=en&q=red+shoes") == "https://example.com/search?lang=en&q=%s")
+        #expect(SiteSearches.template(pasted: "https://www.google.com/maps/search/coffee/@31.2,121.4,14z") == "https://www.google.com/maps/search/%s/@31.2,121.4,14z")
+        #expect(SiteSearches.template(pasted: "https://shop.test/list?id=7&page=2") == nil)
+        // The words the sheet showed are found first, where no usual name holds them.
+        #expect(SiteSearches.template(pasted: "https://shop.test/find?term2=cats&x=1", hint: "cats") == "https://shop.test/find?term2=%s&x=1")
+        let found = try? #require(SiteSearches.detect("https://www.youtube.com/results?search_query=cats"))
+        #expect(found?.before == "www.youtube.com/results?search_query=" && found?.after == "")
     }
 
-    @Test func editingABuiltInMakesItYours() async throws {
+    @Test func editingABuiltInChangesItInPlace() async throws {
         try await withStore {
-            let edited = CustomSiteSearch(name: "YouTube", keyword: "yt", template: "https://www.youtube.com/results?search_query=%s&sp=EgIQAQ")
-            #expect(SiteSearches.save(edited) == nil)
-            #expect(SiteSearches.save(edited, replacing: .builtIn("youtube")) != nil)
-            #expect(!SiteSearches.isOn("youtube"))
+            let template = "https://www.youtube.com/results?search_query=%s&sp=EgIQAQ"
+            #expect(SiteSearches.editBuiltIn("youtube", name: "YouTube Videos", keyword: "yt", template: template))
+            #expect(SiteSearches.custom.isEmpty && SiteSearches.isOn("youtube") && SiteSearches.isEdited(builtIn: "youtube"))
             let site = try #require(SiteSearch.match("yt"))
-            #expect(site.isCustom && site.url(for: "cats")?.absoluteString == "https://www.youtube.com/results?search_query=cats&sp=EgIQAQ")
-            // Switched on again, both are offered: yours by its keyword first.
-            SiteSearches.setOn(true, builtIn: "youtube")
-            #expect(SiteSearch.match("yt")?.isCustom == true)
-            #expect(SiteSearch.all.contains { $0.id == "youtube" })
+            #expect(site.id == "youtube" && site.name == "YouTube Videos")
+            #expect(site.url(for: "cats")?.absoluteString == "https://www.youtube.com/results?search_query=cats&sp=EgIQAQ")
+            // Still listed where it was.
+            #expect(SiteSearches.builtIns.first?.name == "YouTube Videos")
+            // A new keyword takes the old short forms' place.
+            #expect(SiteSearches.editBuiltIn("youtube", name: "YouTube", keyword: "tube", template: template))
+            #expect(SiteSearch.match("yt") == nil && SiteSearch.match("tube")?.id == "youtube")
+            // Reset: as it came.
+            SiteSearches.resetBuiltIn("youtube")
+            #expect(!SiteSearches.isEdited(builtIn: "youtube"))
+            #expect(SiteSearch.match("yt")?.template == SiteSearch.builtIn[0].template)
+            // Saved as it came, nothing is kept.
+            #expect(SiteSearches.editBuiltIn("youtube", name: "YouTube", keyword: "yt", template: SiteSearch.builtIn[0].template))
+            #expect(SiteSearches.defaults.data(forKey: SiteSearches.builtInKey) == nil)
         }
     }
 
-    @Test func editingALearnedSiteMakesItYours() async throws {
+    @Test func hidingABuiltInAndRestoringThem() async throws {
+        try await withStore {
+            SiteSearches.hide(builtIn: "youtube")
+            #expect(SiteSearch.match("yt") == nil && !SiteSearches.builtIns.contains { $0.id == "youtube" })
+            #expect(SiteSearches.editBuiltIn("github", name: "GitHub Code", keyword: "gh", template: "https://github.com/search?q=%s&type=code"))
+            let settings = SettingsView(pane: .search)
+            settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+            settings.layoutSubtreeIfNeeded()
+            #expect(settings.debugSiteSearchRows.contains("\(SiteSearch.builtIn.count - 1) sites from Zigzag"))
+            #expect(settings.debugSiteSearchRows.last == "Some built-in sites are hidden or changed.")
+            SiteSearches.restoreBuiltIns()
+            #expect(SiteSearch.match("yt")?.name == "YouTube" && SiteSearch.match("gh")?.name == "GitHub")
+            #expect(settings.debugSiteSearchRows.last == "\(SiteSearch.builtIn.count) sites from Zigzag")
+            // Hidden, its site is still never learned.
+            SiteSearches.hide(builtIn: "youtube")
+            #expect(SiteSearches.knows("youtube.com"))
+        }
+    }
+
+    @Test func editingALearnedSiteChangesItInPlace() async throws {
         try await withStore {
             #expect(SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://s.taobao.com/search?q=%s"))
-            var mine = try #require(SiteSearches.learned.first).asCustom
-            #expect(mine.keyword == "taobao")
-            mine.keyword = "tb"
-            mine.template = "https://s.taobao.com/search?q=%s&sort=sale-desc"
-            #expect(SiteSearches.save(mine, replacing: .learned("taobao.com")) != nil)
-            #expect(SiteSearches.learned.isEmpty)
+            #expect(SiteSearches.editLearned("taobao.com", name: "淘宝", keyword: "tb", template: "https://s.taobao.com/search?q=%s&sort=sale-desc", isEnabled: true))
+            let learned = try #require(SiteSearches.learned.first)
+            #expect(SiteSearches.custom.isEmpty && learned.name == "淘宝" && learned.keyword == "tb")
             #expect(SiteSearch.match("tb")?.url(for: "x")?.absoluteString == "https://s.taobao.com/search?q=x&sort=sale-desc")
-            // Searching there again learns nothing: it's yours now.
-            #expect(await !SiteSearchLearning.shared.learn(Submission(action: URL(string: "https://s.taobao.com/search"), pairs: [("q", nil)]), onHost: "www.taobao.com"))
+            // Searching there again keeps your changes.
+            #expect(SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://s.taobao.com/search?q=%s", at: Date().addingTimeInterval(3 * 24 * 60 * 60)))
+            #expect(SiteSearches.learned.first?.name == "淘宝" && SiteSearches.learned.first?.keyword == "tb")
+            // A shortcut another site has is refused.
+            #expect(!SiteSearches.editLearned("taobao.com", name: "淘宝", keyword: "yt", template: "https://s.taobao.com/search?q=%s", isEnabled: true))
         }
     }
 
