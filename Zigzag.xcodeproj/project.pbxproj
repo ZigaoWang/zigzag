@@ -576,6 +576,7 @@
 		C18ABC2F647EF249D454A9F3 /* ZigzagCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18856C20629D3B26F049A877 /* ZigzagCard.swift */; };
 		C1C90E3340DB28760B637B84 /* MainThreadResponsivenessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F78546660DADDDF73A25FC72 /* MainThreadResponsivenessTests.swift */; };
 		C204BE0508A3C94D4D52EC18 /* SiteSearchSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD8100C5E2EE622ED8F7C15B /* SiteSearchSheet.swift */; };
+		EB500EDED6ECFE368DB5F157 /* SiteSearchRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFEC91F6AA0D050DAF376300 /* SiteSearchRow.swift */; };
 		C20E8ADC3690F3B380879E44 /* SyncTabsHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD874418D0094BB6A80FB2A3 /* SyncTabsHost.swift */; };
 		C2446DFF42ECCBEFB540FF0E /* OldTwitterSolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8A6B6E82C8DAA1BA98148BA /* OldTwitterSolver.swift */; };
 		C2866E2B3C6D2530C1B61098 /* autoconsent-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = A65F87DB450F7C340B1F045C /* autoconsent-LICENSE.txt */; };
@@ -1373,6 +1374,7 @@
 		BD4ECE270CC4C69F5CDF0489 /* SafePicturesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafePicturesTests.swift; sourceTree = "<group>"; };
 		BD62D56AFEE6D731C47491A1 /* FirefoxManifest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirefoxManifest.swift; sourceTree = "<group>"; };
 		BD8100C5E2EE622ED8F7C15B /* SiteSearchSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteSearchSheet.swift; sourceTree = "<group>"; };
+		DFEC91F6AA0D050DAF376300 /* SiteSearchRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteSearchRow.swift; sourceTree = "<group>"; };
 		BDEA633FD3B5DC3FC7268252 /* ExtensionCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionCenter.swift; sourceTree = "<group>"; };
 		BDF46E418E590B48FC93D3ED /* Session.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Session.json; sourceTree = "<group>"; };
 		BE7937DC8469EEE54E176A86 /* FramePacing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FramePacing.swift; sourceTree = "<group>"; };
@@ -1993,6 +1995,7 @@
 				58C3A67ABEDFF4E2FE3FC9AC /* SiteDataList.swift */,
 				5729983AF049602057502EBA /* SiteRouteRow.swift */,
 				A75BA5C343852E0E29D797FC /* SiteRouteSheet.swift */,
+				DFEC91F6AA0D050DAF376300 /* SiteSearchRow.swift */,
 				BD8100C5E2EE622ED8F7C15B /* SiteSearchSheet.swift */,
 			);
 			path = Settings;
@@ -3267,6 +3270,7 @@
 				DFB7FFE90CE40670E90BB664 /* SiteSearch.swift in Sources */,
 				3705A78FCE7A2A936E71BAFD /* SiteSearchLearning.swift in Sources */,
 				C204BE0508A3C94D4D52EC18 /* SiteSearchSheet.swift in Sources */,
+				EB500EDED6ECFE368DB5F157 /* SiteSearchRow.swift in Sources */,
 				85CF7A7FCD64C059A4930055 /* SiteStyleSheet.swift in Sources */,
 				35159EA996E309939D1E97A1 /* SiteUserAgents.swift in Sources */,
 				D35C9F0D071FD702CE802ECF /* SpaceColor.swift in Sources */,
