@@ -16,10 +16,16 @@
   No test yet.
 
 ## Search
-- Settings › Search › Site Search → the sites you added, then the sites you searched on in one box headed by how many, then Zigzag's own sites in one box headed by how many; each with its keyword, switch and Edit, ending on the page's right edge. Edit's sheet has Delete for a site you added and Remove for one you searched on.
+- Settings › Search → under Your Sites the sites you added, under Learned from Your Searches the sites you searched on, under Built In Zigzag's own in one box headed by how many, folded. An empty list says in a line how it fills.
   Test: SiteSearchTests.settingsListsYourSitesThenZigzagsOwn
   Test: SiteSearchLearningTests.settingsListsLearnedSitesBetweenYoursAndZigzags
+- Each site's row → its icon, its name over its domain, and at the end its keyword then Tab, or Off when it's off; no switches or buttons in the row. A click on the row opens its Edit sheet.
+  Test: SiteSearchLearningTests.rowsShowTheShortcutThenTabOrOff
+- The Edit sheet → name, shortcut, search address and a Search with Tab switch, with a line saying what the shortcut does or what's wrong; Delete for a site you added, Remove for one you searched on, none for Zigzag's own. Only the switch changed → the site is turned on or off where it is.
   Test: SiteSearchLearningTests.deleteAndRemoveAreInTheEditSheet
+  Test: SiteSearchLearningTests.theSheetSwitchOnlyTurnsASiteOnOrOff
+- The search address → the address of the site's results for zigzag, pasted, has its first zigzag after the host taken as where the words go; one with %s or {query} as before.
+  Test: SiteSearchLearningTests.aPastedResultsAddressBecomesTheSearchAddress
 - Zigzag's own sites include Google Drive ("drive") and Gmail ("gmail") → Tab searches your Drive files or your mail.
   Test: SiteSearchTests.googleDriveAndGmailAreSearchedFromTheBar
 - Add Site… with a name, a keyword and an address with %s or {query} → typing the keyword, or the start of the name, in the command bar offers Search and the name; Tab searches that site, as with Zigzag's own.
@@ -37,7 +43,7 @@
   Test: SiteSearchTests.anAddressThatCantSearchIsRefused
 - One of Zigzag's own sites switched off → its keyword and name are no longer offered for Tab; switched on again, they are.
   Test: SiteSearchTests.aBuiltInTurnedOffIsNotOffered
-- Edit on one of Zigzag's own sites or a site you searched on → the sheet opens with its name, keyword and address; Save adds it to your sites as changed. Zigzag's own is switched off in its place, a learned one is gone from its list.
+- Edit on one of Zigzag's own sites or a site you searched on → the sheet opens with its name, keyword and address; Save with any of them changed adds it to your sites as changed. Zigzag's own is switched off in its place, a learned one is gone from its list.
   Test: SiteSearchLearningTests.editingABuiltInMakesItYours
   Test: SiteSearchLearningTests.editingALearnedSiteMakesItYours
 
