@@ -105,10 +105,11 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     /// Without Cancel (a list whose rows act on their own), the main button and Escape both close it.
     @discardableResult
     static func show(in host: NSView, title: String, symbol: String? = nil, message: String? = nil, rows: [Row], confirmTitle: String,
-                     destructive: Bool = false, showsCancel: Bool = true, canConfirm: @escaping () -> Bool = { true },
+                     destructive: Bool = false, showsCancel: Bool = true, width: CGFloat = Tokens.Dialog.width, canConfirm: @escaping () -> Bool = { true },
                      completion: @escaping (Bool) -> Void) -> FormSheet {
         let sheet = FormSheet(title: title, symbol: symbol, message: message, rows: rows, confirmTitle: confirmTitle, destructive: destructive,
                               showsCancel: showsCancel, canConfirm: canConfirm, completion: completion)
+        sheet.preferredWidth = width
         // One sheet at a time: What's New gives way.
         WhatsNewSheet.makeRoom(in: host.window)
         sheet.frame = host.bounds
@@ -316,13 +317,15 @@ final class FormSheet: NSView, NSTextFieldDelegate {
 
     // MARK: Layout
 
-    private var width: CGFloat { Self.width(in: bounds.width) }
+    /// Wider than a dialog for a form with a long field, like a web address.
+    private var preferredWidth = Tokens.Dialog.width
+    private var width: CGFloat { Self.width(in: bounds.width, preferred: preferredWidth) }
 
     /// The form's width over a host this wide. A host narrower than the form and its margins, like the screen edge's
     /// sidebar, gives it the room a card's own margin leaves.
-    static func width(in room: CGFloat) -> CGFloat {
-        let margin = room < Tokens.Dialog.width + Tokens.Space.x6 * 2 ? Tokens.Space.x2 : Tokens.Space.x6
-        return min(Tokens.Dialog.width, room - margin * 2)
+    static func width(in room: CGFloat, preferred: CGFloat = Tokens.Dialog.width) -> CGFloat {
+        let margin = room < preferred + Tokens.Space.x6 * 2 ? Tokens.Space.x2 : Tokens.Space.x6
+        return min(preferred, room - margin * 2)
     }
     private let rowGap = Tokens.Space.x3
 
