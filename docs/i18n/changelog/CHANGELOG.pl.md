@@ -4,10 +4,11 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Zmieniono
-- Przesuwanie między przestrzeniami na pasku bocznym daje na gładziku Force Touch jedno delikatne stuknięcie, gdy palce miną punkt, od którego puszczenie zmienia przestrzeń, i kolejne, gdy wrócą poniżej niego. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 ### Nowe
 - Google Drive i Gmail są teraz wśród witryn, które możesz przeszukiwać z paska adresu: wpisz drive lub gmail i naciśnij Tab, aby szukać w plikach lub w poczcie. Podziękowania dla [marjorie-lixo](https://github.com/marjorie-lixo). ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+
+### Zmieniono
+- Przesuwanie między przestrzeniami na pasku bocznym daje na gładziku Force Touch jedno delikatne stuknięcie, gdy palce miną punkt, od którego puszczenie zmienia przestrzeń, i kolejne, gdy wrócą poniżej niego. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ### Naprawiono
 - Logowanie do Slacka na Macu z Safari starszym niż 26 nie mówi już, że przeglądarka nie jest obsługiwana. Slack odrzuca te wersje, więc jego strony dostają teraz informację, że Zigzag to Safari 26. Podziękowania dla [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))

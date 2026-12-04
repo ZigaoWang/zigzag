@@ -5,10 +5,11 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### Changed
-- Swiping between spaces on the sidebar gives one soft tap on a Force Touch trackpad as the fingers pass the point where letting go switches, and another if they go back under it. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 ### New
 - Google Drive and Gmail are now among the sites you can search from the address bar: type drive or gmail and press Tab to search your files or your mail. Thanks to [marjorie-lixo](https://github.com/marjorie-lixo). ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+
+### Changed
+- Swiping between spaces on the sidebar gives one soft tap on a Force Touch trackpad as the fingers pass the point where letting go switches, and another if they go back under it. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ### Fixed
 - Signing in to Slack no longer says your browser isn't supported on a Mac with Safari older than 26. Slack turns those versions away, so its pages are now told Zigzag is Safari 26. Thanks to [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))

@@ -4,10 +4,11 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Değişiklikler
-- Kenar çubuğunda alanlar arasında kaydırırken, parmaklar bırakınca alanın değişeceği noktayı geçtiğinde Force Touch trackpad bir kez hafifçe tıklar, geri döndüğünde bir kez daha. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 ### Yeni Özellikler
 - Google Drive ve Gmail artık adres çubuğundan arama yapabileceğiniz siteler arasında: drive veya gmail yazıp Sekme tuşuna basarak dosyalarınızda veya postalarınızda arayın. Teşekkürler: [marjorie-lixo](https://github.com/marjorie-lixo). ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+
+### Değişiklikler
+- Kenar çubuğunda alanlar arasında kaydırırken, parmaklar bırakınca alanın değişeceği noktayı geçtiğinde Force Touch trackpad bir kez hafifçe tıklar, geri döndüğünde bir kez daha. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ### Düzeltmeler
 - Safari 26’dan eski bir sürümün olduğu Mac’te Slack’e giriş yaparken artık tarayıcının desteklenmediği söylenmiyor. Slack bu sürümleri reddettiği için sayfalarına artık Zigzag’ın Safari 26 olduğu bildiriliyor. Teşekkürler: [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))

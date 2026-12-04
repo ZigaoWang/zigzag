@@ -4,10 +4,11 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ## [Unreleased]
 
-### 変更
-- サイドバーでスペースをスワイプすると、指を離せばスペースが切り替わる位置を越えたときに Force Touch トラックパッドが軽く一度タップし、その位置より戻るともう一度タップします。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 ### 新機能
 - Google Drive と Gmail をアドレスバーから検索できるようになりました。drive または gmail と入力して Tab キーを押すと、ファイルやメールを検索できます。[marjorie-lixo](https://github.com/marjorie-lixo)さん、ありがとうございます。([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+
+### 変更
+- サイドバーでスペースをスワイプすると、指を離せばスペースが切り替わる位置を越えたときに Force Touch トラックパッドが軽く一度タップし、その位置より戻るともう一度タップします。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ### 修正
 - Safari 26 より前の Mac で、Slack へのサインインに「ブラウザがサポートされていません」と表示されなくなりました。Slack はそれらのバージョンを受け付けないため、Slack のページには Zigzag を Safari 26 として伝えます。[Br04lkv4m](https://github.com/Br04lkv4m)さん、ありがとうございます。([#708](https://github.com/ZigaoWang/zigzag/issues/708))

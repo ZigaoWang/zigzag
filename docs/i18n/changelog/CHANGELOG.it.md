@@ -4,10 +4,11 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
-### Modifiche
-- Scorrendo tra gli spazi nella barra laterale, un trackpad Force Touch dà un leggero tocco quando le dita superano il punto in cui lasciare cambia spazio, e un altro se tornano sotto. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 ### Novità
 - Google Drive e Gmail sono ora tra i siti che puoi cercare dalla barra degli indirizzi: digita drive o gmail e premi Tab per cercare tra i tuoi file o nella tua posta. Grazie a [marjorie-lixo](https://github.com/marjorie-lixo). ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+
+### Modifiche
+- Scorrendo tra gli spazi nella barra laterale, un trackpad Force Touch dà un leggero tocco quando le dita superano il punto in cui lasciare cambia spazio, e un altro se tornano sotto. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ### Correzioni
 - L’accesso a Slack non dice più che il browser non è supportato su un Mac con Safari precedente alla 26. Slack rifiuta quelle versioni, quindi ora alle sue pagine viene detto che Zigzag è Safari 26. Grazie a [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))

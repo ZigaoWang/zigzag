@@ -4,10 +4,11 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
-### Geändert
-- Beim Wischen zwischen Spaces in der Seitenleiste gibt ein Force Touch Trackpad einen sanften Tipp, sobald die Finger den Punkt passieren, ab dem Loslassen den Space wechselt, und noch einen, wenn sie wieder darunter zurückgehen. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 ### Neu
 - Google Drive und Gmail gehören jetzt zu den Websites, die du über die Adressleiste durchsuchen kannst: Gib drive oder gmail ein und drücke die Tabulatortaste, um deine Dateien oder deine E-Mails zu durchsuchen. Danke an [marjorie-lixo](https://github.com/marjorie-lixo). ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+
+### Geändert
+- Beim Wischen zwischen Spaces in der Seitenleiste gibt ein Force Touch Trackpad einen sanften Tipp, sobald die Finger den Punkt passieren, ab dem Loslassen den Space wechselt, und noch einen, wenn sie wieder darunter zurückgehen. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ### Behoben
 - Die Anmeldung bei Slack meldet auf einem Mac mit Safari vor Version 26 nicht mehr, dass der Browser nicht unterstützt wird. Slack weist diese Versionen ab, daher erfahren seine Seiten jetzt, dass Zigzag Safari 26 ist. Danke an [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
