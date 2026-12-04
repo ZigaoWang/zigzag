@@ -42,7 +42,7 @@ struct SiteSearch: Equatable {
     /// The sites Tab searches: the built-ins left on, then the ones you added, then the ones you searched on
     /// (`SiteSearches`).
     static var all: [SiteSearch] {
-        builtIn.filter { SiteSearches.isOn($0.id) } + SiteSearches.custom.filter(\.isEnabled).map(\.site)
+        SiteSearches.builtIns.filter { SiteSearches.isOn($0.id) } + SiteSearches.custom.filter(\.isEnabled).map(\.site)
             + SiteSearches.learned.filter(\.isEnabled).map(\.site)
     }
 
@@ -146,6 +146,8 @@ struct LearnedSiteSearch: Codable, Equatable, Identifiable {
     var isEnabled: Bool
     /// When you last searched it, on the site or with Tab.
     var searched: Date
+    /// A shortcut of your own in place of the domain's name, set in its Edit sheet.
+    var shortcut: String?
 
     var id: String { domain }
 
@@ -164,10 +166,11 @@ struct LearnedSiteSearch: Codable, Equatable, Identifiable {
         template = try c.decodeIfPresent(String.self, forKey: .template) ?? ""
         isEnabled = try c.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
         searched = try c.decodeIfPresent(Date.self, forKey: .searched) ?? .distantPast
+        shortcut = try c.decodeIfPresent(String.self, forKey: .shortcut)
     }
 
-    /// The domain's own name, "taobao" for taobao.com.
-    var keyword: String { String(domain.split(separator: ".").first ?? Substring(domain)) }
+    /// Your shortcut, or the domain's own name: "taobao" for taobao.com.
+    var keyword: String { shortcut ?? String(domain.split(separator: ".").first ?? Substring(domain)) }
 
     var home: URL {
         let url = URL(string: template.replacingOccurrences(of: "%s", with: "q"))
@@ -230,6 +233,104 @@ enum SiteSearches {
 
     static var custom: [CustomSiteSearch] { saved.custom }
 
+    /// Zigzag's own as you have them: changed in their Edit sheet, or hidden. Under a key of its own, so a Zigzag from
+    /// before this that changes `key` keeps them.
+    static let builtInKey = "BuiltInSiteSearches"
+
+    struct BuiltInChanges: Codable, Equatable {
+        struct Edit: Codable, Equatable {
+            var name: String
+            var keyword: String
+            var template: String
+        }
+        var hidden: [String] = []
+        var edits: [String: Edit] = [:]
+
+        init(hidden: [String] = [], edits: [String: Edit] = [:]) {
+            self.hidden = hidden
+            self.edits = edits
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            hidden = try c.decodeIfPresent([String].self, forKey: .hidden) ?? []
+            edits = try c.decodeIfPresent([String: Edit].self, forKey: .edits) ?? [:]
+        }
+    }
+
+    static var builtInChanges: BuiltInChanges {
+        get {
+            guard let data = defaults.data(forKey: builtInKey), let changes = try? JSONDecoder().decode(BuiltInChanges.self, from: data) else { return BuiltInChanges() }
+            return changes
+        }
+        set {
+            if newValue == BuiltInChanges() { defaults.removeObject(forKey: builtInKey) } else if let data = try? JSONEncoder().encode(newValue) { defaults.set(data, forKey: builtInKey) }
+            changed.send()
+        }
+    }
+
+    /// Zigzag's own as they search now: each as you changed it, the hidden ones left out.
+    static var builtIns: [SiteSearch] {
+        let changes = builtInChanges
+        return SiteSearch.builtIn.filter { !changes.hidden.contains($0.id) }.map { site in changes.edits[site.id].map { edited(site, $0) } ?? site }
+    }
+
+    /// A built-in as changed: its name and address, and its keyword in place of its own short forms when that changed.
+    private static func edited(_ site: SiteSearch, _ edit: BuiltInChanges.Edit) -> SiteSearch {
+        let home = URL(string: edit.template.replacingOccurrences(of: "%s", with: "q")).flatMap { url in url.host().flatMap { URL(string: "https://\($0)") } } ?? site.home
+        var keys = edit.keyword.lowercased() == site.keyword.lowercased() ? site.keys : [edit.keyword.lowercased()]
+        for key in [edit.name.lowercased(), (home.host() ?? "").lowercased().withoutWWW] where !key.isEmpty && !keys.contains(key) { keys.append(key) }
+        return SiteSearch(id: site.id, name: edit.name, keys: keys, template: edit.template, home: home, color: site.color)
+    }
+
+    static func isEdited(builtIn id: String) -> Bool { builtInChanges.edits[id] != nil }
+    static var hasBuiltInChanges: Bool { builtInChanges != BuiltInChanges() }
+
+    /// Changes one of Zigzag's own where it is; false when it can't be saved as typed. Saved as it came, the change
+    /// goes.
+    @discardableResult
+    static func editBuiltIn(_ id: String, name: String, keyword: String, template typed: String) -> Bool {
+        guard let original = SiteSearch.builtIn.first(where: { $0.id == id }),
+              problem(name: name, keyword: keyword, template: typed, replacing: .builtIn(id)) == nil, let template = template(typed) else { return false }
+        let edit = BuiltInChanges.Edit(name: name.trimmingCharacters(in: .whitespacesAndNewlines), keyword: keyword.trimmingCharacters(in: .whitespacesAndNewlines), template: template)
+        var changes = builtInChanges
+        changes.edits[id] = edit == BuiltInChanges.Edit(name: original.name, keyword: original.keyword, template: original.template) ? nil : edit
+        builtInChanges = changes
+        return true
+    }
+
+    /// Hides one of Zigzag's own: it's no longer listed or searched, until the built-ins are restored.
+    static func hide(builtIn id: String) {
+        var changes = builtInChanges
+        if !changes.hidden.contains(id) { changes.hidden.append(id) }
+        builtInChanges = changes
+    }
+
+    static func resetBuiltIn(_ id: String) {
+        var changes = builtInChanges
+        changes.edits[id] = nil
+        builtInChanges = changes
+    }
+
+    /// Zigzag's own as they came: none hidden, none changed.
+    static func restoreBuiltIns() { builtInChanges = BuiltInChanges() }
+
+    /// Changes a learned site where it is; false when it can't be saved as typed.
+    @discardableResult
+    static func editLearned(_ domain: String, name: String, keyword: String, template typed: String, isEnabled: Bool) -> Bool {
+        var learned = learned
+        guard let index = learned.firstIndex(where: { $0.domain == domain }),
+              problem(name: name, keyword: keyword, template: typed, replacing: .learned(domain)) == nil, let template = template(typed) else { return false }
+        let word = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
+        learned[index].name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        learned[index].shortcut = nil
+        if word != learned[index].keyword { learned[index].shortcut = word }
+        learned[index].template = template
+        learned[index].isEnabled = isEnabled
+        self.learned = learned
+        return true
+    }
+
     /// The sites you searched on, most recently searched first.
     static var learned: [LearnedSiteSearch] {
         get {
@@ -254,7 +355,7 @@ enum SiteSearches {
 
     /// Whether Zigzag's own sites, on or off, or the ones you added already search `domain`.
     static func knows(_ domain: String) -> Bool {
-        SiteSearch.builtIn.contains { self.domain(ofTemplate: $0.template) == domain || self.domain(of: $0.home.host()) == domain }
+        (SiteSearch.builtIn + builtIns).contains { self.domain(ofTemplate: $0.template) == domain || self.domain(of: $0.home.host()) == domain }
             || custom.contains { self.domain(ofTemplate: $0.template) == domain }
     }
 
@@ -361,7 +462,7 @@ enum SiteSearches {
         if keyword.contains(where: \.isWhitespace) { return .spaceInKeyword }
         if keyword.count < 2 { return .keywordTooShort }
         if let other = custom.first(where: { $0.id != id && $0.keyword.lowercased() == keyword }) { return .keywordTaken(other.name) }
-        if let other = SiteSearch.builtIn.first(where: { isOn($0.id) && replacing != .builtIn($0.id) && $0.keys.contains(keyword) }) { return .keywordTaken(other.name) }
+        if let other = builtIns.first(where: { isOn($0.id) && replacing != .builtIn($0.id) && $0.keys.contains(keyword) }) { return .keywordTaken(other.name) }
         if self.template(template) == nil { return .invalidTemplate }
         return nil
     }
@@ -369,18 +470,73 @@ enum SiteSearches {
     /// What's searched for on the site to show Settings the address of its results.
     static let sampleWords = "zigzag"
 
-    /// The search address from what's pasted: a template with `%s` or `{query}`, or the address of the site's results
-    /// for "zigzag", its first "zigzag" after the host taken as where the words go. Nil when it can't search.
-    static func template(pasted typed: String) -> String? {
-        if let template = template(typed) { return template }
-        var text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// Query names that hold the words on most sites, likeliest first.
+    static let queryNames = ["search_query", "q", "query", "keyword", "keywords", "k", "s", "text", "term", "wd", "search", "p", "kw", "searchterm"]
+    /// Path or fragment steps that come just before the words ("/search/cats", "#search/cats").
+    private static let pathMarks: Set<String> = ["search", "results", "s", "find", "q", "query"]
+
+    /// Where the words are in a pasted address: the search address it makes, and the address as shown around them.
+    struct Detected: Equatable {
+        var template: String
+        /// The address before and after the words, without its scheme.
+        var before: String
+        var after: String
+    }
+
+    /// The search address in what's pasted: a template with `%s` or `{query}`; else the address of the site's results
+    /// for any words, found as `hint` (the words the sheet showed), "zigzag", or the value of a query part sites use
+    /// for search (`queryNames`), or the step after /search/ in its path. Nil when it can't search.
+    static func detect(_ typed: String, hint: String? = nil) -> Detected? {
+        var text = typed.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "{query}", with: "%s")
         if !text.isEmpty, !text.contains("://") { text = "https://" + text }
         guard let scheme = text.range(of: "://") else { return nil }
         let afterHost = text[scheme.upperBound...].firstIndex(where: { "/?#".contains($0) }) ?? text.endIndex
-        guard let words = text.range(of: sampleWords, options: .caseInsensitive, range: afterHost..<text.endIndex) else { return nil }
-        text.replaceSubrange(words, with: "%s")
-        return template(text)
+        func found(_ range: Range<String.Index>) -> Detected? {
+            var template = text
+            template.replaceSubrange(range, with: "%s")
+            guard let kept = self.template(template) else { return nil }
+            return Detected(template: kept, before: String(text[scheme.upperBound..<range.lowerBound]), after: String(text[range.upperBound...]))
+        }
+        if let marked = text.range(of: "%s") { return found(marked) }
+        for word in [hint, sampleWords].compactMap({ $0 }) where !word.isEmpty {
+            for form in [word, word.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? word] {
+                if let range = text.range(of: form, options: .caseInsensitive, range: afterHost..<text.endIndex) { return found(range) }
+            }
+        }
+        // A query part sites use for search, with something in it.
+        if let query = text[afterHost...].firstIndex(of: "?") {
+            let end = text[query...].firstIndex(of: "#") ?? text.endIndex
+            var parts: [(name: String, value: Range<String.Index>)] = []
+            var start = text.index(after: query)
+            while start < end {
+                let stop = text[start..<end].firstIndex(of: "&") ?? end
+                if let equals = text[start..<stop].firstIndex(of: "=") {
+                    parts.append((text[start..<equals].lowercased(), text.index(after: equals)..<stop))
+                }
+                start = stop < end ? text.index(after: stop) : end
+            }
+            for name in queryNames {
+                if let part = parts.first(where: { $0.name == name && !$0.value.isEmpty }) { return found(part.value) }
+            }
+        }
+        // The step after /search/ in the path or the fragment.
+        var cursor = afterHost
+        while cursor < text.endIndex {
+            guard let slash = text[cursor...].firstIndex(where: { "/#".contains($0) }) else { break }
+            let stepStart = text.index(after: slash)
+            let stepEnd = text[stepStart...].firstIndex(where: { "/?#&".contains($0) }) ?? text.endIndex
+            if pathMarks.contains(text[stepStart..<stepEnd].lowercased()), stepEnd < text.endIndex, "/".contains(text[stepEnd]) {
+                let wordStart = text.index(after: stepEnd)
+                let wordEnd = text[wordStart...].firstIndex(where: { "/?#&".contains($0) }) ?? text.endIndex
+                if wordStart < wordEnd { return found(wordStart..<wordEnd) }
+            }
+            cursor = stepEnd
+        }
+        return nil
     }
+
+    /// The search address from what's pasted (`detect`), or nil.
+    static func template(pasted typed: String, hint: String? = nil) -> String? { detect(typed, hint: hint)?.template }
 
     /// The search address as it's kept, `{query}` written as `%s` and https:// added when left out; nil when it
     /// can't search.

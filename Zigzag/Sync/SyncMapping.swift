@@ -61,7 +61,7 @@ enum SyncPreferences {
         "PictureInPictureFollowsTabs", "PictureInPictureWhenLeaving", "FullScreenFills", "SwipeBetweenPages", "OffersToPinWanderedPage",
         "InPageMini", "ShortcutOverrides",
         // Search
-        "SearchSuggestions", "CustomSearchTemplate", "SiteSearches", "LearnedSiteSearches", "pdfTwoPages",
+        "SearchSuggestions", "CustomSearchTemplate", "SiteSearches", "LearnedSiteSearches", "BuiltInSiteSearches", "pdfTwoPages",
         // Privacy
         "BlockAdsAndTrackers", "AdsAllowedSites", "ProtectsIPFromWebRTC", "JavaScriptAllowed", "JavaScriptOffSites",
         "CookieBanners", "CookieBannersHandledSites", "CookieBannersLeftSites",
