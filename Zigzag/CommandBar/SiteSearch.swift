@@ -46,6 +46,8 @@ struct SiteSearch: Equatable {
         SiteSearch(name: "GitHub", keys: ["github", "github.com", "gh"], template: "https://github.com/search?q=%s&type=repositories", home: URL(string: "https://github.com")!, color: hex(0x24292F)),
         SiteSearch(name: "AvoidXray", keys: ["avoidxray", "avoidxray.com", "axr"], template: "https://avoidxray.com/search?q=%s", home: URL(string: "https://avoidxray.com")!, color: hex(0xD8352B)),
         SiteSearch(name: "Google", keys: ["google", "google.com"], template: "https://www.google.com/search?q=%s", home: URL(string: "https://www.google.com")!, color: hex(0x4285F4)),
+        SiteSearch(name: "Google Drive", keys: ["drive", "google drive", "drive.google.com", "gdrive"], template: "https://drive.google.com/drive/search?q=%s", home: URL(string: "https://drive.google.com")!, color: hex(0x1FA463)),
+        SiteSearch(name: "Gmail", keys: ["gmail", "gmail.com", "mail.google.com"], template: "https://mail.google.com/mail/u/0/#search/%s", home: URL(string: "https://mail.google.com")!, color: hex(0xEA4335)),
         SiteSearch(name: "Wikipedia", keys: ["wikipedia", "wikipedia.org", "wiki"], template: "https://en.wikipedia.org/w/index.php?search=%s", home: URL(string: "https://en.wikipedia.org")!, color: hex(0x3A3A3A)),
         SiteSearch(name: "Claude", keys: ["claude", "claude.ai"], template: "https://claude.ai/new?q=%s", home: URL(string: "https://claude.ai")!, color: hex(0xD97757)),
         SiteSearch(name: "ChatGPT", keys: ["chatgpt", "chatgpt.com", "gpt"], template: "https://chatgpt.com/?q=%s", home: URL(string: "https://chatgpt.com")!, color: hex(0x10A37F)),
