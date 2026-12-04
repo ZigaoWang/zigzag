@@ -2459,8 +2459,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         reloadSiteSearches()
     }
 
-    /// Site Search: the sites you added, each with its keyword, switch, Edit and Delete, then Zigzag's own with a
-    /// switch each, in one box headed by how many.
+    /// Site Search: the sites you added, each with its keyword, switch, Edit and Delete, then the sites you searched
+    /// on and Zigzag's own, each in one box headed by how many.
     private func reloadSiteSearches() {
         siteSearchGroup.removeAllRows()
         func keyCap(_ keyword: String) -> KeyCap {
@@ -2477,13 +2477,22 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             stack.setCustomSpacing(Tokens.Space.x3, after: views[0])
             return stack
         }
+        // Opens its sheet over the Settings it's in; holds nothing, as the folded boxes' rows mustn't.
+        func editButton(_ open: @escaping (NSView) -> Void) -> IconButton {
+            let edit = IconButton(symbol: "slider.horizontal.3", size: .compact,
+                                  toolTip: String(localized: "Edit Site", comment: "Tooltip of the button that changes a site you added to Site Search in Settings › Search."))
+            edit.onClick = { [weak edit] _ in
+                var view = edit?.superview
+                while let next = view, !(next is SettingsView) { view = next.superview }
+                if let view { open(view) }
+            }
+            return edit
+        }
         for site in SiteSearches.custom {
             let toggle = Toggle(isOn: site.isEnabled)
             toggle.onChange = { on in SiteSearches.setEnabled(on, custom: site.id) }
             toggle.setAccessibilityLabel(String(localized: "Turn \(site.name) on or off", comment: "A site's switch in Settings › Search › Site Search, for VoiceOver. The placeholder is the site's name."))
-            let edit = IconButton(symbol: "slider.horizontal.3", size: .compact,
-                                  toolTip: String(localized: "Edit Site", comment: "Tooltip of the button that changes a site you added to Site Search in Settings › Search."))
-            edit.onClick = { [weak self] _ in if let self { SiteSearchSheet.edit(site, in: self) } }
+            let edit = editButton { SiteSearchSheet.edit(site, in: $0) }
             let remove = IconButton(symbol: "trash", size: .compact,
                                     toolTip: String(localized: "Delete Site", comment: "Tooltip of the button that deletes a site you added to Site Search in Settings › Search."))
             remove.onClick = { [weak self] _ in
@@ -2499,6 +2508,28 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             row.revealsOnHover(remove)
             siteSearchGroup.add(row)
         }
+        let learned = SiteSearches.learned
+        if !learned.isEmpty {
+            let header = FormRow(title: String(localized: "\(learned.count) sites you searched on", comment: "Heads the list of sites Zigzag learned from your searches in Settings › Search › Site Search: how many."),
+                                 control: NSView())
+            let words = learned.map { "\($0.name) \($0.keyword) \($0.domain)" }
+            siteSearchGroup.add(fold("learned site search", header: header, contents: words.joined(separator: " "), in: learned.count) {
+                learned.map { site in
+                    let toggle = Toggle(isOn: site.isEnabled)
+                    toggle.onChange = { on in SiteSearches.setEnabled(on, learned: site.domain) }
+                    toggle.setAccessibilityLabel(String(localized: "Turn \(site.name) on or off", comment: "A site's switch in Settings › Search › Site Search, for VoiceOver. The placeholder is the site's name."))
+                    let edit = editButton { SiteSearchSheet.edit(site.asCustom, replacing: .learned(site.domain), in: $0) }
+                    let remove = IconButton(symbol: "trash", size: .compact,
+                                            toolTip: String(localized: "Remove Site", comment: "Tooltip of the button that forgets a site Zigzag learned from your searches, in Settings › Search › Site Search."))
+                    remove.onClick = { _ in SiteSearches.removeLearned(site.domain) }
+                    let row = FormRow(title: site.name, detail: site.template, control: controls([keyCap(site.keyword), toggle, edit, remove]))
+                    row.detailTruncatesMiddle = true
+                    row.keywords = "\(site.keyword) \(site.domain)"
+                    row.revealsOnHover(remove)
+                    return row
+                }
+            })
+        }
         let builtIn = SiteSearch.builtIn
         list("site search", in: siteSearchGroup,
              summary: String(localized: "\(builtIn.count) sites from Zigzag", comment: "Heads the folded list of Zigzag's own sites in Settings › Search › Site Search: how many."),
@@ -2507,7 +2538,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 let toggle = Toggle(isOn: SiteSearches.isOn(site.id))
                 toggle.onChange = { on in SiteSearches.setOn(on, builtIn: site.id) }
                 toggle.setAccessibilityLabel(String(localized: "Turn \(site.name) on or off", comment: "A site's switch in Settings › Search › Site Search, for VoiceOver. The placeholder is the site's name."))
-                let row = FormRow(title: site.name, detail: site.template, control: controls([keyCap(site.keyword), toggle]))
+                let edit = editButton { SiteSearchSheet.edit(CustomSiteSearch(name: site.name, keyword: site.keyword, template: site.template), replacing: .builtIn(site.id), in: $0) }
+                let row = FormRow(title: site.name, detail: site.template, control: controls([keyCap(site.keyword), toggle, edit]))
                 row.detailTruncatesMiddle = true
                 row.keywords = site.keys.joined(separator: " ")
                 return row

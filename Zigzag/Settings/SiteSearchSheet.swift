@@ -1,15 +1,18 @@
 import AppKit
 
-/// Settings › Search › Site Search: adds a site to search with Tab, or changes one you added.
+/// Settings › Search › Site Search: adds a site to search with Tab, or changes one. One of Zigzag's own or a learned
+/// one, changed, is saved with yours in its place (`replacing`).
 enum SiteSearchSheet {
     @discardableResult
-    static func edit(_ existing: CustomSiteSearch?, in host: NSView) -> FormSheet {
+    static func edit(_ existing: CustomSiteSearch?, replacing: SiteSearches.Replacing? = nil, in host: NSView) -> FormSheet {
         let name = FilledField(placeholder: String(localized: "Name", comment: "Placeholder of the name field in the sheet that adds a site to Site Search in Settings › Search."))
         let keyword = FilledField(placeholder: String(localized: "Keyword", comment: "Placeholder of the keyword field in the sheet that adds a site to Site Search in Settings › Search: what you type before Tab to search the site."))
         let address = FilledField(placeholder: "https://example.com/search?q=%s")
         name.stringValue = existing?.name ?? ""
         keyword.stringValue = existing?.keyword ?? ""
         address.stringValue = existing?.template ?? ""
+        let help = replacing == nil ? help : String(localized: "Saved with your sites, in place of this one. Put %s in the address where your search words go.",
+                                                     comment: "Under the fields of the sheet that changes one of Zigzag's own sites or one learned from your searches, in Settings › Search › Site Search. Keep %s as it is: it's typed in the address.")
         let note = NSTextField.dialogText(help, font: Tokens.Font.detail())
         let id = existing?.id ?? UUID()
         weak var presented: FormSheet?
@@ -24,7 +27,7 @@ enum SiteSearchSheet {
             confirmTitle: existing == nil ? String(localized: "Add", comment: "Button that adds the site, in the sheet that adds a site to Site Search.")
                 : String(localized: "Save", comment: "Button that saves the site, in the sheet that changes a site in Site Search."),
             canConfirm: {
-                let problem = SiteSearches.problem(name: name.stringValue, keyword: keyword.stringValue, template: address.stringValue, editing: id)
+                let problem = SiteSearches.problem(name: name.stringValue, keyword: keyword.stringValue, template: address.stringValue, editing: id, replacing: replacing)
                 // Said once there's something to say about: an empty field just holds the button.
                 let shown: String? = switch problem {
                 case .keywordTaken(let other): String(localized: "“\(keyword.stringValue.trimmingCharacters(in: .whitespacesAndNewlines))” is already the keyword for \(other).",
@@ -48,7 +51,7 @@ enum SiteSearchSheet {
             }) { confirmed in
                 guard confirmed else { return }
                 SiteSearches.save(CustomSiteSearch(id: id, name: name.stringValue, keyword: keyword.stringValue, template: address.stringValue,
-                                                   isEnabled: existing?.isEnabled ?? true))
+                                                   isEnabled: existing?.isEnabled ?? true), replacing: replacing)
             }
         presented = sheet
         return sheet
