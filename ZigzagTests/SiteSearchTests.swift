@@ -393,16 +393,28 @@ import WebKit
             let settings = SettingsView(pane: .search)
             settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
             settings.layoutSubtreeIfNeeded()
-            #expect(!settings.debugSiteSearchRows.contains { $0.contains("searched on") })
+            let zigzags = "\(SiteSearch.builtIn.count) sites from Zigzag"
+            #expect(settings.debugSiteSearchRows == ["Mine", zigzags])
             #expect(SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://s.taobao.com/search?q=%s"))
-            let rows = settings.debugSiteSearchRows
-            #expect(rows.first == "Mine")
-            let learned = try #require(rows.firstIndex(of: "1 site you searched on"))
-            let builtIn = try #require(rows.firstIndex(of: "\(SiteSearch.builtIn.count) sites from Zigzag"))
-            #expect(learned < builtIn)
-            #expect(rows.contains("Taobao"))
+            #expect(settings.debugSiteSearchRows == ["Mine", "Taobao", zigzags])
             SiteSearches.removeLearned("taobao.com")
-            #expect(!settings.debugSiteSearchRows.contains("Taobao"))
+            #expect(settings.debugSiteSearchRows == ["Mine", zigzags])
+        }
+    }
+
+    @Test func rowsShowTheShortcutThenTabOrOff() async throws {
+        try await withStore {
+            #expect(SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://s.taobao.com/search?q=%s"))
+            #expect(SiteSearches.learn(domain: "etsy.com", name: "Etsy", template: "https://www.etsy.com/search?q=%s"))
+            SiteSearches.setEnabled(false, learned: "etsy.com")
+            let settings = SettingsView(pane: .search)
+            settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+            settings.layoutSubtreeIfNeeded()
+            let rows = settings.debugSiteSearchViews
+            #expect(rows.first { $0.siteName == "Taobao" }?.debugTrailing == "taobao Tab")
+            #expect(rows.first { $0.siteName == "Etsy" }?.debugTrailing == "Off")
+            // Nothing but the row itself to press: no switches, no trash.
+            #expect(rows.allSatisfy { $0.selfAndDescendants(of: Toggle.self).isEmpty && $0.selfAndDescendants(of: IconButton.self).isEmpty })
         }
     }
 
@@ -410,29 +422,51 @@ import WebKit
         try await withStore {
             #expect(SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://s.taobao.com/search?q=%s"))
             let host = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
-            var actedOver: NSView?
-            let sheet = SiteSearchSheet.edit(try #require(SiteSearches.learned.first).asCustom, replacing: .learned("taobao.com"), in: host,
-                                             delete: .remove { view in
-                                                 actedOver = view
-                                                 SiteSearches.removeLearned("taobao.com")
-                                             })
+            let sheet = SiteSearchSheet.show(.learned(try #require(SiteSearches.learned.first)), in: host)
             let remove = try #require(sheet.leadingButtons.first)
-            #expect(remove.title == "Remove")
+            #expect(remove.title == "Remove" && remove.isDestructive)
             #expect(remove.accessibilityPerformPress())
-            #expect(actedOver === host)
             #expect(SiteSearches.learned.isEmpty)
+            // A site you added: Delete, which asks first (here, the closure that would).
+            let mine = try #require(SiteSearches.save(CustomSiteSearch(name: "Mine", keyword: "mi", template: "https://127.0.0.1:9/?q=%s")))
+            var asked: CustomSiteSearch?
+            let edit = SiteSearchSheet.show(.custom(mine), in: host) { asked = $0 }
+            let delete = try #require(edit.leadingButtons.first)
+            #expect(delete.title == "Delete")
+            #expect(delete.accessibilityPerformPress())
+            #expect(asked == mine)
             // Zigzag's own have none: they're switched off instead.
-            let builtIn = SiteSearchSheet.edit(CustomSiteSearch(name: "YouTube", keyword: "yt", template: SiteSearch.builtIn[0].template), replacing: .builtIn("youtube"), in: host)
+            let builtIn = SiteSearchSheet.show(.builtIn(SiteSearch.builtIn[0]), in: host)
             #expect(builtIn.leadingButtons.isEmpty)
             builtIn.close()
-            // A row has no Delete of its own: its controls are the keyword, the switch and Edit.
-            #expect(SiteSearches.save(CustomSiteSearch(name: "Mine", keyword: "mi", template: "https://127.0.0.1:9/?q=%s")) != nil)
-            let settings = SettingsView(pane: .search)
-            settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
-            settings.layoutSubtreeIfNeeded()
-            let trash = settings.selfAndDescendants(of: IconButton.self).filter { $0.symbol == "trash" }
-            #expect(trash.isEmpty)
         }
+    }
+
+    @Test func theSheetSwitchOnlyTurnsASiteOnOrOff() async throws {
+        try await withStore {
+            let host = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+            let youtube = SiteSearch.builtIn[0]
+            let sheet = SiteSearchSheet.show(.builtIn(youtube), in: host)
+            let toggle = try #require(sheet.selfAndDescendants(of: Toggle.self).first)
+            toggle.isOn = false
+            sheet.revalidate()
+            sheet.debugAnswer(true)
+            // Switched off where it is, not copied into your sites.
+            #expect(!SiteSearches.isOn(youtube.id))
+            #expect(SiteSearches.custom.isEmpty)
+            #expect(SiteSearchSheet.show(.builtIn(youtube), in: host).selfAndDescendants(of: Toggle.self).first?.isOn == false)
+        }
+    }
+
+    @Test func aPastedResultsAddressBecomesTheSearchAddress() {
+        #expect(SiteSearches.template(pasted: "https://www.youtube.com/results?search_query=zigzag") == "https://www.youtube.com/results?search_query=%s")
+        #expect(SiteSearches.template(pasted: "https://mail.google.com/mail/u/0/#search/ZigZag") == "https://mail.google.com/mail/u/0/#search/%s")
+        #expect(SiteSearches.template(pasted: "s.taobao.com/search?q=zigzag&tab=all") == "https://s.taobao.com/search?q=%s&tab=all")
+        // The host is never taken for the words, and the first time after it is.
+        #expect(SiteSearches.template(pasted: "https://zigzagbrowser.com/search?q=zigzag&oq=zigzag") == "https://zigzagbrowser.com/search?q=%s&oq=zigzag")
+        // A template as before.
+        #expect(SiteSearches.template(pasted: "https://example.com/?q={query}") == "https://example.com/?q=%s")
+        #expect(SiteSearches.template(pasted: "https://example.com/search?q=cats") == nil)
     }
 
     @Test func editingABuiltInMakesItYours() async throws {
