@@ -746,10 +746,8 @@ enum SnapshotStore {
     /// 1024×1024, a quarter of the 16 MB it holds, and the cache evicts four times later than its budget allows.
     /// (A 2× Mac hides the fault, because there points × 2 happen to match the bitmap.)
     ///
-    /// So a bitmap rep is measured by its own pixels, and any other kind by the bitmap it hands back. The kinds that
-    /// would have to draw or decode to answer — a drawing handler, a PDF page, a Core Image image — are measured by
-    /// their drawn size instead, so measuring never decompresses a picture. A `CGImage`-backed rep, the kind `save`
-    /// is given, answers from the bitmap it already holds: a lookup, not a draw.
+    /// So a bitmap rep is measured by its own pixels, and the `CGImage`-backed rep `save` is given by the bitmap it
+    /// already holds: a lookup, not a draw. Any other kind is measured by its drawn size, so measuring never draws.
     static func bytes(of image: NSImage) -> Int {
         func drawnSize() -> Int {
             let scale = NSScreen.main?.backingScaleFactor ?? 2
@@ -758,11 +756,8 @@ enum SnapshotStore {
         }
         let sizes = image.representations.map { rep -> Int in
             if rep is NSBitmapImageRep { return rep.pixelsWide * rep.pixelsHigh * 4 }
-            if rep is NSCustomImageRep || rep is NSPDFImageRep || rep is NSCIImageRep { return 0 }
-            if let bitmap = rep.cgImage(forProposedRect: nil, context: nil, hints: nil) {
-                return bitmap.width * bitmap.height * 4
-            }
-            return rep.pixelsWide * rep.pixelsHigh * 4
+            guard rep.className.hasPrefix("NSCGImage"), let bitmap = rep.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return 0 }
+            return bitmap.width * bitmap.height * 4
         }
         if let largest = sizes.max(), largest > 0 { return largest }
         return drawnSize()
