@@ -3,8 +3,14 @@ import AppKit
 /// Settings › Search › Site Search: adds a site to search with Tab, or changes one. One of Zigzag's own or a learned
 /// one, changed, is saved with yours in its place (`replacing`).
 enum SiteSearchSheet {
+    /// The button at the sheet's leading end: Delete for a site you added, Remove for one learned. It closes the
+    /// sheet, then acts over `host`.
+    enum Delete {
+        case delete((NSView) -> Void), remove((NSView) -> Void)
+    }
+
     @discardableResult
-    static func edit(_ existing: CustomSiteSearch?, replacing: SiteSearches.Replacing? = nil, in host: NSView) -> FormSheet {
+    static func edit(_ existing: CustomSiteSearch?, replacing: SiteSearches.Replacing? = nil, in host: NSView, delete: Delete? = nil) -> FormSheet {
         let name = FilledField(placeholder: String(localized: "Name", comment: "Placeholder of the name field in the sheet that adds a site to Site Search in Settings › Search."))
         let keyword = FilledField(placeholder: String(localized: "Keyword", comment: "Placeholder of the keyword field in the sheet that adds a site to Site Search in Settings › Search: what you type before Tab to search the site."))
         let address = FilledField(placeholder: "https://example.com/search?q=%s")
@@ -54,6 +60,18 @@ enum SiteSearchSheet {
                                                    isEnabled: existing?.isEnabled ?? true), replacing: replacing)
             }
         presented = sheet
+        if let delete {
+            let (title, action): (String, (NSView) -> Void) = switch delete {
+            case .delete(let action): (String(localized: "Delete", comment: "Button of the sheet that deletes a site from Site Search in Settings › Search."), action)
+            case .remove(let action): (String(localized: "Remove", comment: "Button in the sheet that changes a site learned from your searches, in Settings › Search › Site Search: forgets the site."), action)
+            }
+            let button = PillButton(title: title, style: .quiet)
+            button.onClick = { [weak sheet, weak host] _ in
+                sheet?.close()
+                if let host { action(host) }
+            }
+            sheet.leadingButtons = [button]
+        }
         return sheet
     }
 

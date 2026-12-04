@@ -254,6 +254,12 @@ final class FormSheet: NSView, NSTextFieldDelegate {
     /// Closes it as Cancel does: for a button in a row that goes somewhere else.
     func close() { finish(false) }
 
+    /// Buttons at the leading end, apart from Cancel and the main one: a Delete in a sheet that edits something.
+    var leadingButtons: [PillButton] {
+        get { buttons.leading }
+        set { buttons.leading = newValue }
+    }
+
     #if DEBUG
     /// Answers the form as its buttons would, for scripted checks. Confirming one that can't be confirmed does nothing.
     func debugAnswer(_ confirmed: Bool) {

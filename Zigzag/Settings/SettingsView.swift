@@ -2459,8 +2459,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         reloadSiteSearches()
     }
 
-    /// Site Search: the sites you added, each with its keyword, switch, Edit and Delete, then the sites you searched
-    /// on and Zigzag's own, each in one box headed by how many.
+    /// Site Search: the sites you added, each with its keyword, switch and Edit (Delete is in its sheet), then the
+    /// sites you searched on and Zigzag's own, each in one box headed by how many.
     private func reloadSiteSearches() {
         siteSearchGroup.removeAllRows()
         func keyCap(_ keyword: String) -> KeyCap {
@@ -2492,20 +2492,17 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             let toggle = Toggle(isOn: site.isEnabled)
             toggle.onChange = { on in SiteSearches.setEnabled(on, custom: site.id) }
             toggle.setAccessibilityLabel(String(localized: "Turn \(site.name) on or off", comment: "A site's switch in Settings › Search › Site Search, for VoiceOver. The placeholder is the site's name."))
-            let edit = editButton { SiteSearchSheet.edit(site, in: $0) }
-            let remove = IconButton(symbol: "trash", size: .compact,
-                                    toolTip: String(localized: "Delete Site", comment: "Tooltip of the button that deletes a site you added to Site Search in Settings › Search."))
-            remove.onClick = { [weak self] _ in
-                self?.confirm(title: String(localized: "Delete “\(site.name)” from Site Search?", comment: "Title of the sheet that deletes a site from Site Search in Settings › Search. The placeholder is its name."),
-                              message: String(localized: "Its keyword no longer searches it from the address bar.", comment: "Message of the sheet that deletes a site from Site Search in Settings › Search."),
-                              action: String(localized: "Delete", comment: "Button of the sheet that deletes a site from Site Search in Settings › Search.")) {
+            // Delete is in its Edit sheet, so every row's controls end on the page's edge.
+            let edit = editButton { SiteSearchSheet.edit(site, in: $0, delete: .delete { host in
+                (host as? SettingsView)?.confirm(title: String(localized: "Delete “\(site.name)” from Site Search?", comment: "Title of the sheet that deletes a site from Site Search in Settings › Search. The placeholder is its name."),
+                                                 message: String(localized: "Its keyword no longer searches it from the address bar.", comment: "Message of the sheet that deletes a site from Site Search in Settings › Search."),
+                                                 action: String(localized: "Delete", comment: "Button of the sheet that deletes a site from Site Search in Settings › Search.")) {
                     SiteSearches.remove(site.id)
                 }
-            }
-            let row = FormRow(title: site.name, detail: site.template, control: controls([keyCap(site.keyword), toggle, edit, remove]))
+            }) }
+            let row = FormRow(title: site.name, detail: site.template, control: controls([keyCap(site.keyword), toggle, edit]))
             row.detailTruncatesMiddle = true
             row.keywords = site.keyword
-            row.revealsOnHover(remove)
             siteSearchGroup.add(row)
         }
         let learned = SiteSearches.learned
@@ -2518,14 +2515,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                     let toggle = Toggle(isOn: site.isEnabled)
                     toggle.onChange = { on in SiteSearches.setEnabled(on, learned: site.domain) }
                     toggle.setAccessibilityLabel(String(localized: "Turn \(site.name) on or off", comment: "A site's switch in Settings › Search › Site Search, for VoiceOver. The placeholder is the site's name."))
-                    let edit = editButton { SiteSearchSheet.edit(site.asCustom, replacing: .learned(site.domain), in: $0) }
-                    let remove = IconButton(symbol: "trash", size: .compact,
-                                            toolTip: String(localized: "Remove Site", comment: "Tooltip of the button that forgets a site Zigzag learned from your searches, in Settings › Search › Site Search."))
-                    remove.onClick = { _ in SiteSearches.removeLearned(site.domain) }
-                    let row = FormRow(title: site.name, detail: site.template, control: controls([keyCap(site.keyword), toggle, edit, remove]))
+                    let edit = editButton { SiteSearchSheet.edit(site.asCustom, replacing: .learned(site.domain), in: $0,
+                                                                 delete: .remove { _ in SiteSearches.removeLearned(site.domain) }) }
+                    let row = FormRow(title: site.name, detail: site.template, control: controls([keyCap(site.keyword), toggle, edit]))
                     row.detailTruncatesMiddle = true
                     row.keywords = "\(site.keyword) \(site.domain)"
-                    row.revealsOnHover(remove)
                     return row
                 }
             })
@@ -2539,11 +2533,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 toggle.onChange = { on in SiteSearches.setOn(on, builtIn: site.id) }
                 toggle.setAccessibilityLabel(String(localized: "Turn \(site.name) on or off", comment: "A site's switch in Settings › Search › Site Search, for VoiceOver. The placeholder is the site's name."))
                 let edit = editButton { SiteSearchSheet.edit(CustomSiteSearch(name: site.name, keyword: site.keyword, template: site.template), replacing: .builtIn(site.id), in: $0) }
-                // Where the others' Delete sits, so the switches and Edit line up down the page.
-                let room = NSView()
-                room.translatesAutoresizingMaskIntoConstraints = false
-                room.widthAnchor.constraint(equalToConstant: IconButton.Size.compact.side).isActive = true
-                let row = FormRow(title: site.name, detail: site.template, control: controls([keyCap(site.keyword), toggle, edit, room]))
+                let row = FormRow(title: site.name, detail: site.template, control: controls([keyCap(site.keyword), toggle, edit]))
                 row.detailTruncatesMiddle = true
                 row.keywords = site.keys.joined(separator: " ")
                 return row
