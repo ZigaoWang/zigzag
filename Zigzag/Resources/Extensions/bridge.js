@@ -464,13 +464,35 @@
   const listeners = new Map();
   let port = null;
   const listen = (names) => { try { connect().postMessage({ listen: names }); } catch (e) {} };
+  const deliver = (message) => {
+    for (const listener of [...(listeners.get(message && message.event) || [])]) {
+      try { listener(...(message.args || [])); } catch (e) { console.error(e); }
+    }
+  };
+  // A download's events and its download() answer come by different routes, and a fast one can finish first. Its
+  // events wait for the answer, as in Chrome, or an extension waiting on its ID never hears it complete.
+  let downloadsStarting = 0;
+  const heldDownloadEvents = [];
+  const startDownload = method('downloads', 'download');
+  const download = (...args) => {
+    const callback = typeof args[args.length - 1] === 'function' ? args.pop() : null;
+    downloadsStarting += 1;
+    const result = startDownload(...args);
+    // A turn after the answer, so the code that awaited it has the ID first.
+    const release = () => setTimeout(() => {
+      downloadsStarting -= 1;
+      if (!downloadsStarting) heldDownloadEvents.splice(0).forEach(deliver);
+    }, 0);
+    result.then(release, release);
+    if (!callback) return result;
+    result.then((value) => callback(value), (error) => { console.warn('chrome.downloads.download:', error.message); callback(undefined); });
+  };
   const connect = () => {
     if (port) return port;
     port = api.runtime.connectNative(HOST);
     port.onMessage.addListener((message) => {
-      for (const listener of [...(listeners.get(message && message.event) || [])]) {
-        try { listener(...(message.args || [])); } catch (e) { console.error(e); }
-      }
+      if (downloadsStarting && message && String(message.event).startsWith('downloads.')) { heldDownloadEvents.push(message); return; }
+      deliver(message);
     });
     port.onDisconnect.addListener(() => {
       port = null;
@@ -609,7 +631,7 @@
   });
 
   install('downloads', {
-    download: method('downloads', 'download'),
+    download,
     search: method('downloads', 'search'),
     pause: method('downloads', 'pause'),
     resume: method('downloads', 'resume'),
