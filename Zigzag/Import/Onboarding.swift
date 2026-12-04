@@ -415,9 +415,10 @@ private enum Onboard {
     static let tint = Tokens.Color.dynamic(light: Tokens.Color.hex(0x1E3A5F), dark: Tokens.Color.hex(0xDAE5F2))
     static func dim(_ alpha: CGFloat = 0.72) -> NSColor { Tokens.Color.textPrimary.withAlphaComponent(alpha * 0.85) }
     /// Every checkbox in the welcome: checked, all accent, with no darker ring around it; unchecked, a soft outline.
-    static func tintCheckbox(_ box: NSView, on: Bool) {
-        box.layer?.backgroundColor = on ? box.cgColor(accent) : nil
-        box.layer?.borderColor = box.cgColor(on ? accent : tint.withAlphaComponent(0.45))
+    /// The box keeps the colors and redraws them itself when light or dark changes.
+    static func tintCheckbox(_ box: ColorView, on: Bool) {
+        box.color = on ? accent : .clear
+        box.edgeColor = on ? accent : tint.withAlphaComponent(0.45)
     }
 
     /// A step's title, on the blue: large and light, set a little tight, as the space's name is.
