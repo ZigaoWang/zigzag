@@ -22,3 +22,6 @@ MCPEndpoint.swift: *
 
 # Column names in other apps' password exports, matched as they're written.
 CSVImporter.swift: *
+
+# A typed shortcut shown as an example in the site search sheet; it is what the user types, not a word.
+SiteSearchSheet.swift: yt
