@@ -2514,7 +2514,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             })
         }
         if learned.isEmpty { learnedSiteGroup.add(empty(Self.learnedExplanation)) }
-        let builtIn = SiteSearch.builtIn
+        let builtIn = SiteSearches.builtIns
         let header = FormRow(title: String(localized: "\(builtIn.count) sites from Zigzag", comment: "Heads the folded list of Zigzag's own sites in Settings › Search › Site Search: how many."),
                              control: NSView())
         let box = fold("site search", header: header, contents: builtIn.map { "\($0.name) \($0.keys.joined(separator: " "))" }.joined(separator: " "),
@@ -2527,6 +2527,15 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
         box.isPlain = true
         builtInSiteGroup.add(box)
+        // Hidden or changed ones come back as they came.
+        if SiteSearches.hasBuiltInChanges {
+            let restore = PillButton(title: String(localized: "Restore", comment: "Button under Built In in Settings › Search: brings back Zigzag's own sites you hid and undoes your changes to them."), style: .quiet)
+            restore.onClick = { _ in SiteSearches.restoreBuiltIns() }
+            let row = FormRow(title: String(localized: "Some built-in sites are hidden or changed.", comment: "A row under Built In in Settings › Search, beside Restore, shown once you hid or changed one of Zigzag's own sites."),
+                              control: restore)
+            row.titleColor = Tokens.Color.textSecondary
+            builtInSiteGroup.add(row)
+        }
     }
 
     private static var learnedExplanation: String {
@@ -4294,6 +4303,16 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         case "edit": _ = debugSiteSearchViews.first { $0.siteName == name }?.accessibilityPerformPress()
         case "hover": debugSiteSearchViews.forEach { $0.isHovered = $0.siteName == name }
         case "close": subviews.compactMap { $0 as? FormSheet }.forEach { $0.close() }
+        case "fill":
+            // fill name|shortcut|address: the open sheet's fields, as typed.
+            guard let sheet = subviews.compactMap({ $0 as? FormSheet }).last else { return }
+            var fields: [FilledField] = []
+            func collect(_ view: NSView) {
+                if let field = view as? FilledField { fields.append(field) } else { view.subviews.forEach(collect) }
+            }
+            collect(sheet)
+            for (field, value) in zip(fields, name.components(separatedBy: "|")) { field.stringValue = value }
+            sheet.revalidate()
         default: break
         }
     }

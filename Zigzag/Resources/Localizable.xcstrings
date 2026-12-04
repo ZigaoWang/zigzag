@@ -102689,7 +102689,7 @@
       }
     },
     "Hide" : {
-      "comment" : "Tooltip, VoiceOver action and menu item of the close button on the sidebar's Now Playing control: hides the control; the tab keeps playing.",
+      "comment" : "Tooltip, VoiceOver action and menu item of the close button on the sidebar's Now Playing control: hides the control; the tab keeps playing.\nButton in the sheet that edits one of Zigzag's own sites in Settings › Search: takes it off the list until the built-in sites are restored.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -150179,7 +150179,7 @@
       }
     },
     "Restore" : {
-      "comment" : "Button in Settings › Profiles, on data left by a profile that's no longer listed: makes it a profile again.\nButton in the Import window's question when a Zigzag backup is opened from Finder.\nTooltip of the × on one zapped element's row in the site panel and in Settings › Privacy › Sites: shows that element again.\nButton beside “Many things were removed on this Mac at once” in Settings › General: brings them back from iCloud.\nButton beside “Removed on this Mac at once” in Settings › General: brings them back from iCloud.",
+      "comment" : "Button in Settings › Profiles, on data left by a profile that's no longer listed: makes it a profile again.\nButton in the Import window's question when a Zigzag backup is opened from Finder.\nTooltip of the × on one zapped element's row in the site panel and in Settings › Privacy › Sites: shows that element again.\nButton beside “Many things were removed on this Mac at once” in Settings › General: brings them back from iCloud.\nButton beside “Removed on this Mac at once” in Settings › General: brings them back from iCloud.\nButton under Built In in Settings › Search: brings back Zigzag's own sites you hid and undoes your changes to them.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -235370,251 +235370,583 @@
         }
       }
     },
-    "Search the site for zigzag and paste the address of the results, or put %s where the words go." : {
-      "comment" : "In the sheet that adds a site in Settings › Search, when the address can't search. Keep zigzag and %s as they are: they're typed in the address.",
+    "cats" : {
+      "comment" : "An everyday search shown as an example in the sheet that edits a site in Settings › Search: in the address bar example and in the site's address. Keep it one short word.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suche auf der Website nach zigzag und füge die Adresse der Ergebnisse ein, oder setze %s an die Stelle der Suchbegriffe."
+            "value" : "Katzen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Busca zigzag en el sitio y pega la dirección de los resultados, o pon %s donde van las palabras."
+            "value" : "gatos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cherchez zigzag sur le site et collez l’adresse des résultats, ou placez %s à la place des mots."
+            "value" : "chats"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerca zigzag nel sito e incolla l’indirizzo dei risultati, oppure metti %s dove vanno le parole."
+            "value" : "gatti"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サイトで zigzag を検索して結果のアドレスを貼り付けるか、検索語の位置に %s を入れてください。"
+            "value" : "ねこ"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사이트에서 zigzag를 검색해 결과 주소를 붙여 넣거나, 검색어 자리에 %s를 넣으세요."
+            "value" : "고양이"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zoek op de website naar zigzag en plak het adres van de resultaten, of zet %s waar de woorden komen."
+            "value" : "katten"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wyszukaj zigzag w witrynie i wklej adres wyników albo wstaw %s w miejscu słów."
+            "value" : "koty"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Busque zigzag no site e cole o endereço dos resultados, ou coloque %s onde entram as palavras."
+            "value" : "gatos"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Найдите на сайте zigzag и вставьте адрес результатов или поставьте %s на место слов."
+            "value" : "кошки"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sitede zigzag diye arayıp sonuçların adresini yapıştırın ya da sözcüklerin geleceği yere %s koyun."
+            "value" : "kediler"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在网站上搜索 zigzag 并粘贴结果页的地址，或在搜索词的位置放上 %s。"
+            "value" : "猫"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在網站上搜尋 zigzag 並貼上結果頁的網址，或在搜尋字詞的位置放上 %s。"
+            "value" : "貓"
           }
         }
       }
     },
-    "Search the site for zigzag, then paste the address of the results here." : {
-      "comment" : "Under the fields of the sheet that adds a site in Settings › Search. Keep zigzag as it is: it's what to search the site for.",
+    "search term" : {
+      "comment" : "In the sheet that adds a site in Settings › Search: marks where in the site's address your search words go. Lowercase, like part of an address.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suche auf der Website nach zigzag und füge dann hier die Adresse der Ergebnisse ein."
+            "value" : "Suchbegriff"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Busca zigzag en el sitio y pega aquí la dirección de los resultados."
+            "value" : "término de búsqueda"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cherchez zigzag sur le site, puis collez ici l’adresse des résultats."
+            "value" : "terme recherché"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerca zigzag nel sito, poi incolla qui l’indirizzo dei risultati."
+            "value" : "termine di ricerca"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サイトで zigzag を検索し、結果のアドレスをここに貼り付けてください。"
+            "value" : "検索語"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사이트에서 zigzag를 검색한 다음 결과 주소를 여기에 붙여 넣으세요."
+            "value" : "검색어"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zoek op de website naar zigzag en plak hier het adres van de resultaten."
+            "value" : "zoekterm"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wyszukaj zigzag w witrynie, a potem wklej tu adres wyników."
+            "value" : "szukana fraza"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Busque zigzag no site e cole aqui o endereço dos resultados."
+            "value" : "termo de busca"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Найдите на сайте zigzag, затем вставьте сюда адрес результатов."
+            "value" : "поисковый запрос"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sitede zigzag diye arayın, ardından sonuçların adresini buraya yapıştırın."
+            "value" : "arama terimi"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在网站上搜索 zigzag，然后把结果页的地址粘贴到这里。"
+            "value" : "搜索词"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在網站上搜尋 zigzag，然後把結果頁的網址貼到這裡。"
+            "value" : "搜尋字詞"
           }
         }
       }
     },
-    "Typing %@, Tab, then cats searches %@ for cats." : {
-      "comment" : "Under the fields of the sheet that adds or edits a site in Settings › Search: what its shortcut does. The placeholders are the shortcut, like yt, and the site's domain, like youtube.com. Translate cats, both times, as any short everyday search.",
+    "Reset to Default" : {
+      "comment" : "Button in the sheet that edits one of Zigzag's own sites in Settings › Search, once it's changed: puts its name, shortcut and address back.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, Tab und dann Katzen sucht auf %@ nach Katzen."
+            "value" : "Zurücksetzen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escribir %@, Tab y luego gatos busca gatos en %@."
+            "value" : "Restablecer"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taper %@, Tab, puis chats recherche chats sur %@."
+            "value" : "Réinitialiser"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Digitare %@, Tab e poi gatti cerca gatti su %@."
+            "value" : "Ripristina"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@、Tab、ねこ と入力すると %@ で「ねこ」を検索します。"
+            "value" : "デフォルトに戻す"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, Tab, 고양이를 입력하면 %@에서 고양이를 검색합니다."
+            "value" : "기본값으로 재설정"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, Tab en dan katten typen zoekt op %@ naar katten."
+            "value" : "Herstel standaard"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wpisanie %@, Tab, a potem koty szuka kotów w %@."
+            "value" : "Przywróć domyślne"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Digitar %@, Tab e depois gatos busca gatos em %@."
+            "value" : "Redefinir"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ввод %@, Tab, затем кошки ищет кошек на %@."
+            "value" : "Сбросить"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, Sekme ve ardından kediler yazmak %@ sitesinde kediler arar."
+            "value" : "Varsayılana Sıfırla"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "输入 %@、Tab，再输入 猫，就会在 %@ 搜索“猫”。"
+            "value" : "恢复默认"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "輸入 %@、Tab，再輸入 貓，就會在 %@ 搜尋「貓」。"
+            "value" : "恢復預設值"
+          }
+        }
+      }
+    },
+    "1. Search the site for anything.\n2. Copy the address of the results page and paste it here." : {
+      "comment" : "Under the address field of the sheet that adds a site in Settings › Search: how to fill it, in two numbered steps on two lines.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Suche auf der Website nach irgendetwas.\n2. Kopiere die Adresse der Ergebnisseite und füge sie hier ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Busca cualquier cosa en el sitio.\n2. Copia la dirección de la página de resultados y pégala aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Cherchez n’importe quoi sur le site.\n2. Copiez l’adresse de la page de résultats et collez-la ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Cerca qualcosa nel sito.\n2. Copia l’indirizzo della pagina dei risultati e incollalo qui."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. サイトで何かを検索します。\n2. 結果ページのアドレスをコピーして、ここに貼り付けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. 사이트에서 아무거나 검색합니다.\n2. 결과 페이지의 주소를 복사해 여기에 붙여 넣습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Zoek iets op de website.\n2. Kopieer het adres van de resultatenpagina en plak het hier."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Wyszukaj cokolwiek w witrynie.\n2. Skopiuj adres strony wyników i wklej go tutaj."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Busque qualquer coisa no site.\n2. Copie o endereço da página de resultados e cole aqui."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Найдите что-нибудь на сайте.\n2. Скопируйте адрес страницы результатов и вставьте его сюда."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Sitede herhangi bir şey arayın.\n2. Sonuç sayfasının adresini kopyalayıp buraya yapıştırın."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. 在网站上随便搜索点什么。\n2. 复制结果页的地址，粘贴到这里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. 在網站上隨意搜尋點什麼。\n2. 拷貝結果頁的網址，貼到這裡。"
+          }
+        }
+      }
+    },
+    "This address doesn’t show where the search words go. Search the site, then copy the address of the results page." : {
+      "comment" : "In the sheet that adds a site in Settings › Search, when the pasted address can't be used to search.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In dieser Adresse ist nicht zu erkennen, wo die Suchbegriffe stehen. Suche auf der Website und kopiere dann die Adresse der Ergebnisseite."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta dirección no muestra dónde van las palabras de búsqueda. Busca en el sitio y copia la dirección de la página de resultados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette adresse n’indique pas où vont les mots recherchés. Cherchez sur le site, puis copiez l’adresse de la page de résultats."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo indirizzo non mostra dove vanno le parole da cercare. Cerca nel sito, poi copia l’indirizzo della pagina dei risultati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアドレスでは検索語の位置がわかりません。サイトで検索してから、結果ページのアドレスをコピーしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 주소에서는 검색어가 들어갈 위치를 알 수 없습니다. 사이트에서 검색한 다음 결과 페이지의 주소를 복사하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In dit adres staat niet waar de zoekwoorden komen. Zoek op de website en kopieer dan het adres van de resultatenpagina."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten adres nie pokazuje, gdzie trafiają wyszukiwane słowa. Wyszukaj coś w witrynie, a potem skopiuj adres strony wyników."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este endereço não mostra onde entram as palavras da busca. Busque no site e copie o endereço da página de resultados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом адресе не видно, где стоят слова поиска. Поищите на сайте, затем скопируйте адрес страницы результатов."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu adres, arama sözcüklerinin nereye geldiğini göstermiyor. Sitede arama yapın, ardından sonuç sayfasının adresini kopyalayın."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个地址里看不出搜索词在哪里。请在网站上搜索，然后复制结果页的地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個網址裡看不出搜尋字詞在哪裡。請在網站上搜尋，然後拷貝結果頁的網址。"
+          }
+        }
+      }
+    },
+    "Typing %@, Tab, then %@ searches %@ for %@." : {
+      "comment" : "VoiceOver reading of the example in the sheet that edits a site in Settings › Search. The placeholders are the shortcut, an example search, the site's domain and the example again.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, Tab und dann %2$@ sucht auf %3$@ nach %4$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribir %1$@, Tab y luego %2$@ busca %4$@ en %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taper %1$@, Tab, puis %2$@ recherche %4$@ sur %3$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digitare %1$@, Tab e poi %2$@ cerca %4$@ su %3$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@、Tab、%2$@ と入力すると %3$@ で「%4$@」を検索します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, Tab, %2$@을(를) 입력하면 %3$@에서 %4$@을(를) 검색합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, Tab en dan %2$@ typen zoekt op %3$@ naar %4$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wpisanie %1$@, Tab, a potem %2$@ szuka %4$@ w %3$@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digitar %1$@, Tab e depois %2$@ busca %4$@ em %3$@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ввод %1$@, Tab, затем %2$@ ищет «%4$@» на %3$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, Sekme ve ardından %2$@ yazmak %3$@ sitesinde %4$@ arar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入 %1$@、Tab，再输入 %2$@，就会在 %3$@ 搜索“%4$@”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入 %1$@、Tab，再輸入 %2$@，就會在 %3$@ 搜尋「%4$@」。"
+          }
+        }
+      }
+    },
+    "Some built-in sites are hidden or changed." : {
+      "comment" : "A row under Built In in Settings › Search, beside Restore, shown once you hid or changed one of Zigzag's own sites.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige integrierte Websites sind ausgeblendet oder geändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos sitios integrados están ocultos o modificados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains sites intégrés sont masqués ou modifiés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni siti integrati sono nascosti o modificati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部の内蔵サイトが非表示または変更されています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 기본 제공 사이트가 가려지거나 변경되었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sommige ingebouwde websites zijn verborgen of gewijzigd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niektóre wbudowane witryny są ukryte lub zmienione."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguns sites integrados estão ocultos ou alterados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Некоторые встроенные сайты скрыты или изменены."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bazı yerleşik siteler gizlendi veya değiştirildi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分内置网站已隐藏或更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分內建網站已隱藏或更改。"
           }
         }
       }
