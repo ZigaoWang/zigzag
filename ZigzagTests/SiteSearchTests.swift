@@ -406,6 +406,35 @@ import WebKit
         }
     }
 
+    @Test func deleteAndRemoveAreInTheEditSheet() async throws {
+        try await withStore {
+            #expect(SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://s.taobao.com/search?q=%s"))
+            let host = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+            var actedOver: NSView?
+            let sheet = SiteSearchSheet.edit(try #require(SiteSearches.learned.first).asCustom, replacing: .learned("taobao.com"), in: host,
+                                             delete: .remove { view in
+                                                 actedOver = view
+                                                 SiteSearches.removeLearned("taobao.com")
+                                             })
+            let remove = try #require(sheet.leadingButtons.first)
+            #expect(remove.title == "Remove")
+            #expect(remove.accessibilityPerformPress())
+            #expect(actedOver === host)
+            #expect(SiteSearches.learned.isEmpty)
+            // Zigzag's own have none: they're switched off instead.
+            let builtIn = SiteSearchSheet.edit(CustomSiteSearch(name: "YouTube", keyword: "yt", template: SiteSearch.builtIn[0].template), replacing: .builtIn("youtube"), in: host)
+            #expect(builtIn.leadingButtons.isEmpty)
+            builtIn.close()
+            // A row has no Delete of its own: its controls are the keyword, the switch and Edit.
+            #expect(SiteSearches.save(CustomSiteSearch(name: "Mine", keyword: "mi", template: "https://127.0.0.1:9/?q=%s")) != nil)
+            let settings = SettingsView(pane: .search)
+            settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+            settings.layoutSubtreeIfNeeded()
+            let trash = settings.selfAndDescendants(of: IconButton.self).filter { $0.symbol == "trash" }
+            #expect(trash.isEmpty)
+        }
+    }
+
     @Test func editingABuiltInMakesItYours() async throws {
         try await withStore {
             let edited = CustomSiteSearch(name: "YouTube", keyword: "yt", template: "https://www.youtube.com/results?search_query=%s&sp=EgIQAQ")
