@@ -18,6 +18,8 @@
 ## Search
 - Settings › Search › Site Search → the sites you added, each with its keyword, switch, Edit and Delete, then Zigzag's own sites in one box headed by how many, each with its keyword and switch.
   Test: SiteSearchTests.settingsListsYourSitesThenZigzagsOwn
+- Zigzag's own sites include Google Drive ("drive") and Gmail ("gmail") → Tab searches your Drive files or your mail.
+  Test: SiteSearchTests.googleDriveAndGmailAreSearchedFromTheBar
 - Add Site… with a name, a keyword and an address with %s or {query} → typing the keyword, or the start of the name, in the command bar offers Search and the name; Tab searches that site, as with Zigzag's own.
   Test: SiteSearchTests.aSiteYouAddIsSearchedWithItsKeyword
   Test: SiteSearchTests.tabSearchesASiteYouAddedAndBackspaceLeavesIt

@@ -97,6 +97,20 @@ import Testing
         }
     }
 
+    @Test func googleDriveAndGmailAreSearchedFromTheBar() async throws {
+        try await withStore {
+            let drive = try #require(SiteSearch.match("drive"))
+            #expect(drive.name == "Google Drive")
+            #expect(SiteSearch.match("google dr")?.name == "Google Drive")
+            #expect(drive.url(for: "q3 budget")?.absoluteString == "https://drive.google.com/drive/search?q=q3%20budget")
+            let gmail = try #require(SiteSearch.match("gma"))
+            #expect(gmail.name == "Gmail")
+            #expect(gmail.url(for: "from:bob invoice")?.absoluteString == "https://mail.google.com/mail/u/0/#search/from:bob%20invoice")
+            // Google itself still comes first.
+            #expect(SiteSearch.match("goo")?.name == "Google")
+        }
+    }
+
     @Test func tabSearchesASiteYouAddedAndBackspaceLeavesIt() async throws {
         try await withStore {
             #expect(SiteSearches.save(CustomSiteSearch(name: "Taobao", keyword: "tb", template: Self.taobao)) != nil)
