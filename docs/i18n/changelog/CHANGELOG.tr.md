@@ -13,6 +13,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Safari 26’dan eski bir sürümün olduğu Mac’te Slack’e giriş yaparken artık tarayıcının desteklenmediği söylenmiyor. Slack bu sürümleri reddettiği için sayfalarına artık Zigzag’ın Safari 26 olduğu bildiriliyor. Teşekkürler: [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
 - Bir sayfada ⌘← ve ⌘→ artık GitHub ve diğer sitelerde iki değil, yine bir sayfa geri veya ileri gidiyor. Bu tuşları kendisi kullanan bir sayfa, Safari’deki gibi artık onları alıyor. Teşekkürler: [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
 - Ayarlar › Sekmeler › Zigzag’den ayrılırken mini oynatıcı göster açıkken, sayfanın tamamen dışına kaydırdığınız bir video artık başka bir uygulamaya geçtiğinizde, pencere hâlâ görünse bile mini oynatıcıya geçiyor. Yarısı hâlâ görünüyorsa sayfasında kalıyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#691](https://github.com/ZigaoWang/zigzag/issues/691))
+- Karşılama penceresinde Her Şeyinizi Aktarın, Mac’te başka bir tarayıcı bulunmadığında parola, yer işareti veya Safari dışa aktarımı için Dosya Seç… seçeneğini sunuyor; onay kutuları da Mac açık ve koyu görünüm arasında geçtiğinde renklerini koruyor. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [1.0.0] - 2026-11-30
 

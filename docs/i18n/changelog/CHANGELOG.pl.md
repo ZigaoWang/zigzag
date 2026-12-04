@@ -13,6 +13,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Logowanie do Slacka na Macu z Safari starszym niż 26 nie mówi już, że przeglądarka nie jest obsługiwana. Slack odrzuca te wersje, więc jego strony dostają teraz informację, że Zigzag to Safari 26. Podziękowania dla [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
 - ⌘← i ⌘→ na stronie znowu cofają lub przechodzą dalej o jedną stronę zamiast o dwie, na GitHubie i innych witrynach. Strona, która sama używa tych klawiszy, zachowuje je teraz, jak w Safari. Podziękowania dla [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
 - Gdy w Ustawienia › Karty › Pokazuj miniodtwarzacz po opuszczeniu Zigzag jest włączone, film przewinięty całkiem poza stronę przechodzi teraz do miniodtwarzacza po przełączeniu na inną aplikację, nawet jeśli okno wciąż jest widoczne. Jeśli widać jeszcze połowę, zostaje na swojej stronie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#691](https://github.com/ZigaoWang/zigzag/issues/691))
+- W oknie powitalnym Przenieś swoje rzeczy oferuje Wybierz plik…, gdy na Macu nie ma innej przeglądarki, dla eksportu haseł, zakładek lub Safari, a jego pola wyboru zachowują kolory, gdy Mac przełącza się między jasnym a ciemnym wyglądem. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [1.0.0] - 2026-11-30
 

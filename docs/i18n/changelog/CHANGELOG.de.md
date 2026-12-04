@@ -13,6 +13,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Die Anmeldung bei Slack meldet auf einem Mac mit Safari vor Version 26 nicht mehr, dass der Browser nicht unterstützt wird. Slack weist diese Versionen ab, daher erfahren seine Seiten jetzt, dass Zigzag Safari 26 ist. Danke an [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
 - ⌘← und ⌘→ gehen auf einer Seite wieder eine Seite zurück oder vor statt zwei, auf GitHub und anderen Websites. Eine Seite, die diese Tasten selbst nutzt, behält sie jetzt, wie in Safari. Danke an [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
 - Mit Einstellungen › Tabs › Mini-Player beim Verlassen von Zigzag einblenden wandert ein Video, das du ganz aus der Seite gescrollt hast, beim Wechsel zu einer anderen App jetzt in den Mini-Player, auch wenn das Fenster noch zu sehen ist. Ist noch die Hälfte davon zu sehen, bleibt es in seiner Seite. Danke an [Lakeland97](https://github.com/Lakeland97). ([#691](https://github.com/ZigaoWang/zigzag/issues/691))
+- Im Willkommensfenster bietet „Übernimm deine Daten“ jetzt „Datei auswählen …“ an, wenn auf dem Mac kein anderer Browser gefunden wird, für einen Export von Passwörtern, Lesezeichen oder Safari, und seine Kästchen behalten ihre Farben, wenn der Mac zwischen hell und dunkel wechselt. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [1.0.0] - 2026-11-30
 

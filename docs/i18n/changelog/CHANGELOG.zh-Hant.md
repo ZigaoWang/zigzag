@@ -18,6 +18,7 @@
 - 在裝有 Safari 26 之前版本的 Mac 上登入 Slack，不再顯示瀏覽器不受支援。Slack 會拒絕這些版本，所以現在 Slack 的頁面會被告知 Zigzag 是 Safari 26。感謝 [Br04lkv4m](https://github.com/Br04lkv4m)。([#708](https://github.com/ZigaoWang/zigzag/issues/708))
 - 在頁面上按 ⌘← 和 ⌘→ 又只後退或前進一頁了，之前在 GitHub 等網站上會一次走兩頁。自己使用這兩個鍵的頁面現在會收到它們，和 Safari 一樣。感謝 [henrikbroselid](https://github.com/henrikbroselid)。([#709](https://github.com/ZigaoWang/zigzag/issues/709))
 - 開啟 設定 › 分頁 › 離開 Zigzag 時顯示小播放器 後，完全捲出頁面的影片，在你切換到其他 App 時會進入小播放器，即使視窗還看得見。還有一半看得見的話，它就留在頁面裡。感謝 [Lakeland97](https://github.com/Lakeland97)。([#691](https://github.com/ZigaoWang/zigzag/issues/691))
+- 在歡迎視窗裡，「把你的東西搬過來」在 Mac 上找不到其他瀏覽器時會顯示「選取檔案…」，用於匯入密碼、書籤或 Safari 輸出的檔案；Mac 在淺色和深色之間切換時，核取方塊的顏色也保持正確。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [1.0.0] - 2026-11-30
 
