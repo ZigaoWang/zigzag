@@ -2539,7 +2539,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 toggle.onChange = { on in SiteSearches.setOn(on, builtIn: site.id) }
                 toggle.setAccessibilityLabel(String(localized: "Turn \(site.name) on or off", comment: "A site's switch in Settings › Search › Site Search, for VoiceOver. The placeholder is the site's name."))
                 let edit = editButton { SiteSearchSheet.edit(CustomSiteSearch(name: site.name, keyword: site.keyword, template: site.template), replacing: .builtIn(site.id), in: $0) }
-                let row = FormRow(title: site.name, detail: site.template, control: controls([keyCap(site.keyword), toggle, edit]))
+                // Where the others' Delete sits, so the switches and Edit line up down the page.
+                let room = NSView()
+                room.translatesAutoresizingMaskIntoConstraints = false
+                room.widthAnchor.constraint(equalToConstant: IconButton.Size.compact.side).isActive = true
+                let row = FormRow(title: site.name, detail: site.template, control: controls([keyCap(site.keyword), toggle, edit, room]))
                 row.detailTruncatesMiddle = true
                 row.keywords = site.keys.joined(separator: " ")
                 return row
