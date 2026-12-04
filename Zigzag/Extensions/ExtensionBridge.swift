@@ -84,6 +84,11 @@ final class ExtensionBridge {
 
     // MARK: Calls
 
+    #if DEBUG
+    /// For tests: calls whose answer goes out this much later, as on a busy Mac ("downloads.download").
+    static var debugAnswerDelay: [String: Duration] = [:]
+    #endif
+
     /// One call: `{ ns, fn, args }`. Answers `{ value }`, or `{ error }` with a message the extension can show.
     func handle(_ message: Any, from context: WKWebExtensionContext, reply: @escaping (Any?, (any Error)?) -> Void) {
         guard let body = message as? [String: Any], let ns = body["ns"] as? String, let fn = body["fn"] as? String,
@@ -108,6 +113,9 @@ final class ExtensionBridge {
                     throw BridgeError("The extension is no longer loaded.")
                 }
                 let value = try await namespace.call(fn, args: args, extensionID: id)
+                #if DEBUG
+                if let delay = Self.debugAnswerDelay["\(ns).\(fn)"] { try? await Task.sleep(for: delay) }
+                #endif
                 reply(Self.answer(.success(value)), nil)
             } catch {
                 // In the extensions log, so "it didn't work" can be traced to the call that said no.

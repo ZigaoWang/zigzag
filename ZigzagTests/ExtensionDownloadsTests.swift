@@ -179,6 +179,13 @@ struct ExtensionDownloadsTests {
         let data = try await save("data", size: 300 * 1024, names: ["SingleFile/data.html"], from: offscreen)
         #expect(data.first?.state == "complete")
         #expect(try Data(contentsOf: work.downloads.appendingPathComponent("data.html")) == Self.expected(300 * 1024))
+
+        // Finished before its download() answer arrives, as on a busy Mac: the extension still hears it complete.
+        ExtensionBridge.debugAnswerDelay["downloads.download"] = .milliseconds(400)
+        defer { ExtensionBridge.debugAnswerDelay = [:] }
+        let late = try await save("blob", size: 1000, names: ["SingleFile/late.html"], from: offscreen)
+        #expect(late.first?.state == "complete")
+        #expect(try Data(contentsOf: work.downloads.appendingPathComponent("late.html")) == Self.expected(1000))
     }
 }
 
