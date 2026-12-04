@@ -229,7 +229,8 @@ final class BridgeOmnibox: BridgeNamespace {
         }), siteSearchKeys: Self.siteSearchKeys)
     }
 
-    private static var siteSearchKeys: Set<String> { Set(SiteSearch.all.flatMap(\.keys)) }
+    /// A site only learned from your searches never takes an extension's keyword.
+    private static var siteSearchKeys: Set<String> { Set(SiteSearch.all.filter { !$0.isLearned }.flatMap(\.keys)) }
 
     func icon(for extensionID: String) -> NSImage? {
         host?.context(for: extensionID)?.webExtension.icon(for: NSSize(width: Tokens.Metric.favicon, height: Tokens.Metric.favicon))

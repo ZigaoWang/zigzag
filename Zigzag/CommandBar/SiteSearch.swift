@@ -27,6 +27,8 @@ struct SiteSearch: Equatable {
 
     var isCustom: Bool { id.hasPrefix(CustomSiteSearch.idPrefix) }
 
+    var isLearned: Bool { id.hasPrefix(LearnedSiteSearch.idPrefix) }
+
     func url(for query: String) -> URL? {
         let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&+=?#"))) ?? query
         return URL(string: template.replacingOccurrences(of: "%s", with: encoded))
@@ -37,8 +39,12 @@ struct SiteSearch: Equatable {
 
     private static func hex(_ v: UInt32) -> NSColor { Tokens.Color.hex(v) }
 
-    /// The sites Tab searches: the built-ins left on, then the ones you added (`SiteSearches`).
-    static var all: [SiteSearch] { builtIn.filter { SiteSearches.isOn($0.id) } + SiteSearches.custom.filter(\.isEnabled).map(\.site) }
+    /// The sites Tab searches: the built-ins left on, then the ones you added, then the ones you searched on
+    /// (`SiteSearches`).
+    static var all: [SiteSearch] {
+        builtIn.filter { SiteSearches.isOn($0.id) } + SiteSearches.custom.filter(\.isEnabled).map(\.site)
+            + SiteSearches.learned.filter(\.isEnabled).map(\.site)
+    }
 
     /// Zigzag's own, most used first: when two match what you've typed, the earlier one wins.
     static let builtIn: [SiteSearch] = [
@@ -128,12 +134,69 @@ struct CustomSiteSearch: Codable, Equatable, Identifiable {
     }
 }
 
-/// What Settings › Search › Site Search keeps: the built-ins turned off and the sites you added. One preference,
-/// synced and backed up with the other search settings.
+/// A site you searched on, remembered with the address it searches (`SiteSearchLearning`).
+struct LearnedSiteSearch: Codable, Equatable, Identifiable {
+    static let idPrefix = "learned:"
+
+    /// Its registrable domain, as "taobao.com": one entry per site.
+    var domain: String
+    var name: String
+    /// https, on `domain`, with `%s` where the words go.
+    var template: String
+    var isEnabled: Bool
+    /// When you last searched it, on the site or with Tab.
+    var searched: Date
+
+    var id: String { domain }
+
+    init(domain: String, name: String, template: String, isEnabled: Bool = true, searched: Date = Date()) {
+        self.domain = domain
+        self.name = name
+        self.template = template
+        self.isEnabled = isEnabled
+        self.searched = searched
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        domain = try c.decodeIfPresent(String.self, forKey: .domain) ?? ""
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        template = try c.decodeIfPresent(String.self, forKey: .template) ?? ""
+        isEnabled = try c.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
+        searched = try c.decodeIfPresent(Date.self, forKey: .searched) ?? .distantPast
+    }
+
+    /// The domain's own name, "taobao" for taobao.com.
+    var keyword: String { String(domain.split(separator: ".").first ?? Substring(domain)) }
+
+    var home: URL {
+        let url = URL(string: template.replacingOccurrences(of: "%s", with: "q"))
+        return url.flatMap { url in url.host().flatMap { URL(string: "https://\($0)") } } ?? URL(string: "https://\(domain)")!
+    }
+
+    /// As the command bar uses it: known by its keyword, its domain, its address and its name.
+    var site: SiteSearch {
+        var keys: [String] = []
+        for key in [keyword, domain, (home.host() ?? "").lowercased().withoutWWW, name.lowercased()] where !key.isEmpty && !keys.contains(key) {
+            keys.append(key)
+        }
+        return SiteSearch(id: Self.idPrefix + domain, name: name, keys: keys, template: template, home: home, color: Tokens.Color.textPrimary)
+    }
+
+    /// For the sheet that edits it: it becomes one of yours.
+    var asCustom: CustomSiteSearch { CustomSiteSearch(name: name, keyword: keyword, template: template, isEnabled: isEnabled) }
+}
+
+/// What Settings › Search › Site Search keeps: the built-ins turned off and the sites you added, then the sites you
+/// searched on under a key of their own. Synced and backed up with the other search settings.
 enum SiteSearches {
     /// Tests use their own.
     static var defaults: UserDefaults = .standard
     static let key = "SiteSearches"
+    /// Apart from `key`, so a Zigzag from before learning that changes `key` keeps them.
+    static let learnedKey = "LearnedSiteSearches"
+    /// How many learned sites are kept.
+    static let learnedLimit = 50
     /// Changed here, in another window's Settings or by sync.
     static let changed = Signal<Void>()
 
@@ -167,6 +230,75 @@ enum SiteSearches {
 
     static var custom: [CustomSiteSearch] { saved.custom }
 
+    /// The sites you searched on, most recently searched first.
+    static var learned: [LearnedSiteSearch] {
+        get {
+            guard let data = defaults.data(forKey: learnedKey), let learned = try? JSONDecoder().decode([LearnedSiteSearch].self, from: data) else { return [] }
+            return learned.filter { !$0.domain.isEmpty && template($0.template) != nil }
+        }
+        set {
+            if newValue.isEmpty { defaults.removeObject(forKey: learnedKey) } else if let data = try? JSONEncoder().encode(newValue) { defaults.set(data, forKey: learnedKey) }
+            changed.send()
+        }
+    }
+
+    /// The site a host is part of: its registrable domain, nil for an address or a host that has none.
+    nonisolated static func domain(of host: String?) -> String? {
+        guard let host = host?.lowercased(), !host.isEmpty else { return nil }
+        return PublicSuffix.registrableDomain(host)
+    }
+
+    nonisolated static func domain(ofTemplate template: String) -> String? {
+        domain(of: URL(string: template.replacingOccurrences(of: "%s", with: "q"))?.host())
+    }
+
+    /// Whether Zigzag's own sites, on or off, or the ones you added already search `domain`.
+    static func knows(_ domain: String) -> Bool {
+        SiteSearch.builtIn.contains { self.domain(ofTemplate: $0.template) == domain || self.domain(of: $0.home.host()) == domain }
+            || custom.contains { self.domain(ofTemplate: $0.template) == domain }
+    }
+
+    /// Remembers that you searched `domain` with `template`; false when it isn't kept: a site Zigzag already has, an
+    /// address that isn't https on that site with one `%s`. Known already, it's only dated, at most once a day, and
+    /// stays as it is, off or on. Past `learnedLimit`, the one searched least recently goes.
+    @discardableResult
+    static func learn(domain: String, name: String, template: String, at date: Date = Date()) -> Bool {
+        guard !knows(domain), let template = self.template(template), template.lowercased().hasPrefix("https://"),
+              self.domain(ofTemplate: template) == domain else { return false }
+        var learned = learned
+        if let index = learned.firstIndex(where: { $0.domain == domain }) {
+            if date.timeIntervalSince(learned[index].searched) > 24 * 60 * 60 {
+                learned[index].searched = date
+                self.learned = learned.sorted { $0.searched > $1.searched }
+            }
+            return true
+        }
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        learned.append(LearnedSiteSearch(domain: domain, name: name.isEmpty ? domain : String(name.prefix(40)), template: template, searched: date))
+        learned.sort { $0.searched > $1.searched }
+        self.learned = Array(learned.prefix(learnedLimit))
+        return true
+    }
+
+    /// A site searched with Tab: a learned one counts as searched.
+    static func searched(_ site: SiteSearch, at date: Date = Date()) {
+        guard site.isLearned, let entry = learned.first(where: { LearnedSiteSearch.idPrefix + $0.domain == site.id }) else { return }
+        learn(domain: entry.domain, name: entry.name, template: entry.template, at: date)
+    }
+
+    static func setEnabled(_ on: Bool, learned domain: String) {
+        var learned = learned
+        guard let index = learned.firstIndex(where: { $0.domain == domain }) else { return }
+        learned[index].isEnabled = on
+        self.learned = learned
+    }
+
+    static func removeLearned(_ domain: String) {
+        var learned = learned
+        learned.removeAll { $0.domain == domain }
+        self.learned = learned
+    }
+
     static func isOn(_ builtInID: String) -> Bool { !saved.off.contains(builtInID) }
 
     static func setOn(_ on: Bool, builtIn id: String) {
@@ -183,10 +315,16 @@ enum SiteSearches {
         self.saved = saved
     }
 
-    /// Adds `site`, or puts it in place of the one with its ID, as it's kept; nil when it can't be saved as typed.
+    /// What an edited site takes the place of: one of Zigzag's own, switched off, or a learned one, forgotten.
+    enum Replacing: Equatable {
+        case builtIn(String), learned(String)
+    }
+
+    /// Adds `site`, or puts it in place of the one with its ID, as it's kept; nil when it can't be saved as typed. A
+    /// site learned on the same domain is no longer needed and goes.
     @discardableResult
-    static func save(_ site: CustomSiteSearch) -> CustomSiteSearch? {
-        guard problem(name: site.name, keyword: site.keyword, template: site.template, editing: site.id) == nil,
+    static func save(_ site: CustomSiteSearch, replacing: Replacing? = nil) -> CustomSiteSearch? {
+        guard problem(name: site.name, keyword: site.keyword, template: site.template, editing: site.id, replacing: replacing) == nil,
               let template = template(site.template) else { return nil }
         var kept = site
         kept.name = site.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -194,6 +332,10 @@ enum SiteSearches {
         kept.template = template
         var saved = saved
         if let index = saved.custom.firstIndex(where: { $0.id == site.id }) { saved.custom[index] = kept } else { saved.custom.append(kept) }
+        if case .builtIn(let id) = replacing, !saved.off.contains(id) { saved.off.append(id) }
+        let domain = domain(ofTemplate: template)
+        if case .learned(let learned) = replacing, learned != domain { removeLearned(learned) }
+        if let domain, learned.contains(where: { $0.domain == domain }) { removeLearned(domain) }
         self.saved = saved
         return kept
     }
@@ -213,13 +355,13 @@ enum SiteSearches {
     /// Why a site can't be saved as typed, or nil. A keyword is one word of two letters or more, used by no other
     /// site you added and no built-in that's on, whatever its case. The address is http or https with a host, and
     /// one `%s` or `{query}` where the words go.
-    static func problem(name: String, keyword: String, template: String, editing id: UUID? = nil) -> Problem? {
+    static func problem(name: String, keyword: String, template: String, editing id: UUID? = nil, replacing: Replacing? = nil) -> Problem? {
         let keyword = keyword.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .noName }
         if keyword.contains(where: \.isWhitespace) { return .spaceInKeyword }
         if keyword.count < 2 { return .keywordTooShort }
         if let other = custom.first(where: { $0.id != id && $0.keyword.lowercased() == keyword }) { return .keywordTaken(other.name) }
-        if let other = SiteSearch.builtIn.first(where: { isOn($0.id) && $0.keys.contains(keyword) }) { return .keywordTaken(other.name) }
+        if let other = SiteSearch.builtIn.first(where: { isOn($0.id) && replacing != .builtIn($0.id) && $0.keys.contains(keyword) }) { return .keywordTaken(other.name) }
         if self.template(template) == nil { return .invalidTemplate }
         return nil
     }

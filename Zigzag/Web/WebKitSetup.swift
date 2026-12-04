@@ -131,6 +131,9 @@ enum WebKitSetup {
             configuration.userContentController.add(PasswordCapture.shared, contentWorld: .defaultClient, name: PasswordCapture.messageName)
             configuration.userContentController.addUserScript(Autofill.script)
             configuration.userContentController.add(Autofill.shared, contentWorld: .defaultClient, name: Autofill.messageName)
+            // A search sent from a site's own box teaches Site Search how that site searches.
+            configuration.userContentController.addUserScript(SiteSearchLearning.script)
+            configuration.userContentController.add(SiteSearchLearning.shared, contentWorld: .defaultClient, name: SiteSearchLearning.messageName)
             // Safari's key icon in sign-in fields, where WebKit lets an app draw it.
             if #available(macOS 27, *) { AutofillKeyIcon.install(in: configuration.userContentController) }
             configuration.userContentController.addUserScript(PageFrames.script)

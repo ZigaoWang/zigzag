@@ -1215,6 +1215,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
     private func activate(_ result: CommandResult, modifiers: NSEvent.ModifierFlags) {
         guard let host, result.isActionable else { return }
         let editing = mode == .editCurrent && host.commandBarTab != nil
+        let searchedSite = scope
         // An extension's keyword: the extension decides what happens, told where to open it.
         if case .omnibox(_, let content, _) = result.kind {
             let input = omniboxInput
@@ -1263,6 +1264,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
             open(Library.shared.searchEngine.searchURL(query), search: true)
         case .searchOn(let url):
             open(url, search: true)
+            // A learned site searched with Tab stays among the ones kept.
+            if let searchedSite, !manager.isPrivate { SiteSearches.searched(searchedSite) }
         case .switchTo(let id):
             if forceNew || inBackground, let url = manager.tab(with: id)?.url {
                 manager.newTab(url: url, select: !inBackground)
