@@ -7,6 +7,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### New
 - Google Drive and Gmail are now among the sites you can search from the address bar: type drive or gmail and press Tab to search your files or your mail. Thanks to [marjorie-lixo](https://github.com/marjorie-lixo). ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Site Search now learns the sites you search on: search once in a site's own search box, and from then on typing its name in the address bar and pressing Tab searches that site. Settings › Search › Site Search lists them between yours and Zigzag's own, and any site there, Zigzag's own too, can now be edited; learned ones can be turned off or removed. Nothing is learned in private windows. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### Changed
 - Swiping between spaces on the sidebar gives one soft tap on a Force Touch trackpad as the fingers pass the point where letting go switches, and another if they go back under it. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

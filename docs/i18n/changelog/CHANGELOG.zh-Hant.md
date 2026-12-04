@@ -11,6 +11,7 @@
 
 ### 新功能
 - Google Drive 和 Gmail 現在也可以在網址列直接搜尋了：輸入 drive 或 gmail 後按 Tab 鍵，就能搜尋你的檔案或郵件。感謝 [marjorie-lixo](https://github.com/marjorie-lixo)。([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- 網站搜尋現在會記住你搜尋過的網站：在網站自己的搜尋框裡搜尋一次，之後在網址列輸入它的名稱再按 Tab 鍵，就會在這個網站裡搜尋。設定 › 搜尋 › 網站搜尋會把它們列在你加入的網站和 Zigzag 內建的網站之間，列表中的每個網站，包括 Zigzag 內建的，現在都可以編輯；記住的網站可以關閉或移除。私密視窗裡不會記住任何網站。 ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### 變更
 - 在側邊欄滑動切換空間時，手指越過放開即可切換的位置，Force Touch 觸控板會輕輕震一下，退回去時再震一下。([#649](https://github.com/ZigaoWang/zigzag/issues/649))

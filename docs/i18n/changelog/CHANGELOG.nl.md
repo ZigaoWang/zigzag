@@ -6,6 +6,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Nieuw
 - Google Drive en Gmail horen nu bij de websites die je vanuit de adresbalk kunt doorzoeken: typ drive of gmail en druk op Tab om in je bestanden of je e-mail te zoeken. Met dank aan [marjorie-lixo](https://github.com/marjorie-lixo). ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Zoeken op website onthoudt nu de websites waarop je zoekt: zoek één keer in het zoekveld van een website, en daarna zoekt de naam in de adresbalk typen en op Tab drukken op die website. Instellingen › Zoeken › Zoeken op website toont ze tussen die van jou en die van Zigzag, en elke website daar, ook die van Zigzag, kun je nu wijzigen; geleerde kun je uitzetten of weghalen. In privévensters wordt niets geleerd. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### Gewijzigd
 - Vegen tussen spaces in de zijbalk geeft op een Force Touch-trackpad één zacht tikje zodra je vingers het punt passeren waarop loslaten van space wisselt, en nog een als ze er weer onder komen. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

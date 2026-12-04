@@ -6,6 +6,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ### 새로운 기능
 - 이제 주소 막대에서 Google Drive와 Gmail을 검색할 수 있습니다. drive 또는 gmail을 입력하고 Tab 키를 누르면 파일이나 메일을 검색합니다. [marjorie-lixo](https://github.com/marjorie-lixo) 님께 감사드립니다. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- 사이트 검색이 이제 검색한 사이트를 기억합니다. 사이트의 검색창에서 한 번 검색하면, 이후에는 주소 막대에 사이트 이름을 입력하고 Tab 키를 눌러 그 사이트를 검색할 수 있습니다. 설정 › 검색 › 사이트 검색에서 내가 추가한 사이트와 Zigzag 사이트 사이에 표시되며, Zigzag 사이트를 포함해 모든 사이트를 편집할 수 있고 기억한 사이트는 끄거나 제거할 수 있습니다. 개인 정보 보호 윈도우에서는 아무것도 기억하지 않습니다. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### 변경 사항
 - 사이드바에서 스페이스를 스와이프할 때, 손을 떼면 스페이스가 바뀌는 지점을 손가락이 지나가면 Force Touch 트랙패드가 부드럽게 한 번 탭하고, 그 아래로 다시 돌아가면 한 번 더 탭합니다. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

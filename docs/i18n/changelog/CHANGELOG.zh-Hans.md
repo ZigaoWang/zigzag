@@ -14,6 +14,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 新功能
 - Google Drive 和 Gmail 现在也可以在地址栏里直接搜索了：输入 drive 或 gmail 后按 Tab 键，就能搜索你的文件或邮件。感谢 [marjorie-lixo](https://github.com/marjorie-lixo)。([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- 网站搜索现在会记住你搜索过的网站：在网站自己的搜索框里搜索一次，之后在地址栏输入它的名字再按 Tab 键，就会在这个网站里搜索。设置 › 搜索 › 网站搜索会把它们列在你添加的网站和 Zigzag 自带的网站之间，列表里的每个网站，包括 Zigzag 自带的，现在都可以编辑；记住的网站可以关闭或移除。无痕窗口里不会记住任何网站。 ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### 更改
 - 在侧边栏滑动切换空间时，手指越过松手即可切换的位置，Force Touch 触控板会轻轻震一下，退回去时再震一下。([#649](https://github.com/ZigaoWang/zigzag/issues/649))

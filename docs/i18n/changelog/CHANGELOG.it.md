@@ -6,6 +6,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Novità
 - Google Drive e Gmail sono ora tra i siti che puoi cercare dalla barra degli indirizzi: digita drive o gmail e premi Tab per cercare tra i tuoi file o nella tua posta. Grazie a [marjorie-lixo](https://github.com/marjorie-lixo). ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- La ricerca nei siti ora impara i siti in cui cerchi: cerca una volta nella casella di ricerca del sito e da quel momento digitarne il nome nella barra degli indirizzi e premere Tab cerca in quel sito. Impostazioni › Ricerca › Ricerca nei siti li elenca tra i tuoi e quelli di Zigzag, e ora ogni sito dell’elenco, anche quelli di Zigzag, si può modificare; quelli imparati si possono disattivare o rimuovere. Nelle finestre private non viene imparato nulla. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### Modifiche
 - Scorrendo tra gli spazi nella barra laterale, un trackpad Force Touch dà un leggero tocco quando le dita superano il punto in cui lasciare cambia spazio, e un altro se tornano sotto. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
