@@ -16,15 +16,15 @@
   No test yet.
 
 ## Search
-- Settings › Search → under Your Sites the sites you added, under Learned from Your Searches the sites you searched on, under Built In Zigzag's own in one box headed by how many, folded. An empty list says in a line how it fills.
+- Settings › Search → under Your Sites the sites you added, under Learned from Your Searches the sites you searched on, under Built In Zigzag's own in one box headed by how many, folded, and a Restore row once any is hidden or changed. An empty list says in a line how it fills.
   Test: SiteSearchTests.settingsListsYourSitesThenZigzagsOwn
   Test: SiteSearchLearningTests.settingsListsLearnedSitesBetweenYoursAndZigzags
 - Each site's row → its icon, its name over its domain, and at the end its keyword then Tab, or Off when it's off; no switches or buttons in the row. A click on the row opens its Edit sheet.
   Test: SiteSearchLearningTests.rowsShowTheShortcutThenTabOrOff
-- The Edit sheet → name, shortcut, search address and a Search with Tab switch, with a line saying what the shortcut does or what's wrong; Delete for a site you added, Remove for one you searched on, none for Zigzag's own. Only the switch changed → the site is turned on or off where it is.
+- The Edit sheet, the same for every list → name, shortcut, search address and a Search with Tab switch; under them the address bar as it will look (the shortcut and Tab as keys, an example search, an arrow, the site's icon and domain), or what's wrong. Delete for a site you added, Remove for one you searched on, Hide for one of Zigzag's own, and Reset to Default once that one is changed. Only the switch changed → the site is turned on or off where it is.
   Test: SiteSearchLearningTests.deleteAndRemoveAreInTheEditSheet
   Test: SiteSearchLearningTests.theSheetSwitchOnlyTurnsASiteOnOrOff
-- The search address → the address of the site's results for zigzag, pasted, has its first zigzag after the host taken as where the words go; one with %s or {query} as before.
+- The search address → any page of the site's results, pasted: where the words go is found as the example's words, zigzag, the part of the address sites use for search (q, query, search_query, k, keyword and the like) or the step after /search/, and shown as a "search term" pill in the address under the field; empty, the field says in two steps how to fill it. One with %s or {query} as before. A site's address shows with the example's words in place of %s.
   Test: SiteSearchLearningTests.aPastedResultsAddressBecomesTheSearchAddress
 - Zigzag's own sites include Google Drive ("drive") and Gmail ("gmail") → Tab searches your Drive files or your mail.
   Test: SiteSearchTests.googleDriveAndGmailAreSearchedFromTheBar
@@ -43,9 +43,11 @@
   Test: SiteSearchTests.anAddressThatCantSearchIsRefused
 - One of Zigzag's own sites switched off → its keyword and name are no longer offered for Tab; switched on again, they are.
   Test: SiteSearchTests.aBuiltInTurnedOffIsNotOffered
-- Edit on one of Zigzag's own sites or a site you searched on → the sheet opens with its name, keyword and address; Save with any of them changed adds it to your sites as changed. Zigzag's own is switched off in its place, a learned one is gone from its list.
-  Test: SiteSearchLearningTests.editingABuiltInMakesItYours
-  Test: SiteSearchLearningTests.editingALearnedSiteMakesItYours
+- Edit on one of Zigzag's own sites or a site you searched on → the sheet opens with its name, keyword and address; Save changes it where it is, in its own list. One of Zigzag's own with a new keyword is known by that keyword in place of its own short forms; Reset to Default puts it back as it came.
+  Test: SiteSearchLearningTests.editingABuiltInChangesItInPlace
+  Test: SiteSearchLearningTests.editingALearnedSiteChangesItInPlace
+- Hide in the sheet of one of Zigzag's own → it's no longer listed or offered for Tab; Restore under Built In brings back every hidden one and undoes every change. Nothing about Zigzag's own changes until you edit or hide one.
+  Test: SiteSearchLearningTests.hidingABuiltInAndRestoringThem
 
 ## Sites you search on
 - A search sent from a site's own search box → Zigzag remembers how that site searches; from then on typing its name or address in the command bar offers Search and the name, and Tab searches it, as with Zigzag's own.
@@ -64,7 +66,7 @@
   Test: SiteSearchLearningTests.theLearnedListIsBounded
 - A learned site switched off → no longer offered for Tab, and searching there again doesn't switch it back on. Remove in its Edit sheet → forgotten, until you search there again.
   Test: SiteSearchLearningTests.offStaysOffAndRemoveForgets
-- Learned sites travel with Settings in iCloud sync and Zigzag backups, as the sites you added do.
+- Learned sites and your changes to Zigzag's own travel with Settings in iCloud sync and Zigzag backups, as the sites you added do.
   Test: SiteSearchLearningTests.learnedSitesSyncAndAreBackedUp
 
 ## Language
