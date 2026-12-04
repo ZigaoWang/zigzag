@@ -2912,6 +2912,8 @@ enum DebugBridge {
         // settingsfold open <name> | top <heading>: a box in Settings opened as a click does, or the page scrolled to a heading.
         case "settingsfold": controller.tabManager.selectedTab?.settingsView?.debugFold(arg)
         case "flipblocking": controller.tabManager.selectedTab?.settingsView?.debugFlipBlocking()
+        // sitesearch add | edit <name> | hover <name>: Settings › Search's Add a Site sheet, a site's Edit sheet, or its row as under the pointer.
+        case "sitesearch": controller.tabManager.selectedTab?.settingsView?.debugSiteSearch(arg)
         // getextensions: Settings › Extensions' Get Extensions menu, open.
         case "getextensions": controller.tabManager.selectedTab?.settingsView?.debugShowGetExtensionsMenu()
         case "shortcutrecord":

@@ -135,7 +135,7 @@ final class FormGroup: NSView {
             if i < shown.count - 1 { y += Self.space(row, shown[i + 1]) }
             if i < shown.count - 1, !lines[i].isHidden {
                 // The hairline starts where the text does, past any picture, and runs to the group's edge.
-                let x = (row as? FormRow)?.textInset ?? (row as? SpaceSettingsRow)?.textInset ?? Tokens.Page.groupPad
+                let x = (row as? FormRow)?.textInset ?? (row as? SpaceSettingsRow)?.textInset ?? (row as? SiteSearchRow)?.textInset ?? Tokens.Page.groupPad
                 lines[i].frame = NSRect(x: x, y: y, width: bounds.width - x - Tokens.Page.groupPad, height: Tokens.Metric.hairline)
             }
         }
@@ -208,6 +208,8 @@ enum RowDelete {
 final class FormRow: NSView, SettingsSearchable {
     /// Off for now: hidden, and kept hidden by "Find a setting".
     var isAvailable = true { didSet { isHidden = !isAvailable } }
+    /// What an empty list says, not a setting.
+    var isEmptyState = false
     /// Its delete button, if it has one, shown by `RowDelete`'s rule.
     private weak var deleteButton: InteractiveView?
     private var hoverArea: NSTrackingArea?
@@ -692,7 +694,14 @@ final class FoldBox: NSView, SettingsSizedRow, SettingsFilteredRow, SettingsSear
 
     override var isFlipped: Bool { true }
     override var wantsUpdateLayer: Bool { true }
-    override func updateLayer() { FoldStyle.paint(self) }
+    /// No card: the box's rows sit on the page like a group's, under a header that folds them (a long list under its
+    /// own heading, as Zigzag's site searches).
+    var isPlain = false { didSet { if oldValue != isPlain { needsDisplay = true } } }
+    override func updateLayer() {
+        guard isPlain else { return FoldStyle.paint(self) }
+        layer?.backgroundColor = nil
+        layer?.borderWidth = 0
+    }
 
     /// Makes its rows, once.
     private func build() {
@@ -1592,6 +1601,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var searchGroup = FormGroup()
     /// The sites Tab searches from the address bar: yours, then Zigzag's own (#583).
     private lazy var siteSearchGroup = FormGroup()
+    private lazy var learnedSiteGroup = FormGroup()
+    private lazy var builtInSiteGroup = FormGroup()
     private lazy var addSiteSearchButton = PillButton(title: String(localized: "Add Site…", comment: "Button beside Site Search in Settings › Search: opens the sheet that adds a site to search with Tab."))
     private var siteSearchToken: SignalToken?
     private lazy var blockingGroup = FormGroup()
@@ -2449,7 +2460,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         searchGroup.add(FormRow(title: String(localized: "Search suggestions", comment: "A setting in Settings › Search."),
                                 detail: String(localized: "What you type in the address bar is sent to your search engine for suggestions.", comment: "Explanation under “Search suggestions” in Settings › Search."),
                                 control: suggestionsToggle))
-        addSiteSearchButton.onClick = { [weak self] _ in if let self { SiteSearchSheet.edit(nil, in: self) } }
+        addSiteSearchButton.onClick = { [weak self] _ in if let self { SiteSearchSheet.show(.new, in: self) } }
         // Changed here, in another window's Settings or by sync: the list follows.
         siteSearchToken = SiteSearches.changed.observe { [weak self] in
             guard let self else { return }
@@ -2459,86 +2470,68 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         reloadSiteSearches()
     }
 
-    /// Site Search: the sites you added, each with its keyword, switch and Edit (Delete is in its sheet), then the
-    /// sites you searched on and Zigzag's own, each in one box headed by how many.
+    /// Site search, in three lists: the sites you added, the ones learned from your searches and Zigzag's own, folded
+    /// with how many. Each row is a site with its shortcut, and opens its Edit sheet; an empty list says how it fills.
     private func reloadSiteSearches() {
         siteSearchGroup.removeAllRows()
-        func keyCap(_ keyword: String) -> KeyCap {
-            let cap = KeyCap(keyword)
-            cap.toolTip = String(localized: "Type \(keyword), then press Tab", comment: "Tooltip of a site's keyword in Settings › Search › Site Search. The placeholder is the keyword, like yt.")
-            return cap
-        }
-        func controls(_ views: [NSView]) -> NSStackView {
-            let stack = NSStackView(views: views)
-            stack.orientation = .horizontal
-            stack.spacing = Tokens.Space.x1
-            stack.distribution = .fill
-            stack.alignment = .centerY
-            stack.setCustomSpacing(Tokens.Space.x3, after: views[0])
-            return stack
-        }
-        // Opens its sheet over the Settings it's in; holds nothing, as the folded boxes' rows mustn't.
-        func editButton(_ open: @escaping (NSView) -> Void) -> IconButton {
-            let edit = IconButton(symbol: "slider.horizontal.3", size: .compact,
-                                  toolTip: String(localized: "Edit Site", comment: "Tooltip of the button that changes a site you added to Site Search in Settings › Search."))
-            edit.onClick = { [weak edit] _ in
-                var view = edit?.superview
+        learnedSiteGroup.removeAllRows()
+        builtInSiteGroup.removeAllRows()
+        // Opens over the Settings it's in; holds nothing, as the folded box's rows mustn't.
+        func row(name: String, template: String, keyword: String, isOn: Bool, words: String = "", open: @escaping (NSView) -> Void) -> SiteSearchRow {
+            let home = URL(string: template.replacingOccurrences(of: "%s", with: "q")).flatMap { $0.host().flatMap { URL(string: "https://\($0)") } }
+            let domain = SiteSearchRow.shownDomain(of: template)
+            return SiteSearchRow(name: name, domain: domain, keyword: keyword, home: home ?? URL(string: "https://example.com")!, isOn: isOn, words: words) { view in
+                var view: NSView? = view
                 while let next = view, !(next is SettingsView) { view = next.superview }
                 if let view { open(view) }
             }
-            return edit
         }
-        for site in SiteSearches.custom {
-            let toggle = Toggle(isOn: site.isEnabled)
-            toggle.onChange = { on in SiteSearches.setEnabled(on, custom: site.id) }
-            toggle.setAccessibilityLabel(String(localized: "Turn \(site.name) on or off", comment: "A site's switch in Settings › Search › Site Search, for VoiceOver. The placeholder is the site's name."))
-            // Delete is in its Edit sheet, so every row's controls end on the page's edge.
-            let edit = editButton { SiteSearchSheet.edit(site, in: $0, delete: .delete { host in
-                (host as? SettingsView)?.confirm(title: String(localized: "Delete “\(site.name)” from Site Search?", comment: "Title of the sheet that deletes a site from Site Search in Settings › Search. The placeholder is its name."),
-                                                 message: String(localized: "Its keyword no longer searches it from the address bar.", comment: "Message of the sheet that deletes a site from Site Search in Settings › Search."),
-                                                 action: String(localized: "Delete", comment: "Button of the sheet that deletes a site from Site Search in Settings › Search.")) {
-                    SiteSearches.remove(site.id)
-                }
-            }) }
-            let row = FormRow(title: site.name, detail: site.template, control: controls([keyCap(site.keyword), toggle, edit]))
-            row.detailTruncatesMiddle = true
-            row.keywords = site.keyword
-            siteSearchGroup.add(row)
+        func empty(_ text: String) -> FormRow {
+            let row = FormRow(title: text, control: NSView())
+            row.titleColor = Tokens.Color.textSecondary
+            row.isEmptyState = true
+            return row
         }
-        let learned = SiteSearches.learned
-        if !learned.isEmpty {
-            let header = FormRow(title: String(localized: "\(learned.count) sites you searched on", comment: "Heads the list of sites Zigzag learned from your searches in Settings › Search › Site Search: how many."),
-                                 control: NSView())
-            let words = learned.map { "\($0.name) \($0.keyword) \($0.domain)" }
-            siteSearchGroup.add(fold("learned site search", header: header, contents: words.joined(separator: " "), in: learned.count) {
-                learned.map { site in
-                    let toggle = Toggle(isOn: site.isEnabled)
-                    toggle.onChange = { on in SiteSearches.setEnabled(on, learned: site.domain) }
-                    toggle.setAccessibilityLabel(String(localized: "Turn \(site.name) on or off", comment: "A site's switch in Settings › Search › Site Search, for VoiceOver. The placeholder is the site's name."))
-                    let edit = editButton { SiteSearchSheet.edit(site.asCustom, replacing: .learned(site.domain), in: $0,
-                                                                 delete: .remove { _ in SiteSearches.removeLearned(site.domain) }) }
-                    let row = FormRow(title: site.name, detail: site.template, control: controls([keyCap(site.keyword), toggle, edit]))
-                    row.detailTruncatesMiddle = true
-                    row.keywords = "\(site.keyword) \(site.domain)"
-                    return row
+        let custom = SiteSearches.custom
+        for site in custom {
+            siteSearchGroup.add(row(name: site.name, template: site.template, keyword: site.keyword, isOn: site.isEnabled) { host in
+                SiteSearchSheet.show(.custom(site), in: host) { site in
+                    (host as? SettingsView)?.confirm(title: String(localized: "Delete “\(site.name)” from Site Search?", comment: "Title of the sheet that deletes a site from Site Search in Settings › Search. The placeholder is its name."),
+                                                     message: String(localized: "Its keyword no longer searches it from the address bar.", comment: "Message of the sheet that deletes a site from Site Search in Settings › Search."),
+                                                     action: String(localized: "Delete", comment: "Button of the sheet that deletes a site from Site Search in Settings › Search.")) {
+                        SiteSearches.remove(site.id)
+                    }
                 }
             })
         }
+        if custom.isEmpty {
+            siteSearchGroup.add(empty(String(localized: "Add a site you search often, like a shop or a wiki.", comment: "In Settings › Search, under Your Sites while you haven't added any.")))
+        }
+        let learned = SiteSearches.learned
+        for site in learned {
+            learnedSiteGroup.add(row(name: site.name, template: site.template, keyword: site.keyword, isOn: site.isEnabled, words: site.domain) { host in
+                SiteSearchSheet.show(.learned(site), in: host)
+            })
+        }
+        if learned.isEmpty { learnedSiteGroup.add(empty(Self.learnedExplanation)) }
         let builtIn = SiteSearch.builtIn
-        list("site search", in: siteSearchGroup,
-             summary: String(localized: "\(builtIn.count) sites from Zigzag", comment: "Heads the folded list of Zigzag's own sites in Settings › Search › Site Search: how many."),
-             words: builtIn.map { "\($0.name) \($0.keys.joined(separator: " "))" }) {
+        let header = FormRow(title: String(localized: "\(builtIn.count) sites from Zigzag", comment: "Heads the folded list of Zigzag's own sites in Settings › Search › Site Search: how many."),
+                             control: NSView())
+        let box = fold("site search", header: header, contents: builtIn.map { "\($0.name) \($0.keys.joined(separator: " "))" }.joined(separator: " "),
+                       in: builtIn.count) {
             builtIn.map { site in
-                let toggle = Toggle(isOn: SiteSearches.isOn(site.id))
-                toggle.onChange = { on in SiteSearches.setOn(on, builtIn: site.id) }
-                toggle.setAccessibilityLabel(String(localized: "Turn \(site.name) on or off", comment: "A site's switch in Settings › Search › Site Search, for VoiceOver. The placeholder is the site's name."))
-                let edit = editButton { SiteSearchSheet.edit(CustomSiteSearch(name: site.name, keyword: site.keyword, template: site.template), replacing: .builtIn(site.id), in: $0) }
-                let row = FormRow(title: site.name, detail: site.template, control: controls([keyCap(site.keyword), toggle, edit]))
-                row.detailTruncatesMiddle = true
-                row.keywords = site.keys.joined(separator: " ")
-                return row
+                row(name: site.name, template: site.template, keyword: site.keyword, isOn: SiteSearches.isOn(site.id), words: site.keys.joined(separator: " ")) { host in
+                    SiteSearchSheet.show(.builtIn(site), in: host)
+                }
             }
         }
+        box.isPlain = true
+        builtInSiteGroup.add(box)
+    }
+
+    private static var learnedExplanation: String {
+        String(localized: "Search once on a site and Zigzag remembers it. Type its name, then Tab.",
+               comment: "In Settings › Search, under Learned from Your Searches: how sites get there and how to use them.")
     }
 
     /// Zigzag Mini.
@@ -4283,7 +4276,34 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     var debugRuleBoxes: [FoldBox] { downloadRuleRows.map(\.row) }
     var debugDeveloperSitesBox: FoldBox? { developmentSitesGroup.rows.first as? FoldBox }
     /// Site Search's rows, the box of Zigzag's own and the rows in it included.
-    var debugSiteSearchRows: [String] { debugRows(siteSearchGroup).map(\.debugTitle) }
+    /// The site search lists' rows, top to bottom: each site's name and a box's header (not what's folded in it), and
+    /// not what an empty list says.
+    var debugSiteSearchRows: [String] {
+        [siteSearchGroup, learnedSiteGroup, builtInSiteGroup].flatMap(\.rows).flatMap { row -> [String] in
+            if let site = row as? SiteSearchRow { return [site.siteName] }
+            if let box = row as? FoldBox { return [box.headerRow.debugTitle] }
+            if let row = row as? FormRow, !row.isEmptyState { return [row.debugTitle] }
+            return []
+        }
+    }
+    func debugSiteSearch(_ arg: String) {
+        let parts = arg.split(separator: " ", maxSplits: 1).map(String.init)
+        let name = parts.count > 1 ? parts[1] : ""
+        switch parts.first ?? "" {
+        case "add": SiteSearchSheet.show(.new, in: self)
+        case "edit": _ = debugSiteSearchViews.first { $0.siteName == name }?.accessibilityPerformPress()
+        case "hover": debugSiteSearchViews.forEach { $0.isHovered = $0.siteName == name }
+        case "close": subviews.compactMap { $0 as? FormSheet }.forEach { $0.close() }
+        default: break
+        }
+    }
+
+    /// The site search rows, for what they show at their end.
+    var debugSiteSearchViews: [SiteSearchRow] {
+        [siteSearchGroup, learnedSiteGroup, builtInSiteGroup].flatMap(\.rows).flatMap { row -> [SiteSearchRow] in
+            (row as? SiteSearchRow).map { [$0] } ?? (row as? FoldBox)?.content.compactMap { $0 as? SiteSearchRow } ?? []
+        }
+    }
     /// The panes whose rows are made.
     var debugBuiltPanes: Set<SettingsPane> { builtPanes }
     /// How many rows a pane's groups hold, a box counted once, feature flags' boxes included.
@@ -4494,7 +4514,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     // The groups' headings, each said once for the page and its search.
     private static var webAppsHeading: String { String(localized: "Installed Apps", comment: "A heading in Settings › General: the sites installed as apps with File › Install as App.") }
     private static var updatesHeading: String { String(localized: "Updates", comment: "A heading in Settings › General: Zigzag's version and how it updates.") }
-    private static var siteSearchHeading: String { String(localized: "Site Search", comment: "A heading in Settings › Search, over the sites you can search from the address bar by typing their keyword and pressing Tab.") }
+    private static var yourSitesHeading: String { String(localized: "Your Sites", comment: "A heading in Settings › Search, over the sites you added to search from the address bar by typing their shortcut and pressing Tab.") }
+    private static var learnedSitesHeading: String { String(localized: "Learned from Your Searches", comment: "A heading in Settings › Search, over the sites Zigzag remembered because you searched on them.") }
+    private static var builtInSitesHeading: String { String(localized: "Built In", comment: "A heading in Settings › Search, over the sites Zigzag can search with Tab out of the box.") }
     private static var downloadRulesHeading: String { String(localized: "Hand Off Downloads and Links", comment: "A heading in Settings › Downloads, over the rules that send a download or a link to another app.") }
     private static var downloadTypesHeading: String { String(localized: "File Types", comment: "A heading in Settings › Downloads, over the file types and where their downloads go.") }
     private static var connectHeading: String { String(localized: "Connect an App", comment: "A heading in Settings › Automation: how to connect an AI app to Zigzag over MCP.") }
@@ -4553,7 +4575,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         case .downloads: [(nil, downloadPlaceGroup), (Self.downloadTypesHeading, downloadTypesGroup), (Self.downloadRulesHeading, downloadRulesGroup)] + (DownloadRulesStore.shared.rules.isEmpty ? [] : [(nil, downloadTestGroup)])
         case .appearance: [(nil, appearanceGroup)]
         case .tabs: [(nil, tabsGroup)]
-        case .search: [(nil, searchGroup), (Self.siteSearchHeading, siteSearchGroup)]
+        case .search: [(nil, searchGroup), (Self.yourSitesHeading, siteSearchGroup), (Self.learnedSitesHeading, learnedSiteGroup), (Self.builtInSitesHeading, builtInSiteGroup)]
         case .mini: [(nil, miniGroup)]
         case .spaces: [(nil, newSpacesGroup), (Self.spacesHeading, spacesGroup)] + (Library.shared.yourSpaces.count > 1 ? [(Self.routesHeading, routesGroup)] : [])
         case .profiles: [(Self.profilesHeading, profilesGroup), (Self.unlistedHeading, unlistedGroup)]
@@ -4724,8 +4746,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             if !DownloadRulesStore.shared.rules.isEmpty { section(nil, downloadTestGroup) }
         case .search:
             section(nil, searchGroup)
-            section(Self.siteSearchHeading, siteSearchGroup, accessory: addSiteSearchButton)
-            note(String(localized: "Type a site’s keyword in the address bar, then press Tab to search it.", comment: "Under the list in Settings › Search › Site Search."))
+            section(Self.yourSitesHeading, siteSearchGroup, accessory: addSiteSearchButton)
+            section(Self.learnedSitesHeading, learnedSiteGroup)
+            // The sentence that explains the list, under it once it has sites; until then it's the list.
+            if !SiteSearches.learned.isEmpty { note(Self.learnedExplanation) }
+            section(Self.builtInSitesHeading, builtInSiteGroup)
         case .general, .appearance, .tabs, .mini, .automation:
             for (title, group) in groups(of: pane) { section(title, group) }
         case .spaces:
