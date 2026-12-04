@@ -9,6 +9,7 @@
 
 ### Исправлено
 - Вход в Slack на Mac с Safari старше 26 больше не сообщает, что браузер не поддерживается. Slack отклоняет эти версии, поэтому его страницам теперь сообщается, что Zigzag — это Safari 26. Спасибо [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- ⌘← и ⌘→ на странице снова переходят на одну страницу назад или вперёд, а не на две, на GitHub и других сайтах. Страница, которая сама использует эти клавиши, теперь получает их, как в Safari. Спасибо [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
 
 ## [1.0.0] - 2026-11-30
 

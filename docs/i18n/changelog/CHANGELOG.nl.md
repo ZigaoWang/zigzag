@@ -9,6 +9,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - Inloggen bij Slack meldt op een Mac met Safari ouder dan 26 niet meer dat je browser niet wordt ondersteund. Slack weigert die versies, dus de pagina’s van Slack krijgen nu te horen dat Zigzag Safari 26 is. Met dank aan [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- ⌘← en ⌘→ op een pagina gaan weer één pagina terug of vooruit in plaats van twee, op GitHub en andere sites. Een pagina die die toetsen zelf gebruikt, houdt ze nu, zoals in Safari. Met dank aan [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
 
 ## [1.0.0] - 2026-11-30
 

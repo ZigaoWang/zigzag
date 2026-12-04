@@ -9,6 +9,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Corrections
 - La connexion à Slack n’indique plus que le navigateur n’est pas pris en charge sur un Mac avec Safari antérieur à la version 26. Slack refuse ces versions, ses pages apprennent donc désormais que Zigzag est Safari 26. Merci à [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- ⌘← et ⌘→ sur une page reculent ou avancent de nouveau d’une seule page au lieu de deux, sur GitHub et d’autres sites. Une page qui utilise elle-même ces touches les garde désormais, comme dans Safari. Merci à [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
 
 ## [1.0.0] - 2026-11-30
 

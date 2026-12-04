@@ -9,6 +9,7 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 
 ### 修正
 - Safari 26 より前の Mac で、Slack へのサインインに「ブラウザがサポートされていません」と表示されなくなりました。Slack はそれらのバージョンを受け付けないため、Slack のページには Zigzag を Safari 26 として伝えます。[Br04lkv4m](https://github.com/Br04lkv4m)さん、ありがとうございます。([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- ページで ⌘← と ⌘→ を押すと、GitHub などのサイトで 2 ページ移動していた問題を修正し、1 ページずつ戻る・進むようになりました。これらのキーを自分で使うページでは、Safari と同じくページ側の動作になります。[henrikbroselid](https://github.com/henrikbroselid)さん、ありがとうございます。([#709](https://github.com/ZigaoWang/zigzag/issues/709))
 
 ## [1.0.0] - 2026-11-30
 

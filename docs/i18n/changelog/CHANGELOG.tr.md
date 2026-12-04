@@ -9,6 +9,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Düzeltmeler
 - Safari 26’dan eski bir sürümün olduğu Mac’te Slack’e giriş yaparken artık tarayıcının desteklenmediği söylenmiyor. Slack bu sürümleri reddettiği için sayfalarına artık Zigzag’ın Safari 26 olduğu bildiriliyor. Teşekkürler: [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- Bir sayfada ⌘← ve ⌘→ artık GitHub ve diğer sitelerde iki değil, yine bir sayfa geri veya ileri gidiyor. Bu tuşları kendisi kullanan bir sayfa, Safari’deki gibi artık onları alıyor. Teşekkürler: [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
 
 ## [1.0.0] - 2026-11-30
 
