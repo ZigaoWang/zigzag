@@ -343,8 +343,9 @@ struct HandoffPanelTests {
         DownloadManager.shared.debugSetState(.handedOff, of: download)
         DownloadManager.shared.debugSetDestination(file, of: download)
         DownloadManager.shared.debugSetHandoffLine("Torrents: handed this file to rTorrent", of: download)
-        DownloadManager.shared.debugAdd(download)
-        defer { DownloadManager.shared.remove(download) }
+        // The only download listed, whatever other tests left in the shared list.
+        let others = DownloadManager.shared.debugReplaceItems(with: [download])
+        defer { DownloadManager.shared.debugReplaceItems(with: others) }
 
         let manager = TabManager(spaceID: Library.shared.spaces[0].id)
         defer { manager.invalidate() }
