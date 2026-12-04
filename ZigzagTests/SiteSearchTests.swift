@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// Settings › Search › Site Search and the command bar's Tab into a site (specs/settings.md, Search).
@@ -154,5 +155,313 @@ import Testing
             SiteSearches.remove(SiteSearches.custom[0].id)
             #expect(settings.debugSiteSearchRows.first == "\(SiteSearch.builtIn.count) sites from Zigzag")
         }
+    }
+}
+
+/// Sites you search on, learned for Tab (specs/settings.md, Sites you search on).
+@MainActor @Suite(.serialized) struct SiteSearchLearningTests {
+    private typealias Submission = SiteSearchLearning.Submission
+
+    private func withStore(_ body: () async throws -> Void) async rethrows {
+        let name = "SiteSearchLearningTests.\(UUID().uuidString)"
+        let previous = SiteSearches.defaults
+        SiteSearches.defaults = UserDefaults(suiteName: name)!
+        defer {
+            SiteSearches.defaults.removePersistentDomain(forName: name)
+            SiteSearches.defaults = previous
+        }
+        try await body()
+    }
+
+    private let taobaoForm = Submission(action: URL(string: "https://s.taobao.com/search?old=1#top"), pairs: [("q", nil), ("ie", "utf8")])
+
+    private func noFetch(_ url: URL) async -> Data? {
+        Issue.record("fetched \(url)")
+        return nil
+    }
+
+    @Test func aSiteSearchedOnIsLearned() async throws {
+        try await withStore {
+            #expect(await SiteSearchLearning.shared.learn(taobaoForm, onHost: "www.taobao.com", fetch: noFetch))
+            let learned = try #require(SiteSearches.learned.first)
+            #expect(learned.domain == "taobao.com" && learned.name == "taobao.com" && learned.isEnabled)
+            #expect(learned.template == "https://s.taobao.com/search?q=%s&ie=utf8")
+            let site = try #require(SiteSearch.match("taobao"))
+            #expect(site.isLearned && site.name == "taobao.com")
+            #expect(SiteSearch.match("taob")?.isLearned == true)
+            #expect(SiteSearch.match("taobao.com")?.isLearned == true)
+            #expect(site.url(for: "red shoes")?.absoluteString == "https://s.taobao.com/search?q=red%20shoes&ie=utf8")
+            // The site's own name, when the page gives one.
+            var named = taobaoForm
+            named.siteName = " 淘宝网 \n"
+            SiteSearches.removeLearned("taobao.com")
+            #expect(await SiteSearchLearning.shared.learn(named, onHost: "www.taobao.com", fetch: noFetch))
+            #expect(SiteSearches.learned.first?.name == "淘宝网")
+        }
+    }
+
+    @Test func openSearchIsPreferredAndReadSafely() async throws {
+        try await withStore {
+            let description = """
+            <?xml version="1.0"?>
+            <OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+              <ShortName>Example Shop</ShortName>
+              <Url type="application/x-suggestions+json" template="https://shop.example.co.uk/suggest?q={searchTerms}"/>
+              <Url type="text/html" method="get" template="https://shop.example.co.uk/find?q={searchTerms}&amp;page={startPage?}&amp;enc={inputEncoding}"/>
+            </OpenSearchDescription>
+            """
+            var fetched: [URL] = []
+            var submission = Submission(action: URL(string: "https://shop.example.co.uk/search"), pairs: [("query", nil)])
+            submission.openSearch = URL(string: "https://shop.example.co.uk/opensearch.xml")
+            #expect(await SiteSearchLearning.shared.learn(submission, onHost: "shop.example.co.uk") { url in
+                fetched.append(url)
+                return Data(description.utf8)
+            })
+            #expect(fetched == [URL(string: "https://shop.example.co.uk/opensearch.xml")!])
+            #expect(SiteSearches.learned.first?.name == "Example Shop")
+            #expect(SiteSearches.learned.first?.template == "https://shop.example.co.uk/find?q=%s&page=&enc=UTF-8")
+            // Learned already: nothing is fetched again.
+            #expect(await SiteSearchLearning.shared.learn(submission, onHost: "shop.example.co.uk", fetch: noFetch))
+
+            // A description on another site isn't fetched; the form's address is kept.
+            SiteSearches.removeLearned("example.co.uk")
+            submission.openSearch = URL(string: "https://elsewhere.test/opensearch.xml")
+            #expect(await SiteSearchLearning.shared.learn(submission, onHost: "shop.example.co.uk", fetch: noFetch))
+            #expect(SiteSearches.learned.first?.template == "https://shop.example.co.uk/search?query=%s")
+
+            // One that searches another site, or has a parameter Zigzag can't fill, gives way to the form.
+            #expect(SiteSearchLearning.openSearch(Data(description.replacingOccurrences(of: "https://shop.example.co.uk/find", with: "https://evil.test/find").utf8))?.template
+                    == "https://evil.test/find?q=%s&page=&enc=UTF-8")
+            SiteSearches.removeLearned("example.co.uk")
+            submission.openSearch = URL(string: "https://shop.example.co.uk/opensearch.xml")
+            #expect(await SiteSearchLearning.shared.learn(submission, onHost: "shop.example.co.uk") { _ in
+                Data(description.replacingOccurrences(of: "https://shop.example.co.uk/find", with: "https://evil.test/find").utf8)
+            })
+            #expect(SiteSearches.learned.first?.template == "https://shop.example.co.uk/search?query=%s")
+            #expect(SiteSearchLearning.openSearch(Data(description.replacingOccurrences(of: "{inputEncoding}", with: "{sessionKey}").utf8)) == nil)
+            #expect(SiteSearchLearning.openSearch(Data("<html>not a description</html>".utf8)) == nil)
+            // POST only: none.
+            #expect(SiteSearchLearning.openSearch(Data(description.replacingOccurrences(of: "method=\"get\"", with: "method=\"post\"").utf8)) == nil)
+        }
+    }
+
+    @Test func formsThatAreNotASearchAreNotLearned() async throws {
+        // The page's side: what the script reads from each form.
+        let html = """
+        <form id="search" action="/s"><input type="search" name="q" value="shoes"><input type="hidden" name="ie" value="utf8">
+          <input type="checkbox" name="new" value="1"><select name="sort"><option value="a" selected>A</option><option value="b">B</option></select></form>
+        <form id="post" method="post" action="/s"><input name="q" value="shoes"></form>
+        <form id="password" action="/s"><input name="q" value="shoes"><input type="password" name="p" value="x"></form>
+        <form id="textarea" action="/s"><input name="q" value="shoes"><textarea name="t"></textarea></form>
+        <form id="two" action="/s"><input name="q" value="shoes"><input name="r" value="x"></form>
+        <form id="email" action="/s"><input type="email" name="q" value="a@b.c"></form>
+        <form id="checked" action="/s"><input name="q" value="shoes"><input type="checkbox" name="new" value="1"></form>
+        <form id="empty" action="/s"><input name="q" value=" "></form>
+        """
+        let webView = await page(html)
+        func read(_ id: String, typed: Bool = true, prepare: String = "") async throws -> [String: Any]? {
+            let result = try await webView.evaluateJavaScript("""
+                (() => { \(prepare); const form = document.getElementById('\(id)');
+                  return JSON.stringify((\(SiteSearchLearning.reader))(form, null, () => \(typed))); })()
+                """) as? String
+            return try result.flatMap { try JSONSerialization.jsonObject(with: Data($0.utf8), options: .fragmentsAllowed) as? [String: Any] }
+        }
+        let search = try #require(try await read("search"))
+        #expect(search["action"] as? String == "https://forms.test/s")
+        #expect((search["pairs"] as? [[Any]])?.map { "\($0[0])=\($0[1] is NSNull ? "%s" : "\($0[1])")" } == ["q=%s", "ie=utf8", "sort=a"])
+        #expect(try await read("search", typed: false) == nil)
+        for id in ["post", "password", "textarea", "two", "email", "empty"] { #expect(try await read(id) == nil, "\(id)") }
+        #expect(try await read("checked", prepare: "document.querySelector('#checked [name=new]').checked = true") == nil)
+        #expect(try await read("search", prepare: "document.querySelector('#search select').value = 'b'") == nil)
+
+        // Zigzag's side: hidden fields that carry a key, or that are long, keep a form out.
+        for (name, value) in [("csrf_token", "abc"), ("sessionid", "1"), ("key", "x"), ("ref", String(repeating: "a", count: 65))] {
+            #expect(SiteSearchLearning.formTemplate(Submission(action: URL(string: "https://www.taobao.com/s"), pairs: [("q", nil), (name, value)]), domain: "taobao.com") == nil)
+        }
+        #expect(SiteSearchLearning.formTemplate(Submission(action: URL(string: "https://www.taobao.com/s"), pairs: [("q", nil), ("q2", nil)]), domain: "taobao.com") == nil)
+        #expect(SiteSearchLearning.formTemplate(Submission(action: URL(string: "https://www.taobao.com/s"), pairs: [("q", nil), ("cat", "a b&c")]), domain: "taobao.com")
+                == "https://www.taobao.com/s?q=%s&cat=a+b%26c")
+    }
+
+    @Test func onlySameSiteHttpsAddressesAreKept() async throws {
+        try await withStore {
+            for action in ["http://s.taobao.com/search", "https://evil.test/search", "https://user:pw@s.taobao.com/search"] {
+                #expect(SiteSearchLearning.formTemplate(Submission(action: URL(string: action), pairs: [("q", nil)]), domain: "taobao.com") == nil, "\(action)")
+            }
+            #expect(!SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://evil.test/?q=%s"))
+            #expect(!SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "http://taobao.com/?q=%s"))
+            #expect(!SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://taobao.com/?q=%s&r=%s"))
+            // A page that's an address or has no registrable domain teaches nothing.
+            #expect(await !SiteSearchLearning.shared.learn(Submission(action: URL(string: "https://127.0.0.1/s"), pairs: [("q", nil)]), onHost: "127.0.0.1", fetch: noFetch))
+            #expect(SiteSearches.learned.isEmpty)
+        }
+    }
+
+    @Test func visitsPrivateWindowsAndKnownSitesTeachNothing() async throws {
+        try await withStore {
+            // A page with a search box, visited, and its form sent by the page itself: the script says nothing.
+            let messages = Recorder()
+            let webView = await page("""
+                <form action="/s"><input type="search" name="q"></form>
+                <script>setTimeout(() => { const f = document.forms[0]; f.q.value = 'shoes'; f.requestSubmit(); }, 50)</script>
+                """, watched: messages)
+            _ = webView
+            try await Task.sleep(for: .milliseconds(600))
+            #expect(messages.bodies.isEmpty)
+
+            let body: [String: Any] = ["form": ["action": "https://s.taobao.com/search", "pairs": [["q", NSNull()]]], "openSearch": "", "siteName": ""]
+            let space = Library.shared.spaces[0].id
+            let tab = Tab(url: nil, title: "A", spaceID: space)
+            tab.privateStore = .nonPersistent()
+            #expect(SiteSearchLearning.shared.receive(body, from: tab, scheme: "https", host: "www.taobao.com", fetch: noFetch) == nil)
+            tab.privateStore = nil
+            #expect(SiteSearchLearning.shared.receive(body, from: tab, scheme: "http", host: "www.taobao.com", fetch: noFetch) == nil)
+            #expect(SiteSearches.learned.isEmpty)
+            let learning = try #require(SiteSearchLearning.shared.receive(body, from: tab, scheme: "https", host: "www.taobao.com", fetch: noFetch))
+            #expect(await learning.value)
+            #expect(SiteSearches.learned.map(\.domain) == ["taobao.com"])
+
+            // Zigzag's own, on or off, and yours are never learned.
+            let youtube = Submission(action: URL(string: "https://www.youtube.com/results"), pairs: [("search_query", nil)])
+            #expect(await !SiteSearchLearning.shared.learn(youtube, onHost: "www.youtube.com", fetch: noFetch))
+            SiteSearches.setOn(false, builtIn: "youtube")
+            #expect(await !SiteSearchLearning.shared.learn(youtube, onHost: "www.youtube.com", fetch: noFetch))
+            #expect(SiteSearches.save(CustomSiteSearch(name: "Shop", keyword: "shop", template: "https://shop.example.co.uk/s?q=%s")) != nil)
+            #expect(await !SiteSearchLearning.shared.learn(Submission(action: URL(string: "https://shop.example.co.uk/x"), pairs: [("q", nil)]), onHost: "shop.example.co.uk", fetch: noFetch))
+            #expect(SiteSearches.learned.map(\.domain) == ["taobao.com"])
+        }
+    }
+
+    @Test func learnedSitesComeAfterBuiltInsAndYours() async throws {
+        try await withStore {
+            #expect(SiteSearches.learn(domain: "amazon.de", name: "Amazon", template: "https://www.amazon.de/s?k=%s"))
+            #expect(SiteSearch.match("amazon")?.id == "amazon")
+            #expect(SiteSearch.match("amazon.de")?.isLearned == true)
+            #expect(SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://s.taobao.com/search?q=%s"))
+            #expect(SiteSearches.save(CustomSiteSearch(name: "Mine", keyword: "taobao", template: "https://127.0.0.1:9/?q=%s")) != nil)
+            #expect(SiteSearch.match("taobao")?.name == "Mine")
+        }
+    }
+
+    @Test func theLearnedListIsBounded() async throws {
+        try await withStore {
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            for i in 0..<SiteSearches.learnedLimit {
+                #expect(SiteSearches.learn(domain: "site\(i).com", name: "", template: "https://site\(i).com/?q=%s", at: start.addingTimeInterval(Double(i) * 60)))
+            }
+            // The oldest, searched again with Tab, stays; the next oldest goes.
+            let oldest = try #require(SiteSearches.learned.last)
+            #expect(oldest.domain == "site0.com")
+            SiteSearches.searched(oldest.site, at: start.addingTimeInterval(2 * 24 * 60 * 60))
+            #expect(SiteSearches.learned.first?.domain == "site0.com")
+            #expect(SiteSearches.learn(domain: "new.com", name: "", template: "https://new.com/?q=%s", at: start.addingTimeInterval(3 * 24 * 60 * 60)))
+            let domains = SiteSearches.learned.map(\.domain)
+            #expect(domains.count == SiteSearches.learnedLimit)
+            #expect(domains.first == "new.com" && domains.contains("site0.com") && !domains.contains("site1.com"))
+            // Searched again within a day: nothing is written.
+            let before = SiteSearches.defaults.data(forKey: SiteSearches.learnedKey)
+            #expect(SiteSearches.learn(domain: "new.com", name: "", template: "https://new.com/?q=%s", at: start.addingTimeInterval(3 * 24 * 60 * 60 + 60)))
+            #expect(SiteSearches.defaults.data(forKey: SiteSearches.learnedKey) == before)
+        }
+    }
+
+    @Test func offStaysOffAndRemoveForgets() async throws {
+        try await withStore {
+            #expect(SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://s.taobao.com/search?q=%s"))
+            SiteSearches.setEnabled(false, learned: "taobao.com")
+            #expect(SiteSearch.match("taobao") == nil)
+            #expect(SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://s.taobao.com/search?q=%s", at: Date().addingTimeInterval(3 * 24 * 60 * 60)))
+            #expect(SiteSearches.learned.first?.isEnabled == false)
+            #expect(SiteSearch.match("taobao") == nil)
+            SiteSearches.removeLearned("taobao.com")
+            #expect(SiteSearches.learned.isEmpty)
+            #expect(SiteSearches.defaults.data(forKey: SiteSearches.learnedKey) == nil)
+            #expect(SiteSearch.match("taobao") == nil)
+            #expect(SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://s.taobao.com/search?q=%s"))
+            #expect(SiteSearch.match("taobao")?.isLearned == true)
+        }
+    }
+
+    @Test func learnedSitesSyncAndAreBackedUp() {
+        #expect(SyncPreferences.keys.contains(SiteSearches.learnedKey))
+        #expect(ZigzagBackup.settingKeys.contains(SiteSearches.learnedKey))
+    }
+
+    @Test func settingsListsLearnedSitesBetweenYoursAndZigzags() async throws {
+        try await withStore {
+            #expect(SiteSearches.save(CustomSiteSearch(name: "Mine", keyword: "mi", template: "https://127.0.0.1:9/?q=%s")) != nil)
+            let settings = SettingsView(pane: .search)
+            settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+            settings.layoutSubtreeIfNeeded()
+            #expect(!settings.debugSiteSearchRows.contains { $0.contains("searched on") })
+            #expect(SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://s.taobao.com/search?q=%s"))
+            let rows = settings.debugSiteSearchRows
+            #expect(rows.first == "Mine")
+            let learned = try #require(rows.firstIndex(of: "1 site you searched on"))
+            let builtIn = try #require(rows.firstIndex(of: "\(SiteSearch.builtIn.count) sites from Zigzag"))
+            #expect(learned < builtIn)
+            #expect(rows.contains("Taobao"))
+            SiteSearches.removeLearned("taobao.com")
+            #expect(!settings.debugSiteSearchRows.contains("Taobao"))
+        }
+    }
+
+    @Test func editingABuiltInMakesItYours() async throws {
+        try await withStore {
+            let edited = CustomSiteSearch(name: "YouTube", keyword: "yt", template: "https://www.youtube.com/results?search_query=%s&sp=EgIQAQ")
+            #expect(SiteSearches.save(edited) == nil)
+            #expect(SiteSearches.save(edited, replacing: .builtIn("youtube")) != nil)
+            #expect(!SiteSearches.isOn("youtube"))
+            let site = try #require(SiteSearch.match("yt"))
+            #expect(site.isCustom && site.url(for: "cats")?.absoluteString == "https://www.youtube.com/results?search_query=cats&sp=EgIQAQ")
+            // Switched on again, both are offered: yours by its keyword first.
+            SiteSearches.setOn(true, builtIn: "youtube")
+            #expect(SiteSearch.match("yt")?.isCustom == true)
+            #expect(SiteSearch.all.contains { $0.id == "youtube" })
+        }
+    }
+
+    @Test func editingALearnedSiteMakesItYours() async throws {
+        try await withStore {
+            #expect(SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://s.taobao.com/search?q=%s"))
+            var mine = try #require(SiteSearches.learned.first).asCustom
+            #expect(mine.keyword == "taobao")
+            mine.keyword = "tb"
+            mine.template = "https://s.taobao.com/search?q=%s&sort=sale-desc"
+            #expect(SiteSearches.save(mine, replacing: .learned("taobao.com")) != nil)
+            #expect(SiteSearches.learned.isEmpty)
+            #expect(SiteSearch.match("tb")?.url(for: "x")?.absoluteString == "https://s.taobao.com/search?q=x&sort=sale-desc")
+            // Searching there again learns nothing: it's yours now.
+            #expect(await !SiteSearchLearning.shared.learn(Submission(action: URL(string: "https://s.taobao.com/search"), pairs: [("q", nil)]), onHost: "www.taobao.com"))
+        }
+    }
+
+    // MARK: - Pages
+
+    private final class Loading: NSObject, WKNavigationDelegate {
+        var done: CheckedContinuation<Void, Never>?
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { done?.resume(); done = nil }
+    }
+
+    private final class Recorder: NSObject, WKScriptMessageHandler {
+        var bodies: [Any] = []
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) { bodies.append(message.body) }
+    }
+
+    private func page(_ html: String, watched: Recorder? = nil) async -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        if let watched {
+            configuration.userContentController.addUserScript(SiteSearchLearning.script)
+            configuration.userContentController.add(watched, contentWorld: .defaultClient, name: SiteSearchLearning.messageName)
+        }
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 400, height: 300), configuration: configuration)
+        let loading = Loading()
+        webView.navigationDelegate = loading
+        await withCheckedContinuation { done in
+            loading.done = done
+            webView.loadHTMLString(html, baseURL: URL(string: "https://forms.test/"))
+        }
+        return webView
     }
 }
