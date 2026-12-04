@@ -740,8 +740,32 @@ enum SnapshotStore {
     }()
 
     /// A snapshot's bytes drawn, from its largest bitmap.
+    ///
+    /// A representation's `pixelsWide`/`pixelsHigh` is the size it would be drawn at, times this screen's backing
+    /// scale — not its bitmap's own pixels. On a 1× display a 2048-pixel picture at 1024 points therefore reports
+    /// 1024×1024, a quarter of the 16 MB it holds, and the cache evicts four times later than its budget allows.
+    /// (A 2× Mac hides the fault, because there points × 2 happen to match the bitmap.)
+    ///
+    /// So a bitmap rep is measured by its own pixels, and any other kind by the bitmap it hands back. The kinds that
+    /// would have to draw or decode to answer — a drawing handler, a PDF page, a Core Image image — are measured by
+    /// their drawn size instead, so measuring never decompresses a picture. A `CGImage`-backed rep, the kind `save`
+    /// is given, answers from the bitmap it already holds: a lookup, not a draw.
     static func bytes(of image: NSImage) -> Int {
-        image.representations.map { $0.pixelsWide * $0.pixelsHigh * 4 }.max() ?? 0
+        func drawnSize() -> Int {
+            let scale = NSScreen.main?.backingScaleFactor ?? 2
+            let width = Int(image.size.width * scale), height = Int(image.size.height * scale)
+            return max(width, 0) * max(height, 0) * 4
+        }
+        let sizes = image.representations.map { rep -> Int in
+            if rep is NSBitmapImageRep { return rep.pixelsWide * rep.pixelsHigh * 4 }
+            if rep is NSCustomImageRep || rep is NSPDFImageRep || rep is NSCIImageRep { return 0 }
+            if let bitmap = rep.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+                return bitmap.width * bitmap.height * 4
+            }
+            return rep.pixelsWide * rep.pixelsHigh * 4
+        }
+        if let largest = sizes.max(), largest > 0 { return largest }
+        return drawnSize()
     }
 
     /// Memory is short, or Zigzag has been in the background a while: the snapshots kept only here go; each tab
