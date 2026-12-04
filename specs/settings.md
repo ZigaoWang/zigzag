@@ -16,8 +16,9 @@
   No test yet.
 
 ## Search
-- Settings › Search › Site Search → the sites you added, each with its keyword, switch, Edit and Delete, then Zigzag's own sites in one box headed by how many, each with its keyword and switch.
+- Settings › Search › Site Search → the sites you added, each with its keyword, switch, Edit and Delete, then the sites you searched on in one box headed by how many, each with its keyword, switch, Edit and Remove, then Zigzag's own sites in one box headed by how many, each with its keyword, switch and Edit.
   Test: SiteSearchTests.settingsListsYourSitesThenZigzagsOwn
+  Test: SiteSearchLearningTests.settingsListsLearnedSitesBetweenYoursAndZigzags
 - Zigzag's own sites include Google Drive ("drive") and Gmail ("gmail") → Tab searches your Drive files or your mail.
   Test: SiteSearchTests.googleDriveAndGmailAreSearchedFromTheBar
 - Add Site… with a name, a keyword and an address with %s or {query} → typing the keyword, or the start of the name, in the command bar offers Search and the name; Tab searches that site, as with Zigzag's own.
@@ -35,6 +36,29 @@
   Test: SiteSearchTests.anAddressThatCantSearchIsRefused
 - One of Zigzag's own sites switched off → its keyword and name are no longer offered for Tab; switched on again, they are.
   Test: SiteSearchTests.aBuiltInTurnedOffIsNotOffered
+- Edit on one of Zigzag's own sites or a site you searched on → the sheet opens with its name, keyword and address; Save adds it to your sites as changed. Zigzag's own is switched off in its place, a learned one is gone from its list.
+  Test: SiteSearchLearningTests.editingABuiltInMakesItYours
+  Test: SiteSearchLearningTests.editingALearnedSiteMakesItYours
+
+## Sites you search on
+- A search sent from a site's own search box → Zigzag remembers how that site searches; from then on typing its name or address in the command bar offers Search and the name, and Tab searches it, as with Zigzag's own.
+  Test: SiteSearchLearningTests.aSiteSearchedOnIsLearned
+- How it searches → the address its OpenSearch description gives, when the page you searched on names one; otherwise the address its search form sends to. The description is fetched once, after you searched there, without cookies; nothing else is fetched.
+  Test: SiteSearchLearningTests.openSearchIsPreferredAndReadSafely
+- A form → only one sent by GET with one text field, that you typed in, and nothing else changed by you; never one with a password, file, text area or other kind of field, a hidden field that looks like a key or token, or one the page sends itself.
+  Test: SiteSearchLearningTests.formsThatAreNotASearchAreNotLearned
+- An address learned → https only, on the same site as the page you searched on, with one place for the words; anything else is dropped.
+  Test: SiteSearchLearningTests.onlySameSiteHttpsAddressesAreKept
+- A page only visited, a search in a private window, or a site that's one of Zigzag's own or yours → nothing is learned.
+  Test: SiteSearchLearningTests.visitsPrivateWindowsAndKnownSitesTeachNothing
+- A learned site and one of Zigzag's own or yours both matching what you typed → Zigzag's own or yours comes first, as before.
+  Test: SiteSearchLearningTests.learnedSitesComeAfterBuiltInsAndYours
+- At most 50 sites are kept; a new one beyond that replaces the one searched least recently. Searching a learned site on the site or with Tab counts.
+  Test: SiteSearchLearningTests.theLearnedListIsBounded
+- A learned site switched off → no longer offered for Tab, and searching there again doesn't switch it back on. Removed → forgotten, until you search there again.
+  Test: SiteSearchLearningTests.offStaysOffAndRemoveForgets
+- Learned sites travel with Settings in iCloud sync and Zigzag backups, as the sites you added do.
+  Test: SiteSearchLearningTests.learnedSitesSyncAndAreBackedUp
 
 ## Language
 - A language picked in Settings › General → a sheet asks to restart in it: Restart Now (Return) switches at once, Later switches the next time Zigzag opens, Cancel keeps the language Zigzag is in and the menu shows it again.
