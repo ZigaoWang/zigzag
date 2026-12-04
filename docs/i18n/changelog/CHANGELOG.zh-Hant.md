@@ -9,19 +9,6 @@
 
 ## [Unreleased]
 
-### 新功能
-- Google Drive 和 Gmail 現在也可以在網址列直接搜尋了：輸入 drive 或 gmail 後按 Tab 鍵，就能搜尋你的檔案或郵件。感謝 [marjorie-lixo](https://github.com/marjorie-lixo)。([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-- 網站搜尋現在會記住你搜尋過的網站：在網站自己的搜尋框裡搜尋一次，之後在網址列輸入它的名稱再按 Tab 鍵，就會在這個網站裡搜尋。設定 › 搜尋 會列出你的網站、記住的網站和 Zigzag 內建的網站，每個都附上快捷詞；點按任意一個，包括 Zigzag 內建的，即可編輯或關閉。內建網站可以隱藏、更改，也能恢復。要加入網站，在網站上隨意搜尋點什麼，然後貼上結果頁的網址。私密視窗裡不會記住任何網站。 ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-
-### 變更
-- 在側邊欄滑動切換空間時，手指越過放開即可切換的位置，Force Touch 觸控板會輕輕震一下，退回去時再震一下。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-
-### 修正
-- 在裝有 Safari 26 之前版本的 Mac 上登入 Slack，不再顯示瀏覽器不受支援。Slack 會拒絕這些版本，所以現在 Slack 的頁面會被告知 Zigzag 是 Safari 26。感謝 [Br04lkv4m](https://github.com/Br04lkv4m)。([#708](https://github.com/ZigaoWang/zigzag/issues/708))
-- 在頁面上按 ⌘← 和 ⌘→ 又只後退或前進一頁了，之前在 GitHub 等網站上會一次走兩頁。自己使用這兩個鍵的頁面現在會收到它們，和 Safari 一樣。感謝 [henrikbroselid](https://github.com/henrikbroselid)。([#709](https://github.com/ZigaoWang/zigzag/issues/709))
-- 開啟 設定 › 分頁 › 離開 Zigzag 時顯示小播放器 後，完全捲出頁面的影片，在你切換到其他 App 時會進入小播放器，即使視窗還看得見。還有一半看得見的話，它就留在頁面裡。感謝 [Lakeland97](https://github.com/Lakeland97)。([#691](https://github.com/ZigaoWang/zigzag/issues/691))
-- 在歡迎視窗裡，「把你的東西搬過來」在 Mac 上找不到其他瀏覽器時會顯示「選取檔案…」，用於匯入密碼、書籤或 Safari 輸出的檔案；Mac 在淺色和深色之間切換時，核取方塊的顏色也保持正確。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
-
 ## [1.0.0] - 2026-11-30
 
 檔案可在分頁中打開，從 Markdown 和程式碼到 Word 和 Pages 文件；密碼鑰匙會顯示在登入欄位下方；AI 應用程式可以只取得你交給它們的分頁。滑動、網站控制、側邊欄和 Zigzag 的各個面板更沉穩，處處對齊。
@@ -53,6 +40,8 @@
 - 「輔助說明」›「報告問題」新增「在 GitHub 上報告」，會在分頁中開啟只填好版本和 Mac 機型的新議題，並顯示支援電子郵件地址和「複製」按鈕，方便郵件連結在其他瀏覽器的網頁郵件中開啟時使用。截圖或影片可以拖進電子郵件或議題，報告也一樣。「輔助說明」›「GitHub 上的 Zigzag」會在 Zigzag 分頁中開啟，「關於 Zigzag」中「原始碼」一列顯示「在 GitHub 上加星號」。 ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
 - 啟動後打開第一個標籤頁時，Zigzag 不再卡一下：深色頁面用的網站修正會在啟動時於背景讀取。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 設定 › 分頁新增「滑鼠滾輪平滑捲動」：滾輪每轉一格只捲動一半的距離，並像 Firefox 那樣平滑滑過去；指標下的區域和自己處理滾輪的網站照常運作。不影響觸控板和巧控滑鼠，預設關閉。感謝 [farfromrefug](https://github.com/farfromrefug)。([#618](https://github.com/ZigaoWang/zigzag/issues/618))
+- Google Drive 和 Gmail 現在也可以在網址列直接搜尋了：輸入 drive 或 gmail 後按 Tab 鍵，就能搜尋你的檔案或郵件。感謝 [marjorie-lixo](https://github.com/marjorie-lixo)。([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- 網站搜尋現在會記住你搜尋過的網站：在網站自己的搜尋框裡搜尋一次，之後在網址列輸入它的名稱再按 Tab 鍵，就會在這個網站裡搜尋。設定 › 搜尋 會列出你的網站、記住的網站和 Zigzag 內建的網站，每個都附上快捷詞；點按任意一個，包括 Zigzag 內建的，即可編輯或關閉。內建網站可以隱藏、更改，也能恢復。要加入網站，在網站上隨意搜尋點什麼，然後貼上結果頁的網址。私密視窗裡不會記住任何網站。 ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### 變更
 - 現在可以固定任意數量的延伸功能。網址列顯示三個：新固定的延伸功能會馬上出現在那裡，被擠出來的延伸功能仍然固定，排在網站設定的延伸功能最前面。固定對所有網站都有效，所以延伸功能選單裡的選項改為「固定到網址列」和「從網址列取消固定」。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -89,6 +78,7 @@
 - 在頁面上捏合以顯示所有分頁現在是一個設定：設定 › 分頁裡的「雙指捏合以顯示所有分頁」，預設關閉，觸控式軌跡板和觸控螢幕上用法一樣。以前只有觸控螢幕會這樣，而且一直開著。 ([#658](https://github.com/ZigaoWang/zigzag/issues/658))
 - 分割畫面時可以把頁面上方的列收起來：在設定 › 分頁裡關掉「在分割頁面上方顯示列」，每個頁面就會延伸到頂端，指標移到頁面頂端時它的列才會蓋下來。預設和以前一樣是開著的。 ([#659](https://github.com/ZigaoWang/zigzag/issues/659))
 - 延伸功能的鍵盤快速鍵可以改了：設定 › 快速鍵裡的「延伸功能」下列出每個延伸功能的命令，可以換鍵、移除，或改回延伸功能內建的；設定 › 延伸功能裡每個延伸功能的框也能直接過去。別的命令已經在用的鍵會被拒絕，並說明是哪個。Firefox 附加元件可以用 `commands.update` 改自己的快速鍵。 ([#660](https://github.com/ZigaoWang/zigzag/issues/660))
+- 在側邊欄滑動切換空間時，手指越過放開即可切換的位置，Force Touch 觸控板會輕輕震一下，退回去時再震一下。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ### 修正
 - 網址列設為自動隱藏時，網址列自己歸位、被視窗頂端的指標或 ⌘L 叫回來時，頁面不會再在不動的指標下跳一下：頁面會捲動同樣的距離，你指著的東西留在原處。在頁面最頂端頁面仍會移動時，網站的懸停效果、指標形狀和左下角的連結位址也會立刻跟上，不用等下次移動指標。感謝 [Kronight](https://github.com/Kronight)。([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -181,6 +171,10 @@
 - 在空間之間滑動時，側邊欄的控制項不再消失：大約從三分之一到三分之二的位置，網址會交叉淡化成即將到來的空間的頁面，網址欄、喜好項目和圓點也交叉淡化成那個空間的樣子，按鈕始終完整顯示，顏色在最清楚的位置以短暫淡入淡出切換。取消滑動會以同樣方式換回原本的；放手之前，分頁不會有任何變化。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - 依賴工作階段 Cookie 的登入（如 Microsoft 365 和 Azure DevOps）現在即使在 Zigzag 累積了許多網站的工作階段 Cookie 後，重新啟動也能保持：超出為下次啟動保留的上限時，留下的是網站最近設定的那些，而不再是依名稱排在前面的，以前這可能把 Microsoft 的登入擠掉。「輔助說明 › 報告問題」現在也會寫明結束時保留了什麼、啟動時放回了什麼。感謝 [retorquere](https://github.com/retorquere)。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - 在空間之間滑動時，網址會像分頁一樣跟著自己的空間一起滑動：即將到來的空間帶著自己的網址，以自己的淺色或深色出現，所以網址不會閃爍、變空白或在半路切換。按鈕、圓點和喜好項目留在原處，隨著手指變為新空間的淺色或深色，並在分頁到位時同時完成，不會延遲。滑到之前開過頁面的空間時，滑動不會再卡一下。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- 在裝有 Safari 26 之前版本的 Mac 上登入 Slack，不再顯示瀏覽器不受支援。Slack 會拒絕這些版本，所以現在 Slack 的頁面會被告知 Zigzag 是 Safari 26。感謝 [Br04lkv4m](https://github.com/Br04lkv4m)。([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- 在頁面上按 ⌘← 和 ⌘→ 又只後退或前進一頁了，之前在 GitHub 等網站上會一次走兩頁。自己使用這兩個鍵的頁面現在會收到它們，和 Safari 一樣。感謝 [henrikbroselid](https://github.com/henrikbroselid)。([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- 開啟 設定 › 分頁 › 離開 Zigzag 時顯示小播放器 後，完全捲出頁面的影片，在你切換到其他 App 時會進入小播放器，即使視窗還看得見。還有一半看得見的話，它就留在頁面裡。感謝 [Lakeland97](https://github.com/Lakeland97)。([#691](https://github.com/ZigaoWang/zigzag/issues/691))
+- 在歡迎視窗裡，「把你的東西搬過來」在 Mac 上找不到其他瀏覽器時會顯示「選取檔案…」，用於匯入密碼、書籤或 Safari 輸出的檔案；Mac 在淺色和深色之間切換時，核取方塊的顏色也保持正確。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [0.10.3] - 2026-12-03
 

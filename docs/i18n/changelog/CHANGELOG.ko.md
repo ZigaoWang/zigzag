@@ -4,19 +4,6 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
-### 새로운 기능
-- 이제 주소 막대에서 Google Drive와 Gmail을 검색할 수 있습니다. drive 또는 gmail을 입력하고 Tab 키를 누르면 파일이나 메일을 검색합니다. [marjorie-lixo](https://github.com/marjorie-lixo) 님께 감사드립니다. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-- 사이트 검색이 이제 검색한 사이트를 기억합니다. 사이트의 검색창에서 한 번 검색하면, 이후에는 주소 막대에 사이트 이름을 입력하고 Tab 키를 눌러 그 사이트를 검색할 수 있습니다. 설정 › 검색에 내 사이트, 기억한 사이트, Zigzag 사이트가 단축어와 함께 표시되며, Zigzag 사이트를 포함해 아무 사이트나 클릭해 편집하거나 끌 수 있습니다. 기본 제공 사이트는 가리거나 변경하고 복원할 수 있습니다. 사이트를 추가하려면 그 사이트에서 아무거나 검색하고 결과 페이지 주소를 붙여 넣으세요. 개인 정보 보호 윈도우에서는 아무것도 기억하지 않습니다. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-
-### 변경 사항
-- 사이드바에서 스페이스를 스와이프할 때, 손을 떼면 스페이스가 바뀌는 지점을 손가락이 지나가면 Force Touch 트랙패드가 부드럽게 한 번 탭하고, 그 아래로 다시 돌아가면 한 번 더 탭합니다. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-
-### 수정 사항
-- Safari 26 이전 버전이 있는 Mac에서 Slack에 로그인할 때 브라우저가 지원되지 않는다는 메시지가 더 이상 나오지 않습니다. Slack이 그 버전들을 거부하므로 이제 Slack 페이지에는 Zigzag가 Safari 26이라고 알립니다. [Br04lkv4m](https://github.com/Br04lkv4m) 님께 감사드립니다. ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
-- 페이지에서 ⌘←와 ⌘→가 GitHub 등 여러 사이트에서 두 페이지씩 이동하던 문제를 고쳐, 다시 한 페이지씩 뒤로 또는 앞으로 갑니다. 이 키를 직접 쓰는 페이지에서는 Safari처럼 페이지가 키를 받습니다. [henrikbroselid](https://github.com/henrikbroselid) 님께 감사드립니다. ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
-- 설정 › 탭 › Zigzag를 떠날 때 미니 플레이어 표시가 켜져 있으면, 페이지 밖으로 완전히 스크롤한 비디오가 이제 다른 앱으로 전환할 때 창이 아직 보이더라도 미니 플레이어로 옮겨집니다. 절반이 아직 보이면 페이지에 남습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#691](https://github.com/ZigaoWang/zigzag/issues/691))
-- 환영 윈도우의 ‘데이터 가져오기’는 Mac에서 다른 브라우저를 찾지 못하면 암호, 책갈피 또는 Safari 내보내기 파일을 위한 ‘파일 선택…’을 보여 주며, Mac이 라이트와 다크 사이를 전환해도 체크박스 색이 유지됩니다. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
-
 ## [1.0.0] - 2026-11-30
 
 Markdown과 코드부터 Word와 Pages 문서까지 파일이 탭에서 열립니다. 패스키가 로그인 필드 아래에 표시되며, AI 앱에는 사용자가 건넨 탭만 허용할 수 있습니다. 쓸어넘기기, 사이트 제어, 사이드바와 Zigzag의 패널이 더 차분해지고 어디서나 가지런히 정렬됩니다.
@@ -48,6 +35,8 @@ Markdown과 코드부터 Word와 Pages 문서까지 파일이 탭에서 열립�
 - 도움말 › 문제 보고에 GitHub에서 보고하기가 추가되어, 버전과 Mac 모델만 채운 새 이슈를 탭에서 엽니다. 메일 링크가 다른 브라우저의 웹메일로 열릴 때를 위해 지원 주소를 복사 버튼과 함께 보여 줍니다. 스크린샷이나 비디오는 이메일이나 이슈로 끌어다 놓을 수 있으며, 보고서도 마찬가지입니다. 도움말 › GitHub의 Zigzag는 Zigzag 탭에서 열리고, Zigzag에 관하여의 소스 코드 행에는 GitHub에서 별표 주기가 표시됩니다. ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
 - 실행 후 첫 탭을 열 때 Zigzag가 잠깐 멈추지 않습니다. 어두운 페이지에 쓰는 사이트별 수정 사항은 실행하는 동안 백그라운드에서 읽습니다. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 설정 › 탭에 마우스 휠로 부드럽게 스크롤이 추가되었습니다. 휠을 한 칸 돌릴 때마다 Firefox처럼 절반 거리를 부드럽게 스크롤하며, 포인터 아래의 영역과 휠을 직접 처리하는 웹 사이트는 이전처럼 작동합니다. 트랙패드와 Magic Mouse에는 영향을 주지 않으며 처음에는 꺼져 있습니다. [farfromrefug](https://github.com/farfromrefug) 님께 감사드립니다. ([#618](https://github.com/ZigaoWang/zigzag/issues/618))
+- 이제 주소 막대에서 Google Drive와 Gmail을 검색할 수 있습니다. drive 또는 gmail을 입력하고 Tab 키를 누르면 파일이나 메일을 검색합니다. [marjorie-lixo](https://github.com/marjorie-lixo) 님께 감사드립니다. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- 사이트 검색이 이제 검색한 사이트를 기억합니다. 사이트의 검색창에서 한 번 검색하면, 이후에는 주소 막대에 사이트 이름을 입력하고 Tab 키를 눌러 그 사이트를 검색할 수 있습니다. 설정 › 검색에 내 사이트, 기억한 사이트, Zigzag 사이트가 단축어와 함께 표시되며, Zigzag 사이트를 포함해 아무 사이트나 클릭해 편집하거나 끌 수 있습니다. 기본 제공 사이트는 가리거나 변경하고 복원할 수 있습니다. 사이트를 추가하려면 그 사이트에서 아무거나 검색하고 결과 페이지 주소를 붙여 넣으세요. 개인 정보 보호 윈도우에서는 아무것도 기억하지 않습니다. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### 변경 사항
 - 이제 확장 프로그램을 개수 제한 없이 고정할 수 있습니다. 주소 막대에는 세 개가 보이며, 새로 고정한 확장 프로그램은 바로 그곳에 나타납니다. 자리를 내준 확장 프로그램은 고정된 채로 사이트 제어의 확장 프로그램 맨 위에 나옵니다. 고정은 모든 사이트에 적용되므로 확장 프로그램 메뉴의 항목이 주소 막대에 고정과 주소 막대에서 고정 해제로 바뀌었습니다. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -84,6 +73,7 @@ Markdown과 코드부터 Word와 Pages 문서까지 파일이 탭에서 열립�
 - 페이지를 핀치하여 모든 탭을 보는 동작이 이제 설정 › 탭의 ‘핀치하여 모든 탭 보기’ 설정이 되었고, 기본값은 꺼짐입니다. 트랙패드에서도 터치스크린과 똑같이 작동합니다. 이전에는 터치스크린에서만, 항상 작동했습니다. ([#658](https://github.com/ZigaoWang/zigzag/issues/658))
 - 분할 보기에서 페이지 위의 막대를 치울 수 있습니다. 설정 › 탭에서 ‘분할된 페이지 위에 막대 표시’를 끄면 각 페이지가 맨 위까지 차고, 페이지 위쪽을 가리키면 그 페이지의 막대가 위에 내려옵니다. 기본값은 이전처럼 켜짐입니다. ([#659](https://github.com/ZigaoWang/zigzag/issues/659))
 - 확장 프로그램의 키보드 단축키를 바꿀 수 있습니다. 설정 › 단축키의 ‘확장 프로그램’ 아래에 각 확장 프로그램의 명령이 나와 새 키를 지정하거나, 지우거나, 확장 프로그램 원래 키로 되돌릴 수 있고, 설정 › 확장 프로그램의 각 확장 프로그램 상자에서도 바로 갈 수 있습니다. 다른 명령이 이미 쓰는 키는 어느 명령인지 알려 주며 거절합니다. Firefox 부가 기능은 `commands.update`로 자신의 단축키를 바꿀 수 있습니다. ([#660](https://github.com/ZigaoWang/zigzag/issues/660))
+- 사이드바에서 스페이스를 스와이프할 때, 손을 떼면 스페이스가 바뀌는 지점을 손가락이 지나가면 Force Touch 트랙패드가 부드럽게 한 번 탭하고, 그 아래로 다시 돌아가면 한 번 더 탭합니다. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ### 수정 사항
 - 주소 막대가 자동 숨기기일 때, 막대가 제자리를 찾거나 창 맨 위의 포인터나 ⌘L로 돌아올 때 멈춘 포인터 아래에서 페이지가 튀지 않습니다. 페이지가 그만큼 스크롤되어 가리키던 것이 그 자리에 남습니다. 페이지 맨 위처럼 페이지가 움직이는 경우에도 사이트의 호버, 포인터 모양, 아래쪽 링크 주소가 포인터를 움직이지 않아도 바로 따라옵니다. [Kronight](https://github.com/Kronight) 님께 감사드립니다. ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -176,6 +166,10 @@ Markdown과 코드부터 Word와 Pages 문서까지 파일이 탭에서 열립�
 - 스페이스 사이를 쓸어넘길 때 사이드바의 컨트롤이 사라지지 않습니다. 약 3분의 1에서 3분의 2 사이에 주소는 다가오는 스페이스의 페이지로 교차 페이드되고, 그 필드와 즐겨찾기, 점도 그 스페이스의 모습으로 교차 페이드되며, 버튼은 그대로 보이고 색만 가장 잘 보이는 지점에서 짧게 페이드되며 바뀝니다. 쓸어넘기기를 취소하면 같은 방식으로 돌아오며, 손을 떼기 전까지 탭은 바뀌지 않습니다. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Microsoft 365, Azure DevOps처럼 세션 쿠키에 기대는 로그인이, Zigzag가 여러 사이트의 세션 쿠키를 쌓은 뒤에도 재시작 후 유지됩니다. 다음 실행을 위해 보관하는 양을 넘으면 이전처럼 이름순으로 앞선 것이 아니라 사이트가 가장 최근에 설정한 것이 남습니다. 이전에는 Microsoft 로그인이 빠질 수 있었습니다. 도움말 › 문제 보고에도 종료할 때 보관한 것과 실행할 때 되돌린 것이 나옵니다. [retorquere](https://github.com/retorquere)님께 감사드립니다. ([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - 스페이스 사이를 쓸어넘길 때 주소가 탭처럼 자기 스페이스와 함께 미끄러집니다. 다가오는 스페이스는 자기 주소를 자기의 밝은 모드나 어두운 모드로 데려오므로, 주소가 번쩍이거나 비거나 중간에 바뀌지 않습니다. 버튼, 점, 즐겨찾기는 제자리에 머물며 손가락을 따라 새 스페이스의 밝은 모드나 어두운 모드로 바뀌고, 탭이 도착할 때 끝나며 그 뒤에 바뀌지 않습니다. 전에 보던 페이지가 있는 스페이스에 도착할 때 쓸어넘기기가 잠깐 멈추지 않습니다. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Safari 26 이전 버전이 있는 Mac에서 Slack에 로그인할 때 브라우저가 지원되지 않는다는 메시지가 더 이상 나오지 않습니다. Slack이 그 버전들을 거부하므로 이제 Slack 페이지에는 Zigzag가 Safari 26이라고 알립니다. [Br04lkv4m](https://github.com/Br04lkv4m) 님께 감사드립니다. ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- 페이지에서 ⌘←와 ⌘→가 GitHub 등 여러 사이트에서 두 페이지씩 이동하던 문제를 고쳐, 다시 한 페이지씩 뒤로 또는 앞으로 갑니다. 이 키를 직접 쓰는 페이지에서는 Safari처럼 페이지가 키를 받습니다. [henrikbroselid](https://github.com/henrikbroselid) 님께 감사드립니다. ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- 설정 › 탭 › Zigzag를 떠날 때 미니 플레이어 표시가 켜져 있으면, 페이지 밖으로 완전히 스크롤한 비디오가 이제 다른 앱으로 전환할 때 창이 아직 보이더라도 미니 플레이어로 옮겨집니다. 절반이 아직 보이면 페이지에 남습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#691](https://github.com/ZigaoWang/zigzag/issues/691))
+- 환영 윈도우의 ‘데이터 가져오기’는 Mac에서 다른 브라우저를 찾지 못하면 암호, 책갈피 또는 Safari 내보내기 파일을 위한 ‘파일 선택…’을 보여 주며, Mac이 라이트와 다크 사이를 전환해도 체크박스 색이 유지됩니다. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [0.10.3] - 2026-12-03
 

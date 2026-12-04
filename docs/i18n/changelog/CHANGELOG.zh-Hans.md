@@ -12,19 +12,6 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
-### 新功能
-- Google Drive 和 Gmail 现在也可以在地址栏里直接搜索了：输入 drive 或 gmail 后按 Tab 键，就能搜索你的文件或邮件。感谢 [marjorie-lixo](https://github.com/marjorie-lixo)。([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-- 网站搜索现在会记住你搜索过的网站：在网站自己的搜索框里搜索一次，之后在地址栏输入它的名字再按 Tab 键，就会在这个网站里搜索。设置 › 搜索 会列出你的网站、记住的网站和 Zigzag 自带的网站，每个都带着快捷词；点按任意一个，包括 Zigzag 自带的，即可编辑或关闭。内置网站可以隐藏、更改，也能恢复。要添加网站，在网站上随便搜索点什么，然后粘贴结果页的地址。无痕窗口里不会记住任何网站。 ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-
-### 更改
-- 在侧边栏滑动切换空间时，手指越过松手即可切换的位置，Force Touch 触控板会轻轻震一下，退回去时再震一下。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-
-### 修复
-- 在装有 Safari 26 之前版本的 Mac 上登录 Slack，不再提示浏览器不受支持。Slack 会拒绝这些版本，所以现在 Slack 的页面会被告知 Zigzag 是 Safari 26。感谢 [Br04lkv4m](https://github.com/Br04lkv4m)。([#708](https://github.com/ZigaoWang/zigzag/issues/708))
-- 在页面上按 ⌘← 和 ⌘→ 又只后退或前进一页了，之前在 GitHub 等网站上会一下走两页。自己使用这两个键的页面现在会收到它们，和 Safari 一样。感谢 [henrikbroselid](https://github.com/henrikbroselid)。([#709](https://github.com/ZigaoWang/zigzag/issues/709))
-- 打开 设置 › 标签页 › 离开 Zigzag 时显示小播放器 后，完全滚出页面的视频，在你切换到其他 App 时会进入小播放器，即使窗口还看得见。还有一半看得见的话，它就留在页面里。感谢 [Lakeland97](https://github.com/Lakeland97)。([#691](https://github.com/ZigaoWang/zigzag/issues/691))
-- 在欢迎窗口里，“把你的东西搬过来”在 Mac 上找不到其他浏览器时会显示“选取文件…”，用于导入密码、书签或 Safari 导出的文件；Mac 在浅色和深色之间切换时，复选框的颜色也保持正确。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
-
 ## [1.0.0] - 2026-11-30
 
 文件可在标签页中打开，从 Markdown 和代码到 Word 和 Pages 文稿；通行密钥显示在登录栏下方；AI 应用可以只获得你交给它们的标签页。轻扫、网站控制、边栏和 Zigzag 的各个面板更加沉稳，处处对齐。
@@ -56,6 +43,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - “帮助”›“报告问题”新增“在 GitHub 上报告”，会在标签页中打开一个只填好版本和 Mac 型号的新 Issue；同时显示支持邮箱地址和“拷贝”按钮，方便邮件链接在其他浏览器的网页邮箱中打开时使用。截屏或视频可以拖进电子邮件或 Issue，报告也一样。“帮助”›“GitHub 上的 Zigzag”会在 Zigzag 标签页中打开，“关于 Zigzag”中“源代码”一行显示“在 GitHub 上加星标”。 ([#684](https://github.com/ZigaoWang/zigzag/issues/684))
 - 启动后打开第一个标签页时，Zigzag 不再卡一下：深色页面用的网站修正会在启动时于后台读取。 ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - 设置 › 标签页新增“鼠标滚轮平滑滚动”：滚轮每转一格只滚动一半的距离，并像 Firefox 那样平滑滑过去；指针下的区域和自己处理滚轮的网站照常工作。不影响触控板和妙控鼠标，默认关闭。感谢 [farfromrefug](https://github.com/farfromrefug)。([#618](https://github.com/ZigaoWang/zigzag/issues/618))
+- Google Drive 和 Gmail 现在也可以在地址栏里直接搜索了：输入 drive 或 gmail 后按 Tab 键，就能搜索你的文件或邮件。感谢 [marjorie-lixo](https://github.com/marjorie-lixo)。([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- 网站搜索现在会记住你搜索过的网站：在网站自己的搜索框里搜索一次，之后在地址栏输入它的名字再按 Tab 键，就会在这个网站里搜索。设置 › 搜索 会列出你的网站、记住的网站和 Zigzag 自带的网站，每个都带着快捷词；点按任意一个，包括 Zigzag 自带的，即可编辑或关闭。内置网站可以隐藏、更改，也能恢复。要添加网站，在网站上随便搜索点什么，然后粘贴结果页的地址。无痕窗口里不会记住任何网站。 ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### 更改
 - 现在可以固定任意数量的扩展。地址栏显示三个：新固定的扩展会马上出现在那里，被挤出来的扩展仍然固定，排在网站设置的扩展最前面。固定对所有网站都有效，所以扩展菜单里的选项改为“固定到地址栏”和“从地址栏取消固定”。([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -92,6 +81,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在页面上捏合以显示所有标签页现在是一个设置：设置 › 标签页里的“双指捏合以显示所有标签页”，默认关闭，触控板和触摸屏上用法一样。以前只有触摸屏会这样，而且一直开着。 ([#658](https://github.com/ZigaoWang/zigzag/issues/658))
 - 分屏时可以把页面上方的栏收起来：在设置 › 标签页里关掉“在分屏页面上方显示栏”，每个页面就会铺到顶部，指针移到页面顶部时它的栏才会盖下来。默认和以前一样是开着的。 ([#659](https://github.com/ZigaoWang/zigzag/issues/659))
 - 扩展的键盘快捷键可以改了：设置 › 快捷键里的“扩展”下列出每个扩展的命令，可以换键、去掉，或改回扩展自带的；设置 › 扩展里每个扩展的框也能直接过去。别的命令已经在用的键会被拒绝，并说明是哪个。Firefox 附加组件可以用 `commands.update` 改自己的快捷键。 ([#660](https://github.com/ZigaoWang/zigzag/issues/660))
+- 在侧边栏滑动切换空间时，手指越过松手即可切换的位置，Force Touch 触控板会轻轻震一下，退回去时再震一下。([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ### 修复
 - 地址栏设为自动隐藏时，地址栏自己归位、被窗口顶端的指针或 ⌘L 叫回来时，页面不会再在不动的指针下跳一下：页面会滚动同样的距离，你指着的东西留在原处。在页面最顶端页面仍会移动时，网站的悬停效果、指针形状和左下角的链接地址也会立刻跟上，不用等下次移动指针。感谢 [Kronight](https://github.com/Kronight)。([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -184,6 +174,10 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在空间之间轻扫时，边栏的控件不再消失：大约从三分之一到三分之二的位置，地址会交叉淡化成即将到来的空间的页面，地址栏、个人收藏和圆点也交叉淡化成那个空间的样子，按钮始终完整显示，颜色在最清楚的位置以短暂淡入淡出切换。取消轻扫会以同样方式换回原来的；松手之前，标签页不会有任何变化。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - 依赖会话 Cookie 的登录（如 Microsoft 365 和 Azure DevOps）现在即使在 Zigzag 积累了许多网站的会话 Cookie 后，重启也能保持：超出为下次启动保留的上限时，留下的是网站最近设置的那些，而不再是按名称排在前面的，以前这可能把 Microsoft 的登录挤掉。“帮助 › 报告问题”现在也会写明退出时保留了什么、启动时放回了什么。感谢 [retorquere](https://github.com/retorquere)。([#502](https://github.com/ZigaoWang/zigzag/issues/502))
 - 在空间之间轻扫时，地址会像标签页一样跟着自己的空间一起滑动：即将到来的空间带着自己的地址，以自己的浅色或深色出现，所以地址不会闪烁、变空白或在半路切换。按钮、圆点和个人收藏留在原处，随着手指变为新空间的浅色或深色，并在标签页到位时同时完成，不会滞后。滑到之前打开过页面的空间时，轻扫不会再卡一下。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- 在装有 Safari 26 之前版本的 Mac 上登录 Slack，不再提示浏览器不受支持。Slack 会拒绝这些版本，所以现在 Slack 的页面会被告知 Zigzag 是 Safari 26。感谢 [Br04lkv4m](https://github.com/Br04lkv4m)。([#708](https://github.com/ZigaoWang/zigzag/issues/708))
+- 在页面上按 ⌘← 和 ⌘→ 又只后退或前进一页了，之前在 GitHub 等网站上会一下走两页。自己使用这两个键的页面现在会收到它们，和 Safari 一样。感谢 [henrikbroselid](https://github.com/henrikbroselid)。([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- 打开 设置 › 标签页 › 离开 Zigzag 时显示小播放器 后，完全滚出页面的视频，在你切换到其他 App 时会进入小播放器，即使窗口还看得见。还有一半看得见的话，它就留在页面里。感谢 [Lakeland97](https://github.com/Lakeland97)。([#691](https://github.com/ZigaoWang/zigzag/issues/691))
+- 在欢迎窗口里，“把你的东西搬过来”在 Mac 上找不到其他浏览器时会显示“选取文件…”，用于导入密码、书签或 Safari 导出的文件；Mac 在浅色和深色之间切换时，复选框的颜色也保持正确。([#675](https://github.com/ZigaoWang/zigzag/issues/675))
 
 ## [0.10.3] - 2026-12-03
 
