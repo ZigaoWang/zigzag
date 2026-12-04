@@ -12,6 +12,9 @@ final class OnboardingView: NSView {
     private let surface = BrandSurface()
     private var page: NSView?
 
+    /// The browsers the import step lists; tests give it their own.
+    static var detectSources: () -> [ImportCoordinator.Source] = { ImportCoordinator.detectedSources() }
+
     /// Set if Zigzag has to reopen to pick up a permission: onboarding then picks up on the import step.
     static var resumeOnBring: Bool {
         get { UserDefaults.standard.bool(forKey: "OnboardingResumeOnBring") }
@@ -1040,7 +1043,7 @@ private final class BringPicker: StepContent {
         hint.alignment = .center
         [scroll, bringLabel, fileLink, hint, signIns].forEach { addSubview($0) }
         signIns.onChange = { [weak self] in self?.refresh() }
-        let sources = ImportCoordinator.detectedSources()
+        let sources = OnboardingView.detectSources()
         let suggested = ImportCoordinator.suggested(sources)
         // The browser you use comes first, already checked.
         for source in sources.filter({ suggested.contains($0.id) }) + sources.filter({ !suggested.contains($0.id) }) {
@@ -1061,7 +1064,9 @@ private final class BringPicker: StepContent {
         // Everything comes over; choosing what lives in the Import window in Settings. The file link shows once
         // Safari's passwords are the only thing left, which only come over as a file.
         pills.forEach { $0.1.isHidden = true }
-        fileLink.isHidden = true
+        // With no browser to bring from, an exported file is the only way in.
+        fileLink.isHidden = !rows.isEmpty
+        if rows.isEmpty { fileLink.title = String(localized: "Choose File…", comment: "Button in the Import window: choose a passwords export or Safari export file.") }
         bringLabel.isHidden = true
         refresh()
     }
@@ -1327,7 +1332,15 @@ private final class BringPicker: StepContent {
     }
 
     /// Room for the file link under the list, while it shows.
-    private var linkHeight: CGFloat { (fileLink.isHidden ? 0 : Tokens.Space.x3 + Tokens.Space.x8) + signInsHeight }
+    private var linkHeight: CGFloat { (fileLink.isHidden ? 0 : Tokens.Space.x3 + Tokens.Space.x8 - emptyLinkTrim) + signInsHeight }
+
+    /// Under the empty line, the link's room under its words sits in the card's padding, so the words have equal
+    /// room above and below.
+    private var emptyLinkTrim: CGFloat {
+        guard rows.isEmpty else { return 0 }
+        let font = Tokens.Font.body()
+        return floor((Tokens.Space.x8 - ceil(font.ascender - font.descender + font.leading)) / 2)
+    }
 
     /// Room for the sign-ins choice and its line under the list, while they show.
     private var signInsHeight: CGFloat { signIns.isHidden ? 0 : Tokens.Space.x3 + OptionRow.height }
@@ -1362,7 +1375,9 @@ private final class BringPicker: StepContent {
             // Its own strip a little below the list: about the import, not one more browser in it.
             signIns.frame = NSRect(x: pad, y: below + Tokens.Space.x3, width: width, height: OptionRow.height)
         }
-        fileLink.frame = NSRect(x: pad - Tokens.Space.x2, y: below + signInsHeight + Tokens.Space.x3, width: fileLink.fittingWidth, height: Tokens.Space.x8)
+        // Its words start where the list's text or the empty line's do.
+        let linkX = rows.isEmpty ? Label.inset - fileLink.textInset : pad - Tokens.Space.x2
+        fileLink.frame = NSRect(x: linkX, y: below + signInsHeight + Tokens.Space.x3, width: fileLink.fittingWidth, height: Tokens.Space.x8)
         hint.alignment = .left
         hint.frame = NSRect(x: 0, y: bounds.height - hint.lineHeight, width: width, height: hint.lineHeight)
     }
