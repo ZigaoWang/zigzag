@@ -366,6 +366,22 @@ enum SiteSearches {
         return nil
     }
 
+    /// What's searched for on the site to show Settings the address of its results.
+    static let sampleWords = "zigzag"
+
+    /// The search address from what's pasted: a template with `%s` or `{query}`, or the address of the site's results
+    /// for "zigzag", its first "zigzag" after the host taken as where the words go. Nil when it can't search.
+    static func template(pasted typed: String) -> String? {
+        if let template = template(typed) { return template }
+        var text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !text.isEmpty, !text.contains("://") { text = "https://" + text }
+        guard let scheme = text.range(of: "://") else { return nil }
+        let afterHost = text[scheme.upperBound...].firstIndex(where: { "/?#".contains($0) }) ?? text.endIndex
+        guard let words = text.range(of: sampleWords, options: .caseInsensitive, range: afterHost..<text.endIndex) else { return nil }
+        text.replaceSubrange(words, with: "%s")
+        return template(text)
+    }
+
     /// The search address as it's kept, `{query}` written as `%s` and https:// added when left out; nil when it
     /// can't search.
     static func template(_ typed: String) -> String? {
