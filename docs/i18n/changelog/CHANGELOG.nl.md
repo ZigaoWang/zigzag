@@ -12,6 +12,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Opgelost
 - Inloggen bij Slack meldt op een Mac met Safari ouder dan 26 niet meer dat je browser niet wordt ondersteund. Slack weigert die versies, dus de pagina’s van Slack krijgen nu te horen dat Zigzag Safari 26 is. Met dank aan [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
 - ⌘← en ⌘→ op een pagina gaan weer één pagina terug of vooruit in plaats van twee, op GitHub en andere sites. Een pagina die die toetsen zelf gebruikt, houdt ze nu, zoals in Safari. Met dank aan [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- Met Instellingen › Tabbladen › Toon een minispeler wanneer je Zigzag verlaat aan gaat een video die je helemaal uit de pagina hebt gescrold nu naar de minispeler als je naar een andere app gaat, ook als het venster nog in beeld is. Is de helft nog te zien, dan blijft hij in zijn pagina. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#691](https://github.com/ZigaoWang/zigzag/issues/691))
 
 ## [1.0.0] - 2026-11-30
 

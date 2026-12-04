@@ -12,6 +12,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Corrigido
 - Entrar no Slack não diz mais que o navegador não é compatível em um Mac com Safari anterior ao 26. O Slack recusa essas versões, então agora as páginas dele ficam sabendo que o Zigzag é o Safari 26. Agradecimentos a [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
 - ⌘← e ⌘→ em uma página voltam a ir uma página para trás ou para a frente, e não duas, no GitHub e em outros sites. Uma página que usa essas teclas agora fica com elas, como no Safari. Agradecimentos a [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- Com Ajustes › Abas › Mostrar um mini player ao sair do Zigzag ativado, um vídeo que você rolou totalmente para fora da página agora vai para o mini player quando você muda para outro app, mesmo com a janela ainda à vista. Com metade dele ainda à vista, ele fica na página. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#691](https://github.com/ZigaoWang/zigzag/issues/691))
 
 ## [1.0.0] - 2026-11-30
 

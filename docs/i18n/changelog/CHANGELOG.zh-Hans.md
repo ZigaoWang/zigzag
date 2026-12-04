@@ -20,6 +20,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ### 修复
 - 在装有 Safari 26 之前版本的 Mac 上登录 Slack，不再提示浏览器不受支持。Slack 会拒绝这些版本，所以现在 Slack 的页面会被告知 Zigzag 是 Safari 26。感谢 [Br04lkv4m](https://github.com/Br04lkv4m)。([#708](https://github.com/ZigaoWang/zigzag/issues/708))
 - 在页面上按 ⌘← 和 ⌘→ 又只后退或前进一页了，之前在 GitHub 等网站上会一下走两页。自己使用这两个键的页面现在会收到它们，和 Safari 一样。感谢 [henrikbroselid](https://github.com/henrikbroselid)。([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- 打开 设置 › 标签页 › 离开 Zigzag 时显示小播放器 后，完全滚出页面的视频，在你切换到其他 App 时会进入小播放器，即使窗口还看得见。还有一半看得见的话，它就留在页面里。感谢 [Lakeland97](https://github.com/Lakeland97)。([#691](https://github.com/ZigaoWang/zigzag/issues/691))
 
 ## [1.0.0] - 2026-11-30
 

@@ -12,6 +12,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 ### 수정 사항
 - Safari 26 이전 버전이 있는 Mac에서 Slack에 로그인할 때 브라우저가 지원되지 않는다는 메시지가 더 이상 나오지 않습니다. Slack이 그 버전들을 거부하므로 이제 Slack 페이지에는 Zigzag가 Safari 26이라고 알립니다. [Br04lkv4m](https://github.com/Br04lkv4m) 님께 감사드립니다. ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
 - 페이지에서 ⌘←와 ⌘→가 GitHub 등 여러 사이트에서 두 페이지씩 이동하던 문제를 고쳐, 다시 한 페이지씩 뒤로 또는 앞으로 갑니다. 이 키를 직접 쓰는 페이지에서는 Safari처럼 페이지가 키를 받습니다. [henrikbroselid](https://github.com/henrikbroselid) 님께 감사드립니다. ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- 설정 › 탭 › Zigzag를 떠날 때 미니 플레이어 표시가 켜져 있으면, 페이지 밖으로 완전히 스크롤한 비디오가 이제 다른 앱으로 전환할 때 창이 아직 보이더라도 미니 플레이어로 옮겨집니다. 절반이 아직 보이면 페이지에 남습니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#691](https://github.com/ZigaoWang/zigzag/issues/691))
 
 ## [1.0.0] - 2026-11-30
 

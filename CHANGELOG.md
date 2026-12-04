@@ -13,6 +13,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Fixed
 - Signing in to Slack no longer says your browser isn't supported on a Mac with Safari older than 26. Slack turns those versions away, so its pages are now told Zigzag is Safari 26. Thanks to [Br04lkv4m](https://github.com/Br04lkv4m). ([#708](https://github.com/ZigaoWang/zigzag/issues/708))
 - ⌘← and ⌘→ on a page go back or forward one page again; they went two, on GitHub and other sites. A page that uses those keys itself now keeps them, as in Safari. Thanks to [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
+- With Settings › Tabs › Show a mini player when you leave Zigzag on, a video you scrolled entirely out of the page now moves into the mini player when you switch to another app, even with the window still in view. Half of it still in view, it stays in its page. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#691](https://github.com/ZigaoWang/zigzag/issues/691))
 
 ## [1.0.0] - 2026-11-30
 
