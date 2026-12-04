@@ -16,9 +16,10 @@
   No test yet.
 
 ## Search
-- Settings › Search › Site Search → the sites you added, each with its keyword, switch, Edit and Delete, then the sites you searched on in one box headed by how many, each with its keyword, switch, Edit and Remove, then Zigzag's own sites in one box headed by how many, each with its keyword, switch and Edit.
+- Settings › Search › Site Search → the sites you added, then the sites you searched on in one box headed by how many, then Zigzag's own sites in one box headed by how many; each with its keyword, switch and Edit, ending on the page's right edge. Edit's sheet has Delete for a site you added and Remove for one you searched on.
   Test: SiteSearchTests.settingsListsYourSitesThenZigzagsOwn
   Test: SiteSearchLearningTests.settingsListsLearnedSitesBetweenYoursAndZigzags
+  Test: SiteSearchLearningTests.deleteAndRemoveAreInTheEditSheet
 - Zigzag's own sites include Google Drive ("drive") and Gmail ("gmail") → Tab searches your Drive files or your mail.
   Test: SiteSearchTests.googleDriveAndGmailAreSearchedFromTheBar
 - Add Site… with a name, a keyword and an address with %s or {query} → typing the keyword, or the start of the name, in the command bar offers Search and the name; Tab searches that site, as with Zigzag's own.
@@ -28,7 +29,7 @@
   Test: SiteSearchTests.tabSearchesASiteYouAddedAndBackspaceLeavesIt
 - Edit a site you added → its new keyword and address are used at once; switched off, Tab no longer offers it.
   Test: SiteSearchTests.editingASiteChangesItsKeywordAndAddress
-- Delete a site you added → after asking, its keyword no longer searches it.
+- Delete in the Edit sheet of a site you added → after asking, its keyword no longer searches it.
   Test: SiteSearchTests.removingASiteTakesItsKeywordAway
 - A keyword another site you added or a Zigzag site that's on already uses, in any case, one with a space, or one letter → Add stays off and the sheet says why.
   Test: SiteSearchTests.aKeywordAlreadyUsedIsRefused
@@ -55,7 +56,7 @@
   Test: SiteSearchLearningTests.learnedSitesComeAfterBuiltInsAndYours
 - At most 50 sites are kept; a new one beyond that replaces the one searched least recently. Searching a learned site on the site or with Tab counts.
   Test: SiteSearchLearningTests.theLearnedListIsBounded
-- A learned site switched off → no longer offered for Tab, and searching there again doesn't switch it back on. Removed → forgotten, until you search there again.
+- A learned site switched off → no longer offered for Tab, and searching there again doesn't switch it back on. Remove in its Edit sheet → forgotten, until you search there again.
   Test: SiteSearchLearningTests.offStaysOffAndRemoveForgets
 - Learned sites travel with Settings in iCloud sync and Zigzag backups, as the sites you added do.
   Test: SiteSearchLearningTests.learnedSitesSyncAndAreBackedUp
