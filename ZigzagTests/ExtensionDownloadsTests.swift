@@ -14,6 +14,10 @@ struct ExtensionDownloadsTests {
         let folder: URL
         let downloads: URL
         let profile = Profile(id: UUID())
+        /// What the shared download list and settings held before, put back after.
+        private let listed = DownloadManager.shared.items
+        private let folderBefore = DownloadManager.folder
+        private let askedBefore = DownloadManager.asksWhereToSave
 
         init() async throws {
             folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-ext-downloads-\(UUID().uuidString)")
@@ -24,6 +28,8 @@ struct ExtensionDownloadsTests {
             ExtensionStore.forgetWhatWasRead()
             DownloadManager.folder = downloads
             DownloadManager.asksWhereToSave = false
+            // No window to ask in, whatever other tests have open.
+            BridgeDownloads.debugAskingWindow = { nil }
             while !profile.extensions.finishedLoading { await Task.yield() }
         }
 
@@ -31,7 +37,10 @@ struct ExtensionDownloadsTests {
             for id in profile.installs.installedIDs { profile.extensions.unload(id) }
             ExtensionStore.rootOverride = nil
             ExtensionStore.forgetWhatWasRead()
-            DownloadManager.folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
+            BridgeDownloads.debugAskingWindow = nil
+            DownloadManager.folder = folderBefore
+            DownloadManager.asksWhereToSave = askedBefore
+            for item in DownloadManager.shared.items where !listed.contains(where: { $0 === item }) { DownloadManager.shared.remove(item) }
             try? FileManager.default.removeItem(at: folder)
             try? FileManager.default.removeItem(at: profile.folder)
         }

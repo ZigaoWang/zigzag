@@ -122,7 +122,7 @@ final class BridgeDownloads: BridgeNamespace {
             destination = overwrite ? target : DownloadManager.uniqueDestination(for: name)
             if let destination { savedByExtension[extensionID, default: []].insert(destination.standardizedFileURL.path) }
         }
-        if options["saveAs"] as? Bool == true, let window = WindowManager.shared.keyController?.window {
+        if options["saveAs"] as? Bool == true, let window = askingWindow {
             let panel = NSSavePanel()
             panel.nameFieldStringValue = destination?.lastPathComponent ?? (url.lastPathComponent.isEmpty ? "Download" : url.lastPathComponent)
             guard await panel.beginSheetModal(for: window) == .OK, let chosen = panel.url else { throw BridgeError("Download canceled") }
@@ -137,6 +137,18 @@ final class BridgeDownloads: BridgeNamespace {
         }
         return number(for: item)
     }
+
+    /// The window a save that asks where shows its sheet in: the front one.
+    private var askingWindow: NSWindow? {
+        #if DEBUG
+        if let pick = Self.debugAskingWindow { return pick() }
+        #endif
+        return WindowManager.shared.keyController?.window
+    }
+    #if DEBUG
+    /// For tests: the window a save asks in, rather than whichever window another test left open.
+    static var debugAskingWindow: (() -> NSWindow?)?
+    #endif
 
     /// The view a download starts in: a blob: in a view on the origin that made it, the only one WebKit lets read it.
     private func downloadView(for url: URL, extensionID: String) async throws -> WKWebView {
