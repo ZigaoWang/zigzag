@@ -147,6 +147,18 @@
 - The list runs no scripts: sorting and hidden files are links to the same list, and it can send the tab only to itself or to Quick Look for a file in it.
   Test: FileViewerTests.aFolderPageSendsItsTabOnlyToItselfOrItsFiles
 
+## Dark PDF pages
+- Pictures in dark PDFs in Settings › Appearance, As They Are until changed → a PDF's dark pages show its pictures in their own colors.
+  Test: SafePDFTests.aDarkPageKeepsItsPhotosColors
+- Pictures in dark PDFs set to Dimmed → a dark page's pictures are drawn at 60% of their brightness, their colors kept; the paper and text are as before.
+  Test: SafePDFTests.aDarkPagesPhotoIsDimmedWhenChosen
+- Pictures in dark PDFs set to Grayscale → a dark page's pictures are drawn in grays, as bright as they were; the paper and text are as before.
+  Test: SafePDFTests.aDarkPagesPhotoIsGrayWhenChosen
+- A PDF's light pages → its pictures are as they are, whatever is chosen.
+  Test: SafePDFTests.aLightPagesPhotoStaysWhateverIsChosen
+- Pictures in dark PDFs → the choice is kept, and PDFs that are open are told as it changes.
+  Test: PDFDarkPagesTests.theChoiceForPicturesIsKeptAndOpenPDFsAreTold
+
 ## PDF annotations
 - A PDF with highlights or notes made in Preview or another app → they show on its pages as that app drew them; Zigzag only shows PDFs and adds no highlights or notes of its own. Download keeps the file to mark up elsewhere.
   Test: SafePDFTests.aPDFsOwnHighlightsShowOnItsPage
