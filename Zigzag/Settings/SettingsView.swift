@@ -6302,7 +6302,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private func list(_ key: String, in group: FormGroup, summary: String, words: [String], rows: @escaping () -> [FormRow]) {
         guard words.count > FoldStyle.openUpTo else { rows().forEach(group.add); return }
         let header = FormRow(title: summary, control: NSView())
-        group.add(fold(key, header: header, contents: words.joined(separator: " "), in: words.count, build: rows))
+        // On the page under its heading, as Site Search's Built In: no card around a list's one box.
+        let box = fold(key, header: header, contents: words.joined(separator: " "), in: words.count, build: rows)
+        box.isPlain = true
+        group.add(box)
     }
 
     /// The box of WebKit's flags of one status, headed by its name and how many: made the first time it shows, its
