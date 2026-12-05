@@ -67,7 +67,15 @@ nonisolated enum Diagnostics {
         }
         guard added else { return }
         log.notice("\(kind, privacy: .public) \(site ?? "", privacy: .private) \(detail ?? "", privacy: .private)")
-        saver.changed()
+        save(kind, with: saver)
+    }
+
+    /// Kinds written at once: a force-quit soon after must not lose them or the events before them.
+    static let savedAtOnce: Set<String> = ["Zigzag froze", "Page stopped"]
+
+    /// A serious kind is written as soon as the queue gets to it; the rest wait for the next coalesced write.
+    static func save(_ kind: String, with saver: CoalescedWrite) {
+        if savedAtOnce.contains(kind) { saver.flushSoon() } else { saver.changed() }
     }
 
     /// Clearing history: what was noted since then goes too, as it names the sites you were on.

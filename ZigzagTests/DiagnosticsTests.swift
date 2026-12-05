@@ -250,6 +250,25 @@ struct DiagnosticsSaveTests {
         #expect(record.writes == 1)
     }
 
+    /// A freeze is on disk as soon as the queue runs, not 30 s later; an ordinary note still waits.
+    @Test func aFreezeIsWrittenAtOnceAndAnErrorWaits() {
+        let record = Record()
+        defer { record.cleanUp() }
+        let queue = DispatchQueue(label: "test.diagnostics.freeze")
+        let saver = CoalescedWrite(interval: 30, queue: queue) { record.write() }
+        record.note()
+        Diagnostics.save("Page is slow to load", with: saver)
+        queue.sync {}
+        #expect(record.writes == 0)
+        record.note()
+        Diagnostics.save("Zigzag froze", with: saver)
+        queue.sync {}
+        #expect(record.writes == 1)
+        #expect(record.saved == "2")
+        #expect(Diagnostics.savedAtOnce.contains("Page stopped"))
+        #expect(!Diagnostics.savedAtOnce.contains("Zigzag stalled"))
+    }
+
     @Test func aReportRightAfterANoteIncludesIt() {
         let kind = "Test report \(UUID().uuidString)"
         let started = Date()
