@@ -12,6 +12,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### New
 - Settings › Appearance has Pictures in dark PDFs: on a PDF's dark pages, pictures can be Dimmed or shown in Grayscale, so a bright picture doesn't stand out at night. They stay as they are until you choose. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
 
+### Changed
+- A profile's picture is round, in the profile's color with a person in it, in place of a square with the name's first letter: in the profile menus and in Settings › Profiles.
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.
