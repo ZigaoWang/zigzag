@@ -381,7 +381,7 @@ nonisolated final class ScriptMakeCommand: NSCreateCommand {
                 url = parsed
             }
             if kind == "window" {
-                let controller = WindowManager.shared.newWindowKeepingSession(url: url)
+                let controller = WindowManager.shared.newWindowKeepingSession(url: url, ownTab: true)
                 return controller.window?.objectSpecifier
             }
             let named = (container as? NSWindow).flatMap(Scripting.controller(for:))

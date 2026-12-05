@@ -69,6 +69,28 @@ import Testing
         #expect(WindowManager.tabIDs(of: saved).contains(keptID))
     }
 
+    /// tabs.md: "The same for AppleScript's `make new window` with no address → the window it gets is the one that
+    /// came back, on a new tab of its own".
+    @Test func aScriptedWindowGetsATabOfItsOwn() async throws {
+        let windows = WindowManager.shared
+        defer { windows.forgetClosedForTesting() }
+        try #require(everyday(windows).isEmpty)
+        try #require(!windows.freshStartUnused && !windows.sessionWaiting)
+        let kept = windows.newWindow(url: URL(string: "http://127.0.0.1:9/session/yours")!, showCommandBar: false, placement: .behind)
+        let keptID = try #require(kept.tabManager.selectedTab?.id)
+        kept.window?.close()
+        await settle()
+        try #require(everyday(windows).isEmpty)
+        // As `make new window` does.
+        let made = windows.newWindowKeepingSession(url: nil, ownTab: true)
+        await settle()
+        defer { everyday(windows).forEach { $0.window?.close() } }
+        #expect(made.tabManager.allTabs.contains { $0.id == keptID })
+        let shown = try #require(made.tabManager.selectedTab)
+        #expect(shown.id != keptID)
+        #expect(shown.url == nil)
+    }
+
     // MARK: Files that can't be read
 
     /// A folder of its own, removed afterwards.

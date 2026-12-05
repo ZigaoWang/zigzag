@@ -463,11 +463,13 @@ final class WindowManager {
     }
 
     /// A new window asked for from outside the browser windows (Zigzag Mini, an installed site, AppleScript): with none
-    /// open, the saved windows come back instead, as with ⌘N, and `url` opens in front there.
+    /// open, the saved windows come back instead, as with ⌘N, and `url` opens in front there. `ownTab`: a new tab even
+    /// without `url`, so what's asked for next never lands on one of the restored tabs.
     @discardableResult
-    func newWindowKeepingSession(url: URL? = nil, isPrivate: Bool = false, by sender: Tab.LoadSender = .zigzag) -> BrowserWindowController {
+    func newWindowKeepingSession(url: URL? = nil, ownTab: Bool = false, isPrivate: Bool = false,
+                                 by sender: Tab.LoadSender = .zigzag) -> BrowserWindowController {
         if !isPrivate, let restored = restoreIfNoWindows() {
-            if let url { restored.tabManager.newTab(url: url, by: sender) }
+            if url != nil || ownTab { restored.tabManager.newTab(url: url, by: sender) }
             restored.window?.makeKeyAndOrderFront(nil)
             return restored
         }
