@@ -124,14 +124,45 @@ private extension SessionState.WindowState {
 /// Touched only from one serial queue at a time.
 nonisolated final class SessionFileWriter: @unchecked Sendable {
     private var lastWritten: Data?
+    private var keptEarlier = false
+    /// The earlier copy's tabs: their back/forward files stay while it may still be read back.
+    private(set) var earlierTabIDs: Set<UUID> = []
 
-    /// Whether the file was written.
+    /// Whether the file was written. With `earlier`, the first write keeps the session it replaces there.
     @discardableResult
-    func write(_ state: SessionState, to url: URL) -> Bool {
+    func write(_ state: SessionState, to url: URL, earlier: URL? = nil) -> Bool {
         guard let data = JSONStore.encode(state), data != lastWritten else { return false }
+        if let earlier, !keptEarlier { keepEarlier(url, at: earlier) }
         guard JSONStore.write(data, to: url) else { return false }
         lastWritten = data
         return true
+    }
+
+    /// The session found on disk becomes the earlier copy; one that can't be read leaves the copy there as it is.
+    private func keepEarlier(_ url: URL, at earlier: URL) {
+        keptEarlier = true
+        if let data = try? Data(contentsOf: url), let found = JSONStore.decode(SessionState.self, from: data),
+           (try? data.write(to: earlier, options: .atomic)) != nil {
+            earlierTabIDs = WindowManager.tabIDs(of: found)
+        } else if let data = try? Data(contentsOf: earlier), let kept = JSONStore.decode(SessionState.self, from: data) {
+            earlierTabIDs = WindowManager.tabIDs(of: kept)
+        }
+    }
+}
+
+/// The saved session, or the earlier copy when it can't be read.
+nonisolated struct SavedSession {
+    let state: SessionState
+    let savedAt: Date?
+    /// Read from the earlier copy.
+    let isEarlier: Bool
+
+    static func load(_ url: URL = Paths.session, earlier: URL = Paths.earlierSession) -> SavedSession? {
+        func modified(_ file: URL) -> Date? { (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date }
+        let savedAt = modified(url)
+        if let state = JSONStore.load(SessionState.self, from: url) { return SavedSession(state: state, savedAt: savedAt, isEarlier: false) }
+        guard FileManager.default.fileExists(atPath: earlier.path), let state = JSONStore.load(SessionState.self, from: earlier) else { return nil }
+        return SavedSession(state: state, savedAt: modified(earlier), isEarlier: true)
     }
 }
 
@@ -291,7 +322,7 @@ final class WindowManager {
 
     /// Tabs saved, or pins and favorites made: read once, from what's on disk.
     private static let hasBeenUsed: Bool = {
-        let tabs = JSONStore.load(SessionState.self, from: Paths.session)?.windows
+        let tabs = SavedSession.load()?.state.windows
             .contains { window in window.spaces.contains { !$0.tabs.isEmpty } || !window.bookmarkTabs.isEmpty } ?? false
         return tabs || !Library.shared.allBookmarkIDs.isEmpty
     }()
@@ -519,14 +550,13 @@ final class WindowManager {
             }
         }
         tabStates.finish(keeping: keep)
-        let directory = Paths.tabState, session = Paths.session, writer = sessionWriter
+        let directory = Paths.tabState, session = Paths.session, earlier = Paths.earlierSession, writer = sessionWriter
         // Frozen copies for the writer's queue, so nothing it reads can change under it. With no back/forward list
         // changed and no tab come or gone, the folder isn't looked through again.
         let toWrite = writes, kept = keep, tabsChanged = !writes.isEmpty || keep != lastKept
         lastKept = keep
         let work: @Sendable () -> Void = {
-            writer.write(state, to: session)
-            if tabsChanged { Self.writeTabStates(toWrite, keeping: kept, in: directory) }
+            Self.persist(state, with: writer, to: session, earlier: earlier, tabStates: toWrite, keeping: tabsChanged ? kept : nil, in: directory)
         }
         if synchronously { stateWriter.sync(execute: work) } else { stateWriter.async(execute: work) }
     }
@@ -540,6 +570,14 @@ final class WindowManager {
     /// One writer at a time, in order, so an older write can't delete a file a newer one just wrote.
     private let stateWriter = DispatchQueue(label: "Zigzag.tab-states")
     private let sessionWriter = SessionFileWriter()
+
+    /// Runs on the writer's queue: the session, then the back/forward lists when `keep` is given. The earlier copy's
+    /// lists stay with it.
+    nonisolated static func persist(_ state: SessionState, with writer: SessionFileWriter, to session: URL, earlier: URL,
+                                    tabStates writes: [(URL, Data)], keeping keep: Set<UUID>?, in directory: URL) {
+        writer.write(state, to: session, earlier: earlier)
+        if let keep { writeTabStates(writes, keeping: keep.union(writer.earlierTabIDs), in: directory) }
+    }
 
     /// Runs off the main thread: writes changed back/forward lists and removes ones for closed tabs.
     nonisolated private static func writeTabStates(_ writes: [(URL, Data)], keeping keep: Set<UUID>, in directory: URL) {
@@ -621,8 +659,8 @@ final class WindowManager {
         // The session on disk is the one a fresh start passed over: it comes back only from History.
         if freshStartUnused { return false }
         finishSaving()
-        let savedAt = (try? FileManager.default.attributesOfItem(atPath: Paths.session.path))?[.modificationDate] as? Date
-        guard let saved = JSONStore.load(SessionState.self, from: Paths.session), !saved.windows.isEmpty else { return false }
+        guard let found = SavedSession.load(), !found.state.windows.isEmpty else { return false }
+        let saved = found.state, savedAt = found.savedAt
         // With shared tabs (#162), every window's tabs restore into one list, each once, however saved; otherwise per
         // window.
         let shares = TabStore.windowsShareTabs
@@ -635,7 +673,17 @@ final class WindowManager {
         SnapshotStore.prune(keeping: allIDs)
         // Open tabs sync (#595): these count from when the session was saved.
         SyncTabsHost.shared.noteRestored(allIDs, saved: savedAt ?? Date())
+        if found.isEarlier { tellEarlierSessionOpened() }
         return !controllers.isEmpty
+    }
+
+    /// Session.json couldn't be read and the earlier copy came back: said once, so missing tabs aren't a mystery.
+    private func tellEarlierSessionOpened() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            guard let controller = WindowManager.shared.keyController ?? WindowManager.shared.controllers.first else { return }
+            Toast.show(String(localized: "Zigzag couldn’t read your last session, so it opened an earlier one. The file was kept.", comment: "Toast after restoring tabs when the saved session file couldn't be read and an older copy was opened instead."),
+                       symbol: "exclamationmark.triangle", duration: 12, closes: true, in: controller)
+        }
     }
 
     /// A fresh start passed the last session over: keep it, so History › Reopen Last Session can bring back what it

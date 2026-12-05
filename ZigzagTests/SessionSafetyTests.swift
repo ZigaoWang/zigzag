@@ -103,4 +103,80 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: file.path))
         #expect(try setAside(in: dir).count == 1)
     }
+
+    // MARK: The earlier copy
+
+    /// A session of one window with a tab for each id.
+    private func session(_ ids: [UUID]) -> SessionState {
+        let space = UUID(), now = Date(timeIntervalSince1970: 1_800_000_000)
+        let tabs = ids.map { SessionState.TabState(id: $0, url: URL(string: "http://127.0.0.1:9/\($0.uuidString)"), title: "Tab", lastActivated: now, createdAt: now) }
+        return SessionState(windows: [SessionState.WindowState(frame: [0, 0, 800, 600], sidebarVisible: true, sidebarWidth: 240, currentSpaceID: space,
+                                                               spaces: [SessionState.SpaceTabs(spaceID: space, tabs: tabs, selectedTabID: ids.first)],
+                                                               bookmarkTabs: [], isFullScreen: nil, splits: nil)])
+    }
+
+    private struct Files {
+        let dir: URL
+        var session: URL { dir.appendingPathComponent("Session.json") }
+        var earlier: URL { dir.appendingPathComponent("Session.previous.json") }
+        var tabStates: URL { dir.appendingPathComponent("TabState", isDirectory: true) }
+        func history(_ id: UUID) -> URL { tabStates.appendingPathComponent(id.uuidString) }
+    }
+
+    /// One launch's saves: `state` with a back/forward list for each of its tabs, written as the session.
+    private func launch(saving states: [SessionState], in files: Files) -> SessionFileWriter {
+        let writer = SessionFileWriter()
+        for state in states {
+            let ids = WindowManager.tabIDs(of: state)
+            WindowManager.persist(state, with: writer, to: files.session, earlier: files.earlier,
+                                  tabStates: ids.map { (files.history($0), Data($0.uuidString.utf8)) }, keeping: ids, in: files.tabStates)
+        }
+        return writer
+    }
+
+    /// tabs.md: "The first save of each launch keeps the session that launch found beside it as an earlier copy".
+    @Test func theFirstSaveOfALaunchKeepsAnEarlierCopy() throws {
+        let files = Files(dir: try folder())
+        defer { try? FileManager.default.removeItem(at: files.dir) }
+        try FileManager.default.createDirectory(at: files.tabStates, withIntermediateDirectories: true)
+        let first = [UUID(), UUID()], second = [UUID()], third = [UUID()]
+        // The very first launch has nothing to keep.
+        _ = launch(saving: [session(first)], in: files)
+        #expect(!FileManager.default.fileExists(atPath: files.earlier.path))
+        // The next keeps what it found, once, however often it saves.
+        let writer = launch(saving: [session(second), session(third)], in: files)
+        let earlier = try #require(JSONStore.load(SessionState.self, from: files.earlier))
+        #expect(WindowManager.tabIDs(of: earlier) == Set(first))
+        #expect(writer.earlierTabIDs == Set(first))
+        // Its tabs' back/forward lists stay though they're closed now; the ones in between go.
+        for id in first { #expect(FileManager.default.fileExists(atPath: files.history(id).path)) }
+        for id in second { #expect(!FileManager.default.fileExists(atPath: files.history(id).path)) }
+    }
+
+    /// tabs.md: "A saved session that can't be read (cut short when the Mac lost power) → the earlier copy comes back
+    /// instead, with its back and forward lists".
+    @Test func aCutShortSessionOpensTheEarlierCopyWithItsHistory() throws {
+        let files = Files(dir: try folder())
+        defer { try? FileManager.default.removeItem(at: files.dir) }
+        try FileManager.default.createDirectory(at: files.tabStates, withIntermediateDirectories: true)
+        let before = [UUID(), UUID()], after = [UUID()]
+        _ = launch(saving: [session(before)], in: files)
+        _ = launch(saving: [session(after)], in: files)
+        // Power lost as the last save was written: half of it is there.
+        let whole = try Data(contentsOf: files.session)
+        try whole.prefix(whole.count / 2).write(to: files.session)
+        let found = try #require(SavedSession.load(files.session, earlier: files.earlier))
+        #expect(found.isEarlier)
+        #expect(WindowManager.tabIDs(of: found.state) == Set(before))
+        for id in before { #expect(FileManager.default.fileExists(atPath: files.history(id).path)) }
+        // The file cut short is kept aside, not deleted.
+        #expect(try setAside(in: files.dir).count == 1)
+        // The launch after that saves over nothing it needs: the earlier copy and its lists stay.
+        let writer = launch(saving: [session([UUID()])], in: files)
+        #expect(writer.earlierTabIDs == Set(before))
+        for id in before { #expect(FileManager.default.fileExists(atPath: files.history(id).path)) }
+        // A session that reads well is the one that comes back.
+        let now = try #require(SavedSession.load(files.session, earlier: files.earlier))
+        #expect(!now.isEarlier)
+    }
 }

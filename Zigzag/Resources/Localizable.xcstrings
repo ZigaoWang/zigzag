@@ -18524,6 +18524,89 @@
         }
       }
     },
+    "Zigzag couldn’t read your last session, so it opened an earlier one. The file was kept." : {
+      "comment" : "Toast after restoring tabs when the saved session file couldn't be read and an older copy was opened instead.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag konnte deine letzte Sitzung nicht lesen und hat daher eine frühere geöffnet. Die Datei wurde aufbewahrt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag no pudo leer tu última sesión, así que abrió una anterior. Se conservó el archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag n’a pas pu lire votre dernière session : une session antérieure a donc été ouverte. Le fichier a été conservé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag non è riuscito a leggere l’ultima sessione, quindi ne ha aperta una precedente. Il file è stato conservato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前回のセッションを読み込めなかったため、それより前のセッションを開きました。ファイルは保管されています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag가 마지막 세션을 읽을 수 없어 이전 세션을 열었습니다. 해당 파일은 보관되었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag kon je laatste sessie niet lezen en heeft daarom een eerdere geopend. Het bestand is bewaard."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag nie mógł odczytać ostatniej sesji, więc otworzył wcześniejszą. Plik został zachowany."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zigzag não conseguiu ler sua última sessão, então abriu uma anterior. O arquivo foi mantido."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag не удалось прочитать ваш последний сеанс, поэтому открыт более ранний. Файл сохранён."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag son oturumunuzu okuyamadı, bu yüzden daha önceki bir oturumu açtı. Dosya saklandı."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 无法读取上次会话，已打开更早的会话。该文件已保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zigzag 無法讀取上次工作階段，已開啟較早的工作階段。該檔案已保留。"
+          }
+        }
+      }
+    },
     "Zigzag Favorites" : {
       "comment" : "Folder in an exported bookmarks file holding the favorites. Zigzag is a name.",
       "localizations" : {
