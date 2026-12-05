@@ -275,6 +275,30 @@ struct DarkPagesTests {
         }
     }
 
+    /// A light page under a dark overlay (a fixed layer with a small dialog, or a backdrop drawn at half opacity or
+    /// none) is still darkened (#712).
+    @Test func aLightPageUnderADarkOverlayIsDarkened() async throws {
+        let light = "<style>body { margin: 0; background: #fff; color: #222; min-height: 600px; }</style><p>Light</p>"
+        let fixed = "<div style='position:fixed;inset:0;background:rgba(0,0,0,.75)'><div style='position:absolute;left:320px;top:240px;width:160px;height:120px;background:#fff'>Over 18?</div></div>"
+        let faded = "<div style='position:absolute;left:0;top:0;width:100%;height:100vh;background:#000;opacity:.5'></div>"
+        let hidden = "<div style='position:absolute;left:0;top:0;width:100%;height:100vh;background:#000;opacity:0'></div>"
+        for overlay in [fixed, faded, hidden] {
+            let state = try await state(of: "<html><body>\(light)\(overlay)</body></html>")
+            #expect(state["darkened"] as? Bool == true, "\(overlay)")
+        }
+    }
+
+    /// A dark page with a light frosted bar is left alone: a see-through background isn't judged on its own (#712).
+    @Test func aDarkPageWithAFrostedBarIsLeftAlone() async throws {
+        let html = """
+        <html><body style='margin:0;background:#111;color:#eee;min-height:600px'>
+        <div style='position:absolute;left:0;right:0;top:70px;height:60px;background:rgba(255,255,255,.65)'></div><p>Dark</p></body></html>
+        """
+        let state = try await state(of: html)
+        #expect(state["darkened"] as? Bool == false)
+        #expect(state["native"] as? Bool == true)
+    }
+
     /// A light page with a dark bar at its top, or a dark first screen over a light rest, is still darkened (#712).
     @Test func aLightPageWithADarkPartIsDarkened() async throws {
         let bar = "<html><body style='margin:0;background:#fff;color:#222'><header style='height:140px;background:#111;color:#eee'>Bar</header><main style='height:1200px'>Light</main></body></html>"
