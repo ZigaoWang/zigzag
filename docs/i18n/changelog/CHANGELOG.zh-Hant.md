@@ -19,6 +19,8 @@
 - 在深色透明空間裡，把視窗或側邊欄拉大後，新出來的部分不再缺少霧面效果。另外，滑動到頁面還在載入的空間後馬上選擇另一個分頁，第一個頁面的畫面不再短暫留在上面。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - 在「設定 › 搜尋」中編輯網站時，只改名稱或快捷詞會保留它的搜尋網址；在單一字母網域上記住的網站可以重新命名；在一台 Mac 上用記住的網站搜尋，不再把另一台 Mac 透過 iCloud 同步加入或刪除的網站改回去。 ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 - 開啟 iCloud 同步後，Zigzag 在你瀏覽時把同步狀態寫入磁碟的次數大幅減少。macOS 曾因寫入過多標記過一個 Beta 版。
+- 開啟「深色網頁」後，本來就是深色的網站，例如深色主題下的 YouTube 和 Twitch，會保持原樣，不再被重複調暗；之前重複調暗會在它們的面板和影片上蓋一層灰色方塊。感謝 [miateo](https://github.com/miateo) 查明原因。 ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
+- 沒有開啟的視窗時，從已安裝的網頁 App、Zigzag Mini、AppleScript 或 AI App 在新視窗中打開連結，不會再取代 Zigzag 為下次保留的分頁。Mac 突然斷電導致儲存的工作階段沒寫完時，會打開 Zigzag 保留的上一份副本，而不是一個空視窗。
 
 ## [1.0.0] - 2026-11-30
 

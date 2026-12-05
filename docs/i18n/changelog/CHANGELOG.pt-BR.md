@@ -14,6 +14,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Em um espaço transparente escuro, aumentar a janela ou a barra lateral não deixa mais a parte nova sem o efeito fosco. E escolher outra aba logo depois de deslizar para um espaço cuja página ainda estava carregando não deixa mais a imagem da primeira página por cima por um instante. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Editar um site em Ajustes › Buscar mantém o endereço de busca quando você muda só o nome ou o atalho, um site aprendido em um domínio de uma letra pode ser renomeado, e buscar em um site aprendido em um Mac não desfaz mais os sites adicionados ou excluídos em outro pela sincronização com o iCloud. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 - Com a sincronização com o iCloud ativada, o Zigzag salva o estado da sincronização no disco com muito menos frequência enquanto você navega. O macOS tinha sinalizado uma beta por gravar demais.
+- Com Páginas escuras ativadas, sites que já são escuros, como o YouTube e a Twitch nos temas escuros, ficam como estão em vez de serem escurecidos de novo, o que desenhava caixas cinza sobre os painéis e os vídeos. Agradecimentos a [miateo](https://github.com/miateo) pelo diagnóstico. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
+- Abrir um link em uma nova janela quando nenhuma janela está aberta, a partir de um app web instalado, do Zigzag Mini, do AppleScript ou de um app de IA, não substitui mais as abas que o Zigzag guardava para a próxima vez. Uma sessão salva que ficou pela metade porque o Mac ficou sem energia abre a cópia anterior que o Zigzag guarda, em vez de uma janela vazia.
 
 ## [1.0.0] - 2026-11-30
 

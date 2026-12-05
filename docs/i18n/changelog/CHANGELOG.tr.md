@@ -14,6 +14,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Koyu ve saydam bir Space’te pencereyi ya da kenar çubuğunu büyütmek artık yeni kısmı buzlu cam olmadan bırakmıyor. Sayfası hâlâ yüklenen bir Space’e kaydırdıktan hemen sonra başka bir sekme seçmek de artık ilk sayfanın resmini bir an onun üzerinde bırakmıyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Ayarlar › Ara’da bir sitenin yalnızca adını ya da kısayolunu değiştirdiğinizde arama adresi korunuyor, tek harfli bir alan adında öğrenilen bir sitenin adı değiştirilebiliyor ve bir Mac’te öğrenilen bir sitede arama yapmak artık başka bir Mac’te iCloud eşzamanlamasıyla eklenen ya da silinen siteleri geri almıyor. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 - iCloud eşzamanlaması açıkken Zigzag, siz gezinirken eşzamanlama durumunu diske çok daha seyrek kaydediyor. macOS, çok fazla yazdığı için bir beta sürümünü işaretlemişti.
+- Koyu sayfalar açıkken, koyu temalarıyla YouTube ve Twitch gibi zaten koyu olan siteler yeniden koyulaştırılmak yerine olduğu gibi bırakılıyor; bu, panellerinin ve videolarının üzerine gri kutular çiziyordu. Sorunun nedenini bulduğu için teşekkürler: [miateo](https://github.com/miateo). ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
+- Hiç pencere açık değilken yüklü bir web uygulamasından, Zigzag Mini’den, AppleScript’ten ya da bir yapay zekâ uygulamasından bir bağlantıyı yeni pencerede açmak, artık Zigzag’in bir sonraki sefer için sakladığı sekmelerin yerini almıyor. Mac’in elektriği kesildiği için yarıda kalan kaydedilmiş bir oturum, boş bir pencere yerine Zigzag’in sakladığı önceki kopyayı açıyor.
 
 ## [1.0.0] - 2026-11-30
 

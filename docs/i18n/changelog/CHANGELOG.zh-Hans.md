@@ -22,6 +22,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 在深色透明空间里，把窗口或边栏拉大后，新出来的部分不再缺少磨砂效果。另外，轻扫到页面还在载入的空间后马上选择另一个标签页，第一个页面的画面不再短暂停留在上面。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - 在“设置 › 搜索”中编辑网站时，只改名称或快捷词会保留它的搜索地址；在单字母域名上记住的网站可以重命名；在一台 Mac 上用记住的网站搜索，不再把另一台 Mac 通过 iCloud 同步添加或删除的网站改回去。 ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 - 开启 iCloud 同步后，Zigzag 在你浏览时把同步状态写入磁盘的次数大大减少。macOS 曾因写入过多标记过一个 Beta 版。
+- 打开“深色网页”后，本来就是深色的网站，比如深色主题下的 YouTube 和 Twitch，会保持原样，不再被重复调暗；之前重复调暗会在它们的面板和视频上盖一层灰色方块。感谢 [miateo](https://github.com/miateo) 查明原因。 ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
+- 没有打开的窗口时，从已安装的网页 App、Zigzag Mini、AppleScript 或 AI 应用在新窗口中打开链接，不会再替换掉 Zigzag 为下次保留的标签页。Mac 突然断电导致保存的会话没写完时，会打开 Zigzag 保留的上一份副本，而不是一个空窗口。
 
 ## [1.0.0] - 2026-11-30
 
