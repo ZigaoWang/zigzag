@@ -304,6 +304,41 @@ struct CertificateTrustTests {
         #expect(calls.withLock { $0 } == 2)
     }
 
+    /// The certificate page keeps its mark and its words in one place from Checking… to the answer, whatever the
+    /// answer is: every state has a mark, so the words never stand alone beside a gap (#656).
+    @Test func theCertificatePageKeepsItsWordsInOnePlace() throws {
+        let page = CertificatePage(frame: NSRect(x: 0, y: 0, width: 320, height: 480))
+        page.onRetry = {}
+        let certificate = CertificateDetails.Certificate(name: "example.com", sha256: "AB:CD", isSelfSigned: false)
+        var states: [(name: String, mark: NSRect, hasMark: Bool, words: NSRect)] = []
+        func note(_ name: String) throws {
+            page.needsLayout = true
+            page.layoutSubtreeIfNeeded()
+            let said = try #require(page.debugState["trust"] as? String)
+            #expect(!said.isEmpty, "\(name)")
+            let mark = try #require(page.subviews.compactMap { $0 as? NSImageView }.first)
+            let words = try #require(page.subviews.compactMap { $0 as? Label }.first { $0.stringValue == said })
+            states.append((name, mark.frame, mark.image != nil && !mark.isHidden, words.frame))
+        }
+        try note("checking")
+        page.showUnavailable()
+        try note("couldn't get it")
+        #expect(page.debugOffersRetry)
+        page.debugRetry()
+        try note("checking again")
+        page.details = CertificateDetails(chain: [certificate], isTrusted: true, failure: nil)
+        try note("valid")
+        page.details = CertificateDetails(chain: [certificate], isTrusted: false, failure: "“example.com” certificate is not trusted")
+        try note("not trusted")
+        let first = try #require(states.first)
+        #expect(first.words.width > 0 && first.mark.maxX < first.words.minX)
+        for state in states {
+            #expect(state.hasMark, "\(state.name) has no mark")
+            #expect(state.mark == first.mark, "\(state.name): mark \(state.mark), first \(first.mark)")
+            #expect(state.words == first.words, "\(state.name): words \(state.words), first \(first.words)")
+        }
+    }
+
     /// The fetch itself: nothing for an address that isn't https, and no answer from a closed port is nil, not a hang.
     @Test func askingForACertificateGivesUpPlainly() async throws {
         #expect(await CertificateDetails.fetch(try #require(URL(string: "http://example.com/")), proxies: []) == nil)
