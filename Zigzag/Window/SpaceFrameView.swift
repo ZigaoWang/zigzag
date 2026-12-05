@@ -436,6 +436,8 @@ class SpaceFrameView: ColorView {
             place(clearGlass)
             Tokens.Motion.withoutAnimation { glassGrain.frame = glassGrainBounds }
         }
+        // A dark space rests on the glass on top, which has to cover what the one under it does.
+        if let blendGlass, let under = shownGlass { place(blend: blendGlass, like: under) }
     }
 
     /// The kind of glass last asked for: Liquid Glass (`clear`) or the frosting.
@@ -640,7 +642,7 @@ class SpaceFrameView: ColorView {
     var debugGlass: [String: Any] {
         ["opaque": window?.isOpaque ?? false, "wanted": glassWanted, "frosted": !glassView.isHidden, "frostedAlpha": glassView.alphaValue,
          "clear": clearGlass.map { !$0.isHidden } ?? false, "clearAlpha": clearGlass?.alphaValue ?? -1,
-         "clearFrame": NSStringFromRect(clearGlass?.frame ?? .zero), "frostedFrame": NSStringFromRect(glassView.frame), "occlusionVisible": window?.occlusionState.contains(.visible) ?? false,
+         "clearFrame": NSStringFromRect(clearGlass?.frame ?? .zero), "frostedFrame": NSStringFromRect(glassView.frame), "darkFrame": NSStringFromRect(blendGlass?.frame ?? .zero), "occlusionVisible": window?.occlusionState.contains(.visible) ?? false,
          "background": window?.backgroundColor.description ?? "", "radius": glassCornerRadius,
          "stacked": glassDarkness > 0 && glassDarkness < 1, "darkOver": glassDarkness,
          "lightUnder": Self.lightGlassAlpha(under: glassDarkness)]
