@@ -724,6 +724,7 @@ final class Tab: NSObject {
         // Back and forward by swiping is ours (SwipeNavigator): quicker than WebKit's sliding page.
         webView.allowsBackForwardNavigationGestures = false
         Self.observePaints(of: webView)
+        hasDrawnPage = false
         webView.bouncesSidewaysOnlyWhenWide()
         webView.allowsMagnification = true
         webView.isInspectable = true
@@ -1705,8 +1706,15 @@ final class Tab: NSObject {
         unsafeBitCast(method_getImplementation(method), to: Set.self)(webView, setter, SwipeNavigator.paintEvents)
     }
 
+    /// The page has drawn something since its web view was made: what a picture shown over it waits for.
+    private(set) var hasDrawnPage = false
+
+    /// A page Zigzag draws itself (Settings, a PDF, a Quick Look file): on screen as soon as it's shown.
+    var drawsItself: Bool { settingsView != nil || pdfViewer != nil || quickLookViewer != nil }
+
     @objc(_webView:renderingProgressDidChange:)
     func webView(_ webView: WKWebView, renderingProgressDidChange events: UInt) {
+        if webView === self.webView, events & SwipeNavigator.paintEvents != 0 { hasDrawnPage = true }
         (webView as? BrowserWebView)?.swipeNavigator.renderingProgress(events)
     }
 

@@ -757,20 +757,30 @@ final class BrowserRootView: SpaceFrameView {
         }
     }
 
-    /// Runs `done` once `tab`'s page is on screen: WebKit has drawn it and, if it was loading its first page, that has
-    /// come in; after two seconds either way.
+    /// Runs `done` once `tab`'s page is on screen: its web view is back (a tab that slept makes it again), WebKit has
+    /// drawn the page into it and that has reached the screen; after two seconds either way. Until then the picture
+    /// stays over it, so a page still loading never shows blank under a picture that left early (#649).
     private func whenDrawn(_ tab: Tab?, started: Date = Date(), _ done: @escaping () -> Void) {
-        guard let tab, let webView = tab.webView, webView.window != nil, Date().timeIntervalSince(started) < 2 else { done(); return }
-        guard tab.hasLoadedOnce else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in self?.whenDrawn(tab, started: started, done) }
+        guard let tab, !tab.drawsItself, Date().timeIntervalSince(started) < 2 else { done(); return }
+        guard let webView = tab.webView, webView.window != nil, tab.hasDrawnPage else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
+                guard let self else { done(); return }
+                self.whenDrawn(tab, started: started, done)
+            }
             return
         }
-        let config = WKSnapshotConfiguration()
-        config.afterScreenUpdates = true
-        config.rect = CGRect(x: 0, y: 0, width: 1, height: 1)
         var called = false
         let once = { if !called { called = true; done() } }
-        webView.takeSnapshot(with: config) { _, _ in once() }
+        let next = NSSelectorFromString("_doAfterNextPresentationUpdate:")
+        if webView.responds(to: next) {
+            let presented: @convention(block) () -> Void = { MainActor.assumeIsolated { once() } }
+            webView.perform(next, with: presented)
+        } else {
+            let config = WKSnapshotConfiguration()
+            config.afterScreenUpdates = true
+            config.rect = CGRect(x: 0, y: 0, width: 1, height: 1)
+            webView.takeSnapshot(with: config) { _, _ in once() }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { once() }
     }
 
