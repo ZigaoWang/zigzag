@@ -486,10 +486,7 @@ enum DebugBridge {
                 // The window it's for, so its place in the window is right wherever the window is on screen.
                 cg.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(window.windowNumber))
                 cg.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent, value: Int64(window.windowNumber))
-                if let event = NSEvent(cgEvent: cg) {
-                    if step.phase == 1 { debugLog("flick at \(event.locationInWindow) want \(point) window \(event.windowNumber)/\(window.windowNumber) hit \(window.contentView?.hitTest(event.locationInWindow).map { String(describing: type(of: $0)) } ?? "nil")") }
-                    window.sendEvent(event)
-                }
+                if let event = NSEvent(cgEvent: cg) { window.sendEvent(event) }
             }
         }
     }
