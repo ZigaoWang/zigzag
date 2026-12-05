@@ -14,6 +14,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Changed
 - A profile's picture is a person's outline in the profile's color, in place of a square with the name's first letter: in the profile menus and in Settings › Profiles.
+- With iCloud sync on, Zigzag saves its sync state to disk far less often while you browse. macOS had flagged a beta for writing too much.
 
 ## [1.0.0] - 2026-11-30
 
