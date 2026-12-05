@@ -645,6 +645,36 @@ import WebKit
         }
     }
 
+    /// Searching a learned site again changes nothing sync carries (#710).
+    @Test func usingALearnedSiteWritesNothingSynced() async throws {
+        try await withStore {
+            let start = Date(timeIntervalSince1970: 1_800_000_000), day: TimeInterval = 24 * 60 * 60
+            for i in 0..<SiteSearches.learnedLimit {
+                #expect(SiteSearches.learn(domain: "site\(i).com", name: "", template: "https://site\(i).com/?q=%s", at: start.addingTimeInterval(Double(i) * 60)))
+            }
+            let synced = try #require(SiteSearches.defaults.data(forKey: SiteSearches.learnedKey))
+            // On the site and with Tab, days apart.
+            #expect(SiteSearches.learn(domain: "site0.com", name: "", template: "https://site0.com/?q=%s", at: start.addingTimeInterval(2 * day)))
+            SiteSearches.searched(try #require(SiteSearches.learned.first { $0.domain == "site1.com" }).site, at: start.addingTimeInterval(4 * day))
+            SiteSearches.searched(try #require(SiteSearches.learned.first { $0.domain == "site0.com" }).site, at: start.addingTimeInterval(6 * day))
+            #expect(SiteSearches.defaults.data(forKey: SiteSearches.learnedKey) == synced)
+            #expect(!SyncPreferences.owner(SiteSearches.learnedDatesKey).carried)
+            // Still the most recently searched first, and the last to go.
+            #expect(SiteSearches.learned.prefix(2).map(\.domain) == ["site0.com", "site1.com"])
+            #expect(SiteSearches.learned.first?.searched == start.addingTimeInterval(6 * day))
+            #expect(SiteSearches.learn(domain: "new.com", name: "", template: "https://new.com/?q=%s", at: start.addingTimeInterval(7 * day)))
+            let domains = SiteSearches.learned.map(\.domain)
+            #expect(domains.prefix(3) == ["new.com", "site0.com", "site1.com"] && domains.count == SiteSearches.learnedLimit && !domains.contains("site2.com"))
+            // A list that arrives from another Mac keeps this Mac's dates for the sites still in it.
+            SiteSearches.defaults.set(synced, forKey: SiteSearches.learnedKey)
+            #expect(SiteSearches.learned.prefix(2).map(\.domain) == ["site0.com", "site1.com"])
+            // A site forgotten and learned again starts from its new date.
+            SiteSearches.removeLearned("site0.com")
+            #expect(SiteSearches.learn(domain: "site0.com", name: "", template: "https://site0.com/?q=%s", at: start.addingTimeInterval(5 * day)))
+            #expect(SiteSearches.learned.first { $0.domain == "site0.com" }?.searched == start.addingTimeInterval(5 * day))
+        }
+    }
+
     // MARK: - Pages
 
     private final class Loading: NSObject, WKNavigationDelegate {
