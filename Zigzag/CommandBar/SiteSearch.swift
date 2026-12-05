@@ -344,12 +344,31 @@ enum SiteSearches {
     static var learned: [LearnedSiteSearch] {
         get {
             guard let data = defaults.data(forKey: learnedKey), let learned = try? JSONDecoder().decode([LearnedSiteSearch].self, from: data) else { return [] }
-            return learned.filter { !$0.domain.isEmpty && template($0.template) != nil }
+            var kept = learned.filter { !$0.domain.isEmpty && template($0.template) != nil }
+            let dates = learnedDates
+            guard !dates.isEmpty else { return kept }
+            for index in kept.indices {
+                if let date = dates[kept[index].domain], date > kept[index].searched { kept[index].searched = date }
+            }
+            return kept.sorted { $0.searched > $1.searched }
         }
         set {
             if newValue.isEmpty { defaults.removeObject(forKey: learnedKey) } else if let data = try? JSONEncoder().encode(newValue) { defaults.set(data, forKey: learnedKey) }
+            // A site no longer kept loses its date.
+            let dates = learnedDates, kept = dates.filter { date in newValue.contains { $0.domain == date.key } }
+            if kept.count != dates.count { learnedDates = kept }
             changed.send()
         }
+    }
+
+    /// When each learned site was last searched on this Mac, by domain, where that's later than `learnedKey` says.
+    /// Never synced: sync takes a whole key from the Mac that changed it last, so a date written into `learnedKey`
+    /// would undo another Mac's newer sites and deletions.
+    static let learnedDatesKey = "LearnedSiteSearchDates"
+
+    private static var learnedDates: [String: Date] {
+        get { defaults.dictionary(forKey: learnedDatesKey) as? [String: Date] ?? [:] }
+        set { if newValue.isEmpty { defaults.removeObject(forKey: learnedDatesKey) } else { defaults.set(newValue, forKey: learnedDatesKey) } }
     }
 
     /// The site a host is part of: its registrable domain, nil for an address or a host that has none.
@@ -369,8 +388,8 @@ enum SiteSearches {
     }
 
     /// Remembers that you searched `domain` with `template`; false when it isn't kept: a site Zigzag already has, an
-    /// address that isn't https on that site with one `%s`. Known already, it's only dated, at most once a day, and
-    /// stays as it is, off or on. Past `learnedLimit`, the one searched least recently goes.
+    /// address that isn't https on that site with one `%s`. Known already, it's only dated, at most once a day and on
+    /// this Mac alone (`learnedDatesKey`), and stays as it is, off or on. Past `learnedLimit`, the one searched least recently goes.
     @discardableResult
     static func learn(domain: String, name: String, template: String, at date: Date = Date()) -> Bool {
         guard !knows(domain), let template = self.template(template), template.lowercased().hasPrefix("https://"),
@@ -378,8 +397,8 @@ enum SiteSearches {
         var learned = learned
         if let index = learned.firstIndex(where: { $0.domain == domain }) {
             if date.timeIntervalSince(learned[index].searched) > 24 * 60 * 60 {
-                learned[index].searched = date
-                self.learned = learned.sorted { $0.searched > $1.searched }
+                learnedDates[domain] = date
+                changed.send()
             }
             return true
         }
@@ -553,18 +572,6 @@ enum SiteSearches {
         return nil
     }
 
-    /// The search address from what's pasted (`detect`), or nil.
-    static func template(pasted typed: String, hint: String? = nil) -> String? { detect(typed, hint: hint)?.template }
-
-    /// The search address as it's kept, `{query}` written as `%s` and https:// added when left out; nil when it
-    /// can't search.
-    static func template(_ typed: String) -> String? {
-        var text = typed.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "{query}", with: "%s")
-        if !text.isEmpty, !text.contains("://") { text = "https://" + text }
-        guard text.components(separatedBy: "%s").count == 2, SearchEngine.isValidTemplate(text) else { return nil }
-        return text
-    }
-}
     /// Where the words are in the address of a site being edited, shown with `words` in place of the `%s` of
     /// `template`: as shown, the template itself; changed, the words where they were shown, counted from either end,
     /// before the same word anywhere else.
@@ -584,3 +591,15 @@ enum SiteSearches {
         return detect(typed, hint: words)
     }
 
+    /// The search address from what's pasted (`detect`), or nil.
+    static func template(pasted typed: String, hint: String? = nil) -> String? { detect(typed, hint: hint)?.template }
+
+    /// The search address as it's kept, `{query}` written as `%s` and https:// added when left out; nil when it
+    /// can't search.
+    static func template(_ typed: String) -> String? {
+        var text = typed.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "{query}", with: "%s")
+        if !text.isEmpty, !text.contains("://") { text = "https://" + text }
+        guard text.components(separatedBy: "%s").count == 2, SearchEngine.isValidTemplate(text) else { return nil }
+        return text
+    }
+}
