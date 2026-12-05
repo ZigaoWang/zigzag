@@ -82,26 +82,42 @@ import Testing
         try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.contains(".unreadable-") }
     }
 
-    /// tabs.md: "One of Zigzag's files that can't be opened for a moment (too many files open) → left where it is".
-    @Test func aFileThatCantBeOpenedForAMomentStaysWhereItIs() throws {
+    /// tabs.md: "One of Zigzag's files that can't be opened for a moment (too many files open) → read again a few
+    /// times, a moment apart; still unreadable, it's set aside".
+    @Test func aFileThatCantBeOpenedForAMomentIsReadAgain() throws {
         let dir = try folder()
         defer { try? FileManager.default.removeItem(at: dir) }
         let file = dir.appendingPathComponent("Session.json")
         try #require(JSONStore.save(SessionState(windows: []), to: file))
-        func failing(_ code: Int32) -> (URL) throws -> Data {
-            { _ in throw CocoaError(.fileReadUnknown, userInfo: [NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(code))]) }
+        func failure(_ code: Int32) -> Error {
+            CocoaError(.fileReadUnknown, userInfo: [NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(code))])
         }
+        // Failing once, then read: it loads, and stays where it is.
         for code in [EMFILE, ENFILE, EINTR] {
-            #expect(JSONStore.load(SessionState.self, from: file, read: failing(code)) == nil)
-            #expect(FileManager.default.fileExists(atPath: file.path), "errno \(code)")
+            var tries = 0
+            let loaded = JSONStore.load(SessionState.self, from: file) { url in
+                tries += 1
+                if tries == 1 { throw failure(code) }
+                return try Data(contentsOf: url)
+            }
+            #expect(loaded != nil, "errno \(code)")
+            #expect(tries == 2)
         }
+        #expect(FileManager.default.fileExists(atPath: file.path))
         #expect(try setAside(in: dir).isEmpty)
-        // Read again once it can be, it's all there.
-        #expect(JSONStore.load(SessionState.self, from: file) != nil)
-        // One that can't be opened at all is set aside, as before.
-        #expect(JSONStore.load(SessionState.self, from: file, read: failing(EACCES)) == nil)
+        // Still failing after a few tries: set aside, never left to be saved over.
+        var tries = 0
+        #expect(JSONStore.load(SessionState.self, from: file) { _ in tries += 1; throw failure(EMFILE) } == nil)
+        #expect(tries == 3)
         #expect(!FileManager.default.fileExists(atPath: file.path))
         #expect(try setAside(in: dir).count == 1)
+        // One that can't be opened at all is set aside at once, as before.
+        let other = dir.appendingPathComponent("Library.json")
+        try #require(JSONStore.save(SessionState(windows: []), to: other))
+        tries = 0
+        #expect(JSONStore.load(SessionState.self, from: other) { _ in tries += 1; throw failure(EACCES) } == nil)
+        #expect(tries == 1)
+        #expect(try setAside(in: dir).count == 2)
     }
 
     // MARK: The earlier copy

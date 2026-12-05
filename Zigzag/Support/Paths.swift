@@ -114,13 +114,21 @@ nonisolated enum Paths {
 nonisolated enum JSONStore {
     static func load<T: Decodable>(_ type: T.Type, from url: URL, read: (URL) throws -> Data = { try Data(contentsOf: $0) }) -> T? {
         DiskWatch.note()
-        let data: Data
-        do {
-            data = try read(url)
-        } catch {
-            // There but can't be read (its permissions, a disk error): set aside too, so a fresh start can't save
-            // over it. Not for a moment's failure (too many files open): it's read next time.
-            if !isMomentary(error), FileManager.default.fileExists(atPath: url.path) { setAside(url) }
+        var data: Data?
+        for attempt in 0..<3 {
+            do {
+                data = try read(url)
+                break
+            } catch {
+                // A moment's failure (too many files open): read again shortly.
+                if isMomentary(error), attempt < 2 { usleep(50_000); continue }
+                break
+            }
+        }
+        guard let data else {
+            // There but can't be read (its permissions, a disk error, or still failing): set aside too, so a fresh
+            // start can't save over it.
+            if FileManager.default.fileExists(atPath: url.path) { setAside(url) }
             return nil
         }
         if let value = decode(type, from: data) { return value }
