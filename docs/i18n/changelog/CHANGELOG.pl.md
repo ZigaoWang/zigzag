@@ -4,13 +4,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Zmieniono
-- Każda witryna w Ustawienia › Wyszukiwanie ma teraz Usuń, w arkuszu edycji i w menu kontekstowym, zamiast Ukryj. Usunięta wbudowana witryna wraca dzięki Przywróć witryny od Zigzag w sekcji Wbudowane. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-- Ustawienia czyta się bardziej jak listę własnych rzeczy. Wygląd, Karty i Ogólne grupują ustawienia pod prostymi nagłówkami, takimi jak Pasek boczny, Karty w tle i Twoje dane; pusta lista mówi w jednym wierszu, jak się zapełnia; a Przestrzenie i Profile pokazują każdą pozycję jako kafelek, który klikasz, by ją edytować, tak jak wyszukiwanie w witrynach.
-
-### Naprawiono
-- Puszczenie przesunięcia między przestrzeniami już nie migocze. Kolor okna przechodzi od miejsca, w którym zostawiły go palce, do koloru nowej przestrzeni, zamiast na chwilę zastygać, a potem tam przeskakiwać. Między jasną a ciemną przezroczystą przestrzenią szkło nie przeskakuje już chwilę po dotarciu ani na początku następnego przesunięcia. Przytrzymanie przesunięcia do samego końca i uniesienie palców nie pokazuje już przez chwilę paska adresu, przycisków i kropek przestrzeni w jasnym lub ciemnym wyglądzie starej przestrzeni. A po dotarciu do uśpionej karty jej obraz zostaje, aż strona wróci, zamiast najpierw znikać. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.
@@ -81,6 +74,8 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; k
 - Widok podzielony może schować paski nad stronami: wyłącz Pokazuj paski nad stronami w podziale w Ustawienia › Karty, a każda strona sięga do samej góry, a jej pasek zjeżdża na nią po wskazaniu górnej krawędzi. Domyślnie jest włączone, jak dotąd. ([#659](https://github.com/ZigaoWang/zigzag/issues/659))
 - Skróty klawiszowe rozszerzeń można zmieniać: Ustawienia › Skróty pokazują pod Rozszerzeniami polecenia każdego rozszerzenia, by nadać im inne klawisze, usunąć je albo przywrócić te z rozszerzenia, a pole rozszerzenia w Ustawienia › Rozszerzenia tam prowadzi. Klawisze, których używa już inne polecenie, są odrzucane z podaniem którego. Dodatki Firefoksa mogą zmieniać własne przez `commands.update`. ([#660](https://github.com/ZigaoWang/zigzag/issues/660))
 - Przesuwanie między przestrzeniami na pasku bocznym daje na gładziku Force Touch jedno delikatne stuknięcie, gdy palce miną punkt, od którego puszczenie zmienia przestrzeń, i kolejne, gdy wrócą poniżej niego. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Każda witryna w Ustawienia › Wyszukiwanie ma teraz Usuń, w arkuszu edycji i w menu kontekstowym, zamiast Ukryj. Usunięta wbudowana witryna wraca dzięki Przywróć witryny od Zigzag w sekcji Wbudowane. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Ustawienia czyta się bardziej jak listę własnych rzeczy. Wygląd, Karty i Ogólne grupują ustawienia pod prostymi nagłówkami, takimi jak Pasek boczny, Karty w tle i Twoje dane; pusta lista mówi w jednym wierszu, jak się zapełnia; a Przestrzenie i Profile pokazują każdą pozycję jako kafelek, który klikasz, by ją edytować, tak jak wyszukiwanie w witrynach.
 
 ### Naprawiono
 - Gdy pasek adresu jest ustawiony na Ukrywaj automatycznie, strona nie skacze już pod nieruchomym wskaźnikiem, gdy pasek dosuwa się na miejsce albo wraca po wskaźnik u góry okna lub ⌘L: strona przewija się o tyle samo, więc to, na co wskazujesz, zostaje na miejscu. Tam, gdzie strona i tak się przesuwa, na samej górze, podświetlenie strony, kształt wskaźnika i adres linku na dole od razu za tym nadążają, bez czekania na ruch wskaźnika. Podziękowania dla [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -177,6 +172,7 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; k
 - ⌘← i ⌘→ na stronie znowu cofają lub przechodzą dalej o jedną stronę zamiast o dwie, na GitHubie i innych witrynach. Strona, która sama używa tych klawiszy, zachowuje je teraz, jak w Safari. Podziękowania dla [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
 - Gdy w Ustawienia › Karty › Pokazuj miniodtwarzacz po opuszczeniu Zigzag jest włączone, film przewinięty całkiem poza stronę przechodzi teraz do miniodtwarzacza po przełączeniu na inną aplikację, nawet jeśli okno wciąż jest widoczne. Jeśli widać jeszcze połowę, zostaje na swojej stronie. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#691](https://github.com/ZigaoWang/zigzag/issues/691))
 - W oknie powitalnym Przenieś swoje rzeczy oferuje Wybierz plik…, gdy na Macu nie ma innej przeglądarki, dla eksportu haseł, zakładek lub Safari, a jego pola wyboru zachowują kolory, gdy Mac przełącza się między jasnym a ciemnym wyglądem. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- Puszczenie przesunięcia między przestrzeniami już nie migocze. Kolor okna przechodzi od miejsca, w którym zostawiły go palce, do koloru nowej przestrzeni, zamiast na chwilę zastygać, a potem tam przeskakiwać. Między jasną a ciemną przezroczystą przestrzenią szkło nie przeskakuje już chwilę po dotarciu ani na początku następnego przesunięcia. Przytrzymanie przesunięcia do samego końca i uniesienie palców nie pokazuje już przez chwilę paska adresu, przycisków i kropek przestrzeni w jasnym lub ciemnym wyglądzie starej przestrzeni. A po dotarciu do uśpionej karty jej obraz zostaje, aż strona wróci, zamiast najpierw znikać. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [0.10.3] - 2026-12-03
 

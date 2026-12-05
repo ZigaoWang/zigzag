@@ -4,13 +4,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Alterado
-- Cada site em Ajustes › Busca agora tem Excluir, na folha de edição e no menu de contexto, no lugar de Remover e Ocultar. Um site integrado excluído volta com Restaurar os sites do Zigzag, em Integrados. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-- Os Ajustes parecem mais uma lista das suas próprias coisas. Aparência, Abas e Geral agrupam seus ajustes sob títulos simples, como Barra lateral, Abas em segundo plano e Seus dados; uma lista vazia diz em uma linha como ela é preenchida; e Espaços e Perfis mostram cada um como um bloco em que você clica para editar, como a Busca em sites.
-
-### Corrigido
-- Soltar um deslize entre espaços não pisca mais. A cor da janela continua de onde os dedos a deixaram até a do novo espaço, em vez de ficar parada por um instante e depois pular para lá. Entre um espaço transparente claro e um escuro, o vidro não pula mais um instante depois de chegar nem quando o próximo deslize começa. Segurar um deslize até o fim e depois levantar os dedos não mostra mais por um instante a barra de endereço, os botões e os pontos dos espaços no modo claro ou escuro do espaço antigo. E chegar a uma aba suspensa mantém a imagem dela até a página voltar, em vez de ficar em branco primeiro. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.
@@ -81,6 +74,8 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - A tela dividida pode tirar do caminho as barras acima das páginas: desative Mostrar barras acima das páginas divididas em Ajustes › Abas e cada página vai até o topo, com a barra descendo sobre ela quando você aponta para o topo. Vem ativado, como antes. ([#659](https://github.com/ZigaoWang/zigzag/issues/659))
 - Os atalhos de teclado das extensões podem ser alterados: Ajustes › Atalhos lista os comandos de cada extensão em Extensões, para dar outras teclas, removê-las ou voltar às da extensão, e o quadro de uma extensão em Ajustes › Extensões leva até lá. Teclas que outro comando já usa são recusadas, dizendo qual. Complementos do Firefox podem mudar os seus com `commands.update`. ([#660](https://github.com/ZigaoWang/zigzag/issues/660))
 - Deslizar entre espaços na barra lateral dá um toque suave no trackpad Force Touch quando os dedos passam do ponto em que soltar troca de espaço, e outro se voltarem para antes dele. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Cada site em Ajustes › Busca agora tem Excluir, na folha de edição e no menu de contexto, no lugar de Remover e Ocultar. Um site integrado excluído volta com Restaurar os sites do Zigzag, em Integrados. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Os Ajustes parecem mais uma lista das suas próprias coisas. Aparência, Abas e Geral agrupam seus ajustes sob títulos simples, como Barra lateral, Abas em segundo plano e Seus dados; uma lista vazia diz em uma linha como ela é preenchida; e Espaços e Perfis mostram cada um como um bloco em que você clica para editar, como a Busca em sites.
 
 ### Corrigido
 - Com a barra de endereços em Ocultar automaticamente, a página não pula mais sob o ponteiro parado quando a barra se acomoda ou volta pelo ponteiro no topo da janela ou pelo ⌘L: a página rola o mesmo tanto, e o que você apontava fica no lugar. Onde a página ainda se move, bem no topo, o hover do site, o formato do ponteiro e o endereço do link embaixo acompanham na hora, sem esperar o ponteiro se mexer. Agradecimentos a [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -177,6 +172,7 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - ⌘← e ⌘→ em uma página voltam a ir uma página para trás ou para a frente, e não duas, no GitHub e em outros sites. Uma página que usa essas teclas agora fica com elas, como no Safari. Agradecimentos a [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
 - Com Ajustes › Abas › Mostrar um mini player ao sair do Zigzag ativado, um vídeo que você rolou totalmente para fora da página agora vai para o mini player quando você muda para outro app, mesmo com a janela ainda à vista. Com metade dele ainda à vista, ele fica na página. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#691](https://github.com/ZigaoWang/zigzag/issues/691))
 - Na janela de boas-vindas, Traga seus dados oferece Escolher arquivo… quando nenhum outro navegador é encontrado no Mac, para uma exportação de senhas, favoritos ou do Safari, e as caixas de seleção mantêm suas cores quando o Mac alterna entre claro e escuro. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- Soltar um deslize entre espaços não pisca mais. A cor da janela continua de onde os dedos a deixaram até a do novo espaço, em vez de ficar parada por um instante e depois pular para lá. Entre um espaço transparente claro e um escuro, o vidro não pula mais um instante depois de chegar nem quando o próximo deslize começa. Segurar um deslize até o fim e depois levantar os dedos não mostra mais por um instante a barra de endereço, os botões e os pontos dos espaços no modo claro ou escuro do espaço antigo. E chegar a uma aba suspensa mantém a imagem dela até a página voltar, em vez de ficar em branco primeiro. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [0.10.3] - 2026-12-03
 

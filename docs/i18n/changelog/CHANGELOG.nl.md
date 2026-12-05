@@ -4,13 +4,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Gewijzigd
-- Elke website in Instellingen › Zoeken heeft nu Verwijder, in het wijzigvenster en in het contextuele menu, in plaats van Verberg. Een verwijderde ingebouwde website komt terug met Herstel de websites van Zigzag onder Ingebouwd. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-- Instellingen leest meer als een lijst van je eigen dingen. Uiterlijk, Tabbladen en Algemeen groeperen hun instellingen onder eenvoudige kopjes, zoals Navigatiekolom, Tabbladen op de achtergrond en Je gegevens; een lege lijst zegt in één regel hoe die zich vult; en spaces en profielen tonen elk als een tegel waarop je klikt om te wijzigen, zoals bij Zoeken op website.
-
-### Opgelost
-- Het loslaten van een veegbeweging tussen spaces flikkert niet meer. De kleur van het venster loopt door van waar de vingers hem lieten naar die van de nieuwe space, in plaats van even stil te staan en er dan heen te springen. Tussen een lichte en een donkere doorzichtige space springt het glas niet meer even na het aankomen of wanneer de volgende veegbeweging begint. Een veegbeweging helemaal tot het eind vasthouden en dan loslaten toont de adresbalk, knoppen en space-puntjes niet meer even in het licht of donker van de oude space. En aankomen op een tabblad dat sliep houdt zijn beeld vast tot de pagina terug is, in plaats van eerst leeg te worden. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.
@@ -81,6 +74,8 @@ Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documen
 - Gesplitste weergave kan de balken boven de pagina’s uit de weg houden: zet Balken boven gesplitste pagina’s tonen uit in Instellingen › Tabbladen, en elke pagina loopt door tot boven, met haar balk die eroverheen komt als je naar de bovenkant wijst. Standaard staat het aan, zoals eerst. ([#659](https://github.com/ZigaoWang/zigzag/issues/659))
 - Sneltoetsen van extensies kunnen worden gewijzigd: Instellingen › Sneltoetsen toont onder Extensies de commando’s van elke extensie, om ze andere toetsen te geven, ze te verwijderen of die van de extensie terug te zetten, en het vak van een extensie in Instellingen › Extensies leidt erheen. Toetsen die een ander commando al gebruikt worden geweigerd, met welk commando. Firefox-add-ons kunnen hun eigen wijzigen met `commands.update`. ([#660](https://github.com/ZigaoWang/zigzag/issues/660))
 - Vegen tussen spaces in de zijbalk geeft op een Force Touch-trackpad één zacht tikje zodra je vingers het punt passeren waarop loslaten van space wisselt, en nog een als ze er weer onder komen. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Elke website in Instellingen › Zoeken heeft nu Verwijder, in het wijzigvenster en in het contextuele menu, in plaats van Verberg. Een verwijderde ingebouwde website komt terug met Herstel de websites van Zigzag onder Ingebouwd. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Instellingen leest meer als een lijst van je eigen dingen. Uiterlijk, Tabbladen en Algemeen groeperen hun instellingen onder eenvoudige kopjes, zoals Navigatiekolom, Tabbladen op de achtergrond en Je gegevens; een lege lijst zegt in één regel hoe die zich vult; en spaces en profielen tonen elk als een tegel waarop je klikt om te wijzigen, zoals bij Zoeken op website.
 
 ### Opgelost
 - Met de adresbalk op Automatisch verbergen springt de pagina niet meer onder een stilstaande aanwijzer als de balk op zijn plek valt of terugkomt voor de aanwijzer bovenaan het venster of voor ⌘L: de pagina scrolt evenveel, zodat blijft waar je op wees. Waar de pagina toch beweegt, helemaal bovenaan, volgen de hover van de site, de vorm van de aanwijzer en het linkadres onderaan meteen, zonder te wachten tot de aanwijzer beweegt. Met dank aan [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -177,6 +172,7 @@ Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documen
 - ⌘← en ⌘→ op een pagina gaan weer één pagina terug of vooruit in plaats van twee, op GitHub en andere sites. Een pagina die die toetsen zelf gebruikt, houdt ze nu, zoals in Safari. Met dank aan [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
 - Met Instellingen › Tabbladen › Toon een minispeler wanneer je Zigzag verlaat aan gaat een video die je helemaal uit de pagina hebt gescrold nu naar de minispeler als je naar een andere app gaat, ook als het venster nog in beeld is. Is de helft nog te zien, dan blijft hij in zijn pagina. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#691](https://github.com/ZigaoWang/zigzag/issues/691))
 - In het welkomstvenster biedt Neem je spullen over Kies bestand… aan als er geen andere browser op de Mac wordt gevonden, voor een export van wachtwoorden, bladwijzers of Safari, en de vakjes houden hun kleuren als de Mac wisselt tussen licht en donker. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- Het loslaten van een veegbeweging tussen spaces flikkert niet meer. De kleur van het venster loopt door van waar de vingers hem lieten naar die van de nieuwe space, in plaats van even stil te staan en er dan heen te springen. Tussen een lichte en een donkere doorzichtige space springt het glas niet meer even na het aankomen of wanneer de volgende veegbeweging begint. Een veegbeweging helemaal tot het eind vasthouden en dan loslaten toont de adresbalk, knoppen en space-puntjes niet meer even in het licht of donker van de oude space. En aankomen op een tabblad dat sliep houdt zijn beeld vast tot de pagina terug is, in plaats van eerst leeg te worden. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [0.10.3] - 2026-12-03
 

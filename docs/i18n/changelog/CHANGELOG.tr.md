@@ -4,13 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Değişiklikler
-- Ayarlar › Arama’daki her sitede artık Kaldır ve Gizle yerine, düzenleme sayfasında ve sağ tık menüsünde Sil var. Silinen yerleşik bir site, Yerleşik altındaki Zigzag’in sitelerini geri yükle ile geri gelir. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-- Ayarlar artık daha çok kendi öğelerinizin bir listesi gibi okunuyor. Görünüm, Sekmeler ve Genel, ayarlarını Kenar çubuğu, Arka plandaki sekmeler ve Verileriniz gibi sade başlıklar altında topluyor; boş bir liste nasıl dolduğunu tek satırda söylüyor; Space’ler ve Profiller de Site İçinde Arama’daki gibi her birini düzenlemek için tıkladığınız bir kutucuk olarak gösteriyor.
-
-### Düzeltmeler
-- Space’ler arasında kaydırmayı bırakmak artık titreme yapmıyor. Pencerenin rengi bir an durup sonra sıçramak yerine, parmakların bıraktığı yerden yeni Space’in rengine doğru devam ediyor. Açık ve koyu iki saydam Space arasında cam artık varıştan bir an sonra ya da sonraki kaydırma başlarken sıçramıyor. Kaydırmayı sonuna kadar götürüp tuttuktan sonra parmakları kaldırmak artık adres çubuğunu, düğmeleri ve Space noktalarını bir an eski Space’in açık ya da koyu görünümüyle göstermiyor. Uykuya alınmış bir sekmeye varıldığında da sekme önce boşalmak yerine, sayfa geri gelene kadar görüntüsünü koruyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.
@@ -81,6 +74,8 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Bölünmüş görünüm sayfalarının üstündeki çubukları yoldan çekebilir: Ayarlar › Sekmeler'de Bölünmüş sayfaların üstünde çubukları göster'i kapatın; her sayfa en üste kadar uzanır ve üst kısmına geldiğinizde çubuğu üstüne iner. Varsayılan olarak, eskisi gibi açıktır. ([#659](https://github.com/ZigaoWang/zigzag/issues/659))
 - Uzantıların klavye kısayolları değiştirilebilir: Ayarlar › Kısayollar, Uzantılar altında her uzantının komutlarını listeler; yeni tuşlar atayabilir, kaldırabilir ya da uzantının kendi tuşlarına dönebilirsiniz; Ayarlar › Genişletmeler'daki uzantı kutusu da oraya götürür. Başka bir komutun kullandığı tuşlar, hangisi olduğu söylenerek reddedilir. Firefox eklentileri kendi kısayollarını `commands.update` ile değiştirebilir. ([#660](https://github.com/ZigaoWang/zigzag/issues/660))
 - Kenar çubuğunda alanlar arasında kaydırırken, parmaklar bırakınca alanın değişeceği noktayı geçtiğinde Force Touch trackpad bir kez hafifçe tıklar, geri döndüğünde bir kez daha. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Ayarlar › Arama’daki her sitede artık Kaldır ve Gizle yerine, düzenleme sayfasında ve sağ tık menüsünde Sil var. Silinen yerleşik bir site, Yerleşik altındaki Zigzag’in sitelerini geri yükle ile geri gelir. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Ayarlar artık daha çok kendi öğelerinizin bir listesi gibi okunuyor. Görünüm, Sekmeler ve Genel, ayarlarını Kenar çubuğu, Arka plandaki sekmeler ve Verileriniz gibi sade başlıklar altında topluyor; boş bir liste nasıl dolduğunu tek satırda söylüyor; Space’ler ve Profiller de Site İçinde Arama’daki gibi her birini düzenlemek için tıkladığınız bir kutucuk olarak gösteriyor.
 
 ### Düzeltmeler
 - Adres çubuğu Otomatik gizle'deyken, çubuk yerine oturduğunda ya da pencerenin üstündeki işaretçi veya ⌘L için geri geldiğinde sayfa artık duran işaretçinin altında zıplamıyor: sayfa aynı miktarda kayıyor, işaret ettiğin şey yerinde kalıyor. Sayfanın yine de kaydığı en üstte, sitenin üzerine gelme durumu, işaretçinin şekli ve alttaki bağlantı adresi işaretçiyi oynatmayı beklemeden hemen takip ediyor. Teşekkürler: [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -177,6 +172,7 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Bir sayfada ⌘← ve ⌘→ artık GitHub ve diğer sitelerde iki değil, yine bir sayfa geri veya ileri gidiyor. Bu tuşları kendisi kullanan bir sayfa, Safari’deki gibi artık onları alıyor. Teşekkürler: [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
 - Ayarlar › Sekmeler › Zigzag’den ayrılırken mini oynatıcı göster açıkken, sayfanın tamamen dışına kaydırdığınız bir video artık başka bir uygulamaya geçtiğinizde, pencere hâlâ görünse bile mini oynatıcıya geçiyor. Yarısı hâlâ görünüyorsa sayfasında kalıyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#691](https://github.com/ZigaoWang/zigzag/issues/691))
 - Karşılama penceresinde Her Şeyinizi Aktarın, Mac’te başka bir tarayıcı bulunmadığında parola, yer işareti veya Safari dışa aktarımı için Dosya Seç… seçeneğini sunuyor; onay kutuları da Mac açık ve koyu görünüm arasında geçtiğinde renklerini koruyor. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- Space’ler arasında kaydırmayı bırakmak artık titreme yapmıyor. Pencerenin rengi bir an durup sonra sıçramak yerine, parmakların bıraktığı yerden yeni Space’in rengine doğru devam ediyor. Açık ve koyu iki saydam Space arasında cam artık varıştan bir an sonra ya da sonraki kaydırma başlarken sıçramıyor. Kaydırmayı sonuna kadar götürüp tuttuktan sonra parmakları kaldırmak artık adres çubuğunu, düğmeleri ve Space noktalarını bir an eski Space’in açık ya da koyu görünümüyle göstermiyor. Uykuya alınmış bir sekmeye varıldığında da sekme önce boşalmak yerine, sayfa geri gelene kadar görüntüsünü koruyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [0.10.3] - 2026-12-03
 

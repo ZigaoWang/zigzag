@@ -4,13 +4,6 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
-### Cambios
-- Cada sitio de Ajustes › Búsqueda tiene ahora Eliminar, en su hoja de edición y en su menú contextual, en lugar de Quitar y Ocultar. Un sitio integrado eliminado vuelve con Restaurar los sitios de Zigzag, en Integrados. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-- Ajustes se lee más como una lista de tus propias cosas. Apariencia, Pestañas y General agrupan sus ajustes bajo títulos sencillos, como Barra lateral, Pestañas en segundo plano y Tus datos; una lista vacía dice en una línea cómo se llena; y Espacios y Perfiles muestran cada uno como un mosaico en el que haces clic para editarlo, como la búsqueda en sitios.
-
-### Correcciones
-- Soltar un deslizamiento entre espacios ya no parpadea. El color de la ventana sigue desde donde lo dejaron los dedos hasta el del nuevo espacio, en lugar de quedarse quieto un momento y saltar después. Entre un espacio transparente claro y otro oscuro, el cristal ya no salta un momento después de llegar ni al empezar el siguiente deslizamiento. Mantener un deslizamiento hasta el final y levantar después los dedos ya no muestra por un momento la barra de direcciones, los botones y los puntos de los espacios con el modo claro u oscuro del espacio anterior. Y al llegar a una pestaña suspendida, su imagen se mantiene hasta que la página vuelve, en lugar de quedarse antes en blanco. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.
@@ -81,6 +74,8 @@ Los archivos se abren en una pestaña, desde Markdown y código hasta documentos
 - La vista dividida puede quitar de en medio las barras sobre sus páginas: desactiva Mostrar barras sobre las páginas divididas en Ajustes › Pestañas y cada página llega hasta arriba; su barra baja sobre ella al señalar su parte superior. Viene activado, como antes. ([#659](https://github.com/ZigaoWang/zigzag/issues/659))
 - Los atajos de teclado de las extensiones se pueden cambiar: Ajustes › Atajos muestra los comandos de cada extensión en Extensiones, para darles otras teclas, quitarlas o volver a las de la extensión, y el recuadro de una extensión en Ajustes › Extensiones lleva allí. Las teclas que ya usa otro comando se rechazan, diciendo cuál. Los complementos de Firefox pueden cambiar los suyos con `commands.update`. ([#660](https://github.com/ZigaoWang/zigzag/issues/660))
 - Al deslizar entre espacios en la barra lateral, un trackpad Force Touch da un toque suave cuando los dedos pasan el punto en que soltar cambia de espacio, y otro si vuelven por debajo. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Cada sitio de Ajustes › Búsqueda tiene ahora Eliminar, en su hoja de edición y en su menú contextual, en lugar de Quitar y Ocultar. Un sitio integrado eliminado vuelve con Restaurar los sitios de Zigzag, en Integrados. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Ajustes se lee más como una lista de tus propias cosas. Apariencia, Pestañas y General agrupan sus ajustes bajo títulos sencillos, como Barra lateral, Pestañas en segundo plano y Tus datos; una lista vacía dice en una línea cómo se llena; y Espacios y Perfiles muestran cada uno como un mosaico en el que haces clic para editarlo, como la búsqueda en sitios.
 
 ### Correcciones
 - Con la barra de direcciones en Ocultar automáticamente, la página ya no salta bajo el puntero quieto cuando la barra se asienta o vuelve por el puntero en la parte superior de la ventana o por ⌘L: la página se desplaza lo mismo, así que lo que señalabas sigue ahí. Donde la página aún se mueve, en su parte más alta, el hover del sitio, la forma del puntero y la dirección del enlace de abajo lo siguen al instante, sin esperar a que muevas el puntero. Gracias a [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -177,6 +172,7 @@ Los archivos se abren en una pestaña, desde Markdown y código hasta documentos
 - ⌘← y ⌘→ en una página vuelven a ir una página atrás o adelante, no dos, en GitHub y otros sitios. Una página que usa esas teclas ahora se las queda, como en Safari. Gracias a [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
 - Con Ajustes › Pestañas › Mostrar un minirreproductor al salir de Zigzag activado, un vídeo que has desplazado por completo fuera de la página pasa ahora al minirreproductor al cambiar a otra app, aunque la ventana siga a la vista. Si aún se ve la mitad, se queda en su página. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#691](https://github.com/ZigaoWang/zigzag/issues/691))
 - En la ventana de bienvenida, Trae tus cosas ofrece Elegir archivo… cuando no se encuentra otro navegador en el Mac, para una exportación de contraseñas, de marcadores o de Safari, y sus casillas mantienen sus colores cuando el Mac cambia entre claro y oscuro. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- Soltar un deslizamiento entre espacios ya no parpadea. El color de la ventana sigue desde donde lo dejaron los dedos hasta el del nuevo espacio, en lugar de quedarse quieto un momento y saltar después. Entre un espacio transparente claro y otro oscuro, el cristal ya no salta un momento después de llegar ni al empezar el siguiente deslizamiento. Mantener un deslizamiento hasta el final y levantar después los dedos ya no muestra por un momento la barra de direcciones, los botones y los puntos de los espacios con el modo claro u oscuro del espacio anterior. Y al llegar a una pestaña suspendida, su imagen se mantiene hasta que la página vuelve, en lugar de quedarse antes en blanco. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [0.10.3] - 2026-12-03
 

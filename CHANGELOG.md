@@ -5,13 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### Changed
-- Every site in Settings › Search now has Delete, in its Edit sheet and in its right-click menu, in place of Remove and Hide. A deleted built-in site comes back with Restore Zigzag’s sites under Built In. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-- Settings reads more like a list of your own things. Appearance, Tabs and General group their settings under plain headings, like Sidebar, Background Tabs and Your Data; an empty list says in one line how it fills; and Spaces and Profiles show each one as a tile you click to edit, as Site Search does.
-
-### Fixed
-- Letting go of a space swipe no longer flickers. The window's color carries on from where the fingers left it into the new space's, instead of holding still for a moment and then jumping there. Between a light and a dark see-through space, the glass no longer jumps a moment after landing or as the next swipe starts. Holding a swipe all the way over and then lifting no longer shows the address bar, buttons and space dots in the old space's light or dark for a moment. And landing on a tab that had gone to sleep keeps its picture until the page is back, instead of going blank first. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.
@@ -82,6 +75,8 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - Split view can keep the bars above its pages out of the way: turn off Show bars above split pages in Settings › Tabs, and each page runs up to the top, its bar coming down over it when you point at its top. It's on by default, as before. ([#659](https://github.com/ZigaoWang/zigzag/issues/659))
 - Extensions' keyboard shortcuts can be changed: Settings › Shortcuts lists each extension's commands under Extensions, to give new keys, remove them or put the extension's own back, and an extension's box in Settings › Extensions leads there. Keys another command already uses are refused, saying which. Firefox add-ons can change their own with `commands.update`. ([#660](https://github.com/ZigaoWang/zigzag/issues/660))
 - Swiping between spaces on the sidebar gives one soft tap on a Force Touch trackpad as the fingers pass the point where letting go switches, and another if they go back under it. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Every site in Settings › Search now has Delete, in its Edit sheet and in its right-click menu, in place of Remove and Hide. A deleted built-in site comes back with Restore Zigzag’s sites under Built In. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Settings reads more like a list of your own things. Appearance, Tabs and General group their settings under plain headings, like Sidebar, Background Tabs and Your Data; an empty list says in one line how it fills; and Spaces and Profiles show each one as a tile you click to edit, as Site Search does.
 
 ### Fixed
 - With the address bar on Autohide, the page no longer jumps under a still pointer when the bar settles, comes back for the pointer at the window's top or for ⌘L: the page scrolls by as much, so what you were pointing at stays there. Where the page still moves, at its very top, the site's hover, the pointer's shape and the link address at the bottom follow at once instead of waiting for the pointer to move. Thanks to [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -178,6 +173,7 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - ⌘← and ⌘→ on a page go back or forward one page again; they went two, on GitHub and other sites. A page that uses those keys itself now keeps them, as in Safari. Thanks to [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
 - With Settings › Tabs › Show a mini player when you leave Zigzag on, a video you scrolled entirely out of the page now moves into the mini player when you switch to another app, even with the window still in view. Half of it still in view, it stays in its page. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#691](https://github.com/ZigaoWang/zigzag/issues/691))
 - In the welcome window, Bring your stuff over offers Choose File… when no other browser is found on the Mac, for a passwords, bookmarks or Safari export, and its checkboxes keep their colors when the Mac switches between light and dark. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- Letting go of a space swipe no longer flickers. The window's color carries on from where the fingers left it into the new space's, instead of holding still for a moment and then jumping there. Between a light and a dark see-through space, the glass no longer jumps a moment after landing or as the next swipe starts. Holding a swipe all the way over and then lifting no longer shows the address bar, buttons and space dots in the old space's light or dark for a moment. And landing on a tab that had gone to sleep keeps its picture until the page is back, instead of going blank first. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [0.10.3] - 2026-12-03
 

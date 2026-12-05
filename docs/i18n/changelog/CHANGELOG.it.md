@@ -4,13 +4,6 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
-### Modifiche
-- Ogni sito in Impostazioni › Ricerca ora ha Elimina, nel suo foglio di modifica e nel suo menu contestuale, al posto di Rimuovi e Nascondi. Un sito integrato eliminato torna con Ripristina i siti di Zigzag, sotto Integrati. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-- Le impostazioni si leggono più come un elenco delle tue cose. Aspetto, Pannelli e Generali raggruppano le impostazioni sotto titoli semplici, come Barra laterale, Pannelli in background e I tuoi dati; un elenco vuoto dice in una riga come si riempie; e Spazi e Profili mostrano ciascuno come un riquadro da cliccare per modificarlo, come la ricerca nei siti.
-
-### Correzioni
-- Rilasciare uno scorrimento tra spazi non sfarfalla più. Il colore della finestra prosegue da dove l’hanno lasciato le dita fino a quello del nuovo spazio, invece di restare fermo un attimo e poi saltarci. Tra uno spazio trasparente chiaro e uno scuro, il vetro non salta più un attimo dopo l’arrivo o all’inizio dello scorrimento successivo. Tenere uno scorrimento fino in fondo e poi sollevare le dita non mostra più per un attimo la barra degli indirizzi, i pulsanti e i punti degli spazi nel chiaro o scuro del vecchio spazio. E arrivando su un pannello sospeso, la sua immagine resta finché la pagina non è tornata, invece di diventare prima vuota. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-
 ## [1.0.0] - 2026-11-30
 
 I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e Pages; le passkey compaiono sotto i campi di accesso; e le app di IA possono ricevere solo i pannelli che dai loro. Lo scorrimento, i controlli del sito, la barra laterale e i pannelli di Zigzag sono più calmi e allineati ovunque.
@@ -81,6 +74,8 @@ I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e P
 - La vista divisa può togliere di mezzo le barre sopra le sue pagine: disattiva Mostra le barre sopra le pagine affiancate in Impostazioni › Pannelli e ogni pagina arriva fino in cima, con la sua barra che scende quando punti la parte superiore. È attivo di default, come prima. ([#659](https://github.com/ZigaoWang/zigzag/issues/659))
 - Le scorciatoie da tastiera delle estensioni si possono cambiare: Impostazioni › Scorciatoie elenca i comandi di ogni estensione sotto Estensioni, per dare altri tasti, toglierli o tornare a quelli dell’estensione, e il riquadro di un’estensione in Impostazioni › Estensioni porta lì. I tasti già usati da un altro comando vengono rifiutati, dicendo quale. I componenti aggiuntivi di Firefox possono cambiare i propri con `commands.update`. ([#660](https://github.com/ZigaoWang/zigzag/issues/660))
 - Scorrendo tra gli spazi nella barra laterale, un trackpad Force Touch dà un leggero tocco quando le dita superano il punto in cui lasciare cambia spazio, e un altro se tornano sotto. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Ogni sito in Impostazioni › Ricerca ora ha Elimina, nel suo foglio di modifica e nel suo menu contestuale, al posto di Rimuovi e Nascondi. Un sito integrato eliminato torna con Ripristina i siti di Zigzag, sotto Integrati. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Le impostazioni si leggono più come un elenco delle tue cose. Aspetto, Pannelli e Generali raggruppano le impostazioni sotto titoli semplici, come Barra laterale, Pannelli in background e I tuoi dati; un elenco vuoto dice in una riga come si riempie; e Spazi e Profili mostrano ciascuno come un riquadro da cliccare per modificarlo, come la ricerca nei siti.
 
 ### Correzioni
 - Con la barra degli indirizzi su Nascondi automaticamente, la pagina non salta più sotto il puntatore fermo quando la barra si assesta o torna per il puntatore in cima alla finestra o per ⌘L: la pagina scorre di altrettanto, così ciò che indicavi resta lì. Dove la pagina si muove comunque, in cima, l’hover del sito, la forma del puntatore e l’indirizzo del link in basso seguono subito, senza aspettare che il puntatore si muova. Grazie a [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -177,6 +172,7 @@ I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e P
 - ⌘← e ⌘→ su una pagina tornano a andare indietro o avanti di una pagina sola, non due, su GitHub e altri siti. Una pagina che usa questi tasti ora li tiene per sé, come in Safari. Grazie a [henrikbroselid](https://github.com/henrikbroselid). ([#709](https://github.com/ZigaoWang/zigzag/issues/709))
 - Con Impostazioni › Pannelli › Mostra un mini player quando lasci Zigzag attivo, un video che hai fatto scorrere del tutto fuori dalla pagina ora passa nel mini player quando passi a un’altra app, anche se la finestra è ancora visibile. Se ne è ancora visibile metà, resta nella sua pagina. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#691](https://github.com/ZigaoWang/zigzag/issues/691))
 - Nella finestra di benvenuto, Porta qui le tue cose offre Scegli file… quando sul Mac non si trova nessun altro browser, per un’esportazione di password, segnalibri o Safari, e le sue caselle mantengono i loro colori quando il Mac passa tra chiaro e scuro. ([#675](https://github.com/ZigaoWang/zigzag/issues/675))
+- Rilasciare uno scorrimento tra spazi non sfarfalla più. Il colore della finestra prosegue da dove l’hanno lasciato le dita fino a quello del nuovo spazio, invece di restare fermo un attimo e poi saltarci. Tra uno spazio trasparente chiaro e uno scuro, il vetro non salta più un attimo dopo l’arrivo o all’inizio dello scorrimento successivo. Tenere uno scorrimento fino in fondo e poi sollevare le dita non mostra più per un attimo la barra degli indirizzi, i pulsanti e i punti degli spazi nel chiaro o scuro del vecchio spazio. E arrivando su un pannello sospeso, la sua immagine resta finché la pagina non è tornata, invece di diventare prima vuota. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [0.10.3] - 2026-12-03
 
