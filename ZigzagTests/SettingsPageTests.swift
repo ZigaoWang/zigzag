@@ -764,6 +764,99 @@ struct SettingsFoldingTests {
     }
 }
 
+/// A Settings list with nothing in it says how it fills, never a blank box under its heading, and the button beside
+/// a heading names what it adds (#656).
+@MainActor
+@Suite(.serialized)
+struct SettingsEmptyListTests {
+    private func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+
+    private func settings(_ pane: SettingsPane) -> SettingsView {
+        let settings = SettingsView(pane: pane)
+        settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+        settings.layoutSubtreeIfNeeded()
+        settings.debugReadNow()
+        settings.layoutSubtreeIfNeeded()
+        return settings
+    }
+
+    /// Settings › Developer's lists with nothing in them, on defaults of their own.
+    private func withEmptyDeveloperLists(_ body: () throws -> Void) throws {
+        let name = "SettingsEmptyListTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        let tools = DeveloperTools.defaults, certificates = CertificateExceptions.defaults
+        DeveloperTools.defaults = defaults
+        CertificateExceptions.defaults = defaults
+        defer {
+            DeveloperTools.defaults = tools
+            CertificateExceptions.defaults = certificates
+            defaults.removeScratchSuite(name)
+        }
+        DevelopmentSites.sites = []
+        PageSizes.all = []
+        try body()
+    }
+
+    /// The lists laid out in the pane, top to bottom.
+    private func groups(_ settings: SettingsView) -> [FormGroup] {
+        all(settings).compactMap { $0 as? FormGroup }.filter { !$0.isHiddenOrHasHiddenAncestor && $0.superview != nil }.sorted { $0.frame.minY < $1.frame.minY }
+    }
+
+    /// The button beside each heading that has one, by heading, and the list under that heading.
+    private func headed(_ settings: SettingsView) -> [String: (button: PillButton, group: FormGroup)] {
+        let groups = groups(settings)
+        let pills = all(settings).compactMap { $0 as? PillButton }.filter { pill in groups.contains { $0.superview === pill.superview } }
+        var found: [String: (button: PillButton, group: FormGroup)] = [:]
+        for (heading, parts) in settings.debugHeadingControls {
+            guard let button = pills.first(where: { $0.frame == parts.controls }),
+                  let group = groups.first(where: { $0.superview === button.superview && $0.frame.minY >= parts.label.maxY }) else { continue }
+            found[heading] = (button, group)
+        }
+        return found
+    }
+
+    /// Each of Developer's lists, empty: one quiet line saying how it fills, and a button named for what it adds.
+    @Test func developersEmptyListsSayHowTheyFillAndWhatTheirButtonsAdd() throws {
+        try withEmptyDeveloperLists {
+            let headed = headed(settings(.developer))
+            let lists = [(String(localized: "Sites in Developer Mode"), String(localized: "Sites you turn Developer Mode on for show up here."), String(localized: "Add Site…")),
+                         (String(localized: "Trusted Certificates"), String(localized: "Servers whose certificate you trust show up here."), String(localized: "Add Server…")),
+                         (String(localized: "Page Sizes"), String(localized: "Sizes you add show up here."), String(localized: "Add Size…"))]
+            #expect(Set(headed.keys) == Set(lists.map(\.0)))
+            for (heading, empty, add) in lists {
+                let list = try #require(headed[heading], "\(heading)")
+                #expect(list.button.title == add, "\(heading)")
+                let rows = list.group.rows.compactMap { $0 as? FormRow }
+                #expect(list.group.rows.count == 1 && rows.first?.isEmptyState == true, "\(heading)")
+                #expect(rows.first?.debugTitle == empty, "\(heading)")
+            }
+        }
+    }
+
+    /// In every pane: no list is a blank box, an empty one's line has words, and no two buttons that open a sheet
+    /// to add something say the same thing.
+    @Test func noListIsABlankBoxAndNoTwoAddButtonsSayTheSame() throws {
+        try withEmptyDeveloperLists {
+            var lists = 0, empties = 0, buttons = 0
+            for pane in SettingsPane.allCases {
+                let settings = settings(pane)
+                for group in groups(settings) {
+                    lists += 1
+                    #expect(!group.rows.isEmpty, "a blank box in \(pane)")
+                    for row in group.rows.compactMap({ $0 as? FormRow }) where row.isEmptyState {
+                        empties += 1
+                        #expect(!row.debugTitle.trimmingCharacters(in: .whitespaces).isEmpty, "an empty list in \(pane) says nothing")
+                    }
+                }
+                let adds = headed(settings).values.map(\.button.title).filter { $0.hasSuffix("…") }
+                buttons += adds.count
+                #expect(Set(adds).count == adds.count, "\(pane): \(adds.sorted())")
+            }
+            #expect(lists >= SettingsPane.allCases.count && empties >= 3 && buttons >= 3)
+        }
+    }
+}
+
 /// Settings makes a pane's rows the first time it's shown or searched, and a box's when it opens (#536).
 @MainActor
 struct SettingsLazyBuildTests {
