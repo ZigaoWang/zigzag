@@ -158,7 +158,7 @@ import Testing
                 } else {
                     // Nothing to test, so no test row; empty lists say so in one quiet line.
                     #expect(test == nil)
-                    let empties = rows.filter { $0.debugTitle.isEmpty && !$0.debugDetail.stringValue.isEmpty }
+                    let empties = rows.filter { $0.isEmptyState && !$0.debugTitle.isEmpty && $0.debugDetail.stringValue.isEmpty }
                     #expect(empties.count == 2)
                 }
             }

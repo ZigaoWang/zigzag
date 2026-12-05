@@ -163,9 +163,8 @@ final class SiteDataList: NSView, SettingsSizedRow, SettingsFilteredRow, Setting
             message.update(title: String(localized: "Loading…", comment: "In Settings › Privacy › Stored by Websites while the list of sites is read."), detail: nil, quiet: true)
         case .empty:
             message.isHidden = false
-            message.update(title: String(localized: "None yet", comment: "A setting in Settings › Privacy."),
-                           detail: String(localized: "Sites you visit can keep cookies and files here, to keep you signed in and load faster.", comment: "Explanation under “None yet” in Settings › Privacy."),
-                           quiet: false)
+            message.update(title: String(localized: "Sites you visit can keep cookies and files here, to keep you signed in and load faster.", comment: "Explanation under “None yet” in Settings › Privacy."),
+                           detail: nil, quiet: true)
         case .noMatch(let words):
             message.isHidden = false
             message.update(title: String(localized: "No sites match “\(words)”.", comment: "In Settings › Privacy › Stored by Websites when its search finds nothing; what was typed."), detail: nil, quiet: true)

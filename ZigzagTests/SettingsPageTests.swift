@@ -310,7 +310,7 @@ struct SettingsReadingTests {
         // Read: the heading, and with nothing installed, the row that says where to get one.
         #expect(words(settings).contains { $0.hasPrefix(installed) }, "\(words(settings))")
         if settings.debugExtensionBoxes.isEmpty {
-            #expect(words(settings).contains(String(localized: "No extensions yet", comment: "A setting in Settings › Extensions.")), "\(words(settings))")
+            #expect(words(settings).contains(String(localized: "Find one in the Chrome Web Store or Firefox Add-ons and choose Add to Zigzag.", comment: "Explanation under “No extensions yet” in Settings › Extensions. Firefox Add-ons is addons.mozilla.org.")), "\(words(settings))")
         }
     }
 

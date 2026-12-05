@@ -125,7 +125,7 @@ final class FormGroup: NSView {
         // A line between each two rows shown, the rest hidden. Each is only told when that changes: hidden and shown
         // again, it would fade out and in when the page changes size inside an animation.
         for (i, line) in lines.enumerated() {
-            let hidden = i >= shown.count - 1 || Self.space(shown[i], shown[i + 1]) > 0
+            let hidden = i >= shown.count - 1 || Self.space(shown[i], shown[i + 1]) > 0 || (shown[i + 1] as? FormRow)?.isEmptyState == true
             if line.isHidden != hidden { line.isHidden.toggle() }
         }
         for (i, row) in shown.enumerated() {
@@ -429,6 +429,17 @@ final class FormRow: NSView, SettingsSearchable {
         let top = stacked ? Tokens.Page.groupRowPad : detail.isHidden && oneLine ? title.centeredY(in: bounds.height) : round((bounds.height - block) / 2)
         title.frame = NSRect(x: x, y: top, width: width, height: titleHeight)
         detail.frame = NSRect(x: x, y: top + titleAndGap, width: width, height: detailHeight)
+    }
+}
+
+extension FormRow {
+    /// What an empty list says: one quiet line that tells how it fills, as Site Search's lists say it. A button that
+    /// fills the list can sit at its end.
+    static func empty(_ text: String, control: NSView = NSView()) -> FormRow {
+        let row = FormRow(title: text, control: control)
+        row.titleColor = Tokens.Color.textSecondary
+        row.isEmptyState = true
+        return row
     }
 }
 
@@ -2490,12 +2501,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                  open: { view in if let host = settings(view) { SiteSearchSheet.show(site, in: host) } },
                                  delete: { view in if let host = settings(view) { SiteSearchSheet.delete(site, in: host) } })
         }
-        func empty(_ text: String) -> FormRow {
-            let row = FormRow(title: text, control: NSView())
-            row.titleColor = Tokens.Color.textSecondary
-            row.isEmptyState = true
-            return row
-        }
+        func empty(_ text: String) -> FormRow { FormRow.empty(text) }
         let custom = SiteSearches.custom
         for site in custom {
             siteSearchGroup.add(row(.custom(site), name: site.name, template: site.template, keyword: site.keyword, isOn: site.isEnabled))
@@ -3221,9 +3227,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             // Its menu opens as the press goes down, as a pop-up button's does.
             get.clicksOnMouseDown = true
             get.onClick = { [weak self, weak get] _ in if let get { self?.showGetExtensionsMenu(from: get) } }
-            extensionsGroup.add(FormRow(title: String(localized: "No extensions yet", comment: "A setting in Settings › Extensions."),
-                                        detail: String(localized: "Find one in the Chrome Web Store or Firefox Add-ons and choose Add to Zigzag.", comment: "Explanation under “No extensions yet” in Settings › Extensions. Firefox Add-ons is addons.mozilla.org."),
-                                        control: get))
+            let empty = FormRow.empty(String(localized: "Find one in the Chrome Web Store or Firefox Add-ons and choose Add to Zigzag.", comment: "Explanation under “No extensions yet” in Settings › Extensions. Firefox Add-ons is addons.mozilla.org."),
+                                      control: get)
+            extensionsGroup.add(empty)
         }
         extensionCount = installed.count
         for (id, ext) in installed { extensionsGroup.add(extensionFold(id: id, ext: ext, in: installed.count)) }
@@ -4056,15 +4062,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             return FormRow(title: title, icon: icon, control: remove)
         }
         if always.isEmpty {
-            alwaysGroup.add(FormRow(title: String(localized: "None yet", comment: "Under Always Translate in Settings › Translation, when there's no language."),
-                                    detail: String(localized: "To always translate a language, choose it from the translate button in the address bar.", comment: "Under Always Translate in Settings › Translation, when there's no language. The translate button is in the address bar on pages in another language."),
-                                    control: NSView()))
+            alwaysGroup.add(FormRow.empty(String(localized: "To always translate a language, choose it from the translate button in the address bar.", comment: "Under Always Translate in Settings › Translation, when there's no language. The translate button is in the address bar on pages in another language.")))
         }
         always.map(row).forEach(alwaysGroup.add)
         if never.isEmpty {
-            neverGroup.add(FormRow(title: String(localized: "None yet", comment: "Under Always Translate in Settings › Translation, when there's no language."),
-                                   detail: String(localized: "Languages and sites you never translate show up here.", comment: "Under Never Translate in Settings › Translation, when there's no language or site."),
-                                   control: NSView()))
+            neverGroup.add(FormRow.empty(String(localized: "Languages and sites you never translate show up here.", comment: "Under Never Translate in Settings › Translation, when there's no language or site.")))
         }
         never.map(row).forEach(neverGroup.add)
     }
@@ -4805,8 +4807,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             note(String(localized: "A site covers every port and its subdomains: localhost is localhost:3000 and app.localhost too.", comment: "Under the list in Settings › Developer."))
             section(Self.localServersHeading, localServersGroup)
             section(Self.trustedCertificatesHeading, trustedCertificatesGroup, accessory: trustedCertificatesAddSite, groupTopInset: 7)
-            note(String(localized: "Local servers whose certificate you chose to trust. Zigzag doesn’t warn again while a server shows that certificate. Removing a server brings the warning back.",
-                        comment: "Under Trusted Certificates in Settings › Developer."))
+            // Said under the list once it has servers; until then its empty line says how it fills.
+            if !CertificateExceptions.rememberedSites.isEmpty { note(String(localized: "Local servers whose certificate you chose to trust. Zigzag doesn’t warn again while a server shows that certificate. Removing a server brings the warning back.",
+                        comment: "Under Trusted Certificates in Settings › Developer.")) }
             section(Self.pageSizesHeading, pageSizesGroup, accessory: addSizeButton)
             guard DeveloperTools.isOn, let flags = FeatureFlags.flags, !flags.isEmpty else { break }
             // Feature Flags (#173): its name set as a heading over the groups by status, with Reset to Defaults and
@@ -4948,8 +4951,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let rules = DownloadRulesStore.shared.rules.filter { !$0.action.kind.isDestination }
         guard !rules.isEmpty else {
             // One quiet line, as an empty list says it, not a setting with its control missing.
-            let empty = FormRow(title: "", detail: String(localized: "No rules. Downloads are saved by Zigzag.", comment: "In Settings › Downloads, when no rule has been made."),
-                                control: NSView())
+            let empty = FormRow.empty(String(localized: "Send downloads or links to another app, like a download manager or a video player.", comment: "In Settings › Downloads, under Hand Off Downloads and Links, when no rule has been made: what a rule does."))
             empty.keywords = String(localized: "add rule aria2 motrix rtorrent mpv", comment: "Words that find the empty download rules list with Find a setting. Not shown.")
             downloadRulesGroup.add(empty)
             return
@@ -5081,9 +5083,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         downloadTypesGroup.removeAllRows()
         let rules = DownloadRulesStore.shared.rules.filter { $0.action.kind.isDestination }
         guard !rules.isEmpty else {
-            let empty = FormRow(title: "", detail: String(localized: "No file types. Every download goes to the folder above.",
-                                                          comment: "In Settings › Downloads, when no file type has a destination of its own."),
-                                control: NSView())
+            let empty = FormRow.empty(String(localized: "Give a kind of file, like PDF, a folder of its own. Everything else goes to the folder above.",
+                                             comment: "In Settings › Downloads, under File Types, when no file type has a destination of its own: what adding one does."))
             empty.keywords = String(localized: "extension type pdf epub save destination", comment: "Words that find the empty file types list with Find a setting. Not shown.")
             downloadTypesGroup.add(empty)
             return
@@ -5795,9 +5796,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             }
         }
         if nothingChosen {
-            sitesGroup.add(FormRow(title: String(localized: "None yet", comment: "A setting in Settings › Privacy."),
-                                   detail: String(localized: "Choices you make for one site, like allowing ads, a camera or notifications, show up here.", comment: "Explanation under “None yet” in Settings › Privacy."),
-                                   control: NSView()))
+            sitesGroup.add(FormRow.empty(String(localized: "Choices you make for one site, like allowing ads, a camera or notifications, show up here.", comment: "Explanation under “None yet” in Settings › Privacy.")))
         }
 
         // Then each site, one row per choice; × forgets only that one. Permissions are per origin, labeled by host for
@@ -6223,9 +6222,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         pageSizesGroup.removeAllRows()
         let sizes = PageSizes.all
         if sizes.isEmpty {
-            pageSizesGroup.add(FormRow(title: String(localized: "None yet", comment: "A row in Settings › Developer, shown when no page size is listed."),
-                                       detail: String(localized: "Sizes you add show up here.", comment: "Explanation under “None yet” in Settings › Developer › Page Sizes."),
-                                       control: NSView()))
+            pageSizesGroup.add(FormRow.empty(String(localized: "Sizes you add show up here.", comment: "Explanation under “None yet” in Settings › Developer › Page Sizes.")))
         }
         list("developer sizes", in: pageSizesGroup, summary: String(localized: "\(sizes.count) sizes", comment: "Heads the folded list of page sizes in Settings › Developer, there when more than three are listed: how many."),
              words: sizes.map { "\($0.name) \($0.dimensions)" }) {
@@ -6301,9 +6298,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         developmentSitesGroup.removeAllRows()
         let sites = DevelopmentSites.sites
         if sites.isEmpty {
-            developmentSitesGroup.add(FormRow(title: String(localized: "None yet", comment: "A row in Settings › Developer, shown when no site is in Developer Mode."),
-                                              detail: String(localized: "Sites you turn Developer Mode on for show up here.", comment: "Explanation under “None yet” in Settings › Developer."),
-                                              control: NSView()))
+            developmentSitesGroup.add(FormRow.empty(String(localized: "Sites you turn Developer Mode on for show up here.", comment: "Explanation under “None yet” in Settings › Developer.")))
         }
         list("developer sites", in: developmentSitesGroup, summary: String(localized: "\(sites.count) sites", comment: "Heads the folded list of sites in Developer Mode in Settings › Developer, there when more than three are listed: how many."),
              words: sites) {
@@ -6323,9 +6318,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let sites = CertificateExceptions.rememberedSites
         // Empty, it says so as the lists beside it do, rather than leaving a gap under its heading.
         if sites.isEmpty {
-            trustedCertificatesGroup.add(FormRow(title: String(localized: "None yet", comment: "A row in Settings › Developer, shown when no site is in Developer Mode."),
-                                                 detail: String(localized: "Servers whose certificate you trust show up here.", comment: "Explanation under “None yet” in Settings › Developer › Trusted Certificates."),
-                                                 control: NSView()))
+            trustedCertificatesGroup.add(FormRow.empty(String(localized: "Servers whose certificate you trust show up here.", comment: "Explanation under “None yet” in Settings › Developer › Trusted Certificates.")))
         }
         list("developer certificates", in: trustedCertificatesGroup, summary: String(localized: "\(sites.count) servers", comment: "Heads the folded list of trusted certificates in Settings › Developer, there when more than three are listed: how many local servers."),
              words: sites.map(\.name)) {
