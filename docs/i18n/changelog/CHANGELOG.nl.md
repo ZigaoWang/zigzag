@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Gewijzigd
+- Instellingen leest meer als een lijst van je eigen dingen. Uiterlijk, Tabbladen en Algemeen groeperen hun instellingen onder eenvoudige kopjes, zoals Navigatiekolom, Tabbladen op de achtergrond en Je gegevens; een lege lijst zegt in één regel hoe die zich vult; en spaces en profielen tonen elk als een tegel waarop je klikt om te wijzigen, zoals bij Zoeken op website.
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

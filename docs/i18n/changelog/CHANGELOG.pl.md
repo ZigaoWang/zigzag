@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Zmieniono
+- Ustawienia czyta się bardziej jak listę własnych rzeczy. Wygląd, Karty i Ogólne grupują ustawienia pod prostymi nagłówkami, takimi jak Pasek boczny, Karty w tle i Twoje dane; pusta lista mówi w jednym wierszu, jak się zapełnia; a Przestrzenie i Profile pokazują każdą pozycję jako kafelek, który klikasz, by ją edytować, tak jak wyszukiwanie w witrynach.
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.

@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Modifications
+- Les réglages se lisent davantage comme une liste de vos propres éléments. Apparence, Onglets et Général regroupent leurs réglages sous des titres simples, comme Barre latérale, Onglets en arrière-plan et Vos données ; une liste vide dit en une ligne comment elle se remplit ; et Espaces et Profils affichent chacun comme une vignette sur laquelle cliquer pour le modifier, comme la Recherche sur un site.
+
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.

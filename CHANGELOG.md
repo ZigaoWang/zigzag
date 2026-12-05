@@ -7,6 +7,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Changed
 - Every site in Settings › Search now has Delete, in its Edit sheet and in its right-click menu, in place of Remove and Hide. A deleted built-in site comes back with Restore Zigzag’s sites under Built In. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Settings reads more like a list of your own things. Appearance, Tabs and General group their settings under plain headings, like Sidebar, Background Tabs and Your Data; an empty list says in one line how it fills; and Spaces and Profiles show each one as a tile you click to edit, as Site Search does.
 
 ### Fixed
 - Letting go of a space swipe no longer flickers. The window's color carries on from where the fingers left it into the new space's, instead of holding still for a moment and then jumping there. Between a light and a dark see-through space, the glass no longer jumps a moment after landing or as the next swipe starts. Holding a swipe all the way over and then lifting no longer shows the address bar, buttons and space dots in the old space's light or dark for a moment. And landing on a tab that had gone to sleep keeps its picture until the page is back, instead of going blank first. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Değişiklikler
+- Ayarlar artık daha çok kendi öğelerinizin bir listesi gibi okunuyor. Görünüm, Sekmeler ve Genel, ayarlarını Kenar çubuğu, Arka plandaki sekmeler ve Verileriniz gibi sade başlıklar altında topluyor; boş bir liste nasıl dolduğunu tek satırda söylüyor; Space’ler ve Profiller de Site İçinde Arama’daki gibi her birini düzenlemek için tıkladığınız bir kutucuk olarak gösteriyor.
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.

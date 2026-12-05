@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Geändert
+- Die Einstellungen lesen sich mehr wie eine Liste deiner eigenen Dinge. Erscheinungsbild, Tabs und Allgemein ordnen ihre Einstellungen unter schlichten Überschriften wie „Seitenleiste“, „Tabs im Hintergrund“ und „Deine Daten“; eine leere Liste sagt in einer Zeile, wie sie sich füllt; und Spaces und Profile zeigen jedes als Kachel, die du zum Bearbeiten anklickst, wie bei der Website-Suche.
+
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.

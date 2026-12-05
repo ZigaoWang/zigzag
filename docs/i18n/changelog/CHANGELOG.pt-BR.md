@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Alterado
+- Os Ajustes parecem mais uma lista das suas próprias coisas. Aparência, Abas e Geral agrupam seus ajustes sob títulos simples, como Barra lateral, Abas em segundo plano e Seus dados; uma lista vazia diz em uma linha como ela é preenchida; e Espaços e Perfis mostram cada um como um bloco em que você clica para editar, como a Busca em sites.
+
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.
