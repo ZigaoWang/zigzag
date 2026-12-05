@@ -274,6 +274,11 @@ final class Stalls {
         marks.append((what, mach_absolute_time()))
     }
 
+    #if DEBUG
+    /// The marks kept now, oldest first.
+    var debugMarks: [String] { marks.map { "\($0.what)" } }
+    #endif
+
     private func turned(_ activity: CFRunLoopActivity) {
         let now = mach_absolute_time()
         if awake, last != 0, now > last {
