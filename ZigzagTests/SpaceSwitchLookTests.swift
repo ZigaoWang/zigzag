@@ -228,6 +228,36 @@ struct SpaceSwitchLookTests {
         #expect(back.1 == 0)
     }
 
+    /// Fingers that pull the next space all the way over, hold, and lift: the controls are already in its look, and
+    /// keep it while the switch that lift starts gives the window that look. Handed back as the fingers lifted, they
+    /// showed in the look of the space being left for the frames the switch took (#649).
+    @Test func liftingAfterHoldingASwipeAllTheWayKeepsTheControlsInTheNewLook() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let added = Library.shared.addSpace(name: "Swipe hold test")
+        defer { Library.shared.removeSpace(added.id) }
+        let spaces = Library.shared.spaces
+        let here = try #require(spaces.firstIndex { $0.id == added.id }).advanced(by: -1)
+        let sidebar = SidebarView(frame: NSRect(x: 0, y: 0, width: 260, height: 700))
+        let window = NSWindow(contentRect: sidebar.frame, styleMask: [.titled], backing: .buffered, defer: true)
+        window.contentView = sidebar
+        sidebar.currentSpaceID = spaces[here].id
+        var duringSwitch: CGFloat??
+        sidebar.onSwipeSpace = { _ in
+            duringSwitch = sidebar.debugChromeBlendShare
+            return true
+        }
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        for _ in 0..<14 { _ = sidebar.handleSwipe(try #require(scroll(-20, phase: 2))) }
+        #expect(sidebar.debugChromeBlendShare == 1)
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        // While the switch does its work the controls still show the look of the space coming in.
+        #expect(duringSwitch == .some(.some(1)))
+        #expect(sidebar.debugChromeBlendShare == 1)
+        // Once it has, they're the window's own again.
+        for _ in 0..<3 { await Task.yield(); try await Task.sleep(for: .milliseconds(20)) }
+        #expect(sidebar.debugChromeBlendShare == nil)
+    }
+
     /// OKLab lightness of an opaque color.
     private func lightness(_ c: [CGFloat]) -> Double {
         OKLab.lab(r: OKLab.decode(c[0]), g: OKLab.decode(c[1]), b: OKLab.decode(c[2])).l
