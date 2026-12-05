@@ -109,9 +109,34 @@ extension ProfileDirectory {
 
 /// The sheets that make, change and remove a profile, wherever they're asked for: Settings, or a space's editor.
 enum ProfileSheets {
-    /// The profile's color with its first letter, the size of the picture on a row.
+    /// The profile's color as a round picture of a person, the size of the picture on a row: round where a space's
+    /// tile is square, so the two never read as the same thing.
     static func tile(for profile: ProfileInfo, side: CGFloat = Tokens.Metric.favicon) -> NSImage {
-        SpaceSettingsRow.tile(name: profile.displayName, swatch: Library.shared.color(of: profile).swatch, icon: nil, side: side)
+        tile(swatch: Library.shared.color(of: profile).swatch, side: side)
+    }
+
+    static func tile(swatch: NSColor, side: CGFloat) -> NSImage {
+        NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+            let base = swatch.usingColorSpace(.sRGB) ?? swatch
+            base.setFill()
+            NSBezierPath(ovalIn: rect).fill()
+            // A fine edge, so a white or pale profile still shows its picture.
+            Tokens.Color.keyCapEdge.setStroke()
+            let half = Tokens.Metric.hairline / 4
+            let edge = NSBezierPath(ovalIn: rect.insetBy(dx: half, dy: half))
+            edge.lineWidth = Tokens.Metric.hairline / 2
+            edge.stroke()
+            // White on a color, dark on a pale one.
+            let glyph = Tokens.Symbol.image("person.fill", size: side * 0.5)
+            let size = glyph.size
+            let spot = NSRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height)
+            glyph.lockFocus()
+            Tokens.Color.ink(on: base).set()
+            NSRect(origin: .zero, size: size).fill(using: .sourceAtop)
+            glyph.unlockFocus()
+            glyph.draw(in: spot)
+            return true
+        }
     }
 
     /// With more than one profile, added to what a sheet says before clearing one profile's cache or cookies: whose

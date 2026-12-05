@@ -1289,7 +1289,7 @@ final class SpaceSettingsRow: SettingsItemRow {
 
     private static func tile(for space: SpaceInfo) -> NSImage { tile(name: space.name, swatch: space.swatch, icon: space.icon, side: tileSide) }
 
-    /// A color as a tile with a name's first letter, or an icon: a space's, and a profile's. A row's picture by
+    /// A color as a tile with a name's first letter, or an icon: a space's. A row's picture by
     /// default; a list's tile at `SettingsItemRow.tileSide`.
     static func tile(name: String, swatch: NSColor, icon: String?, side: CGFloat = Tokens.Metric.favicon) -> NSImage {
         let large = side > Tokens.Metric.favicon
