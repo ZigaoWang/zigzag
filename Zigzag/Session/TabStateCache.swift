@@ -21,6 +21,11 @@ struct TabStateCache {
         return true
     }
 
+    /// Lists that couldn't be written: encoded and written again at the next save.
+    mutating func forget(_ ids: [UUID]) {
+        for id in ids { saved[id] = nil }
+    }
+
     /// After a save: forgets closed tabs.
     mutating func finish(keeping ids: Set<UUID>) {
         for id in saved.keys where !ids.contains(id) { saved[id] = nil }

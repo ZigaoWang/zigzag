@@ -179,4 +179,31 @@ import Testing
         let now = try #require(SavedSession.load(files.session, earlier: files.earlier))
         #expect(!now.isEarlier)
     }
+
+    // MARK: A write that failed
+
+    /// tabs.md: "A tab's back and forward list that couldn't be written (the disk full) → written again at the next save."
+    @Test func aBackAndForwardWriteThatFailedIsWrittenAgain() throws {
+        let files = Files(dir: try folder())
+        defer { try? FileManager.default.removeItem(at: files.dir) }
+        let id = UUID(), list = Data("back and forward".utf8)
+        var cache = TabStateCache()
+        let first = cache.update(id, with: list)
+        #expect(first)
+        // Its folder isn't there to write into: the write fails, and says which tab's.
+        let writer = SessionFileWriter(), state = session([id])
+        let failed = WindowManager.persist(state, with: writer, to: files.session, earlier: files.earlier,
+                                           tabStates: [(files.history(id), list)], keeping: [id], in: files.tabStates)
+        #expect(failed == [id])
+        cache.forget(failed)
+        // The next save encodes it again, though nothing changed, and writes it.
+        #expect(cache.needsEncoding(id, changed: false))
+        let rewritten = cache.update(id, with: list)
+        #expect(rewritten)
+        try FileManager.default.createDirectory(at: files.tabStates, withIntermediateDirectories: true)
+        let again = WindowManager.persist(state, with: writer, to: files.session, earlier: files.earlier,
+                                          tabStates: [(files.history(id), list)], keeping: [id], in: files.tabStates)
+        #expect(again.isEmpty)
+        #expect(try Data(contentsOf: files.history(id)) == list)
+    }
 }

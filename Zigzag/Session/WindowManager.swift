@@ -556,7 +556,11 @@ final class WindowManager {
         let toWrite = writes, kept = keep, tabsChanged = !writes.isEmpty || keep != lastKept
         lastKept = keep
         let work: @Sendable () -> Void = {
-            Self.persist(state, with: writer, to: session, earlier: earlier, tabStates: toWrite, keeping: tabsChanged ? kept : nil, in: directory)
+            let failed = Self.persist(state, with: writer, to: session, earlier: earlier, tabStates: toWrite,
+                                      keeping: tabsChanged ? kept : nil, in: directory)
+            guard !failed.isEmpty else { return }
+            // Encoded and written again at the next save.
+            DispatchQueue.main.async { MainActor.assumeIsolated { WindowManager.shared.tabStates.forget(failed) } }
         }
         if synchronously { stateWriter.sync(execute: work) } else { stateWriter.async(execute: work) }
     }
@@ -572,24 +576,32 @@ final class WindowManager {
     private let sessionWriter = SessionFileWriter()
 
     /// Runs on the writer's queue: the session, then the back/forward lists when `keep` is given. The earlier copy's
-    /// lists stay with it.
+    /// lists stay with it. Returns the tabs whose list couldn't be written.
+    @discardableResult
     nonisolated static func persist(_ state: SessionState, with writer: SessionFileWriter, to session: URL, earlier: URL,
-                                    tabStates writes: [(URL, Data)], keeping keep: Set<UUID>?, in directory: URL) {
+                                    tabStates writes: [(URL, Data)], keeping keep: Set<UUID>?, in directory: URL) -> [UUID] {
         writer.write(state, to: session, earlier: earlier)
-        if let keep { writeTabStates(writes, keeping: keep.union(writer.earlierTabIDs), in: directory) }
+        guard let keep else { return [] }
+        return writeTabStates(writes, keeping: keep.union(writer.earlierTabIDs), in: directory)
     }
 
-    /// Runs off the main thread: writes changed back/forward lists and removes ones for closed tabs.
-    nonisolated private static func writeTabStates(_ writes: [(URL, Data)], keeping keep: Set<UUID>, in directory: URL) {
+    /// Runs off the main thread: writes changed back/forward lists and removes ones for closed tabs. Returns the tabs
+    /// whose list couldn't be written.
+    nonisolated private static func writeTabStates(_ writes: [(URL, Data)], keeping keep: Set<UUID>, in directory: URL) -> [UUID] {
+        var failed: [UUID] = []
         for (url, data) in writes {
             // Owner-only folder and file: back and forward lists are history.
-            guard (try? data.write(to: url, options: .atomic)) != nil else { continue }
+            guard (try? data.write(to: url, options: .atomic)) != nil else {
+                if let id = UUID(uuidString: url.lastPathComponent) { failed.append(id) }
+                continue
+            }
             Paths.makePrivate(url)
         }
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         for file in files where UUID(uuidString: file.lastPathComponent).map({ !keep.contains($0) }) ?? true {
             try? FileManager.default.removeItem(at: file)
         }
+        return failed
     }
 
     /// `withTabs` false: a window sharing tabs with one saved before it (#162); keeps only its frame, space and
