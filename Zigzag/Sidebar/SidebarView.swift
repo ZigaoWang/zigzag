@@ -845,6 +845,8 @@ final class SpaceDotView: InteractiveView {
         }
     }
     private var settlesFromSwipe = false
+    /// Looked up once: a swipe sets the dots' state every frame.
+    private static let currentSpace = String(localized: "current space", comment: "Spoken by VoiceOver after a space's button at the bottom of the sidebar: it's the space you're in.")
     /// While ⌃ is held: the number that goes to this space with ⌃. The sidebar shows it just above the icon
     /// (`SidebarView.refreshSpaceNumbers`), outside this row, which clips; the icon stays in sight, since it's what
     /// says which space is which as you choose.
@@ -908,7 +910,7 @@ final class SpaceDotView: InteractiveView {
 
     override func stateDidChange(animated: Bool) {
         // VoiceOver says which space you're in.
-        setAccessibilityValue(isSelected ? String(localized: "current space", comment: "Spoken by VoiceOver after a space's button at the bottom of the sidebar: it's the space you're in.") : nil)
+        setAccessibilityValue(isSelected ? Self.currentSpace : nil)
         setAccessibilitySelected(isSelected)
         let side = Tokens.Sidebar.spaceKey
         let share = swipeShare ?? (isSelected ? 1 : 0)
@@ -2115,10 +2117,10 @@ final class SidebarView: NSView {
 
     /// The circle in the icon's ink, or the track's while downloading; the ring in this window's `Theme.badge`,
     /// resolved for light or dark. Set again when either changes.
-    private func tintDownloadsRing(downloading: Bool? = nil) {
+    private func tintDownloadsRing(downloading: Bool? = nil, ringToo: Bool = true) {
         let track = downloading ?? (downloadsRing.opacity > 0)
         downloadsCircle.strokeColor = cgColor(track ? Tokens.Color.progressTrack : downloadsButton.inkShown ?? downloadsButton.tint)
-        downloadsRing.strokeColor = cgColor(Brand.Theme.for(self).badge)
+        if ringToo { downloadsRing.strokeColor = cgColor(Brand.Theme.for(self).badge) }
     }
 
     override func viewDidChangeEffectiveAppearance() {
@@ -2529,7 +2531,8 @@ final class SidebarView: NSView {
             let from: CGFloat = button.isEnabled ? 1 : Tokens.Opacity.disabled, to: CGFloat = on ? 1 : Tokens.Opacity.disabled
             button.blendInk(from: here, to: away, share: t, shown: from + (to - from) * t)
         }
-        Tokens.Motion.withoutAnimation { tintDownloadsRing() }
+        // Only the circle follows the buttons' ink; the ring's color is the window's, the same all the way.
+        Tokens.Motion.withoutAnimation { tintDownloadsRing(ringToo: false) }
         let dotInk = blend.dotInks.0.mixed(t, with: blend.dotInks.1)
         for dot in dots + [theirSpaceDot].compactMap({ $0 }) { dot.inkOverride = dotInk }
         for grid in [favorites, pinnedTiles] { grid.blendLook(from: blend.from, to: blend.to, share: t, selecting: blend.favorite) }
