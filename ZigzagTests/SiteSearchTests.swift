@@ -620,6 +620,31 @@ import WebKit
         }
     }
 
+    /// A learned site on a one-letter domain keeps its keyword through an edit (#710).
+    @Test func aKeywordLeftAsItWasIsNeverTooShort() async throws {
+        try await withStore {
+            #expect(SiteSearches.learn(domain: "q.com", name: "Q", template: "https://q.com/search?q=%s"))
+            #expect(SiteSearches.learned.first?.keyword == "q")
+            #expect(SiteSearches.problem(name: "Q Search", keyword: "q", template: "https://q.com/search?q=%s", replacing: .learned("q.com")) == nil)
+            #expect(SiteSearches.editLearned("q.com", name: "Q Search", keyword: "q", template: "https://q.com/find?q=%s", isEnabled: true))
+            let learned = try #require(SiteSearches.learned.first)
+            #expect(learned.name == "Q Search" && learned.keyword == "q" && learned.template == "https://q.com/find?q=%s")
+            #expect(SiteSearch.match("q.com")?.isLearned == true)
+            // Any other one-letter keyword is still refused, for it and for a new site.
+            #expect(SiteSearches.problem(name: "Q", keyword: "z", template: "https://q.com/search?q=%s", replacing: .learned("q.com")) == .keywordTooShort)
+            #expect(!SiteSearches.editLearned("q.com", name: "Q", keyword: "z", template: "https://q.com/search?q=%s", isEnabled: true))
+            #expect(SiteSearches.problem(name: "Q", keyword: "q", template: "https://127.0.0.1:9/?q=%s") == .keywordTooShort)
+
+            // In the sheet: its name changed, Save works.
+            let sheet = SiteSearchSheet.show(.learned(learned), in: NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600)))
+            let name = try #require(sheet.selfAndDescendants(of: FilledField.self).first { $0.stringValue == "Q Search" })
+            name.stringValue = "Q"
+            sheet.revalidate()
+            sheet.debugAnswer(true)
+            #expect(SiteSearches.learned.first?.name == "Q")
+        }
+    }
+
     // MARK: - Pages
 
     private final class Loading: NSObject, WKNavigationDelegate {
