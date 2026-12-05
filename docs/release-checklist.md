@@ -25,8 +25,10 @@ failure is a `regression` and blocks stable.
    Pass: each one's toolbar popup opens; uBlock blocks ads on a news site; 1Password and Bitwarden fill a login form;
    Dark Reader darkens a light page.
 
-5. **Languages.** Set Zigzag's language to Simplified Chinese, then Japanese (System Settings › General › Language
-   & Region › Applications), and open the menus, Settings and the command bar.
+5. **Languages.** Zigzag ships in every language `docs/i18n/README.md` lists. Set Zigzag's language (System Settings ›
+   General › Language & Region › Applications) to German, whose text runs longest, then Japanese, Simplified Chinese
+   and one more that changed most since the last stable, and open the menus, Settings and the command bar.
+   `scripts/check-strings.py` and `PseudoLocalizedLayoutTests` cover the rest: both must pass.
    Pass: everything is in that language, with no English left and no text cut off.
 
 6. **iCloud sync.** First compare record types with the last stable: `diff <(scripts/record-types.sh vX.Y.Z)
