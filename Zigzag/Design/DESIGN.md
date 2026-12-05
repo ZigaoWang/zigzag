@@ -672,7 +672,7 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   list is taller than the window. Press and drag to an item to choose in one movement. With the keyboard, Space,
   Return, Up or Down opens it. VoiceOver: a pop-up button whose value is the choice. `actions` are items after a
   separator that do something and choose nothing ("New Profile"). A choice of profile is filled by
-  `ProfileChoice`, each profile with its picture (its color, round, with a person), wherever one is asked for. `showsPictureOnly` leaves only the
+  `ProfileChoice`, each profile with its picture (a person's outline in its color), wherever one is asked for. `showsPictureOnly` leaves only the
   choice's picture where there's no room for its name (Settings' profile menu beside the search on a narrow
   page); the name is then its tooltip and its VoiceOver value.
 - **Card**: the chosen thing in a list (`applyRowStyle`, `GlassTile` when selected).

@@ -13,7 +13,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Settings › Appearance has Pictures in dark PDFs: on a PDF's dark pages, pictures can be Dimmed or shown in Grayscale, so a bright picture doesn't stand out at night. They stay as they are until you choose. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
 
 ### Changed
-- A profile's picture is round, in the profile's color with a person in it, in place of a square with the name's first letter: in the profile menus and in Settings › Profiles.
+- A profile's picture is a person's outline in the profile's color, in place of a square with the name's first letter: in the profile menus and in Settings › Profiles.
 
 ## [1.0.0] - 2026-11-30
 

@@ -109,34 +109,33 @@ extension ProfileDirectory {
 
 /// The sheets that make, change and remove a profile, wherever they're asked for: Settings, or a space's editor.
 enum ProfileSheets {
-    /// The profile's color as a round picture of a person, the size of the picture on a row: round where a space's
-    /// tile is square, so the two never read as the same thing.
+    /// A person's outline in the profile's color, the size of the picture on a row: a plain glyph where a space's
+    /// tile is a filled square, so the two never read as the same thing.
     static func tile(for profile: ProfileInfo, side: CGFloat = Tokens.Metric.favicon) -> NSImage {
         tile(swatch: Library.shared.color(of: profile).swatch, side: side)
     }
 
     static func tile(swatch: NSColor, side: CGFloat) -> NSImage {
-        NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
-            let base = swatch.usingColorSpace(.sRGB) ?? swatch
-            base.setFill()
-            NSBezierPath(ovalIn: rect).fill()
-            // A fine edge, so a white or pale profile still shows its picture.
-            Tokens.Color.keyCapEdge.setStroke()
-            let half = Tokens.Metric.hairline / 4
-            let edge = NSBezierPath(ovalIn: rect.insetBy(dx: half, dy: half))
-            edge.lineWidth = Tokens.Metric.hairline / 2
-            edge.stroke()
-            // White on a color, dark on a pale one.
-            let glyph = Tokens.Symbol.image("person.fill", size: side * 0.5)
+        NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
+            let glyph = Tokens.Symbol.image("person.crop.circle", size: side * 0.84)
             let size = glyph.size
-            let spot = NSRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height)
             glyph.lockFocus()
-            Tokens.Color.ink(on: base).set()
+            readable(swatch).set()
             NSRect(origin: .zero, size: size).fill(using: .sourceAtop)
             glyph.unlockFocus()
-            glyph.draw(in: spot)
+            glyph.draw(in: NSRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
             return true
         }
+    }
+
+    /// The color pulled toward the text's when it would fade into the page: a pale one on light, a deep one on dark.
+    private static func readable(_ color: NSColor) -> NSColor {
+        guard let c = color.usingColorSpace(.sRGB) else { return color }
+        let luminance = 0.2126 * c.redComponent + 0.7152 * c.greenComponent + 0.0722 * c.blueComponent
+        let dark = NSAppearance.currentDrawing().bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        if dark, luminance < 0.45 { return c.blended(withFraction: min(0.7, (0.45 - luminance) * 1.6), of: .white) ?? c }
+        if !dark, luminance > 0.55 { return c.blended(withFraction: min(0.7, (luminance - 0.55) * 1.6), of: .black) ?? c }
+        return c
     }
 
     /// With more than one profile, added to what a sheet says before clearing one profile's cache or cookies: whose
