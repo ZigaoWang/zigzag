@@ -9,7 +9,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Every site in Settings › Search now has Delete, in its Edit sheet and in its right-click menu, in place of Remove and Hide. A deleted built-in site comes back with Restore Zigzag’s sites under Built In. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### Fixed
-- Letting go of a space swipe no longer flickers. The window's color carries on from where the fingers left it into the new space's, instead of holding still for a moment and then jumping there. Between a light and a dark see-through space, the glass no longer jumps a moment after landing or as the next swipe starts. And landing on a tab that had gone to sleep keeps its picture until the page is back, instead of going blank first. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Letting go of a space swipe no longer flickers. The window's color carries on from where the fingers left it into the new space's, instead of holding still for a moment and then jumping there. Between a light and a dark see-through space, the glass no longer jumps a moment after landing or as the next swipe starts. Holding a swipe all the way over and then lifting no longer shows the address bar, buttons and space dots in the old space's light or dark for a moment. And landing on a tab that had gone to sleep keeps its picture until the page is back, instead of going blank first. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 
