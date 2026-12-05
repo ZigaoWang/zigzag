@@ -243,6 +243,13 @@ done
 unset TEST_RUNNER_ZIGZAG_PSEUDO_LOCALIZE TEST_RUNNER_ZZ_TEST_SHARD
 status=0
 for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+# A shard whose test host crashed or never started ends without a result line: never a pass.
+for shard in $(ls "$logs" | grep -E '^shard-([0-9]+|pseudo)\.log$' | sed "s|^|$logs/|"); do
+  if ! grep -a -q -E '[✔✘] Test run with [0-9]+ tests? in [0-9]+ suites? (passed|failed)' "$shard"; then
+    echo "no test results in ${shard##*/}: the test host crashed or didn't start"
+    status=1
+  fi
+done
 
 # Suite times for the next run's split, over the last ones, and the summary.
 if [ ${#only[@]} -eq 0 ]; then
@@ -254,7 +261,9 @@ fi
 cat "$logs"/shard-*.log | grep -a -o -E '[✔✘] Test run with [0-9]+ tests? in [0-9]+ suites? (passed|failed)( after [0-9.]+ seconds)?.*' | awk -v failed=$status '
   { for (i = 1; i <= NF; i++) { if ($i ~ /^tests?$/) t += $(i-1); if ($i ~ /^suites?$/) s += $(i-1); if ($i == "after" && $(i+1) + 0 > secs) secs = $(i+1) + 0 }
     if ($0 ~ /failed after/) failed = 1 }
-  END { printf "%d tests in %d suites %s, the slowest process %.1f s\n", t, s, failed ? "failed" : "passed", secs }'
+  END { if (t == 0) failed = 1; printf "%d tests in %d suites %s, the slowest process %.1f s\n", t, s, failed ? "failed" : "passed", secs }'
+# No tests at all ran: whatever was asked for didn't run, which is never a pass.
+cat "$logs"/shard-*.log | grep -a -q -E '[✔✘] Test run with [1-9][0-9]* tests?' || status=1
 grep -a -h "Test case '.*' failed on" "$logs"/shard-*.log | sed -E "s/Test case '([^']+)'.*/  failed: \1/" | sort -u
 # Swift Testing's failures too, so a CI log says what failed without the logs artifact.
 grep -a -h -o "✘ Test .* recorded an issue at [^:]*:[0-9]*" "$logs"/shard-*.log | sed -E 's/^✘ Test /  failed: /' | sort -u | head -40
