@@ -369,6 +369,25 @@ struct DarkPagesSeenTests {
         }
     }
 
+    /// Zigzag's mark stays Zigzag's when the page changes another class on the root (a font loader's): a site seen
+    /// dark that's light now is darkened, and the mark is taken off (#712).
+    @Test func anotherClassOnTheRootLeavesTheMarkZigzags() async throws {
+        try await withDefaults { () async throws in
+            let name = site()
+            defer { DarkSeen.forget(scope: "default", site: name) }
+            DarkPages.learn(DarkPages.State(darkened: false, native: true, color: Self.navy, site: name, marker: "class:dark-mode"), in: "default")
+            let html = """
+            <html><head>\(Self.early)<style>body { background: #fff; color: #111; min-height: 500px }</style></head>
+            <body><p>Light now.</p><script>document.documentElement.classList.add('wf-active');</script></body></html>
+            """
+            let webView = await page(html, at: "https://" + name)
+            let off = await until(6) { (try? await js(webView, "return !document.documentElement.classList.contains('dark-mode')") as? Bool) == true }
+            #expect(off)
+            let darkened = await until(3) { (try? await js(webView, "return document.documentElement.getAttribute('data-darkreader-mode')") as? String) == "dynamic" }
+            #expect(darkened)
+        }
+    }
+
     /// A mark is never put where the root has one of its own already, light or dark.
     @Test func aMarkIsNeverPutOverTheSitesOwn() async throws {
         try await withDefaults { () async throws in

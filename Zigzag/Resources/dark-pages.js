@@ -215,11 +215,21 @@
   let markPut = null;
   // The site took it off without using it: said once, so it's forgotten.
   let markDropped = false;
-  const markWatch = new MutationObserver(() => {
+  const markWatch = new MutationObserver((records) => {
     const root = document.documentElement;
+    if (!markPut || !root) { markWatch.disconnect(); return; }
+    if (markPut.cls) {
+      // A light look the site asks for isn't held dark by the class left beside it.
+      const light = lightClasses.some((c) => root.classList.contains(c));
+      if (light) root.classList.remove(markPut.cls);
+      // Another class changing (a font loader's) leaves the mark Zigzag's; the site taking it off, or setting the
+      // classes it already has (adding its own mark again), makes it the site's.
+      const after = records.map((r, i) => (i + 1 < records.length ? records[i + 1].oldValue : root.getAttribute('class')) || '');
+      const touched = !root.classList.contains(markPut.cls)
+        || records.some((r, i) => !(r.oldValue || '').split(/\s+/).includes(markPut.cls) || (r.oldValue || '') === after[i]);
+      if (!light && !touched) return;
+    }
     markWatch.disconnect();
-    // The site's now; but a light look it asks for isn't held dark by the class left beside it.
-    if (markPut && markPut.cls && root && lightClasses.some((c) => root.classList.contains(c))) root.classList.remove(markPut.cls);
     markPut = null;
   });
   const putMark = () => {
@@ -235,7 +245,7 @@
       root.classList.add(m[2]);
       markPut = { cls: m[2] };
     }
-    markWatch.observe(root, { attributes: true, attributeFilter: [markPut.attr || 'class'] });
+    markWatch.observe(root, { attributes: true, attributeOldValue: true, attributeFilter: [markPut.attr || 'class'] });
   };
   const releaseMark = () => {
     if (!markPut) return;
@@ -278,23 +288,46 @@
   };
   const lightness = (c) => (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
 
-  // A full-size element's: as wide as the window and down to the page's end from above the first points looked at
-  // (`top`), or fixed over the whole window.
+  // A full-size element's: as wide as the window, from above the first points looked at (`top`) to the page's end.
   const coversPage = (el, top) => {
     const r = el.getBoundingClientRect();
     const page = document.documentElement;
     if (r.left > 1 || r.right < page.clientWidth - 1) return false;
-    if (getComputedStyle(el).position === 'fixed') return r.top <= top && r.bottom >= innerHeight - 1;
     return r.top + scrollY <= top && r.bottom + scrollY >= page.scrollHeight - 1;
   };
   // Dark Reader's own test for a site with a dark theme of its own (its detector.ts, MIT): points across the window,
   // each one's background light or not, then the root and body. A see-through element is judged by what's drawn under
-  // it (the first opaque background at that point, #712), else by its text, as Dark Reader does.
+  // it (the first solid background at that point, #712), else by its text, as Dark Reader does.
   const drawsDark = () => {
     const rootStyle = getComputedStyle(document.documentElement);
     if (rootStyle.filter.includes('invert(1)') || /^(only )?dark( only)?$/.test(rootStyle.colorScheme)) return true;
     const w = innerWidth, h = innerHeight;
     const stepX = Math.floor(w / Math.min(4, Math.ceil(w / 256))), stepY = Math.floor(h / Math.min(4, Math.ceil(h / 256)));
+    // Whether an element is in a layer over the page (fixed, or sticky over the whole window: an overlay, a bar), and
+    // the opacity it's drawn at with its ancestors'.
+    const layers = new Map();
+    const layerOf = (el) => {
+      if (!el || el === document.documentElement || el === document.body) return { over: false, opacity: 1 };
+      if (layers.has(el)) return layers.get(el);
+      const style = getComputedStyle(el);
+      const parent = layerOf(el.parentElement);
+      let over = parent.over || style.position === 'fixed';
+      if (!over && style.position === 'sticky') {
+        const r = el.getBoundingClientRect();
+        over = r.left <= 1 && r.top <= 1 && r.right >= innerWidth - 1 && r.bottom >= innerHeight - 1;
+      }
+      const own = parseFloat(style.opacity);
+      const layer = { over, opacity: parent.opacity * (isNaN(own) ? 1 : own) };
+      layers.set(el, layer);
+      return layer;
+    };
+    // A background drawn solid (90% or more, with its opacity) by an element in the page itself.
+    const solid = (el, style) => {
+      const layer = layerOf(el);
+      if (layer.over) return null;
+      const bg = rgba(style.backgroundColor);
+      return bg && bg.a * layer.opacity >= 0.9 ? bg : null;
+    };
     const done = new Set();
     const stacks = [];
     for (let y = Math.floor(stepY / 2); y < h; y += stepY) {
@@ -307,11 +340,10 @@
         let surface = null;
         for (const under of stack) {
           const style = under === document.documentElement ? rootStyle : getComputedStyle(under);
-          const bg = rgba(style.backgroundColor);
-          if (!bg) return false;
-          if (bg.a > 0.6) { surface = bg; break; }
-          // A picture or gradient: judged by the text over it, as Dark Reader does.
-          if (style.backgroundImage !== 'none') break;
+          surface = solid(under, style);
+          if (surface) break;
+          // A picture or gradient in the page: judged by the text over it, as Dark Reader does.
+          if (style.backgroundImage !== 'none' && !layerOf(under).over) break;
         }
         if (surface) {
           if (lightness(surface) > 0.6) return false;
@@ -321,11 +353,11 @@
         }
       }
     }
-    // A dark ground under every point that covers the whole page is what's seen, whatever the root and body paint.
+    // A dark ground in the page under every point, down to its end, is what's seen, whatever the root and body paint.
     const ground = stacks.length ? stacks[0].find((e) => {
       if (e === document.documentElement || e === document.body) return false;
-      const bg = rgba(getComputedStyle(e).backgroundColor);
-      return bg && bg.a > 0.6 && lightness(bg) < 0.5 && coversPage(e, Math.floor(stepY / 2));
+      const bg = solid(e, getComputedStyle(e));
+      return bg && lightness(bg) < 0.5 && coversPage(e, Math.floor(stepY / 2));
     }) : null;
     if (ground && stacks.every((s) => s.includes(ground))) return true;
     const root = rgba(rootStyle.backgroundColor);
