@@ -8,6 +8,7 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct SpaceSwipeShots {
+    static var shotsFolder: URL { shots }
     private static var shots: URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs/shots")
     }
@@ -1324,5 +1325,261 @@ struct SpaceSwipeShots {
                 "rests home")
         #expect(sidebar.debugSwipeState == "idle" || sidebar.debugSwipeState == "finished", "left \(sidebar.debugSwipeState)")
         #expect(jumps.isEmpty, "\(jumps)")
+    }
+}
+
+/// Letting go of a space swipe, the window goes straight from the last swipe frame into the landing or the spring
+/// back: no frame between shows either space at rest, the page or the empty page alone, or anything the frames either
+/// side don't. Recorded on screen, every frame, the whole window.
+@MainActor
+@Suite(.serialized)
+struct SpaceSwipeReleaseFrames {
+    private struct Case {
+        var name: String
+        var fromPage: Bool
+        var toPage: Bool
+        var share: Double
+        var steps: Int = 24
+        var floating = false
+        /// A live page (Settings) rather than a picture, and the empty card's own page served before the swipe.
+        var live = false
+        /// The whole gesture as a trackpad flick sends it, 120 events a second with its glide (`DebugBridge.flick`).
+        var trackpad = false
+        var lands: Bool { share >= 0.5 || steps <= 6 || trackpad }
+    }
+
+    private static let cases: [Case] = [
+        Case(name: "page-empty", fromPage: true, toPage: false, share: 0.7),
+        Case(name: "empty-page", fromPage: false, toPage: true, share: 0.7),
+        Case(name: "page-page", fromPage: true, toPage: true, share: 0.7),
+        Case(name: "empty-empty", fromPage: false, toPage: false, share: 0.7),
+        Case(name: "page-empty-off", fromPage: true, toPage: false, share: 0.25),
+        Case(name: "empty-page-off", fromPage: false, toPage: true, share: 0.25),
+        Case(name: "page-empty-flick", fromPage: true, toPage: false, share: 0.45, steps: 5),
+        Case(name: "empty-page-flick", fromPage: false, toPage: true, share: 0.45, steps: 5),
+        Case(name: "page-empty-floating", fromPage: true, toPage: false, share: 0.7, floating: true),
+        Case(name: "empty-page-floating", fromPage: false, toPage: true, share: 0.7, floating: true),
+        Case(name: "page-empty-off-floating", fromPage: true, toPage: false, share: 0.25, floating: true),
+        Case(name: "live-page-empty", fromPage: true, toPage: false, share: 0.7, live: true),
+        Case(name: "live-empty-page", fromPage: false, toPage: true, share: 0.7, live: true),
+        Case(name: "live-page-empty-flick", fromPage: true, toPage: false, share: 0.45, steps: 5, live: true),
+        Case(name: "live-empty-page-flick", fromPage: false, toPage: true, share: 0.45, steps: 5, live: true),
+        Case(name: "live-page-empty-floating", fromPage: true, toPage: false, share: 0.7, floating: true, live: true),
+        Case(name: "live-page-empty-off", fromPage: true, toPage: false, share: 0.25, live: true),
+        Case(name: "live-empty-page-off", fromPage: false, toPage: true, share: 0.25, live: true),
+        Case(name: "tp-page-empty", fromPage: true, toPage: false, share: 0, trackpad: true),
+        Case(name: "tp-empty-page", fromPage: false, toPage: true, share: 0, trackpad: true),
+        Case(name: "tp-live-page-empty", fromPage: true, toPage: false, share: 0, live: true, trackpad: true),
+        Case(name: "tp-live-empty-page", fromPage: false, toPage: true, share: 0, live: true, trackpad: true),
+        Case(name: "tp-live-page-empty-floating", fromPage: true, toPage: false, share: 0, floating: true, live: true, trackpad: true),
+        Case(name: "tp-live-page-page", fromPage: true, toPage: true, share: 0, live: true, trackpad: true),
+    ]
+
+    /// Where the gesture is: a point on screen, top-left origin, as a trackpad's events carry it.
+    private static var at = CGPoint.zero
+
+    private func gesture(_ dx: Double, phase: Int64 = 0, momentum: Int64 = 0) -> NSEvent? {
+        guard let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: Int32(dx.rounded()), wheel3: 0) else { return nil }
+        cg.location = Self.at
+        cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+        cg.setIntegerValueField(.scrollWheelEventMomentumPhase, value: momentum)
+        cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+        cg.setDoubleValueField(.scrollWheelEventPointDeltaAxis2, value: dx)
+        cg.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2, value: dx)
+        cg.timestamp = CGEventTimestamp(DispatchTime.now().uptimeNanoseconds)
+        return NSEvent(cgEvent: cg)
+    }
+
+    /// The share of sampled pixels that differ visibly between two frames.
+    private static func apart(_ a: NSBitmapImageRep, _ b: NSBitmapImageRep) -> Double {
+        guard a.pixelsWide == b.pixelsWide, a.pixelsHigh == b.pixelsHigh else { return 1 }
+        var off = 0, total = 0
+        for y in stride(from: 0, to: a.pixelsHigh, by: 3) {
+            for x in stride(from: 0, to: a.pixelsWide, by: 3) {
+                guard let p = a.colorAt(x: x, y: y), let q = b.colorAt(x: x, y: y) else { continue }
+                total += 1
+                if max(abs(p.redComponent - q.redComponent), abs(p.greenComponent - q.greenComponent), abs(p.blueComponent - q.blueComponent)) > 0.1 { off += 1 }
+            }
+        }
+        return total > 0 ? Double(off) / Double(total) : 1
+    }
+
+    @Test(arguments: ProcessInfo.processInfo.environment["ZZ_ONE"].flatMap(Int.init).map { [$0] } ?? Array(0..<24))
+    func lettingGoDrawsNoFrameBetween(_ index: Int) async throws {
+        guard !Tokens.Motion.reduceMotion, SpaceSwipeShots.screenHelperRunning else { return }
+        let test = Self.cases[index]
+        var school = Library.shared.addSpace(name: "School", color: .ink)
+        school.appearance = "dark"
+        Library.shared.setLook(school)
+        var fun = Library.shared.addSpace(name: "Fun", color: .sky)
+        fun.translucency = 1
+        fun.appearance = "light"
+        Library.shared.setLook(fun)
+        let here = try #require(Library.shared.space(school.id)), there = try #require(Library.shared.space(fun.id))
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(there.id); HoverHold.release() }
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        for (page, space) in [(test.fromPage, here), (test.toPage, there)] where page {
+            if test.live {
+                manager.select(manager.newTab(url: SettingsPage.url(for: .appearance), spaceID: space.id))
+                continue
+            }
+            let tabs = (0..<3).map { Tab(url: nil, title: "\(space.name) \($0)", spaceID: space.id) }
+            manager.adopt(tabs, in: space.id)
+            manager.select(tabs[0])
+        }
+        // Live: the empty space shown first, so its served page is there from before, as after using the window.
+        manager.switchToSpace(test.live && test.fromPage ? there.id : here.id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 80, y: 120, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window)
+        let backdrop = SpaceSwipeShots.backdrop(under: window)
+        defer { backdrop.close() }
+        window.orderFront(nil)
+        backdrop.order(.below, relativeTo: window.windowNumber)
+        StayBehind.reveal(backdrop)
+        StayBehind.reveal(window)
+        let root = controller.root, sidebar = controller.sidebar
+        if test.floating {
+            root.setSidebarVisible(false, animated: false)
+            root.layoutSubtreeIfNeeded()
+            root.reveal(true)
+            root.debugEdgePointer(NSPoint(x: root.sidebarContainer.frame.midX, y: root.sidebarContainer.frame.midY))
+        }
+        defer { if test.floating { root.debugEdgePointer(nil) } }
+        window.contentView?.layoutSubtreeIfNeeded()
+        let size = root.card.frame.size
+        if test.live {
+            try await Task.sleep(for: .seconds(1.5))
+            if test.fromPage { manager.switchToSpace(here.id) } else { manager.switchToSpace(there.id); try await Task.sleep(for: .seconds(1.5)); manager.switchToSpace(here.id) }
+        } else {
+            for space in [here, there] { manager.selectedTab(in: space.id)?.debugUseSnapshot(SpaceSwipeShots.pagePicture(size)) }
+        }
+        try await Task.sleep(for: .seconds(1.5))
+        #expect(root.isEmpty == !test.fromPage)
+        let width = Double(sidebar.bounds.width)
+        // Over the middle of the sidebar, and through the window's own event handling, as the trackpad's events go.
+        let middle = window.convertPoint(toScreen: sidebar.convert(NSPoint(x: sidebar.bounds.midX, y: sidebar.bounds.midY), to: nil))
+        Self.at = CGPoint(x: middle.x, y: (NSScreen.screens.first?.frame.height ?? 0) - middle.y)
+        let send = { (event: NSEvent?) throws in window.sendEvent(try #require(event)) }
+        // Fingers down and across to `share`, as the trackpad sends them.
+        try send(gesture(0, phase: 128))
+        if !test.trackpad { try send(gesture(0, phase: 1)) }
+        let step = test.share * width / Double(test.steps)
+        // A slow pull is held before letting go; a flick lets go as it moves.
+        let slow = test.steps > 6 && !test.trackpad
+        let pull = { (count: Int) async throws in
+            for _ in 0..<count {
+                try send(self.gesture(-step, phase: 2))
+                try await Task.sleep(for: .milliseconds(8))
+            }
+        }
+        if slow { try await pull(test.steps); try await Task.sleep(for: .milliseconds(300)) }
+        // What the window was asked to draw on each display frame, beside the recording.
+        final class Ticks: NSObject {
+            var look: () -> Void = {}
+            @objc func tick(_ link: CADisplayLink) { look() }
+        }
+        var log: [String] = []
+        let ticks = Ticks()
+        ticks.look = {
+            let wash = root.debugDrawnWash, glass = root.debugGlass
+            let first = wash.wash.first.flatMap { NSColor(cgColor: $0)?.usingColorSpace(.sRGB) }
+            log.append(String(format: "%.4f space=%@ wash=%.2f/%.2f op=%.2f glass=%@/%@ dark=%d stacked=%@ over=%@ in=%@ out=%@",
+                              CACurrentMediaTime(), manager.currentSpaceID == here.id ? "here" : "there",
+                              first?.brightnessComponent ?? -1, first?.alphaComponent ?? -1, wash.opacity,
+                              "\(glass["clear"] ?? "")", "\(glass["clearAlpha"] ?? "")", window.effectiveAppearance.isDark ? 1 : 0,
+                              "\(glass["stacked"] ?? "")", "\(glass["darkOver"] ?? "")",
+                              root.debugSwipeIncoming.map { "\($0.tab == nil ? "empty" : "page")@\(Int($0.frame.minX))" } ?? "-",
+                              root.debugSwipeLeaving.map { "\($0.tab == nil ? "empty" : "page")@\(Int($0.frame.minX))" } ?? "-"))
+        }
+        var lifted = 0.0
+        let link = window.contentView!.displayLink(target: ticks, selector: #selector(Ticks.tick(_:)))
+        link.add(to: .main, forMode: .common)
+        defer { link.invalidate() }
+        let frames = try await SpaceSwipeShots.record([window, backdrop], around: window.frame, seconds: 1.4, name: "release-\(test.name)") {
+            if test.trackpad {
+                let start = CACurrentMediaTime()
+                for event in DebugBridge.flick(width: width, seconds: 0.4) {
+                    while CACurrentMediaTime() < start + event.time { try await Task.sleep(for: .milliseconds(1)) }
+                    if event.phase == 4 { lifted = CACurrentMediaTime() }
+                    try send(self.gesture(-event.dx, phase: event.phase, momentum: event.momentum))
+                }
+                return
+            }
+            if !slow { try await pull(test.steps) }
+            lifted = CACurrentMediaTime()
+            try send(self.gesture(0, phase: 4))
+            // The glide macOS sends after the fingers lift.
+            for i in 0..<8 {
+                try await Task.sleep(for: .milliseconds(8))
+                try send(self.gesture(-step / 2, momentum: i == 0 ? 1 : 2))
+            }
+            try send(self.gesture(0, momentum: 3))
+        }
+        try await Task.sleep(for: .seconds(2.5))
+        #expect(manager.currentSpaceID == (test.lands ? there.id : here.id), "\(test.name): landed on the wrong space")
+        #expect(frames.count > 12, "\(test.name): only \(frames.count) frames")
+        guard frames.count > 2 else { return }
+        // From the frame the fingers lift on: the recording's times are the same clock as the app's.
+        log.append(String(format: "%.4f lift", lifted))
+        let times = ((try? String(contentsOf: SpaceSwipeShots.shotsFolder.appendingPathComponent("rec-release-\(test.name).done"), encoding: .utf8)) ?? "")
+            .split(separator: " ").compactMap { Double($0) }
+        let liftFrame = min(frames.count - 2, times.count == frames.count ? max(1, (times.firstIndex { $0 >= lifted } ?? frames.count) - 1) : 1)
+        var flashes: [String] = [], trace: [String] = []
+        for i in liftFrame..<(frames.count - 1) {
+            // Drawn one way for this frame alone: far from the frames either side, which are close to each other.
+            let before = Self.apart(frames[i - 1], frames[i]), after = Self.apart(frames[i], frames[i + 1])
+            let across = Self.apart(frames[i - 1], frames[i + 1])
+            let flash = min(before, after) - across
+            trace.append(String(format: "%d: %.3f %.3f %.3f", i, before, after, across))
+            if flash > 0.04 { flashes.append(String(format: "frame %d: %.3f (%.3f, %.3f, across %.3f)", i, flash, before, after, across)) }
+        }
+        // The window's own color, in the sidebar's column below its rows: it moves on every frame from the first to the
+        // last it changes in. Held still for frames and then moving on is the switch's work showing through as a lurch.
+        let column = sidebar.convert(sidebar.bounds, to: nil)
+        let wash = NSRect(x: column.minX + column.width * 0.25, y: window.frame.height - column.minY - column.height * 0.3,
+                          width: column.width * 0.5, height: column.height * 0.15)
+        let shades = frames.map { Self.shade($0, in: wash) }
+        trace.append("shades " + shades.map { String(format: "%.1f", $0) }.joined(separator: " "))
+        // And the page's right side, where the empty page or the page shows: neither shows one look for a single frame.
+        let card = root.card.convert(root.card.bounds, to: nil)
+        let side = NSRect(x: card.maxX - card.width * 0.2, y: window.frame.height - card.maxY + card.height * 0.6,
+                          width: card.width * 0.15, height: card.height * 0.25)
+        let pages = frames.map { Self.shade($0, in: side) }
+        trace.append("pages " + pages.map { String(format: "%.1f", $0) }.joined(separator: " "))
+        for (name, values) in [("color", shades), ("page", pages)] where values.count > 2 {
+            for i in liftFrame..<(values.count - 1) {
+                let flash = min(abs(values[i] - values[i - 1]), abs(values[i] - values[i + 1])) - abs(values[i + 1] - values[i - 1])
+                if flash > 12 { flashes.append(String(format: "the %@ showed %.0f for frame %d alone, between %.0f and %.0f", name, values[i], i, values[i - 1], values[i + 1])) }
+            }
+        }
+        let moving = shades.indices.dropFirst(liftFrame).filter { abs(shades[$0] - shades[$0 - 1]) > 0.5 }
+        if let first = moving.first, let last = moving.last {
+            var still = 0
+            for i in (first + 1)...last {
+                if abs(shades[i] - shades[i - 1]) <= 0.5 { still += 1; continue }
+                if still >= 2, abs(shades[i] - shades[i - 1]) > 4 {
+                    flashes.append(String(format: "the color held %d frames, then jumped %.0f at frame %d", still, shades[i] - shades[i - 1], i))
+                }
+                still = 0
+            }
+        }
+        try? trace.joined(separator: "\n").write(to: SpaceSwipeShots.shotsFolder.appendingPathComponent("release-\(test.name).txt"), atomically: true, encoding: .utf8)
+        try? log.joined(separator: "\n").write(to: SpaceSwipeShots.shotsFolder.appendingPathComponent("release-\(test.name).log"), atomically: true, encoding: .utf8)
+        #expect(flashes.isEmpty, "\(test.name): \(flashes)")
+    }
+
+    /// The mean brightness, 0 to 255, of `rect` (window points, top-left origin) in a frame.
+    private static func shade(_ rep: NSBitmapImageRep, in rect: NSRect) -> Double {
+        var total = 0.0, count = 0
+        for y in stride(from: Int(rect.minY), to: Int(rect.maxY), by: 2) {
+            for x in stride(from: Int(rect.minX), to: Int(rect.maxX), by: 2) {
+                guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                total += (0.299 * c.redComponent + 0.587 * c.greenComponent + 0.114 * c.blueComponent) * 255
+                count += 1
+            }
+        }
+        return count > 0 ? total / Double(count) : 0
     }
 }

@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+import WebKit
 @testable import Zigzag
 
 /// Switching spaces: the window takes the new space's color as the switch happens, before its page comes in, and
@@ -130,6 +131,67 @@ struct SpaceSwitchLookTests {
         // None of the way is the space's own.
         frame.paint(a, toward: b, share: 0)
         #expect(close(rgba(frame.layer?.backgroundColor), rgba(a.frameColor, in: appearance)))
+    }
+
+    /// Between a light and a dark see-through space the dark glass fades in over the light one, and the light one is
+    /// gone from under it by the time it's whole. Where a swipe ends is then one glass alone, the same glass as resting
+    /// there, so nothing is swapped after landing or as the next swipe starts (#649).
+    @Test func aSwipeBetweenLightAndDarkGlassEndsOnTheRestingGlass() {
+        var light = SpaceInfo(name: "Light", color: .sky), dark = SpaceInfo(name: "Dark", color: .sage)
+        light.translucency = 0.6; light.appearance = "light"
+        dark.translucency = 0.6; dark.appearance = "dark"
+        let frame = SpaceFrameView()
+        frame.frame = NSRect(x: 0, y: 0, width: 400, height: 300)
+        // In a window, which carries each space's light or dark; how much of each glass shows once it's in sight.
+        let window = NSWindow(contentRect: frame.frame, styleMask: [.titled], backing: .buffered, defer: true)
+        window.contentView = frame
+        func glass() -> [CGFloat] {
+            let state = frame.debugGlass
+            return [state["lightUnder"] as? CGFloat ?? -1, state["darkOver"] as? CGFloat ?? -1]
+        }
+        func same(_ a: [CGFloat], _ b: [CGFloat]) -> Bool { zip(a, b).allSatisfy { abs($0 - $1) < 0.001 } }
+        frame.paint(light, isPrivate: false, animated: false)
+        let lightAtRest = glass()
+        #expect(same(lightAtRest, [1, 0]))
+        frame.paint(light, toward: dark, share: 0.5)
+        #expect(same(glass(), [1, 0.5]))
+        frame.paint(light, toward: dark, share: 0.9)
+        #expect(same(glass(), [0.5, 0.9]))
+        frame.paint(light, toward: dark, share: 1)
+        let landed = glass()
+        frame.paint(dark, isPrivate: false, animated: false)
+        let darkAtRest = glass()
+        #expect(same(darkAtRest, [0, 1]))
+        #expect(same(landed, darkAtRest))
+        // And setting off from the dark space starts on the glass it rested on.
+        frame.paint(dark, toward: light, share: 0)
+        #expect(same(glass(), darkAtRest))
+        frame.paint(dark, toward: light, share: 1)
+        #expect(same(glass(), lightAtRest))
+        // The light glass stays whole under the dark one until that nearly covers it: two half-faded show the desktop sharp.
+        #expect(SpaceFrameView.lightGlassAlpha(under: 0) == 1)
+        #expect(SpaceFrameView.lightGlassAlpha(under: 0.8) == 1)
+        #expect(SpaceFrameView.lightGlassAlpha(under: 1) == 0)
+    }
+
+    /// After a swipe lands, the picture of the page stays over it until the page has drawn. A tab that slept makes its
+    /// web view again, and that page hasn't drawn until WebKit says so: taking the picture away sooner showed the page
+    /// blank for a moment after landing (#649). A page Zigzag draws itself has nothing to wait for.
+    @Test func aPageHasDrawnOnlyOnceWebKitSaysSo() {
+        let space = SpaceInfo(name: "A", color: .sky)
+        let tab = Tab(url: nil, title: "Page", spaceID: space.id)
+        #expect(!tab.hasDrawnPage)
+        #expect(!tab.drawsItself)
+        let webView = tab.ensureWebView()
+        #expect(!tab.hasDrawnPage)
+        // Another page's drawing isn't this one's.
+        tab.webView(WKWebView(), renderingProgressDidChange: SwipeNavigator.paintEvents)
+        #expect(!tab.hasDrawnPage)
+        // Something that isn't a first draw.
+        tab.webView(webView, renderingProgressDidChange: 1 << 0)
+        #expect(!tab.hasDrawnPage)
+        tab.webView(webView, renderingProgressDidChange: 1 << 1)
+        #expect(tab.hasDrawnPage)
     }
 
     private func scroll(_ dx: Double, phase: Int64) -> NSEvent? {
