@@ -344,3 +344,201 @@ nonisolated final class FlowPageServer: @unchecked Sendable {
         }
     }
 }
+
+/// Tab switches among long pages, each in its own color: Zigzag's own share of a switch stays small beside WebKit's
+/// (moving the same pages in and out of a plain window), the bar above the page takes the new page's color in the
+/// switch's first frame, and the page left gets its picture. A page with work to do when shown holds the main thread
+/// in WebKit until it has drawn; the stall report says so.
+@MainActor
+@Suite(.serialized)
+struct TabSwitchStallTests {
+    /// Median ms of main-thread time per switch, the first frame drawn (today about 13, of which WebKit's 4).
+    static let switchBudget = 80.0
+    /// Median ms a switch may take beyond WebKit's own move of the same pages (today about 9).
+    static let ownShareBudget = 30.0
+
+    @Test func switchingTabsStaysQuickAndShowsTheNewPagesColor() async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let place = BrowserRootView.addressBarPlace
+        defer { BrowserRootView.addressBarPlace = place }
+        BrowserRootView.addressBarPlace = .always
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let colors = ["d0e8ff", "ffe0c0", "e0ffd0", "f0d0ff"]
+        let tabs = colors.map { Tab(url: address.appendingPathComponent($0), title: $0, spaceID: space) }
+        manager.adopt(tabs, in: space)
+        manager.select(tabs[0])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1200, height: 800))
+        defer { controller.window?.close() }
+        controller.window?.orderBack(nil)
+        for tab in tabs {
+            manager.select(tab)
+            try await waitUntilLoaded(tab)
+            try await Task.sleep(for: .milliseconds(300))
+        }
+        try await Task.sleep(for: .milliseconds(500))
+
+        let time = MainThreadTime()
+        defer { time.stop() }
+        var costs: [Double] = []
+        for round in 0..<16 {
+            let tab = tabs[round % tabs.count], left = manager.selectedTab
+            let start = time.now
+            manager.select(tab)
+            controller.window?.contentView?.layoutSubtreeIfNeeded()
+            controller.window?.displayIfNeeded()
+            CATransaction.flush()
+            costs.append((time.now - start) * 1000)
+            // The first frame's bar is in the new page's own color.
+            #expect(controller.root.card.webView === tab.webView)
+            #expect(Self.hex(controller.root.topBar.pageColor) == colors[round % tabs.count], "the bar's color after switching to \(colors[round % tabs.count])")
+            try await Task.sleep(for: .milliseconds(300))
+            // The page left was pictured.
+            if let left, left !== tab { #expect(left.snapshot != nil) }
+        }
+
+        // The same pages moved in and out of a plain window: WebKit's own share.
+        let plain = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 1200, height: 800), styleMask: [.titled], backing: .buffered, defer: false)
+        plain.isReleasedWhenClosed = false
+        defer { plain.close() }
+        plain.orderBack(nil)
+        controller.window?.orderOut(nil)
+        let pages = tabs.compactMap(\.webView)
+        for page in pages { page.removeFromSuperview() }
+        try await Task.sleep(for: .milliseconds(300))
+        var bare: [Double] = []
+        var shown: WKWebView?
+        for round in 0..<16 {
+            let page = pages[round % pages.count]
+            let start = time.now
+            page.frame = plain.contentView?.bounds ?? .zero
+            plain.contentView?.addSubview(page)
+            shown?.removeFromSuperview()
+            shown = page
+            plain.displayIfNeeded()
+            CATransaction.flush()
+            bare.append((time.now - start) * 1000)
+            try await Task.sleep(for: .milliseconds(300))
+        }
+        shown?.removeFromSuperview()
+
+        // The first of each is a page's first time back.
+        let median = PerformanceBudgetTests.median(Array(costs.dropFirst(tabs.count)))
+        let webKit = PerformanceBudgetTests.median(Array(bare.dropFirst(tabs.count)))
+        print(String(format: "PERF BUDGET tab switch: median %.1f ms, WebKit alone %.1f ms; runs %@; WebKit %@", median, webKit,
+                     costs.map { String(format: "%.0f", $0) }.joined(separator: " "), bare.map { String(format: "%.0f", $0) }.joined(separator: " ")))
+        #expect(median < Self.switchBudget, "a tab switch took \(Int(median)) ms of the main thread")
+        #expect(median - webKit < Self.ownShareBudget, "a tab switch took \(Int(median - webKit)) ms beyond WebKit's own")
+    }
+
+    /// A page busy for a moment whenever it's shown: going to its tab waits in WebKit until it has drawn, and the
+    /// stall report names that wait.
+    @Test func aWaitForAPageToDrawIsNamed() async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let quick = Tab(url: address.appendingPathComponent("ffffff"), title: "Quick", spaceID: space)
+        let busy = Tab(url: address.appendingPathComponent("d0e8ff/busy"), title: "Busy", spaceID: space)
+        manager.adopt([quick, busy], in: space)
+        manager.select(busy)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.orderBack(nil)
+        try await waitUntilLoaded(busy)
+        manager.select(quick)
+        try await waitUntilLoaded(quick)
+        var named = false
+        for _ in 0..<3 {
+            try await Task.sleep(for: .milliseconds(400))
+            manager.select(busy)
+            named = named || Stalls.shared.debugMarks.contains("waiting on page")
+            try await Task.sleep(for: .milliseconds(400))
+            manager.select(quick)
+        }
+        #expect(named)
+    }
+
+    private func waitUntilLoaded(_ tab: Tab, seconds: Double = 15) async throws {
+        let start = Date()
+        try await Task.sleep(for: .milliseconds(50))
+        while tab.webView == nil || tab.webView?.isLoading == true || tab.webView?.url == nil {
+            if Date().timeIntervalSince(start) > seconds { Issue.record("page didn't load"); return }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
+    /// "d0e8ff" for a color, nil for none.
+    static func hex(_ color: NSColor?) -> String? {
+        guard let color = color?.usingColorSpace(.sRGB) else { return nil }
+        let parts = [color.redComponent, color.greenComponent, color.blueComponent].map { Int(($0 * 255).rounded()) }
+        return parts.map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// "/d0e8ff": a long page in that color. "/d0e8ff/busy": the same, busy for a moment whenever it's shown.
+nonisolated final class ColorPageServer: @unchecked Sendable {
+    let listener: NWListener
+    private let queue = DispatchQueue(label: "zigzag.tests.color-page-server")
+
+    static func html(color: String, busy: Bool) -> String {
+        let onShow = busy ? """
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState !== 'visible') return;
+          const end = performance.now() + 60; let n = 0; while (performance.now() < end) n++;
+          doc.firstChild.textContent = 'Shown ' + n;
+        });
+        """ : ""
+        return """
+        <!doctype html><html><head><title>Page \(color)</title>
+        <style>body{margin:0;background:#\(color);font:14px system-ui} .r{padding:4px 12px;border-bottom:1px solid #0001}</style></head>
+        <body><div id="doc"></div><script>
+        const doc = document.getElementById('doc');
+        for (let i = 0; i < 2000; i++) { const d = document.createElement('div'); d.className = 'r';
+          d.textContent = 'Line ' + i + ' of a long document.'; doc.appendChild(d); }
+        \(onShow)
+        </script></body></html>
+        """
+    }
+
+    init() throws {
+        listener = try NWListener(using: .tcp, on: .any)
+        listener.newConnectionHandler = { [queue] connection in
+            connection.start(queue: queue)
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { data, _, _, _ in
+                let request = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+                let path = request.split(separator: " ").dropFirst().first.map(String.init) ?? "/"
+                let color = String(path.dropFirst().prefix(6))
+                let html = Self.html(color: color.count == 6 ? color : "ffffff", busy: path.hasSuffix("/busy"))
+                let reply = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(html.utf8.count)\r\nConnection: close\r\n\r\n\(html)"
+                connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
+            }
+        }
+    }
+
+    func start() async throws -> URL {
+        try await withCheckedThrowingContinuation { done in
+            listener.stateUpdateHandler = { [listener] state in
+                switch state {
+                case .ready:
+                    listener.stateUpdateHandler = nil
+                    done.resume(returning: URL(string: "http://127.0.0.1:\(listener.port!.rawValue)/")!)
+                case .failed(let error):
+                    listener.stateUpdateHandler = nil
+                    done.resume(throwing: error)
+                default: break
+                }
+            }
+            listener.start(queue: queue)
+        }
+    }
+}
