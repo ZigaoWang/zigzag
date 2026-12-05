@@ -462,14 +462,23 @@ enum SiteSearches {
         case keywordTaken(String)
     }
 
-    /// Why a site can't be saved as typed, or nil. A keyword is one word of two letters or more, used by no other
-    /// site you added and no built-in that's on, whatever its case. The address is http or https with a host, and
-    /// one `%s` or `{query}` where the words go.
+    /// The keyword the site being edited has now, nil for a new one.
+    private static func current(editing id: UUID?, replacing: Replacing?) -> String? {
+        switch replacing {
+        case .learned(let domain): learned.first { $0.domain == domain }?.keyword
+        case .builtIn(let builtIn): builtIns.first { $0.id == builtIn }?.keyword
+        case nil: custom.first { $0.id == id }?.keyword
+        }
+    }
+
+    /// Why a site can't be saved as typed, or nil. A keyword is one word of two letters or more, or the one the site
+    /// already has, used by no other site you added and no built-in that's on, whatever its case. The address is
+    /// http or https with a host, and one `%s` or `{query}` where the words go.
     static func problem(name: String, keyword: String, template: String, editing id: UUID? = nil, replacing: Replacing? = nil) -> Problem? {
         let keyword = keyword.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .noName }
         if keyword.contains(where: \.isWhitespace) { return .spaceInKeyword }
-        if keyword.count < 2 { return .keywordTooShort }
+        if keyword.count < 2, keyword != current(editing: id, replacing: replacing)?.lowercased() { return .keywordTooShort }
         if let other = custom.first(where: { $0.id != id && $0.keyword.lowercased() == keyword }) { return .keywordTaken(other.name) }
         if let other = builtIns.first(where: { isOn($0.id) && replacing != .builtIn($0.id) && $0.keys.contains(keyword) }) { return .keywordTaken(other.name) }
         if self.template(template) == nil { return .invalidTemplate }
