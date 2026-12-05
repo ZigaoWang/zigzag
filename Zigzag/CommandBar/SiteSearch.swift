@@ -233,7 +233,7 @@ enum SiteSearches {
 
     static var custom: [CustomSiteSearch] { saved.custom }
 
-    /// Zigzag's own as you have them: changed in their Edit sheet, or hidden. Under a key of its own, so a Zigzag from
+    /// Zigzag's own as you have them: changed in their Edit sheet, or deleted. Under a key of its own, so a Zigzag from
     /// before this that changes `key` keeps them.
     static let builtInKey = "BuiltInSiteSearches"
 
@@ -243,17 +243,20 @@ enum SiteSearches {
             var keyword: String
             var template: String
         }
-        var hidden: [String] = []
+        var deleted: [String] = []
         var edits: [String: Edit] = [:]
 
-        init(hidden: [String] = [], edits: [String: Edit] = [:]) {
-            self.hidden = hidden
+        // Saved as "hidden", as beta 9 called it.
+        enum CodingKeys: String, CodingKey { case deleted = "hidden", edits }
+
+        init(deleted: [String] = [], edits: [String: Edit] = [:]) {
+            self.deleted = deleted
             self.edits = edits
         }
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
-            hidden = try c.decodeIfPresent([String].self, forKey: .hidden) ?? []
+            deleted = try c.decodeIfPresent([String].self, forKey: .deleted) ?? []
             edits = try c.decodeIfPresent([String: Edit].self, forKey: .edits) ?? [:]
         }
     }
@@ -269,10 +272,10 @@ enum SiteSearches {
         }
     }
 
-    /// Zigzag's own as they search now: each as you changed it, the hidden ones left out.
+    /// Zigzag's own as they search now: each as you changed it, the deleted ones left out.
     static var builtIns: [SiteSearch] {
         let changes = builtInChanges
-        return SiteSearch.builtIn.filter { !changes.hidden.contains($0.id) }.map { site in changes.edits[site.id].map { edited(site, $0) } ?? site }
+        return SiteSearch.builtIn.filter { !changes.deleted.contains($0.id) }.map { site in changes.edits[site.id].map { edited(site, $0) } ?? site }
     }
 
     /// A built-in as changed: its name and address, and its keyword in place of its own short forms when that changed.
@@ -284,7 +287,13 @@ enum SiteSearches {
     }
 
     static func isEdited(builtIn id: String) -> Bool { builtInChanges.edits[id] != nil }
-    static var hasBuiltInChanges: Bool { builtInChanges != BuiltInChanges() }
+
+    /// How many of Zigzag's own are deleted, and how many of the rest are changed: what Restore brings back.
+    static var builtInChangeCounts: (deleted: Int, changed: Int) {
+        let changes = builtInChanges, ids = Set(SiteSearch.builtIn.map(\.id))
+        let deleted = Set(changes.deleted).intersection(ids)
+        return (deleted.count, Set(changes.edits.keys).intersection(ids).subtracting(deleted).count)
+    }
 
     /// Changes one of Zigzag's own where it is; false when it can't be saved as typed. Saved as it came, the change
     /// goes.
@@ -299,10 +308,10 @@ enum SiteSearches {
         return true
     }
 
-    /// Hides one of Zigzag's own: it's no longer listed or searched, until the built-ins are restored.
-    static func hide(builtIn id: String) {
+    /// Deletes one of Zigzag's own: it's no longer listed or searched, until the built-ins are restored.
+    static func delete(builtIn id: String) {
         var changes = builtInChanges
-        if !changes.hidden.contains(id) { changes.hidden.append(id) }
+        if !changes.deleted.contains(id) { changes.deleted.append(id) }
         builtInChanges = changes
     }
 
@@ -312,7 +321,7 @@ enum SiteSearches {
         builtInChanges = changes
     }
 
-    /// Zigzag's own as they came: none hidden, none changed.
+    /// Zigzag's own as they came: none deleted, none changed.
     static func restoreBuiltIns() { builtInChanges = BuiltInChanges() }
 
     /// Changes a learned site where it is; false when it can't be saved as typed.

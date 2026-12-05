@@ -19,10 +19,31 @@ enum SiteSearchSheet {
         String(localized: "cats", comment: "An everyday search shown as an example in the sheet that edits a site in Settings › Search: in the address bar example and in the site's address. Keep it one short word.")
     }
 
-    /// `delete` asks before deleting a site you added, over `host`; a learned site is removed and one of Zigzag's own
-    /// hidden at once.
+    /// The word for deleting a site, on the sheet's button and in the row's menu.
+    static var deleteTitle: String {
+        String(localized: "Delete", comment: "Button of the sheet that deletes a site from Site Search in Settings › Search.")
+    }
+
+    /// Deletes a site: one you added after asking over `host` (`ask` stands in for that), any other at once. A learned
+    /// one is learned again when you search there; Zigzag's own come back with Restore.
+    static func delete(_ site: Site, in host: NSView, ask: ((CustomSiteSearch) -> Void)? = nil) {
+        switch site {
+        case .custom(let custom):
+            if let ask { return ask(custom) }
+            ConfirmSheet.show(in: host, title: String(localized: "Delete “\(custom.name)” from Site Search?", comment: "Title of the sheet that deletes a site from Site Search in Settings › Search. The placeholder is its name."),
+                              message: String(localized: "Its keyword no longer searches it from the address bar.", comment: "Message of the sheet that deletes a site from Site Search in Settings › Search."),
+                              confirmTitle: deleteTitle, destructive: true) { confirmed in
+                if confirmed { SiteSearches.remove(custom.id) }
+            }
+        case .learned(let learned): SiteSearches.removeLearned(learned.domain)
+        case .builtIn(let builtIn): SiteSearches.delete(builtIn: builtIn.id)
+        case .new: break
+        }
+    }
+
+    /// `ask` stands in for the question before deleting a site you added.
     @discardableResult
-    static func show(_ site: Site, in host: NSView, delete: ((CustomSiteSearch) -> Void)? = nil) -> FormSheet {
+    static func show(_ site: Site, in host: NSView, ask: ((CustomSiteSearch) -> Void)? = nil) -> FormSheet {
         let start: CustomSiteSearch
         let replacing: SiteSearches.Replacing?
         let isOn: Bool
@@ -128,23 +149,12 @@ enum SiteSearchSheet {
         presented = sheet
         sheet.revalidate()
         if !isNew, let home = start.home, let icon = FaviconStore.shared.cachedIcon(for: home) { sheet.header.setImage(icon) }
-        // The same place in every list: Delete for a site you added (asked first), Remove for a learned one, Hide and,
-        // once changed, Reset for one of Zigzag's own.
+        // Delete in the same place in every list, and Reset once one of Zigzag's own is changed.
         var leading: [(String, Bool, () -> Void)] = []
-        switch site {
-        case .custom(let custom):
-            if let delete { leading.append((String(localized: "Delete", comment: "Button of the sheet that deletes a site from Site Search in Settings › Search."), true, { delete(custom) })) }
-        case .learned(let learned):
-            leading.append((String(localized: "Remove", comment: "Button in the sheet that changes a site learned from your searches, in Settings › Search › Site Search: forgets the site."), true,
-                            { SiteSearches.removeLearned(learned.domain) }))
-        case .builtIn(let builtIn):
-            leading.append((String(localized: "Hide", comment: "Button in the sheet that edits one of Zigzag's own sites in Settings › Search: takes it off the list until the built-in sites are restored."), true,
-                            { SiteSearches.hide(builtIn: builtIn.id) }))
-            if SiteSearches.isEdited(builtIn: builtIn.id) {
-                leading.append((String(localized: "Reset to Default", comment: "Button in the sheet that edits one of Zigzag's own sites in Settings › Search, once it's changed: puts its name, shortcut and address back."), false,
-                                { SiteSearches.resetBuiltIn(builtIn.id) }))
-            }
-        case .new: break
+        if !isNew { leading.append((deleteTitle, true, { [weak host] in if let host { delete(site, in: host, ask: ask) } })) }
+        if case .builtIn(let builtIn) = site, SiteSearches.isEdited(builtIn: builtIn.id) {
+            leading.append((String(localized: "Reset to Default", comment: "Button in the sheet that edits one of Zigzag's own sites in Settings › Search, once it's changed: puts its name, shortcut and address back."), false,
+                            { SiteSearches.resetBuiltIn(builtIn.id) }))
         }
         sheet.leadingButtons = leading.map { title, destructive, action in
             let button = PillButton(title: title, style: .quiet)

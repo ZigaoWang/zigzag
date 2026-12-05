@@ -1,8 +1,8 @@
 import AppKit
 
 /// A site in Settings › Search's site lists: its icon in a soft tile, its name over its domain, and what you type to
-/// search it (its keyword, then Tab) at the row's end. The whole row opens its Edit sheet. A site that's off says Off
-/// there, its name in quieter text.
+/// search it (its keyword, then Tab) at the row's end. The whole row opens its Edit sheet, and its right-click menu
+/// has Edit and Delete. A site that's off says Off there, its name in quieter text.
 final class SiteSearchRow: InteractiveView, FoldRow {
     let siteName: String
     private let hover = FoldStyle.hoverShape()
@@ -15,6 +15,8 @@ final class SiteSearchRow: InteractiveView, FoldRow {
     private let off = Label(String(localized: "Off", comment: "At the end of a site's row in Settings › Search when it isn't searched with Tab."),
                             font: Tokens.Font.detail(), color: Tokens.Color.textSecondary)
     private let words: String
+    private let deleteAsks: Bool
+    private let delete: (NSView) -> Void
     private let keywordText: String
 
     static let tileSide = Tokens.Space.x7Height
@@ -31,13 +33,17 @@ final class SiteSearchRow: InteractiveView, FoldRow {
         return host
     }
 
-    init(name: String, domain: String, keyword: String, home: URL, isOn: Bool, words: String, open: @escaping (NSView) -> Void) {
+    /// `deleteAsks` when Delete asks before deleting.
+    init(name: String, domain: String, keyword: String, home: URL, isOn: Bool, words: String, deleteAsks: Bool = false,
+         open: @escaping (NSView) -> Void, delete: @escaping (NSView) -> Void) {
         siteName = name
         title = Label(name, font: Tokens.Font.row(), color: isOn ? Tokens.Color.textPrimary : Tokens.Color.textSecondary)
         detail = Label(domain, font: Tokens.Font.detail(), color: Tokens.Color.textSecondary)
         self.keyword = KeyCap(keyword)
         keywordText = keyword
         self.words = [name, domain, keyword, words].joined(separator: " ")
+        self.deleteAsks = deleteAsks
+        self.delete = delete
         super.init(frame: NSRect(x: 0, y: 0, width: 492, height: Tokens.Page.groupRowHeight))
         tile.layer?.cornerRadius = FoldStyle.hoverRadius
         tile.layer?.cornerCurve = .continuous
@@ -50,6 +56,7 @@ final class SiteSearchRow: InteractiveView, FoldRow {
         off.isHidden = isOn
         [hover, tile, icon, title, detail, self.keyword, tab, off].forEach(addSubview)
         onClick = { [weak self] _ in if let self { open(self) } }
+        onRightClick = { [weak self] _ in self?.actionsMenu() }
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
         setAccessibilityLabel(String(localized: "Edit \(name)", comment: "VoiceOver name of a site's row in Settings › Search: opens its Edit sheet. The placeholder is the site's name."))
@@ -58,6 +65,20 @@ final class SiteSearchRow: InteractiveView, FoldRow {
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    /// Its right-click menu: Edit… as a click does, then Delete.
+    func actionsMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.addItem(SidebarMenus.Item(String(localized: "Edit…", comment: "Item in the menu of a site's row in Settings › Search: opens its Edit sheet.")) { [weak self] in
+            _ = self?.accessibilityPerformPress()
+        })
+        menu.addItem(.separator())
+        let title = deleteAsks ? String(localized: "Delete…", comment: "Item in the menu of a site you added in Settings › Search: asks, then deletes it.") : SiteSearchSheet.deleteTitle
+        menu.addItem(SidebarMenus.Item(title, destructive: true) { [weak self] in
+            if let self { self.delete(self) }
+        })
+        return menu
+    }
 
     override var isFlipped: Bool { true }
 

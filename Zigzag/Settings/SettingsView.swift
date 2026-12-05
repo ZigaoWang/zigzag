@@ -2476,15 +2476,19 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         siteSearchGroup.removeAllRows()
         learnedSiteGroup.removeAllRows()
         builtInSiteGroup.removeAllRows()
-        // Opens over the Settings it's in; holds nothing, as the folded box's rows mustn't.
-        func row(name: String, template: String, keyword: String, isOn: Bool, words: String = "", open: @escaping (NSView) -> Void) -> SiteSearchRow {
+        // Opens and deletes over the Settings it's in; holds nothing, as the folded box's rows mustn't.
+        func row(_ site: SiteSearchSheet.Site, name: String, template: String, keyword: String, isOn: Bool, words: String = "") -> SiteSearchRow {
             let home = URL(string: template.replacingOccurrences(of: "%s", with: "q")).flatMap { $0.host().flatMap { URL(string: "https://\($0)") } }
             let domain = SiteSearchRow.shownDomain(of: template)
-            return SiteSearchRow(name: name, domain: domain, keyword: keyword, home: home ?? URL(string: "https://example.com")!, isOn: isOn, words: words) { view in
+            func settings(_ view: NSView) -> NSView? {
                 var view: NSView? = view
                 while let next = view, !(next is SettingsView) { view = next.superview }
-                if let view { open(view) }
+                return view
             }
+            let asks = if case .custom = site { true } else { false }
+            return SiteSearchRow(name: name, domain: domain, keyword: keyword, home: home ?? URL(string: "https://example.com")!, isOn: isOn, words: words, deleteAsks: asks,
+                                 open: { view in if let host = settings(view) { SiteSearchSheet.show(site, in: host) } },
+                                 delete: { view in if let host = settings(view) { SiteSearchSheet.delete(site, in: host) } })
         }
         func empty(_ text: String) -> FormRow {
             let row = FormRow(title: text, control: NSView())
@@ -2494,24 +2498,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
         let custom = SiteSearches.custom
         for site in custom {
-            siteSearchGroup.add(row(name: site.name, template: site.template, keyword: site.keyword, isOn: site.isEnabled) { host in
-                SiteSearchSheet.show(.custom(site), in: host) { site in
-                    (host as? SettingsView)?.confirm(title: String(localized: "Delete “\(site.name)” from Site Search?", comment: "Title of the sheet that deletes a site from Site Search in Settings › Search. The placeholder is its name."),
-                                                     message: String(localized: "Its keyword no longer searches it from the address bar.", comment: "Message of the sheet that deletes a site from Site Search in Settings › Search."),
-                                                     action: String(localized: "Delete", comment: "Button of the sheet that deletes a site from Site Search in Settings › Search.")) {
-                        SiteSearches.remove(site.id)
-                    }
-                }
-            })
+            siteSearchGroup.add(row(.custom(site), name: site.name, template: site.template, keyword: site.keyword, isOn: site.isEnabled))
         }
         if custom.isEmpty {
             siteSearchGroup.add(empty(String(localized: "Add a site you search often, like a shop or a wiki.", comment: "In Settings › Search, under Your Sites while you haven't added any.")))
         }
         let learned = SiteSearches.learned
         for site in learned {
-            learnedSiteGroup.add(row(name: site.name, template: site.template, keyword: site.keyword, isOn: site.isEnabled, words: site.domain) { host in
-                SiteSearchSheet.show(.learned(site), in: host)
-            })
+            learnedSiteGroup.add(row(.learned(site), name: site.name, template: site.template, keyword: site.keyword, isOn: site.isEnabled, words: site.domain))
         }
         if learned.isEmpty { learnedSiteGroup.add(empty(Self.learnedExplanation)) }
         let builtIn = SiteSearches.builtIns
@@ -2520,21 +2514,23 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let box = fold("site search", header: header, contents: builtIn.map { "\($0.name) \($0.keys.joined(separator: " "))" }.joined(separator: " "),
                        in: builtIn.count) {
             builtIn.map { site in
-                row(name: site.name, template: site.template, keyword: site.keyword, isOn: SiteSearches.isOn(site.id), words: site.keys.joined(separator: " ")) { host in
-                    SiteSearchSheet.show(.builtIn(site), in: host)
-                }
+                row(.builtIn(site), name: site.name, template: site.template, keyword: site.keyword, isOn: SiteSearches.isOn(site.id), words: site.keys.joined(separator: " "))
             }
         }
         box.isPlain = true
         builtInSiteGroup.add(box)
-        // Hidden or changed ones come back as they came.
-        if SiteSearches.hasBuiltInChanges {
-            let restore = PillButton(title: String(localized: "Restore", comment: "Button under Built In in Settings › Search: brings back Zigzag's own sites you hid and undoes your changes to them."), style: .quiet)
+        // Deleted or changed ones come back as they came.
+        let (deleted, changed) = SiteSearches.builtInChangeCounts
+        if deleted + changed > 0 {
+            let restore = PillButton(title: String(localized: "Restore", comment: "Button under Built In in Settings › Search: brings back Zigzag's own sites you deleted and undoes your changes to them."), style: .quiet)
             restore.onClick = { _ in SiteSearches.restoreBuiltIns() }
-            let row = FormRow(title: String(localized: "Some built-in sites are hidden or changed.", comment: "A row under Built In in Settings › Search, beside Restore, shown once you hid or changed one of Zigzag's own sites."),
-                              control: restore)
-            row.titleColor = Tokens.Color.textSecondary
-            builtInSiteGroup.add(row)
+            let detail = switch (deleted, changed) {
+            case (_, 0): String(localized: "\(deleted) deleted", comment: "Under “Restore Zigzag’s sites” in Settings › Search: how many of Zigzag's own sites you deleted.")
+            case (0, _): String(localized: "\(changed) changed", comment: "Under “Restore Zigzag’s sites” in Settings › Search: how many of Zigzag's own sites you changed.")
+            default: String(localized: "\(deleted) deleted, \(changed) changed", comment: "Under “Restore Zigzag’s sites” in Settings › Search: how many of Zigzag's own sites you deleted, then how many you changed.")
+            }
+            builtInSiteGroup.add(FormRow(title: String(localized: "Restore Zigzag’s sites", comment: "A row under Built In in Settings › Search, beside Restore, shown once you deleted or changed one of Zigzag's own sites."),
+                                         detail: detail, control: restore))
         }
     }
 
@@ -4302,6 +4298,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         case "add": SiteSearchSheet.show(.new, in: self)
         case "edit": _ = debugSiteSearchViews.first { $0.siteName == name }?.accessibilityPerformPress()
         case "hover": debugSiteSearchViews.forEach { $0.isHovered = $0.siteName == name }
+        case "delete": (debugSiteSearchViews.first { $0.siteName == name }?.actionsMenu().items.last?.representedObject as? SidebarMenus.Handler)?.run()
         case "close": subviews.compactMap { $0 as? FormSheet }.forEach { $0.close() }
         case "fill":
             // fill name|shortcut|address: the open sheet's fields, as typed.
@@ -4317,6 +4314,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
     }
 
+    /// The line under Restore under Built In, while it shows.
+    var debugSiteSearchRestoreDetail: String? { (builtInSiteGroup.rows.last as? FormRow)?.debugDetail.stringValue }
     /// The site search rows, for what they show at their end.
     var debugSiteSearchViews: [SiteSearchRow] {
         [siteSearchGroup, learnedSiteGroup, builtInSiteGroup].flatMap(\.rows).flatMap { row -> [SiteSearchRow] in
