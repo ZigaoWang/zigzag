@@ -269,6 +269,50 @@ import WebKit
         #expect(bright > 50 && bright < all / 2, "\(bright) light pixels of \(all) in the text's line")
     }
 
+    /// The photo's page whole at a pixel a point, dark or light, with its pictures drawn as `pictures` says.
+    @MainActor static func photoPage(dark: Bool = true, pictures: PDFPictures) async throws -> CGImage {
+        let document = SafePDF(data: picturePDF(picture: CGRect(x: 150, y: 50, width: 100, height: 100)))
+        _ = try #require(await document.open())
+        return try #require(await document.render(page: 0, rect: CGRect(x: 0, y: 0, width: 300, height: 400), scale: 1, dark: dark, pictures: pictures))
+    }
+
+    /// Places in the photo (250...350 down the page as shown), one near each corner's color.
+    static let photoSpots = [(160, 260), (240, 260), (160, 340), (240, 340), (200, 300)]
+
+    @Test @MainActor func aDarkPagesPhotoIsDimmedWhenChosen() async throws {
+        let plain = try await Self.photoPage(pictures: .asTheyAre), dimmed = try await Self.photoPage(pictures: .dimmed)
+        for (x, y) in Self.photoSpots {
+            let was = Self.pixel(plain, x: x, y: y), now = Self.pixel(dimmed, x: x, y: y)
+            for channel in 0..<3 {
+                #expect(abs(Double(now[channel]) - Double(was[channel]) * 0.6) <= 3, "\(was) dimmed to \(now) at \(x), \(y)")
+            }
+        }
+        // The paper and the text around it are the same dark page.
+        #expect(Self.difference(plain, dimmed, in: CGRect(x: 0, y: 0, width: 300, height: 240)) == 0)
+        #expect(Self.difference(plain, dimmed, in: CGRect(x: 0, y: 240, width: 140, height: 160)) == 0)
+    }
+
+    @Test @MainActor func aDarkPagesPhotoIsGrayWhenChosen() async throws {
+        let plain = try await Self.photoPage(pictures: .asTheyAre), gray = try await Self.photoPage(pictures: .grayscale)
+        for (x, y) in Self.photoSpots {
+            let was = Self.pixel(plain, x: x, y: y).map(Double.init), now = Self.pixel(gray, x: x, y: y)
+            #expect(abs(Int(now[0]) - Int(now[1])) <= 2 && abs(Int(now[1]) - Int(now[2])) <= 2, "\(now) at \(x), \(y)")
+            // As bright as it was, by the weights blending uses.
+            let brightness = was[0] * 0.3 + was[1] * 0.59 + was[2] * 0.11
+            #expect(abs(Double(now[0]) - brightness) <= 4, "\(was) to \(now) at \(x), \(y)")
+        }
+        #expect(Self.difference(plain, gray, in: CGRect(x: 0, y: 0, width: 300, height: 240)) == 0)
+        #expect(Self.difference(plain, gray, in: CGRect(x: 0, y: 240, width: 140, height: 160)) == 0)
+    }
+
+    @Test @MainActor func aLightPagesPhotoStaysWhateverIsChosen() async throws {
+        let plain = try await Self.photoPage(dark: false, pictures: .asTheyAre)
+        for pictures in [PDFPictures.dimmed, .grayscale] {
+            let light = try await Self.photoPage(dark: false, pictures: pictures)
+            #expect(Self.difference(plain, light, in: CGRect(x: 0, y: 0, width: 300, height: 400)) == 0)
+        }
+    }
+
     @Test @MainActor func aScannedPageStillGoesDark() async throws {
         // A scan: one picture over the whole page, white with a gray band, and the small photo on it.
         let white = [UInt8](repeating: 255, count: 30 * 40 * 4)
@@ -966,7 +1010,7 @@ nonisolated private final class FakePDFHelper: NSObject, PDFRendering, @unchecke
         }
     }
 
-    func render(page: Int, x: Double, y: Double, width: Double, height: Double, scale: Double, dark: Bool,
+    func render(page: Int, x: Double, y: Double, width: Double, height: Double, scale: Double, dark: Bool, pictures: Int,
                 reply: @escaping @Sendable (RemotePDFTile?, Bool) -> Void) {
         run("render") { [renderTime, drawsNothing] in
             Thread.sleep(forTimeInterval: renderTime)
@@ -1007,7 +1051,7 @@ nonisolated enum LooseReply: CaseIterable, Sendable {
 /// The helper's requests as a helper that answers anything would see them: the same messages, any object back.
 @objc(ZigzagTestsLoosePDFRendering) nonisolated protocol LoosePDFRendering {
     func open(_ data: Data, reply: @escaping @Sendable (NSObject?) -> Void)
-    func render(page: Int, x: Double, y: Double, width: Double, height: Double, scale: Double, dark: Bool,
+    func render(page: Int, x: Double, y: Double, width: Double, height: Double, scale: Double, dark: Bool, pictures: Int,
                 reply: @escaping @Sendable (NSObject?, Bool) -> Void)
     func text(page: Int, reply: @escaping @Sendable (NSObject?, Bool) -> Void)
     func strings(reply: @escaping @Sendable (NSObject?, Bool) -> Void)
@@ -1037,7 +1081,7 @@ nonisolated private final class LooseAnswers: NSObject, LoosePDFRendering, @unch
         }
     }
 
-    func render(page: Int, x: Double, y: Double, width: Double, height: Double, scale: Double, dark: Bool,
+    func render(page: Int, x: Double, y: Double, width: Double, height: Double, scale: Double, dark: Bool, pictures: Int,
                 reply: @escaping @Sendable (NSObject?, Bool) -> Void) {
         reply(RemotePageText(string: "", boxes: Data(), links: []), true)
     }
@@ -1079,7 +1123,7 @@ nonisolated private final class LoosePDFHelper: NSObject, NSXPCListenerDelegate,
         let interface = PDFService.interface()
         let anything = NSSet(array: [NSArray.self, NSString.self, NSData.self, RemotePDFInfo.self, RemotePDFTile.self,
                                      RemotePageText.self, RemotePDFStrings.self, StringsOfArrays.self]) as! Set<AnyHashable>
-        for selector in [#selector(PDFRendering.open(_:reply:)), #selector(PDFRendering.render(page:x:y:width:height:scale:dark:reply:)),
+        for selector in [#selector(PDFRendering.open(_:reply:)), #selector(PDFRendering.render(page:x:y:width:height:scale:dark:pictures:reply:)),
                          #selector(PDFRendering.text(page:reply:)), #selector(PDFRendering.strings(reply:))] {
             interface.setClasses(anything, for: selector, argumentIndex: 0, ofReply: true)
         }

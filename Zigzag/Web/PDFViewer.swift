@@ -15,6 +15,18 @@ import os
 /// WebKit still loads the PDF underneath, so Back, Forward, history, printing and reopening after a restart work as
 /// for any page. The viewer fetches the same file with the page's cookies (PDFs behind a sign-in) and covers
 /// WebKit's own, a quiet blank while it loads.
+extension PDFPictures {
+    static let key = "PDFDarkPictures"
+    /// The choice changed.
+    static let changed = Signal<Void>()
+
+    /// Settings › Appearance › Pictures in dark PDFs.
+    static var chosen: PDFPictures {
+        get { PDFPictures(rawValue: UserDefaults.standard.integer(forKey: key)) ?? .asTheyAre }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: key); changed.send() }
+    }
+}
+
 @MainActor
 final class PDFViewerView: NSView {
     let url: URL
@@ -70,6 +82,7 @@ final class PDFViewerView: NSView {
     /// Set by the bar's moon button: overrides dark pages for this PDF until it closes.
     private var chosenDark: Bool?
     private var darkPagesToken: SignalToken?
+    private var picturesToken: SignalToken?
     /// So a crossfade only runs on a real change.
     private var shownDark: Bool?
 
@@ -141,6 +154,7 @@ final class PDFViewerView: NSView {
         pageButton.onJump = { [weak self] number in self?.jump(toPage: number) }
         pageButton.onDone = { [weak self] in guard let self else { return }; self.window?.makeFirstResponder(self.pdfView) }
         darkPagesToken = DarkPages.changed.observe { [weak self] in self?.followDarkPages() }
+        picturesToken = PDFPictures.changed.observe { [weak self] in self?.followDarkPages() }
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -343,10 +357,11 @@ final class PDFViewerView: NSView {
     }
 
     private func followDarkPages() {
-        guard isDark != shownDark else { return }
+        let dark = isDark
+        guard dark != shownDark || PDFPictures.chosen != pdfView.darkPictures else { return }
         // A soft crossfade from the pages as they were, rather than a flash, where you can see it: the old look stays
-        // until the new one is drawn.
-        guard window != nil, pdfView.document != nil, let image = pdfView.snapshot() else {
+        // until the new one is drawn. Light pages look the same whatever their pictures would do dark.
+        guard dark != shownDark || dark, window != nil, pdfView.document != nil, let image = pdfView.snapshot() else {
             applyDarkPages()
             return
         }
@@ -375,6 +390,7 @@ final class PDFViewerView: NSView {
         shownDark = dark
         darkButton.showsFillAtRest = dark
         darkButton.symbol = dark ? "moon.fill" : "moon"
+        pdfView.darkPictures = PDFPictures.chosen
         pdfView.isDark = dark
         pdfView.pageShadows = !dark
         let around = Self.around(dark: dark)

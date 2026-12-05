@@ -58,7 +58,7 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
         }
     }
 
-    func render(page index: Int, x: Double, y: Double, width: Double, height: Double, scale: Double, dark: Bool,
+    func render(page index: Int, x: Double, y: Double, width: Double, height: Double, scale: Double, dark: Bool, pictures look: Int,
                 reply: @escaping @Sendable (RemotePDFTile?, Bool) -> Void) {
         run(PDFLimits.renderTime) { [self] in
             guard let document else { reply(nil, false); return }
@@ -81,7 +81,7 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
                 kept = pictures[index] ?? PictureAreas.find(on: page, size: size)
                 pictures[index] = kept
             }
-            Self.draw(page, dark: dark, keeping: kept, in: context)
+            Self.draw(page, dark: dark, keeping: kept, pictures: PDFPictures(rawValue: look) ?? .asTheyAre, in: context)
             guard let base = context.data else { reply(nil, true); return }
             let tile = RemotePDFTile(pixels: Data(bytes: base, count: pixelWidth * pixelHeight * 4), width: pixelWidth, height: pixelHeight)
             reply(tile.isWellFormed ? tile : nil, true)
@@ -176,8 +176,8 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
     /// paper to #1C1C1E, black ink to #E3E3E3), then drawn again in color blending, which puts back each color's own
     /// hue and strength on the new brightness. A diagram's blue box stays blue, only darker. The pictures in `kept`
     /// (shapes in the page's shown space, from `PictureAreas`) are then drawn again as they are, so a photo is never
-    /// a negative.
-    static func draw(_ page: PDFPage, dark: Bool, keeping kept: [[CGPoint]] = [], in context: CGContext) {
+    /// a negative, and then dimmed or turned to grays if `pictures` says so.
+    static func draw(_ page: PDFPage, dark: Bool, keeping kept: [[CGPoint]] = [], pictures: PDFPictures = .asTheyAre, in context: CGContext) {
         let area = context.boundingBoxOfClipPath
         context.saveGState()
         context.setFillColor(CGColor(gray: 1, alpha: 1))
@@ -201,6 +201,17 @@ final class Renderer: NSObject, PDFRendering, @unchecked Sendable {
                 context.setFillColor(CGColor(gray: 1, alpha: 1))
                 context.fill(area)
                 page.draw(with: .cropBox, to: context)
+                switch pictures {
+                case .asTheyAre: break
+                case .dimmed:
+                    context.setFillColor(CGColor(gray: 0, alpha: 1 - PDFPictures.dimmedBrightness))
+                    context.fill(area)
+                case .grayscale:
+                    // A gray over them in saturation blending leaves each pixel's brightness and takes its color.
+                    context.setBlendMode(.saturation)
+                    context.setFillColor(CGColor(gray: 0.5, alpha: 1))
+                    context.fill(area)
+                }
             }
         }
         context.restoreGState()

@@ -187,6 +187,10 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
     var isDark = false {
         didSet { if isDark != oldValue { darkChanged() } }
     }
+    /// How dark pages show their pictures.
+    var darkPictures = PDFPictures.asTheyAre {
+        didSet { if darkPictures != oldValue { darkPicturesChanged() } }
+    }
     var pageShadows = true {
         didSet { if pageShadows != oldValue { refreshLayers() } }
     }
@@ -604,6 +608,20 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
         refresh()
     }
 
+    private func darkPicturesChanged() {
+        // Dark pieces and small pictures were drawn the old way: they're asked for again.
+        for (key, chunk) in chunks where key.dark {
+            chunks[key] = nil
+            chunkBytes -= chunk.image.bytesPerRow * chunk.image.height
+        }
+        chunkLevels = [:]
+        for key in chunks.keys { chunkLevels[key.page, default: []].insert(key.level) }
+        for key in thumbnails.keys where key.dark { thumbnails[key] = nil }
+        emptyJobs = []
+        refreshLayers()
+        refresh()
+    }
+
     // MARK: Asking the helper
 
     private enum Job: Hashable {
@@ -714,7 +732,10 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
             let last = chunkRect(page: page, level: level, column: columns.upperBound, row: rows.upperBound)
             let rect = first.union(last)
             let pixels = CGFloat(level) / 64
-            guard let image = await document.render(page: page, rect: rect, scale: pixels, dark: dark) else { emptyJobs.insert(job); return }
+            let pictures = darkPictures
+            guard let image = await document.render(page: page, rect: rect, scale: pixels, dark: dark, pictures: pictures) else { emptyJobs.insert(job); return }
+            // Drawn the old way if the choice changed meanwhile: left out, and asked for again.
+            guard !dark || pictures == darkPictures else { return }
             // Cut into its pieces, each kept on its own.
             for row in rows {
                 for column in columns {
@@ -730,10 +751,12 @@ final class ZigzagPDFView: NSView, NSMenuItemValidation {
             let size = pageSizes[page]
             let backing = window?.backingScaleFactor ?? 2
             let pixels = min(Self.thumbnailWidth * backing / size.width, 1024 / max(size.width, size.height) * backing, PDFLimits.maxScale)
-            guard let image = await document.render(page: page, rect: CGRect(origin: .zero, size: size), scale: pixels, dark: dark) else {
+            let pictures = darkPictures
+            guard let image = await document.render(page: page, rect: CGRect(origin: .zero, size: size), scale: pixels, dark: dark, pictures: pictures) else {
                 emptyJobs.insert(job)
                 return
             }
+            guard !dark || pictures == darkPictures else { return }
             thumbnails[ThumbKey(page: page, dark: dark)] = (image, tick())
             if thumbnails.count > Self.thumbnailLimit, let oldest = thumbnails.min(by: { $0.value.used < $1.value.used }) {
                 thumbnails[oldest.key] = nil

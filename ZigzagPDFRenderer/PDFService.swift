@@ -19,13 +19,22 @@ import Foundation
     func ownInstance()
     /// Reads the PDF. Nil when it isn't one, is empty, is locked with a password, or is past the limits.
     func open(_ data: Data, reply: @escaping @Sendable (RemotePDFInfo?) -> Void)
-    /// A picture of `rect` (in the page's points) on page `page`, `scale` pixels to a point.
-    func render(page: Int, x: Double, y: Double, width: Double, height: Double, scale: Double, dark: Bool,
+    /// A picture of `rect` (in the page's points) on page `page`, `scale` pixels to a point. `pictures` is a
+    /// `PDFPictures`, for a dark page.
+    func render(page: Int, x: Double, y: Double, width: Double, height: Double, scale: Double, dark: Bool, pictures: Int,
                 reply: @escaping @Sendable (RemotePDFTile?, Bool) -> Void)
     /// A page's text, where each of its characters is, and its links.
     func text(page: Int, reply: @escaping @Sendable (RemotePageText?, Bool) -> Void)
     /// Every page's text, without positions: what find searches.
     func strings(reply: @escaping @Sendable (RemotePDFStrings?, Bool) -> Void)
+}
+
+/// How a dark page shows its pictures. A light page shows them as they are.
+nonisolated enum PDFPictures: Int, CaseIterable, Sendable {
+    case asTheyAre, dimmed, grayscale
+
+    /// What's left of a dimmed picture's brightness.
+    static let dimmedBrightness: CGFloat = 0.6
 }
 
 nonisolated enum PDFService {
@@ -40,7 +49,7 @@ nonisolated enum PDFService {
             interface.setClasses(NSSet(object: only) as! Set<AnyHashable>, for: selector, argumentIndex: 0, ofReply: true)
         }
         allow(RemotePDFInfo.self, #selector(PDFRendering.open(_:reply:)))
-        allow(RemotePDFTile.self, #selector(PDFRendering.render(page:x:y:width:height:scale:dark:reply:)))
+        allow(RemotePDFTile.self, #selector(PDFRendering.render(page:x:y:width:height:scale:dark:pictures:reply:)))
         allow(RemotePageText.self, #selector(PDFRendering.text(page:reply:)))
         allow(RemotePDFStrings.self, #selector(PDFRendering.strings(reply:)))
         return interface

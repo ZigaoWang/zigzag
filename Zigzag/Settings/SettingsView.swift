@@ -1802,6 +1802,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private var sidebarSizeRow: FormRow?
     private lazy var darkPages = DropdownButton()
     private lazy var pureBlackToggle = Toggle()
+    private lazy var pdfPictures = DropdownButton()
     private lazy var pureBlackRow: FormRow = {
         let row = FormRow(title: String(localized: "Pure black backgrounds", comment: "A setting in Settings › Appearance, under Dark pages and shown while it's on: darkened websites are black instead of dark gray."),
                           detail: String(localized: "Black, not dark gray.", comment: "Explanation under “Pure black backgrounds” in Settings › Appearance."),
@@ -2368,6 +2369,20 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         websitesLookGroup.add(darkRow)
         pureBlackToggle.onChange = { on in DarkPages.pureBlack = on }
         websitesLookGroup.add(pureBlackRow)
+        pdfPictures.options = PDFPictures.allCases.map { pictures in
+            let title = switch pictures {
+            case .asTheyAre: String(localized: "As They Are", comment: "A choice for “Pictures in dark PDFs” in Settings › Appearance: pictures keep their own colors and brightness.")
+            case .dimmed: String(localized: "Dimmed", comment: "A choice for “Pictures in dark PDFs” in Settings › Appearance: pictures are drawn less bright.")
+            case .grayscale: String(localized: "Grayscale", comment: "A choice for “Pictures in dark PDFs” in Settings › Appearance: pictures are drawn in shades of gray.")
+            }
+            return DropdownButton.Option(title: title)
+        }
+        pdfPictures.onSelect = { index in PDFPictures.chosen = PDFPictures.allCases[index] }
+        let picturesRow = FormRow(title: String(localized: "Pictures in dark PDFs", comment: "A setting in Settings › Appearance: how a PDF's pictures are shown while its pages are drawn dark."),
+                                  detail: String(localized: "How pictures look on a PDF's dark pages.", comment: "Explanation under “Pictures in dark PDFs” in Settings › Appearance."),
+                                  control: pdfPictures)
+        picturesRow.keywords = String(localized: "pdf images photos dim dimmed gray grayscale black and white night dark mode", comment: "Words that find the Pictures in dark PDFs setting with Find a setting in Settings. Not shown.")
+        websitesLookGroup.add(picturesRow)
         refreshPureBlack()
         motionToggle.onChange = { on in Tokens.Motion.reducesMotionHere = on }
         appearanceGroup.add(FormRow(title: String(localized: "Reduce motion", comment: "A setting in Settings › Appearance."),
@@ -5477,6 +5492,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             pageZoom.selectedIndex = ZoomLevels.steps.firstIndex { abs($0 - ZoomLevels.defaultZoom) < 0.001 } ?? ZoomLevels.steps.firstIndex(of: 1) ?? 0
             darkPages.selectedIndex = DarkPages.Mode.allCases.firstIndex(of: DarkPages.mode) ?? 0
             pureBlackToggle.isOn = DarkPages.pureBlack
+            pdfPictures.selectedIndex = PDFPictures.chosen.rawValue
         }
         refreshPureBlack()
         if isBuilt(.automation) {

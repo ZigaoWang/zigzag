@@ -22,6 +22,29 @@ struct PDFDarkPagesTests {
         #expect(PDFViewerView.isDark(chosen: true, mode: .off, windowIsDark: false, site: false))
         #expect(!PDFViewerView.isDark(chosen: false, mode: .always, windowIsDark: true, site: true))
     }
+
+    @Test func theChoiceForPicturesIsKeptAndOpenPDFsAreTold() {
+        let saved = UserDefaults.standard.object(forKey: PDFPictures.key)
+        defer {
+            if let saved { UserDefaults.standard.set(saved, forKey: PDFPictures.key) } else { UserDefaults.standard.removeObject(forKey: PDFPictures.key) }
+        }
+        UserDefaults.standard.removeObject(forKey: PDFPictures.key)
+        #expect(PDFPictures.chosen == .asTheyAre)
+        var told = 0
+        let token = PDFPictures.changed.observe { told += 1 }
+        for pictures in [PDFPictures.dimmed, .grayscale, .asTheyAre] {
+            PDFPictures.chosen = pictures
+            #expect(PDFPictures.chosen == pictures)
+            #expect(UserDefaults.standard.integer(forKey: PDFPictures.key) == pictures.rawValue)
+        }
+        #expect(told == 3)
+        token.cancel()
+        // A value from a later version reads as the default.
+        UserDefaults.standard.set(9, forKey: PDFPictures.key)
+        #expect(PDFPictures.chosen == .asTheyAre)
+        // It travels with the other settings.
+        #expect(SyncPreferences.keys.contains(PDFPictures.key) && ZigzagBackup.settingKeys.contains(PDFPictures.key))
+    }
 }
 
 /// Edit › Select All (⌘A) on a PDF from the web, in WebKit's own viewer (#219). WebKit's viewer takes it only once

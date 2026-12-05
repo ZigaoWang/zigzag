@@ -1360,6 +1360,7 @@ enum SyncedPreferenceEffects {
         Effect(keys: ["FavoritesPerRow"]) { _, _ in post(FavoritesView.perRowChanged) },
         Effect(keys: ["DefaultZoom"]) { _, before in ZoomLevels.defaultZoomChanged(from: ZoomLevels.defaultZoom(before["DefaultZoom"] ?? nil)) },
         Effect(keys: ["DarkPages", "DarkPagesPureBlack", "DarkPagesOnSites", "DarkPagesOffSites", "DarkPagesForcedSites"]) { _, _ in DarkPages.refreshAll() },
+        Effect(keys: [PDFPictures.key]) { _, _ in PDFPictures.changed.send() },
         Effect(keys: [EdgeSidebar.defaultsKey]) { _, _ in EdgeSidebar.shared.setOn(EdgeSidebar.isOn) },
         Effect(keys: ["WindowsShareTabs"]) { _, _ in WindowManager.shared.tabSharingChanged() },
         Effect(keys: ["FullScreenFills", "FullScreenPageSites", "FullScreenScreenSites"]) { _, _ in PageFullScreen.changed.send() },

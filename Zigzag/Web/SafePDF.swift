@@ -118,11 +118,12 @@ final class SafePDF {
         return info
     }
 
-    /// A picture of `rect` (in the page's points as shown) at `scale` pixels a point, or nil.
-    func render(page: Int, rect: CGRect, scale: CGFloat, dark: Bool) async -> CGImage? {
+    /// A picture of `rect` (in the page's points as shown) at `scale` pixels a point, or nil. `pictures` is how a
+    /// dark page shows its pictures.
+    func render(page: Int, rect: CGRect, scale: CGFloat, dark: Bool, pictures: PDFPictures = .asTheyAre) async -> CGImage? {
         let width = Int((rect.width * scale).rounded(.up)), height = Int((rect.height * scale).rounded(.up))
         let tile: RemotePDFTile? = await ask(PDFLimits.renderTime, .picture) { proxy, reply in
-            proxy.render(page: page, x: rect.minX, y: rect.minY, width: rect.width, height: rect.height, scale: scale, dark: dark, reply: reply)
+            proxy.render(page: page, x: rect.minX, y: rect.minY, width: rect.width, height: rect.height, scale: scale, dark: dark, pictures: pictures.rawValue, reply: reply)
         }
         guard let tile else { return nil }
         // Pixels that don't add up are no answer the helper gives: something else is answering, and the PDF fails.
