@@ -697,6 +697,66 @@ struct SitePanelRowsTests {
         #expect(!SitePanel.fullScreenTitle.contains("fills the page"))
     }
 
+    /// Every switch in Site Controls takes one line, the switch itself saying what it's set to. A line under the name
+    /// is only for what the switch can't say: where full-screen videos go (#385), or that compatibility mode holds
+    /// the switch off (#497). On every page of the panel, with compatibility mode off and on (#656).
+    @Test func aSwitchRowIsOneLineUnlessItHasMoreToSay() throws {
+        let site = try #require(URL(string: "https://example.com/page"))
+        let name = "SitePanelRowsTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        let boosts = SiteBoosts.defaults, banners = CookieBanners.defaults, fullScreen = PageFullScreen.defaults, cookies = KeptCookies.defaults
+        let blocking = ContentBlocker.isEnabled, allowed = ContentBlocker.allowedSites
+        SiteBoosts.defaults = defaults
+        CookieBanners.defaults = defaults
+        PageFullScreen.defaults = defaults
+        KeptCookies.defaults = defaults
+        ContentBlocker.isEnabled = true
+        ContentBlocker.allowedSites = []
+        defer {
+            SiteBoosts.defaults = boosts
+            CookieBanners.defaults = banners
+            PageFullScreen.defaults = fullScreen
+            KeptCookies.defaults = cookies
+            ContentBlocker.isEnabled = blocking
+            ContentBlocker.allowedSites = allowed
+            defaults.removeScratchSuite(name)
+        }
+        func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+        // Choices that bring the rows shown only once chosen; a cookie banner choice is kept only when it differs from Settings.
+        CookieBanners.setChoice(CookieBanners.mode != .reject, for: site)
+        PageFullScreen.setChoice(.page, for: site)
+        let tab = Tab(url: site, title: "Example", spaceID: UUID())
+        KeptCookies.setClearsOnQuit(true, in: tab.profile.id)
+        for compatible in [false, true] {
+            SiteCompatibility.set(compatible, for: site)
+            let panel = try #require(SitePanel.forTesting(tab: tab))
+            defer { panel.close() }
+            var rows: [PanelRow] = []
+            for page in ["main", "morepage", "permissions"] {
+                panel.debugPage(page)
+                panel.layoutSubtreeIfNeeded()
+                for row in all(panel).compactMap({ $0 as? PanelRow }) where !rows.contains(where: { $0 === row }) { rows.append(row) }
+            }
+            let switches = rows.filter { $0.debugControl is Toggle }
+            #expect(switches.count >= 6, "\(switches.map(\.debugTitle))")
+            var held = 0, saysMore = 0
+            for row in switches {
+                let toggle = try #require(row.debugControl as? Toggle)
+                if !toggle.isEnabled {
+                    held += 1
+                    #expect(row.debugNote == SitePanel.offInCompatibility, "\(row.debugTitle)")
+                } else if row.debugTitle.hasPrefix(SitePanel.fullScreenTitle + ":") {
+                    saysMore += 1
+                    #expect(row.debugNote == SitePanel.fullScreenStatus(toggle.isOn))
+                } else {
+                    #expect(row.debugNote == nil, "\(row.debugTitle) says \(row.debugNote ?? "")")
+                }
+            }
+            #expect(saysMore == 1)
+            #expect(held == (compatible ? 2 : 0), "\(switches.map(\.debugTitle))")
+        }
+    }
+
     @Test func rowsThatApplyOnlySomewhere() {
         var c = Context()
         c.fullScreen = true
