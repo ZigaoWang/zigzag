@@ -419,13 +419,14 @@ import WebKit
         }
     }
 
-    @Test func deleteAndRemoveAreInTheEditSheet() async throws {
+    @Test func deleteIsInEveryEditSheet() async throws {
         try await withStore {
             #expect(SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://s.taobao.com/search?q=%s"))
             let host = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+            // A learned site: Delete, at once.
             let sheet = SiteSearchSheet.show(.learned(try #require(SiteSearches.learned.first)), in: host)
             let remove = try #require(sheet.leadingButtons.first)
-            #expect(remove.title == "Remove" && remove.isDestructive)
+            #expect(sheet.leadingButtons.map(\.title) == ["Delete"] && remove.isDestructive)
             #expect(remove.accessibilityPerformPress())
             #expect(SiteSearches.learned.isEmpty)
             // A site you added: Delete, which asks first (here, the closure that would).
@@ -433,20 +434,52 @@ import WebKit
             var asked: CustomSiteSearch?
             let edit = SiteSearchSheet.show(.custom(mine), in: host) { asked = $0 }
             let delete = try #require(edit.leadingButtons.first)
-            #expect(delete.title == "Delete")
+            #expect(edit.leadingButtons.map(\.title) == ["Delete"] && delete.isDestructive)
             #expect(delete.accessibilityPerformPress())
-            #expect(asked == mine)
-            // Zigzag's own: Hide, and Reset once changed.
+            #expect(asked == mine && SiteSearches.custom == [mine])
+            // Zigzag's own: Delete at once, and Reset once changed.
             let builtIn = SiteSearchSheet.show(.builtIn(SiteSearch.builtIn[0]), in: host)
-            #expect(builtIn.leadingButtons.map(\.title) == ["Hide"])
+            #expect(builtIn.leadingButtons.map(\.title) == ["Delete"] && builtIn.leadingButtons[0].isDestructive)
             #expect(builtIn.leadingButtons[0].accessibilityPerformPress())
             #expect(!SiteSearches.builtIns.contains { $0.id == "youtube" })
             #expect(SiteSearches.editBuiltIn("github", name: "GitHub", keyword: "gh", template: "https://github.com/search?q=%s&type=code"))
             let github = try #require(SiteSearches.builtIns.first { $0.id == "github" })
             let edited = SiteSearchSheet.show(.builtIn(github), in: host)
-            #expect(edited.leadingButtons.map(\.title) == ["Hide", "Reset to Default"])
+            #expect(edited.leadingButtons.map(\.title) == ["Delete", "Reset to Default"])
             #expect(edited.leadingButtons[1].accessibilityPerformPress())
             #expect(!SiteSearches.isEdited(builtIn: "github"))
+            // Adding one has nothing to delete.
+            #expect(SiteSearchSheet.show(.new, in: host).leadingButtons.isEmpty)
+        }
+    }
+
+    @Test func eachRowsMenuEditsAndDeletes() async throws {
+        try await withStore {
+            #expect(SiteSearches.learn(domain: "taobao.com", name: "Taobao", template: "https://s.taobao.com/search?q=%s"))
+            #expect(SiteSearches.save(CustomSiteSearch(name: "Mine", keyword: "mi", template: "https://127.0.0.1:9/?q=%s")) != nil)
+            let settings = SettingsView(pane: .search)
+            settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+            settings.layoutSubtreeIfNeeded()
+            @MainActor func menu(_ name: String) throws -> NSMenu { try #require(settings.debugSiteSearchViews.first { $0.siteName == name }).actionsMenu() }
+            @MainActor func titles(_ name: String) throws -> [String] { try menu(name).items.filter { !$0.isSeparatorItem }.map(\.title) }
+            @MainActor func run(_ item: NSMenuItem?) { (item?.representedObject as? SidebarMenus.Handler)?.run() }
+            // Yours asks before deleting; the others go at once.
+            #expect(try titles("Mine") == ["Edit…", "Delete…"])
+            #expect(try titles("Taobao") == ["Edit…", "Delete"] && titles("YouTube") == ["Edit…", "Delete"])
+            #expect(try menu("YouTube").items.last.flatMap { $0.representedObject as? SidebarMenus.Handler }?.isDestructive == true)
+            // Edit… opens the sheet, as a click does.
+            run(try menu("YouTube").items.first)
+            let sheet = try #require(settings.subviews.compactMap { $0 as? FormSheet }.last)
+            #expect(sheet.leadingButtons.map(\.title) == ["Delete"])
+            sheet.close()
+            run(try menu("Taobao").items.last)
+            #expect(SiteSearches.learned.isEmpty)
+            run(try menu("YouTube").items.last)
+            #expect(!SiteSearches.builtIns.contains { $0.id == "youtube" })
+            run(try menu("Mine").items.last)
+            #expect(SiteSearches.custom.count == 1)
+            let confirm = try #require(settings.subviews.compactMap { $0 as? ConfirmSheet }.last)
+            #expect(confirm.accessibilityLabel() == "Delete “Mine” from Site Search?")
         }
     }
 
@@ -507,22 +540,37 @@ import WebKit
         }
     }
 
-    @Test func hidingABuiltInAndRestoringThem() async throws {
+    @Test func deletingABuiltInAndRestoringThem() async throws {
         try await withStore {
-            SiteSearches.hide(builtIn: "youtube")
+            SiteSearches.delete(builtIn: "youtube")
             #expect(SiteSearch.match("yt") == nil && !SiteSearches.builtIns.contains { $0.id == "youtube" })
-            #expect(SiteSearches.editBuiltIn("github", name: "GitHub Code", keyword: "gh", template: "https://github.com/search?q=%s&type=code"))
             let settings = SettingsView(pane: .search)
             settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
             settings.layoutSubtreeIfNeeded()
             #expect(settings.debugSiteSearchRows.contains("\(SiteSearch.builtIn.count - 1) sites from Zigzag"))
-            #expect(settings.debugSiteSearchRows.last == "Some built-in sites are hidden or changed.")
+            #expect(settings.debugSiteSearchRows.last == "Restore Zigzag’s sites")
+            #expect(settings.debugSiteSearchRestoreDetail == "1 deleted")
+            #expect(SiteSearches.editBuiltIn("github", name: "GitHub Code", keyword: "gh", template: "https://github.com/search?q=%s&type=code"))
+            #expect(settings.debugSiteSearchRestoreDetail == "1 deleted, 1 changed")
             SiteSearches.restoreBuiltIns()
             #expect(SiteSearch.match("yt")?.name == "YouTube" && SiteSearch.match("gh")?.name == "GitHub")
             #expect(settings.debugSiteSearchRows.last == "\(SiteSearch.builtIn.count) sites from Zigzag")
-            // Hidden, its site is still never learned.
-            SiteSearches.hide(builtIn: "youtube")
+            #expect(SiteSearches.editBuiltIn("github", name: "GitHub Code", keyword: "gh", template: "https://github.com/search?q=%s&type=code"))
+            #expect(settings.debugSiteSearchRestoreDetail == "1 changed")
+            SiteSearches.restoreBuiltIns()
+            // Deleted, its site is still never learned.
+            SiteSearches.delete(builtIn: "youtube")
             #expect(SiteSearches.knows("youtube.com"))
+        }
+    }
+
+    @Test func deletedBuiltInsSavedByBeta9StayDeleted() async throws {
+        try await withStore {
+            SiteSearches.defaults.set(Data(#"{"hidden":["youtube"],"edits":{}}"#.utf8), forKey: SiteSearches.builtInKey)
+            #expect(SiteSearches.builtInChanges.deleted == ["youtube"] && SiteSearch.match("yt") == nil)
+            SiteSearches.delete(builtIn: "github")
+            let saved = try #require(SiteSearches.defaults.data(forKey: SiteSearches.builtInKey))
+            #expect(String(decoding: saved, as: UTF8.self).contains(#""hidden":["youtube","github"]"#))
         }
     }
 
