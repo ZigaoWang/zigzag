@@ -235,6 +235,9 @@ final class ICloudSync {
     /// Open tabs: after 5 seconds of quiet, at most every 30.
     fileprivate let tabsDebouncer = Debouncer(delay: 5, maxWait: 30)
     private let saveDebouncer = Debouncer(delay: 1, maxWait: 10)
+    /// Once a finished first sync is on disk, changes are saved 30 seconds after the first; quitting and stopping save at once.
+    private let settledSaveDebouncer = Debouncer(delay: 30, maxWait: 30)
+    private var mergedSaved = false
     private let pushDebouncer = Debouncer(delay: 1, maxWait: 5)
     private var timer: Timer?
     private var lastFetch = Date.distantPast
@@ -490,6 +493,7 @@ final class ICloudSync {
 
     private func start(state: SyncState) {
         let session = SyncSession(host: host, state: state)
+        mergedSaved = state.merged
         session.onChange = { [weak self] in
             self?.saveSoon()
             self?.noteLastSynced()
@@ -760,7 +764,9 @@ final class ICloudSync {
 
     // MARK: Saving the state
 
-    private func saveSoon() { saveDebouncer.call { [weak self] in self?.writeState() } }
+    private func saveSoon() {
+        (mergedSaved ? settledSaveDebouncer : saveDebouncer).call { [weak self] in self?.writeState() }
+    }
 
     /// Before quitting, and when sync stops: Library.json first, then what changed in it read now, not at the next
     /// launch, then sync's own state, on disk before this returns.
@@ -775,8 +781,10 @@ final class ICloudSync {
     /// A copy of the state goes to `stateFile`, which encodes and writes it off the main thread.
     private func writeState(now: Bool = false) {
         saveDebouncer.cancel()
+        settledSaveDebouncer.cancel()
         guard let session else { return }
         var state = session.state
+        mergedSaved = state.merged
         if let engine { state.engine = engine.serialization ?? state.engine }
         if now { stateFile.saveNow(state) } else { stateFile.save(state) }
     }
