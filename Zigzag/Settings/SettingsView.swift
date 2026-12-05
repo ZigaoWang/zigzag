@@ -1531,6 +1531,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     private let versionGroup = FormGroup()
     private let generalGroup = FormGroup()
+    /// Sync, Import and Export, under their own heading in General.
+    private let yourDataGroup = FormGroup()
     /// Settings › Downloads: the folder and handoff rules.
     private lazy var downloadPlaceGroup = FormGroup()
     /// Per-extension destinations under Save downloads to. They never cancel a download, so they're kept apart from
@@ -1608,7 +1610,11 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private var extensionShortcutsTokens: [SignalToken] = []
     private var translationToken: SignalToken?
     private var sitePanelToken: SignalToken?
+    /// Tabs in four parts: where tabs open, moving between them, tabs in the background, and video.
     private lazy var tabsGroup = FormGroup()
+    private lazy var movingGroup = FormGroup()
+    private lazy var backgroundTabsGroup = FormGroup()
+    private lazy var videoGroup = FormGroup()
     private lazy var searchGroup = FormGroup()
     /// The sites Tab searches from the address bar: yours, then Zigzag's own (#583).
     private lazy var siteSearchGroup = FormGroup()
@@ -1627,7 +1633,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                     control: SiteRouteSheet.matchHelpButton())
     private var routeRows: [(id: UUID, row: SiteRouteRow)] = []
     private lazy var profilesGroup = FormGroup()
+    /// Appearance in three parts: the window and pages' frame, the sidebar, and how websites look.
     private lazy var appearanceGroup = FormGroup()
+    private lazy var sidebarLookGroup = FormGroup()
+    private lazy var websitesLookGroup = FormGroup()
     private lazy var miniGroup = FormGroup()
     /// Zigzag Mini's shortcut, as the menu has it now.
     private lazy var miniKeys = KeyCaps()
@@ -2087,14 +2096,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             guard let self, self.pane == .general || self.isSearching else { return }
             self.layoutDocument()
         }
-        generalGroup.add(syncRows.row)
-        generalGroup.add(syncRows.statusRow)
-        generalGroup.add(syncRows.detailsRow)
-        syncRows.choiceRows.forEach(generalGroup.add)
+        yourDataGroup.add(syncRows.row)
+        yourDataGroup.add(syncRows.statusRow)
+        yourDataGroup.add(syncRows.detailsRow)
+        syncRows.choiceRows.forEach(yourDataGroup.add)
 
         let importButton = PillButton(title: String(localized: "Import…", comment: "Button in Settings › General that opens the Import window."))
         importButton.onClick = { _ in ImportWindowController.show() }
-        generalGroup.add(FormRow(title: String(localized: "Import from another browser", comment: "A setting in Settings › General."),
+        yourDataGroup.add(FormRow(title: String(localized: "Import from another browser", comment: "A setting in Settings › General."),
                                  detail: String(localized: "Passwords, bookmarks and history. The other browser isn’t changed.", comment: "Explanation under “Import from another browser” in Settings › General."),
                                  control: importButton))
         let exportButton = PillButton(title: String(localized: "Export…", comment: "Button in Settings › General that opens the Export Your Data sheet."))
@@ -2106,7 +2115,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                 detail: String(localized: "Your spaces and pinned tabs as a bookmarks file for any browser, and a Zigzag backup.", comment: "Explanation under “Export your data” in Settings › General."),
                                 control: exportButton)
         exportRow.keywords = String(localized: "export backup save bookmarks html restore move leave", comment: "Words that find the Export your data setting with Find a setting. Not shown.")
-        generalGroup.add(exportRow)
+        yourDataGroup.add(exportRow)
         quitToggle.onChange = { on in AppDelegate.asksBeforeQuitting = on }
         let quitRow = FormRow(title: String(localized: "Ask before quitting", comment: "A setting in Settings › General."),
                               control: quitToggle)
@@ -2188,7 +2197,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                               control: sidebarSide)
         // 侧边栏 is what people type, though Zigzag says 边栏 (docs/i18n/glossaries/zh-Hans.md): found by it, never shown.
         sideRow.keywords = String(localized: "sidebar right left side position move", comment: "Words that find the Sidebar position setting with Find a setting in Settings. Not shown.") + " 侧边栏"
-        appearanceGroup.add(sideRow)
+        sidebarLookGroup.add(sideRow)
         doubleClickTabToggle.onChange = { on in SidebarView.doubleClickOpensNewTab = on }
         let doubleClickRow = FormRow(title: String(localized: "Double-click the sidebar for a new tab", comment: "A setting in Settings › Appearance."),
                                      detail: String(localized: "A double-click on the empty space below your tabs opens a new tab. Turned off, it zooms the window, as a title bar does.", comment: "Explanation under “Double-click the sidebar for a new tab” in Settings › Appearance."),
@@ -2236,16 +2245,17 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         }
         // 侧边栏 is what people type, though Zigzag says 边栏 (docs/i18n/glossaries/zh-Hans.md): found by it, never shown.
         sizeRow.keywords = String(localized: "text size font bigger larger smaller scale zoom interface ui", comment: "Words that find the Sidebar size setting with Find a setting in Settings. Not shown.") + " 侧边栏"
-        appearanceGroup.add(sizeRow)
+        sidebarLookGroup.add(sizeRow)
+        sidebarLookGroup.add(doubleClickRow)
         edgeSidebarToggle.onChange = { on in EdgeSidebar.shared.setOn(on) }
         let edgeRow = FormRow(title: String(localized: "Sidebar from the screen edge", comment: "A setting in Settings › Appearance: moving the pointer to the screen's edge shows the sidebar over other apps, as the Dock does."),
                               detail: String(localized: "Push the pointer against the edge of the screen on the sidebar’s side to bring the sidebar out over other apps, and click a tab to go to it. Not on a side the Dock or Stage Manager uses.",
                                              comment: "Explanation under “Sidebar from the screen edge” in Settings › Appearance."),
                               control: edgeSidebarToggle)
         edgeRow.keywords = String(localized: "edge dock hover reveal hidden sidebar over apps corner", comment: "Words that find the Sidebar from the screen edge setting with Find a setting in Settings. Not shown.")
-        appearanceGroup.add(edgeRow)
+        sidebarLookGroup.add(edgeRow)
         shortFloatingToggle.onChange = { on in BrowserRootView.shortFloatingSidebar = on }
-        appearanceGroup.add(FormRow(title: String(localized: "Shorter floating sidebar", comment: "A setting in Settings › Appearance: the sidebar that comes out over the page while hidden is shorter than the window."),
+        sidebarLookGroup.add(FormRow(title: String(localized: "Shorter floating sidebar", comment: "A setting in Settings › Appearance: the sidebar that comes out over the page while hidden is shorter than the window."),
                                     detail: String(localized: "With the sidebar hidden, it comes out over the page at two thirds of the window’s height.", comment: "Explanation under “Shorter floating sidebar” in Settings › Appearance."),
                                     control: shortFloatingToggle))
         bookmarksBarToggle.onChange = { on in BookmarksBar.isShown = on }
@@ -2259,18 +2269,18 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         bookmarksRow.keywords = String(localized: "bookmarks bar toolbar favorites row saved", comment: "Words that find the Bookmarks bar setting with Find a setting in Settings. Not shown.") + " 书签栏"
         appearanceGroup.add(bookmarksRow)
         largeNamesToggle.onChange = { on in SpaceHeaderView.isLarge = on }
-        appearanceGroup.add(FormRow(title: String(localized: "Large space names", comment: "A setting in Settings › Appearance."),
+        sidebarLookGroup.add(FormRow(title: String(localized: "Large space names", comment: "A setting in Settings › Appearance."),
                                     detail: String(localized: "Shows the space’s name large and light above its tabs. When off, it’s a plain heading.", comment: "Explanation under “Large space names” in Settings › Appearance."),
                                     control: largeNamesToggle))
         favoritesPerRow.options = FavoritesView.perRowChoices.map { count in
             DropdownButton.Option(title: count == 0 ? String(localized: "Automatic", comment: "A choice for “Favorites per row” in Settings › Appearance: as many as fit the sidebar's width.") : count.formatted())
         }
         favoritesPerRow.onSelect = { index in FavoritesView.perRow = FavoritesView.perRowChoices[index] }
-        appearanceGroup.add(FormRow(title: String(localized: "Favorites per row", comment: "A setting in Settings › Appearance: how many favorites' tiles sit side by side in the sidebar."),
+        sidebarLookGroup.add(FormRow(title: String(localized: "Favorites per row", comment: "A setting in Settings › Appearance: how many favorites' tiles sit side by side in the sidebar."),
                                     detail: String(localized: "Automatic fits fewer, larger ones in a narrow sidebar.", comment: "Explanation under “Favorites per row” in Settings › Appearance."),
                                     control: favoritesPerRow))
         pinnedTilesToggle.onChange = { on in SidebarView.pinnedTabsAsTiles = on }
-        appearanceGroup.add(FormRow(title: String(localized: "Pinned tabs as tiles", comment: "A setting in Settings › Appearance: pinned tabs show as small tiles like the favorites' instead of rows."),
+        sidebarLookGroup.add(FormRow(title: String(localized: "Pinned tabs as tiles", comment: "A setting in Settings › Appearance: pinned tabs show as small tiles like the favorites' instead of rows."),
                                     detail: String(localized: "Pinned tabs outside folders show as tiles under your favorites.", comment: "Explanation under “Pinned tabs as tiles” in Settings › Appearance."),
                                     control: pinnedTilesToggle))
         // Default zoom for sites without their own, as in Chrome and Safari.
@@ -2281,7 +2291,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                              comment: "Explanation under “Page zoom” in Settings › Appearance."),
                               control: pageZoom)
         zoomRow.keywords = String(localized: "default zoom size bigger larger smaller scale text", comment: "Words that find the Page zoom setting with Find a setting in Settings. Not shown.") + " 缩放 默认缩放"
-        appearanceGroup.add(zoomRow)
+        websitesLookGroup.add(zoomRow)
         darkPages.options = DarkPages.Mode.allCases.map { mode in
             let title = switch mode {
             case .off: String(localized: "Off", comment: "A choice for “Dark pages” in Settings › Appearance: websites are shown as they are.")
@@ -2302,9 +2312,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let darkRow = FormRow(title: String(localized: "Dark pages", comment: "A setting in Settings › Appearance: websites without a dark look of their own are drawn dark."),
                               detail: darkDetail, control: darkPages)
         darkRow.keywords = String(localized: "dark mode light appearance night theme black invert", comment: "Words that find the Dark pages setting with Find a setting in Settings. Not shown.")
-        appearanceGroup.add(darkRow)
+        websitesLookGroup.add(darkRow)
         pureBlackToggle.onChange = { on in DarkPages.pureBlack = on }
-        appearanceGroup.add(pureBlackRow)
+        websitesLookGroup.add(pureBlackRow)
         refreshPureBlack()
         motionToggle.onChange = { on in Tokens.Motion.reducesMotionHere = on }
         appearanceGroup.add(FormRow(title: String(localized: "Reduce motion", comment: "A setting in Settings › Appearance."),
@@ -2345,14 +2355,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                                    comment: "Explanation under “⌃Tab switches to” in Settings › Tabs. ⌘, ⌥ are the Command and Option keys."),
                                     control: controlTabOrder)
         controlTabRow.keywords = String(localized: "control tab ctrl tab switcher recent order next previous cycle keyboard shortcut chrome arc", comment: "Words that find the ⌃Tab switches to setting with Find a setting in Settings. Not shown.")
-        tabsGroup.add(controlTabRow)
+        movingGroup.add(controlTabRow)
         vimKeysToggle.onChange = { on in VimKeys.isOn = on }
         let vimKeysRow = FormRow(title: VimKeys.title,
                                  detail: String(localized: "⌃J and ⌃K go down and up the sidebar, and the command bar’s list while it’s open. ⌃H and ⌃L go to the previous and next space. Pages and text fields no longer get these keys.",
                                                 comment: "Explanation under “Vim keys” in Settings › Tabs. ⌃ is the Control key."),
                                  control: vimKeysToggle)
         vimKeysRow.keywords = String(localized: "vim hjkl control ctrl j k h l keyboard navigation next previous tab space arc", comment: "Words that find the Vim keys setting with Find a setting in Settings. Not shown.")
-        tabsGroup.add(vimKeysRow)
+        movingGroup.add(vimKeysRow)
         nestToggle.onChange = { on in TabManager.nestsOpenedLinks = on }
         let nestRow = FormRow(title: String(localized: "Open ⌘-clicked links under their tab", comment: "A setting in Settings › Tabs: a link opened in a new tab goes in the sidebar nested under the tab it came from. ⌘ is the Command key."),
                               detail: String(localized: "Drag a tab out to make it a tab of its own.", comment: "Explanation under “Open ⌘-clicked links under their tab” in Settings › Tabs."),
@@ -2367,7 +2377,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         tabsGroup.add(shareRow)
         archiveAfter.options = TabArchive.After.allCases.map { DropdownButton.Option(title: $0.title) }
         archiveAfter.onSelect = { index in TabArchive.after = TabArchive.After.allCases[index] }
-        tabsGroup.add(FormRow(title: String(localized: "Archive tabs you haven’t used", comment: "A setting in Settings › Tabs."),
+        backgroundTabsGroup.add(FormRow(title: String(localized: "Archive tabs you haven’t used", comment: "A setting in Settings › Tabs."),
                               detail: String(localized: "They leave the sidebar. Type a few letters in the address bar to bring one back.", comment: "Explanation under “Archive tabs you haven’t used” in Settings › Tabs."),
                               control: archiveAfter))
         energyToggle.onChange = { on in EnergyWatch.sleepsBusyTabs = on }
@@ -2376,19 +2386,19 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                                comment: "Explanation under “Put busy background tabs to sleep” in Settings › Tabs. Keep tabs awake is the row in the site panel; site controls is the panel by the address."),
                                 control: energyToggle)
         energyRow.keywords = String(localized: "sleep asleep memory energy keep awake active exclude site", comment: "Words that find the Put busy background tabs to sleep setting with Find a setting in Settings. Not shown.")
-        tabsGroup.add(energyRow)
+        backgroundTabsGroup.add(energyRow)
         pipToggle.onChange = { on in PictureInPicture.followsTabs = on }
         let videoRow = FormRow(title: String(localized: "Show a mini player when you switch tabs", comment: "A setting in Settings › Tabs."),
                                detail: String(localized: "The mini player’s right-click menu can turn this off too.", comment: "Explanation under “Show a mini player when you switch tabs” in Settings › Tabs."),
                                control: pipToggle)
         videoRow.keywords = String(localized: "mini player picture in picture pip floating", comment: "Words that find the Show a mini player setting with Find a setting in Settings. Not shown.")
-        tabsGroup.add(videoRow)
+        videoGroup.add(videoRow)
         leavePipToggle.onChange = { on in AutoPictureInPicture.isOn = on }
         let leaveRow = FormRow(title: String(localized: "Show a mini player when you leave Zigzag", comment: "A setting in Settings › Tabs, below “Show a mini player when you switch tabs”: a playing video moves into Zigzag's small player, over other apps, when you switch to another app or desktop."),
                                detail: String(localized: "The video floats over other apps and desktops, and goes back in its page when you return.", comment: "Explanation under “Show a mini player when you leave Zigzag” in Settings › Tabs."),
                                control: leavePipToggle)
         leaveRow.keywords = String(localized: "mini player picture in picture pip floating video other app desktop space leave switch away background automatic", comment: "Words that find the Show a mini player when you leave Zigzag setting with Find a setting in Settings. Not shown.")
-        tabsGroup.add(leaveRow)
+        videoGroup.add(leaveRow)
         fullScreenFill.options = PageFullScreen.Fill.allCases.map { fill in
             let title = switch fill {
             case .screen: String(localized: "The Whole Screen", comment: "A choice for “Full screen videos fill” in Settings › Tabs: a video in full screen covers the whole screen, as usual.")
@@ -2402,13 +2412,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                                    comment: "Explanation under “Full screen videos fill” in Settings › Tabs. Site controls is the panel by the address."),
                                     control: fullScreenFill)
         fullScreenRow.keywords = String(localized: "full screen fullscreen window tab pane video youtube in window", comment: "Words that find the Full screen videos fill setting with Find a setting in Settings. Not shown.")
-        tabsGroup.add(fullScreenRow)
+        videoGroup.add(fullScreenRow)
         swipeToggle.onChange = { on in SwipeNavigator.isOn = on }
-        tabsGroup.add(FormRow(title: String(localized: "Swipe to go back and forward", comment: "A setting in Settings › Tabs: two fingers sideways on the trackpad go back or forward."),
+        movingGroup.add(FormRow(title: String(localized: "Swipe to go back and forward", comment: "A setting in Settings › Tabs: two fingers sideways on the trackpad go back or forward."),
                               detail: String(localized: "Two fingers sideways on the trackpad. When off, websites get every swipe.", comment: "Explanation under “Swipe to go back and forward” in Settings › Tabs."),
                               control: swipeToggle))
         pinchToggle.onChange = { on in TouchPinch.showsAllTabs = on }
-        tabsGroup.add(FormRow(title: String(localized: "Pinch to show all tabs", comment: "A setting in Settings › Tabs: pinching in on a page opens Show All Tabs."),
+        movingGroup.add(FormRow(title: String(localized: "Pinch to show all tabs", comment: "A setting in Settings › Tabs: pinching in on a page opens Show All Tabs."),
                               detail: String(localized: "Pinch in on a page at its usual size, on the trackpad or a touch screen. When off, pinching only zooms.", comment: "Explanation under “Pinch to show all tabs” in Settings › Tabs."),
                               control: pinchToggle))
         smoothWheelToggle.onChange = { on in WheelGlide.isOn = on }
@@ -2416,7 +2426,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                      detail: String(localized: "Each click of the wheel scrolls a shorter step and glides. Trackpads aren’t affected.", comment: "Explanation under “Smooth scrolling with a mouse wheel” in Settings › Tabs."),
                                      control: smoothWheelToggle)
         smoothWheelRow.keywords = String(localized: "scroll scrolling wheel mouse smooth jumpy speed notch step glide", comment: "Words that find the Smooth scrolling with a mouse wheel setting with Find a setting in Settings. Not shown.")
-        tabsGroup.add(smoothWheelRow)
+        movingGroup.add(smoothWheelRow)
         paneStripsToggle.onChange = { on in PaneStrips.shown = on }
         let paneStripsRow = FormRow(title: String(localized: "Show bars above split pages", comment: "A setting in Settings › Tabs: each page of a split view has a small bar on top with its address and buttons. Off, the bar shows only when the pointer comes to the top of that page."),
                                     detail: String(localized: "When off, a page's bar shows when you point at its top.", comment: "Explanation under “Show bars above split pages” in Settings › Tabs."),
@@ -4533,6 +4543,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
 
     // The groups' headings, each said once for the page and its search.
     private static var webAppsHeading: String { String(localized: "Installed Apps", comment: "A heading in Settings › General: the sites installed as apps with File › Install as App.") }
+    private static var yourDataHeading: String { String(localized: "Your Data", comment: "A heading in Settings › General, over Sync with iCloud, Import from another browser and Export your data.") }
+    private static var sidebarHeading: String { String(localized: "Sidebar", comment: "A heading in Settings › Appearance, over the settings for how the sidebar looks and behaves.") }
+    private static var websitesHeading: String { String(localized: "Websites", comment: "A heading in Settings › Appearance, over Page zoom and Dark pages: how websites look.") }
+    private static var movingHeading: String { String(localized: "Moving Around", comment: "A heading in Settings › Tabs, over ⌃Tab, Vim keys, swiping, pinching and scrolling: how you move between tabs and pages.") }
+    private static var backgroundTabsHeading: String { String(localized: "Background Tabs", comment: "A heading in Settings › Tabs, over archiving unused tabs and putting busy ones to sleep.") }
+    private static var videoHeading: String { String(localized: "Video", comment: "A heading in Settings › Tabs, over the mini player and full screen video settings.") }
     private static var updatesHeading: String { String(localized: "Updates", comment: "A heading in Settings › General: Zigzag's version and how it updates.") }
     private static var yourSitesHeading: String { String(localized: "Your Sites", comment: "A heading in Settings › Search, over the sites you added to search from the address bar by typing their shortcut and pressing Tab.") }
     private static var learnedSitesHeading: String { String(localized: "Learned from Your Searches", comment: "A heading in Settings › Search, over the sites Zigzag remembered because you searched on them.") }
@@ -4591,10 +4607,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// Each section's groups and their headings, as a search goes through them.
     private func groups(of pane: SettingsPane) -> [(title: String?, group: FormGroup)] {
         switch pane {
-        case .general: [(nil, generalGroup)] + (webAppsGroup.rows.isEmpty ? [] : [(Self.webAppsHeading, webAppsGroup)]) + [(Self.updatesHeading, versionGroup)]
+        case .general: [(nil, generalGroup), (Self.yourDataHeading, yourDataGroup)] + (webAppsGroup.rows.isEmpty ? [] : [(Self.webAppsHeading, webAppsGroup)]) + [(Self.updatesHeading, versionGroup)]
         case .downloads: [(nil, downloadPlaceGroup), (Self.downloadTypesHeading, downloadTypesGroup), (Self.downloadRulesHeading, downloadRulesGroup)] + (DownloadRulesStore.shared.rules.isEmpty ? [] : [(nil, downloadTestGroup)])
-        case .appearance: [(nil, appearanceGroup)]
-        case .tabs: [(nil, tabsGroup)]
+        case .appearance: [(nil, appearanceGroup), (Self.sidebarHeading, sidebarLookGroup), (Self.websitesHeading, websitesLookGroup)]
+        case .tabs: [(nil, tabsGroup), (Self.movingHeading, movingGroup), (Self.backgroundTabsHeading, backgroundTabsGroup), (Self.videoHeading, videoGroup)]
         case .search: [(nil, searchGroup), (Self.yourSitesHeading, siteSearchGroup), (Self.learnedSitesHeading, learnedSiteGroup), (Self.builtInSitesHeading, builtInSiteGroup)]
         case .mini: [(nil, miniGroup)]
         case .spaces: [(nil, newSpacesGroup), (Self.spacesHeading, spacesGroup)] + (Library.shared.yourSpaces.count > 1 ? [(Self.routesHeading, routesGroup)] : [])
@@ -5329,7 +5345,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         sidebarSizeStepper.zoom = Tokens.Sidebar.customScale
         sidebarSizeStepper.isHidden = Tokens.Sidebar.size != .custom
         sidebarSizeRow?.needsLayout = true
-        appearanceGroup.needsLayout = true
+        sidebarLookGroup.needsLayout = true
     }
 
     /// The custom address row shows only with Custom chosen.
@@ -5436,7 +5452,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             fillToggle.isOn = Autofill.isOn(in: profile)
         }
         if isBuilt(.translation) { translateOffer.isOn = PageTranslator.offers }
-        generalGroup.rows.forEach { $0.needsLayout = true }
+        (generalGroup.rows + yourDataGroup.rows).forEach { $0.needsLayout = true }
     }
 
     // MARK: Reordering spaces
