@@ -141,8 +141,13 @@ nonisolated final class SessionFileWriter: @unchecked Sendable {
     /// The session found on disk becomes the earlier copy; one that can't be read leaves the copy there as it is.
     private func keepEarlier(_ url: URL, at earlier: URL) {
         keptEarlier = true
+        let fm = FileManager.default
         if let data = try? Data(contentsOf: url), let found = JSONStore.decode(SessionState.self, from: data),
            (try? data.write(to: earlier, options: .atomic)) != nil {
+            // Dated when it was saved, not now: restoring it counts its tabs from then (sync).
+            if let saved = (try? fm.attributesOfItem(atPath: url.path))?[.modificationDate] {
+                try? fm.setAttributes([.modificationDate: saved], ofItemAtPath: earlier.path)
+            }
             earlierTabIDs = WindowManager.tabIDs(of: found)
         } else if let data = try? Data(contentsOf: earlier), let kept = JSONStore.decode(SessionState.self, from: data) {
             earlierTabIDs = WindowManager.tabIDs(of: kept)

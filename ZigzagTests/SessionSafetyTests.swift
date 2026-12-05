@@ -177,12 +177,16 @@ import Testing
         try FileManager.default.createDirectory(at: files.tabStates, withIntermediateDirectories: true)
         let before = [UUID(), UUID()], after = [UUID()]
         _ = launch(saving: [session(before)], in: files)
+        let savedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        try FileManager.default.setAttributes([.modificationDate: savedAt], ofItemAtPath: files.session.path)
         _ = launch(saving: [session(after)], in: files)
         // Power lost as the last save was written: half of it is there.
         let whole = try Data(contentsOf: files.session)
         try whole.prefix(whole.count / 2).write(to: files.session)
         let found = try #require(SavedSession.load(files.session, earlier: files.earlier))
         #expect(found.isEarlier)
+        // Dated when it was saved, not when it was copied.
+        #expect(found.savedAt == savedAt)
         #expect(WindowManager.tabIDs(of: found.state) == Set(before))
         for id in before { #expect(FileManager.default.fileExists(atPath: files.history(id).path)) }
         // The file cut short is kept aside, not deleted.
