@@ -135,7 +135,7 @@ final class FormGroup: NSView {
             if i < shown.count - 1 { y += Self.space(row, shown[i + 1]) }
             if i < shown.count - 1, !lines[i].isHidden {
                 // The hairline starts where the text does, past any picture, and runs to the group's edge.
-                let x = (row as? FormRow)?.textInset ?? (row as? SpaceSettingsRow)?.textInset ?? (row as? SiteSearchRow)?.textInset ?? Tokens.Page.groupPad
+                let x = (row as? FormRow)?.textInset ?? (row as? SettingsItemRow)?.textInset ?? (row as? SiteSearchRow)?.textInset ?? Tokens.Page.groupPad
                 lines[i].frame = NSRect(x: x, y: y, width: bounds.width - x - Tokens.Page.groupPad, height: Tokens.Metric.hairline)
             }
         }
@@ -1154,19 +1154,102 @@ enum ExtensionPrivateRow {
     }
 }
 
-// MARK: - Spaces list
+// MARK: - Lists of things
 
-/// A space in Settings: its color (click to change), its name (edit in place), delete on hover, drag to reorder.
-final class SpaceSettingsRow: InteractiveView, SettingsSearchable {
+/// A thing in a Settings list (a space, a profile): its picture as a tile, its name over a plain line, and its trash
+/// at the end while it's pointed at. The whole row opens it, as Site Search's rows open their sheet.
+class SettingsItemRow: InteractiveView, FoldRow {
     var searchText: String { name.stringValue + " " + detail.stringValue }
+    let tile = NSImageView()
+    let name: Label
+    let detail = Label("", font: Tokens.Font.detail(), color: Tokens.Color.textSecondary)
+    private let hover = FoldStyle.hoverShape()
+    /// Its trash, shown by `RowDelete`'s rule. Hidden, it keeps its place, so nothing in the row moves when it comes.
+    let deleteButton: IconButton?
+
+    /// The tile's side, as Site Search's.
+    static var tileSide: CGFloat { SiteSearchRow.tileSide }
+    /// Between the name and the line under it, as in every other row.
+    private static let lineGap: CGFloat = 2
+    private let pad = Tokens.Page.groupPad
+
+    init(name: String, detail: String, picture: NSImage, delete: IconButton?, open: @escaping (SettingsItemRow) -> Void) {
+        self.name = Label(name, font: Tokens.Font.row(), color: Tokens.Color.textPrimary)
+        deleteButton = delete
+        super.init(frame: NSRect(x: 0, y: 0, width: 400, height: Tokens.Page.groupRowHeight))
+        self.detail.stringValue = detail
+        tile.image = picture
+        tile.imageScaling = .scaleNone
+        [self.name, self.detail].forEach { $0.lineBreakMode = .byTruncatingTail }
+        [hover, tile, self.name, self.detail].forEach { addSubview($0) }
+        if let delete {
+            RowDelete.apply(delete, shows: false)
+            addSubview(delete)
+            delete.keyboardFocusChanged = { [weak self] _ in self?.stateDidChange(animated: false) }
+        }
+        onClick = { [weak self] _ in if let self { open(self) } }
+        keyboardFocusChanged = { [weak self] _ in self?.stateDidChange(animated: false) }
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
+        setAccessibilityLabel(String(localized: "Edit “\(name)”", comment: "VoiceOver label of the Edit button on a space's row in Settings › Spaces; the space's name."))
+        stateDidChange(animated: false)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isFlipped: Bool { true }
+
+    /// Where the row's text starts, past the tile: the hairline over the next row starts there too.
+    var textInset: CGFloat { pad + Self.tileSide + Tokens.Space.x3 }
+
+    func height(for width: CGFloat) -> CGFloat {
+        max(Tokens.Page.groupRowHeight, Tokens.Page.groupRowPad * 2 + name.lineHeight + Self.lineGap + detail.lineHeight)
+    }
+
+    /// Rows under the pointer don't light while something else holds it (a space being carried).
+    var hoverShows: Bool { isHovered }
+
+    override func layout() {
+        super.layout()
+        hover.frame = bounds.insetBy(dx: FoldStyle.hoverInset, dy: FoldStyle.hoverInset)
+        let side = Self.tileSide
+        tile.frame = NSRect(x: pad, y: round((bounds.height - side) / 2), width: side, height: side)
+        var end = bounds.width - pad
+        if let delete = deleteButton {
+            let b = delete.frame.width
+            delete.frame.origin = NSPoint(x: end - b, y: round((bounds.height - b) / 2))
+            // The name has the room up to the trash only while it shows: a narrow page cuts it short only on hover.
+            if delete.alphaValue > 0 { end = delete.frame.minX }
+        }
+        let x = textInset - Label.inset
+        let width = max(0, end - Tokens.Space.x4 - textInset) + Label.inset * 2
+        let top = round((bounds.height - name.lineHeight - Self.lineGap - detail.lineHeight) / 2)
+        name.frame = NSRect(x: x, y: top, width: width, height: name.lineHeight)
+        detail.frame = NSRect(x: x, y: name.frame.maxY + Self.lineGap, width: width, height: detail.lineHeight)
+    }
+
+    override func stateDidChange(animated: Bool) {
+        hover.color = hoverShows && (isHovered || isPressed) ? (isPressed ? Tokens.Color.pressedFill : Tokens.Color.hoverFill) : nil
+        if let delete = deleteButton {
+            let focused = delete.hasKeyboardFocus || hasKeyboardFocus
+            RowDelete.apply(delete, shows: showsDelete && RowDelete.shows(hovered: isHovered, focused: focused, voiceOver: RowDelete.voiceOver),
+                            keyboardAccess: InteractiveView.keyboardAccess && showsDelete)
+        }
+        needsLayout = true
+    }
+
+    /// Whether the trash may show at all (not while a space is carried).
+    var showsDelete: Bool { true }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        stateDidChange(animated: false)
+    }
+}
+
+/// A space in Settings: its color (click to change), its name, delete on hover, drag to reorder.
+final class SpaceSettingsRow: SettingsItemRow {
     let spaceID: UUID
-    /// Its color as a tile with its first letter, the same size and shape as the icons on every other row.
-    private let tile = NSImageView()
-    private let name: Label
-    private let detail = Label("", font: Tokens.Font.detail(), color: Tokens.Color.textSecondary)
-    private let editButton = PillButton(title: String(localized: "Edit…", comment: "Button on a space's row in Settings › Spaces: opens its editor."))
-    private let deleteButton = IconButton(symbol: "trash", size: .compact,
-                                          toolTip: String(localized: "Delete Space", comment: "Tooltip of the trash button on a space's row in Settings › Spaces."))
     /// True while the row is being dragged; it draws as lifted.
     var isLifted = false { didSet { stateDidChange(animated: false) } }
     /// True while any space is carried: rows sliding under the pointer don't count as hovered.
@@ -1174,75 +1257,46 @@ final class SpaceSettingsRow: InteractiveView, SettingsSearchable {
 
     init(space: SpaceInfo) {
         spaceID = space.id
-        name = Label(space.name, font: Tokens.Font.row(), color: Tokens.Color.textPrimary)
-        super.init(frame: NSRect(x: 0, y: 0, width: 400, height: Self.height))
+        let delete = IconButton(symbol: "trash", size: .compact,
+                                toolTip: String(localized: "Delete Space", comment: "Tooltip of the trash button on a space's row in Settings › Spaces."))
+        super.init(name: space.name, detail: Self.summary(of: space), picture: Self.tile(for: space), delete: delete) { row in
+            (row as? SpaceSettingsRow)?.openEditor()
+        }
         layer?.cornerRadius = Tokens.Radius.row
         layer?.cornerCurve = .continuous
-        tile.image = Self.tile(for: space)
-        detail.stringValue = Self.summary(of: space)
-        RowDelete.apply(deleteButton, shows: false)
-        deleteButton.isEnabled = Library.shared.yourSpaces.count > 1
-        [tile, name, detail, deleteButton, editButton].forEach { addSubview($0) }
-        // The row and its Edit button both open the same editor the sidebar uses.
-        onClick = { [weak self] _ in self?.openEditor() }
+        delete.isEnabled = Library.shared.yourSpaces.count > 1
+        // The row opens the same editor the sidebar uses.
         onRightClick = { [weak self] _ in self?.actionsMenu() }
-        editButton.onClick = { [weak self] _ in self?.openEditor() }
-        // Every row has an Edit: VoiceOver says which space it edits.
-        editButton.setAccessibilityLabel(String(localized: "Edit “\(space.name)”", comment: "VoiceOver label of the Edit button on a space's row in Settings › Spaces; the space's name."))
-        deleteButton.onClick = { [weak self] _ in
+        delete.onClick = { [weak self] _ in
             guard let self, let host = self.host else { return }
             SpaceSettingsRow.confirmDelete(self.spaceID, in: host)
         }
-        deleteButton.keyboardFocusChanged = { [weak self] _ in self?.stateDidChange(animated: false) }
-        editButton.keyboardFocusChanged = { [weak self] _ in self?.stateDidChange(animated: false) }
-        setAccessibilityRole(.row)
-        setAccessibilityLabel(space.name)
+        stateDidChange(animated: false)
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
-    /// Between the name and the line under it, as in every other row.
-    private static let lineGap: CGFloat = 2
-    /// As tall as any other row with a line under its name (a profile's), so the two lists read alike.
-    private static var height: CGFloat {
-        let name = Label("", font: Tokens.Font.row(), color: Tokens.Color.textPrimary)
-        let detail = Label("", font: Tokens.Font.detail(), color: Tokens.Color.textSecondary)
-        return max(Tokens.Page.groupRowHeight, Tokens.Page.groupRowPad * 2 + name.lineHeight + lineGap + detail.lineHeight)
-    }
+    override var hoverShows: Bool { !isLifted && !Self.isReordering }
+    override var showsDelete: Bool { !isLifted && !Self.isReordering }
 
     override func layout() {
         super.layout()
-        let pad = Tokens.Page.groupPad
-        let d = Tokens.Metric.favicon
-        tile.frame = NSRect(x: pad, y: (bounds.height - d) / 2, width: d, height: d)
-        let ew = editButton.fittingWidth, eh = Tokens.Page.controlHeight
-        editButton.frame = NSRect(x: bounds.width - pad - ew, y: (bounds.height - eh) / 2, width: ew, height: eh)
-        let b = deleteButton.frame.width
-        deleteButton.frame.origin = NSPoint(x: editButton.frame.minX - Tokens.Space.x2 - b, y: (bounds.height - b) / 2)
-        let x = tile.frame.maxX + Tokens.Space.x3 - Label.inset
-        // The name has the room up to Edit while Delete isn't showing: a narrow page cuts it short only on hover.
-        let end = deleteButton.alphaValue > 0 ? deleteButton.frame.minX : editButton.frame.minX
-        let width = max(0, end - x - Tokens.Space.x2)
-        let top = round((bounds.height - name.lineHeight - Self.lineGap - detail.lineHeight) / 2)
-        name.frame = NSRect(x: x, y: top, width: width, height: name.lineHeight)
-        detail.frame = NSRect(x: x, y: name.frame.maxY + Self.lineGap, width: width, height: detail.lineHeight)
         // The lifted row's shadow has a set shape: without one, it's worked out from the row's contents on every frame
         // of a drag, which is what made reordering stutter.
         let radius = layer?.cornerRadius ?? 0
         layer?.shadowPath = CGPath(roundedRect: bounds, cornerWidth: radius, cornerHeight: radius, transform: nil)
     }
 
-    /// Where the row's text starts, for the divider under it.
-    var textInset: CGFloat { Tokens.Page.groupPad + Tokens.Metric.favicon + Tokens.Space.x3 }
+    private static func tile(for space: SpaceInfo) -> NSImage { tile(name: space.name, swatch: space.swatch, icon: space.icon, side: tileSide) }
 
-    private static func tile(for space: SpaceInfo) -> NSImage { tile(name: space.name, swatch: space.swatch, icon: space.icon) }
-
-    /// A color as a tile with a name's first letter, or an icon: a space's, and a profile's.
-    static func tile(name: String, swatch: NSColor, icon: String?) -> NSImage {
-        let side = Tokens.Metric.favicon
+    /// A color as a tile with a name's first letter, or an icon: a space's, and a profile's. A row's picture by
+    /// default; a list's tile at `SettingsItemRow.tileSide`.
+    static func tile(name: String, swatch: NSColor, icon: String?, side: CGFloat = Tokens.Metric.favicon) -> NSImage {
+        let large = side > Tokens.Metric.favicon
         let letter = name.trimmingCharacters(in: .whitespaces).first.map { String($0).uppercased() } ?? ""
         return NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
-            let radius = Tokens.Radius.control
+            // A list's tile is Site Search's: the corners of a box's hover, less nothing, so the two lists match.
+            let radius = large ? FoldStyle.hoverRadius : Tokens.Radius.control
             let shape = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
             let base = swatch.usingColorSpace(.sRGB) ?? swatch
             NSGradient(starting: base.highlight(withLevel: 0.12) ?? base, ending: base)?.draw(in: shape, angle: -90)
@@ -1315,10 +1369,7 @@ final class SpaceSettingsRow: InteractiveView, SettingsSearchable {
 
     override func stateDidChange(animated: Bool) {
         // Delete as on every row with one (`RowDelete`), never while the row is carried.
-        let focused = deleteButton.hasKeyboardFocus || editButton.hasKeyboardFocus
-        let showsDelete = RowDelete.shows(hovered: isHovered, focused: focused, voiceOver: RowDelete.voiceOver) && !isLifted && !Self.isReordering
-        RowDelete.apply(deleteButton, shows: showsDelete, keyboardAccess: InteractiveView.keyboardAccess && !isLifted)
-        needsLayout = true
+        super.stateDidChange(animated: animated)
         // At rest a space reads like every other row in Settings: no fill of its own. Carried, it's a card above
         // the others, solid at once so nothing shows through it.
         layer?.backgroundColor = isLifted ? cgColor(Tokens.Color.surfaceGroup) : nil
@@ -1345,7 +1396,7 @@ final class SpaceSettingsRow: InteractiveView, SettingsSearchable {
         }
         let editor = SpaceEditorPanel(spaceID: spaceID, controller: nil)
         SpaceEditorPanel.current = editor
-        editor.show(in: host, below: editButton)
+        editor.show(in: host, below: tile)
     }
 
     static func confirmDelete(_ id: UUID, in host: NSView) {
@@ -3583,21 +3634,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         profilesGroup.removeAllRows()
         let library = Library.shared
         for profile in library.profiles {
-            var controls: [NSView] = []
             var trash: IconButton?
             if !profile.isDefault {
                 let delete = IconButton(symbol: "trash", size: .compact,
                                         toolTip: String(localized: "Delete Profile", comment: "Button of the sheet that deletes a profile, and tooltip of the trash button on a profile's row in Settings › Profiles."))
                 delete.onClick = { [weak self] _ in if let self { ProfileSheets.confirmDelete(profile.id, in: self) } }
-                controls.append(delete)
                 trash = delete
             }
-            let edit = PillButton(title: String(localized: "Edit…", comment: "Button on a profile's row in Settings › Profiles: opens the sheet that renames it and changes its color."))
-            edit.onClick = { [weak self] _ in if let self { ProfileSheets.edit(profile.id, in: self) } }
-            edit.setAccessibilityLabel(String(localized: "Edit “\(profile.displayName)”", comment: "VoiceOver label of the Edit button on a profile's row in Settings › Profiles; the profile's name."))
-            controls.append(edit)
-            let stack = NSStackView(views: controls)
-            stack.spacing = Tokens.Space.x2
             let spaces = library.spaces(in: profile.id).count
             let extensions = Profiles.shared.profile(profile.id).installs.installedIDs.count
             // No "0 extensions": a profile without any lists only its spaces.
@@ -3606,8 +3649,9 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             let detail = profile.isHeadless
                 ? Words.sentences(String(localized: "For AI apps in the background.", comment: "Under the name of the profile AI apps use in the background (AI Apps) in Settings › Profiles: what it's for."), counts)
                 : counts
-            let row = FormRow(title: profile.displayName, detail: detail, icon: ProfileSheets.tile(for: profile), control: stack)
-            if let trash { row.revealsOnHover(trash) }
+            // The whole row opens the sheet that renames it and changes its color.
+            let row = SettingsItemRow(name: profile.displayName, detail: detail, picture: ProfileSheets.tile(for: profile, side: SettingsItemRow.tileSide),
+                                      delete: trash) { [weak self] _ in if let self { ProfileSheets.edit(profile.id, in: self) } }
             profilesGroup.add(row)
         }
         layoutSubtreeIfNeeded()
@@ -4276,8 +4320,10 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     /// The titles of the rows a search shows, from every section.
     var debugFound: [String] {
         SettingsPane.allCases.flatMap { groups(of: $0) }.flatMap { $0.group.rows }.filter { !$0.isHidden }
-            .flatMap { row in (row as? FoldBox).map { [$0.headerRow] + ($0.showsOpen ? $0.shownRows : []) } ?? [row as? FormRow].compactMap { $0 } }
-            .map(\.debugTitle)
+            .flatMap { row -> [String] in
+                if let item = row as? SettingsItemRow { return [item.name.stringValue] }
+                return ((row as? FoldBox).map { [$0.headerRow] + ($0.showsOpen ? $0.shownRows : []) } ?? [row as? FormRow].compactMap { $0 }).map(\.debugTitle)
+            }
     }
 
     /// A group's rows, a box's header and every row in it included, folded or not.

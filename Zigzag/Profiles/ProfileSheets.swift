@@ -110,8 +110,8 @@ extension ProfileDirectory {
 /// The sheets that make, change and remove a profile, wherever they're asked for: Settings, or a space's editor.
 enum ProfileSheets {
     /// The profile's color with its first letter, the size of the picture on a row.
-    static func tile(for profile: ProfileInfo) -> NSImage {
-        SpaceSettingsRow.tile(name: profile.displayName, swatch: Library.shared.color(of: profile).swatch, icon: nil)
+    static func tile(for profile: ProfileInfo, side: CGFloat = Tokens.Metric.favicon) -> NSImage {
+        SpaceSettingsRow.tile(name: profile.displayName, swatch: Library.shared.color(of: profile).swatch, icon: nil, side: side)
     }
 
     /// With more than one profile, added to what a sheet says before clearing one profile's cache or cookies: whose
