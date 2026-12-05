@@ -65,6 +65,8 @@
   Test: TabCloseSelectionTests.closingASplitsHalfKeepsToTheClosedTabLimit
 - ⇧⌘T in an everyday window → never a private tab; private windows reopen only their own.
   Test: ReopenLastClosedTests.aPrivateTabNeverComesBackInAnEverydayWindow
+- A space removed by sync, by restoring a backup or by ⌘Z → its open tabs close as closed tabs, so ⇧⌘T brings them back, as it does after deleting the space here.
+  Test: SessionSafetyTests.aSpaceRemovedBySyncLeavesItsTabsToReopen
 
 ## Relaunching
 - Quit and open again with On launch set to Continue Where You Left Off → sites' session cookies come back with the tabs, before any page asks for anything (YouTube's theater mode, sign-ins that use them).
@@ -98,6 +100,18 @@
 - It's kept in an owner-only file in the profile's folder, up to 250,000 characters a tab and 4,000,000 in all; a tab past that is skipped, not the rest.
   Test: SessionCookiesTests.theSessionStorageFileIsOwnerOnly
   Test: SessionCookiesTests.savedSessionStorageIsCappedATabAtATime
+
+## Keeping the session
+- Every browser window closed while Zigzag runs, then a link opened in a new window from an installed site or Zigzag Mini, a window or tab made by AppleScript, a tab an AI app opens, or an extension's options page from a private window → the saved windows come back first, as ⌘N brings them back, and the link opens as a tab in front there; a new window never saves over them.
+  Test: SessionSafetyTests.everyWayToOpenAWindowBringsBackTheSessionFirst
+- The first save of each launch keeps the session that launch found beside it as an earlier copy, with its tabs' back and forward lists.
+  Test: SessionSafetyTests.theFirstSaveOfALaunchKeepsAnEarlierCopy
+- A saved session that can't be read (cut short when the Mac lost power) → the earlier copy comes back instead, with its back and forward lists, and a toast says the last session couldn't be read and an earlier one was opened; the unreadable file is set aside, not deleted.
+  Test: SessionSafetyTests.aCutShortSessionOpensTheEarlierCopyWithItsHistory
+- A tab's back and forward list that couldn't be written (the disk full) → written again at the next save.
+  Test: SessionSafetyTests.aBackAndForwardWriteThatFailedIsWrittenAgain
+- One of Zigzag's files that can't be opened for a moment (too many files open) → left where it is and read next time; only a file that was read and couldn't be understood, or can't be opened at all, is set aside.
+  Test: SessionSafetyTests.aFileThatCantBeOpenedForAMomentStaysWhereItIs
 
 ## New tabs
 - ⌘T → the command bar opens centered on the window, near the top of the page.
