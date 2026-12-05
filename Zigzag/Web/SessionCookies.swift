@@ -243,7 +243,7 @@ enum SessionCookies {
                 restoreAtLaunch(url, into: store)
                 Task { @MainActor in
                     await ready(store)
-                    await save(profile)
+                    await save(profile, atLaunch: true)
                 }
             } else {
                 remove(url)
@@ -274,8 +274,8 @@ enum SessionCookies {
         }
     }
 
-    /// Writes the profile's session cookies now, from its store; none if it has none.
-    static func save(_ profile: Profile, forQuit: Bool = false) async {
+    /// Writes the profile's session cookies now, from its store; none if it has none; notes the counts at quit and launch.
+    static func save(_ profile: Profile, forQuit: Bool = false, atLaunch: Bool = false) async {
         guard isOn, !quitting || forQuit, let store = profile.storeIfMade, store.isPersistent, !isRestoring(store) else { return }
         // Cookies an ended network process took go back before any are written.
         await NetworkProcessCookies.recover(store)
@@ -296,8 +296,18 @@ enum SessionCookies {
             let (chosen, left) = capped(candidates, previous: read(url), now: Date())
             return (chosen.isEmpty ? nil : encode(chosen), (chosen.count, left))
         }
-        if forQuit { Diagnostics.note("Sign-ins kept at quit", "\(count) session cookies" + (left > 0 ? ", \(left) past the limit left out" : "")) }
+        let lasting = cookies.filter { !$0.isSessionOnly }.count
+        if forQuit { Diagnostics.note("Sign-ins kept at quit", quitNote(kept: count, left: left, lasting: lasting)) }
+        if atLaunch { Diagnostics.note("Cookies at launch", launchNote(lasting: lasting)) }
     }
+
+    /// What a quit's save says in Help › Report a Problem: counts only.
+    nonisolated static func quitNote(kept: Int, left: Int, lasting: Int) -> String {
+        "\(kept) session cookies" + (left > 0 ? ", \(left) past the limit left out" : "") + ", \(lasting) with an expiry date"
+    }
+
+    /// What a launch's save says: the lasting cookies WebKit kept on disk, to compare with the quit's (#502).
+    nonisolated static func launchNote(lasting: Int) -> String { "\(lasting) with an expiry date" }
 
     /// The saves to run as Zigzag quits, after its cookie clearing: one per profile in use.
     static func quitJobs() -> [@MainActor () async -> Void] {

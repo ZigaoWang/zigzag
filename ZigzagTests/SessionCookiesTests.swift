@@ -51,6 +51,13 @@ struct SessionCookiesTests {
         #expect(back.isSessionOnly && back.isSecure && back.isHTTPOnly && back.sameSitePolicy == .sameSiteLax)
     }
 
+    /// The report counts the cookies with an expiry date at quit and launch, to show whether WebKit kept them (#502).
+    @Test func quitAndLaunchNotesCountLastingCookies() {
+        #expect(SessionCookies.quitNote(kept: 247, left: 0, lasting: 1530) == "247 session cookies, 1530 with an expiry date")
+        #expect(SessionCookies.quitNote(kept: 2000, left: 3, lasting: 9) == "2000 session cookies, 3 past the limit left out, 9 with an expiry date")
+        #expect(SessionCookies.launchNote(lasting: 1530) == "1530 with an expiry date")
+    }
+
     /// Put back at launch, the file stays until a save writes over it: a run that never gets to save them (#502)
     /// still has them at the next launch.
     @Test func theFileStaysUntilASaveReplacesIt() async {

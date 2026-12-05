@@ -14,8 +14,9 @@
   No test yet.
 - Email Report when mail links open in a web browser (webmail) → the email still opens there, the report shows in Finder to drag in, and the sheet stays, with the address to copy. Zigzag never changes which app handles mail.
   Test: ReportChannelsTests.aMailHandlerThatOpensWebPagesIsABrowser
-- Help › Report a Problem → says what On launch is set to and whether cookies are cleared on quit, naming the sites kept; and, for each quit and launch, how many session cookies and tabs' sessionStorage were kept and put back, how long putting them back took, how many were past the limit, and when a page loaded before they were back. Never a cookie's or an item's name or value.
+- Help › Report a Problem → says what On launch is set to and whether cookies are cleared on quit, naming the sites kept; and, for each quit and launch, how many session cookies and tabs' sessionStorage were kept and put back, how long putting them back took, how many were past the limit, when a page loaded before they were back, and how many cookies with an expiry date the quit left and the launch found. Never a cookie's or an item's name or value.
   Test: ReportChannelsTests.theReportSaysWhatQuittingKeeps
+  Test: SessionCookiesTests.quitAndLaunchNotesCountLastingCookies
   Test: SessionCookiesTests.aStuckRestoreHoldsPagesOnlySoLong
 
 ## GitHub
