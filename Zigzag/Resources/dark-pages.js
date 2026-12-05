@@ -278,30 +278,56 @@
   };
   const lightness = (c) => (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
 
+  // A full-size element's: as wide as the window and down to the page's end from above the first points looked at
+  // (`top`), or fixed over the whole window.
+  const coversPage = (el, top) => {
+    const r = el.getBoundingClientRect();
+    const page = document.documentElement;
+    if (r.left > 1 || r.right < page.clientWidth - 1) return false;
+    if (getComputedStyle(el).position === 'fixed') return r.top <= top && r.bottom >= innerHeight - 1;
+    return r.top + scrollY <= top && r.bottom + scrollY >= page.scrollHeight - 1;
+  };
   // Dark Reader's own test for a site with a dark theme of its own (its detector.ts, MIT): points across the window,
-  // each one's background light or not (its text, where the background is see-through), then the root and body.
+  // each one's background light or not, then the root and body. A see-through element is judged by what's drawn under
+  // it (the first opaque background at that point, #712), else by its text, as Dark Reader does.
   const drawsDark = () => {
     const rootStyle = getComputedStyle(document.documentElement);
-    if (rootStyle.filter.includes('invert(1)') || rootStyle.colorScheme === 'dark') return true;
+    if (rootStyle.filter.includes('invert(1)') || /^(only )?dark( only)?$/.test(rootStyle.colorScheme)) return true;
     const w = innerWidth, h = innerHeight;
     const stepX = Math.floor(w / Math.min(4, Math.ceil(w / 256))), stepY = Math.floor(h / Math.min(4, Math.ceil(h / 256)));
     const done = new Set();
+    const stacks = [];
     for (let y = Math.floor(stepY / 2); y < h; y += stepY) {
       for (let x = Math.floor(stepX / 2); x < w; x += stepX) {
-        const el = document.elementFromPoint(x, y);
+        const stack = document.elementsFromPoint(x, y);
+        const el = stack[0];
         if (!el || done.has(el) || el.tagName.toLowerCase() === 'img') continue;
         done.add(el);
-        const style = el === document.documentElement ? rootStyle : getComputedStyle(el);
-        const bg = rgba(style.backgroundColor);
-        if (!bg) return false;
-        if (bg.a === 1) {
-          if (lightness(bg) > 0.6) return false;
+        stacks.push(stack);
+        let surface = null;
+        for (const under of stack) {
+          const style = under === document.documentElement ? rootStyle : getComputedStyle(under);
+          const bg = rgba(style.backgroundColor);
+          if (!bg) return false;
+          if (bg.a > 0.6) { surface = bg; break; }
+          // A picture or gradient: judged by the text over it, as Dark Reader does.
+          if (style.backgroundImage !== 'none') break;
+        }
+        if (surface) {
+          if (lightness(surface) > 0.6) return false;
         } else {
-          const text = rgba(style.color);
+          const text = rgba((el === document.documentElement ? rootStyle : getComputedStyle(el)).color);
           if (!text || lightness(text) < 0.4) return false;
         }
       }
     }
+    // A dark ground under every point that covers the whole page is what's seen, whatever the root and body paint.
+    const ground = stacks.length ? stacks[0].find((e) => {
+      if (e === document.documentElement || e === document.body) return false;
+      const bg = rgba(getComputedStyle(e).backgroundColor);
+      return bg && bg.a > 0.6 && lightness(bg) < 0.5 && coversPage(e, Math.floor(stepY / 2));
+    }) : null;
+    if (ground && stacks.every((s) => s.includes(ground))) return true;
     const root = rgba(rootStyle.backgroundColor);
     const body = document.body ? rgba(getComputedStyle(document.body).backgroundColor) : { r: 0, g: 0, b: 0, a: 0 };
     if (!root || !body) return false;
@@ -338,6 +364,31 @@
     root.appendChild(freeze);
     try { getComputedStyle(root).backgroundColor; return looksDark(); } finally { freeze.remove(); }
   };
+  // A site's own dark mark on the root or body: a `dark` attribute (YouTube), a theme attribute set to dark, or a dark
+  // theme class (Tailwind's `dark`, Twitch's `tw-root--theme-dark`). A light mark on either means it isn't one (#712).
+  const themeMarks = [...markAttributes, 'color-scheme'];
+  const darkClass = /^(dark|dark-mode|dark-theme|theme-dark)$|--theme-dark$/i;
+  const lightClass = /^(light|light-mode|light-theme|theme-light)$|--theme-light$/i;
+  const markOf = (el) => {
+    if (!el || !el.getAttribute) return 0;
+    let dark = false;
+    const bare = el.getAttribute('dark');
+    if (bare !== null && bare.toLowerCase() !== 'false') dark = true;
+    for (const a of themeMarks) {
+      const v = (el.getAttribute(a) || '').toLowerCase().trim();
+      if (v === 'light') return -1;
+      if (v === 'dark') dark = true;
+    }
+    for (const c of el.classList) {
+      if (lightClass.test(c)) return -1;
+      if (darkClass.test(c)) dark = true;
+    }
+    return dark ? 1 : 0;
+  };
+  const markedDark = () => {
+    const root = markOf(document.documentElement), body = markOf(document.body);
+    return root !== -1 && body !== -1 && (root === 1 || body === 1);
+  };
   const looksDark = () => {
     const meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) {
@@ -346,9 +397,7 @@
       if (content === 'light' || content === 'only light') return false;
     }
     // A dark mark the site set itself (not one Zigzag put there to start it on its own dark).
-    const root = document.documentElement;
-    if (!markPut && (root.classList.contains('dark') || (document.body && document.body.classList.contains('dark'))
-      || (root.dataset.theme || '').toLowerCase() === 'dark')) return true;
+    if (!markPut && markedDark()) return true;
     const sheets = ownSheets();
     sheets.forEach((s) => { s.disabled = true; });
     try { return drawsDark(); } finally { sheets.forEach((s) => { s.disabled = false; }); }
@@ -497,8 +546,8 @@
     return r.oldValue !== now;
   };
   const themes = new MutationObserver((records) => { if (records.some(aboutTheLook)) themeChanged(); });
-  const themeAttributes = ['class', 'style', 'data-theme', 'data-color-mode', 'data-mode', 'data-bs-theme', 'data-color-scheme',
-    'data-mantine-color-scheme'];
+  const themeAttributes = ['class', 'style', 'dark', 'color-scheme', 'data-theme', 'data-color-mode', 'data-mode', 'data-bs-theme',
+    'data-color-scheme', 'data-mantine-color-scheme'];
   const themeOptions = { attributes: true, attributeOldValue: true, attributeFilter: themeAttributes };
   // Dark Reader's own nodes and Zigzag's aren't the page changing.
   const ours = (node) => node.nodeType !== 1 || node === prepaint || node === freeze || node === fallback
