@@ -589,6 +589,37 @@ import WebKit
         }
     }
 
+    /// A site's address can hold the example's words before its search term (#710).
+    @Test func editingKeepsTheSearchTermWhereItWas() async throws {
+        try await withStore {
+            let words = SiteSearchSheet.exampleWords
+            for template in ["https://example.com/\(words)/search?q=%s", "https://example.com/\(words)?q=%s&tag=\(words)",
+                             "https://example.com/find/%s/\(words)", "https://example.com/#\(words)/%s"] {
+                let shown = template.replacingOccurrences(of: "%s", with: words)
+                #expect(SiteSearches.detect(shown, editing: template, shownWith: words)?.template == template, "\(template)")
+                // Changed after the term, or before it.
+                #expect(SiteSearches.detect(shown + "&sort=new", editing: template, shownWith: words)?.template == template + "&sort=new", "\(template)")
+                #expect(SiteSearches.detect(shown.replacingOccurrences(of: "example.com", with: "www.example.com"), editing: template, shownWith: words)?.template
+                        == template.replacingOccurrences(of: "example.com", with: "www.example.com"), "\(template)")
+            }
+            // The words no longer where they were: found as in a pasted address.
+            #expect(SiteSearches.detect("https://example.com/list?tag=\(words)&page=2", editing: "https://example.com/search?q=%s", shownWith: words)?.template
+                    == "https://example.com/list?tag=%s&page=2")
+            #expect(SiteSearches.detect("https://example.com/find?q={query}", editing: "https://example.com/search?q=%s", shownWith: words)?.template
+                    == "https://example.com/find?q=%s")
+
+            // In the sheet: only the name changed, the address stays.
+            let template = "https://example.com/\(words)/search?q=%s"
+            let mine = try #require(SiteSearches.save(CustomSiteSearch(name: "Mine", keyword: "mi", template: template)))
+            let sheet = SiteSearchSheet.show(.custom(mine), in: NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600)))
+            let name = try #require(sheet.selfAndDescendants(of: FilledField.self).first { $0.stringValue == "Mine" })
+            name.stringValue = "Renamed"
+            sheet.revalidate()
+            sheet.debugAnswer(true)
+            #expect(SiteSearches.custom.map(\.name) == ["Renamed"] && SiteSearches.custom.first?.template == template)
+        }
+    }
+
     // MARK: - Pages
 
     private final class Loading: NSObject, WKNavigationDelegate {
