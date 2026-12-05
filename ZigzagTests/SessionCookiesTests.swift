@@ -51,6 +51,33 @@ struct SessionCookiesTests {
         #expect(back.isSessionOnly && back.isSecure && back.isHTTPOnly && back.sameSitePolicy == .sameSiteLax)
     }
 
+    /// Microsoft's sign-in cookies as its servers send them come back from WebKit with every attribute (#502).
+    @Test func microsoftSignInCookiesComeBackFromWebKitAsTheyWere() async {
+        let page = URL(string: "https://login.microsoftonline.com/common/login")!
+        let headers = [
+            "ESTSAUTH=a; domain=.login.microsoftonline.com; path=/; secure; HttpOnly; SameSite=None",
+            "ESTSAUTHPERSISTENT=b; expires=Wed, 03-Mar-2027 20:32:47 GMT; domain=.login.microsoftonline.com; path=/; secure; HttpOnly; SameSite=None",
+            "buid=c; expires=Sun, 03-Jan-2027 20:32:47 GMT; path=/; secure; HttpOnly; SameSite=None",
+            "fpc=d; expires=Sun, 03-Jan-2027 20:32:47 GMT; path=/; secure; HttpOnly; SameSite=None",
+            "esctx=e; domain=.login.microsoftonline.com; path=/; secure; HttpOnly; SameSite=None",
+            "x-ms-gateway-slice=f; path=/; secure; samesite=none; httponly",
+        ]
+        let sent = headers.flatMap { HTTPCookie.cookies(withResponseHeaderFields: ["Set-Cookie": $0], for: page) }
+        let before = WKWebsiteDataStore.nonPersistent(), after = WKWebsiteDataStore.nonPersistent()
+        for cookie in sent { await before.httpCookieStore.setCookie(cookie) }
+        let saved = SessionCookies.toSave(await before.httpCookieStore.allCookies())
+        await after.httpCookieStore.setSessionCookies(saved.compactMap(\.cookie))
+        func shape(_ cookie: HTTPCookie) -> String {
+            "\(cookie.name)=\(cookie.value) \(cookie.domain)\(cookie.path) \(cookie.isSecure) \(cookie.isHTTPOnly) \(cookie.sameSitePolicy?.rawValue ?? "-")"
+        }
+        let expected = sent.filter(\.isSessionOnly).map(shape).sorted()
+        #expect(expected == ["ESTSAUTH=a .login.microsoftonline.com/ true true none", "esctx=e .login.microsoftonline.com/ true true none",
+                             "x-ms-gateway-slice=f login.microsoftonline.com/ true true none"])
+        let back = await after.httpCookieStore.allCookies()
+        #expect(back.filter { !$0.isSessionOnly }.isEmpty)
+        #expect(back.map(shape).sorted() == expected)
+    }
+
     /// The report counts the cookies with an expiry date at quit and launch, to show whether WebKit kept them (#502).
     @Test func quitAndLaunchNotesCountLastingCookies() {
         #expect(SessionCookies.quitNote(kept: 247, left: 0, lasting: 1530) == "247 session cookies, 1530 with an expiry date")
