@@ -5,15 +5,15 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### Fixed
-- On a dark see-through space, making the window or the sidebar bigger no longer leaves the new part without its frosting. And choosing another tab right after swiping to a space whose page was still loading no longer leaves the first page's picture over it for a moment. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Editing a site in Settings › Search keeps its search address when you change only its name or shortcut, a site learned on a one-letter domain can be renamed, and searching a learned site on one Mac no longer undoes sites added or deleted on another through iCloud sync. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-
 ### New
 - Settings › Appearance has Pictures in dark PDFs: on a PDF's dark pages, pictures can be Dimmed or shown in Grayscale, so a bright picture doesn't stand out at night. They stay as they are until you choose. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
 
 ### Changed
 - A profile's picture is a person's outline in the profile's color, in place of a square with the name's first letter: in the profile menus and in Settings › Profiles.
+
+### Fixed
+- On a dark see-through space, making the window or the sidebar bigger no longer leaves the new part without its frosting. And choosing another tab right after swiping to a space whose page was still loading no longer leaves the first page's picture over it for a moment. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Editing a site in Settings › Search keeps its search address when you change only its name or shortcut, a site learned on a one-letter domain can be renamed, and searching a learned site on one Mac no longer undoes sites added or deleted on another through iCloud sync. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 - With iCloud sync on, Zigzag saves its sync state to disk far less often while you browse. macOS had flagged a beta for writing too much.
 
 ## [1.0.0] - 2026-11-30
