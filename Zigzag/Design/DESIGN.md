@@ -618,6 +618,10 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   quiet rows. Light or dark with the window, never with the Mac alone: History and the Archive, HTML, leave their web
   view's look to the window (`HistoryPage.followsWindow`), as Settings' own views take it, and their header is the
   native one's height, its title's capitals on the search field's middle.
+- **Settings' lists** (`SettingsItemRow`, `SiteSearchRow`): a thing you own (a space, a profile, a site you search) is a
+  row with its picture in a `tileSide` tile, its name over one plain line, and nothing at its end but a quiet hint or
+  its trash under the pointer; the whole row opens its editor. Long panes group their settings under plain headings,
+  an empty list is one quiet line saying how it fills (`FormRow.empty`), and a list's one folded box sits on the page.
 - **Floating panel** (`FloatingPanelView`): opaque, near white by day and a deep gray at night, each leaning just
   perceptibly toward the window's space (`Brand.Theme.panel`), so the panel belongs to it and text always reads.
   Panel radius, a crisp hairline edge, one soft small shadow, 12pt padding, `CardRow`-style rows inset 4pt. It grows
