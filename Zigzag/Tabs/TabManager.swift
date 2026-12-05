@@ -110,6 +110,8 @@ final class TabManager {
         var closedAt = Date()
         /// The pinned page or favorite it was: brought back, it opens there again rather than as a tab (#549).
         var bookmarkID: UUID? = nil
+        /// Closed because its space left the library (sync, a backup, undo): for ⇧⌘T here only, never sent as a close.
+        var leftWithSpace = false
     }
 
     /// Private windows share one throwaway store between their tabs, gone when the window closes.
@@ -1151,7 +1153,13 @@ final class TabManager {
         // A removed space takes its tabs with it, kept as closed tabs as deleting it here does, so ⇧⌘T brings them back.
         for (id, tabs) in tabsBySpace where !spaceIDs.contains(id) {
             closedLimit = max(closedLimit, tabs.count + 50)
-            tabs.forEach { remember(closedRecord(of: $0, at: 0, split: nil)); $0.close(); forget($0) }
+            for tab in tabs {
+                var record = closedRecord(of: tab, at: 0, split: nil)
+                record?.leftWithSpace = true
+                remember(record)
+                tab.close()
+                forget(tab)
+            }
             tabsBySpace[id] = nil
         }
         // A removed bookmark keeps its page around as a normal tab, so nothing disappears unexpectedly.
@@ -1669,7 +1677,7 @@ final class TabManager {
         guard let closed else { return }
         closedTabs.append(closed)
         if closedTabs.count > closedLimit { closedTabs.removeFirst(closedTabs.count - closedLimit) }
-        if closed.bookmarkID == nil, !isPrivate { TabStore.note(closed.id, at: closed.closedAt, in: &store.closes) }
+        if closed.bookmarkID == nil, !isPrivate, !closed.leftWithSpace { TabStore.note(closed.id, at: closed.closedAt, in: &store.closes) }
     }
 
     /// None for a tab an AI app opened (#607): Reopen Closed Tab would bring its page back in your profile.

@@ -122,7 +122,7 @@ final class SyncTabsHost {
         for manager in stores {
             for (space, list) in manager.tabsBySpace where spaces.contains(space) { for tab in list { inList[tab.id] = Held(tab: tab) } }
         }
-        let closedByYou = Set(stores.flatMap { $0.closedTabRecords.map(\.id) + $0.store.closes.keys })
+        let closedByYou = Set(stores.flatMap { $0.closedTabRecords.filter { !$0.leftWithSpace }.map(\.id) + $0.store.closes.keys })
         let archivedHere = Set(stores.flatMap { $0.store.archived.keys })
         var archived: [UUID: Date] = [:]
         for (id, held) in listed where inList[id] == nil && departed[id] == nil {
@@ -207,7 +207,7 @@ final class SyncTabsHost {
         for manager in stores {
             for (id, group) in manager.groups { here.groups[id] = group }
             here.splits += manager.splits.filter { $0.ids.allSatisfy(synced.contains) }
-            for closed in manager.closedTabRecords where closed.bookmarkID == nil {
+            for closed in manager.closedTabRecords where closed.bookmarkID == nil && !closed.leftWithSpace {
                 let at = closed.closedAt.addingTimeInterval(shift)
                 here.closed[closed.id] = max(here.closed[closed.id] ?? at, at)
             }
@@ -261,7 +261,7 @@ final class SyncTabsHost {
         var closedHere = departed.mapValues(\.at)
         let shift = clock().timeIntervalSince(Date())
         for manager in stores {
-            for closed in manager.closedTabRecords {
+            for closed in manager.closedTabRecords where !closed.leftWithSpace {
                 let at = closed.closedAt.addingTimeInterval(shift)
                 closedHere[closed.id] = max(closedHere[closed.id] ?? at, at)
             }

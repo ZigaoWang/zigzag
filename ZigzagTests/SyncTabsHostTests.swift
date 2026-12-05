@@ -454,4 +454,25 @@ import Testing
         open = [kept]
         #expect(read(host).closed[b.id] == nil)
     }
+
+    /// A space deleted on another Mac, its tab moved out of it there first: the tab it closes here is for ⇧⌘T here only,
+    /// never a close the other Macs act on.
+    @Test func aSpaceRemovedElsewhereClosesItsTabsHereWithoutSendingCloses() {
+        windows { host, w in
+            let other = Library.shared.addSpace(name: "Removed elsewhere").id
+            let tab = Tab(url: address("moved"), title: "moved", spaceID: other)
+            tab.isRestored = true
+            w[0].adopt([tab], in: other)
+            #expect(read(host).spaces[other]?.map(\.id) == [tab.id])
+            // Sync applies the delete.
+            Library.shared.removeSpace(other)
+            #expect(tab.isClosed)
+            let after = read(host)
+            #expect(after.closed[tab.id] == nil)
+            #expect(w[0].store.closes[tab.id] == nil)
+            // ⇧⌘T here still brings it back.
+            #expect(w[0].reopenClosedTab()?.url == address("moved"))
+        }
+    }
 }
+
