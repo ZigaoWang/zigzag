@@ -31551,89 +31551,6 @@
         }
       }
     },
-    "A site you switch on in Site Controls can use fetch, XMLHttpRequest and WebSocket to talk to a program on this Mac, over loopback only. Never the local network, and a page can’t switch itself on." : {
-      "comment" : "Explanation under the apps-on-this-Mac setting in Settings › Privacy. fetch, XMLHttpRequest and WebSocket are API names: keep them as they are.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eine Website, die du in den Website-Einstellungen einschaltest, kann über fetch, XMLHttpRequest und WebSocket mit einem Programm auf diesem Mac kommunizieren, nur über Loopback. Nie mit dem lokalen Netzwerk, und eine Seite kann sich nicht selbst einschalten."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un sitio que actives en Ajustes del sitio puede usar fetch, XMLHttpRequest y WebSocket para hablar con un programa de este Mac, solo por loopback. Nunca con la red local, y una página no puede activarse a sí misma."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un site que vous activez dans Réglages du site peut utiliser fetch, XMLHttpRequest et WebSocket pour communiquer avec un programme de ce Mac, uniquement par la boucle locale. Jamais sur le réseau local, et une page ne peut pas s’activer elle-même."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un sito che attivi nei Controlli del sito può usare fetch, XMLHttpRequest e WebSocket per comunicare con un programma su questo Mac, solo tramite loopback. Mai con la rete locale, e una pagina non può attivarsi da sola."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "サイトコントロールでオンにしたサイトは、fetch、XMLHttpRequest、WebSocketを使って、このMac上のプログラムとループバック経由でのみ通信できます。ローカルネットワークには接続できず、ページが自分でオンにすることもできません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사이트 제어에서 켠 사이트는 fetch, XMLHttpRequest 및 WebSocket을 사용해 이 Mac의 프로그램과 루프백으로만 통신할 수 있습니다. 로컬 네트워크에는 절대 접근할 수 없으며, 페이지가 스스로 이 설정을 켤 수도 없습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Een website die je inschakelt in de website-instellingen kan met fetch, XMLHttpRequest en WebSocket communiceren met een programma op deze Mac, alleen via loopback. Nooit via het lokale netwerk, en een pagina kan zichzelf niet inschakelen."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Witryna włączona w panelu „Ustawienia witryny” może używać fetch, XMLHttpRequest i WebSocket do komunikacji z programem na tym Macu, wyłącznie przez pętlę zwrotną. Nigdy w sieci lokalnej, a strona nie może włączyć się sama."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Um site que você ativa em Ajustes do site pode usar fetch, XMLHttpRequest e WebSocket para falar com um programa neste Mac, apenas por loopback. Nunca pela rede local, e uma página não pode se ativar sozinha."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сайт, который вы включили в настройках сайта, может использовать fetch, XMLHttpRequest и WebSocket для связи с программой на этом Mac, только через loopback. Не через локальную сеть, и страница не может включить это для себя сама."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Site Ayarları’nda açtığınız bir site, yalnızca geri döngü üzerinden bu Mac’teki bir programla konuşmak için fetch, XMLHttpRequest ve WebSocket kullanabilir. Yerel ağ üzerinden asla; ayrıca bir sayfa kendi kendini açamaz."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你在网站设置里开启的网站可以使用 fetch、XMLHttpRequest 和 WebSocket，与这台 Mac 上监听端口的程序通信，且只限本机回环。绝不涉及本地网络，页面也无法自行开启。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在「網站設定」中取得許可的網站，可以透過 fetch、XMLHttpRequest 和 WebSocket 與這台 Mac 上的程式通訊。連線僅限本機回送介面，不會連到區域網路，網站也不能自行取得許可。"
-          }
-        }
-      }
-    },
     "Before You Allow This" : {
       "comment" : "Title of the briefing shown before the apps-on-this-Mac setting can be turned on.",
       "localizations" : {
@@ -122250,89 +122167,6 @@
         }
       }
     },
-    "No extensions yet" : {
-      "comment" : "A setting in Settings › Extensions.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noch keine Erweiterungen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún no hay extensiones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune extension pour l’instant"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ancora nessuna estensione"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "機能拡張はまだありません"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "아직 확장 프로그램 없음"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nog geen extensies"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Brak rozszerzeń"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nenhuma extensão ainda"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Расширений пока нет"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Henüz genişletme yok"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还没有扩展"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還沒有延伸功能"
-          }
-        }
-      }
-    },
     "No flags match “%@”." : {
       "comment" : "In Settings › Developer › Feature Flags when its search finds nothing; what was typed.",
       "localizations" : {
@@ -123823,89 +123657,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無"
-          }
-        }
-      }
-    },
-    "None yet" : {
-      "comment" : "A row in Settings › Developer, shown when no page size is listed.\nA row in Settings › Developer, shown when no site is in Developer Mode.\nA setting in Settings › Privacy.\nUnder Always Translate in Settings › Translation, when there's no language.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noch keine"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todavía no hay ninguno"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien pour l’instant"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ancora nessuno"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "まだありません"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "아직 없음"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nog geen"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jeszcze brak"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nada ainda"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пока нет"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Henüz yok"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂无"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暫無"
           }
         }
       }
@@ -137882,172 +137633,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "個人"
-          }
-        }
-      }
-    },
-    "Continue where you left off" : {
-      "comment" : "A choice for “On launch” in Settings › General: the last session's windows come back.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dort weitermachen, wo du aufgehört hast"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continuar donde lo dejaste"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reprendre là où vous en étiez"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riprendi da dove avevi lasciato"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "前回の続きから"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "중단한 곳에서 계속하기"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ga verder waar je was gebleven"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kontynuuj od miejsca, w którym skończono"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continuar de onde parou"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Продолжить с того же места"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kaldığınız yerden devam et"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接着上次继续"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接著上次繼續"
-          }
-        }
-      }
-    },
-    "Continue where you left off brings back the windows and tabs you had. Open a new window starts with one window and keeps the last session in History › Reopen Last Session." : {
-      "comment" : "Explanation under “On launch” in Settings › General.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Dort weitermachen, wo du aufgehört hast“ bringt deine Fenster und Tabs zurück. „Neues Fenster öffnen“ beginnt mit einem Fenster und behält die letzte Sitzung unter „Verlauf“ › „Letzte Sitzung wieder öffnen“."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continuar donde lo dejaste recupera las ventanas y pestañas que tenías. Abrir una ventana nueva empieza con una sola ventana y guarda la última sesión en Historial › Reabrir última sesión."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reprendre là où vous en étiez rouvre les fenêtres et les onglets que vous aviez. Ouvrir une nouvelle fenêtre démarre avec une seule fenêtre et conserve la dernière session dans Historique › Rouvrir la dernière session."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Riprendi da dove avevi lasciato” riporta le finestre e i pannelli che avevi. “Apri una nuova finestra” inizia con una sola finestra e conserva l’ultima sessione in Cronologia › Riapri l’ultima sessione."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「前回の続きから」を選ぶと、前回のウインドウとタブが戻ります。「新規ウインドウを開く」を選ぶと、1つのウインドウで始まり、前回のセッションは「履歴 › 前回のセッションを再度開く」に残ります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‘중단한 곳에서 계속하기’를 선택하면 사용하던 윈도우와 탭이 다시 열립니다. ‘새로운 윈도우 열기’를 선택하면 윈도우 하나로 시작하고, 마지막 세션은 방문 기록 › 마지막 세션 다시 열기에 보관됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Ga verder waar je was gebleven” brengt de vensters en tabbladen terug die je had. “Open een nieuw venster” begint met één venster en bewaart de laatste sessie in Geschiedenis › Open laatste sessie opnieuw."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Kontynuuj od miejsca, w którym skończono” przywraca okna i karty, które były otwarte. „Otwórz nowe okno” zaczyna od jednego okna i zachowuje ostatnią sesję w „Historia” › „Otwórz ponownie ostatnią sesję”."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continuar de onde parou traz de volta as janelas e abas que você tinha. Abrir uma nova janela começa com uma janela e mantém a última sessão em Histórico › Reabrir última sessão."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Продолжить с того же места» возвращает окна и вкладки, которые у вас были. «Открыть новое окно» начинает с одного окна и оставляет прошлый сеанс в меню «История» › «Открыть последний сеанс снова»."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Kaldığınız yerden devam et” pencerelerinizi ve sekmelerinizi geri getirir. “Yeni bir pencere aç” tek bir pencereyle başlar ve son oturumu Geçmiş › Son Oturumu Yeniden Aç’ta tutar."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“接着上次继续”会带回你之前的窗口和标签页。“打开一个新窗口”只打开一个窗口，上次的会话可以在“历史记录 › 重新打开上次会话”里找回。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「接著上次繼續」會帶回你之前的視窗和分頁。「開啟一個新視窗」只開啟一個視窗，上次的工作階段可以在「瀏覽記錄 › 重新開啟上次工作階段」裡找回。"
           }
         }
       }
@@ -168118,89 +167703,6 @@
         }
       }
     },
-    "Open a new window" : {
-      "comment" : "A choice for “On launch” in Settings › General: one new window, the last session left for History › Reopen Last Session.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neues Fenster öffnen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir una ventana nueva"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir une nouvelle fenêtre"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri una nuova finestra"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新規ウインドウを開く"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "새로운 윈도우 열기"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open een nieuw venster"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otwórz nowe okno"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir uma nova janela"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Открыть новое окно"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yeni bir pencere aç"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开一个新窗口"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開啟一個新視窗"
-          }
-        }
-      }
-    },
     "Start Speaking" : {
       "comment" : "Edit › Speech menu item.",
       "localizations" : {
@@ -181748,89 +181250,6 @@
         }
       }
     },
-    "Tools for building websites, on the sites in Developer Mode and nowhere else. Turn it on for any site in its Site Controls, in the command bar or with View › Developer. A tab in Developer Mode has a dashed outline in the sidebar." : {
-      "comment" : "Explanation under the Developer Mode switch in Settings › Developer.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tools zum Erstellen von Websites, nur auf den Websites im Entwicklermodus. Schalte ihn für eine Website in ihren Website-Einstellungen, in der Befehlsleiste oder über „Darstellung“ › „Entwickler“ ein. Ein Tab im Entwicklermodus hat in der Seitenleiste einen gestrichelten Rahmen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Herramientas para crear sitios web, en los sitios en modo de desarrollo y en ningún otro. Actívalo en cualquier sitio desde sus Ajustes del sitio, en la barra de comandos o con Visualización › Desarrollo. Una pestaña en modo de desarrollo tiene un contorno discontinuo en la barra lateral."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des outils pour créer des sites web, sur les sites en mode développeur et nulle part ailleurs. Activez-le pour n’importe quel site dans ses Réglages du site, dans la barre de commandes ou avec Présentation › Développeur. Un onglet en mode développeur a un contour en pointillés dans la barre latérale."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strumenti per creare siti web, solo sui siti in modalità sviluppatore. Attivala per qualsiasi sito nei suoi Controlli del sito, nella barra dei comandi o con Vista › Sviluppatore. Un pannello in modalità sviluppatore ha un contorno tratteggiato nella barra laterale."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Webサイトを作るためのツールで、デベロッパモードのサイトでのみ表示されます。サイトコントロール、コマンドバー、または「表示 › デベロッパ」から、どのサイトでもオンにできます。デベロッパモードのタブは、サイドバーで破線の枠が付きます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "개발자 모드인 사이트에서만 사용할 수 있는 웹 사이트 제작 도구입니다. 사이트 제어, 명령 막대 또는 보기 › 개발자에서 사이트별로 켤 수 있습니다. 개발자 모드인 탭은 사이드바에서 점선 윤곽선으로 표시됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tools om websites te bouwen, alleen op websites in ontwikkelaarsmodus en nergens anders. Zet het voor een website aan in de website-instellingen, in de opdrachtbalk of met Weergave › Ontwikkelaar. Een tabblad in ontwikkelaarsmodus heeft een gestippelde omtrek in de navigatiekolom."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Narzędzia do tworzenia witryn, tylko w witrynach w trybie programisty. Włącz je dla dowolnej witryny w panelu „Ustawienia witryny”, na pasku poleceń lub przez „Widok” › „Programista”. Karta w trybie programisty ma przerywany kontur na pasku bocznym."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ferramentas para criar sites, nos sites em Modo de desenvolvedor e em nenhum outro lugar. Ative para qualquer site em Ajustes do site, na barra de comandos ou com Visualizar › Desenvolvedor. Uma aba em Modo de desenvolvedor tem contorno tracejado na barra lateral."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Инструменты для создания сайтов, только на сайтах в режиме разработчика и больше нигде. Включите для любого сайта в его настройках сайта, в командной панели или через «Вид» › «Разработчик». Вкладка в режиме разработчика обведена пунктиром в боковом меню."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Web siteleri geliştirmek için araçlar, yalnızca Geliştirici Modundaki sitelerde. Herhangi bir site için Site Ayarları’nda, komut çubuğunda veya Görünüm › Geliştirici ile açın. Geliştirici Modundaki bir sekmenin kenar çubuğunda kesik çizgili bir çerçeve olur."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用于构建网站的工具，只在开发者模式中的网站上显示。可以在任一网站的“网站设置”、命令栏或“显示 › 开发者”中为它开⁠启。处于开发者模式的标签页在边栏中带有虚线边框。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用於建置網站的工具，只在開發者模式中的網站上顯示。可以在任一網站的「網站設定」、指令列或「顯示 › 開發者」中為它開⁠啟。處於開發者模式的分頁在側邊欄中帶有虛線邊框。"
-          }
-        }
-      }
-    },
     "Transformations" : {
       "comment" : "Submenu of the Edit menu.",
       "localizations" : {
@@ -184981,89 +184400,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "網址"
-          }
-        }
-      }
-    },
-    "Under sign-in fields, only on the site each was saved for. Passwords… there opens the Passwords app and password manager apps." : {
-      "comment" : "Explanation under “Fill saved passwords” in Settings › Passwords. Passwords… is the row in the fill-password menu; the Passwords app is Apple’s, password manager apps are ones like 1Password.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unter Anmeldefeldern, nur auf der Website, für die das Passwort gesichert wurde. „Passwörter …“ öffnet dort die App „Passwörter“ und Passwortmanager-Apps."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bajo los campos de inicio de sesión, solo en el sitio para el que se guardó cada una. Contraseñas… ahí abre la app Contraseñas y los gestores de contraseñas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sous les champs de connexion, uniquement sur le site pour lequel chacun a été enregistré. Mots de passe… y ouvre l’app Mots de passe et les gestionnaires de mots de passe."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sotto i campi di accesso, solo sul sito per cui ciascuna è stata salvata. Password… lì apre l’app Password e le app di gestione delle password."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ログインフィールドの下に、そのパスワードを保存したサイトでのみ表示されます。そこにある「パスワード…」で、パスワードAppやパスワード管理Appが開きます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "로그인 필드 아래에, 각 암호를 저장한 사이트에서만 표시됩니다. 그곳의 ‘암호…’를 선택하면 암호 앱과 암호 관리자 앱이 열립니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Onder aanmeldvelden, alleen op de website waarvoor elk is bewaard. “Wachtwoorden…” daar opent de app Wachtwoorden en wachtwoordbeheerapps."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pod polami logowania, tylko w witrynie, dla której każde zostało zachowane. „Hasła…” tam otwiera aplikację Hasła i aplikacje do zarządzania hasłami."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abaixo de campos de login, somente no site para o qual cada uma foi salva. Senhas… ali abre o app Senhas e apps de gerenciamento de senhas."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Под полями входа, только на сайте, для которого пароль сохранён. «Пароли…» там открывает приложение «Пароли» и приложения-менеджеры паролей."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Giriş alanlarının altında, yalnızca her birinin kaydedildiği sitede. Oradaki Parolalar… Parolalar uygulamasını ve parola yöneticisi uygulamalarını açar."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示在登录框下方，只在密码所属的网站上。点按其中的“密码…”可打开“密码”App 和密码管理器 App。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示在登入框下方，只在密碼所屬的網站上。點一下其中的「密碼…」可開啟「密碼」App 和密碼管理器 App。"
           }
         }
       }
@@ -193364,7 +192700,7 @@
       }
     },
     "Websites" : {
-      "comment" : "VoiceOver name of the list of sites in Settings › Privacy › Stored by Websites.",
+      "comment" : "VoiceOver name of the list of sites in Settings › Privacy › Stored by Websites.\nA heading in Settings › Appearance, over Page zoom and Dark pages: how websites look.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -229344,255 +228680,6 @@
         }
       }
     },
-    "All your tabs" : {
-      "comment" : "A choice for “AI apps can use” in Settings › Automation: AI apps can use every tab of your windows but private ones.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle deine Tabs"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todas tus pestañas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tous vos onglets"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tutti i tuoi pannelli"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべてのタブ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모든 탭"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Al je tabbladen"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wszystkie Twoje karty"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todas as suas abas"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Все ваши вкладки"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tüm sekmeleriniz"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的所有标签页"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的所有分頁"
-          }
-        }
-      }
-    },
-    "Only tabs you give them" : {
-      "comment" : "A choice for “AI apps can use” in Settings › Automation: AI apps see only tabs you give them from the tab's menu, and the tabs they open.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nur Tabs, die du ihnen gibst"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo las pestañas que les des"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seulement les onglets que vous leur confiez"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo i pannelli che dai loro"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "渡したタブのみ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "내가 넘겨준 탭만"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alleen tabbladen die je ze geeft"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tylko karty, które im przekażesz"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Só as abas que você der a eles"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Только вкладки, которые вы им дадите"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yalnızca onlara verdiğiniz sekmeler"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "仅限你交给它们的标签页"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "僅限你交給它們的分頁"
-          }
-        }
-      }
-    },
-    "Their own window, in the background" : {
-      "comment" : "A choice for “AI apps can use” in Settings › Automation: AI apps get a hidden window of their own, on the AI Apps profile, and can't see your windows.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein eigenes Fenster, im Hintergrund"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Su propia ventana, en segundo plano"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leur propre fenêtre, en arrière-plan"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una finestra tutta loro, in background"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "専用のウインドウ（バックグラウンド）"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "전용 윈도우(백그라운드)"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Een eigen venster, op de achtergrond"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Własne okno, w tle"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uma janela própria, em segundo plano"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Собственное окно в фоновом режиме"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kendi pencereleri, arka planda"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "它们自己的窗口，在后台运行"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "它們自己的視窗，在背景執行"
-          }
-        }
-      }
-    },
     "They can list and use every tab in your windows. Never private windows." : {
       "comment" : "Explanation under “AI apps can use” in Settings › Automation, with All your tabs chosen.",
       "localizations" : {
@@ -233882,172 +232969,6 @@
         }
       }
     },
-    "No file types. Every download goes to the folder above." : {
-      "comment" : "In Settings › Downloads, when no file type has a destination of its own.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine Dateitypen. Jeder Download kommt in den Ordner oben."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin tipos de archivo. Todas las descargas van a la carpeta de arriba."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun type de fichier. Chaque téléchargement va dans le dossier ci-dessus."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessun tipo di file. Ogni download va nella cartella qui sopra."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ファイルの種類はありません。すべてのダウンロードは上のフォルダに保存されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "파일 유형 없음. 모든 다운로드는 위의 폴더에 저장됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geen bestandstypen. Elke download gaat naar de map hierboven."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Brak typów plików. Każde pobranie trafia do powyższego folderu."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nenhum tipo de arquivo. Todo download vai para a pasta acima."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Типов файлов нет. Все загрузки попадают в папку выше."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dosya türü yok. Her indirme yukarıdaki klasöre gider."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有文件类型。所有下载都会存储到上方文件夹。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有檔案類型。所有下載都會儲存到上方資料夾。"
-          }
-        }
-      }
-    },
-    "No rules. Downloads are saved by Zigzag." : {
-      "comment" : "In Settings › Downloads, when no rule has been made.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine Regeln. Zigzag sichert die Downloads."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin reglas. Zigzag guarda las descargas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune règle. Zigzag enregistre les téléchargements."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessuna regola. I download vengono salvati da Zigzag."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ルールはありません。ダウンロードはZigzagが保存します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "규칙 없음. 다운로드는 Zigzag가 저장합니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geen regels. Downloads worden door Zigzag bewaard."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Brak reguł. Pobrane pliki zachowuje Zigzag."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nenhuma regra. Os downloads são salvos pelo Zigzag."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Правил нет. Загрузки сохраняет Zigzag."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kural yok. İndirmeleri Zigzag kaydeder."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有规则。下载内容由 Zigzag 存储。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有規則。下載內容由 Zigzag 儲存。"
-          }
-        }
-      }
-    },
     "Type an address to see which rule takes it." : {
       "comment" : "Under the test address in Settings › Downloads, before anything is typed.",
       "localizations" : {
@@ -236285,6 +235206,1334 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輸入 %1$@、Tab，再輸入 %2$@，就會在 %3$@ 搜尋「%4$@」。"
+          }
+        }
+      }
+    },
+    "Continue Where You Left Off" : {
+      "comment" : "A choice for “On launch” in Settings › General: the last session's windows come back.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dort weitermachen, wo du aufgehört hast"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar donde lo dejaste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre là où vous en étiez"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprendi da dove avevi lasciato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前回の続きから"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중단한 곳에서 계속하기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ga verder waar je was gebleven"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontynuuj od miejsca, w którym skończono"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar de onde parou"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить с того же места"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaldığınız yerden devam et"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接着上次继续"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接著上次繼續"
+          }
+        }
+      }
+    },
+    "Open a New Window" : {
+      "comment" : "A choice for “On launch” in Settings › General: one new window, the last session left for History › Reopen Last Session.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Fenster öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir una ventana nueva"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir une nouvelle fenêtre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri una nuova finestra"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新規ウインドウを開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새로운 윈도우 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open een nieuw venster"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz nowe okno"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir uma nova janela"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть новое окно"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni bir pencere aç"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开一个新窗口"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟一個新視窗"
+          }
+        }
+      }
+    },
+    "Continue Where You Left Off brings back the windows and tabs you had. Open a New Window starts with one window and keeps the last session in History › Reopen Last Session." : {
+      "comment" : "Explanation under “On launch” in Settings › General.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Dort weitermachen, wo du aufgehört hast“ bringt deine Fenster und Tabs zurück. „Neues Fenster öffnen“ beginnt mit einem Fenster und behält die letzte Sitzung unter „Verlauf“ › „Letzte Sitzung wieder öffnen“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar donde lo dejaste recupera las ventanas y pestañas que tenías. Abrir una ventana nueva empieza con una sola ventana y guarda la última sesión en Historial › Reabrir última sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre là où vous en étiez rouvre les fenêtres et les onglets que vous aviez. Ouvrir une nouvelle fenêtre démarre avec une seule fenêtre et conserve la dernière session dans Historique › Rouvrir la dernière session."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Riprendi da dove avevi lasciato” riporta le finestre e i pannelli che avevi. “Apri una nuova finestra” inizia con una sola finestra e conserva l’ultima sessione in Cronologia › Riapri l’ultima sessione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「前回の続きから」を選ぶと、前回のウインドウとタブが戻ります。「新規ウインドウを開く」を選ぶと、1つのウインドウで始まり、前回のセッションは「履歴 › 前回のセッションを再度開く」に残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘중단한 곳에서 계속하기’를 선택하면 사용하던 윈도우와 탭이 다시 열립니다. ‘새로운 윈도우 열기’를 선택하면 윈도우 하나로 시작하고, 마지막 세션은 방문 기록 › 마지막 세션 다시 열기에 보관됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Ga verder waar je was gebleven” brengt de vensters en tabbladen terug die je had. “Open een nieuw venster” begint met één venster en bewaart de laatste sessie in Geschiedenis › Open laatste sessie opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Kontynuuj od miejsca, w którym skończono” przywraca okna i karty, które były otwarte. „Otwórz nowe okno” zaczyna od jednego okna i zachowuje ostatnią sesję w „Historia” › „Otwórz ponownie ostatnią sesję”."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar de onde parou traz de volta as janelas e abas que você tinha. Abrir uma nova janela começa com uma janela e mantém a última sessão em Histórico › Reabrir última sessão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Продолжить с того же места» возвращает окна и вкладки, которые у вас были. «Открыть новое окно» начинает с одного окна и оставляет прошлый сеанс в меню «История» › «Открыть последний сеанс снова»."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Kaldığınız yerden devam et” pencerelerinizi ve sekmelerinizi geri getirir. “Yeni bir pencere aç” tek bir pencereyle başlar ve son oturumu Geçmiş › Son Oturumu Yeniden Aç’ta tutar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“接着上次继续”会带回你之前的窗口和标签页。“打开一个新窗口”只打开一个窗口，上次的会话可以在“历史记录 › 重新打开上次会话”里找回。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「接著上次繼續」會帶回你之前的視窗和分頁。「開啟一個新視窗」只開啟一個視窗，上次的工作階段可以在「瀏覽記錄 › 重新開啟上次工作階段」裡找回。"
+          }
+        }
+      }
+    },
+    "All Your Tabs" : {
+      "comment" : "A choice for “AI apps can use” in Settings › Automation: AI apps can use every tab of your windows but private ones.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle deine Tabs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas tus pestañas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous vos onglets"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutti i tuoi pannelli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのタブ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 탭"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al je tabbladen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wszystkie Twoje karty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas as suas abas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все ваши вкладки"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm sekmeleriniz"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的所有标签页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的所有分頁"
+          }
+        }
+      }
+    },
+    "Only Tabs You Give Them" : {
+      "comment" : "A choice for “AI apps can use” in Settings › Automation: AI apps see only tabs you give them from the tab's menu, and the tabs they open.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Tabs, die du ihnen gibst"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo las pestañas que les des"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seulement les onglets que vous leur confiez"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo i pannelli che dai loro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "渡したタブのみ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내가 넘겨준 탭만"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen tabbladen die je ze geeft"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tylko karty, które im przekażesz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só as abas que você der a eles"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только вкладки, которые вы им дадите"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca onlara verdiğiniz sekmeler"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅限你交给它们的标签页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅限你交給它們的分頁"
+          }
+        }
+      }
+    },
+    "Their Own Window, in the Background" : {
+      "comment" : "A choice for “AI apps can use” in Settings › Automation: AI apps get a hidden window of their own, on the AI Apps profile, and can't see your windows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein eigenes Fenster, im Hintergrund"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su propia ventana, en segundo plano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leur propre fenêtre, en arrière-plan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una finestra tutta loro, in background"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "専用のウインドウ（バックグラウンド）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전용 윈도우(백그라운드)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een eigen venster, op de achtergrond"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Własne okno, w tle"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma janela própria, em segundo plano"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Собственное окно в фоновом режиме"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kendi pencereleri, arka planda"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它们自己的窗口，在后台运行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它們自己的視窗，在背景執行"
+          }
+        }
+      }
+    },
+    "Your Data" : {
+      "comment" : "A heading in Settings › General, over Sync with iCloud, Import from another browser and Export your data.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Daten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus datos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos données"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi dati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "データ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 데이터"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je gegevens"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoje dane"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus dados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши данные"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verileriniz"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的数据"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的資料"
+          }
+        }
+      }
+    },
+    "Sidebar" : {
+      "comment" : "A heading in Settings › Appearance, over the settings for how the sidebar looks and behaves.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seitenleiste"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra lateral"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barre latérale"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra laterale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイドバー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사이드바"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navigatiekolom"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasek boczny"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra lateral"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Боковое меню"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenar çubuğu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "边栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "側邊欄"
+          }
+        }
+      }
+    },
+    "Moving Around" : {
+      "comment" : "A heading in Settings › Tabs, over ⌃Tab, Vim keys, swiping, pinching and scrolling: how you move between tabs and pages.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navigieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navegación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navigation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navigazione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이동"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navigeren"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nawigacja"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navegação"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Навигация"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gezinme"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导航"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "導覽"
+          }
+        }
+      }
+    },
+    "Background Tabs" : {
+      "comment" : "A heading in Settings › Tabs, over archiving unused tabs and putting busy ones to sleep.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabs im Hintergrund"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pestañas en segundo plano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onglets en arrière-plan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pannelli in background"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックグラウンドのタブ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "백그라운드 탭"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabbladen op de achtergrond"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karty w tle"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abas em segundo plano"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фоновые вкладки"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arka plandaki sekmeler"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后台标签页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "背景分頁"
+          }
+        }
+      }
+    },
+    "Video" : {
+      "comment" : "A heading in Settings › Tabs, over the mini player and full screen video settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vídeo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vidéo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビデオ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비디오"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wideo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vídeo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видео"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视频"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "影片"
+          }
+        }
+      }
+    },
+    "Tools for building websites, on the sites in Developer Mode and nowhere else. Turn it on for any site in its Site Controls, in the command bar or with View › Developer. A tab in Developer Mode has a hammer on its icon in the sidebar." : {
+      "comment" : "Explanation under the Developer Mode switch in Settings › Developer.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tools zum Erstellen von Websites, nur auf den Websites im Entwicklermodus. Schalte ihn für eine Website in ihren Website-Einstellungen, in der Befehlsleiste oder über „Darstellung“ › „Entwickler“ ein. Ein Tab im Entwicklermodus hat in der Seitenleiste einen Hammer auf seinem Symbol."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herramientas para crear sitios web, en los sitios en modo de desarrollo y en ningún otro. Actívalo en cualquier sitio desde sus Ajustes del sitio, en la barra de comandos o con Visualización › Desarrollo. Una pestaña en modo de desarrollo tiene un martillo en su icono en la barra lateral."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des outils pour créer des sites web, sur les sites en mode développeur et nulle part ailleurs. Activez-le pour n’importe quel site dans ses Réglages du site, dans la barre de commandes ou avec Présentation › Développeur. Un onglet en mode développeur a un marteau sur son icône dans la barre latérale."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumenti per creare siti web, solo sui siti in modalità sviluppatore. Attivala per qualsiasi sito nei suoi Controlli del sito, nella barra dei comandi o con Vista › Sviluppatore. Un pannello in modalità sviluppatore ha un martello sulla sua icona nella barra laterale."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webサイトを作るためのツールで、デベロッパモードのサイトでのみ表示されます。サイトコントロール、コマンドバー、または「表示 › デベロッパ」から、どのサイトでもオンにできます。デベロッパモードのタブは、サイドバーでアイコンにハンマーが付きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개발자 모드인 사이트에서만 사용할 수 있는 웹 사이트 제작 도구입니다. 사이트 제어, 명령 막대 또는 보기 › 개발자에서 사이트별로 켤 수 있습니다. 개발자 모드인 탭은 사이드바에서 아이콘에 망치가 표시됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tools om websites te bouwen, alleen op websites in ontwikkelaarsmodus en nergens anders. Zet het voor een website aan in de website-instellingen, in de opdrachtbalk of met Weergave › Ontwikkelaar. Een tabblad in ontwikkelaarsmodus heeft een hamer op zijn symbool in de navigatiekolom."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narzędzia do tworzenia witryn, tylko w witrynach w trybie programisty. Włącz je dla dowolnej witryny w panelu „Ustawienia witryny”, na pasku poleceń lub przez „Widok” › „Programista”. Karta w trybie programisty ma młotek na ikonie na pasku bocznym."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferramentas para criar sites, nos sites em Modo de desenvolvedor e em nenhum outro lugar. Ative para qualquer site em Ajustes do site, na barra de comandos ou com Visualizar › Desenvolvedor. Uma aba em Modo de desenvolvedor tem um martelo no ícone na barra lateral."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Инструменты для создания сайтов, только на сайтах в режиме разработчика и больше нигде. Включите для любого сайта в его настройках сайта, в командной панели или через «Вид» › «Разработчик». У вкладки в режиме разработчика на значке в боковом меню есть молоток."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web siteleri geliştirmek için araçlar, yalnızca Geliştirici Modundaki sitelerde. Herhangi bir site için Site Ayarları’nda, komut çubuğunda veya Görünüm › Geliştirici ile açın. Geliştirici Modundaki bir sekmenin kenar çubuğundaki simgesinde bir çekiç olur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于构建网站的工具，只在开发者模式中的网站上显示。可以在任一网站的“网站设置”、命令栏或“显示 › 开发者”中为它开⁠启。处于开发者模式的标签页在边栏中的图标上带有锤子。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用於建置網站的工具，只在開發者模式中的網站上顯示。可以在任一網站的「網站設定」、指令列或「顯示 › 開發者」中為它開⁠啟。處於開發者模式的分頁在側邊欄中的圖像上帶有鎚子。"
+          }
+        }
+      }
+    },
+    "Offered under sign-in fields, only on the site each was saved for. Passwords… in that menu opens the Passwords app or your password manager." : {
+      "comment" : "Explanation under “Fill saved passwords” in Settings › Passwords. Passwords… is the row in the fill-password menu; the Passwords app is Apple’s, a password manager is an app like 1Password.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angeboten unter Anmeldefeldern, nur auf der Website, für die das Passwort gesichert wurde. „Passwörter …“ in diesem Menü öffnet die App „Passwörter“ oder deinen Passwortmanager."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ofrecen bajo los campos de inicio de sesión, solo en el sitio para el que se guardó cada una. Contraseñas… en ese menú abre la app Contraseñas o tu gestor de contraseñas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proposés sous les champs de connexion, uniquement sur le site pour lequel chacun a été enregistré. Mots de passe… dans ce menu ouvre l’app Mots de passe ou votre gestionnaire de mots de passe."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proposte sotto i campi di accesso, solo sul sito per cui ciascuna è stata salvata. Password… in quel menu apre l’app Password o il tuo gestore di password."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログインフィールドの下に、そのパスワードを保存したサイトでのみ表示されます。そのメニューの「パスワード…」で、パスワードAppやお使いのパスワード管理Appが開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인 필드 아래에, 각 암호를 저장한 사이트에서만 제안됩니다. 그 메뉴의 ‘암호…’를 선택하면 암호 앱이나 사용 중인 암호 관리자가 열립니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aangeboden onder aanmeldvelden, alleen op de website waarvoor elk is bewaard. “Wachtwoorden…” in dat menu opent de app Wachtwoorden of je wachtwoordbeheerder."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proponowane pod polami logowania, tylko w witrynie, dla której każde zostało zachowane. „Hasła…” w tym menu otwiera aplikację Hasła lub Twój menedżer haseł."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oferecidas abaixo de campos de login, somente no site para o qual cada uma foi salva. Senhas… nesse menu abre o app Senhas ou seu gerenciador de senhas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предлагаются под полями входа, только на сайте, для которого пароль сохранён. «Пароли…» в этом меню открывает приложение «Пароли» или ваш менеджер паролей."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giriş alanlarının altında, yalnızca her birinin kaydedildiği sitede önerilir. O menüdeki Parolalar… Parolalar uygulamasını veya parola yöneticinizi açar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在登录框下方提供，只在密码所属的网站上。点按该菜单中的“密码…”可打开“密码”App 或你的密码管理器。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在登入框下方提供，只在密碼所屬的網站上。點一下該選單中的「密碼…」可開啟「密碼」App 或你的密碼管理器。"
+          }
+        }
+      }
+    },
+    "A site you turn this on for in Site Controls can talk to apps running on this Mac. Never to other devices on your network, and a page can’t turn it on by itself." : {
+      "comment" : "Explanation under the apps-on-this-Mac setting in Settings › Privacy.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Website, für die du das in den Website-Einstellungen einschaltest, kann mit Apps auf diesem Mac kommunizieren. Nie mit anderen Geräten in deinem Netzwerk, und eine Seite kann es nicht selbst einschalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un sitio para el que lo actives en Ajustes del sitio puede comunicarse con apps de este Mac. Nunca con otros dispositivos de tu red, y una página no puede activarlo por sí misma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un site pour lequel vous l’activez dans Réglages du site peut communiquer avec les apps de ce Mac. Jamais avec d’autres appareils de votre réseau, et une page ne peut pas l’activer elle-même."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un sito per cui lo attivi nei Controlli del sito può comunicare con le app in esecuzione su questo Mac. Mai con altri dispositivi della tua rete, e una pagina non può attivarlo da sola."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイトコントロールでこれをオンにしたサイトは、このMacで動いているAppと通信できます。ネットワーク上のほかのデバイスとは通信できず、ページが自分でオンにすることもできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사이트 제어에서 이 설정을 켠 사이트는 이 Mac에서 실행 중인 앱과 통신할 수 있습니다. 네트워크의 다른 기기와는 절대 통신할 수 없으며, 페이지가 스스로 켤 수도 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een website waarvoor je dit inschakelt in de website-instellingen kan communiceren met apps op deze Mac. Nooit met andere apparaten in je netwerk, en een pagina kan het niet zelf inschakelen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Witryna, dla której włączysz to w panelu „Ustawienia witryny”, może komunikować się z aplikacjami działającymi na tym Macu. Nigdy z innymi urządzeniami w Twojej sieci, a strona nie może włączyć tego sama."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um site para o qual você ativar isto em Ajustes do site pode falar com apps em execução neste Mac. Nunca com outros dispositivos da sua rede, e uma página não pode ativar isso sozinha."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сайт, для которого вы включили это в настройках сайта, может связываться с приложениями на этом Mac. Никогда — с другими устройствами в вашей сети, и страница не может включить это сама."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Site Ayarları’nda bunu açtığınız bir site, bu Mac’te çalışan uygulamalarla konuşabilir. Ağınızdaki başka aygıtlarla asla; ayrıca bir sayfa bunu kendi kendine açamaz."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在“网站设置”中为其开⁠启此项的网站，可以与这台 Mac 上运行的 App 通信。绝不会连到你网络中的其他设备，页面也无法自行开⁠启。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在「網站設定」中為其開⁠啟此項的網站，可以與這台 Mac 上執行的 App 通訊。絕不會連到你網路中的其他裝置，網站也不能自行開⁠啟。"
+          }
+        }
+      }
+    },
+    "Give a kind of file, like PDF, a folder of its own. Everything else goes to the folder above." : {
+      "comment" : "In Settings › Downloads, under File Types, when no file type has a destination of its own: what adding one does.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib einem Dateityp wie PDF einen eigenen Ordner. Alles andere kommt in den Ordner oben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da a un tipo de archivo, como PDF, una carpeta propia. Todo lo demás va a la carpeta de arriba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donnez à un type de fichier, comme PDF, son propre dossier. Tout le reste va dans le dossier ci-dessus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assegna a un tipo di file, come PDF, una cartella tutta sua. Tutto il resto va nella cartella qui sopra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDFなどのファイルの種類ごとに専用のフォルダを指定できます。それ以外は上のフォルダに保存されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF 같은 파일 유형에 전용 폴더를 지정할 수 있습니다. 나머지는 위의 폴더에 저장됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geef een bestandstype, zoals pdf, een eigen map. Al het andere gaat naar de map hierboven."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przypisz typowi pliku, np. PDF, osobny folder. Wszystko inne trafia do powyższego folderu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dê a um tipo de arquivo, como PDF, uma pasta própria. Todo o resto vai para a pasta acima."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назначьте типу файлов, например PDF, отдельную папку. Всё остальное попадает в папку выше."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF gibi bir dosya türüne kendi klasörünü verin. Geri kalan her şey yukarıdaki klasöre gider."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以为某类文件（如 PDF）指定单独的文件夹。其他下载都会存储到上方文件夹。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以為某類檔案（如 PDF）指定專屬資料夾。其他下載都會儲存到上方資料夾。"
+          }
+        }
+      }
+    },
+    "Send downloads or links to another app, like a download manager or a video player." : {
+      "comment" : "In Settings › Downloads, under Hand Off Downloads and Links, when no rule has been made: what a rule does.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib Downloads oder Links an eine andere App weiter, etwa einen Downloadmanager oder einen Videoplayer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía descargas o enlaces a otra app, como un gestor de descargas o un reproductor de vídeo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyez des téléchargements ou des liens vers une autre app, comme un gestionnaire de téléchargements ou un lecteur vidéo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia download o link a un’altra app, come un gestore di download o un lettore video."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードやリンクを、ダウンロードマネージャやビデオプレーヤーなどほかのAppに渡せます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드나 링크를 다운로드 관리자나 비디오 플레이어 같은 다른 앱으로 보낼 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuur downloads of links naar een andere app, zoals een downloadmanager of een videospeler."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wysyłaj pobierane pliki lub linki do innej aplikacji, np. menedżera pobierania lub odtwarzacza wideo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envie downloads ou links para outro app, como um gerenciador de downloads ou um reprodutor de vídeo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Передавайте загрузки или ссылки другому приложению, например менеджеру загрузок или видеоплееру."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndirmeleri veya bağlantıları indirme yöneticisi ya da video oynatıcı gibi başka bir uygulamaya gönderin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把下载或链接交给其他 App，比如下载管理器或视频播放器。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把下載或連結交給其他 App，例如下載管理器或影片播放器。"
           }
         }
       }
