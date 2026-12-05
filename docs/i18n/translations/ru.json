@@ -16491,6 +16491,42 @@
         "state": "translated",
         "value": "Прокси, через который идут страницы, нужны имя и пароль."
       }
+    },
+    "As They Are": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Без изменений"
+      }
+    },
+    "Dimmed": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Приглушённые"
+      }
+    },
+    "Grayscale": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Оттенки серого"
+      }
+    },
+    "Pictures in dark PDFs": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Изображения в тёмных PDF"
+      }
+    },
+    "How pictures look on a PDF's dark pages.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Как выглядят изображения на тёмных страницах PDF."
+      }
+    },
+    "pdf images photos dim dimmed gray grayscale black and white night dark mode": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "pdf изображения картинки фото приглушить затемнить серый оттенки серого чёрно-белый ночь тёмный режим"
+      }
     }
   },
   "language": "ru"

@@ -15783,6 +15783,42 @@
         "state": "translated",
         "value": "Der Proxy, über den Seiten laufen, erfordert einen Namen und ein Passwort."
       }
+    },
+    "As They Are": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Unverändert"
+      }
+    },
+    "Dimmed": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Abgedunkelt"
+      }
+    },
+    "Grayscale": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Graustufen"
+      }
+    },
+    "Pictures in dark PDFs": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bilder in dunklen PDFs"
+      }
+    },
+    "How pictures look on a PDF's dark pages.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Wie Bilder auf den dunklen Seiten eines PDFs aussehen."
+      }
+    },
+    "pdf images photos dim dimmed gray grayscale black and white night dark mode": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "pdf bilder images fotos dimmen abdunkeln abgedunkelt grau graustufen grayscale schwarzweiß nacht dunkelmodus dark mode"
+      }
     }
   },
   "language": "de"

@@ -15380,6 +15380,42 @@
         "state": "translated",
         "value": "페이지가 거치는 프록시에 이름과 암호가 필요합니다."
       }
+    },
+    "As They Are": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "그대로"
+      }
+    },
+    "Dimmed": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "어둡게"
+      }
+    },
+    "Grayscale": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "그레이스케일"
+      }
+    },
+    "Pictures in dark PDFs": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "다크 PDF의 이미지"
+      }
+    },
+    "How pictures look on a PDF's dark pages.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "PDF의 다크 페이지에서 이미지가 표시되는 방식입니다."
+      }
+    },
+    "pdf images photos dim dimmed gray grayscale black and white night dark mode": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "pdf images photos dim dimmed gray grayscale 이미지 사진 어둡게 회색 그레이스케일 흑백 야간 다크 모드"
+      }
     }
   },
   "InfoPlist": {

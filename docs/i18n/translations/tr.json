@@ -15734,6 +15734,42 @@
         "state": "translated",
         "value": "Sayfaların geçtiği proxy bir ad ve parola gerektiriyor."
       }
+    },
+    "As They Are": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Olduğu Gibi"
+      }
+    },
+    "Dimmed": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Karartılmış"
+      }
+    },
+    "Grayscale": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Gri Tonlama"
+      }
+    },
+    "Pictures in dark PDFs": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Koyu PDF’lerdeki resimler"
+      }
+    },
+    "How pictures look on a PDF's dark pages.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bir PDF’nin koyu sayfalarında resimlerin nasıl göründüğü."
+      }
+    },
+    "pdf images photos dim dimmed gray grayscale black and white night dark mode": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "pdf resimler görseller fotoğraflar karart karartılmış gri gri tonlama siyah beyaz gece koyu mod"
+      }
     }
   },
   "InfoPlist": {

@@ -16442,6 +16442,42 @@
         "state": "translated",
         "value": "Proxy, przez które przechodzą strony, wymaga nazwy i hasła."
       }
+    },
+    "As They Are": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bez zmian"
+      }
+    },
+    "Dimmed": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Przyciemnione"
+      }
+    },
+    "Grayscale": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Skala szarości"
+      }
+    },
+    "Pictures in dark PDFs": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Obrazy w ciemnych plikach PDF"
+      }
+    },
+    "How pictures look on a PDF's dark pages.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Wygląd obrazów na ciemnych stronach pliku PDF."
+      }
+    },
+    "pdf images photos dim dimmed gray grayscale black and white night dark mode": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "pdf obrazy zdjęcia przyciemnij przyciemnione szary skala szarości czarno-białe noc tryb ciemny"
+      }
     }
   },
   "InfoPlist": {

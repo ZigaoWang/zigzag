@@ -15734,6 +15734,42 @@
         "state": "translated",
         "value": "De proxy waar pagina’s via gaan, heeft een naam en wachtwoord nodig."
       }
+    },
+    "As They Are": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ongewijzigd"
+      }
+    },
+    "Dimmed": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Gedimd"
+      }
+    },
+    "Grayscale": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Grijstinten"
+      }
+    },
+    "Pictures in dark PDFs": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Afbeeldingen in donkere pdf’s"
+      }
+    },
+    "How pictures look on a PDF's dark pages.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Hoe afbeeldingen eruitzien op de donkere pagina’s van een pdf."
+      }
+    },
+    "pdf images photos dim dimmed gray grayscale black and white night dark mode": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "pdf afbeeldingen foto’s dimmen gedimd grijs grijstinten zwart-wit nacht donkere modus"
+      }
     }
   },
   "InfoPlist": {
