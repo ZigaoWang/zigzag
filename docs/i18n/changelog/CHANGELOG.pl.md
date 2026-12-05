@@ -5,7 +5,11 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Zmieniono
+- Każda witryna w Ustawienia › Wyszukiwanie ma teraz Usuń, w arkuszu edycji i w menu kontekstowym, zamiast Ukryj. Usunięta wbudowana witryna wraca dzięki Przywróć witryny od Zigzag w sekcji Wbudowane. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 - Ustawienia czyta się bardziej jak listę własnych rzeczy. Wygląd, Karty i Ogólne grupują ustawienia pod prostymi nagłówkami, takimi jak Pasek boczny, Karty w tle i Twoje dane; pusta lista mówi w jednym wierszu, jak się zapełnia; a Przestrzenie i Profile pokazują każdą pozycję jako kafelek, który klikasz, by ją edytować, tak jak wyszukiwanie w witrynach.
+
+### Naprawiono
+- Puszczenie przesunięcia między przestrzeniami już nie migocze. Kolor okna przechodzi od miejsca, w którym zostawiły go palce, do koloru nowej przestrzeni, zamiast na chwilę zastygać, a potem tam przeskakiwać. Między jasną a ciemną przezroczystą przestrzenią szkło nie przeskakuje już chwilę po dotarciu ani na początku następnego przesunięcia. Przytrzymanie przesunięcia do samego końca i uniesienie palców nie pokazuje już przez chwilę paska adresu, przycisków i kropek przestrzeni w jasnym lub ciemnym wyglądzie starej przestrzeni. A po dotarciu do uśpionej karty jej obraz zostaje, aż strona wróci, zamiast najpierw znikać. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 
@@ -39,7 +43,7 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; k
 - Otwarcie pierwszej karty po uruchomieniu nie zatrzymuje już Zigzaga na chwilę: poprawki stron dla ciemnych stron są wczytywane w tle podczas startu. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Płynne przewijanie kółkiem myszy w Ustawieniach › Karty: każdy skok kółka przewija o połowę mniej i płynnie, jak w Firefoksie, a to, co jest pod wskaźnikiem, i witryny, które same obsługują kółko, działają jak dotąd. Nie dotyczy gładzików ani Magic Mouse, a opcja jest domyślnie wyłączona. Podziękowania dla [farfromrefug](https://github.com/farfromrefug). ([#618](https://github.com/ZigaoWang/zigzag/issues/618))
 - Google Drive i Gmail są teraz wśród witryn, które możesz przeszukiwać z paska adresu: wpisz drive lub gmail i naciśnij Tab, aby szukać w plikach lub w poczcie. Podziękowania dla [marjorie-lixo](https://github.com/marjorie-lixo). ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-- Wyszukiwanie w witrynach zapamiętuje teraz witryny, w których szukasz: wyszukaj raz w polu wyszukiwania witryny, a potem wpisanie jej nazwy na pasku adresu i naciśnięcie Tab przeszuka tę witrynę. Ustawienia › Wyszukiwanie pokazują Twoje witryny, zapamiętane i te od Zigzag, każdą ze skrótem; kliknij dowolną, także od Zigzag, aby ją edytować lub wyłączyć. Wbudowane można ukryć, zmienić i przywrócić. Aby dodać witrynę, wyszukaj w niej cokolwiek i wklej adres strony wyników. W oknach prywatnych nic nie jest zapamiętywane. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Wyszukiwanie w witrynach zapamiętuje teraz witryny, w których szukasz: wyszukaj raz w polu wyszukiwania witryny, a potem wpisanie jej nazwy na pasku adresu i naciśnięcie Tab przeszuka tę witrynę. Ustawienia › Wyszukiwanie pokazują Twoje witryny, zapamiętane i te od Zigzag, każdą ze skrótem; kliknij dowolną, także od Zigzag, aby ją edytować lub wyłączyć. Wbudowane można usunąć, zmienić i przywrócić. Aby dodać witrynę, wyszukaj w niej cokolwiek i wklej adres strony wyników. W oknach prywatnych nic nie jest zapamiętywane. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### Zmieniono
 - Można teraz przypiąć dowolnie wiele rozszerzeń. Pasek adresu pokazuje trzy: nowo przypięte rozszerzenie od razu się tam pojawia, a to, które ustępuje mu miejsca, pozostaje przypięte, na początku rozszerzeń w Ustawieniach witryny. W menu rozszerzenia jest teraz Przypnij do paska adresu i Odepnij od paska adresu, bo przypięcie obowiązuje na każdej witrynie. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))

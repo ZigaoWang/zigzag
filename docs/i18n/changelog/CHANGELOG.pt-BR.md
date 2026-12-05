@@ -5,7 +5,11 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ## [Unreleased]
 
 ### Alterado
+- Cada site em Ajustes › Busca agora tem Excluir, na folha de edição e no menu de contexto, no lugar de Remover e Ocultar. Um site integrado excluído volta com Restaurar os sites do Zigzag, em Integrados. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 - Os Ajustes parecem mais uma lista das suas próprias coisas. Aparência, Abas e Geral agrupam seus ajustes sob títulos simples, como Barra lateral, Abas em segundo plano e Seus dados; uma lista vazia diz em uma linha como ela é preenchida; e Espaços e Perfis mostram cada um como um bloco em que você clica para editar, como a Busca em sites.
+
+### Corrigido
+- Soltar um deslize entre espaços não pisca mais. A cor da janela continua de onde os dedos a deixaram até a do novo espaço, em vez de ficar parada por um instante e depois pular para lá. Entre um espaço transparente claro e um escuro, o vidro não pula mais um instante depois de chegar nem quando o próximo deslize começa. Segurar um deslize até o fim e depois levantar os dedos não mostra mais por um instante a barra de endereço, os botões e os pontos dos espaços no modo claro ou escuro do espaço antigo. E chegar a uma aba suspensa mantém a imagem dela até a página voltar, em vez de ficar em branco primeiro. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 
@@ -39,7 +43,7 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - Abrir a primeira aba depois de iniciar não trava mais o Zigzag por um instante: as correções por site das páginas escuras são lidas em segundo plano enquanto o Zigzag abre. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Rolagem suave com a roda do mouse em Ajustes › Abas: cada clique da roda rola metade da distância e desliza até lá, como no Firefox, e o que está sob o ponteiro e os sites que tratam a roda por conta própria funcionam como antes. Trackpads e o Magic Mouse não mudam, e a opção vem desativada. Agradecimentos a [farfromrefug](https://github.com/farfromrefug). ([#618](https://github.com/ZigaoWang/zigzag/issues/618))
 - Google Drive e Gmail agora estão entre os sites que você pode pesquisar pela barra de endereços: digite drive ou gmail e pressione Tab para buscar nos seus arquivos ou no seu e-mail. Agradecimentos a [marjorie-lixo](https://github.com/marjorie-lixo). ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-- A busca em sites agora aprende os sites em que você busca: busque uma vez na caixa de busca do próprio site e, a partir daí, digitar o nome dele na barra de endereço e pressionar Tab busca nesse site. Ajustes › Busca lista seus sites, os aprendidos e os do Zigzag, cada um com seu atalho; clique em qualquer um, inclusive nos do Zigzag, para editar ou desativar. Os integrados podem ser ocultados, alterados e restaurados. Para adicionar um site, busque qualquer coisa nele e cole o endereço da página de resultados. Nada é aprendido em janelas privadas. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- A busca em sites agora aprende os sites em que você busca: busque uma vez na caixa de busca do próprio site e, a partir daí, digitar o nome dele na barra de endereço e pressionar Tab busca nesse site. Ajustes › Busca lista seus sites, os aprendidos e os do Zigzag, cada um com seu atalho; clique em qualquer um, inclusive nos do Zigzag, para editar ou desativar. Os integrados podem ser excluídos, alterados e restaurados. Para adicionar um site, busque qualquer coisa nele e cole o endereço da página de resultados. Nada é aprendido em janelas privadas. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### Alterado
 - Agora dá para fixar quantas extensões quiser. A barra de endereço mostra três: uma extensão recém-fixada aparece ali na hora, e a que sai para dar lugar continua fixada, no topo das extensões dos Ajustes do site. No menu de uma extensão agora aparece Fixar na barra de endereço e Desafixar da barra de endereço, porque fixar vale para todos os sites. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))

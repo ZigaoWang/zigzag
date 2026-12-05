@@ -5,7 +5,11 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ## [Unreleased]
 
 ### Değişiklikler
+- Ayarlar › Arama’daki her sitede artık Kaldır ve Gizle yerine, düzenleme sayfasında ve sağ tık menüsünde Sil var. Silinen yerleşik bir site, Yerleşik altındaki Zigzag’in sitelerini geri yükle ile geri gelir. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 - Ayarlar artık daha çok kendi öğelerinizin bir listesi gibi okunuyor. Görünüm, Sekmeler ve Genel, ayarlarını Kenar çubuğu, Arka plandaki sekmeler ve Verileriniz gibi sade başlıklar altında topluyor; boş bir liste nasıl dolduğunu tek satırda söylüyor; Space’ler ve Profiller de Site İçinde Arama’daki gibi her birini düzenlemek için tıkladığınız bir kutucuk olarak gösteriyor.
+
+### Düzeltmeler
+- Space’ler arasında kaydırmayı bırakmak artık titreme yapmıyor. Pencerenin rengi bir an durup sonra sıçramak yerine, parmakların bıraktığı yerden yeni Space’in rengine doğru devam ediyor. Açık ve koyu iki saydam Space arasında cam artık varıştan bir an sonra ya da sonraki kaydırma başlarken sıçramıyor. Kaydırmayı sonuna kadar götürüp tuttuktan sonra parmakları kaldırmak artık adres çubuğunu, düğmeleri ve Space noktalarını bir an eski Space’in açık ya da koyu görünümüyle göstermiyor. Uykuya alınmış bir sekmeye varıldığında da sekme önce boşalmak yerine, sayfa geri gelene kadar görüntüsünü koruyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 
@@ -39,7 +43,7 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Açılıştan sonra ilk sekmeyi açmak Zigzag'ı artık bir an durdurmuyor: koyu sayfaların siteye özel düzeltmeleri Zigzag başlarken arka planda okunuyor. ([#651](https://github.com/ZigaoWang/zigzag/issues/651))
 - Ayarlar › Sekmeler’de Fare tekerleğiyle yumuşak kaydırma: tekerleğin her tıkı Firefox’taki gibi yarı mesafe kaydırır ve oraya süzülür; imlecin altındaki alan ve tekerleği kendisi işleyen web siteleri eskisi gibi çalışır. Dokunmatik yüzeyler ve Magic Mouse etkilenmez, varsayılan olarak kapalıdır. Teşekkürler: [farfromrefug](https://github.com/farfromrefug). ([#618](https://github.com/ZigaoWang/zigzag/issues/618))
 - Google Drive ve Gmail artık adres çubuğundan arama yapabileceğiniz siteler arasında: drive veya gmail yazıp Sekme tuşuna basarak dosyalarınızda veya postalarınızda arayın. Teşekkürler: [marjorie-lixo](https://github.com/marjorie-lixo). ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
-- Site araması artık arama yaptığınız siteleri öğreniyor: bir sitenin kendi arama kutusunda bir kez arayın, sonrasında adını adres çubuğuna yazıp Sekme tuşuna basmak o sitede arar. Ayarlar › Arama sitelerinizi, öğrenilenleri ve Zigzag’ınkileri kısayollarıyla listeler; düzenlemek ya da kapatmak için Zigzag’ınkiler dahil herhangi birine tıklayın. Yerleşik olanlar gizlenebilir, değiştirilebilir ve geri yüklenebilir. Site eklemek için sitede herhangi bir şey arayıp sonuç sayfasının adresini yapıştırın. Özel pencerelerde hiçbir şey öğrenilmez. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Site araması artık arama yaptığınız siteleri öğreniyor: bir sitenin kendi arama kutusunda bir kez arayın, sonrasında adını adres çubuğuna yazıp Sekme tuşuna basmak o sitede arar. Ayarlar › Arama sitelerinizi, öğrenilenleri ve Zigzag’ınkileri kısayollarıyla listeler; düzenlemek ya da kapatmak için Zigzag’ınkiler dahil herhangi birine tıklayın. Yerleşik olanlar silinebilir, değiştirilebilir ve geri yüklenebilir. Site eklemek için sitede herhangi bir şey arayıp sonuç sayfasının adresini yapıştırın. Özel pencerelerde hiçbir şey öğrenilmez. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
 ### Değişiklikler
 - Artık istediğiniz kadar genişletmeyi sabitleyebilirsiniz. Adres çubuğu üç tanesini gösterir: yeni sabitlenen bir genişletme hemen orada görünür, yerini bırakan ise sabitli kalır ve Site Ayarları’ndaki genişletmelerin en üstünde yer alır. Sabitleme her sitede geçerli olduğundan, bir genişletmenin menüsünde artık Adres Çubuğuna Sabitle ve Adres Çubuğundan Sabitlemeyi Kaldır yazıyor. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
