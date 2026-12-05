@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Yeni Özellikler
+- Ayarlar › Görünüm’e Koyu PDF’lerdeki resimler eklendi: bir PDF’nin koyu sayfalarında resimler Karartılmış ya da Gri Tonlama olarak gösterilebilir, böylece parlak bir resim gece göze batmaz. Siz seçene kadar oldukları gibi kalırlar. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.

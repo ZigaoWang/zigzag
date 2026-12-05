@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Neu
+- Einstellungen › Erscheinungsbild hat jetzt „Bilder in dunklen PDFs“: Auf den dunklen Seiten eines PDFs können Bilder „Abgedunkelt“ oder in „Graustufen“ gezeigt werden, damit ein helles Bild nachts nicht heraussticht. Bis du etwas wählst, bleiben sie unverändert. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
+
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.

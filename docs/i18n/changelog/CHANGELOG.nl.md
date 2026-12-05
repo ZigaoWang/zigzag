@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Nieuw
+- Instellingen › Uiterlijk heeft nu Afbeeldingen in donkere pdf’s: op de donkere pagina’s van een pdf kunnen afbeeldingen Gedimd of in Grijstinten worden getoond, zodat een lichte afbeelding ’s nachts niet opvalt. Ze blijven ongewijzigd tot je iets kiest. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

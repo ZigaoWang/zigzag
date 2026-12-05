@@ -9,6 +9,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - On a dark see-through space, making the window or the sidebar bigger no longer leaves the new part without its frosting. And choosing another tab right after swiping to a space whose page was still loading no longer leaves the first page's picture over it for a moment. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Editing a site in Settings › Search keeps its search address when you change only its name or shortcut, a site learned on a one-letter domain can be renamed, and searching a learned site on one Mac no longer undoes sites added or deleted on another through iCloud sync. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 
+### New
+- Settings › Appearance has Pictures in dark PDFs: on a PDF's dark pages, pictures can be Dimmed or shown in Grayscale, so a bright picture doesn't stand out at night. They stay as they are until you choose. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.

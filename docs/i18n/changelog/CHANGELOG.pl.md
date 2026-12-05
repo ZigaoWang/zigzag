@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Nowe
+- Ustawienia › Wygląd mają opcję „Obrazy w ciemnych plikach PDF”: na ciemnych stronach pliku PDF obrazy mogą być „Przyciemnione” albo pokazane jako „Skala szarości”, żeby jasny obraz nie raził w nocy. Dopóki nic nie wybierzesz, pozostają bez zmian. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.
