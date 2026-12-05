@@ -174,6 +174,34 @@ struct SpaceSwitchLookTests {
         #expect(SpaceFrameView.lightGlassAlpha(under: 1) == 0)
     }
 
+    /// A dark see-through space rests on the glass on top alone, so that glass covers whatever the one under it would
+    /// as the window or the sidebar changes size: left at its old size, the new part showed the desktop sharp (#649).
+    @Test func theDarkGlassFollowsTheWindowAsItChangesSize() throws {
+        var light = SpaceInfo(name: "Light", color: .sky), dark = SpaceInfo(name: "Dark", color: .sage)
+        light.translucency = 0.6; light.appearance = "light"
+        dark.translucency = 0.6; dark.appearance = "dark"
+        let frame = SpaceFrameView()
+        frame.frame = NSRect(x: 0, y: 0, width: 400, height: 300)
+        let window = NSWindow(contentRect: frame.frame, styleMask: [.titled, .resizable], backing: .buffered, defer: true)
+        window.contentView = frame
+        // Made ready from a light space, as a window does for its neighbors: out of sight nothing else makes the dark glass.
+        frame.paint(light, isPrivate: false, animated: false)
+        frame.prepareGlass(for: dark)
+        frame.paint(dark, isPrivate: false, animated: false)
+        let state = frame.debugGlass
+        let under = (state["clear"] as? Bool == true) ? "clearFrame" : "frostedFrame"
+        try #require(state["clear"] as? Bool == true || state["frosted"] as? Bool == true)
+        #expect(state["darkFrame"] as? String == state[under] as? String)
+        for size in [NSSize(width: 640, height: 480), NSSize(width: 320, height: 240)] {
+            window.setContentSize(size)
+            frame.frame = NSRect(origin: .zero, size: size)
+            frame.refreshGlassFrame()
+            let now = frame.debugGlass
+            #expect(now[under] as? String == NSStringFromRect(frame.glassFrame))
+            #expect(now["darkFrame"] as? String == now[under] as? String)
+        }
+    }
+
     /// After a swipe lands, the picture of the page stays over it until the page has drawn. A tab that slept makes its
     /// web view again, and that page hasn't drawn until WebKit says so: taking the picture away sooner showed the page
     /// blank for a moment after landing (#649). A page Zigzag draws itself has nothing to wait for.
@@ -192,6 +220,27 @@ struct SpaceSwitchLookTests {
         #expect(!tab.hasDrawnPage)
         tab.webView(webView, renderingProgressDidChange: 1 << 1)
         #expect(tab.hasDrawnPage)
+    }
+
+    /// The picture waits over a page that hasn't drawn, but only while that page is the one shown: choosing another
+    /// tab meanwhile ends the wait, so the picture never sits over a different page, taking its clicks (#649).
+    @Test func thePictureStopsWaitingWhenAnotherTabIsChosen() async throws {
+        let space = try #require(Library.shared.spaces.first)
+        let manager = TabManager(spaceID: space.id)
+        defer { manager.invalidate() }
+        let arrived = Tab(url: nil, title: "Arrived", spaceID: space.id), other = Tab(url: nil, title: "Other", spaceID: space.id)
+        manager.adopt([arrived, other], in: space.id)
+        manager.select(arrived)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
+        defer { controller.window?.close() }
+        try #require(!arrived.hasDrawnPage && !arrived.drawsItself)
+        var done = false
+        controller.root.whenDrawn(arrived) { done = true }
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(!done)
+        manager.select(other)
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(done)
     }
 
     private func scroll(_ dx: Double, phase: Int64) -> NSEvent? {
