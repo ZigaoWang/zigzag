@@ -407,7 +407,8 @@ enum DebugBridge {
         let parts = arg.split(separator: " ")
         guard let first = parts.first, let dx = Int32(first) else { return }
         let phaseless = parts.contains("nophase")
-        let screenPoint = window.convertPoint(toScreen: point)
+        // The event names no window, so its place on screen is read as its place in the window.
+        let screenPoint = point
         let flipped = CGPoint(x: screenPoint.x, y: (NSScreen.screens.first?.frame.height ?? 0) - screenPoint.y)
         var phases: [Int64] = [1]
         phases += Array(repeating: 2, count: parts.contains("slow") ? 48 : 12)
@@ -463,7 +464,8 @@ enum DebugBridge {
     /// Sends `flick` to the window's own event handling, each event made as it's due, so the sidebar sees the times
     /// and speeds a trackpad gives. Nothing goes to the system.
     private static func sendFlick(toNext: Bool, seconds: Double, width: CGFloat, to window: NSWindow, at point: NSPoint) {
-        let screenPoint = window.convertPoint(toScreen: point)
+        // The event names no window, so its place on screen is read as its place in the window.
+        let screenPoint = point
         let flipped = CGPoint(x: screenPoint.x, y: (NSScreen.screens.first?.frame.height ?? 0) - screenPoint.y)
         // Fingers moving left bring in the next space.
         let sign: Double = toNext ? -1 : 1
@@ -481,7 +483,13 @@ enum DebugBridge {
                 cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
                 cg.setDoubleValueField(.scrollWheelEventPointDeltaAxis2, value: dx)
                 cg.timestamp = CGEventTimestamp(DispatchTime.now().uptimeNanoseconds)
-                if let event = NSEvent(cgEvent: cg) { window.sendEvent(event) }
+                // The window it's for, so its place in the window is right wherever the window is on screen.
+                cg.setIntegerValueField(.mouseEventWindowUnderMousePointer, value: Int64(window.windowNumber))
+                cg.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent, value: Int64(window.windowNumber))
+                if let event = NSEvent(cgEvent: cg) {
+                    if step.phase == 1 { debugLog("flick at \(event.locationInWindow) want \(point) window \(event.windowNumber)/\(window.windowNumber) hit \(window.contentView?.hitTest(event.locationInWindow).map { String(describing: type(of: $0)) } ?? "nil")") }
+                    window.sendEvent(event)
+                }
             }
         }
     }
