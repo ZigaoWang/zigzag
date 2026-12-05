@@ -263,7 +263,7 @@ cat "$logs"/shard-*.log | grep -a -o -E '[✔✘] Test run with [0-9]+ tests? in
     if ($0 ~ /failed after/) failed = 1 }
   END { if (t == 0) failed = 1; printf "%d tests in %d suites %s, the slowest process %.1f s\n", t, s, failed ? "failed" : "passed", secs }'
 # No tests at all ran: whatever was asked for didn't run, which is never a pass.
-cat "$logs"/shard-*.log | grep -a -q -E '[✔✘] Test run with [1-9][0-9]* tests?' || status=1
+grep -a -q -E '[✔✘] Test run with [1-9][0-9]* tests?' "$logs"/shard-*.log || status=1
 grep -a -h "Test case '.*' failed on" "$logs"/shard-*.log | sed -E "s/Test case '([^']+)'.*/  failed: \1/" | sort -u
 # Swift Testing's failures too, so a CI log says what failed without the logs artifact.
 grep -a -h -o "✘ Test .* recorded an issue at [^:]*:[0-9]*" "$logs"/shard-*.log | sed -E 's/^✘ Test /  failed: /' | sort -u | head -40
