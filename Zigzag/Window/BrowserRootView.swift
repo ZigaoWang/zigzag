@@ -36,12 +36,13 @@ enum AddressBarAutohide {
 /// under it blurred, the space's color over the blur (`Frame.floatingCover`), so it stays that space's.
 final class SidebarContainer: NSView {
     let sidebar: SidebarView
-    var isFloating = false { didSet { refresh() } }
-    var tint: NSColor = SpaceColor.sky.background { didSet { refresh() } }
+    var isFloating = false { didSet { refresh(); if isFloating != oldValue { needsLayout = true } } }
+    // Docked, none of these show: a swipe changes them every frame, and they're put on when the sidebar floats.
+    var tint: NSColor = SpaceColor.sky.background { didSet { if isFloating { refresh() } } }
     /// Floating, it carries the window's look with it: the gradient (the same slice of it the window shows there)
     /// and the grain, so sliding it out never strips them.
-    var gradient: (end: NSColor, angle: Double)? { didSet { refresh() } }
-    var grain: Double = 0 { didSet { refresh() } }
+    var gradient: (end: NSColor, angle: Double)? { didSet { if isFloating { refresh() } } }
+    var grain: Double = 0 { didSet { if isFloating { refresh() } } }
     /// The grain's texture (`SpaceInfo.texture`).
     var texture: String? { didSet { if texture != oldValue { grainLayer.backgroundColor = MaterialImages.texture(texture).cgColor } } }
     /// The window's own glass, while its space is see-through: floating, the sidebar is the same glass over the page,
@@ -95,6 +96,7 @@ final class SidebarContainer: NSView {
         dropRing.zPosition = 50
         layer?.addSublayer(dropRing)
         refresh()
+        needsLayout = true
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -200,6 +202,11 @@ final class SidebarContainer: NSView {
         refresh()
     }
 
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        needsLayout = true
+    }
+
     /// Liquid Glass, made the first time the sidebar floats as glass.
     private func showLiquidGlass(_ on: Bool) {
         guard #available(macOS 26.0, *) else { return }
@@ -275,7 +282,6 @@ final class SidebarContainer: NSView {
             layer?.shadowRadius = Tokens.Shadow.panelRadius / 2
             layer?.shadowOffset = Tokens.Shadow.panelOffset(flipped: isFlipped)
         }
-        needsLayout = true
     }
 }
 
