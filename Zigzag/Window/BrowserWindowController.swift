@@ -891,6 +891,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // it (#649, #650); when the pictures can't show the way (a split leaving), they go once it has switched.
         let target = spaces.firstIndex { $0.id == before.id }.flatMap { spaces.indices.contains($0 + offset) ? spaces[$0 + offset].id : nil }
         let arriving = target.flatMap { tabManager.selectedTab(in: $0) }
+        if let target { landSwipeLook(on: target, like: list?.landingSettle) }
         let early = target != nil && root.landsEarly(arriving: arriving?.id)
         if early {
             root.landPages(side: side, leaving: leaving, of: before, like: list?.landingSlide, arrived: arriving, early: true,
@@ -907,6 +908,26 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         return true
     }
 
+    /// The space and share the window's look was last drawn toward mid-swipe.
+    private var swipeLookShown: (space: UUID, share: CGFloat)?
+
+    /// The fingers lifted to land on `id`: the window's look goes the rest of the way on the render server, on the
+    /// lists' clock, so it never waits on the switch's work and then catches up all at once (#649).
+    private func landSwipeLook(on id: UUID, like settle: (began: CFTimeInterval, duration: TimeInterval, progress: (TimeInterval) -> CGFloat)?) {
+        guard showsSwipeLook, let settle, let shown = swipeLookShown, shown.space == id, let next = Library.shared.space(id) else { return }
+        let space = tabManager.currentSpace
+        // One transaction: where the look ends and the way there reach the screen together, never the end alone.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let looks = root.landPaint(space, toward: next, from: shown.share, began: settle.began, duration: settle.duration, progress: settle.progress)
+        let floating = looks.map { look in
+            (tint: look.color, gradient: look.end.map { ($0, look.share < 0.5 ? space.gradientAngle : next.gradientAngle) },
+             grain: (space.grain ?? 0) * (1 - Double(look.share)) + (next.grain ?? 0) * Double(look.share))
+        }
+        for container in [root.sidebarContainer, edgeContainer].compactMap({ $0 }) { container.land(floating, began: settle.began, duration: settle.duration) }
+    }
+
     /// Mid-swipe: the window's look `share` of the way to `id`'s, as far as the fingers have pulled that space in, and
     /// its page beside this one, moving the way the list does (`side`). Nil or none of the way: the current space's own
     /// again, as when a swipe is called off.
@@ -914,10 +935,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         guard !tabManager.isPrivate else { return }
         let space = tabManager.currentSpace
         guard let id, id != space.id, share > 0, let next = Library.shared.space(id) else {
+            swipeLookShown = nil
             if showsSwipeLook { applySpaceColor(animated: true, crossFadesMode: false) }
             root.restPages()
             return
         }
+        swipeLookShown = (id, share)
+        for container in [root.sidebarContainer, edgeContainer].compactMap({ $0 }) { container.endLanding() }
         // A fresh picture of the page leaving, for when the fingers lift and the live page turns to the new space.
         if !root.pagesSlid { tabManager.selectedTab?.captureSnapshot(keep: false) }
         root.slidePages(share: share, side: side, incoming: tabManager.selectedTab(in: next.id), of: next)

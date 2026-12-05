@@ -250,6 +250,40 @@ final class SidebarContainer: NSView {
         alpha > 0 ? cover : 0
     }
 
+    /// Floating, the rest of a swipe's look after the fingers lift, on the render server as the window's lands: each
+    /// sample's tint, gradient and grain, from `began` over `duration`; the last is where it rests.
+    func land(_ looks: [(tint: NSColor, gradient: (end: NSColor, angle: Double)?, grain: Double)], began: CFTimeInterval, duration: TimeInterval) {
+        guard let last = looks.last else { return }
+        tint = last.tint
+        gradient = last.gradient
+        grain = last.grain
+        guard isFloating, looks.count > 1, let backdrop else { return }
+        let begin = backdrop.convertTime(began, from: nil)
+        func keyframes(_ path: String, _ values: [Any], on target: CALayer?) {
+            guard let target else { return }
+            let frames = CAKeyframeAnimation(keyPath: path)
+            frames.values = values
+            frames.calculationMode = .linear
+            frames.duration = duration
+            frames.beginTime = begin
+            frames.fillMode = .backwards
+            target.add(frames, forKey: "swipeLanding" + path)
+        }
+        if !isGlass { keyframes("backgroundColor", looks.map { cgColor($0.tint) }, on: sidebar.layer) }
+        keyframes("backgroundColor", looks.map { overGlass($0.tint) }, on: backdrop)
+        if looks.allSatisfy({ $0.gradient != nil }) {
+            keyframes("colors", looks.map { [overGlass($0.tint), overGlass($0.gradient?.end ?? $0.tint)] }, on: gradientLayer)
+        }
+        keyframes("opacity", looks.map { Float(min(max($0.grain, 0), 1) * 0.18) }, on: grainLayer)
+    }
+
+    /// A newer look than a landing's: its animations go.
+    func endLanding() {
+        for (target, key) in [(sidebar.layer, "backgroundColor"), (backdrop, "backgroundColor"), (gradientLayer, "colors"), (grainLayer, "opacity")] {
+            target?.removeAnimation(forKey: "swipeLanding" + key)
+        }
+    }
+
     private func refresh() {
         Tokens.Motion.withoutAnimation {
             sidebar.layer?.cornerRadius = isFloating ? Tokens.Radius.card : 0

@@ -3105,6 +3105,8 @@ final class SidebarView: NSView {
             finishChromeBlend(to: 1, began: landingStart?.began ?? CACurrentMediaTime(), settle) { [weak self] in self?.endChromeBlend() }
             // Already tapped as the fingers crossed to this side; a flick that never crossed taps here.
             let tapped = swipeCrossing.side == direction
+            landingSettle = (landingStart?.began ?? CACurrentMediaTime(), settle.duration, settle.progress)
+            defer { landingSettle = nil }
             if onSwipeSpace?(direction) == true { if !tapped { Haptics.snap() }; return }
             landingVelocity = nil
             landingStart = nil
@@ -3115,6 +3117,9 @@ final class SidebarView: NSView {
         finishChromeBlend(to: 0, began: CACurrentMediaTime(), settle) { [weak self] in self?.endChromeBlend() }
         settleHome(velocity: velocity)
     }
+
+    /// While the fingers' landing is handed to the window: when the lists set off and their settle, for the window's look.
+    private(set) var landingSettle: (began: CFTimeInterval, duration: TimeInterval, progress: (TimeInterval) -> CGFloat)?
 
     /// When the fingers lift to land, the lists set off at once, before the switch's work: the slides `transitionList`
     /// makes once the space has changed are the same ones, from the same moment, so they carry straight on (#649).
