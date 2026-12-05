@@ -1148,9 +1148,10 @@ final class TabManager {
         isRelaying = true
         defer { isRelaying = false }
         let spaceIDs = Set(Library.shared.spaces.map(\.id))
-        // A removed space takes its tabs with it.
+        // A removed space takes its tabs with it, kept as closed tabs as deleting it here does, so ⇧⌘T brings them back.
         for (id, tabs) in tabsBySpace where !spaceIDs.contains(id) {
-            tabs.forEach { $0.close(); forget($0) }
+            closedLimit = max(closedLimit, tabs.count + 50)
+            tabs.forEach { remember(closedRecord(of: $0, at: 0, split: nil)); $0.close(); forget($0) }
             tabsBySpace[id] = nil
         }
         // A removed bookmark keeps its page around as a normal tab, so nothing disappears unexpectedly.

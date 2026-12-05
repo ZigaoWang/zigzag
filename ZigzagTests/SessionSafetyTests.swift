@@ -206,4 +206,32 @@ import Testing
         #expect(again.isEmpty)
         #expect(try Data(contentsOf: files.history(id)) == list)
     }
+
+    // MARK: A space removed elsewhere
+
+    /// tabs.md: "A space removed by sync, by restoring a backup or by ⌘Z → its open tabs close as closed tabs, so ⇧⌘T
+    /// brings them back".
+    @Test func aSpaceRemovedBySyncLeavesItsTabsToReopen() throws {
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let first = Library.shared.spaces[0].id
+        let removed = Library.shared.addSpace(name: "Removed elsewhere").id
+        let manager = TabManager(spaceID: first)
+        defer { manager.invalidate() }
+        let urls = (0..<3).map { URL(string: "http://127.0.0.1:9/space/\($0)")! }
+        let tabs = urls.map { manager.newTab(url: $0, spaceID: removed, select: false) }
+        let order = manager.tabs(in: removed).map(\.url)
+        #expect(order.count == urls.count)
+        // As sync applies a delete from another Mac: straight to the library, never through a window.
+        Library.shared.removeSpace(removed)
+        #expect(tabs.allSatisfy { $0.isClosed })
+        #expect(manager.tabs(in: removed).isEmpty)
+        #expect(manager.canReopenClosedTab)
+        var back: [Tab] = []
+        while let tab = manager.reopenClosedTab() { back.append(tab) }
+        // Each comes back, in the space you're in, in the order they were in.
+        #expect(back.count == urls.count)
+        #expect(back.allSatisfy { $0.spaceID == first })
+        #expect(manager.tabs(in: first).prefix(urls.count).map(\.url) == order)
+    }
 }
