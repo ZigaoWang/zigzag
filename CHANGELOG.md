@@ -15,6 +15,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - On a dark see-through space, making the window or the sidebar bigger no longer leaves the new part without its frosting. And choosing another tab right after swiping to a space whose page was still loading no longer leaves the first page's picture over it for a moment. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Editing a site in Settings › Search keeps its search address when you change only its name or shortcut, a site learned on a one-letter domain can be renamed, and searching a learned site on one Mac no longer undoes sites added or deleted on another through iCloud sync. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 - With iCloud sync on, Zigzag saves its sync state to disk far less often while you browse. macOS had flagged a beta for writing too much.
+- With Dark pages on, sites that are already dark, like YouTube and Twitch in their dark themes, are left as they are instead of being darkened again, which drew gray boxes over their panels and video. Thanks to [miateo](https://github.com/miateo) for the diagnosis. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 
 ## [1.0.0] - 2026-11-30
 
