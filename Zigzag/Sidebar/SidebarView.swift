@@ -2562,7 +2562,9 @@ final class SidebarView: NSView {
         let t = CACurrentMediaTime() - fade.began
         let p = t >= fade.duration ? 1 : fade.progress(t)
         chromeShare = fade.from + (fade.to - fade.from) * p
+        CATransaction.begin()
         showChromeBlend()
+        CATransaction.commit()
         guard p < 1 else {
             chromeFade = nil
             fade.done()
@@ -2986,6 +2988,9 @@ final class SidebarView: NSView {
                                 hasLeft: swipeNeighbors.left != nil, hasRight: swipeNeighbors.right != nil) { Haptics.snap() }
         // With Reduce Motion nothing slides: the gesture still decides, and the space changes in place.
         guard !Tokens.Motion.reduceMotion else { return }
+        // One transaction for the whole move: each nested change would otherwise go to the render server on its own.
+        CATransaction.begin()
+        defer { CATransaction.commit() }
         swipeOffset = swipeTarget
         // The lists follow the fingers by their layers alone: frames stay put, so nothing is laid out again and the
         // window's regions aren't worked out again on every event.
@@ -3033,7 +3038,6 @@ final class SidebarView: NSView {
             load(shown, space: neighbor)
         }
         placePanes()
-        followLists()
     }
 
     /// Each pane out during a swipe sits a sidebar width beside the list, on its side; one bringing a switch in is
