@@ -110,21 +110,36 @@ nonisolated enum Paths {
 }
 
 nonisolated enum JSONStore {
-    static func load<T: Decodable>(_ type: T.Type, from url: URL) -> T? {
+    static func load<T: Decodable>(_ type: T.Type, from url: URL, read: (URL) throws -> Data = { try Data(contentsOf: $0) }) -> T? {
         DiskWatch.note()
-        guard let data = try? Data(contentsOf: url) else {
+        let data: Data
+        do {
+            data = try read(url)
+        } catch {
             // There but can't be read (its permissions, a disk error): set aside too, so a fresh start can't save
-            // over it.
-            if FileManager.default.fileExists(atPath: url.path) { setAside(url) }
+            // over it. Not for a moment's failure (too many files open): it's read next time.
+            if !isMomentary(error), FileManager.default.fileExists(atPath: url.path) { setAside(url) }
             return nil
         }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .secondsSince1970
-        if let value = try? decoder.decode(type, from: data) { return value }
+        if let value = decode(type, from: data) { return value }
         // There, but unreadable (cut short, or written by a newer Zigzag): kept aside, never written over, so
         // starting fresh can't erase it and it can still be recovered.
         setAside(url)
         return nil
+    }
+
+    static func decode<T: Decodable>(_ type: T.Type, from data: Data) -> T? {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        return try? decoder.decode(type, from: data)
+    }
+
+    /// A read that fails for now but may work in a moment: out of file descriptors or memory, interrupted, busy.
+    static func isMomentary(_ error: Error) -> Bool {
+        let error = error as NSError
+        let posix = error.domain == NSPOSIXErrorDomain ? error : error.userInfo[NSUnderlyingErrorKey] as? NSError
+        guard let posix, posix.domain == NSPOSIXErrorDomain else { return false }
+        return [EMFILE, ENFILE, EINTR, EAGAIN, ENOMEM, EBUSY, ETIMEDOUT].contains(Int32(posix.code))
     }
 
     private static func setAside(_ url: URL) {

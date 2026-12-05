@@ -68,4 +68,39 @@ import Testing
         let saved = try #require(JSONStore.load(SessionState.self, from: Paths.session))
         #expect(WindowManager.tabIDs(of: saved).contains(keptID))
     }
+
+    // MARK: Files that can't be read
+
+    /// A folder of its own, removed afterwards.
+    private func folder() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("SessionSafety-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    private func setAside(in folder: URL) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.contains(".unreadable-") }
+    }
+
+    /// tabs.md: "One of Zigzag's files that can't be opened for a moment (too many files open) → left where it is".
+    @Test func aFileThatCantBeOpenedForAMomentStaysWhereItIs() throws {
+        let dir = try folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("Session.json")
+        try #require(JSONStore.save(SessionState(windows: []), to: file))
+        func failing(_ code: Int32) -> (URL) throws -> Data {
+            { _ in throw CocoaError(.fileReadUnknown, userInfo: [NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(code))]) }
+        }
+        for code in [EMFILE, ENFILE, EINTR] {
+            #expect(JSONStore.load(SessionState.self, from: file, read: failing(code)) == nil)
+            #expect(FileManager.default.fileExists(atPath: file.path), "errno \(code)")
+        }
+        #expect(try setAside(in: dir).isEmpty)
+        // Read again once it can be, it's all there.
+        #expect(JSONStore.load(SessionState.self, from: file) != nil)
+        // One that can't be opened at all is set aside, as before.
+        #expect(JSONStore.load(SessionState.self, from: file, read: failing(EACCES)) == nil)
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+        #expect(try setAside(in: dir).count == 1)
+    }
 }
