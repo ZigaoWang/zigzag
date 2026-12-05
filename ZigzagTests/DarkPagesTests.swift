@@ -218,6 +218,73 @@ struct DarkPagesTests {
         #expect(state["native"] as? Bool == true)
     }
 
+    /// A page laid out as YouTube's: its dark painted on a full-size custom element over an unpainted root and body,
+    /// text colored only where it's set, and a light chip.
+    private static func videoSite(rootMarks: String, chip: Bool) -> String {
+        """
+        <html \(rootMarks)><head><style>
+        :root { --base: #0f0f0f; --text: #f1f1f1; }
+        body { margin: 0; }
+        ytd-app { display: block; min-height: 100vh; background: var(--base); }
+        #masthead { position: fixed; top: 0; left: 0; right: 0; height: 56px; background: var(--base); }
+        #guide { position: fixed; top: 56px; left: 0; bottom: 0; width: 240px; }
+        #contents { margin: 56px 0 0 240px; padding: 24px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 40px 16px; }
+        .thumb { height: 90px; border-radius: 12px; background: #272727; }
+        .title { color: var(--text); font: 14px sans-serif; }
+        #chip { position: fixed; left: 280px; top: 70px; width: 60px; height: 40px; border-radius: 8px; background: #f1f1f1; }
+        </style></head><body><ytd-app><div id="masthead"></div>
+        <div id="guide"><p class="title">Home</p><p class="title">Shorts</p></div>
+        \(chip ? "<div id='chip'></div>" : "")
+        <div id="contents">\(String(repeating: "<div><div class='thumb'></div><p class='title'>Video</p></div>", count: 8))</div>
+        </ytd-app></body></html>
+        """
+    }
+
+    /// YouTube marks its dark theme with a `dark` attribute on the root (#712).
+    @Test func aPageMarkedDarkByAnAttributeIsLeftAlone() async throws {
+        let state = try await state(of: Self.videoSite(rootMarks: "dark darker-dark-theme", chip: true))
+        #expect(state["darkened"] as? Bool == false)
+        #expect(state["native"] as? Bool == true)
+    }
+
+    /// A dark app on a full-size element over an unpainted root and body is seen by what it draws (#712).
+    @Test func aDarkAppOverAnUnpaintedPageIsSeenByWhatItDraws() async throws {
+        let state = try await state(of: Self.videoSite(rootMarks: "", chip: false))
+        #expect(state["darkened"] as? Bool == false)
+        #expect(state["native"] as? Bool == true)
+    }
+
+    /// Twitch marks its dark theme with a `tw-root--theme-dark` class on the root (#712).
+    @Test func aPageMarkedDarkByAThemeClassIsLeftAlone() async throws {
+        let html = """
+        <html class="tw-root--theme-dark"><head><style>
+        body { margin: 0; background: #0e0e10; color: #efeff1; min-height: 600px; }
+        .card { position: absolute; left: 250px; top: 200px; width: 300px; height: 200px; background: #fff; }
+        </style></head><body><p>Live</p><div class="card"></div></body></html>
+        """
+        let state = try await state(of: html)
+        #expect(state["darkened"] as? Bool == false)
+        #expect(state["native"] as? Bool == true)
+    }
+
+    /// A light mark beside a dark one, or a light page saying data-theme="light", is still darkened (#712).
+    @Test func aLightPageWithALightMarkIsDarkened() async throws {
+        for marks in ["data-theme=\"light\"", "class=\"dark\" data-theme=\"light\"", "dark class=\"tw-root--theme-light\""] {
+            let state = try await state(of: "<html \(marks)><body style='background:#fff;color:#222;min-height:600px'><p>Light</p></body></html>")
+            #expect(state["darkened"] as? Bool == true, "\(marks)")
+        }
+    }
+
+    /// A light page with a dark bar at its top, or a dark first screen over a light rest, is still darkened (#712).
+    @Test func aLightPageWithADarkPartIsDarkened() async throws {
+        let bar = "<html><body style='margin:0;background:#fff;color:#222'><header style='height:140px;background:#111;color:#eee'>Bar</header><main style='height:1200px'>Light</main></body></html>"
+        let hero = "<html><body style='margin:0'><section style='height:100vh;background:#111;color:#eee'>Hero</section><main style='height:1200px'>Light</main></body></html>"
+        for html in [bar, hero] {
+            let state = try await state(of: html)
+            #expect(state["darkened"] as? Bool == true)
+        }
+    }
+
     // MARK: What a page says
 
     private final class Heard: NSObject, WKScriptMessageHandler {

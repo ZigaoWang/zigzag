@@ -274,6 +274,31 @@ struct DarkReaderTests {
         }
     }
 
+    /// A site that marks its dark theme on the root after load, as YouTube does with `dark`, is let go of (#712).
+    @Test func aSiteMarkingItsDarkAfterLoadIsLetGoOf() async throws {
+        try await withDefaults { () async throws in
+            DarkPages.mode = .always
+            let html = """
+            <html><head><style>
+            body { margin: 0; }
+            ytd-app { display: block; min-height: 100vh; background: #fff; }
+            html[dark] ytd-app { background: #0f0f0f; }
+            .title { color: #0f0f0f; font: 14px sans-serif; }
+            html[dark] .title { color: #f1f1f1; }
+            </style></head><body><ytd-app><p class="title">Video</p></ytd-app></body></html>
+            """
+            let webView = await page(html)
+            let darkened = await until { (try? await state(webView))?["darkened"] as? Bool == true }
+            #expect(darkened)
+            _ = try await js(webView, "document.documentElement.setAttribute('dark', '')")
+            let letGo = await until(3) {
+                let s = try? await state(webView)
+                return s?["darkened"] as? Bool == false && s?["native"] as? Bool == true
+            }
+            #expect(letGo)
+        }
+    }
+
     /// With dark pages off, a dark app drawn over a white page well after it has loaded still gives the bar its dark
     /// (#134), and a site gone light again gives it back.
     @Test func anAppDrawnDarkLateIsSeenWithDarkPagesOff() async throws {
