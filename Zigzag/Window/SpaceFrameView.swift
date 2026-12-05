@@ -592,8 +592,8 @@ class SpaceFrameView: ColorView {
                 blendGrain.opacity = glassGrain.opacity
             }
         } else if let frosted = blend as? NSVisualEffectView, let shown = under as? NSVisualEffectView {
-            frosted.material = shown.material
-            frosted.maskImage = shown.maskImage
+            if frosted.material != shown.material { frosted.material = shown.material }
+            if frosted.maskImage !== shown.maskImage { frosted.maskImage = shown.maskImage }
         }
     }
 
