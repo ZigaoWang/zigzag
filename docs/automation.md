@@ -19,14 +19,14 @@ while you have it turned on. Off, nothing listens at all.
 Open Settings › Automation and turn on **Let AI apps use Zigzag**. Under it, **AI apps can use** says which tabs
 they reach:
 
-- **All your tabs**: every tab in your windows, never private windows.
-- **Only tabs you give them**: only tabs you hand them, and the tabs they open. See
-  [Only tabs you give them](#only-tabs-you-give-them). This is where AI apps start the first time you turn them on.
-- **Their own window, in the background**: a hidden window of their own, on a profile of their own. See
+- **All Your Tabs**: every tab in your windows, never private windows.
+- **Only Tabs You Give Them**: only tabs you hand them, and the tabs they open. See
+  [Only Tabs You Give Them](#only-tabs-you-give-them). This is where AI apps start the first time you turn them on.
+- **Their Own Window, in the Background**: a hidden window of their own, on a profile of their own. See
   [Running in the background](#running-in-the-background).
 
 If you used AI apps before this setting was there, it keeps what you had: Run AI apps in the background off is All
-your tabs, on is Their own window.
+your tabs, on is Their Own Window.
 
 Two more rows appear under it:
 
@@ -111,10 +111,10 @@ that never send it can't crowd out the apps that do.
 | `wait_for` | Waits until some text shows or goes, an element shows or goes, or the page finishes loading. |
 | `press_key` | Presses a key in the page, like Enter, Escape, Tab or an arrow, with Shift, Alt, Ctrl or Meta if wanted, in the element with the focus or one found by ref or CSS selector. |
 | `upload_file` | Uploads files from your Mac to the page, on its file input or a zone that takes dropped files, once you allow it. Not listed while AI apps work in the background. See [Uploading files](#uploading-files). |
-| `release_tab` | Gives a tab back to you without closing it. Only listed with Only tabs you give them. |
+| `release_tab` | Gives a tab back to you without closing it. Only listed with Only Tabs You Give Them. |
 | `request_sign_in` | Asks for your sign-in to one site. Only listed while AI apps work in the background. See [Using your sign-in](#using-your-sign-in). |
 
-A tool given no tab acts on the tab in front of you (with Only tabs you give them, on the one tab there is). There is no tool that runs an app's own JavaScript in a page.
+A tool given no tab acts on the tab in front of you (with Only Tabs You Give Them, on the one tab there is). There is no tool that runs an app's own JavaScript in a page.
 
 | Tool | Arguments |
 |---|---|
@@ -270,7 +270,7 @@ needs none.
   count).
 - See **text a page hides** from you, in `snapshot` and in the names tools give back.
 - Reach **your windows and tabs while they run in the background**: only their own window, on the AI Apps profile.
-- Reach **tabs you didn't give them** with Only tabs you give them: they aren't listed, and any other id gets the
+- Reach **tabs you didn't give them** with Only Tabs You Give Them: they aren't listed, and any other id gets the
   same answer as a tab that's closed.
 - Upload a file **without your OK**, or from your keychains, SSH keys, Zigzag's data or other browsers' profiles.
 - See **cookies**. `request_sign_in` copies a site's cookies only when you allow it, and no tool ever gives back a
@@ -299,9 +299,9 @@ connection ends.
 replaced, and Let AI apps use Zigzag turns off, so nothing listens. A toast says where to turn it back on. When you
 do, copy the setup again and give your apps the new key; the old one opens nothing.
 
-### Only tabs you give them
+### Only Tabs You Give Them
 
-With **Only tabs you give them**, apps see none of your tabs until you hand one over:
+With **Only Tabs You Give Them**, apps see none of your tabs until you hand one over:
 
 - **Give a tab** from its menu in the sidebar (**Give to AI Apps**) or the command bar (**Give This Tab to AI
   Apps**). The first time, Zigzag says what it means: the app can read and use the tab, take it to other sites, and
@@ -330,7 +330,7 @@ Downloads from a given tab follow your download rules, as in any of your tabs.
 AI apps can work with nothing on screen, in a window of their own that no one sees, on a profile of their own. Your
 windows and tabs are then out of their reach: they can't list, read or use them.
 
-Choose **Their own window, in the background** under AI apps can use in Settings › Automation. It needs AI apps
+Choose **Their Own Window, in the Background** under AI apps can use in Settings › Automation. It needs AI apps
 allowed too.
 
 With both, you can also open Zigzag with **`--headless`**. With Zigzag closed, it opens with no Dock icon, no
@@ -449,7 +449,7 @@ every app.
 - **A tool says AI apps work in the background and the tab isn't theirs.** Their own window is chosen under AI apps
   can use: they can use only their own window's tabs. Ask the app to use `list_tabs` and `open_tab`, or choose
   another option to give them your tabs.
-- **An app says it has no tab, or can't find one you see.** Only tabs you give them is chosen. Give it the tab from
+- **An app says it has no tab, or can't find one you see.** Only Tabs You Give Them is chosen. Give it the tab from
   the tab's menu in the sidebar.
 - **A page's dialog never shows, or a click "did nothing".** In the background no one can answer a page, so its
   `confirm` was dismissed, which a page takes as Cancel. The tool's answer says so under `dialogs`. For a step

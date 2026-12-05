@@ -1,13 +1,13 @@
 # AI apps in the background
 
-Settings › Automation › AI apps can use › Their own window, in the background (#214; it was the Run AI apps in the
+Settings › Automation › AI apps can use › Their Own Window, in the Background (#214; it was the Run AI apps in the
 background switch until #607). Not chosen until you choose it, and only while Let AI apps use Zigzag is on too. AI apps
 then work in an unseen window of their own, on the AI Apps profile.
 
 ## Turning it on
 - Let AI apps use Zigzag on and their own window chosen → AI apps work in the background; either not → they don't.
   Test: HeadlessTests.onlyWithBothSwitchesOn
-- The old switch → off is All your tabs, on is Their own window; AI apps turned on for the first time start on Only tabs you give them.
+- The old switch → off is All Your Tabs, on is Their Own Window; AI apps turned on for the first time start on Only Tabs You Give Them.
   Test: AIAppsUseTests.migratesTheSetting
 - `--headless` with either switch off → Zigzag says why on stderr and exits; a running copy ignores the request.
   Test: HeadlessTests.notAskedForWhileOff

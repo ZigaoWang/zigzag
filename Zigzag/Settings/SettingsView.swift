@@ -2118,14 +2118,14 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         generalGroup.add(defaultRow)
         launchChoice.options = LaunchChoice.allCases.map { choice in
             switch choice {
-            case .resume: DropdownButton.Option(title: String(localized: "Continue where you left off", comment: "A choice for “On launch” in Settings › General: the last session's windows come back."))
-            case .fresh: DropdownButton.Option(title: String(localized: "Open a new window", comment: "A choice for “On launch” in Settings › General: one new window, the last session left for History › Reopen Last Session."))
+            case .resume: DropdownButton.Option(title: String(localized: "Continue Where You Left Off", comment: "A choice for “On launch” in Settings › General: the last session's windows come back."))
+            case .fresh: DropdownButton.Option(title: String(localized: "Open a New Window", comment: "A choice for “On launch” in Settings › General: one new window, the last session left for History › Reopen Last Session."))
             }
         }
         launchChoice.selectedIndex = LaunchChoice.allCases.firstIndex(of: LaunchChoice.choice) ?? 0
         launchChoice.onSelect = { index in LaunchChoice.choice = LaunchChoice.allCases[index] }
         let launchRow = FormRow(title: String(localized: "On launch", comment: "A setting in Settings › General: what a launch does with the last session."),
-                                detail: String(localized: "Continue where you left off brings back the windows and tabs you had. Open a new window starts with one window and keeps the last session in History › Reopen Last Session.", comment: "Explanation under “On launch” in Settings › General."),
+                                detail: String(localized: "Continue Where You Left Off brings back the windows and tabs you had. Open a New Window starts with one window and keeps the last session in History › Reopen Last Session.", comment: "Explanation under “On launch” in Settings › General."),
                                 control: launchChoice)
         launchRow.keywords = String(localized: "startup launch on start restore session reopen windows fresh blank resume", comment: "Words that find the On launch setting with Find a setting in Settings. Not shown.")
         generalGroup.add(launchRow)
@@ -2751,7 +2751,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         aiGroup.add(aiRow)
         aiUseMenu.options = AIAppsUse.allCases.map { DropdownButton.Option(title: $0.title) }
         aiUseMenu.onSelect = { index in AIAppsSetting.use = AIAppsUse.allCases[index] }
-        let useRow = FormRow(title: String(localized: "AI apps can use", comment: "A setting in Settings › Automation: which tabs AI apps reach. Its choices: All your tabs, Only tabs you give them, Their own window, in the background."),
+        let useRow = FormRow(title: String(localized: "AI apps can use", comment: "A setting in Settings › Automation: which tabs AI apps reach. Its choices: All Your Tabs, Only Tabs You Give Them, Their Own Window, in the Background."),
                              detail: AIAppsSetting.use.detail, control: aiUseMenu)
         useRow.keywords = [Self.aiAppsKeywords, String(localized: "headless background hidden window give share tabs", comment: "Words that find the AI apps can use setting with Find a setting in Settings. Not shown.")].joined(separator: " ")
         aiGroup.add(useRow)

@@ -67,7 +67,7 @@
   Test: ReopenLastClosedTests.aPrivateTabNeverComesBackInAnEverydayWindow
 
 ## Relaunching
-- Quit and open again with On launch set to Continue where you left off → sites' session cookies come back with the tabs, before any page asks for anything (YouTube's theater mode, sign-ins that use them).
+- Quit and open again with On launch set to Continue Where You Left Off → sites' session cookies come back with the tabs, before any page asks for anything (YouTube's theater mode, sign-ins that use them).
   Test: SessionCookiesTests.onlySessionCookiesComeBackAsTheyWere
   Test: SessionCookiesTests.microsoftSignInCookiesComeBackFromWebKitAsTheyWere
   Test: SessionCookiesTests.theyreBackBeforeThePageAsksForAnything
@@ -83,7 +83,7 @@
   Test: SessionCookiesTests.privateWindowsKeepNone
 - Clear a site's cookies or website data, or every site's → its kept session cookies go too.
   Test: SessionCookiesTests.clearingASiteTakesItsSavedCookies
-- Quit and open again with Continue where you left off, or restart for an update → each tab's page gets back the sessionStorage it had (asleep, or open as Zigzag quit) before its own scripts first run, so a site that keeps your sign-in there (Microsoft 365) still has you signed in; no other page gets it.
+- Quit and open again with Continue Where You Left Off, or restart for an update → each tab's page gets back the sessionStorage it had (asleep, or open as Zigzag quit) before its own scripts first run, so a site that keeps your sign-in there (Microsoft 365) still has you signed in; no other page gets it.
   Test: UnloadedTabTests.aRestoredTabGetsItsSessionStorageBackBeforeItsFirstLoad
   Test: SessionCookiesTests.sessionStorageWaitsForItsTabAndTheFileStays
 - Zigzag opened for Zigzag Mini, an installed site or AI apps alone, then a browser window → the session comes back with its session cookies and sessionStorage, as it would at launch.

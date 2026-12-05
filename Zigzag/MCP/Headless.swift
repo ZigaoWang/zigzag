@@ -43,7 +43,7 @@ enum Headless {
 
     /// `--headless` with either switch off: says so on stderr and exits with an error.
     private static func refuseWhileOff() -> Never {
-        FileHandle.standardError.write(Data("Zigzag: turn on Let AI apps use Zigzag in Settings › Automation, and choose Their own window, in the background under AI apps can use, first.\n".utf8))
+        FileHandle.standardError.write(Data("Zigzag: turn on Let AI apps use Zigzag in Settings › Automation, and choose Their Own Window, in the Background under AI apps can use, first.\n".utf8))
         NSLog("Zigzag: opened with --headless, but AI apps in the background are off in Settings › Automation")
         exit(1)
     }

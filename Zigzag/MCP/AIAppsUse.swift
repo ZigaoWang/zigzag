@@ -37,15 +37,15 @@ nonisolated enum AIAppsUse: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .allTabs: String(localized: "All your tabs", comment: "A choice for “AI apps can use” in Settings › Automation: AI apps can use every tab of your windows but private ones.")
-        case .givenTabs: String(localized: "Only tabs you give them", comment: "A choice for “AI apps can use” in Settings › Automation: AI apps see only tabs you give them from the tab's menu, and the tabs they open.")
-        case .ownWindow: String(localized: "Their own window, in the background", comment: "A choice for “AI apps can use” in Settings › Automation: AI apps get a hidden window of their own, on the AI Apps profile, and can't see your windows.")
+        case .allTabs: String(localized: "All Your Tabs", comment: "A choice for “AI apps can use” in Settings › Automation: AI apps can use every tab of your windows but private ones.")
+        case .givenTabs: String(localized: "Only Tabs You Give Them", comment: "A choice for “AI apps can use” in Settings › Automation: AI apps see only tabs you give them from the tab's menu, and the tabs they open.")
+        case .ownWindow: String(localized: "Their Own Window, in the Background", comment: "A choice for “AI apps can use” in Settings › Automation: AI apps get a hidden window of their own, on the AI Apps profile, and can't see your windows.")
         }
     }
 
     var detail: String {
         switch self {
-        case .allTabs: String(localized: "They can list and use every tab in your windows. Never private windows.", comment: "Explanation under “AI apps can use” in Settings › Automation, with All your tabs chosen.")
+        case .allTabs: String(localized: "They can list and use every tab in your windows. Never private windows.", comment: "Explanation under “AI apps can use” in Settings › Automation, with All Your Tabs chosen.")
         case .givenTabs: String(localized: "Give a tab from its menu in the sidebar. They see only tabs you gave them and tabs they opened, and you take one back with a click.", comment: "Explanation under “AI apps can use” in Settings › Automation, with Only tabs you give them chosen.")
         case .ownWindow: String(localized: "They get a hidden window of their own, on the AI Apps profile, and can’t see your windows or tabs. With this on, opening Zigzag with --headless runs it for them alone.", comment: "Explanation under “AI apps can use” in Settings › Automation, with Their own window chosen. --headless is how Zigzag is opened from Terminal for it: not translated.")
         }

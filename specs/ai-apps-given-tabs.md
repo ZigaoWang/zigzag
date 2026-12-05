@@ -1,12 +1,12 @@
 # AI apps: only tabs you give them
 
-Settings › Automation › AI apps can use › Only tabs you give them (#607), while Let AI apps use Zigzag is on. AI apps
+Settings › Automation › AI apps can use › Only Tabs You Give Them (#607), while Let AI apps use Zigzag is on. AI apps
 then reach only tabs you give them and the tabs they open.
 
 ## The setting
-- AI apps can use → All your tabs, Only tabs you give them, or Their own window, in the background; it replaces the Run AI apps in the background switch.
+- AI apps can use → All Your Tabs, Only Tabs You Give Them, or Their Own Window, in the Background; it replaces the Run AI apps in the background switch.
   Test: AIAppsUseTests.migratesTheSetting
-- Only tabs you give them → release_tab is listed, request_sign_in isn't, and no tool falls back on the tab in front.
+- Only Tabs You Give Them → release_tab is listed, request_sign_in isn't, and no tool falls back on the tab in front.
   Test: AIAppsUseTests.eachChoiceListsItsTools
 - Another choice → apps' sessions end, the key unchanged, so they start over and list that choice's tools.
   Test: MCPServerTests.endingAllSessionsKeepsTheKey
@@ -56,7 +56,7 @@ then reach only tabs you give them and the tabs they open.
 
 ## Uploading files (#666)
 In every choice but their own window, in the background.
-- upload_file → listed with All your tabs and Only tabs you give them; not in their own window, where no one is there to allow it.
+- upload_file → listed with All Your Tabs and Only Tabs You Give Them; not in their own window, where no one is there to allow it.
   Test: AIAppsUseTests.eachChoiceListsItsTools
 - upload_file on a tab you didn't give → the same answer as for a closed tab; no one is asked.
   Test: MCPUploadTests.ungivenTabRefused
