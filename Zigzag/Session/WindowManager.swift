@@ -155,7 +155,7 @@ nonisolated final class SessionFileWriter: @unchecked Sendable {
     }
 }
 
-/// The saved session, or the earlier copy when it can't be read.
+/// The saved session, or the earlier copy when it was there but couldn't be read; a missing one has no fallback.
 nonisolated struct SavedSession {
     let state: SessionState
     let savedAt: Date?
@@ -166,7 +166,8 @@ nonisolated struct SavedSession {
         func modified(_ file: URL) -> Date? { (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date }
         let savedAt = modified(url)
         if let state = JSONStore.load(SessionState.self, from: url) { return SavedSession(state: state, savedAt: savedAt, isEarlier: false) }
-        guard FileManager.default.fileExists(atPath: earlier.path), let state = JSONStore.load(SessionState.self, from: earlier) else { return nil }
+        // Only for a session set aside as unreadable: one deleted or never written isn't replaced by an older one.
+        guard JSONStore.wasSetAside(url), FileManager.default.fileExists(atPath: earlier.path), let state = JSONStore.load(SessionState.self, from: earlier) else { return nil }
         return SavedSession(state: state, savedAt: modified(earlier), isEarlier: true)
     }
 }

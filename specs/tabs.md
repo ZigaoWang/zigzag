@@ -112,6 +112,8 @@
   Test: SessionSafetyTests.theFirstSaveOfALaunchKeepsAnEarlierCopy
 - A saved session that can't be read (cut short when the Mac lost power) → the earlier copy comes back instead, with its back and forward lists, and a toast says the last session couldn't be read and an earlier one was opened; the unreadable file is set aside, not deleted.
   Test: SessionSafetyTests.aCutShortSessionOpensTheEarlierCopyWithItsHistory
+- No saved session at all (the file deleted, or left out of a backup an update restored) → no earlier copy and no toast; Zigzag starts as it would with nothing saved.
+  Test: SessionSafetyTests.aMissingSessionDoesntOpenTheEarlierCopy
 - A tab's back and forward list that couldn't be written (the disk full) → written again at the next save.
   Test: SessionSafetyTests.aBackAndForwardWriteThatFailedIsWrittenAgain
 - One of Zigzag's files that can't be opened for a moment (too many files open) → read again a few times, a moment apart; still unreadable, it's set aside like any file that can't be read, never saved over.

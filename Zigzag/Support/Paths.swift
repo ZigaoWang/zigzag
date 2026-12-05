@@ -152,7 +152,15 @@ nonisolated enum JSONStore {
         return [EMFILE, ENFILE, EINTR, EAGAIN, ENOMEM, EBUSY, ETIMEDOUT].contains(Int32(posix.code))
     }
 
+    /// Whether `load` found the file there but unreadable and set it aside since launch.
+    static func wasSetAside(_ url: URL) -> Bool {
+        setAsideThisRun.withLock { $0.contains(url.standardizedFileURL.path) }
+    }
+
+    private static let setAsideThisRun = OSAllocatedUnfairLock(initialState: Set<String>())
+
     private static func setAside(_ url: URL) {
+        setAsideThisRun.withLock { _ = $0.insert(url.standardizedFileURL.path) }
         let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
         let aside = url.deletingPathExtension().appendingPathExtension("unreadable-\(stamp).\(url.pathExtension)")
         try? FileManager.default.moveItem(at: url, to: aside)

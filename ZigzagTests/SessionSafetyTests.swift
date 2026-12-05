@@ -222,6 +222,20 @@ import Testing
         #expect(!now.isEarlier)
     }
 
+    /// tabs.md: "No saved session at all (the file deleted, or left out of a backup an update restored) → no earlier
+    /// copy and no toast".
+    @Test func aMissingSessionDoesntOpenTheEarlierCopy() throws {
+        let files = Files(dir: try folder())
+        defer { try? FileManager.default.removeItem(at: files.dir) }
+        try FileManager.default.createDirectory(at: files.tabStates, withIntermediateDirectories: true)
+        _ = launch(saving: [session([UUID()])], in: files)
+        _ = launch(saving: [session([UUID()])], in: files)
+        #expect(FileManager.default.fileExists(atPath: files.earlier.path))
+        try FileManager.default.removeItem(at: files.session)
+        #expect(SavedSession.load(files.session, earlier: files.earlier) == nil)
+        #expect(try setAside(in: files.dir).isEmpty)
+    }
+
     // MARK: A write that failed
 
     /// tabs.md: "A tab's back and forward list that couldn't be written (the disk full) → written again at the next save."
