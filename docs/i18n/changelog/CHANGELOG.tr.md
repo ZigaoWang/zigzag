@@ -7,6 +7,14 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Yeni Özellikler
 - Ayarlar › Görünüm’e Koyu PDF’lerdeki resimler eklendi: bir PDF’nin koyu sayfalarında resimler Karartılmış ya da Gri Tonlama olarak gösterilebilir, böylece parlak bir resim gece göze batmaz. Siz seçene kadar oldukları gibi kalırlar. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
 
+### Değişiklikler
+- Bir profilin resmi artık adın ilk harfini taşıyan bir kare yerine profilin renginde bir insan silueti: profil menülerinde ve Ayarlar › Profiller’de.
+
+### Düzeltmeler
+- Koyu ve saydam bir Space’te pencereyi ya da kenar çubuğunu büyütmek artık yeni kısmı buzlu cam olmadan bırakmıyor. Sayfası hâlâ yüklenen bir Space’e kaydırdıktan hemen sonra başka bir sekme seçmek de artık ilk sayfanın resmini bir an onun üzerinde bırakmıyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Ayarlar › Ara’da bir sitenin yalnızca adını ya da kısayolunu değiştirdiğinizde arama adresi korunuyor, tek harfli bir alan adında öğrenilen bir sitenin adı değiştirilebiliyor ve bir Mac’te öğrenilen bir sitede arama yapmak artık başka bir Mac’te iCloud eşzamanlamasıyla eklenen ya da silinen siteleri geri almıyor. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- iCloud eşzamanlaması açıkken Zigzag, siz gezinirken eşzamanlama durumunu diske çok daha seyrek kaydediyor. macOS, çok fazla yazdığı için bir beta sürümünü işaretlemişti.
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.

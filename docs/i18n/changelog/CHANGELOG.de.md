@@ -7,6 +7,14 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Neu
 - Einstellungen › Erscheinungsbild hat jetzt „Bilder in dunklen PDFs“: Auf den dunklen Seiten eines PDFs können Bilder „Abgedunkelt“ oder in „Graustufen“ gezeigt werden, damit ein helles Bild nachts nicht heraussticht. Bis du etwas wählst, bleiben sie unverändert. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
 
+### Geändert
+- Das Bild eines Profils ist jetzt der Umriss einer Person in der Farbe des Profils statt eines Quadrats mit dem ersten Buchstaben des Namens: in den Profilmenüs und unter Einstellungen › Profile.
+
+### Behoben
+- In einem dunklen durchsichtigen Space bleibt der neue Teil nicht mehr ohne Milchglas, wenn du das Fenster oder die Seitenleiste größer machst. Und wenn du direkt nach dem Wischen zu einem Space, dessen Seite noch lud, einen anderen Tab wählst, liegt das Bild der ersten Seite nicht mehr kurz darüber. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Wenn du unter Einstellungen › Suche bei einer Website nur den Namen oder das Kürzel änderst, bleibt ihre Suchadresse erhalten, eine auf einer Domain mit einem Buchstaben gelernte Website lässt sich umbenennen, und eine Suche auf einer gelernten Website auf einem Mac macht nicht mehr rückgängig, was auf einem anderen über die iCloud-Synchronisierung an Websites hinzugefügt oder gelöscht wurde. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Mit eingeschalteter iCloud-Synchronisierung speichert Zigzag seinen Synchronisierungsstand beim Surfen viel seltener auf die Festplatte. macOS hatte eine Beta gemeldet, weil sie zu viel schrieb.
+
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.

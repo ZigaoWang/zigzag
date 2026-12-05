@@ -7,6 +7,14 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Nuevo
 - Ajustes › Apariencia tiene Imágenes en PDF oscuros: en las páginas oscuras de un PDF, las imágenes pueden mostrarse Atenuadas o en Escala de grises, para que una imagen clara no destaque de noche. Se quedan como están hasta que elijas. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
 
+### Cambios
+- La imagen de un perfil es ahora la silueta de una persona en el color del perfil, en lugar de un cuadrado con la primera letra del nombre: en los menús de perfil y en Ajustes › Perfiles.
+
+### Correcciones
+- En un espacio transparente oscuro, agrandar la ventana o la barra lateral ya no deja la parte nueva sin su efecto esmerilado. Y elegir otra pestaña justo después de deslizar a un espacio cuya página aún estaba cargando ya no deja un momento la imagen de la primera página encima. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Al editar un sitio en Ajustes › Buscar se conserva su dirección de búsqueda cuando cambias solo su nombre o su atajo, un sitio aprendido en un dominio de una sola letra se puede renombrar, y buscar en un sitio aprendido en un Mac ya no deshace los sitios añadidos o eliminados en otro mediante la sincronización con iCloud. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Con la sincronización con iCloud activada, Zigzag guarda su estado de sincronización en el disco con mucha menos frecuencia mientras navegas. macOS había señalado una beta por escribir demasiado.
+
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.

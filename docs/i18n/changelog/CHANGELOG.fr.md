@@ -7,6 +7,14 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Nouveautés
 - Réglages › Apparence propose Images des PDF sombres : sur les pages sombres d’un PDF, les images peuvent être Atténuées ou affichées en Niveaux de gris, pour qu’une image claire ne ressorte pas la nuit. Elles restent inchangées tant que vous n’avez rien choisi. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
 
+### Modifications
+- L’image d’un profil est désormais la silhouette d’une personne dans la couleur du profil, à la place d’un carré avec la première lettre du nom : dans les menus des profils et dans Réglages › Profils.
+
+### Corrections
+- Dans un espace transparent sombre, agrandir la fenêtre ou la barre latérale ne laisse plus la nouvelle partie sans son effet givré. Et choisir un autre onglet juste après avoir balayé vers un espace dont la page chargeait encore ne laisse plus l’image de la première page par-dessus pendant un instant. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Modifier un site dans Réglages › Recherche garde son adresse de recherche quand vous ne changez que son nom ou son raccourci, un site appris sur un domaine d’une seule lettre peut être renommé, et chercher sur un site appris sur un Mac n’annule plus les sites ajoutés ou supprimés sur un autre via la synchronisation iCloud. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Avec la synchronisation iCloud activée, Zigzag enregistre son état de synchronisation sur le disque beaucoup moins souvent pendant que vous naviguez. macOS avait signalé une bêta qui écrivait trop.
+
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.

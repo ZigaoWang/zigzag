@@ -7,6 +7,14 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Novo
 - Ajustes › Aparência tem Imagens em PDFs escuros: nas páginas escuras de um PDF, as imagens podem ficar Escurecidas ou aparecer em Escala de cinza, para que uma imagem clara não se destaque à noite. Elas continuam como estão até você escolher. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
 
+### Alterado
+- A imagem de um perfil agora é o contorno de uma pessoa na cor do perfil, no lugar de um quadrado com a primeira letra do nome: nos menus de perfil e em Ajustes › Perfis.
+
+### Corrigido
+- Em um espaço transparente escuro, aumentar a janela ou a barra lateral não deixa mais a parte nova sem o efeito fosco. E escolher outra aba logo depois de deslizar para um espaço cuja página ainda estava carregando não deixa mais a imagem da primeira página por cima por um instante. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Editar um site em Ajustes › Buscar mantém o endereço de busca quando você muda só o nome ou o atalho, um site aprendido em um domínio de uma letra pode ser renomeado, e buscar em um site aprendido em um Mac não desfaz mais os sites adicionados ou excluídos em outro pela sincronização com o iCloud. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Com a sincronização com o iCloud ativada, o Zigzag salva o estado da sincronização no disco com muito menos frequência enquanto você navega. O macOS tinha sinalizado uma beta por gravar demais.
+
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.

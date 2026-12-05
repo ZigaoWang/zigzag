@@ -7,6 +7,14 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Nieuw
 - Instellingen › Uiterlijk heeft nu Afbeeldingen in donkere pdf’s: op de donkere pagina’s van een pdf kunnen afbeeldingen Gedimd of in Grijstinten worden getoond, zodat een lichte afbeelding ’s nachts niet opvalt. Ze blijven ongewijzigd tot je iets kiest. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
 
+### Gewijzigd
+- De afbeelding van een profiel is nu de omtrek van een persoon in de kleur van het profiel, in plaats van een vierkant met de eerste letter van de naam: in de profielmenu’s en in Instellingen › Profielen.
+
+### Opgelost
+- In een donkere doorzichtige space blijft het nieuwe deel niet meer zonder matglas als je het venster of de navigatiekolom groter maakt. En als je vlak na het vegen naar een space waarvan de pagina nog laadde een ander tabblad kiest, ligt de afbeelding van de eerste pagina er niet meer even overheen. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Als je een website in Instellingen › Zoek wijzigt en alleen de naam of snelkoppeling aanpast, blijft het zoekadres behouden, een website die is geleerd op een domein van één letter kan een andere naam krijgen, en zoeken op een geleerde website op de ene Mac maakt websites die op een andere via iCloud-synchronisatie zijn toegevoegd of verwijderd niet meer ongedaan. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Met iCloud-synchronisatie aan bewaart Zigzag zijn synchronisatiestatus veel minder vaak op schijf terwijl je surft. macOS had een bèta gemarkeerd omdat die te veel schreef.
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

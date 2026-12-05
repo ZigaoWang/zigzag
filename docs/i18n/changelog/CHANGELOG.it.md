@@ -7,6 +7,14 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Novità
 - Impostazioni › Aspetto ha Immagini nei PDF scuri: sulle pagine scure di un PDF, le immagini possono essere Attenuate o mostrate in Scala di grigi, così un’immagine chiara non risalta di notte. Restano come sono finché non scegli. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
 
+### Modifiche
+- L’immagine di un profilo ora è la sagoma di una persona nel colore del profilo, al posto di un quadrato con la prima lettera del nome: nei menu dei profili e in Impostazioni › Profili.
+
+### Correzioni
+- In uno spazio trasparente scuro, ingrandire la finestra o la barra laterale non lascia più la parte nuova senza l’effetto smerigliato. E scegliere un altro pannello subito dopo aver scorso fino a uno spazio la cui pagina stava ancora caricando non lascia più per un attimo l’immagine della prima pagina sopra. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Modificando un sito in Impostazioni › Cerca, il suo indirizzo di ricerca resta quando cambi solo il nome o la scorciatoia, un sito imparato su un dominio di una sola lettera si può rinominare, e cercare in un sito imparato su un Mac non annulla più i siti aggiunti o eliminati su un altro tramite la sincronizzazione iCloud. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Con la sincronizzazione iCloud attiva, Zigzag salva il suo stato di sincronizzazione sul disco molto meno spesso mentre navighi. macOS aveva segnalato una beta perché scriveva troppo.
+
 ## [1.0.0] - 2026-11-30
 
 I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e Pages; le passkey compaiono sotto i campi di accesso; e le app di IA possono ricevere solo i pannelli che dai loro. Lo scorrimento, i controlli del sito, la barra laterale e i pannelli di Zigzag sono più calmi e allineati ovunque.

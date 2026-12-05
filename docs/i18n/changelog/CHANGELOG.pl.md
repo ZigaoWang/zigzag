@@ -7,6 +7,14 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Nowe
 - Ustawienia › Wygląd mają opcję „Obrazy w ciemnych plikach PDF”: na ciemnych stronach pliku PDF obrazy mogą być „Przyciemnione” albo pokazane jako „Skala szarości”, żeby jasny obraz nie raził w nocy. Dopóki nic nie wybierzesz, pozostają bez zmian. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
 
+### Zmieniono
+- Obraz profilu to teraz zarys postaci w kolorze profilu zamiast kwadratu z pierwszą literą nazwy: w menu profili i w Ustawieniach › Profile.
+
+### Naprawiono
+- W ciemnej przezroczystej przestrzeni powiększenie okna lub paska bocznego nie zostawia już nowej części bez matowego szkła. A wybranie innej karty zaraz po przesunięciu do przestrzeni, której strona jeszcze się wczytywała, nie zostawia już na chwilę obrazu pierwszej strony na wierzchu. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Edytowanie witryny w Ustawieniach › Wyszukiwanie zachowuje jej adres wyszukiwania, gdy zmieniasz tylko nazwę lub skrót, nazwę witryny zapamiętanej w jednoliterowej domenie można zmienić, a wyszukiwanie w zapamiętanej witrynie na jednym Macu nie cofa już witryn dodanych lub usuniętych na innym przez synchronizację iCloud. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
+- Przy włączonej synchronizacji iCloud Zigzag podczas przeglądania znacznie rzadziej zapisuje stan synchronizacji na dysku. macOS oznaczył jedną z wersji beta za zbyt dużo zapisów.
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.
