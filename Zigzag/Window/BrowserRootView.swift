@@ -4024,6 +4024,8 @@ final class SwipePageView: NSView {
     private(set) var worn = PageCardView.Look()
     /// Showing an empty page with no ground of its own: the frame shows through, so it wears no edge or shadow.
     private var showsFrame = false
+    /// The size last laid out: a swipe shows the same page every frame, and only a new size needs laying out again.
+    private var laidOut: NSSize?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -4057,6 +4059,7 @@ final class SwipePageView: NSView {
 
     override func layout() {
         super.layout()
+        laidOut = bounds.size
         surface.frame = bounds
         backdrop.frame = bounds
         let size = EmptySpaceMark.size
@@ -4121,7 +4124,7 @@ final class SwipePageView: NSView {
             if (picture.contents as AnyObject?) !== (image as AnyObject?) { picture.contents = image }
             var ground = NSColor.white.cgColor
             look.performAsCurrentDrawingAppearance { ground = (tab.pageColor ?? Tokens.Color.cardBackground).cgColor }
-            picture.backgroundColor = ground
+            if picture.backgroundColor != ground { picture.backgroundColor = ground }
         } else {
             picture.contents = nil
             picture.backgroundColor = nil
@@ -4131,6 +4134,6 @@ final class SwipePageView: NSView {
         }
         let frame = tab == nil && EmptyPage.showsFrame(for: space, isPrivate: false)
         if frame != showsFrame { showsFrame = frame; dress() }
-        needsLayout = true
+        if laidOut != bounds.size { needsLayout = true }
     }
 }
