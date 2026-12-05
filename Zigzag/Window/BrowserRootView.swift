@@ -793,9 +793,12 @@ final class BrowserRootView: SpaceFrameView {
 
     /// Runs `done` once `tab`'s page is on screen: its web view is back (a tab that slept makes it again), WebKit has
     /// drawn the page into it and that has reached the screen; after two seconds either way. Until then the picture
-    /// stays over it, so a page still loading never shows blank under a picture that left early (#649).
-    private func whenDrawn(_ tab: Tab?, started: Date = Date(), _ done: @escaping () -> Void) {
+    /// stays over it, so a page still loading never shows blank under a picture that left early (#649). A tab no
+    /// longer the selected one ends the wait at once.
+    func whenDrawn(_ tab: Tab?, started: Date = Date(), _ done: @escaping () -> Void) {
         guard let tab, !tab.drawsItself, Date().timeIntervalSince(started) < 2 else { done(); return }
+        // Another tab was chosen meanwhile: the picture is of a page no longer shown, and goes now.
+        if let tabs = (window?.windowController as? BrowserWindowController)?.tabManager, tabs.selectedTab !== tab { done(); return }
         guard let webView = tab.webView, webView.window != nil, tab.hasDrawnPage else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
                 guard let self else { done(); return }
