@@ -2241,6 +2241,8 @@ final class SidebarView: NSView {
     #if DEBUG
     /// A space switch is still sliding its list in.
     var debugIsHandingOff: Bool { handOff != nil }
+    /// How far the controls are blended to the look of the space a swipe brings in; nil while they show the window's own.
+    var debugChromeBlendShare: CGFloat? { chromeBlend == nil ? nil : chromeShare }
     /// Whether a swipe is under way: deciding, following the fingers, or its fingers just lifted.
     var debugSwipeState: String { "\(swipeState)" }
     /// Where the list showing `space` is drawn, from where a list rests; nil while none shows it.
@@ -2555,7 +2557,15 @@ final class SidebarView: NSView {
     private func finishChromeBlend(to target: CGFloat, began: CFTimeInterval,
                                    _ settle: (duration: TimeInterval, progress: (TimeInterval) -> CGFloat), then done: @escaping () -> Void) {
         let from = chromeShare
-        guard chromeBlend != nil, abs(target - from) > 0.001, !Tokens.Motion.reduceMotion else { done(); return }
+        guard chromeBlend != nil else { done(); return }
+        guard abs(target - from) > 0.001, !Tokens.Motion.reduceMotion else {
+            // Already there (the fingers held it all the way over, then lifted): the controls keep that look until
+            // the switch this lift starts has given the window the same one, a turn of the run loop on. Ended now,
+            // they showed in the look of the space being left for the frames the switch's work takes (#649).
+            chromeFade = (target, target, began, 0, { _ in 1 }, done)
+            DispatchQueue.main.async { [weak self] in self?.stepChromeFade() }
+            return
+        }
         chromeFade = (from, target, began, settle.duration, settle.progress, done)
         stepChromeFade()
     }
@@ -3174,7 +3184,15 @@ final class SidebarView: NSView {
         didSet {
             // The sidebar's own field and buttons show the new space's page from the switch on, before the window
             // tells them: they slide in with its list, and must never show the page of the space that's leaving.
-            if oldValue != currentSpaceID, let id = currentSpaceID, let pick = selectedTab { show(pick(id)) }
+            if oldValue != currentSpaceID, let id = currentSpaceID, let pick = selectedTab {
+                // In the new space's light or dark from now too: the window takes it a moment later in the same
+                // switch, and the field must not show the new page in the old space's look meanwhile (#649).
+                if let look = Library.shared.space(id)?.windowAppearance, look.isDark != effectiveAppearance.isDark {
+                    address.appearance = look
+                    DispatchQueue.main.async { [weak self] in self?.address.appearance = nil }
+                }
+                show(pick(id))
+            }
             guard let old = oldValue, old != currentSpaceID else { return }
             // Mid-switch the space on screen is the one in the pane coming in.
             if let pending = handOff, pending.pane.space == old {
