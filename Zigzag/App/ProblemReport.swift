@@ -148,6 +148,8 @@ enum ProblemReport {
         let destination = file
         return await Task.detached(priority: .userInitiated) { () -> URL? in
             try? FileManager.default.createDirectory(at: CrashReports.folder, withIntermediateDirectories: true)
+            // The events on disk match the report.
+            Diagnostics.saveNow()
             let text = summary + recent + crashes + freezes + extensionLog + passwordsLog + sync
             return (try? Data(text.utf8).write(to: destination, options: .atomic)) == nil ? nil : destination
         }.value

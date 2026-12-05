@@ -20,11 +20,13 @@ nonisolated enum Diagnostics {
     private static let state = OSAllocatedUnfairLock(initialState: State())
     private struct State {
         var events: [Event] = []
-        var saveScheduled = false
         /// Events per page, so one page in a loop of errors can't push out everything else.
         var perSite: [String: Int] = [:]
     }
     private static let queue = DispatchQueue(label: "app.zigzag.diagnostics", qos: .utility)
+    /// A stalling Mac notes events every few seconds; the file is rewritten at most this often.
+    static let saveEvery: TimeInterval = 30
+    private static let saver = CoalescedWrite(interval: saveEvery, queue: queue) { save() }
     private static let log = Logger(subsystem: "wang.zigao.zigzag", category: "diagnostics")
     private static var file: URL { CrashReports.folder.appendingPathComponent("Events.json") }
     /// There while Zigzag runs, gone once it quits properly: still there at launch means the last run ended badly.
@@ -40,7 +42,7 @@ nonisolated enum Diagnostics {
         // A private window's own words (an error quoting a host, a certificate naming its site) never land here:
         // only an error's code, which names nothing.
         let detail = isPrivate ? detail.flatMap(errorCode) : detail.map { clean($0, limit: limit) }
-        let (added, schedule) = state.withLock { s -> (Bool, Bool) in
+        let added = state.withLock { s -> Bool in
             let now = Date()
             if var last = s.events.last, last.kind == kind, last.site == site, last.detail == detail, now.timeIntervalSince(last.date) < 60 {
                 last.count += 1
@@ -48,7 +50,7 @@ nonisolated enum Diagnostics {
             } else {
                 let key = "\(site ?? "")|\(kind)"
                 // A page throwing the same kind of thing over and over: the first 20 say enough.
-                guard s.perSite[key, default: 0] < 20 else { return (false, false) }
+                guard s.perSite[key, default: 0] < 20 else { return false }
                 s.perSite[key, default: 0] += 1
                 s.events.append(Event(date: now, kind: kind, site: site, detail: detail))
                 if let keepingLast {
@@ -61,14 +63,11 @@ nonisolated enum Diagnostics {
                 }
                 if s.events.count > keep { s.events.removeFirst(s.events.count - keep) }
             }
-            // Saved a moment later, once for a burst.
-            if s.saveScheduled { return (true, false) }
-            s.saveScheduled = true
-            return (true, true)
+            return true
         }
         guard added else { return }
         log.notice("\(kind, privacy: .public) \(site ?? "", privacy: .private) \(detail ?? "", privacy: .private)")
-        if schedule { queue.asyncAfter(deadline: .now() + 2) { save() } }
+        saver.changed()
     }
 
     /// Clearing history: what was noted since then goes too, as it names the sites you were on.
@@ -77,7 +76,7 @@ nonisolated enum Diagnostics {
             s.events.removeAll { date == nil || $0.date >= date! }
             s.perSite = [:]
         }
-        queue.async { save() }
+        saver.flushSoon()
     }
 
     /// The events kept, oldest first.
@@ -98,20 +97,20 @@ nonisolated enum Diagnostics {
         }
         try? Data().write(to: runningMark)
         Freezes.shared.start()
-        if endedBadly { queue.async { save() } }
+        if endedBadly { saver.flushSoon() }
     }
 
     /// Zigzag is quitting properly: the record is saved, and the next launch knows it wasn't a crash.
     static func stop() {
-        queue.sync { save() }
+        saveNow()
         try? FileManager.default.removeItem(at: runningMark)
     }
 
+    /// Writes the events now, after any save already queued.
+    static func saveNow() { saver.flush() }
+
     private static func save() {
-        let events = state.withLock { s -> [Event] in
-            s.saveScheduled = false
-            return s.events
-        }
+        let events = state.withLock { $0.events }
         guard let data = try? JSONEncoder().encode(events) else { return }
         try? data.write(to: file, options: .atomic)
     }
@@ -164,3 +163,37 @@ nonisolated enum Diagnostics {
     }
 }
 
+/// Runs `write` at most once per `interval` while changes keep coming, and at once on `flush`.
+nonisolated final class CoalescedWrite: Sendable {
+    let interval: TimeInterval
+    private let queue: DispatchQueue
+    private let write: @Sendable () -> Void
+    private let pending = OSAllocatedUnfairLock(initialState: false)
+
+    init(interval: TimeInterval, queue: DispatchQueue, write: @escaping @Sendable () -> Void) {
+        self.interval = interval
+        self.queue = queue
+        self.write = write
+    }
+
+    /// The first change schedules a write `interval` later; changes before then ride along.
+    func changed() {
+        let first = pending.withLock { p in defer { p = true }; return !p }
+        guard first else { return }
+        queue.asyncAfter(deadline: .now() + interval) { [self] in
+            // Skipped when a flush already wrote it.
+            if pending.withLock({ p in defer { p = false }; return p }) { write() }
+        }
+    }
+
+    /// Writes now, on this thread, after anything already queued.
+    func flush() { queue.sync { writeNow() } }
+
+    /// Writes as soon as the queue gets to it.
+    func flushSoon() { queue.async { [self] in writeNow() } }
+
+    private func writeNow() {
+        pending.withLock { $0 = false }
+        write()
+    }
+}

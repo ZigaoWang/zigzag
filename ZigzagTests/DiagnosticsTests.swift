@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+import os
 @testable import Zigzag
 
 /// The diagnostics record names sites, never addresses or anything personal a page's error might quote.
@@ -194,5 +195,66 @@ struct ThrowInSwiftJobLogTests {
     @Test func aboutSaysStarOnGitHubBesideSourceCode() {
         let rows = AboutWindowController.debugRows()
         #expect(rows.contains { $0.0 == "Source Code" && $0.1 == "Star on GitHub" })
+    }
+}
+
+/// Events.json is rewritten at most once per window while events keep coming, and at once on quit.
+struct DiagnosticsSaveTests {
+    /// Notes and the writes they cause, against a file in a temp folder.
+    nonisolated private final class Record: Sendable {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("Events.json")
+        private let state = OSAllocatedUnfairLock(initialState: (notes: 0, writes: 0))
+        var writes: Int { state.withLock { $0.writes } }
+        func note() { state.withLock { $0.notes += 1 } }
+        func write() {
+            let notes = state.withLock { s -> Int in s.writes += 1; return s.notes }
+            try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? Data("\(notes)".utf8).write(to: file, options: .atomic)
+        }
+        var saved: String? { (try? Data(contentsOf: file)).map { String(decoding: $0, as: UTF8.self) } }
+        func cleanUp() { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+    }
+
+    @Test func theAppSavesEvery30Seconds() {
+        #expect(Diagnostics.saveEvery == 30)
+    }
+
+    /// 100 notes over two windows (a minute at 30 s) write the file at most twice, ending with all of them.
+    @Test func aBurstWritesAtMostTwice() async throws {
+        let record = Record()
+        defer { record.cleanUp() }
+        let saver = CoalescedWrite(interval: 1, queue: DispatchQueue(label: "test.diagnostics.save")) { record.write() }
+        let start = ContinuousClock.now
+        for _ in 0..<100 {
+            record.note()
+            saver.changed()
+            try await Task.sleep(for: .milliseconds(12))
+        }
+        #expect(ContinuousClock.now - start < .seconds(2))
+        try await Task.sleep(until: start + .seconds(3.2))
+        #expect((1...2).contains(record.writes))
+        #expect(record.saved == "100")
+    }
+
+    @Test func quittingWritesAtOnce() async throws {
+        let record = Record()
+        defer { record.cleanUp() }
+        let saver = CoalescedWrite(interval: 1, queue: DispatchQueue(label: "test.diagnostics.quit")) { record.write() }
+        record.note()
+        saver.changed()
+        saver.flush()
+        #expect(record.writes == 1)
+        #expect(record.saved == "1")
+        // The scheduled write finds nothing new and skips.
+        try await Task.sleep(for: .seconds(1.5))
+        #expect(record.writes == 1)
+    }
+
+    @Test func aReportRightAfterANoteIncludesIt() {
+        let kind = "Test report \(UUID().uuidString)"
+        let started = Date()
+        defer { Diagnostics.forget(since: started) }
+        Diagnostics.note(kind)
+        #expect(ProblemReport.recent.contains(kind))
     }
 }
