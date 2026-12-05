@@ -2332,7 +2332,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             guard let self else { return }
             // From a private window, in an everyday one: the page keeps the extension's own data.
             guard self.tabManager.isPrivate else { self.tabManager.newTab(url: options, title: context.webExtension.displayName); return }
-            let everyday = WindowManager.shared.controllers.first { !$0.tabManager.isPrivate } ?? WindowManager.shared.newWindow(showCommandBar: false)
+            let everyday = WindowManager.shared.controllers.first { !$0.tabManager.isPrivate } ?? WindowManager.shared.newWindowKeepingSession()
             everyday.tabManager.newTab(url: options, spaceID: everyday.tabManager.space(for: profile), title: context.webExtension.displayName)
             everyday.window?.makeKeyAndOrderFront(nil)
         }, pins: { [weak self] menu, id in self?.addPinItems(to: menu, id: id) })
