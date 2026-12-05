@@ -1310,7 +1310,7 @@ final class SpaceSettingsRow: SettingsItemRow {
             let ink = Tokens.Color.ink(on: base)
             // Its icon if it has one, white on the color like the letter; an emoji in its own colors.
             if let icon {
-                let image = IconChoice.image(icon, size: Tokens.Symbol.inline)
+                let image = IconChoice.image(icon, size: large ? Tokens.Symbol.row : Tokens.Symbol.inline)
                 let size = image.size
                 let spot = NSRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height)
                 if IconChoice.isSymbol(icon), let tinted = image.copy() as? NSImage {
@@ -1324,9 +1324,12 @@ final class SpaceSettingsRow: SettingsItemRow {
                 }
                 return true
             }
-            let text = NSAttributedString(string: letter, attributes: [.font: Tokens.Font.small(.bold), .foregroundColor: ink])
+            let font = large ? Tokens.Font.row(.semibold) : Tokens.Font.small(.bold)
+            let text = NSAttributedString(string: letter, attributes: [.font: font, .foregroundColor: ink])
             let size = text.size()
-            text.draw(at: NSPoint(x: (side - size.width) / 2, y: (side - size.height) / 2))
+            // A list's letter is centered by its capitals, as every label is; a row's small one as it always was.
+            let y = large ? (side - font.capHeight) / 2 + font.descender : (side - size.height) / 2
+            text.draw(at: NSPoint(x: (side - size.width) / 2, y: y))
             return true
         }
     }
@@ -2254,7 +2257,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                      detail: String(localized: "A double-click on the empty space below your tabs opens a new tab. Turned off, it zooms the window, as a title bar does.", comment: "Explanation under “Double-click the sidebar for a new tab” in Settings › Appearance."),
                                      control: doubleClickTabToggle)
         doubleClickRow.keywords = String(localized: "double click new tab empty space zoom", comment: "Words that find the Double-click the sidebar for a new tab setting with Find a setting in Settings. Not shown.") + " 侧边栏 双击"
-        appearanceGroup.add(doubleClickRow)
         // The View menu moves it too, with Settings open.
         sideToken = NotificationCenter.default.addObserver(forName: BrowserRootView.sidebarSideChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.sidebarSide.selectedIndex = BrowserRootView.sidebarOnRight ? 1 : 0 }
@@ -2792,7 +2794,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private func buildDeveloper() {
         developerToolsToggle.onChange = { on in DeveloperTools.isOn = on }
         let developerRow = FormRow(title: DeveloperTool.modeName,
-                                   detail: String(localized: "Tools for building websites, on the sites in Developer Mode and nowhere else. Turn it on for any site in its Site Controls, in the command bar or with View › Developer. A tab in Developer Mode has a dashed outline in the sidebar.",
+                                   detail: String(localized: "Tools for building websites, on the sites in Developer Mode and nowhere else. Turn it on for any site in its Site Controls, in the command bar or with View › Developer. A tab in Developer Mode has a hammer on its icon in the sidebar.",
                                                   comment: "Explanation under the Developer Mode switch in Settings › Developer."),
                                    control: developerToolsToggle)
         developerToolsGroup.add(developerRow)
@@ -3816,8 +3818,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         controls.spacing = Tokens.Space.x2
         let row = FormRow(title: String(localized: "Allow websites to reach apps on this Mac",
                                         comment: "A setting in Settings › Privacy: the master switch for a site's scripts reaching a program listening on this Mac."),
-                          detail: String(localized: "A site you switch on in Site Controls can use fetch, XMLHttpRequest and WebSocket to talk to a program on this Mac, over loopback only. Never the local network, and a page can’t switch itself on.",
-                                         comment: "Explanation under the apps-on-this-Mac setting in Settings › Privacy. fetch, XMLHttpRequest and WebSocket are API names: keep them as they are."),
+                          detail: String(localized: "A site you turn this on for in Site Controls can talk to apps running on this Mac. Never to other devices on your network, and a page can’t turn it on by itself.",
+                                         comment: "Explanation under the apps-on-this-Mac setting in Settings › Privacy."),
                           control: controls)
         row.keywords = String(localized: "localhost loopback local server app fetch websocket xmlhttprequest",
                               comment: "Words that find the apps-on-this-Mac setting with Find a setting. Not shown.")
@@ -3999,7 +4001,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let saveNote = manager != nil && !saves ? managerNote!
             : String(localized: "After you sign in. Kept in your Keychain, synced with iCloud.", comment: "Explanation under “Offer to save passwords” in Settings › Passwords.")
         let fillNote = manager != nil && !fills ? managerNote!
-            : String(localized: "Under sign-in fields, only on the site each was saved for. Passwords… there opens the Passwords app and password manager apps.", comment: "Explanation under “Fill saved passwords” in Settings › Passwords. Passwords… is the row in the fill-password menu; the Passwords app is Apple’s, password manager apps are ones like 1Password.")
+            : String(localized: "Offered under sign-in fields, only on the site each was saved for. Passwords… in that menu opens the Passwords app or your password manager.", comment: "Explanation under “Fill saved passwords” in Settings › Passwords. Passwords… is the row in the fill-password menu; the Passwords app is Apple’s, a password manager is an app like 1Password.")
         // With iCloud, Zigzag's two toggles are off and restored when Zigzag is chosen.
         if filler == .zigzag {
             passwordsGroup.add(FormRow(title: String(localized: "Offer to save passwords", comment: "A setting in Settings › Passwords."),
