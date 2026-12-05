@@ -556,3 +556,22 @@ enum SiteSearches {
         return text
     }
 }
+    /// Where the words are in the address of a site being edited, shown with `words` in place of the `%s` of
+    /// `template`: as shown, the template itself; changed, the words where they were shown, counted from either end,
+    /// before the same word anywhere else.
+    static func detect(_ typed: String, editing template: String, shownWith words: String) -> Detected? {
+        let text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text == template.replacingOccurrences(of: "%s", with: words), let kept = detect(template) { return kept }
+        guard !words.isEmpty, !text.contains("%s"), !text.contains("{query}"), let mark = template.range(of: "%s") else { return detect(typed, hint: words) }
+        let lead = template.distance(from: template.startIndex, to: mark.lowerBound)
+        let trail = template.distance(from: mark.upperBound, to: template.endIndex)
+        for start in [lead, text.count - trail - words.count] where start >= 0 && start + words.count <= text.count {
+            let lower = text.index(text.startIndex, offsetBy: start), upper = text.index(lower, offsetBy: words.count)
+            // Never the host's.
+            let head = text[..<lower], path = head.range(of: "://").map { head[$0.upperBound...] } ?? head
+            guard text[lower..<upper] == words, path.contains(where: { "/?#".contains($0) }) else { continue }
+            if let found = detect(text.replacingCharacters(in: lower..<upper, with: "%s")) { return found }
+        }
+        return detect(typed, hint: words)
+    }
+

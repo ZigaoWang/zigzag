@@ -70,7 +70,9 @@ enum SiteSearchSheet {
         weak var presented: FormSheet?
         toggle.onChange = { _ in presented?.revalidate() }
 
-        func detected() -> SiteSearches.Detected? { SiteSearches.detect(address.field.stringValue, hint: isNew ? nil : example) }
+        func detected() -> SiteSearches.Detected? {
+            isNew ? SiteSearches.detect(address.field.stringValue) : SiteSearches.detect(address.field.stringValue, editing: start.template, shownWith: example)
+        }
         func typed() -> CustomSiteSearch {
             CustomSiteSearch(id: start.id, name: name.stringValue, keyword: shortcut.stringValue,
                              template: detected()?.template ?? address.field.stringValue, isEnabled: toggle.isOn)
