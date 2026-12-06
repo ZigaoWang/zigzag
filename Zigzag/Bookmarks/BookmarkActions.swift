@@ -163,8 +163,11 @@ extension BrowserWindowController {
     /// Beside the page you're on, as a split; alone in a tab when there's nothing to split with.
     func openBookmarkInSplit(_ url: URL) {
         guard let current = selectedTab else { open(url, disposition: .foregroundTab); return }
-        let tab = tabManager.newTab(url: url, select: false)
-        if tabManager.canSplit(current, with: tab) { splitWithUndo(current, with: tab) } else { tabManager.select(tab) }
+        // The new tab opens as part of the change, so ⌘Z closes it again.
+        pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in
+            let tab = tabManager.newTab(url: url, select: false)
+            if tabManager.canSplit(current, with: tab) { tabManager.makeSplit(current, with: tab) } else { tabManager.select(tab) }
+        }
     }
 
     /// Every bookmark in a folder and the folders in it, in tabs behind this one; past 10 it asks first.
