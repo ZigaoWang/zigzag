@@ -9,6 +9,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Nuevo
 - Deja el puntero sobre una carpeta contraída de la barra lateral y un panel a su lado muestra las pestañas de la carpeta. Haz clic en una para abrirla; la carpeta sigue contraída. Una carpeta con más de 8 pestañas tiene un filtro arriba: lleva el puntero al panel y escribe para acotar la lista por nombre o dirección, y elige con las teclas de flecha y Retorno. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
 
+### Correcciones
+
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.

@@ -9,6 +9,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Nouveautés
 - Laissez le pointeur sur un dossier réduit de la barre latérale : un panneau à côté affiche les onglets du dossier. Cliquez sur l’un d’eux pour l’ouvrir ; le dossier reste réduit. Un dossier de plus de 8 onglets a un filtre en haut : placez le pointeur sur le panneau et tapez pour filtrer la liste par nom ou adresse, puis choisissez avec les touches fléchées et Retour. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
 
+### Corrections
+
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.
