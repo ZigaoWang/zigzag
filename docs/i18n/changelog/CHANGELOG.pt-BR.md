@@ -6,6 +6,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Novo
 - Ajustes › Aparência tem Imagens em PDFs escuros: nas páginas escuras de um PDF, as imagens podem ficar Escurecidas ou aparecer em Escala de cinza, para que uma imagem clara não se destaque à noite. Elas continuam como estão até você escolher. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
+- O mini player pode ser encaixado na barra lateral. Clique em Encaixar na barra lateral na linha Em reprodução dele, ou arraste-o para a barra lateral, e o vídeo fica acima dessa linha, sem cobrir nada da página. Arraste-o para fora ou clique no botão de novo e ele volta a flutuar; o botão Minimizar dele o recolhe na linha. Com a barra lateral oculta ele flutua, e volta ao lugar quando a barra lateral é mostrada. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Alterado
 - A imagem de um perfil agora é o contorno de uma pessoa na cor do perfil, no lugar de um quadrado com a primeira letra do nome: nos menus de perfil e em Ajustes › Perfis.

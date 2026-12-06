@@ -6,6 +6,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Nouveautés
 - Réglages › Apparence propose Images des PDF sombres : sur les pages sombres d’un PDF, les images peuvent être Atténuées ou affichées en Niveaux de gris, pour qu’une image claire ne ressorte pas la nuit. Elles restent inchangées tant que vous n’avez rien choisi. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
+- Le mini-lecteur peut s’ancrer dans la barre latérale. Cliquez sur Ancrer dans la barre latérale sur sa ligne En cours de lecture, ou faites-le glisser sur la barre latérale, et la vidéo se place au-dessus de cette ligne, sans rien masquer de la page. Faites-la glisser hors de la barre ou cliquez à nouveau sur le bouton, et elle flotte ; son bouton Réduire la replie dans la ligne. Quand la barre latérale est masquée, elle flotte, puis revient dès que la barre latérale est affichée. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Modifications
 - L’image d’un profil est désormais la silhouette d’une personne dans la couleur du profil, à la place d’un carré avec la première lettre du nom : dans les menus des profils et dans Réglages › Profils.

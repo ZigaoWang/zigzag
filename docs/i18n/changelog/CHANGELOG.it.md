@@ -6,6 +6,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Novità
 - Impostazioni › Aspetto ha Immagini nei PDF scuri: sulle pagine scure di un PDF, le immagini possono essere Attenuate o mostrate in Scala di grigi, così un’immagine chiara non risalta di notte. Restano come sono finché non scegli. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
+- Il mini player può agganciarsi alla barra laterale. Fai clic su Aggancia alla barra laterale nella sua riga In riproduzione, oppure trascinalo sulla barra laterale, e il video si mette sopra quella riga, senza coprire nulla della pagina. Trascinalo fuori o fai di nuovo clic sul pulsante e torna a fluttuare; il suo pulsante Riduci lo ripiega nella riga. Con la barra laterale nascosta fluttua, e torna al suo posto quando la barra laterale è mostrata. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Modifiche
 - L’immagine di un profilo ora è la sagoma di una persona nel colore del profilo, al posto di un quadrato con la prima lettera del nome: nei menu dei profili e in Impostazioni › Profili.

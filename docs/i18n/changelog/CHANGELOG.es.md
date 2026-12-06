@@ -6,6 +6,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Nuevo
 - Ajustes › Apariencia tiene Imágenes en PDF oscuros: en las páginas oscuras de un PDF, las imágenes pueden mostrarse Atenuadas o en Escala de grises, para que una imagen clara no destaque de noche. Se quedan como están hasta que elijas. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
+- El minirreproductor se puede acoplar en la barra lateral. Haz clic en Acoplar en la barra lateral en su fila En reproducción, o arrástralo a la barra lateral, y el vídeo queda encima de esa fila, sin tapar nada de la página. Arrástralo fuera o vuelve a hacer clic en el botón y flota de nuevo; su botón Minimizar lo pliega en la fila. Con la barra lateral oculta flota, y vuelve cuando la barra lateral se muestra. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Cambios
 - La imagen de un perfil es ahora la silueta de una persona en el color del perfil, en lugar de un cuadrado con la primera letra del nombre: en los menús de perfil y en Ajustes › Perfiles.

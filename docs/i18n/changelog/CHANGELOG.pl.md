@@ -6,6 +6,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Nowe
 - Ustawienia › Wygląd mają opcję „Obrazy w ciemnych plikach PDF”: na ciemnych stronach pliku PDF obrazy mogą być „Przyciemnione” albo pokazane jako „Skala szarości”, żeby jasny obraz nie raził w nocy. Dopóki nic nie wybierzesz, pozostają bez zmian. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
+- Miniodtwarzacz można zadokować na pasku bocznym. Kliknij „Zadokuj na pasku bocznym” w jego wierszu „Teraz odtwarzane” albo przeciągnij go na pasek boczny, a wideo znajdzie się nad tym wierszem i nie zasłoni niczego na stronie. Wyciągnij je albo kliknij przycisk ponownie, a znów będzie się unosić; jego przycisk „Zminimalizuj” zwija je do wiersza. Gdy pasek boczny jest ukryty, wideo unosi się, a wraca na miejsce, gdy pasek boczny znów jest widoczny. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Zmieniono
 - Obraz profilu to teraz zarys postaci w kolorze profilu zamiast kwadratu z pierwszą literą nazwy: w menu profili i w Ustawieniach › Profile.

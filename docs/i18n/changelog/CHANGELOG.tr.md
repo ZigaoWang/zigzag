@@ -6,6 +6,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Yeni Özellikler
 - Ayarlar › Görünüm’e Koyu PDF’lerdeki resimler eklendi: bir PDF’nin koyu sayfalarında resimler Karartılmış ya da Gri Tonlama olarak gösterilebilir, böylece parlak bir resim gece göze batmaz. Siz seçene kadar oldukları gibi kalırlar. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
+- Mini oynatıcı kenar çubuğuna yerleştirilebilir. Şu an çalıyor satırındaki Kenar Çubuğuna Yerleştir’i tıklayın ya da mini oynatıcıyı kenar çubuğuna sürükleyin; video o satırın hemen üstüne oturur ve sayfanın hiçbir yerini kapatmaz. Dışarı sürükleyin ya da düğmeyi yeniden tıklayın, yine yüzer; Simge Durumuna Küçült düğmesi onu satırın içine katlar. Kenar çubuğu gizliyken yüzer, kenar çubuğu gösterildiğinde yerine döner. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Değişiklikler
 - Bir profilin resmi artık adın ilk harfini taşıyan bir kare yerine profilin renginde bir insan silueti: profil menülerinde ve Ayarlar › Profiller’de.

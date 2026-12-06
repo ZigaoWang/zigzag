@@ -6,6 +6,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Neu
 - Einstellungen › Erscheinungsbild hat jetzt „Bilder in dunklen PDFs“: Auf den dunklen Seiten eines PDFs können Bilder „Abgedunkelt“ oder in „Graustufen“ gezeigt werden, damit ein helles Bild nachts nicht heraussticht. Bis du etwas wählst, bleiben sie unverändert. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
+- Der Mini-Player lässt sich in der Seitenleiste andocken. Klicke in seiner Zeile „Jetzt läuft“ auf „In Seitenleiste andocken“ oder ziehe ihn auf die Seitenleiste, und das Video sitzt über dieser Zeile, ohne etwas von der Seite zu verdecken. Ziehe es heraus oder klicke erneut auf die Taste, und es schwebt wieder; seine Taste „Minimieren“ klappt es in die Zeile ein. Bei ausgeblendeter Seitenleiste schwebt es und kehrt zurück, sobald die Seitenleiste wieder eingeblendet ist. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Geändert
 - Das Bild eines Profils ist jetzt der Umriss einer Person in der Farbe des Profils statt eines Quadrats mit dem ersten Buchstaben des Namens: in den Profilmenüs und unter Einstellungen › Profile.

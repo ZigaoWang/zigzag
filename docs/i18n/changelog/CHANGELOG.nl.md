@@ -6,6 +6,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Nieuw
 - Instellingen › Uiterlijk heeft nu Afbeeldingen in donkere pdf’s: op de donkere pagina’s van een pdf kunnen afbeeldingen Gedimd of in Grijstinten worden getoond, zodat een lichte afbeelding ’s nachts niet opvalt. Ze blijven ongewijzigd tot je iets kiest. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
+- De minispeler kan worden vastgezet in de navigatiekolom. Klik op ‘Zet vast in navigatiekolom’ in zijn rij ‘Speelt nu af’, of sleep hem naar de navigatiekolom, en de video staat boven die rij en bedekt niets van de pagina. Sleep hem eruit of klik opnieuw op de knop en hij zweeft weer; zijn knop ‘Minimaliseer’ vouwt hem in de rij. Als de navigatiekolom verborgen is, zweeft hij, en hij gaat terug zodra de navigatiekolom weer wordt getoond. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Gewijzigd
 - De afbeelding van een profiel is nu de omtrek van een persoon in de kleur van het profiel, in plaats van een vierkant met de eerste letter van de naam: in de profielmenu’s en in Instellingen › Profielen.
