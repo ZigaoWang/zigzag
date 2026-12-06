@@ -407,7 +407,7 @@ enum SidebarMenus {
         var view: [NSMenuItem] = []
         // Beside the tab you're on, as a tab opens; not loaded yet, it opens at its pinned address.
         if pinned == nil, let current = manager.selectedTab, current.bookmarkID == nil, live.map({ manager.split(for: $0) == nil }) ?? true {
-            view.append(Item(String(localized: "Open in Split View", comment: "Item in a pinned tab's context menu in the sidebar. Shows this pinned tab beside the current one."), symbol: Symbol.split) { controller.splitWithUndo(current, with: manager.pageTab(for: bookmark)) })
+            view.append(Item(String(localized: "Open in Split View", comment: "Item in a pinned tab's context menu in the sidebar. Shows this pinned tab beside the current one."), symbol: Symbol.split) { controller.splitWithUndo(current, withBookmark: bookmark) })
         }
 
         // A pinned split's row is named after both its pages, so renaming one of them from it would be a puzzle.

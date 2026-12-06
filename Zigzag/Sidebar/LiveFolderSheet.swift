@@ -404,7 +404,7 @@ extension SidebarMenus {
         }, #selector(BrowserWindowController.addToFavorites(_:)))) }
         var view: [NSMenuItem] = []
         if let current = manager.selectedTab, current.bookmarkID == nil, open.map({ manager.split(for: $0) == nil }) ?? true {
-            view.append(Item(String(localized: "Open in Split View", comment: "Item in a pinned tab's context menu in the sidebar. Shows this pinned tab beside the current one."), symbol: Symbol.split) { controller.splitWithUndo(current, with: manager.pageTab(for: bookmark)) })
+            view.append(Item(String(localized: "Open in Split View", comment: "Item in a pinned tab's context menu in the sidebar. Shows this pinned tab beside the current one."), symbol: Symbol.split) { controller.splitWithUndo(current, withBookmark: bookmark) })
         }
         var close: [NSMenuItem] = []
         if let open {
