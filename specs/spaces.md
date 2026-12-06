@@ -18,6 +18,7 @@
 - Mid-swipe, the next space's page slides in beside the page with the fingers: its selected tab's picture, or its empty page when it has no tab. Letting go shows the live page once it has drawn, and the page stays live, landed or called off.
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
   Test: EverydayFlowsTests.aSpaceSwipeLeavesThePageLive
+  Test: SpaceSwitchLookTests.aSwitchMidSwipeLeavesNoPictureBehind
 - While a switch slides the lists under a pointer that isn't moving, no row lights up or opens a preview, until the pointer moves.
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
 - Switch spaces → the window takes the new space's color before its page shows.

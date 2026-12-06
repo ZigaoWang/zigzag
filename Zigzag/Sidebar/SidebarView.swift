@@ -1943,6 +1943,8 @@ final class SidebarView: NSView {
         swipeGhost?.removeFromSuperview()
         let landing = landingVelocity
         landingVelocity = nil
+        // Switched some other way under the fingers: the window's swipe pictures go back too.
+        if swipeState == .tracking { onSwipeLook?(nil, 0, 0) }
         if swipeState == .tracking { swipeState = .finished }
         swipeEndWork?.cancel()
         swipeOffset = 0

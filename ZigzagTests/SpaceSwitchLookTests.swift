@@ -315,6 +315,52 @@ struct SpaceSwitchLookTests {
         #expect(settled.isHovered)
     }
 
+    /// How far a swipe has moved `view`, as drawn.
+    private func slid(_ view: NSView) -> CGFloat {
+        guard let layer = view.layer else { return 0 }
+        return ((layer.presentation() ?? layer).value(forKeyPath: "transform.translation.x") as? NSNumber).map { CGFloat($0.doubleValue) } ?? 0
+    }
+
+    /// A switch made some other way while the fingers are still swiping (a click, a shortcut) ends the swipe: no
+    /// picture of a space stays over the page, and a resize after it leaves the wordmark in the middle.
+    @Test(arguments: [false, true])
+    func aSwitchMidSwipeLeavesNoPictureBehind(_ toTabs: Bool) async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let here = Library.shared.addSpace(name: "Mark One", color: .ink), there = Library.shared.addSpace(name: "Mark Two", color: .ink)
+        let third = Library.shared.addSpace(name: "Mark Three", color: .ink)
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate(); [here, there, third].forEach { Library.shared.removeSpace($0.id) }; HoverHold.release() }
+        if toTabs {
+            let tab = Tab(url: nil, title: "Page", spaceID: there.id)
+            manager.adopt([tab], in: there.id)
+            manager.select(tab)
+        }
+        manager.switchToSpace(here.id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 60, y: 80, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        let window = try #require(controller.window), root = controller.root, sidebar = controller.sidebar
+        window.orderBack(nil)
+        window.contentView?.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .seconds(1))
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        for _ in 0..<6 { _ = sidebar.handleSwipe(try #require(scroll(-20, phase: 2))) }
+        try await Task.sleep(for: .seconds(0.1))
+        try #require(root.debugSwipeIncoming != nil)
+        manager.switchToSpace(third.id)
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        try await Task.sleep(for: .seconds(1.5))
+        window.setFrame(NSRect(x: 60, y: 80, width: 1400, height: 700), display: true)
+        try await Task.sleep(for: .seconds(1.5))
+        window.contentView?.layoutSubtreeIfNeeded()
+        #expect(manager.currentSpaceID == third.id)
+        #expect(root.debugSwipeIncoming == nil, "\(String(describing: root.debugSwipeIncoming))")
+        #expect(!root.pagesSlid)
+        #expect(abs(root.debugPageSlide) < 0.5)
+        #expect(abs(slid(root.emptyHint)) < 0.5)
+        let mark = root.emptyHint.frame, page = root.card.frame
+        #expect(abs(mark.midX - page.midX) < 1, "wordmark at \(NSStringFromRect(mark)) on \(NSStringFromRect(page))")
+    }
+
     /// Every view under `view`.
     private func allViews(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(allViews) }
 
