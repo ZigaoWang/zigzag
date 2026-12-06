@@ -15,6 +15,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Letting go of a swipe between spaces, the pages of a split and the colors of the sidebar's buttons, space dots and favorites keep moving smoothly instead of pausing for a moment. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Swiping to or from a space whose tab is in a split shows its pages side by side all the way, instead of one of them stretched across the window. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Getting Started's step card is tidier: one even margin all round, its corners curving with the keys and buttons inside, Skip as a button, and End Tour as a × beside it.
+- Getting Started's step card is tidier: one even margin all round, its corners curving with the keys and buttons inside, and Skip as a button. The × beside it asks before ending the guide: Keep Going goes back to the step, End Tour ends it.
 
 ## [1.0.0] - 2026-11-30
 
@@ -74,7 +75,7 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - In files, Wrap above code is a checkbox, Markdown tables look like CSV tables, and task list boxes are Zigzag's own checkboxes, lined up with the other items. The Archive says plainly how to turn archiving on, the downloads panel's open-when-done mark no longer looks like a button, and an empty download says 0 bytes.
 - Download rule and file type sheets start every control on one edge, keep their switches at the usual size, and keep fields and notes clear of the scroller when they scroll. A file type set to Save no longer shows the private windows switch or the list of tokens, which don't apply to it, and the sheets are named Add File Type and Edit File Type.
 - Settings › Downloads says an empty list in one quiet line, and Test an address shows once there's a file type or rule to test. In the space editor, the labels read like the rest of Zigzag's forms, Background's circle is the size of the Colors circles, and Use Default Colors is quiet words rather than a faded button while there's nothing to put back.
-- Getting Started's card sits in the middle of the page and keeps one width from step to step. Every step shows its count and Skip, the × is now End Tour so ending the guide can't be mistaken for skipping a step, and the ring around what to click no longer glows.
+- Getting Started's card sits in the middle of the page and keeps one width from step to step. Every step shows its count and Skip, the × beside Skip asks before it ends the guide, so a misclick can't lose it, and the ring around what to click no longer glows.
 - Start Browsing and the other buttons in a space's color turn a clearly lighter shade under the pointer.
 - Site Controls is quieter: each switch takes one line, Dark page's choice is a small menu that says Automatic instead of Follow Setting, and Get Extensions has an Extensions heading of its own. A switch that's off shows more clearly in light mode, and a capture's card has a round × and its full-page picture fades fully into the card.
 - The downloads panel grows and shrinks over its button as downloads come and go, a toast replaced by another fades to the new message, and Zigzag Mini's bar drops in from its top edge. Reduce motion in Settings › Appearance now reaches History and Zigzag's other pages too.
