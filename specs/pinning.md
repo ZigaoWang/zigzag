@@ -55,6 +55,16 @@
   Test: ShutFolderClosedPinTests.aClosedPageGoesWhenItsFolderIsOpenedAndShutAgain
   Test: ShutFolderClosedPinTests.anotherFolderOpenedOrShutKeepsTheClosedPage
   Test: EverydayFlowsTests.aClosedPinnedTabStaysWhereItShows
+- Rest the pointer on a shut folder for a moment → a panel beside it lists the folder's pages in its order, each with its icon and name, the pages of a folder inside it set in under that folder's name; a folder with nothing in it shows none. Never while something is dragged, a menu is open, a mouse button is down, or after the click that shut it until the pointer leaves the row (#671).
+  Test: FolderPeekTests.restingOnAShutFolderListsItsPages
+  Test: FolderPeekTests.anOpenOrEmptyFolderShowsNoPanel
+  Test: FolderPeekTests.neverDuringADragAMenuOrAfterTheClickThatShutIt
+- Click a page in that panel → it opens as its row would, the panel goes and the folder stays shut. The pointer off both the folder and the panel → the panel goes.
+  Test: FolderPeekTests.pickingAPageOpensItAndLeavesTheFolderShut
+  Test: FolderPeekTests.thePanelGoesOnceThePointerLeaves
+- A folder with more than 8 pages → the panel has a filter at the top, which takes the keyboard once the pointer is on the panel: typing leaves the pages with every word in their name or address, ↑ and ↓ move, Return opens the lit page, Esc closes the panel.
+  Test: FolderPeekTests.aBigFolderHasAFilterThatNarrowsByNameAndAddress
+  Test: FolderPeekTests.arrowsAndReturnPickAndEscCloses
 
 ## Importing from Arc
 - Arc's folders inside folders → the same tree in Pinned, in Arc's order with their names, shut; empty ones stay behind.
