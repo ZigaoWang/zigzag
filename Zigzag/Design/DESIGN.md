@@ -536,11 +536,19 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   wide to 80% of the screen, its longer side kept for the next video; `Radius.panel` (the page clipped to it
   with `clipsToBounds`, which a web view's layers obey), the floating layer's hairline and the window's own shadow, first
   12pt into the page area's bottom right. It grows out of where the video was (`Motion.zoom`; a fade with Reduce Motion) and fades as it closes. Pointing at it brings its
-  controls in a short fade over a 28% dim, deeper at the top and bottom, so white reads over any picture, words in
-  it too: the arrow and the site's name at the top left (one button back to the tab), minimize and close at the top
-  right, back 15 seconds, play or pause and forward 15 seconds in the middle (36pt, semibold 20 to 24pt white glyphs
-  on a soft shadow), a thin time line to press or drag along the bottom (no skipping or time line for a live
-  stream). They go 2.5 seconds after the pointer stops. A tap with a finger shows them as hovering does, and another
+  controls in a short fade over a light 14% dim and gentle shades at the top and bottom, as Picture in Picture's,
+  so white reads over any picture, words in it too. One design at two sizes (`MiniPlayerView.Sizes`): plain white
+  glyphs, all medium, on a soft shadow, with a wash only under the pointer (`Color.mediaHover`, `mediaPressed`),
+  concentric with the card's corners along the top and round in the middle. Along the top the arrow and the site's
+  name in small medium type (one button back to the tab; the arrow alone where the name doesn't fit whole), then
+  Dock in Sidebar (`sidebar.left` or `sidebar.right`; docked, Undock from Sidebar, `pip`; none where the sidebar
+  can't take the video), minimize and close, each glyph sized to look as big as close's × and a weight heavier where
+  that draws it a point or more smaller (`MiniPlayerView.matched`). Back 15 seconds, play or pause and forward 15 seconds in the middle, as tall as one
+  another and centered by their ink's weight, so the skips' circles line up with pause, spaced by the card's width.
+  A rounded time line along the bottom, its unplayed part 30% white, 2pt thicker under the pointer or while
+  scrubbed (`Motion.Role.feedback`), as far from the sides and bottom as the corner glyphs' ink is from the top
+  and sides (no skipping or time line for a live stream). Floating: the top row's 28pt buttons
+  `Metric.panelButtonInset` in at `Radius.control`, 40pt circles, a 4pt line. They go 2.5 seconds after the pointer stops. A tap with a finger shows them as hovering does, and another
   tap hides them. A picture the card can't show (protected, or in a frame it can't find on the page) gives way to the
   site's name under a quiet video glyph on a dark card, its controls working as ever. Drag it anywhere on screen, 4pt in from the edges of its usable
   part (clear of the menu bar and the Dock); let go over its window, it glides (`Motion.snappy`) into the page area's
@@ -554,10 +562,13 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   brings the card back there. The video plays on all the while. (Not the sidebar's Now Playing row: that shows only
   for a tab you can hear, and a silent video plays on too.)
 - **Mini player, docked** (`MiniPlayerDock`, #711): the same card, out of its panel and in the sidebar, in a 16:9
-  slot right above its tab's Now Playing row: the rows' width and `Sidebar.rowRadius`, `Space.x1` above the row,
-  black behind a picture of another shape, which sits whole in the middle. The row's dock button (a row button
-  before play: `dock.arrow.down.rectangle` docks, `dock.arrow.up.rectangle` floats it again, `chevron.up` shows a
-  folded video) or its menu docks it, as does letting go of the floating card with the pointer over the sidebar,
+  slot right above its tab's Now Playing row: the rows' width and `Sidebar.rowRadius`, `Sidebar.rowGap` above the
+  row, so the two read as one, black behind a picture of another shape, which sits whole in the middle. Its controls
+  at the card's size: undock, minimize and close as the row's own buttons, right above its play, mute and hide, at
+  `Radius.small`; the glyphs, circles (32 to 40pt) and line (3 to 4pt) growing with the card from the narrowest
+  sidebar to the floating card's usual 320pt, and a weight heavier in the narrower half; no site name (the row below names it and goes to its tab) and no
+  outline, as the rows have none. The row's dock button (a row button before play, the card's glyphs: `chevron.up`
+  shows a folded video), the card's own, or either menu docks it, as does letting go of the floating card with the pointer over the sidebar,
   where the slot shows as a drop target while it's held there. The card glides between its two places as it settles
   after a drag (`Motion.snappy`) while the rows make room, and simply lands with Reduce Motion. Docked, it neither
   resizes nor takes the keyboard; dragged, it lifts out at its floating size under the pointer. Its minimize button
