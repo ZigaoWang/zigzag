@@ -62,13 +62,15 @@ struct MiniPlayerDockShots {
         let onRight = BrowserRootView.sidebarOnRight
         defer { if BrowserRootView.sidebarOnRight != onRight { BrowserRootView.sidebarOnRight = onRight } }
         try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
-        let variants: [(String, Bool, CGFloat, CGFloat?)] = [
-            ("left", false, 16.0 / 9, nil), ("right", true, 16.0 / 9, nil), ("upright", true, 9.0 / 16, nil),
-            ("upright-narrowest", true, 9.0 / 16, Tokens.Metric.sidebarMinWidth), ("folded", false, 16.0 / 9, nil),
-            ("narrowest", true, 16.0 / 9, Tokens.Metric.sidebarMinWidth), ("widest", true, 16.0 / 9, Tokens.Metric.sidebarMaxWidth),
+        let variants: [(String, Bool, CGFloat, CGFloat?, [NSColor])] = [
+            ("left", false, 16.0 / 9, nil, Picture.mid), ("right", true, 16.0 / 9, nil, Picture.mid), ("upright", true, 9.0 / 16, nil, Picture.mid),
+            ("upright-narrowest", true, 9.0 / 16, Tokens.Metric.sidebarMinWidth, Picture.mid), ("folded", false, 16.0 / 9, nil, Picture.mid),
+            ("narrowest-bright", true, 16.0 / 9, Tokens.Metric.sidebarMinWidth, Picture.bright),
+            ("widest-dark", true, 16.0 / 9, Tokens.Metric.sidebarMaxWidth, Picture.dark),
         ]
-        for (side, controls, aspect, width) in variants {
-            if BrowserRootView.sidebarOnRight != (side == "right") { BrowserRootView.sidebarOnRight = side == "right" }
+        for (side, controls, aspect, width, colors) in variants {
+            let right = side == "right" || side.hasPrefix("widest")
+            if BrowserRootView.sidebarOnRight != right { BrowserRootView.sidebarOnRight = right }
             for dark in [false, true] {
                 let manager = TabManager(spaceID: space)
                 defer { manager.invalidate() }
@@ -89,7 +91,7 @@ struct MiniPlayerDockShots {
                 card.siteName = "videos.example"
                 card.dockControl = folded ? nil : .undock
                 card.update(Self.video(playing: true))
-                let picture = Picture(frame: card.bounds)
+                let picture = Picture(frame: card.bounds, colors: colors)
                 // In the card's rounded clip, where the page sits.
                 card.subviews.first?.addSubview(picture)
                 dock.tab = playing
@@ -121,13 +123,14 @@ struct MiniPlayerDockShots {
                 #expect(row.frame.minY - dock.frame.maxY == Tokens.Sidebar.rowGap)
                 try measureControls(of: card, docked: true, name: name)
                 #expect(dock.frame.height == round(dock.frame.width * 9 / 16))
-                #expect(dock.layer?.cornerRadius == row.layer?.cornerRadius)
+                // One family of corners: the slot's, the card's and the row's alike, a 2-point seam between.
+                #expect(dock.layer?.cornerRadius == row.layer?.cornerRadius && card.subviews.first?.layer?.cornerRadius == row.layer?.cornerRadius)
                 // The picture reaches the slot's edges for 16:9, and sits in its middle upright.
                 let inContent = content.convert(dock.bounds, from: dock)
                 let top = content.isFlipped ? inContent.minY : content.bounds.height - inContent.maxY
                 let middle = rep.colorAt(x: Int(inContent.midX * 2), y: Int((top + inContent.height / 2) * 2))?.usingColorSpace(.deviceRGB)
                 let edge = rep.colorAt(x: Int((inContent.minX + 12) * 2), y: Int((top + inContent.height / 2) * 2))?.usingColorSpace(.deviceRGB)
-                #expect((middle?.blueComponent ?? 0) > 0.2, "\(name): the picture shows in the slot's middle")
+                if colors == Picture.mid { #expect((middle?.blueComponent ?? 0) > 0.2, "\(name): the picture shows in the slot's middle") }
                 if side.hasPrefix("upright") {
                     // The whole slot, its buttons where a 16:9 card's are, whatever the picture's width.
                     #expect(card.frame == dock.bounds, "\(name): the card is \(card.frame)")
@@ -150,7 +153,8 @@ struct MiniPlayerDockShots {
         try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
         for dark in [false, true] {
             for (frameName, colors) in [("bright", Picture.bright), ("dark", Picture.dark)] {
-                for hovered in [false, true] {
+                for state in ["idle", "hover", "pressed"] {
+                    let hovered = state != "idle"
                     let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 380, height: 240), styleMask: [.borderless], backing: .buffered, defer: false)
                     defer { window.close() }
                     window.isReleasedWhenClosed = false
@@ -168,14 +172,22 @@ struct MiniPlayerDockShots {
                     card.subviews.first?.addSubview(picture)
                     card.update(Self.video(playing: hovered))
                     card.debugHover(hovered)
-                    if hovered { card.debugButton("minimize", "hover") }
+                    if state == "hover" { card.debugButton("minimize", "hover") }
+                    // Pressing play, the pointer then on the time line.
+                    if state == "pressed" {
+                        // Held still: a picture drawn from the layers can't show the press's scale.
+                        Tokens.Motion.debugReduceMotion = true
+                        card.debugButton("play", "press")
+                        Tokens.Motion.debugReduceMotion = false
+                        card.debugTimeHot(true)
+                    }
                     pump(0.3)
                     let rep = try render(content)
-                    let name = "mini-float-\(frameName)-\(hovered ? "hover" : "idle")-\(dark ? "dark" : "light").png"
+                    let name = "mini-float-\(frameName)-\(state)-\(dark ? "dark" : "light").png"
                     let png = try #require(rep.representation(using: .png, properties: [:]))
                     try png.write(to: Self.shots.appendingPathComponent(name))
                     print("MiniPlayerDockShots \(Self.shots.appendingPathComponent(name).path)")
-                    if hovered { try measureControls(of: card, docked: false, name: name) }
+                    if state == "hover" { try measureControls(of: card, docked: false, name: name) }
                 }
             }
         }
@@ -188,10 +200,15 @@ struct MiniPlayerDockShots {
         print("MiniPlayerDockShots \(name) card \(card.bounds.size) " + frames.sorted { $0.key < $1.key }.map { "\($0.key) \(NSStringFromRect($0.value))" }.joined(separator: ", "))
         let sizes: MiniPlayerView.Sizes = docked ? .docked : .floating
         let w = card.bounds.width, h = card.bounds.height, pad = sizes.inset
-        let site = try #require(frames["site"]), close = try #require(frames["close"]), time = try #require(frames["time"])
-        // The top row's corners as far from the card's as the time line is from its bottom and sides.
-        #expect(site.minX == pad && site.minY == pad && close.maxX == w - pad && close.minY == pad, "\(name)")
-        #expect(time.minX == pad && time.maxX == w - pad && time.midY + sizes.line / 2 == h - pad, "\(name)")
+        let close = try #require(frames["close"]), time = try #require(frames["time"])
+        // Docked, the row below names the site: no site name on the card.
+        #expect((frames["site"] == nil) == docked, "\(name)")
+        if let site = frames["site"] { #expect(site.minX == pad && site.minY == pad, "\(name)") }
+        #expect(close.maxX == w - pad && close.minY == pad, "\(name)")
+        // The time line as far from the bottom and sides as the corner glyphs' ink is from the top and sides.
+        let margin = card.debugMargin
+        #expect(margin > pad && margin < pad + sizes.top / 2, "\(name): margin \(margin)")
+        #expect(time.minX == margin && time.maxX == w - margin && time.midY + sizes.line / 2 == h - margin, "\(name)")
         // Nothing touching: at least the row's gap between any two.
         let shown = frames.filter { $0.key != "time" }
         for (a, one) in shown {
