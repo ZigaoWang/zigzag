@@ -398,7 +398,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             guard let self else { return }
             let ids = Library.shared.pinnedSplit(containing: favorite.id).map(\.ids) ?? [favorite.id]
             let pages = ids.compactMap(self.tabManager.bookmarkTab(for:))
-            if !pages.isEmpty { self.tabManager.close(pages) }
+            if !pages.isEmpty { self.closeManyWithUndo(pages) }
         }
         sidebar.favorites.onMenu = { [weak self] favorite in
             guard let self else { return nil }
