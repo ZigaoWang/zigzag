@@ -589,13 +589,24 @@ final class MiniPlayer {
     /// The docked card fades in in its place.
     private func revealDocked(_ card: MiniPlayerView) {
         guard hiddenCard === card else { return }
+        #if DEBUG
+        if debugRevealHeld { return }
+        #endif
         hiddenCard = nil
-        guard self.card === card, card.isDocked else {
-            Tokens.Motion.withoutAnimation { card.layer?.opacity = 1 }
-            return
-        }
-        Tokens.Motion.present(card, from: .point(CGPoint(x: 0.5, y: 1)), entering: true)
+        // Closed or replaced meanwhile: it goes as it is, unseen.
+        guard self.card === card, !card.isGoing else { return }
+        // Docked, out of its row; floated meanwhile, where it floats. Either way it fades in.
+        Tokens.Motion.present(card, from: .point(CGPoint(x: 0.5, y: card.isDocked ? 1 : 0.5)), entering: true)
     }
+    #if DEBUG
+    /// Scripted checks: the docked card waits to show until `debugReveal`.
+    var debugRevealHeld = false
+    var debugCardHidden: Bool { hiddenCard != nil }
+    func debugReveal() {
+        debugRevealHeld = false
+        if let hiddenCard { revealDocked(hiddenCard) }
+    }
+    #endif
 
     /// Lets the page go. Coming back to its tab, it's put back in the page card next, and scrolled back to where you
     /// left it; closed, the card fades as it goes. `parking`: minimized, the page stays in the window, out of sight,
@@ -1163,6 +1174,13 @@ final class MiniPlayer {
             panel.take(card)
             Tokens.Motion.settle(card)
             panel.orderFrontRegardless()
+        }
+        // Still waiting to show in the sidebar: it fades in as it floats.
+        if hiddenCard === card {
+            #if DEBUG
+            debugRevealHeld = false
+            #endif
+            revealDocked(card)
         }
         let target = floatingFrame
         if lifting {
@@ -1950,7 +1968,8 @@ final class MiniPlayerView: NSView {
         removeFromSuperview()
         panel?.orderOut(nil)
     }
-    private var isGoing = false
+    /// Fading out as it closes or is put away.
+    private(set) var isGoing = false
 
     // MARK: Pointer
 

@@ -993,6 +993,49 @@ struct MiniPlayerDockTests {
         }
     }
 
+    // MARK: Before the docked card shows
+
+    /// Docked straight in as you leave, held before it shows.
+    private func hiddenDocked(_ body: (Session, MiniPlayer, MiniPlayerView) async throws -> Void) async throws {
+        try await beforeLeaving(docked: true, reduceMotion: false) { session, player, other in
+            player.debugRevealHeld = true
+            defer { player.debugRevealHeld = false }
+            session.manager.select(other)
+            try await wait("docked") { player.card?.isDocked == true }
+            let card = try #require(player.card)
+            #expect(player.debugCardHidden && card.layer?.opacity == 0)
+            try await body(session, player, card)
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aDockedCardNotYetShownFadesInWhereItFloatsOrGoesUnseen() async throws {
+        let docks = MiniPlayer.docks
+        defer { MiniPlayer.docks = docks }
+        for how in ["undock", "sidebar", "floating", "close"] {
+            try await hiddenDocked { session, player, card in
+                let controller = session.controller, tab = session.tab
+                switch how {
+                case "undock": controller.sidebar.onNowPlayingDock?(tab)
+                case "sidebar": controller.toggleBrowserSidebar(nil); controller.root.layoutSubtreeIfNeeded(); player.place()
+                case "floating": MiniPlayer.docks = false
+                default: card.debugPress("close")
+                }
+                if how == "close" {
+                    player.debugReveal()
+                    // Going, it never shows at all.
+                    #expect(card.layer?.opacity == 0, "\(how)")
+                    return
+                }
+                try await wait("\(how): it floats") { !card.isDocked }
+                // Fading in, never popping in at full.
+                #expect(!player.debugCardHidden && card.layer?.opacity == 1, "\(how)")
+                #expect(card.layer?.animation(forKey: "presence.opacity") != nil, "\(how): no fade")
+                if how == "sidebar" { controller.toggleBrowserSidebar(nil) }
+            }
+        }
+    }
+
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
     func aRowWhoseVideoIsntShownOffersShowVideo() async throws {
         try await withPlayer(docked: false) { session, player, _ in
