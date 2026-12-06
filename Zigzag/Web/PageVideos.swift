@@ -44,13 +44,17 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         else heard.delete(v);
         return heard.get(v) || 0;
       };
+      // Whether it has a sound track: a file's or a stream's (`audioTracks`), else what it has decoded.
+      const voiced = (v) => {
+        try { return (v.audioTracks && v.audioTracks.length > 0) || v.webkitAudioDecodedByteCount > 0 || !!v.mozHasAudio; } catch (e) { return false; }
+      };
       const describe = () => {
         list = Array.from(document.querySelectorAll('video')).slice(0, 12);
         return list.map((v, i) => {
           const r = v.getBoundingClientRect();
           return { i, x: r.left, y: r.top, w: r.width, h: r.height, vw: v.videoWidth, vh: v.videoHeight,
                    playing: !v.paused && !v.ended && v.readyState >= 2, ended: v.ended, muted: v.muted || v.volume === 0,
-                   loop: v.loop, autoplay: v.autoplay, controls: v.controls, user: started.has(v), a: hearing(v), link: !!v.closest('a[href]'), nopip: !!v.disablePictureInPicture, drm: !!(v.mediaKeys || v.webkitKeys), fit: getComputedStyle(v).objectFit || 'contain',
+                   loop: v.loop, autoplay: v.autoplay, controls: v.controls, user: started.has(v), a: hearing(v), au: voiced(v), link: !!v.closest('a[href]'), nopip: !!v.disablePictureInPicture, drm: !!(v.mediaKeys || v.webkitKeys), fit: getComputedStyle(v).objectFit || 'contain',
                    t: v.currentTime || 0, d: isFinite(v.duration) ? v.duration : -1 };
         });
       };
@@ -64,7 +68,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         const sound = sounding();
         // Nothing to say on a page with no video or sound, however it resizes.
         const key = videos.length === 0 && !pip && !fs && !sound ? '[]'
-          : JSON.stringify(videos.map((v) => [v.x | 0, v.y | 0, v.w | 0, v.h | 0, v.vw, v.vh, v.playing, v.ended, v.muted, v.user])) + pip + fs + sound + innerWidth + 'x' + innerHeight;
+          : JSON.stringify(videos.map((v) => [v.x | 0, v.y | 0, v.w | 0, v.h | 0, v.vw, v.vh, v.playing, v.ended, v.muted, v.user, v.au])) + pip + fs + sound + innerWidth + 'x' + innerHeight;
         if (!always && key === last) return;
         last = key;
         post({ id, main, vw: innerWidth, vh: innerHeight, videos, pip, fs, sound });

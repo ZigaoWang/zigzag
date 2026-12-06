@@ -432,8 +432,8 @@ struct MiniPlayerPageTests {
 
     // MARK: Which video follows you out (#582)
 
-    /// Plays every video on the page from a canvas (no sound track, so nothing is ever heard), as the page's own
-    /// script would; `muted` marks a feed that autoplays muted.
+    /// Plays every video on the page from a canvas with a sound track of silence (nothing is ever heard), as the
+    /// page's own script would; `muted` marks a feed that autoplays muted, `data-silent` a video with no sound track.
     private static func playing(_ body: String) -> String {
         """
         <html><head><style>body{margin:0} video{display:block;object-fit:cover}</style></head><body>\(body)
@@ -441,8 +441,9 @@ struct MiniPlayerPageTests {
         const c = document.createElement('canvas'); c.width = 640; c.height = 360;
         const g = c.getContext('2d'); let n = 0;
         setInterval(() => { g.fillStyle = `hsl(${n++ % 360} 60% 50%)`; g.fillRect(0, 0, 640, 360); }, 30);
-        window.stream = c.captureStream(30);
-        window.start = (v) => { v.srcObject = window.stream; return v.play(); };
+        \(SilentSound.script)
+        window.stream = voiced(c.captureStream(30));
+        window.start = (v) => { v.srcObject = v.hasAttribute('data-silent') ? c.captureStream(30) : window.stream; return v.play(); };
         document.querySelectorAll('video[data-autoplay]').forEach((v) => window.start(v));
         document.querySelectorAll('video[data-click]').forEach((v) => v.addEventListener('pointerdown', () => window.start(v)));
         </script></body></html>
@@ -520,6 +521,24 @@ struct MiniPlayerPageTests {
         #expect(followed(in: webView) == nil)
     }
 
+    /// A page's own moving picture, as big as a player and left unmuted, with no sound track (a hero video, a clip
+    /// shown as a GIF): there's nothing to hear, so it never follows; the same with sound does.
+    @Test(.enabled("Needs a page canvas that draws") { await canvasDraws() })
+    func aSilentUnmutedLoopNeverFollows() async throws {
+        for silent in [true, false] {
+            let (webView, window) = await open(Self.playing("<video data-autoplay \(silent ? "data-silent" : "") loop playsinline style='width:640px;height:360px'></video>"))
+            defer { close(webView, window) }
+            var video: PageVideo?
+            for _ in 0..<80 {
+                video = try await playingVideos(1, in: webView).first
+                if video?.isPlaying == true, video?.hasAudio == !silent { break }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            #expect(video?.isPlaying == true && video?.isMuted == false && video?.hasAudio == !silent, "\(silent): \(String(describing: video))")
+            #expect((followed(in: webView) == nil) == silent, "\(silent)")
+        }
+    }
+
     /// A video you press play on yourself (YouTube, Bilibili): it's yours, and it follows you out at once. A press
     /// somewhere else on the page before another one starts doesn't count for that one.
     @Test(.enabled("Needs a page canvas that draws") { await canvasDraws() })
@@ -555,4 +574,14 @@ struct MiniPlayerPageTests {
         }
         #expect(other?.isStartedByUser == false)
     }
+}
+
+/// A sound track of pure silence for a test page's stream: `voiced(stream)` gives the stream one, so its video has
+/// sound as WebKit counts it and nothing is ever heard.
+enum SilentSound {
+    static let script = """
+    const __quiet = (() => { const ac = new AudioContext(), out = ac.createMediaStreamDestination(), tone = ac.createOscillator(), level = ac.createGain();
+      level.gain.value = 0; tone.connect(level); level.connect(out); tone.start(); return out.stream.getAudioTracks()[0]; })();
+    const voiced = (stream) => { stream.addTrack(__quiet.clone()); return stream; };
+    """
 }

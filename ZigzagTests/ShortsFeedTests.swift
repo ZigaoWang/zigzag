@@ -14,7 +14,7 @@ struct ShortsFeedTests {
         var overhangs = false
         /// A scroll that settles off the clip goes on to the next or previous one, as Shorts does.
         var stepsOnScroll = false
-        /// Muted clips; unmuted ones are silent all the same (a canvas has no sound).
+        /// Muted clips; unmuted ones have a sound track of silence.
         var muted = true
         /// How the feed snaps to a clip: "none" for a feed that moves itself.
         var snap = "y mandatory"
@@ -42,6 +42,7 @@ struct ShortsFeedTests {
         </style>
         <div id="head"></div><div id="feed"></div>
         <script>
+        \(SilentSound.script)
         const feed = document.getElementById('feed');
         const log = window.feedLog = [];
         let active = -1;
@@ -53,7 +54,7 @@ struct ShortsFeedTests {
           const g = c.getContext('2d');
           setInterval(() => { g.fillStyle = `hsl(${(i * 70 + performance.now() / 10) % 360},60%,50%)`; g.fillRect(0, 0, 90, 160); }, 33);
           const v = document.createElement('video'); v.muted = \(feed.muted); v.playsInline = true; v.loop = true;
-          v.srcObject = c.captureStream(30);
+          v.srcObject = \(feed.muted ? "c.captureStream(30)" : "voiced(c.captureStream(30))");
           v.addEventListener('pause', () => note('pause', { i }));
           v.addEventListener('play', () => note('play', { i }));
           // A click plays it from where it is, as pressing play does.
@@ -288,7 +289,8 @@ struct ShortsFeedTests {
         <script>
         const c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d');
         setInterval(() => { g.fillStyle = `hsl(${performance.now() / 10 % 360},60%,50%)`; g.fillRect(0, 0, 160, 90); }, 33);
-        const v = document.getElementById('v'); v.srcObject = c.captureStream(30);
+        \(SilentSound.script)
+        const v = document.getElementById('v'); v.srcObject = voiced(c.captureStream(30));
         v.addEventListener('click', () => { v.pause(); v.play().catch(() => {}); });
         </script></body>
         """

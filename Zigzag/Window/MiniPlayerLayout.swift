@@ -22,6 +22,8 @@ nonisolated struct PageVideo: Equatable, Sendable {
     var isInLink = false
     /// The page's disablePictureInPicture attribute is set.
     var blocksPictureInPicture = false
+    /// It has a sound track.
+    var hasAudio = false
     /// When it began playing with its sound on, without a pause or a mute since.
     var heardSince: Date?
     /// Played through encrypted media (DRM).
@@ -33,7 +35,7 @@ nonisolated struct PageVideo: Equatable, Sendable {
     var duration: Double?
 
     init(index: Int, rect: CGRect, natural: CGSize, isPlaying: Bool, hasEnded: Bool = false, isMuted: Bool = false, loops: Bool = false,
-         autoplays: Bool = false, hasControls: Bool = false, isStartedByUser: Bool = false, isInLink: Bool = false, blocksPictureInPicture: Bool = false, heardSince: Date? = nil,
+         autoplays: Bool = false, hasControls: Bool = false, isStartedByUser: Bool = false, isInLink: Bool = false, blocksPictureInPicture: Bool = false, hasAudio: Bool = false, heardSince: Date? = nil,
          isProtected: Bool = false, fit: String = "contain", time: Double = 0, duration: Double? = nil) {
         self.index = index
         self.rect = rect
@@ -47,6 +49,7 @@ nonisolated struct PageVideo: Equatable, Sendable {
         self.isStartedByUser = isStartedByUser
         self.isInLink = isInLink
         self.blocksPictureInPicture = blocksPictureInPicture
+        self.hasAudio = hasAudio
         self.heardSince = heardSince
         self.isProtected = isProtected
         self.fit = fit
@@ -63,20 +66,21 @@ nonisolated struct PageVideo: Equatable, Sendable {
         self.init(index: index, rect: CGRect(x: number("x"), y: number("y"), width: number("w"), height: number("h")),
                   natural: CGSize(width: number("vw"), height: number("vh")), isPlaying: flag("playing"), hasEnded: flag("ended"),
                   isMuted: flag("muted"), loops: flag("loop"), autoplays: flag("autoplay"), hasControls: flag("controls"),
-                  isStartedByUser: flag("user"), isInLink: flag("link"), blocksPictureInPicture: flag("nopip"),
+                  isStartedByUser: flag("user"), isInLink: flag("link"), blocksPictureInPicture: flag("nopip"), hasAudio: flag("au"),
                   heardSince: heard > 0 ? Date(timeIntervalSince1970: heard / 1000) : nil, isProtected: flag("drm"), fit: o["fit"] as? String ?? "contain", time: number("t"), duration: duration > 0 ? duration : nil)
     }
 
-    /// Its sound is on, at the size of a real player (`MiniPlayerLayout.isWatchedSize`), and it's not a link's preview:
-    /// what follows you out of its tab while it plays, however it started and however long it is (#711).
-    var isHeard: Bool { !isMuted && !isInLink && MiniPlayerLayout.isWatchedSize(rect.size) }
+    /// It has sound and it's on, at the size of a real player (`MiniPlayerLayout.isWatchedSize`), and it's not a
+    /// link's preview: what follows you out of its tab while it plays and its tab is heard, however it started and
+    /// however long it is (#711). A silent clip left unmuted has no sound track.
+    var isHeard: Bool { hasAudio && !isMuted && !isInLink && MiniPlayerLayout.isWatchedSize(rect.size) }
 
     /// One you're watching, as Chrome's and Arc's automatic picture in picture have it (#582): playing with its sound
     /// on, the size of a real player (`MiniPlayerLayout.isWatchedSize`), not a link's preview, and either started or
     /// turned up by you, or a long or live video heard for `MiniPlayerLayout.heardLong`. A muted autoplay feed, a
     /// shop's short product video, a page's moving background and a card's preview are not.
     func isWatched(now: Date = Date()) -> Bool {
-        guard isHeard else { return false }
+        guard !isMuted, !isInLink, MiniPlayerLayout.isWatchedSize(rect.size) else { return false }
         if isStartedByUser { return true }
         guard let heardSince, now.timeIntervalSince(heardSince) >= MiniPlayerLayout.heardLong else { return false }
         return duration.map { $0 >= MiniPlayerLayout.longVideo } ?? true

@@ -8,9 +8,9 @@ import Testing
 struct MiniPlayerTests {
     private let viewport = CGSize(width: 1280, height: 800)
 
-    /// Started by you unless `user` is false.
+    /// Started by you unless `user` is false, with a sound track.
     private func video(_ index: Int, _ rect: CGRect, playing: Bool = true, muted: Bool = false, user: Bool = true) -> PageVideo {
-        PageVideo(index: index, rect: rect, natural: CGSize(width: 1920, height: 1080), isPlaying: playing, isMuted: muted, isStartedByUser: user)
+        PageVideo(index: index, rect: rect, natural: CGSize(width: 1920, height: 1080), isPlaying: playing, isMuted: muted, isStartedByUser: user, hasAudio: true)
     }
 
     // MARK: Choosing the video
@@ -87,16 +87,33 @@ struct MiniPlayerTests {
     @Test func aSmallProductVideoNeverFollows() {
         let now = Date()
         let product = PageVideo(index: 0, rect: CGRect(x: 120, y: 160, width: 300, height: 170), natural: CGSize(width: 1280, height: 720),
-                                isPlaying: true, autoplays: true, heardSince: now.addingTimeInterval(-60), duration: 45)
+                                isPlaying: true, autoplays: true, hasAudio: true, heardSince: now.addingTimeInterval(-60), duration: 45)
         #expect(follows(product, now: now) == nil)
         // Pressed play on it yourself, still too small to be what you're watching.
         var pressed = product
         pressed.isStartedByUser = true
         #expect(follows(pressed, now: now) == nil)
-        // As big as a player, it's one: it follows.
+        // As big as a player, with sound you can hear: it follows.
         var big = product
         big.rect = CGRect(x: 120, y: 160, width: 420, height: 420)
         #expect(follows(big, now: now) == 0)
+        // The same with no sound track, left unmuted and looping (#582): never.
+        big.hasAudio = false
+        big.loops = true
+        #expect(follows(big, now: now) == nil)
+    }
+
+    /// A page's own moving picture, unmuted but with no sound track (a hero video, a clip shown as a GIF): never,
+    /// however big, however long it has played and even pressed.
+    @Test func aSilentUnmutedLoopNeverFollows() {
+        let now = Date()
+        var hero = PageVideo(index: 0, rect: CGRect(x: 0, y: 0, width: 1280, height: 720), natural: CGSize(width: 1920, height: 1080),
+                             isPlaying: true, loops: true, autoplays: true, heardSince: now.addingTimeInterval(-120), duration: 12)
+        #expect(!hero.isMuted && follows(hero, now: now) == nil)
+        hero.isStartedByUser = true
+        #expect(follows(hero, now: now) == nil)
+        hero.hasAudio = true
+        #expect(follows(hero, now: now) == 0)
     }
 
     /// A video you started, with its sound on, big enough and in view: it follows at once.
@@ -157,6 +174,10 @@ struct MiniPlayerTests {
         #expect(!leaves(watch))
         watch.heardSince = now.addingTimeInterval(-MiniPlayerLayout.heardLong)
         #expect(leaves(watch))
+        // Never said to be heard: it stays.
+        var unheard = watch
+        unheard.heardSince = nil
+        #expect(!leaves(unheard))
         watch.duration = 30
         #expect(!leaves(watch))
         watch.isStartedByUser = true
@@ -198,12 +219,13 @@ struct MiniPlayerTests {
     @Test func readsWhatThePageSays() {
         let parsed = PageVideo(["i": 2, "x": 10, "y": 20.5, "w": 640, "h": 360, "vw": 1280, "vh": 720, "playing": true, "ended": false,
                                 "muted": false, "loop": false, "autoplay": true, "controls": false, "user": true, "link": true, "fit": "cover",
-                                "t": 12.5, "d": -1, "a": 1_700_000_000_000] as [String: Any])
+                                "t": 12.5, "d": -1, "a": 1_700_000_000_000, "au": true] as [String: Any])
         #expect(parsed?.index == 2)
         #expect(parsed?.rect == CGRect(x: 10, y: 20.5, width: 640, height: 360))
         #expect(parsed?.fit == "cover")
         #expect(parsed?.isStartedByUser == true)
         #expect(parsed?.isInLink == true)
+        #expect(parsed?.hasAudio == true)
         #expect(parsed?.duration == nil)
         #expect(parsed?.heardSince == Date(timeIntervalSince1970: 1_700_000_000))
         #expect(PageVideo(["x": 1]) == nil)

@@ -311,7 +311,7 @@
   Test: FramePacingTests.aPageSlowerHeldGoesBackToTheFullRate
 
 ## Mini player
-- Leave a tab while a video plays with its sound on (not muted, its volume above zero), at least 320 by 180 and half of it in view → it follows you into the mini player, the first time you leave: however it started (you pressed play, it opened from a link or a thumbnail, the page played it next), however long it has played and however short it is.
+- Leave a tab while a video plays with sound you can hear (it has a sound track, it isn't muted, its volume is above zero, and its tab is playing sound, as its row's speaker shows), at least 320 by 180 and half of it in view → it follows you into the mini player, the first time you leave: however it started (you pressed play, it opened from a link or a thumbnail, the page played it next), however long it has played and however short it is.
   Test: MiniPlayerTests.aVideoYouStartedFollows
   Test: MiniPlayerPageTests.aVideoYouStartedFollows
   Test: MiniPlayerTests.aVideoThePageStartedFollows
@@ -323,6 +323,9 @@
 - The same with the video paused, muted or its volume all the way down, in a tab you muted, or with Show a mini player when you switch tabs off → it stays in its page.
   Test: MiniPlayerTests.aVideoThePageStartedFollows
   Test: MiniPlayerDockTests.aMutedTabOrTheSettingOffKeepsItsVideo
+- A video with no sound track left unmuted (a page's hero video, a clip shown as a GIF, a silent product video), however big → it never follows; one with sound you can hear does.
+  Test: MiniPlayerTests.aSilentUnmutedLoopNeverFollows
+  Test: MiniPlayerPageTests.aSilentUnmutedLoopNeverFollows
 - The same, the first time you leave the tab, also with the player laid out again since you pressed play, right after the page moved to another address of its own, or with the mini player docked → it follows.
   Test: MiniPlayerDockTests.theFirstLeaveTakesAVideoYouStarted
   Test: MiniPlayerDockTests.leavingRightAfterPressingPlayTakesTheVideo
@@ -340,7 +343,7 @@
 - A feed's muted autoplay, even one you pressed → it never follows.
   Test: MiniPlayerTests.aMutedAutoplayFeedNeverFollows
   Test: MiniPlayerPageTests.aMutedAutoplayFeedNeverFollows
-- A shop's small product video, smaller than 320 by 180, even one you pressed → it never follows.
+- A shop's small product video, smaller than 320 by 180, even one you pressed and can hear → it never follows.
   Test: MiniPlayerTests.aSmallProductVideoNeverFollows
   Test: MiniPlayerPageTests.aSmallProductVideoNeverFollows
 - A card's preview inside a link → it never follows.
