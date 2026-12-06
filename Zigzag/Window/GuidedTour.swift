@@ -144,7 +144,8 @@ final class GuidedTour: NSView {
         check.contentTintColor = accent
         // Start Browsing is in the accent of the space you're in now, not the one it was first drawn in.
         finish.stateDidChange(animated: false)
-        keepGoing.stateDidChange(animated: false)
+        // Keep Going as the quit card's Quit: the deep accent, white words.
+        keepGoing.tint = Brand.Theme.for(self).deepAccent
     }
 
     override func viewDidChangeEffectiveAppearance() {

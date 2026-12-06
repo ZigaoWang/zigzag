@@ -401,8 +401,8 @@ struct TourShots {
                     // Never squeezed: the words give way first.
                     #expect(button.frame.width == button.fittingWidth, "\(shot) \(button.frame.width) of \(button.fittingWidth)")
                 }
-                // Keep Going in the space's accent, End Tour in Skip's soft fill.
-                let accent = try #require(keep.resolved(Brand.Theme.for(keep).accent).usingColorSpace(.deviceRGB))
+                // Keep Going in the space's deep accent, End Tour in Skip's soft fill.
+                let accent = try #require(keep.resolved(Brand.Theme.for(keep).deepAccent).usingColorSpace(.deviceRGB))
                 let keepFill = try color(keep.frame.minX + 3, keep.frame.midY)
                 #expect(abs(keepFill.redComponent - accent.redComponent) + abs(keepFill.greenComponent - accent.greenComponent) + abs(keepFill.blueComponent - accent.blueComponent) < 0.1,
                         "\(shot) Keep Going \(keepFill) accent \(accent)")
