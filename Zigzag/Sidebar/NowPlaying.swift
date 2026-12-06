@@ -100,6 +100,8 @@ final class NowPlayingView: InteractiveView {
         let play = NSRect(x: mute.minX - Self.buttonGap - b, y: y, width: b, height: b)
         let dock = NSRect(x: play.minX - Self.buttonGap - b, y: y, width: b, height: b)
         let first = dockControl == nil ? play : dock
+        // The sidebar may have moved to the other side.
+        if let dockControl, dockButton.symbol != Self.dockSymbol(dockControl) { dockButton.symbol = Self.dockSymbol(dockControl) }
         let x = icon.frame.maxX + SidebarRowView.titleOffset
         let h = ceil(title.intrinsicContentSize.height)
         let titleFrame = NSRect(x: x, y: title.centeredY(in: bounds.height), width: max(0, first.minX - x - SidebarRowView.buttonEdge), height: h)
@@ -123,12 +125,13 @@ final class NowPlayingView: InteractiveView {
     }
 
     /// Between the two buttons, as between a row's.
-    private static let buttonGap: CGFloat = 2
+    static let buttonGap: CGFloat = 2
 
-    static func dockSymbol(_ control: MiniPlayerLayout.DockControl) -> String {
+    /// Docking shows the sidebar on its own side; floating again, Picture in Picture's glyph.
+    static func dockSymbol(_ control: MiniPlayerLayout.DockControl, onRight: Bool = BrowserRootView.sidebarOnRight) -> String {
         switch control {
-        case .dock: "dock.arrow.down.rectangle"
-        case .undock: "dock.arrow.up.rectangle"
+        case .dock: SidebarView.toggleSymbol(onRight: onRight)
+        case .undock: "pip"
         case .show: "chevron.up"
         }
     }
