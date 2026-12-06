@@ -398,4 +398,36 @@ struct SpaceSwipeGrowthTests {
         let logs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs")
         try lines.joined(separator: "\n").write(to: logs.appendingPathComponent("landing-frames-\(name).txt"), atomically: true, encoding: .utf8)
     }
+
+    /// Letting go of a swipe from a split, before the switch does its work: its pages, the picture coming in and the
+    /// one going out are already moving on the render server, and so is the controls' ink, so the switch's tens of
+    /// milliseconds on the main thread hold nothing still (#649).
+    @Test func theLiftSetsThePagesAndInkOffBeforeTheSwitch() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let busy = try Busy()
+        defer { busy.close() }
+        let sidebar = busy.controller.sidebar, root = busy.controller.root
+        var moving: [String]?, inked = 0
+        busy.controller.debugBeforeSpaceFlush = {
+            guard moving == nil else { return }
+            moving = root.debugPageLayers.filter { _, layer in
+                !layer.isHidden && (layer.animation(forKey: "spaceSwipe")?.duration ?? .infinity) < Tokens.Motion.hold
+            }.map(\.0)
+            inked = sidebar.debugChromeInkLayers.filter { _, layer in (layer.animationKeys() ?? []).contains { $0.hasPrefix("chromeLanding.") } }.count
+        }
+        try await Task.sleep(for: .seconds(1.5))
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        let width = Double(sidebar.bounds.width)
+        for _ in 1...6 {
+            try await Task.sleep(for: .milliseconds(8))
+            _ = sidebar.handleSwipe(try #require(scroll(-0.45 * width / 6, phase: 2)))
+        }
+        try await Task.sleep(for: .milliseconds(8))
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        #expect(busy.manager.currentSpaceID == busy.spaces[1])
+        let pages = try #require(moving)
+        #expect(Set(["incoming", "leaving", "pane 0", "pane 1"]).isSubset(of: pages), "\(pages)")
+        #expect(inked > 0)
+        try await Task.sleep(for: .milliseconds(800))
+    }
 }
