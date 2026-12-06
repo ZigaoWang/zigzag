@@ -158,6 +158,40 @@ struct ContentPolishShots {
         }
     }
 
+    /// The disc's and the ×'s ink boxes in a close button's own pixels, and the ring's two outer pixels at its left, right,
+    /// top and bottom, read across its middle.
+    private static func measureClose(_ close: CardCloseButton) throws -> (scale: Int, disc: NSRect, ink: NSRect, ring: [String]) {
+        close.layoutSubtreeIfNeeded()
+        let rep = try #require(close.bitmapImageRepForCachingDisplay(in: close.bounds))
+        close.cacheDisplay(in: close.bounds, to: rep)
+        let w = rep.pixelsWide, h = rep.pixelsHigh
+        let scale = w / Int(close.bounds.width)
+        func px(_ x: Int, _ y: Int) -> (l: Int, a: Int) {
+            let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) ?? .clear
+            return (Int((c.redComponent * 0.3 + c.greenComponent * 0.59 + c.blueComponent * 0.11) * 255), Int(c.alphaComponent * 255))
+        }
+        // The disc: pixels at least half opaque; the shadow never is.
+        var disc = (x0: w, y0: h, x1: -1, y1: -1)
+        for y in 0..<h { for x in 0..<w where px(x, y).a >= 128 { disc = (min(disc.x0, x), min(disc.y0, y), max(disc.x1, x), max(disc.y1, y)) } }
+        let midX = (disc.x0 + disc.x1) / 2, midY = (disc.y0 + disc.y1) / 2
+        // The fill beside the ×, and its ink where the strokes cross.
+        let fill = px(disc.x0 + 5 * scale, midY), center = px(midX, midY)
+        // The ink: inside the ring, pixels at least half way from the fill to the ink.
+        var ink = (x0: w, y0: h, x1: -1, y1: -1)
+        let ringRoom = 3 * scale
+        for y in (disc.y0 + ringRoom)...(disc.y1 - ringRoom) {
+            for x in (disc.x0 + ringRoom)...(disc.x1 - ringRoom) where abs(px(x, y).l - fill.l) * 2 >= abs(center.l - fill.l) {
+                ink = (min(ink.x0, x), min(ink.y0, y), max(ink.x1, x), max(ink.y1, y))
+            }
+        }
+        // Each side's two outer pixels, as opacity/lightness: the same on all four when the ring sits evenly.
+        func side(_ a: (Int, Int), _ b: (Int, Int)) -> String { "\(px(a.0, a.1).a)/\(px(a.0, a.1).l) \(px(b.0, b.1).a)/\(px(b.0, b.1).l)" }
+        let ring = [side((disc.x0, midY), (disc.x0 + 1, midY)), side((disc.x1, midY), (disc.x1 - 1, midY)),
+                    side((midX, disc.y0), (midX, disc.y0 + 1)), side((midX, disc.y1), (midX, disc.y1 - 1))]
+        func box(_ b: (x0: Int, y0: Int, x1: Int, y1: Int)) -> NSRect { NSRect(x: b.x0, y: b.y0, width: b.x1 - b.x0 + 1, height: b.y1 - b.y0 + 1) }
+        return (scale, box(disc), box(ink), ring)
+    }
+
     /// The × on overview cards at the smallest and largest card widths, over a light, a dark and a busy page: the card
     /// under the pointer, the × under it and pressed, a keyboard-focused card and the current one.
     @Test func tabOverviewClose() throws {
@@ -210,6 +244,25 @@ struct ContentPolishShots {
                 }
                 Self.pump(0.3)
                 try Self.save(host, "overview-close-\(Int(width))", dark: dark)
+                #if DEBUG
+                // The resting × on the first card, measured in its own pixels and against the picture's corner.
+                let card = try #require(host.subviews.compactMap { $0 as? TabThumbnailView }.first)
+                let close = try #require(Self.all(card).compactMap { $0 as? CardCloseButton }.first)
+                let m = try Self.measureClose(close)
+                let mode = dark ? "dark" : "light"
+                lines.append("\(mode) \(Int(width)) @\(m.scale)x: disc box \(m.disc) ink box \(m.ink) gaps left \(m.ink.minX - m.disc.minX) right \(m.disc.maxX - m.ink.maxX) top \(m.ink.minY - m.disc.minY) bottom \(m.disc.maxY - m.ink.maxY) px; ring left/right/top/bottom \(m.ring)")
+                #expect(abs((m.ink.minX - m.disc.minX) - (m.disc.maxX - m.ink.maxX)) <= 0.5, "\(mode) \(width): the × is off center sideways")
+                #expect(abs((m.ink.minY - m.disc.minY) - (m.disc.maxY - m.ink.maxY)) <= 0.5, "\(mode) \(width): the × is off center up and down")
+                #expect(Set(m.ring).count == 1, "\(mode) \(width): the ring is uneven \(m.ring)")
+                let disc = close.convert(close.debugDiscFrame, to: card), picture = card.imageClip.frame
+                let radius = Tokens.Radius.thumbnail
+                let top = disc.minY - picture.minY, right = picture.maxX - disc.maxX
+                // Along the diagonal: from the disc's center to the corner's curve, less the disc's radius.
+                let arc = NSPoint(x: picture.maxX - radius, y: picture.minY + radius)
+                let curve = hypot(disc.midX - arc.x, disc.midY - arc.y) + radius - disc.width / 2
+                lines.append("\(mode) \(Int(width)): disc \(disc.width)pt, edge gaps top \(top) right \(right)pt, gap to the corner's curve \(String(format: "%.2f", curve))pt, corner radius \(radius)")
+                #expect(top == right, "the disc sits on the corner's diagonal")
+                #endif
             }
         }
         try lines.joined(separator: "\n").write(to: Self.shots.appendingPathComponent("overview-close.txt"), atomically: true, encoding: .utf8)
