@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Reguła pobierania, która przekazuje link do usługi takiej jak aria2, nie wysyła już nazwy pliku, którą Zigzag tylko odgadł z adresu, przez co plik bez nazwy w adresie był zachowywany pod UUID lub hashem: parametr, który jest tylko {filename}, jak out w aria2, jest wtedy pomijany, więc usługa używa nazwy podanej przez witrynę. Nazwa, którą witryna wysłała z plikiem, jest przekazywana dalej, parametr, który jest tylko jednym tokenem bez wartości, jak {referrer}, jest pomijany tak samo, a pobieranie kliknięte dwa razy w trakcie przekazywania jest przekazywane raz. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.

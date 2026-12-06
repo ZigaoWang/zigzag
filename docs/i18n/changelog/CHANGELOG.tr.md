@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- Bir bağlantıyı aria2 gibi bir hizmete devreden indirme kuralı, Zigzag’in yalnızca adresten tahmin ettiği dosya adını artık göndermez; bu, adresinde adı olmayan bir dosyanın bir UUID ya da hash adıyla kaydedilmesine yol açıyordu. aria2’nin out parametresi gibi yalnızca {filename} olan bir parametre o zaman atlanır ve hizmet sitenin verdiği adı kullanır. Sitenin dosyayla birlikte gönderdiği ad aktarılır, {referrer} gibi değeri olmayan tek bir belirteçten oluşan parametre de aynı şekilde atlanır ve devri sürerken iki kez tıklanan bir indirme bir kez devredilir. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.

@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Een downloadregel die een link aan een dienst als aria2 doorgeeft, stuurt geen bestandsnaam meer die Zigzag alleen uit het adres had geraden, waardoor een bestand zonder naam in zijn adres onder een UUID of een hash werd bewaard: een parameter die alleen uit {filename} bestaat, zoals out bij aria2, wordt dan weggelaten, zodat de dienst de naam gebruikt die de website geeft. Een naam die de website met het bestand meestuurde, wordt doorgegeven, een parameter die alleen uit één token zonder waarde bestaat, zoals {referrer}, wordt op dezelfde manier weggelaten, en een download waarop twee keer wordt geklikt terwijl de overdracht loopt, wordt één keer doorgegeven. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

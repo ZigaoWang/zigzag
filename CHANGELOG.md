@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- A download rule that hands a link to a service like aria2 no longer sends a file name Zigzag only guessed from the address, which saved a file with no name in its address under a UUID or a hash: a parameter that is only {filename}, like aria2's out, is left out then, so the service uses the name the site gives. A name the site sent with the file is passed on, a parameter that is only one token with no value, like {referrer}, is left out the same way, and a download clicked twice while its handoff is under way is handed off once. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.

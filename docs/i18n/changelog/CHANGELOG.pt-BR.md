@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- Uma regra de download que entrega um link a um serviço como o aria2 não envia mais um nome de arquivo que o Zigzag só deduziu do endereço, o que salvava um arquivo sem nome no endereço com um UUID ou um hash: um parâmetro que é só {filename}, como o out do aria2, é então omitido, e o serviço usa o nome que o site dá. Um nome que o site enviou com o arquivo é repassado, um parâmetro que é só um token sem valor, como {referrer}, é omitido do mesmo jeito, e um download clicado duas vezes enquanto a entrega está em andamento é entregue uma vez só. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.

@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Eine Downloadregel, die einen Link an einen Dienst wie aria2 übergibt, sendet keinen Dateinamen mehr, den Zigzag nur aus der Adresse geraten hat und durch den eine Datei ohne Namen in ihrer Adresse unter einer UUID oder einem Hash gesichert wurde: Ein Parameter, der nur aus {filename} besteht, wie out bei aria2, wird dann weggelassen, sodass der Dienst den Namen verwendet, den die Website angibt. Ein Name, den die Website mit der Datei gesendet hat, wird weitergegeben, ein Parameter, der nur aus einem Token ohne Wert besteht, wie {referrer}, wird genauso weggelassen, und ein Download, der zweimal angeklickt wird, während seine Übergabe läuft, wird nur einmal übergeben. Danke an [Lakeland97](https://github.com/Lakeland97). ([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.

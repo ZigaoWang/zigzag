@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Une règle de téléchargement qui transfère un lien à un service comme aria2 n’envoie plus un nom de fichier que Zigzag avait seulement deviné d’après l’adresse, ce qui enregistrait un fichier sans nom dans son adresse sous un UUID ou un hash : un paramètre qui n’est que {filename}, comme out pour aria2, est alors omis, et le service utilise le nom que donne le site. Un nom que le site a envoyé avec le fichier est transmis, un paramètre qui n’est qu’un jeton sans valeur, comme {referrer}, est omis de la même façon, et un téléchargement cliqué deux fois pendant son transfert n’est transféré qu’une fois. Merci à [Lakeland97](https://github.com/Lakeland97). ([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.
