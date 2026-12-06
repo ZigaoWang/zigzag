@@ -1609,8 +1609,8 @@ final class TabManager {
         if #available(macOS 15.4, *) { ExtensionCenter.tabClosed(tab) }
         if let bookmarkID = tab.bookmarkID {
             // Closing a pinned page closes it, wherever it had got to: one ⌘W, never two. The pin stays, and
-            // opens fresh at its own address next time; ⇧⌘T brings it back where it was.
-            remember(closedRecord(of: tab, at: 0, split: nil))
+            // opens fresh at its own address next time; ⇧⌘T brings it back where it was, beside its partner.
+            remember(closedRecord(of: tab, at: 0, split: pair))
             bookmarkTabs[bookmarkID] = nil
             recentTabIDs.removeAll { $0 == tab.id }
             store.unwatch(tab.id)
@@ -1657,7 +1657,7 @@ final class TabManager {
     /// Removes a tab without choosing a new selection (the caller does).
     private func closeKeepingSelection(_ tab: Tab, split pair: SplitPair? = nil, heir: Tab? = nil) {
         if let bookmarkID = tab.bookmarkID {
-            remember(closedRecord(of: tab, at: 0, split: nil))
+            remember(closedRecord(of: tab, at: 0, split: pair))
             bookmarkTabs[bookmarkID] = nil
         } else if var list = tabsBySpace[tab.spaceID], let index = list.firstIndex(where: { $0 === tab }) {
             remember(closedRecord(of: tab, at: index, split: pair))
@@ -1686,13 +1686,13 @@ final class TabManager {
         return ClosedTab(tab, at: index, split: pair, childIDs: tabs(in: tab.spaceID).filter { $0.parentID == tab.id }.map(\.id))
     }
 
-    /// Returns the ordinary tabs' ids in the order they closed: reopening in reverse puts each back where it was.
+    /// Returns the tabs' ids in the order they closed, pinned pages' too: reopening in reverse puts each back where it was.
     @discardableResult
     func close(_ tabs: [Tab]) -> [UUID] {
         let selected = selectedTab
         let closingSelected = tabs.contains { $0 === selected }
         let order = tabs.filter { $0 !== selected } + (closingSelected ? [selected].compactMap { $0 } : [])
-        let ids = order.filter { $0.bookmarkID == nil }.map(\.id)
+        let ids = order.map(\.id)
         closedLimit = max(closedLimit, ids.count + 50)
         closingTogether = Set(order.map(\.id))
         defer { closingTogether = [] }
@@ -1820,8 +1820,15 @@ final class TabManager {
         let closed = closedTabs.remove(at: index)
         // A pinned page or favorite that's still there comes back in its place, at the page it was on.
         if let mark = closed.bookmarkID.flatMap(Library.shared.bookmark) {
-            guard select else { return liveTab(for: mark, reopening: closed) }
-            openBookmark(mark, reopening: closed)
+            let tab = liveTab(for: mark, reopening: closed)
+            reopenedAs[closed.id] = tab.id
+            // Split beside a tab: back beside it, as a tab comes back.
+            if let pair = closed.split, split(for: tab) == nil {
+                rejoin(tab, was: closed.id, in: pair, space: tab.spaceID)
+                structureChanged()
+            }
+            guard select else { return tab }
+            openBookmark(mark)
             return bookmarkTabs[mark.id]
         }
         let space = Library.shared.space(closed.spaceID) != nil ? closed.spaceID : currentSpaceID

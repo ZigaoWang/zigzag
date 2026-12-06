@@ -4085,13 +4085,13 @@ extension BrowserWindowController: SidebarDelegate {
             let closing = tabManager.closing(tab)
             if closing.count > 1 { closeManyWithUndoToast(closing); return }
         }
-        let wasBookmark = tab.bookmarkID != nil
         let id = tab.id
         // A pinned page you'd wandered away from: the pin keeps its own address, and the note offers to keep where
         // you were instead, so the page you were reading isn't simply gone.
         if let bookmarkID = tab.bookmarkID, let here = tab.url, let pin = Library.shared.bookmark(bookmarkID),
            TabManager.normalize(here) != TabManager.normalize(pin.url) {
             tabManager.close(tab)
+            registerReopenUndo(id)
             // A private window never writes where it's been into your pins, so there's nothing to offer. Nor when you
             // turned the offer off: on a site like DeepSeek every new chat is a new address.
             guard !tabManager.isPrivate, Self.offersToPinWanderedPage else { return }
@@ -4104,7 +4104,11 @@ extension BrowserWindowController: SidebarDelegate {
             return
         }
         tabManager.close(tab)
-        guard !wasBookmark else { return }
+        registerReopenUndo(id)
+    }
+
+    /// ⌘Z after closing a tab, pinned page or favorite: it comes back where it was, beside its partner in a split.
+    private func registerReopenUndo(_ id: UUID) {
         sidebarUndo.registerUndo(withTarget: self) { controller in
             guard let reopened = controller.tabManager.reopenClosedTab(id) else { return }
             controller.sidebarUndo.registerUndo(withTarget: controller) { $0.closeWithUndo(reopened) }
