@@ -187,6 +187,16 @@ struct FolderPeekTests {
         }
     }
 
+    @Test func thePanelGoesWithItsWindow() async throws {
+        try await inWindow { controller, folder, _ in
+            let peek = controller.folderPeek
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            #expect(peek.isOpen)
+            controller.window?.close()
+            #expect(!peek.isOpen)
+        }
+    }
+
     @Test func pickingAPageOpensItAndLeavesTheFolderShut() async throws {
         try await inWindow { controller, folder, pins in
             let peek = controller.folderPeek

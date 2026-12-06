@@ -332,7 +332,10 @@ final class FolderPeekController {
         ]
     }
 
-    deinit { menuTokens.forEach(NotificationCenter.default.removeObserver) }
+    isolated deinit {
+        watchTimer?.invalidate()
+        menuTokens.forEach(NotificationCenter.default.removeObserver)
+    }
 
     /// The pointer came onto a folder's row, or left it (nil). With no row, a drag began: the panel goes at once.
     func hover(_ folder: UUID?, row: NSView?) {

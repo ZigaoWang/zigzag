@@ -3758,6 +3758,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         inPageMini.onRecordChanged = nil
         inPageMini.windowClosing()
         removeInPageMiniEscMonitor()
+        // A shut folder's panel, and its pointer watch, go with the window.
+        folderPeek.hide()
         fadeTimer?.invalidate()
         numberHints?.stop()
         Autofill.shared.forget(windowOf: window)
