@@ -7,6 +7,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Novo
 
 ### Alterado
+- Trocar de aba não espera mais a página ser desenhada: a aba aparece na hora como você a deixou, e a página de verdade assume assim que fica pronta, então alternar entre páginas pesadas continua fluido.
 
 ### Corrigido
 - Deslizar de volta para um espaço que mostra duas páginas lado a lado não para mais por um instante ao chegar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

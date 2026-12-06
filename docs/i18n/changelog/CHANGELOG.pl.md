@@ -7,6 +7,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Nowe
 
 ### Zmieniono
+- Przełączanie kart nie czeka już, aż strona się narysuje: karta od razu pokazuje się tak, jak wyglądała, a prawdziwa strona przejmuje jej miejsce, gdy tylko jest gotowa, więc przechodzenie między ciężkimi stronami pozostaje płynne.
 
 ### Naprawiono
 - Przesunięcie z powrotem do przestrzeni, która pokazuje dwie strony obok siebie, nie zatrzymuje się już na chwilę przy dojściu. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

@@ -7,6 +7,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Nuevo
 
 ### Cambios
+- Cambiar de pestaña ya no espera a que la página se dibuje: la pestaña aparece al instante tal como la dejaste y la página real toma el relevo en cuanto está lista, así que pasar entre páginas pesadas sigue siendo fluido.
 
 ### Correcciones
 - Deslizar de vuelta a un espacio que muestra dos páginas una al lado de la otra ya no se detiene un momento al llegar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

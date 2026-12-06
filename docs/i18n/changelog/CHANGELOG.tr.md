@@ -7,6 +7,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Yeni Özellikler
 
 ### Değişiklikler
+- Sekme değiştirmek artık sayfanın çizilmesini beklemiyor: sekme bıraktığınız gibi hemen görünür ve gerçek sayfa hazır olur olmaz yerini alır, böylece ağır sayfalar arasında geçiş akıcı kalır.
 
 ### Düzeltmeler
 - İki sayfayı yan yana gösteren bir Space’e kaydırarak dönmek artık varırken bir an durmuyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

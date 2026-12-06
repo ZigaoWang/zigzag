@@ -7,6 +7,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Novità
 
 ### Modifiche
+- Cambiare scheda non aspetta più che la pagina venga disegnata: la scheda appare subito com’era quando l’hai lasciata e la pagina vera subentra appena è pronta, così passare tra pagine pesanti resta fluido.
 
 ### Correzioni
 - Scorrere per tornare a uno spazio che mostra due pagine affiancate non si ferma più per un attimo all’arrivo. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

@@ -8,6 +8,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### New
 
 ### Changed
+- Switching tabs no longer waits for the page to draw: the tab shows at once as you left it, and the live page takes over as soon as it's ready, so going between heavy pages stays smooth.
 
 ### Fixed
 - Swiping back to a space that shows two pages side by side no longer stops for a moment as it lands. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

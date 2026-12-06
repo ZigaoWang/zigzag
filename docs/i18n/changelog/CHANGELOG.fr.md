@@ -7,6 +7,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Nouveautés
 
 ### Modifications
+- Changer d’onglet n’attend plus que la page soit dessinée : l’onglet s’affiche aussitôt tel que vous l’avez laissé, et la vraie page prend le relais dès qu’elle est prête, pour passer d’une page lourde à l’autre sans à-coups.
 
 ### Corrections
 - Balayer pour revenir à un espace qui affiche deux pages côte à côte ne s’arrête plus un instant à l’arrivée. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

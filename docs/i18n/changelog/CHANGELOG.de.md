@@ -7,6 +7,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Neu
 
 ### Geändert
+- Beim Wechseln von Tabs wartet Zigzag nicht mehr, bis die Seite gezeichnet ist: Der Tab erscheint sofort so, wie du ihn verlassen hast, und die echte Seite übernimmt, sobald sie bereit ist. So bleibt der Wechsel zwischen aufwendigen Seiten flüssig.
 
 ### Behoben
 - Wischst du zurück zu einem Space, der zwei Seiten nebeneinander zeigt, stockt das Ankommen nicht mehr kurz. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

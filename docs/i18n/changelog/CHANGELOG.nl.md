@@ -7,6 +7,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Nieuw
 
 ### Gewijzigd
+- Van tabblad wisselen wacht niet meer tot de pagina getekend is: het tabblad verschijnt meteen zoals je het verliet, en de echte pagina neemt het over zodra die klaar is, zodat wisselen tussen zware pagina’s soepel blijft.
 
 ### Opgelost
 - Terugvegen naar een space die twee pagina’s naast elkaar toont, hapert niet meer even bij het aankomen. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
