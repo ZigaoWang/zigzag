@@ -188,6 +188,35 @@ struct NowPlayingTests {
         #expect(view.hitTest(NSPoint(x: view.hideButton.frame.midX, y: view.hideButton.frame.midY)) === view.hideButton)
     }
 
+    @Test func aTitleFadesBeforeTheButtonsAndReadsWholeInItsTooltip() {
+        let space = Library.shared.spaces[0].id
+        let tab = Tab(url: URL(string: "https://video.example/watch"), title: "Big Buck Bunny in the Meadow", spaceID: space)
+        for control in [nil, MiniPlayerLayout.DockControl.undock] {
+            for width in stride(from: CGFloat(180), through: 360, by: 2) {
+                let view = NowPlayingView(frame: NSRect(x: 0, y: 0, width: width, height: Tokens.Sidebar.nowPlayingHeight))
+                view.dockControl = control
+                view.show(tab)
+                view.layoutSubtreeIfNeeded()
+                let title = view.debugTitle
+                let first = control == nil ? view.playButton : view.dockButton
+                // As a tab row's: up to the first button, fading out just before it.
+                #expect(title.frame.maxX == first.frame.minX, "\(width)")
+                // Faded at all, it reads whole in the tooltip; whole, it has none.
+                let faded = title.layer?.mask != nil
+                #expect((view.toolTip == tab.displayTitle) == faded && (view.toolTip == nil) == !faded, "\(width)")
+            }
+        }
+        // Wide enough: no fade and no tooltip; narrow: both.
+        let wide = NowPlayingView(frame: NSRect(x: 0, y: 0, width: 400, height: Tokens.Sidebar.nowPlayingHeight))
+        wide.show(tab)
+        wide.layoutSubtreeIfNeeded()
+        #expect(wide.toolTip == nil)
+        let narrow = NowPlayingView(frame: NSRect(x: 0, y: 0, width: 190, height: Tokens.Sidebar.nowPlayingHeight))
+        narrow.show(tab)
+        narrow.layoutSubtreeIfNeeded()
+        #expect(narrow.toolTip == tab.displayTitle)
+    }
+
     @Test func hidingCallsBackAndVoiceOverCanHideIt() {
         let view = NowPlayingView(frame: NSRect(x: 0, y: 0, width: 228, height: Tokens.Sidebar.nowPlayingHeight))
         var hidden = 0

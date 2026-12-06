@@ -110,11 +110,17 @@ final class NowPlayingView: InteractiveView {
         muteButton.frame = mute
         playButton.frame = play
         title.frame = titleFrame
-        title.fadeTail(endingAt: max(0, first.minX - Self.buttonGap - x))
+        let fadeEnd = max(0, first.minX - Self.buttonGap - x)
+        title.fadeTail(endingAt: fadeEnd)
         hideButton.frame = hide
-        // A title cut short reads whole in its tooltip.
-        toolTip = title.intrinsicContentSize.width > titleFrame.width ? title.stringValue : nil
+        // A title cut short or faded at all reads whole in its tooltip: fading where `fadeTail` fades it.
+        let room = min(fadeEnd, titleFrame.width - Label.inset) - Label.inset
+        toolTip = title.inkWidth > room + 0.5 ? title.stringValue : nil
     }
+
+    #if DEBUG
+    var debugTitle: Label { title }
+    #endif
 
     override func layout() {
         super.layout()
