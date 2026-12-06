@@ -657,4 +657,77 @@ struct SpaceSwitchLookTests {
         #expect(coast.first?.momentum == 1 && coast.last?.momentum == 3)
         #expect(zip(coast, coast.dropFirst()).allSatisfy { $1.dx <= $0.dx })
     }
+
+    /// Swiping into a space whose tab is in a split, the page coming in is that split: each pane's own picture where the
+    /// pane sits once landed, side by side, on every frame of the swipe and its landing, never one pane stretched over
+    /// both.
+    @Test func aSwipeIntoASplitShowsBothPanes() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let home = Library.shared.addSpace(name: "Home", color: .sky)
+        let work = Library.shared.addSpace(name: "Work", color: .ink)
+        defer { Library.shared.removeSpace(home.id); Library.shared.removeSpace(work.id); HoverHold.release() }
+        let manager = TabManager(spaceID: home.id)
+        defer { manager.invalidate() }
+        let alone = Tab(url: nil, title: "Alone", spaceID: home.id)
+        manager.adopt([alone], in: home.id)
+        manager.select(alone)
+        let left = Tab(url: nil, title: "gui", spaceID: work.id), right = Tab(url: nil, title: "ug", spaceID: work.id)
+        manager.adopt([left, right], in: work.id)
+        manager.select(left)
+        manager.makeSplit(left, with: right)
+        manager.select(right)
+        manager.switchToSpace(home.id)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let root = controller.root, sidebar = controller.sidebar
+        let size = root.card.frame.size
+        for tab in [alone, left, right] { tab.debugUseSnapshot(pagePicture(size)) }
+        try await Task.sleep(for: .milliseconds(600))
+
+        /// Where each tab's picture is drawn in the page coming in, in its own terms.
+        func shown() -> [UUID: NSRect] {
+            var found: [UUID: NSRect] = [:]
+            guard let top = root.swipeIncoming.layer, !root.swipeIncoming.isHidden else { return found }
+            func walk(_ layer: CALayer) {
+                if let contents = layer.contents as AnyObject?, !layer.isHidden, layer.opacity > 0 {
+                    for tab in [left, right] where contents === tab.snapshot || contents === tab.readySnapshot.map({ $0 as AnyObject }) {
+                        found[tab.id] = layer.convert(layer.bounds, to: top)
+                    }
+                }
+                layer.sublayers?.forEach(walk)
+            }
+            walk(top)
+            return found
+        }
+        var frames: [(String, [UUID: NSRect], NSSize)] = []
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        var at: CGFloat = 0
+        for share in [0.15, 0.3, 0.5, 0.7, 0.9] as [CGFloat] {
+            try pull(sidebar, from: at, to: share)
+            at = share
+            root.layoutSubtreeIfNeeded()
+            frames.append(("\(Int(share * 100))%", shown(), root.swipeIncoming.bounds.size))
+        }
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        root.layoutSubtreeIfNeeded()
+        frames.append(("lift", shown(), root.swipeIncoming.bounds.size))
+        try await Task.sleep(for: .milliseconds(60))
+        frames.append(("landing", shown(), root.swipeIncoming.bounds.size))
+        try await Task.sleep(for: .seconds(2.5))
+        #expect(manager.currentSpaceID == work.id)
+        // The split as it sits once landed, from the page area's left edge.
+        let panes = root.paneCards.filter { !$0.isHidden }
+        try #require(panes.count == 2)
+        let area = panes.reduce(panes[0].frame) { $0.union($1.frame) }
+        let landed = [left.id: panes[0].frame, right.id: panes[1].frame].mapValues { NSRect(x: $0.minX - area.minX, y: 0, width: $0.width, height: 0) }
+        for (name, seen, view) in frames {
+            for tab in [left, right] {
+                let want = try #require(landed[tab.id])
+                guard let got = seen[tab.id] else { Issue.record("\(name): no picture of \(tab.title)"); continue }
+                #expect(abs(got.minX - want.minX) < 1.5 && abs(got.width - want.width) < 1.5, "\(name) \(tab.title): \(got) for \(want)")
+                #expect(got.height > view.height * 0.8, "\(name) \(tab.title): \(got) in \(view)")
+            }
+        }
+    }
 }
