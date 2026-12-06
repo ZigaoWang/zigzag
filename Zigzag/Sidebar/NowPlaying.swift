@@ -58,6 +58,7 @@ final class NowPlayingView: InteractiveView {
     var onHide: (() -> Void)?
     private(set) weak var tab: Tab?
     private var sizeObserver: NSObjectProtocol?
+    private var sideObserver: NSObjectProtocol?
     var isPaused = false { didSet { refresh() } }
     /// Fading out (tab quiet or hidden); keeps its slot until gone (`SidebarView.setNowPlaying`).
     var isLeaving = false
@@ -75,6 +76,10 @@ final class NowPlayingView: InteractiveView {
         dockButton.isHidden = true
         hideButton.onClick = { [weak self] _ in self?.onHide?() }
         // Settings › Appearance › Sidebar size: the site's name, icon and buttons at the rows' size.
+        // The sidebar on the other side: the dock button's glyph is that side's.
+        sideObserver = NotificationCenter.default.addObserver(forName: BrowserRootView.sidebarSideChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.needsLayout = true }
+        }
         sizeObserver = NotificationCenter.default.addObserver(forName: Tokens.Sidebar.sizeChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }

@@ -336,6 +336,8 @@
   Test: MiniPlayerDockTests.aClosedTabLeavesNoShowVideoBehind
 - Show Video → its glyph is the sidebar's when the video goes into the sidebar and picture in picture's when it floats; a click on it shows the video and leaves you on the tab you're on, and so does a double-click or another click right after where the button was.
   Test: MiniPlayerDockTests.aClickOnShowVideoShowsItAndStaysOnYourTab
+- The sidebar hidden or shown, moved to the other side, or Floating or In the Sidebar chosen, with no video in the mini player → Show Video's glyph follows at once.
+  Test: MiniPlayerDockTests.showVideosGlyphFollowsTheSidebarAndItsSide
 - The same row in the screen edge's sidebar → it has Show Video too.
   Test: MiniPlayerDockTests.theEdgeSidebarsRowShowsTheVideoToo
 - Show a mini player when you switch tabs off → Show Video still puts the row's video in the mini player, and the setting stays off; the setting only decides whether videos follow you by themselves.

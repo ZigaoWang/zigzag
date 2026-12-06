@@ -1005,6 +1005,12 @@ final class MiniPlayer {
 
     /// Sizes the card for the video, where you left it (or where it's being dragged).
     func place() {
+        // The sidebar came or went with no card up: Show Video's glyph on the rows follows.
+        let shows = showDocks
+        if shows != saidShowDocks {
+            saidShowDocks = shows
+            if card == nil { controller?.miniPlayerChanged() }
+        }
         guard let controller, let card, let webView else { return }
         defer {
             card.dockOnRight = BrowserRootView.sidebarOnRight
@@ -1086,6 +1092,8 @@ final class MiniPlayer {
     }
 
     private var shouldDock: Bool { Self.docks && canDock }
+    /// `showDocks` as the rows last had it.
+    private var saidShowDocks = false
     /// Whether a video shown from its now-playing row goes into the sidebar rather than floating.
     var showDocks: Bool {
         guard let controller, Self.docks else { return false }

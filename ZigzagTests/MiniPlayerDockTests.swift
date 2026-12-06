@@ -1412,6 +1412,39 @@ struct MiniPlayerDockTests {
     }
 
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func showVideosGlyphFollowsTheSidebarAndItsSide() async throws {
+        let onRight = BrowserRootView.sidebarOnRight
+        defer { if BrowserRootView.sidebarOnRight != onRight { BrowserRootView.sidebarOnRight = onRight } }
+        try await autoplaying { controller, manager, tab, other in
+            let sidebar = controller.sidebar
+            MiniPlayer.docks = true
+            PictureInPicture.followsTabs = false
+            tab.debugShowSound(playing: true, muted: false)
+            manager.select(other)
+            try await wait("its row offers Show Video") { row(for: tab, in: sidebar)?.dockControl == .show }
+            @MainActor func symbol() -> String? {
+                sidebar.layoutSubtreeIfNeeded()
+                return row(for: tab, in: sidebar)?.dockButton.symbol
+            }
+            let side = controller.root.sidebarOnRight
+            try await wait("the sidebar's glyph") { symbol() == SidebarView.toggleSymbol(onRight: side) }
+            // No card is up. The sidebar hidden, the video would float; shown again, it would dock.
+            controller.root.setSidebarVisible(false, animated: false)
+            try await wait("picture in picture's glyph with the sidebar hidden") { symbol() == "pip" }
+            controller.root.setSidebarVisible(true, animated: false)
+            try await wait("the sidebar's glyph again") { symbol() == SidebarView.toggleSymbol(onRight: side) }
+            // On the other side, the sidebar's glyph for that side.
+            BrowserRootView.sidebarOnRight = !side
+            try await wait("the other side's glyph") { symbol() == SidebarView.toggleSymbol(onRight: !side) }
+            BrowserRootView.sidebarOnRight = side
+            try await wait("the first side's glyph") { symbol() == SidebarView.toggleSymbol(onRight: side) }
+            // Floating chosen: picture in picture's.
+            MiniPlayer.docks = false
+            try await wait("picture in picture's glyph when floating is chosen") { symbol() == "pip" }
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
     func theEdgeSidebarsRowShowsTheVideoToo() async throws {
         try await autoplaying { controller, manager, tab, other in
             let player = controller.miniPlayer
