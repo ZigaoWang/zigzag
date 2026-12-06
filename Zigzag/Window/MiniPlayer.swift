@@ -407,7 +407,16 @@ final class MiniPlayer {
 
     // MARK: Showing and going
 
+    #if DEBUG
+    /// How long the last `start` held the main thread, in seconds.
+    private(set) var debugStartTime: TimeInterval = 0
+    #endif
+
     private func start(_ tab: Tab) {
+        #if DEBUG
+        let began = CACurrentMediaTime()
+        defer { debugStartTime = CACurrentMediaTime() - began }
+        #endif
         // A tab still on screen is only taken on leaving Zigzag, where its video may be scrolled out of view (#691).
         let found = chosen == tab.id ? tab.webView.flatMap { PageVideos.shared.playing(in: $0, any: true) }
             : tab.webView.flatMap { PageVideos.shared.followed(in: $0, leavingPage: tab.isLeavingPage, anywhere: isOnScreen(tab)) }
@@ -453,16 +462,23 @@ final class MiniPlayer {
         isDocking = false
         isFolded = false
         couldDock = false
-        // Docked is the choice and the sidebar is there: straight into it.
-        if shouldDock { dock(animated: false) }
+        // Docked is the choice and the sidebar is there: straight into it, the rows making room as it goes in.
+        if shouldDock {
+            // Out of sight until only the video shows in the page (`revealDocked`).
+            Tokens.Motion.withoutAnimation { card.layer?.opacity = 0 }
+            dock(animated: true)
+        }
         place()
         card.update(video)
         showsPicture()
         if isDocked {
-            // Out of its row, as the rows make room.
-            controller.sidebar.dockChanged(animated: true)
-            Tokens.Motion.present(card, from: .point(CGPoint(x: 0.5, y: 1)), entering: true)
+            hiddenCard = card
+            // Should the page not answer, it shows anyway.
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.revealWait) { [weak self, weak card] in
+                if let card { self?.revealDocked(card) }
+            }
         } else {
+            Tokens.Motion.withoutAnimation { card.layer?.opacity = 1 }
             panel.orderFrontRegardless()
             let from = source.flatMap { rect in root.window.map { Self.global($0.convertToScreen(root.convert(rect, to: nil))) } }
             #if DEBUG
@@ -499,10 +515,31 @@ final class MiniPlayer {
                 self.showsPicture()
             }
             _ = await PageVideos.shared.run("reveal", [("i", video.index)], in: frame, of: webView)
+            // Docked, the card shows once the page shows only the video: never the site's controls over it first.
+            if self.hiddenCard === card {
+                await self.isolateNow()
+                self.revealDocked(card)
+            }
             _ = await PageVideos.shared.run("watch", [("on", true)], in: frame, of: webView)
             self.isolate()
             self.askTracks()
         }
+    }
+
+    /// The docked card waiting to show (`start`).
+    private weak var hiddenCard: MiniPlayerView?
+    /// The longest it waits for the page.
+    static let revealWait: TimeInterval = 0.3
+
+    /// The docked card fades in in its place.
+    private func revealDocked(_ card: MiniPlayerView) {
+        guard hiddenCard === card else { return }
+        hiddenCard = nil
+        guard self.card === card, card.isDocked else {
+            Tokens.Motion.withoutAnimation { card.layer?.opacity = 1 }
+            return
+        }
+        Tokens.Motion.present(card, from: .point(CGPoint(x: 0.5, y: 1)), entering: true)
     }
 
     /// Lets the page go. Coming back to its tab, it's put back in the page card next, and scrolled back to where you
@@ -661,16 +698,18 @@ final class MiniPlayer {
     /// invisible), and with a frame's video, only that frame in the page. Called as the page reports; the same video
     /// again changes nothing, and a new one (the page replaced it, an ad ended) is shown alone in its place.
     private func isolate() {
+        Task { [weak self] in await self?.isolateNow() }
+    }
+
+    private func isolateNow() async {
         guard let webView, let frame = currentFrame else { return }
         let index = videoIndex, origin = frameOrigin, previous = isolatedFrame
         isolatedFrame = frame
-        Task { [weak self] in
-            if let previous, previous.id != frame.id { await Self.unisolate(previous, in: webView) }
-            guard self?.webView === webView else { return }
-            _ = await PageVideos.shared.run("isolate", [("i", index)], in: frame, of: webView)
-            guard !frame.isMain, self?.webView === webView else { return }
-            _ = await PageVideos.shared.run("isolateFrame", [("x", origin.x), ("y", origin.y)], in: nil, of: webView)
-        }
+        if let previous, previous.id != frame.id { await Self.unisolate(previous, in: webView) }
+        guard self.webView === webView else { return }
+        _ = await PageVideos.shared.run("isolate", [("i", index)], in: frame, of: webView)
+        guard !frame.isMain, self.webView === webView else { return }
+        _ = await PageVideos.shared.run("isolateFrame", [("x", origin.x), ("y", origin.y)], in: nil, of: webView)
     }
 
     /// The page exactly as it was: the frame's video, and the page around a frame.
@@ -1002,6 +1041,8 @@ final class MiniPlayer {
         if folded { card?.setControls(false, animated: false) }
         controller.miniPlayerChanged()
         controller.sidebar.dockChanged(animated: true)
+        // Unfolded, it fades in in its place as the rows make room.
+        if !folded, let card, controller.sidebar.dockShows { Tokens.Motion.present(card, from: .point(CGPoint(x: 0.5, y: 1)), entering: true) }
     }
 
     /// Whether a point on screen (as `globalFrame` has it) is on this window's sidebar, with no other window over

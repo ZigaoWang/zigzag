@@ -371,6 +371,8 @@
 ## Mini player in the sidebar
 - Click Dock in Sidebar on the now-playing row of the video in the mini player, or let go of the mini player with the pointer over the sidebar where its slot shows → the same mini player sits in the sidebar right above that row, as wide as the rows, covering none of the page; its buttons, its menu and its close do what they do floating.
   Test: MiniPlayerDockTests.dockingMovesTheSamePlayerIntoTheSidebar
+- Leave a tab whose video goes straight into the sidebar → the rows make room in one move, and the card fades in at its place and size once only the video shows in it; the floating player never shows on the way, and its row is the caption from its first frame.
+  Test: MiniPlayerDockTests.dockingIsOneCleanMotion
 - Docked, click that button again (Undock from Sidebar), or drag the video out of the sidebar → it floats again, where and as big as it last floated; let go over the sidebar, it goes back above its row.
   Test: MiniPlayerDockTests.undockingFloatsTheSamePlayerAgain
   Test: MiniPlayerDockTests.aDropOverTheSidebarDocksAndOneElsewhereFloats

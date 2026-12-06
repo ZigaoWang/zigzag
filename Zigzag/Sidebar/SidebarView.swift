@@ -1469,9 +1469,22 @@ final class SidebarView: NSView {
         pinnedLine.frame = NSRect(x: 0, y: ownHeight + Self.pinnedLineGap, width: gridWidth, height: Tokens.Metric.hairline)
         updateFavoritesFade()
         let listTop = listStart(favoritesHeight)
-        for (card, frame) in zip(nowPlayingCards, frames.nowPlaying) { card.frame = frame }
+        for (card, frame) in zip(nowPlayingCards, frames.nowPlaying) {
+            // A new row starts where it goes, fading in there; the others move.
+            if card.frame == .zero { Tokens.Motion.withoutAnimation { card.frame = frame } } else { card.frame = frame }
+        }
         playerDock.isHidden = !playerDock.isWanted
-        playerDock.frame = frames.dock
+        // Coming into sight, the slot is at its place at once while the rows around it move: what's in it shows
+        // itself there (the card fades in as it's presented; an empty drop target fades in).
+        let appearing = dockShows && !playerDock.isShown
+        if appearing {
+            Tokens.Motion.withoutAnimation {
+                playerDock.frame = frames.dock
+                if playerDock.card != nil || playerDock.isReserved { playerDock.alphaValue = 1 }
+            }
+        } else {
+            playerDock.frame = frames.dock
+        }
         // Folded, the card plays on in the window, out of sight.
         playerDock.alphaValue = dockShows ? 1 : 0
         playerDock.isShown = dockShows

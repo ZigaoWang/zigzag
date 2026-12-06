@@ -20,6 +20,15 @@ struct MiniPlayerDockTests {
 
     /// A window whose mini player holds a playing video, its tab left for another; the player's choices are put back after.
     private func withPlayer(docked: Bool, _ body: (Session, MiniPlayer, Tab) async throws -> Void) async throws {
+        try await beforeLeaving(docked: docked) { session, player, other in
+            session.manager.select(other)
+            try await wait("the mini player takes the video") { player.holds(session.tab) }
+            try await body(session, player, other)
+        }
+    }
+
+    /// The same, its tab still in front, with motion as chosen.
+    private func beforeLeaving(docked: Bool, reduceMotion: Bool = true, _ body: (Session, MiniPlayer, Tab) async throws -> Void) async throws {
         let defaults = UserDefaults.standard
         let keys = ["MiniPlayerDocked", "MiniPlayerPlace", "MiniPlayerSize", "MiniPlayerScreen"]
         let saved = keys.map { defaults.object(forKey: $0) }
@@ -31,7 +40,7 @@ struct MiniPlayerDockTests {
         keys.forEach(defaults.removeObject)
         if onRight { BrowserRootView.sidebarOnRight = false }
         MiniPlayer.docks = docked
-        Tokens.Motion.debugReduceMotion = true
+        Tokens.Motion.debugReduceMotion = reduceMotion
         defer { Tokens.Motion.debugReduceMotion = false }
         setenv("ZIGZAG_MINI_ANY", "1", 1)
         defer { unsetenv("ZIGZAG_MINI_ANY") }
@@ -42,8 +51,6 @@ struct MiniPlayerDockTests {
         let other = session.manager.newTab(url: URL(string: "about:blank")!, spaceID: Library.shared.spaces[0].id, select: false)
         session.manager.select(session.tab)
         try await Task.sleep(for: .milliseconds(500))
-        session.manager.select(other)
-        try await wait("the mini player takes the video") { session.controller.miniPlayer.holds(session.tab) }
         try await body(session, session.controller.miniPlayer, other)
     }
 
@@ -888,4 +895,78 @@ struct MiniPlayerDockTests {
         }
     }
 
+    // MARK: Docking, frame by frame
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func dockingIsOneCleanMotion() async throws {
+        try await beforeLeaving(docked: true, reduceMotion: false) { session, player, other in
+            let controller = session.controller, sidebar = controller.sidebar, tab = session.tab
+            let layer = try #require(controller.window?.contentView?.layer)
+            sidebar.layoutSubtreeIfNeeded()
+            let list = try #require(sidebar.list.enclosingScrollView)
+            // The window's clock held, and stepped a frame at a time.
+            let base = layer.convertTime(CACurrentMediaTime(), from: nil)
+            layer.speed = 0
+            layer.timeOffset = base
+            defer { layer.speed = 1; layer.beginTime = 0; layer.timeOffset = 0 }
+            let listBefore = list.frame.maxY
+            print("MiniPlayerDockTests docking: the list ended at \(listBefore) before")
+            let began = CACurrentMediaTime()
+            session.manager.select(other)
+            sidebar.layoutSubtreeIfNeeded()
+            let switchTime = CACurrentMediaTime() - began
+            struct Sample { var dock: CGRect?; var shown: Float; var row: CGRect?; var rowAlpha: Float; var caption: Bool?; var listBottom: CGFloat; var panel: Bool }
+            var samples: [Sample] = []
+            func shown(_ view: NSView?) -> (CGRect?, Float) {
+                guard let view, let layer = view.layer else { return (nil, 0) }
+                let p = layer.presentation() ?? layer
+                return (p.frame, p.opacity * Float(view.alphaValue))
+            }
+            for step in 0..<48 {
+                layer.timeOffset = base + Double(step) / 60
+                CATransaction.flush()
+                // The main queue's own work (the page's answers, timers) runs between frames.
+                try await Task.sleep(for: .milliseconds(16))
+                let dock = sidebar.playerDock
+                let (dockFrame, dockAlpha) = shown(dock)
+                let cardAlpha = shown(player.card).1
+                let playing = row(for: tab, in: sidebar)
+                let (rowFrame, rowAlpha) = shown(playing)
+                let listFrame = (list.layer?.presentation() ?? list.layer)?.frame ?? list.frame
+                if step % 6 == 0, let card = player.card {
+                    print("MiniPlayerDockTests docking step \(step): card model \(card.layer?.opacity ?? -1) keys \(card.layer?.animationKeys() ?? []) docked \(card.isDocked) dock alpha \(dock.alphaValue) local \(card.layer.map { $0.convertTime(CACurrentMediaTime(), from: nil) } ?? 0)")
+                }
+                samples.append(Sample(dock: dock.isHidden ? nil : dockFrame, shown: player.card?.isDocked == true ? dockAlpha * cardAlpha : 0,
+                                      row: rowFrame, rowAlpha: rowAlpha, caption: playing?.isCaption, listBottom: listFrame.maxY,
+                                      panel: NSApp.windows.contains { $0 is MiniPlayerPanel && $0.isVisible }))
+            }
+            layer.speed = 1
+            try await Task.sleep(for: .milliseconds(400))
+            let last = try #require(samples.last)
+            let finalDock = try #require(last.dock), finalRow = try #require(last.row)
+            print("MiniPlayerDockTests docking: switch \(Int(switchTime * 1000)) ms, start \(Int(player.debugStartTime * 1000)) ms")
+            for (i, s) in samples.enumerated() {
+                print("MiniPlayerDockTests docking frame \(i): card \(String(format: "%.2f", s.shown)) dock \(s.dock.map(NSStringFromRect) ?? "-") row \(s.row.map(NSStringFromRect) ?? "-") \(String(format: "%.2f", s.rowAlpha)) caption \(s.caption.map(String.init) ?? "-") list \(s.listBottom) panel \(s.panel)")
+            }
+            #expect(last.shown > 0.99 && last.caption == true)
+            for (i, s) in samples.enumerated() {
+                // Never floating on the way.
+                #expect(!s.panel, "frame \(i): the floating player showed")
+                // Seen at all, the card is where it ends, at its size.
+                if s.shown > 0.01, let dock = s.dock {
+                    #expect(abs(dock.minX - finalDock.minX) < 0.5 && abs(dock.minY - finalDock.minY) < 0.5 && abs(dock.width - finalDock.width) < 0.5
+                            && abs(dock.height - finalDock.height) < 0.5, "frame \(i): card at \(dock), ends at \(finalDock)")
+                }
+                // The row, from its first frame, is the caption where it ends.
+                if let caption = s.caption {
+                    #expect(caption, "frame \(i): the row showed its full controls")
+                    if s.rowAlpha > 0.01, let row = s.row { #expect(abs(row.minY - finalRow.minY) < 0.5 && abs(row.height - finalRow.height) < 0.5, "frame \(i): row at \(row)") }
+                }
+                // The list makes room once, never giving it back on the way.
+                if i > 0 { #expect(s.listBottom <= samples[i - 1].listBottom + 0.5, "frame \(i): the list grew back") }
+            }
+            #expect(samples.contains { $0.shown > 0.01 && $0.shown < 0.99 }, "the card fades in rather than popping")
+            #expect(player.debugStartTime < 1.0 / 60, "docking held the main thread \(player.debugStartTime) s")
+        }
+    }
 }
