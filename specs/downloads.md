@@ -190,6 +190,8 @@
 - A parameter that is only one token with no value (`{referrer}`, `{cookie_header}`, `{cookies}`, `{mime}`, `{space}`, `{file}`, `{file_url}`, `{secret}`, `{host}`, `{path}`, `{query}`) → left out the same way; written text, an empty value included, and `{file_raw}` are always sent.
   Test: DownloadRuleTests.aParameterThatIsOneEmptyTokenIsLeftOut
   Test: DownloadRuleTests.aFilesBytesAreNeverLeftOut
+- The same link or download clicked again in the same tab or pop-up while its rule's question is still up or its handoff is still being sent → handed off once, and both clicks get that one's answer; once it is done, a click hands it off again.
+  Test: DownloadRuleTests.aSecondClickWhileHandingOffIsNotHandedOffAgain
 - `{file_raw}` → the saved file's own bytes, base64, for a service that loads the metafile itself; an XML-RPC body sends it as `<base64>` and a JSON-RPC body as base64 text.
   Test: DownloadRuleTests.aFileTokenIsBytesInABody
   Test: DownloadRuleTests.anxmlrpcBodyCarriesTheFileAsBase64

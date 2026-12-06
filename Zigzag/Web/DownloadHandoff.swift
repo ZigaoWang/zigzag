@@ -741,6 +741,26 @@ enum DownloadHandoff {
     }
 }
 
+/// One handoff per address at a time: asked again while the first is under way, it gives the first's answer.
+@MainActor
+final class HandoffsUnderWay {
+    private var waiting: [String: [CheckedContinuation<Bool, Never>]] = [:]
+
+    /// How many wait for a handoff under way.
+    var waiterCount: Int { waiting.values.reduce(0) { $0 + $1.count } }
+
+    func once(_ url: URL, asLink: Bool, _ handOff: () async -> Bool) async -> Bool {
+        let key = (asLink ? "link " : "download ") + url.absoluteString
+        if waiting[key] != nil {
+            return await withCheckedContinuation { waiting[key]?.append($0) }
+        }
+        waiting[key] = []
+        let took = await handOff()
+        for waiter in waiting.removeValue(forKey: key) ?? [] { waiter.resume(returning: took) }
+        return took
+    }
+}
+
 /// Tail of a script's stderr for its failure message. Locked: written on a background queue, read on main.
 private nonisolated final class ScriptErrors: @unchecked Sendable {
     private let lock = NSLock()

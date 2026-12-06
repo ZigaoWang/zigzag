@@ -1219,6 +1219,8 @@ final class Tab: NSObject {
     private var ruleDeclinedURL: URL?
     /// The handoff question was declined; the download manager must not ask again for WebKit's download.
     private var declinedRuleDownload = false
+    /// Handoffs being asked about or sent, so a second click isn't handed off again.
+    private let handoffsUnderWay = HandoffsUnderWay()
     struct OwnLoad: Equatable {
         let sender: LoadSender
         let url: URL
@@ -2804,11 +2806,21 @@ extension Tab: WKNavigationDelegate {
         SiteOrigin.of(action.sourceFrame.securityOrigin) ?? SiteOrigin.of(webView.url ?? self.url)
     }
 
-    /// Runs the first matching rule. True means it took the URL and the navigation is cancelled. Uses this tab's cookie
-    /// store and space.
+    /// A second click while the first is still asked or sent isn't handed off again (#714).
     private func handOffIfWanted(_ url: URL, request: URLRequest, appliesToLinks: Bool, webView: WKWebView,
                                  name: (filename: String, isKnown: Bool)? = nil, mime: String = "", wasClicked: Bool = false,
                                  pageOrigin: String? = nil) async -> Bool {
+        await handoffsUnderWay.once(url, asLink: appliesToLinks) {
+            await self.handOff(url, request: request, appliesToLinks: appliesToLinks, webView: webView, name: name, mime: mime,
+                               wasClicked: wasClicked, pageOrigin: pageOrigin)
+        }
+    }
+
+    /// Runs the first matching rule. True means it took the URL and the navigation is cancelled. Uses this tab's cookie
+    /// store and space.
+    private func handOff(_ url: URL, request: URLRequest, appliesToLinks: Bool, webView: WKWebView,
+                         name: (filename: String, isKnown: Bool)?, mime: String, wasClicked: Bool,
+                         pageOrigin: String?) async -> Bool {
         // Zigzag and extension pages are never handed off. A rule-opened page can't be taken again by its rule.
         guard !openedByRule, !wasOpenedByRule(url), !wasDeclined(url) else { return false }
         guard url.scheme?.lowercased() != HistoryPage.scheme, !Self.isExtensionPage(url) else { return false }
