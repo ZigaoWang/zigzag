@@ -163146,7 +163146,7 @@
       }
     },
     "Show Video" : {
-      "comment" : "Tooltip and menu item on the sidebar's Now Playing control: shows the docked mini player's video above this control again after it was minimized.",
+      "comment" : "Tooltip and menu item on the sidebar's Now Playing control: shows this tab's video in the mini player, or the docked mini player's video above this control again after it was minimized.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

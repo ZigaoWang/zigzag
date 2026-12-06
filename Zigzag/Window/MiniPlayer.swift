@@ -55,7 +55,12 @@ final class MiniPlayer {
 
     init(controller: BrowserWindowController) {
         self.controller = controller
+        showableWatch = PageVideos.shared.reported.observe { [weak self] page in self?.showableChanged(in: page) }
     }
+
+    /// Tabs whose now-playing row offers Show Video: their page plays a video the card isn't showing.
+    private var showable: Set<UUID> = []
+    private var showableWatch: SignalToken?
 
     /// Where the card rests, as you last let it go: a corner of the page area, or a place of its own. None until
     /// it's first moved: it starts at the bottom right of the page.
@@ -171,6 +176,34 @@ final class MiniPlayer {
             self.apply(self.model.switched(shown: Set(controller.tabManager.panes(of: front).map(\.id)), playing: tab.id))
         }
     }
+
+    /// Whether the now-playing row for `tab` offers Show Video: its page, off screen, plays a video with a picture that
+    /// the card isn't showing.
+    private func canShow(_ tab: Tab) -> Bool {
+        guard !holds(tab), !tab.isClosed, !tab.isOutsideTabList, !isOnScreen(tab), let webView = tab.webView else { return false }
+        return PageVideos.shared.playing(in: webView, any: true) != nil
+    }
+
+    /// A page reported: its row offers Show Video, or stops offering it.
+    private func showableChanged(in page: WKWebView) {
+        guard let controller, let tab = controller.tabManager.allTabs.first(where: { $0.webView === page }) else { return }
+        let can = canShow(tab)
+        guard can != showable.contains(tab.id) else { return }
+        if can { showable.insert(tab.id) } else { showable.remove(tab.id) }
+        controller.miniPlayerChanged()
+    }
+
+    /// Show Video on a row whose video the card isn't showing: that video goes into the player, whatever brought it
+    /// to the page.
+    private func showChosen(_ tab: Tab) {
+        guard let controller, canShow(tab), let front = controller.tabManager.selectedTab else { return }
+        chosen = tab.id
+        defer { chosen = nil }
+        unpark { $0.tab === tab }
+        apply(model.switched(shown: Set(controller.tabManager.panes(of: front).map(\.id)), playing: tab.id))
+    }
+    /// The tab whose video you asked for with Show Video, while it starts.
+    private var chosen: UUID?
 
     /// Keeps a page that's leaving the screen in the window, out of sight, until it stops playing (`park`).
     private func keepInWindow(_ webView: BrowserWebView, of tab: Tab) {
@@ -376,8 +409,9 @@ final class MiniPlayer {
 
     private func start(_ tab: Tab) {
         // A tab still on screen is only taken on leaving Zigzag, where its video may be scrolled out of view (#691).
-        guard let controller, let webView = tab.webView, let holder = tab.pageHolder,
-              let (frame, video) = PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage, anywhere: isOnScreen(tab)) else {
+        let found = chosen == tab.id ? tab.webView.flatMap { PageVideos.shared.playing(in: $0, any: true) }
+            : tab.webView.flatMap { PageVideos.shared.followed(in: $0, leavingPage: tab.isLeavingPage, anywhere: isOnScreen(tab)) }
+        guard let controller, let webView = tab.webView, let holder = tab.pageHolder, let (frame, video) = found else {
             _ = model.lost(tab.id)
             return
         }
@@ -923,17 +957,19 @@ final class MiniPlayer {
     /// `canDock` as the now-playing row last had it.
     private var couldDock = false
 
-    /// What the now-playing row's dock button does for `tab`: nil (no button) unless its video is in the card and
-    /// there's a sidebar to dock in.
+    /// What the now-playing row's dock button does for `tab`: for its video in the card, docking or floating it where
+    /// there's a sidebar to dock in; for a video the card isn't showing, Show Video (`canShow`); otherwise nil.
     func dockControl(for tab: Tab) -> MiniPlayerLayout.DockControl? {
-        guard holds(tab), canDock else { return nil }
+        // Never a dead end: a video the card isn't showing can be shown.
+        guard holds(tab) else { return canShow(tab) ? .show : nil }
+        guard canDock else { return nil }
         return MiniPlayerLayout.dockControl(docked: isDocked, folded: isFolded)
     }
 
     /// That button, or its menu item: docks the card, floats it again, or shows the folded video. The choice is kept.
     func pressDockControl(for tab: Tab) {
         switch dockControl(for: tab) {
-        case .show: setFolded(false)
+        case .show: if holds(tab) { setFolded(false) } else { showChosen(tab) }
         case .dock: Self.docks = true; place()
         case .undock: Self.docks = false; place()
         case nil: break

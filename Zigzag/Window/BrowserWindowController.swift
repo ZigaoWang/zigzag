@@ -2168,8 +2168,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let docked = miniPlayer.dockedTab
         let shown = nowPlayingChoice.pick(from: candidates, keeping: docked?.id).compactMap { byID[$0] }
         let dock = shown.first { miniPlayer.holds($0) }.flatMap { tab in miniPlayer.dockControl(for: tab).map { (tab: tab, control: $0) } }
+        // A video playing in another row's page that the card isn't showing: Show Video.
+        let showable = Set(shown.filter { !miniPlayer.holds($0) && miniPlayer.dockControl(for: $0) == .show }.map(\.id))
         bothSidebars { side in
-            side.setNowPlaying(shown.map { (tab: $0, paused: isPausedForNowPlaying($0)) }, dock: side === sidebar ? dock : nil, hiding: hiding)
+            side.setNowPlaying(shown.map { (tab: $0, paused: isPausedForNowPlaying($0)) }, dock: side === sidebar ? dock : nil,
+                               showable: side === sidebar ? showable : [], hiding: hiding)
         }
     }
 

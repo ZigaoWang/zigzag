@@ -159,7 +159,7 @@ final class NowPlayingView: InteractiveView {
         switch control {
         case .dock: String(localized: "Dock in Sidebar", comment: "Tooltip and menu item on the sidebar's Now Playing control and in the mini player's menu: moves the floating mini player into the sidebar, above this control.")
         case .undock: String(localized: "Undock from Sidebar", comment: "Tooltip and menu item on the sidebar's Now Playing control and in the mini player's menu: the mini player docked in the sidebar floats over the page again.")
-        case .show: String(localized: "Show Video", comment: "Tooltip and menu item on the sidebar's Now Playing control: shows the docked mini player's video above this control again after it was minimized.")
+        case .show: String(localized: "Show Video", comment: "Tooltip and menu item on the sidebar's Now Playing control: shows this tab's video in the mini player, or the docked mini player's video above this control again after it was minimized.")
         }
     }
 

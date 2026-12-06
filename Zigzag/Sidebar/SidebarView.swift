@@ -1945,14 +1945,16 @@ final class SidebarView: NSView {
 
     /// Shows a Now Playing card per tab, with paused state, above the dots; removes cards for gone tabs. `hiding`: you hid
     /// it, so it shrinks slightly while fading (fade only with Reduce Motion, instant from a key).
-    /// `dock`: the tab whose video is in the mini player, and what its card's dock button does (#711).
-    func setNowPlaying(_ playing: [(tab: Tab, paused: Bool)], dock: (tab: Tab, control: MiniPlayerLayout.DockControl)? = nil, hiding: UUID? = nil) {
+    /// `dock`: the tab whose video is in the mini player, and what its card's dock button does (#711). `showable`: tabs
+    /// whose video the mini player isn't showing, whose rows offer Show Video.
+    func setNowPlaying(_ playing: [(tab: Tab, paused: Bool)], dock: (tab: Tab, control: MiniPlayerLayout.DockControl)? = nil,
+                       showable: Set<UUID> = [], hiding: UUID? = nil) {
         var live: [NowPlayingView] = []
         for (tab, paused) in playing {
             let existing = nowPlayingCards.first { $0.tab === tab }
             let card = existing ?? makeNowPlayingCard()
             card.isPaused = paused
-            card.dockControl = dock?.tab === tab ? dock?.control : nil
+            card.dockControl = dock?.tab === tab ? dock?.control : showable.contains(tab.id) ? .show : nil
             card.show(tab)
             live.append(card)
             guard existing == nil || card.isLeaving else { continue }

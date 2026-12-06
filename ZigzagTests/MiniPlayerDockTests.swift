@@ -870,4 +870,22 @@ struct MiniPlayerDockTests {
         }
     }
 
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aRowWhoseVideoIsntShownOffersShowVideo() async throws {
+        try await withPlayer(docked: false) { session, player, _ in
+            let sidebar = session.controller.sidebar, tab = session.tab
+            // Put away: the video plays on in its tab, and its row (one you can hear has one) is the way back.
+            player.minimize()
+            #expect(!player.holds(tab))
+            try await wait("Show Video is offered") { player.dockControl(for: tab) == .show }
+            sidebar.setNowPlaying([(tab: tab, paused: false)], showable: [tab.id])
+            sidebar.layoutSubtreeIfNeeded()
+            let shown = try #require(row(for: tab, in: sidebar))
+            #expect(shown.dockControl == .show && !shown.dockButton.isHidden && shown.dockButton.toolTip == "Show Video" && !shown.isCaption)
+            sidebar.onNowPlayingDock?(tab)
+            try await wait("the video is in the player again") { player.holds(tab) }
+            #expect(player.dockControl(for: tab) == .dock)
+        }
+    }
+
 }
