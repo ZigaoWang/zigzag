@@ -54,6 +54,17 @@ enum FolderPeek {
         }
     }
 
+    /// Whether a pointer that went from `from` to `to` is on its way to `panel`, as to a submenu: nearer its facing
+    /// edge than before, inside the triangle from where it was to that edge's two ends.
+    static func heads(from: NSPoint, to: NSPoint, toward panel: NSRect) -> Bool {
+        let edge = from.x < panel.midX ? panel.minX : panel.maxX
+        guard abs(to.x - edge) < abs(from.x - edge) else { return false }
+        let top = NSPoint(x: edge, y: panel.minY), bottom = NSPoint(x: edge, y: panel.maxY)
+        func side(_ a: NSPoint, _ b: NSPoint) -> CGFloat { (b.x - a.x) * (to.y - a.y) - (b.y - a.y) * (to.x - a.x) }
+        let sides = [side(from, top), side(top, bottom), side(bottom, from)]
+        return sides.allSatisfy { $0 >= 0 } || sides.allSatisfy { $0 <= 0 }
+    }
+
     /// A page's name in the list: its own, or its address when it has none.
     static func name(of page: Bookmark) -> String { page.title.isEmpty ? CommandRanker.displayURL(page.url) : page.title }
 }
@@ -133,6 +144,8 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
     }
 
     private var listTop: CGFloat { filter == nil ? Self.pad : Self.filterInset + Self.rowHeight + Tokens.Space.x1 }
+    /// The middle of its first line, the filter or the first page, from its top.
+    var firstLineMid: CGFloat { (filter == nil ? Self.pad : Self.filterInset) + Self.rowHeight / 2 }
 
     /// A line for each entry shown: a page's row, or a folder's name over its pages.
     private func build() {
@@ -319,11 +332,17 @@ final class FolderPeekController {
 
     /// How long the pointer can be off the row and the panel, on its way from one to the other.
     static let leaveGrace: TimeInterval = 0.35
+    /// How long the pointer rests on another shut folder it was crossing toward the panel before that one's opens.
+    static let crossDelay: TimeInterval = 0.3
+    /// Where the pointer last was on the open panel's folder row, in the overlay.
+    private var lastOnRow: NSPoint?
 
     enum Place { case row, panel, away }
     #if DEBUG
     /// Tests' pointer, wherever the real one is.
     var debugPointer: Place?
+    /// Tests' pointer in the overlay, for its way from the row to the panel.
+    var debugPoint: NSPoint?
     #endif
 
     private var menuOpen = false
@@ -364,9 +383,14 @@ final class FolderPeekController {
         showWork = nil
         if folder != justClicked { justClicked = nil }
         // With a panel open, another shut folder's row switches to that folder's at once, as tab previews do.
-        if panel != nil {
-            rested(on: folder, row: row)
-            return
+        // Crossed on the way to the open panel, as a menu's item on the way to its submenu, only resting on it does.
+        var delay = Tokens.Motion.previewDelay
+        if let panel {
+            guard let from = lastOnRow, let to = pointer, FolderPeek.heads(from: from, to: to, toward: panel.frame) else {
+                rested(on: folder, row: row)
+                return
+            }
+            delay = Self.crossDelay
         }
         let work = DispatchWorkItem { [weak self, weak row] in
             MainActor.assumeIsolated {
@@ -375,7 +399,17 @@ final class FolderPeekController {
             }
         }
         showWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + Tokens.Motion.previewDelay, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    /// The pointer in the overlay, in the window in front of the active app.
+    private var pointer: NSPoint? {
+        guard let controller else { return nil }
+        #if DEBUG
+        if debugPointer != nil { return debugPoint }
+        #endif
+        guard NSApp.isActive, let window = controller.window else { return nil }
+        return controller.root.overlay.convert(window.mouseLocationOutsideOfEventStream, from: nil)
     }
 
     /// The folder's row was clicked, which opens or shuts it; only a mouse click holds the panel back.
@@ -389,7 +423,8 @@ final class FolderPeekController {
         showWork = nil
         guard let controller, folder != justClicked, !menuOpen, MenuPanel.current == nil, !controller.hasFloatingPanel,
               row.window === controller.window, let folderRow = row as? FolderRowView, !folderRow.isOpen, !folderRow.isRenaming,
-              list(of: row)?.isDragging != true, !isButtonDown, place(row: row, panel: nil) == .row else { return }
+              list(of: row)?.isDragging != true, !isButtonDown, !HoverHold.holds(row), !controller.miniPlayer.isUnderPointer,
+              place(row: row, panel: nil) == .row else { return }
         let entries = FolderPeek.entries(of: folder)
         guard entries.contains(where: { $0.page != nil }), let name = Library.shared.folder(folder)?.name else { return }
         present(folder, name: name, entries: entries, row: row)
@@ -426,6 +461,7 @@ final class FolderPeekController {
         self.rowFrame = rowFrame
         folderID = folder
         awaySince = nil
+        lastOnRow = pointer
         libraryToken = Library.shared.changed.observe { [weak self] in self?.libraryChanged() }
         let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.followPointer() }
@@ -435,7 +471,7 @@ final class FolderPeekController {
         watchTimer = timer
     }
 
-    /// Beside the sidebar, over the page, its first line level with the folder's row.
+    /// Beside the sidebar, over the page, its first line centered on the folder's row.
     private func frame(of panel: FolderPeekPanel, beside row: NSView) -> NSRect {
         guard let root = controller?.root else { return panel.frame }
         let overlay = root.overlay
@@ -443,8 +479,9 @@ final class FolderPeekController {
         let width = Tokens.Metric.folderPeekWidth
         let height = min(panel.fittingHeight, overlay.bounds.height - margin * 2)
         let rowFrame = row.convert(row.bounds, to: overlay)
-        let x = root.besideSidebar(width: width)
-        let y = max(margin, min(rowFrame.minY - FolderPeekPanel.pad, overlay.bounds.height - height - margin))
+        // In a window too narrow for it beside the sidebar, it stays in the window, over the sidebar's edge.
+        let x = max(Tokens.Space.x2, min(root.besideSidebar(width: width), overlay.bounds.width - width - Tokens.Space.x2))
+        let y = max(margin, min(rowFrame.midY - panel.firstLineMid, overlay.bounds.height - height - margin))
         return NSRect(x: round(x), y: round(y), width: width, height: height)
     }
 
@@ -467,18 +504,26 @@ final class FolderPeekController {
     func followPointer(at now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         guard let panel, let row, let controller, row.window != nil, let folderRow = row as? FolderRowView, !folderRow.isOpen,
               !menuOpen, MenuPanel.current == nil, !controller.hasFloatingPanel, list(of: row)?.isDragging != true,
-              abs(row.convert(row.bounds, to: controller.root.overlay).minY - rowFrame.minY) < 1 else { hide(); return }
+              !HoverHold.holds(row), !controller.miniPlayer.isUnderPointer, isStill(row) else { hide(); return }
         switch place(row: row, panel: panel) {
         case .panel:
             awaySince = nil
             focusFilter()
         case .row:
             awaySince = nil
+            lastOnRow = pointer
         case .away:
             guard let since = awaySince else { awaySince = now; return }
             // Only this panel goes: another folder's row the pointer rests on still opens its own.
             if now - since >= Self.leaveGrace { close() }
         }
+    }
+
+    /// The row is where it was when the panel opened: not scrolled, slid with its list or sidebar, or resized.
+    private func isStill(_ row: NSView) -> Bool {
+        guard let overlay = controller?.root.overlay else { return false }
+        let now = row.convert(row.bounds, to: overlay)
+        return abs(now.minX - rowFrame.minX) < 1 && abs(now.minY - rowFrame.minY) < 1 && abs(now.width - rowFrame.width) < 1
     }
 
     /// The pointer on the panel: its filter takes the keyboard, so typing narrows the list. Text being typed
@@ -522,6 +567,7 @@ final class FolderPeekController {
         watchTimer = nil
         libraryToken = nil
         awaySince = nil
+        lastOnRow = nil
         folderID = nil
         row = nil
         guard let panel else { return }
@@ -529,7 +575,9 @@ final class FolderPeekController {
         // The keyboard goes back to what had it.
         if let field = panel.filter?.field, let window = field.window, field.currentEditor() != nil {
             let before = (focusBefore as? NSView).flatMap { $0.window === window ? $0 : nil }
-            window.makeFirstResponder(before ?? window.contentView)
+            // Clicked before the pointer was seen on the panel, nothing was noted: the page gets it.
+            let page = focusBefore == nil ? controller?.selectedWebView.flatMap { $0.window === window ? $0 : nil } : nil
+            window.makeFirstResponder(before ?? page ?? window.contentView)
         }
         focusBefore = nil
         panel.dismiss()

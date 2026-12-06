@@ -197,6 +197,152 @@ struct FolderPeekTests {
         }
     }
 
+    @Test func crossingAnotherFolderOnTheWayToThePanelKeepsThePanel() async throws {
+        // To the right of the row, down toward the panel's foot: on its way. Straight down, back, or past its ends: not.
+        let panelFrame = NSRect(x: 248, y: 100, width: 280, height: 300)
+        #expect(FolderPeek.heads(from: NSPoint(x: 120, y: 115), to: NSPoint(x: 150, y: 147), toward: panelFrame))
+        #expect(FolderPeek.heads(from: NSPoint(x: 120, y: 115), to: NSPoint(x: 160, y: 115), toward: panelFrame))
+        #expect(!FolderPeek.heads(from: NSPoint(x: 120, y: 115), to: NSPoint(x: 120, y: 147), toward: panelFrame))
+        #expect(!FolderPeek.heads(from: NSPoint(x: 120, y: 115), to: NSPoint(x: 122, y: 147), toward: panelFrame))
+        #expect(!FolderPeek.heads(from: NSPoint(x: 120, y: 115), to: NSPoint(x: 90, y: 147), toward: panelFrame))
+        #expect(!FolderPeek.heads(from: NSPoint(x: 120, y: 115), to: NSPoint(x: 150, y: 83), toward: panelFrame))
+        // A panel on the sidebar's left, with the sidebar on the right.
+        let left = NSRect(x: 372, y: 100, width: 280, height: 300)
+        #expect(FolderPeek.heads(from: NSPoint(x: 780, y: 115), to: NSPoint(x: 750, y: 147), toward: left))
+        #expect(!FolderPeek.heads(from: NSPoint(x: 780, y: 115), to: NSPoint(x: 800, y: 147), toward: left))
+
+        try await inWindow { controller, folder, _ in
+            let peek = controller.folderPeek
+            let page = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/peek/b")!, title: "B", to: space))
+            let second = try #require(Library.shared.addFolder(named: "Second", with: [page.id], in: space))
+            Library.shared.setFolderOpen(second.id, false)
+            let overlay = controller.root.overlay
+            var first = try row(controller, folder.id), next = try row(controller, second.id)
+            let from = first.convert(NSPoint(x: first.bounds.midX, y: first.bounds.midY), to: overlay)
+            peek.debugPoint = from
+            peek.rested(on: folder.id, row: first)
+            let panel = try #require(peek.panel)
+            // Across the next folder toward the panel: the panel stays this folder's.
+            let nextFrame = next.convert(next.bounds, to: overlay)
+            peek.debugPoint = NSPoint(x: nextFrame.maxX - 4, y: nextFrame.midY)
+            #expect(FolderPeek.heads(from: from, to: try #require(peek.debugPoint), toward: panel.frame))
+            peek.hover(nil, row: first)
+            peek.hover(second.id, row: next)
+            #expect(peek.folderID == folder.id)
+            // On to the panel: the folder crossed never opens its own.
+            peek.hover(nil, row: next)
+            peek.debugPointer = .panel
+            try await Task.sleep(for: .seconds(FolderPeekController.crossDelay + 0.2))
+            #expect(peek.folderID == folder.id)
+            // Resting on the folder crossed instead: its panel opens.
+            peek.debugPointer = .row
+            first = try row(controller, folder.id)
+            next = try row(controller, second.id)
+            peek.debugPoint = from
+            peek.followPointer()
+            peek.debugPoint = NSPoint(x: nextFrame.maxX - 4, y: nextFrame.midY)
+            peek.hover(nil, row: first)
+            peek.hover(second.id, row: next)
+            #expect(peek.folderID == folder.id)
+            try await Task.sleep(for: .seconds(FolderPeekController.crossDelay + 0.2))
+            #expect(peek.folderID == second.id)
+            // Straight down onto a folder: its panel at once.
+            first = try row(controller, folder.id)
+            let below = first.convert(first.bounds, to: overlay)
+            peek.debugPoint = NSPoint(x: nextFrame.midX, y: nextFrame.midY)
+            peek.followPointer()
+            peek.debugPoint = NSPoint(x: nextFrame.midX, y: below.midY)
+            peek.hover(nil, row: next)
+            peek.hover(folder.id, row: first)
+            #expect(peek.folderID == folder.id)
+        }
+    }
+
+    @Test func neverWhileTheListsSlideAndItGoesWhenItsRowMoves() async throws {
+        try await inWindow { controller, folder, _ in
+            let peek = controller.folderPeek
+            var row = try row(controller, folder.id)
+            // A swipe between spaces holds hover in the sidebar: no panel opens, and an open one goes.
+            defer { HoverHold.release() }
+            HoverHold.hold(controller.sidebar) { false }
+            peek.rested(on: folder.id, row: row)
+            #expect(!peek.isOpen)
+            HoverHold.release()
+            peek.rested(on: folder.id, row: row)
+            #expect(peek.isOpen)
+            HoverHold.hold(controller.sidebar) { false }
+            peek.followPointer()
+            #expect(!peek.isOpen)
+            HoverHold.release()
+            // The row moved under the pointer, sideways or up and down: the panel goes.
+            for shift in [NSPoint(x: 24, y: 0), NSPoint(x: 0, y: 12)] {
+                row = try self.row(controller, folder.id)
+                peek.rested(on: folder.id, row: row)
+                #expect(peek.isOpen)
+                peek.followPointer()
+                #expect(peek.isOpen)
+                row.setFrameOrigin(NSPoint(x: row.frame.minX + shift.x, y: row.frame.minY + shift.y))
+                peek.followPointer()
+                #expect(!peek.isOpen)
+            }
+        }
+    }
+
+    @Test func aNarrowWindowKeepsThePanelInside() async throws {
+        for onRight in [false, true] {
+            let was = BrowserRootView.sidebarOnRight
+            defer { BrowserRootView.sidebarOnRight = was }
+            BrowserRootView.sidebarOnRight = onRight
+            try await inWindow { controller, folder, _ in
+                let window = try #require(controller.window)
+                window.setFrame(NSRect(origin: window.frame.origin, size: Tokens.Metric.windowMinSize), display: false)
+                controller.root.frame = NSRect(origin: .zero, size: Tokens.Metric.windowMinSize)
+                controller.root.sidebarWidth = Tokens.Metric.sidebarMaxWidth
+                controller.root.needsLayout = true
+                controller.root.layoutSubtreeIfNeeded()
+                let peek = controller.folderPeek
+                peek.rested(on: folder.id, row: try row(controller, folder.id))
+                let panel = try #require(peek.panel)
+                let bounds = controller.root.overlay.bounds
+                #expect(panel.frame.minX >= Tokens.Space.x2 && panel.frame.maxX <= bounds.width - Tokens.Space.x2, "\(panel.frame) in \(bounds)")
+                #expect(panel.frame.width == Tokens.Metric.folderPeekWidth)
+            }
+        }
+    }
+
+    @Test func aFolderOfTwoHundredPagesOpensAndFiltersQuickly() async throws {
+        try await inWindow(pages: 200) { controller, folder, pins in
+            let peek = controller.folderPeek
+            let row = try row(controller, folder.id)
+            let clock = ContinuousClock()
+            let open = clock.measure {
+                peek.rested(on: folder.id, row: row)
+                peek.panel?.layoutSubtreeIfNeeded()
+            }
+            let panel = try #require(peek.panel)
+            #expect(panel.pages.count == pins.count)
+            // Twelve lines tall at most, the rest scrolled to.
+            #expect(panel.frame.height == panel.fittingHeight)
+            #expect(panel.frame.maxY <= controller.root.overlay.bounds.height)
+            let filter = try #require(panel.filter)
+            let typed = clock.measure {
+                for query in ["p", "pa", "pag", "page", "page 1", "page 19", "page 199"] {
+                    filter.stringValue = query
+                    panel.applyFilter()
+                    panel.layoutSubtreeIfNeeded()
+                }
+            }
+            #expect(panel.pages.map(\.id) == [pins[199].id])
+            let changed = clock.measure { Library.shared.removeBookmark(pins[0].id) }
+            #expect(peek.isOpen)
+            print("FolderPeekTests 200 pages: open \(open), seven letters \(typed), a library change \(changed)")
+            // Loose, for a Mac busy with other builds: only a runaway cost fails.
+            #expect(open < .milliseconds(500))
+            #expect(typed < .milliseconds(1500))
+            #expect(changed < .milliseconds(500))
+        }
+    }
+
     @Test func thePanelGoesWithItsWindow() async throws {
         try await inWindow { controller, folder, _ in
             let peek = controller.folderPeek
@@ -265,6 +411,24 @@ struct FolderPeekTests {
             filter.stringValue = "Page 3"
             try #require(peek.panel).applyFilter()
             #expect(peek.panel?.pages.map(\.title) == ["Page 3"])
+            peek.hide()
+            #expect(window.firstResponder === webView)
+        }
+    }
+
+    @Test func aFilterClickedAtOnceGivesTheKeyboardBackToThePage() async throws {
+        try await inWindow(pages: FolderPeek.filterThreshold + 1) { controller, folder, _ in
+            let peek = controller.folderPeek
+            let window = try #require(controller.window)
+            let webView = try #require(controller.tabManager.selectedTab).ensureWebView()
+            if webView.window !== window { window.contentView?.addSubview(webView) }
+            #expect(window.makeFirstResponder(webView))
+            #expect(controller.selectedWebView === webView)
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            let filter = try #require(peek.panel?.filter)
+            // Clicked before the pointer was ever seen on the panel.
+            #expect(window.makeFirstResponder(filter.field))
+            #expect(filter.field.currentEditor() != nil)
             peek.hide()
             #expect(window.firstResponder === webView)
         }
@@ -531,6 +695,128 @@ struct FolderPeekShots {
                 // Typing never resizes the panel under the pointer.
                 #expect(panel.frame.size == size)
                 #expect(panel.pages.count == (query.isEmpty ? 10 : query == "re" ? 2 : 0))
+            }
+        }
+    }
+
+    /// The window's content drawn from its layers at 2x, never captured.
+    private func render(_ view: NSView) throws -> NSBitmapImageRep {
+        view.layoutSubtreeIfNeeded()
+        view.displayIfNeeded()
+        let layer = try #require(view.layer)
+        let scale: CGFloat = 2
+        let size = view.bounds.size
+        let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
+                                                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        let context = try #require(NSGraphicsContext(bitmapImageRep: rep)).cgContext
+        context.scaleBy(x: scale, y: scale)
+        if layer.contentsAreFlipped() || view.isFlipped {
+            context.translateBy(x: 0, y: size.height)
+            context.scaleBy(x: 1, y: -1)
+        }
+        layer.render(in: context)
+        return rep
+    }
+
+    /// The panel in its window: beside the sidebar on either side, a long folder's, and with the mini player docked.
+    @Test func inTheWindowBesideTheSidebar() throws {
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let onRight = BrowserRootView.sidebarOnRight
+        defer { if BrowserRootView.sidebarOnRight != onRight { BrowserRootView.sidebarOnRight = onRight } }
+        try FileManager.default.createDirectory(at: PanelPolishShots.shots, withIntermediateDirectories: true)
+        let names = ["Roadmap", "Design Review", "Release Notes", "Sprint Board", "Budget", "Hiring Plan", "Team Calendar", "Metrics", "Support Queue", "Style Guide",
+                     "Onboarding", "Postmortems", "Changelog", "Brand Kit"]
+        let icons = ["map", "paintbrush", "doc.text", "square.grid.2x2", "chart.bar", "person.2", "calendar", "chart.line.uptrend.xyaxis", "tray.full", "textformat",
+                     "figure.walk", "exclamationmark.triangle", "list.bullet", "swatchpalette"]
+        func pins(_ count: Int) throws -> [UUID] {
+            try (0..<count).map { i in
+                try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/shot/\(UUID().uuidString)")!, title: names[i], icon: icons[i], to: space)).id
+            }
+        }
+        _ = try pins(2)
+        let small = try #require(Library.shared.addFolder(named: "Work", with: try pins(4), in: space))
+        let big = try #require(Library.shared.addFolder(named: "Reading", with: try pins(14), in: space))
+        let other = try #require(Library.shared.addFolder(named: "Travel", with: try pins(3), in: space))
+        for id in [small.id, big.id, other.id] { Library.shared.setFolderOpen(id, false) }
+        let variants: [(name: String, right: Bool, folder: UUID, docked: Bool, query: String?)] = [
+            ("left", false, small.id, false, nil), ("right", true, small.id, false, nil), ("right-filter", true, big.id, false, "re"),
+            ("dock", false, big.id, true, nil), ("dock-right", true, other.id, true, nil),
+        ]
+        for variant in variants {
+            if BrowserRootView.sidebarOnRight != variant.right { BrowserRootView.sidebarOnRight = variant.right }
+            for dark in [false, true] {
+                let manager = TabManager(spaceID: space)
+                defer { manager.invalidate() }
+                let first = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "GitHub")
+                _ = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Hacker News")
+                let playing = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Big Buck Bunny")
+                manager.select(first)
+                let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 620))
+                defer { controller.folderPeek.hide(); controller.window?.close() }
+                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                controller.root.frame = NSRect(x: 0, y: 0, width: 900, height: 620)
+                controller.root.layoutSubtreeIfNeeded()
+                PanelPolishShots.pump(0.5)
+                let sidebar = controller.sidebar
+                if variant.docked {
+                    let dock = sidebar.playerDock
+                    sidebar.setNowPlaying([(tab: playing, paused: false)], dock: (tab: playing, control: .undock))
+                    let card = MiniPlayerView()
+                    card.siteName = "videos.example"
+                    card.dockControl = .undock
+                    card.update(PageVideo(index: 0, rect: CGRect(x: 0, y: 0, width: 640, height: 360), natural: CGSize(width: 1280, height: 720),
+                                          isPlaying: true, time: 40, duration: 120))
+                    let picture = ColorView(color: NSColor(calibratedRed: 0.16, green: 0.42, blue: 0.62, alpha: 1))
+                    picture.frame = card.bounds
+                    picture.autoresizingMask = [.width, .height]
+                    card.subviews.first?.addSubview(picture)
+                    dock.tab = playing
+                    dock.adopt(card)
+                    sidebar.dockChanged(animated: false)
+                }
+                sidebar.list.reload(animated: false)
+                sidebar.layoutSubtreeIfNeeded()
+                PanelPolishShots.pump(0.3)
+                let row = try #require(sidebar.list.row(forFolder: variant.folder) as? FolderRowView)
+                row.isHovered = true
+                let peek = controller.folderPeek
+                peek.debugPointer = .row
+                peek.rested(on: variant.folder, row: row)
+                let panel = try #require(peek.panel)
+                Tokens.Motion.settle(panel)
+                if let query = variant.query {
+                    panel.filter?.stringValue = query
+                    panel.applyFilter()
+                } else {
+                    panel.move(1)
+                    panel.move(1)
+                }
+                PanelPolishShots.pump(0.4)
+                let content = try #require(controller.window?.contentView)
+                let rep = try render(content)
+                let png = try #require(rep.representation(using: .png, properties: [:]))
+                let name = "folder-peek-window-\(variant.name)-\(dark ? "dark" : "light").png"
+                try png.write(to: PanelPolishShots.shots.appendingPathComponent(name))
+
+                // Beside the sidebar on its page side, a gap from it, inside the window, its first line level with the row.
+                let overlay = controller.root.overlay, bounds = overlay.bounds
+                let side = controller.root.sidebarContainer.frame
+                #expect(variant.right ? abs(side.minX - panel.frame.maxX - Tokens.Space.x2) < 0.5 : abs(panel.frame.minX - side.maxX - Tokens.Space.x2) < 0.5, "\(name): \(panel.frame)")
+                #expect(panel.frame.minY >= 0 && panel.frame.maxY <= bounds.height && panel.frame.minX >= 0 && panel.frame.maxX <= bounds.width, "\(name): \(panel.frame)")
+                let rowFrame = row.convert(row.bounds, to: overlay)
+                let level = abs(panel.frame.minY + panel.firstLineMid - rowFrame.midY) <= 0.5
+                let atFoot = abs(bounds.height - panel.frame.maxY - Tokens.Metric.cardInset * 2) < 0.5
+                #expect(level || atFoot, "\(name): \(panel.frame) beside \(rowFrame)")
+                // The docked card and its row stay clear of it: the panel is over the page, never over the sidebar.
+                if variant.docked {
+                    let dock = sidebar.playerDock
+                    #expect(sidebar.dockShows)
+                    #expect(!panel.frame.intersects(dock.convert(dock.bounds, to: overlay)), "\(name)")
+                    #expect(!controller.miniPlayer.isUnderPointer)
+                }
             }
         }
     }
