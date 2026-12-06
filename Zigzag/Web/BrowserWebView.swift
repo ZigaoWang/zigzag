@@ -275,11 +275,16 @@ final class BrowserWebView: WKWebView {
     // session save encodes where it is now (WindowManager).
     override func keyDown(with event: NSEvent) {
         owner?.scrolledSinceSave = true
+        pressedAt = Date()
         super.keyDown(with: event)
     }
 
+    /// Your last key or click in the page: what its last word about its videos may not know of yet (`MiniPlayer`).
+    private(set) var pressedAt: Date?
+
     override func mouseDown(with event: NSEvent) {
         owner?.scrolledSinceSave = true
+        pressedAt = Date()
         // A page that moves itself may leave on this click: pictured first, as WebKit gets the click after.
         if owner?.movesItself == true { owner?.keepPictureForSwipes(unlessWithin: SwipeSnapshots.retake) }
         forgetComposition()

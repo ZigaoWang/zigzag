@@ -211,10 +211,18 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
     private struct Entry {
         weak var webView: WKWebView?
         var frames: [String: Frame] = [:]
+        /// When it last said anything.
+        var reportedAt: Date?
     }
     private var entries: [ObjectIdentifier: Entry] = [:]
     /// A page said something new about its videos.
     let reported = Signal<WKWebView>()
+
+    /// When the page last said anything about its videos; nil if it never has.
+    func reportedAt(in webView: WKWebView) -> Date? {
+        guard let entry = entries[ObjectIdentifier(webView)], entry.webView === webView else { return nil }
+        return entry.reportedAt
+    }
 
     func frames(in webView: WKWebView) -> [Frame] {
         guard let entry = entries[ObjectIdentifier(webView)], entry.webView === webView else { return [] }
@@ -272,6 +280,7 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
         }
         // Many ad frames come and go; the newest few dozen are plenty.
         if entry.frames.count > 32, let drop = entry.frames.values.first(where: { !$0.isMain && $0.videos.isEmpty && !$0.playsSound }) { entry.frames[drop.id] = nil }
+        entry.reportedAt = Date()
         entries[key] = entry
         // A video gone into Picture in Picture, by the page's own button or WebKit's: its window floats (#210).
         if body["pip"] as? Bool == true { PictureInPicture.floatSoon() }

@@ -177,25 +177,60 @@ final class MiniPlayer {
         }
     }
 
-    /// The page you just left plays a video: it reports now, and the video follows by the same rule if what it says
-    /// now qualifies, unless you've come back to the tab or the player has taken another video meanwhile.
+    /// The page you just left may have more to say than it has: it plays a video, you can hear it, or you pressed in it
+    /// since it last spoke. Asked again for up to `secondLookLimit` after you left, the video follows by the same rule
+    /// once what it says qualifies, unless you've come back to the tab or the player has taken another video meanwhile.
+    /// An answer later than that changes nothing: a video never turns up long after you left.
     private func askAgainOnLeaving(_ tab: Tab) {
-        guard let webView = tab.webView, PageVideos.shared.playing(in: webView, any: true) != nil else { return }
-        let frames = PageVideos.shared.frames(in: webView).filter { !$0.videos.isEmpty }
-        let taken = model.tab
+        guard let webView = tab.webView as? BrowserWebView else { return }
+        let frames = PageVideos.shared.frames(in: webView)
+        let said = PageVideos.shared.reportedAt(in: webView)
+        // Pressed in since it last spoke, a page with a video may be starting one.
+        let behind = frames.contains { !$0.videos.isEmpty } && webView.pressedAt.map { pressed in said.map { pressed > $0 } ?? true } == true
+        guard PageVideos.shared.playing(in: webView, any: true) != nil || tab.isPlayingAudio || behind else { return }
+        // Out of the window a video won't start: kept in it, out of sight, for the second look, as a page you can hear is.
+        let kept = !tab.isPlayingAudio && webView.window != nil && Self.isInPageCard(tab.pageHolder)
+        if kept { keepInWindow(webView, of: tab) }
+        let taken = model.tab, leftAt = Date()
         Task { [weak self, weak tab] in
-            for frame in frames { _ = await PageVideos.shared.run("report", in: frame, of: webView) }
-            guard let self, let tab, let controller = self.controller, !tab.isClosed, tab.webView === webView, self.model.tab == taken,
-                  PictureInPicture.followsTabs, !self.isOnScreen(tab), controller.tabManager.tab(with: tab.id) === tab,
-                  let front = controller.tabManager.selectedTab,
-                  PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage) != nil else { return }
-            #if DEBUG
-            debugLog("miniplayer takes the video on a second look")
-            #endif
-            self.unpark { $0.tab === tab }
-            self.apply(self.model.switched(shown: Set(controller.tabManager.panes(of: front).map(\.id)), playing: tab.id))
+            var took = false
+            defer {
+                // Nothing followed: a page you can't hear goes out of the window, as it would have.
+                if kept, !took, let self, tab?.isPlayingAudio != true, !(tab.map(self.isOnScreen) ?? false) { self.unpark { $0.webView === webView } }
+            }
+            while Date().timeIntervalSince(leftAt) < Self.secondLookLimit {
+                let frames = PageVideos.shared.frames(in: webView)
+                if frames.isEmpty {
+                    _ = await PageVideos.shared.run("report", in: nil, of: webView)
+                } else {
+                    for frame in frames { _ = await PageVideos.shared.run("report", in: frame, of: webView) }
+                }
+                #if DEBUG
+                if Self.debugSecondLookDelay > 0 { try? await Task.sleep(for: .seconds(Self.debugSecondLookDelay)) }
+                #endif
+                guard let self, let tab, let controller = self.controller, !tab.isClosed, tab.webView === webView, self.model.tab == taken,
+                      PictureInPicture.followsTabs, !self.isOnScreen(tab), controller.tabManager.tab(with: tab.id) === tab,
+                      Date().timeIntervalSince(leftAt) <= Self.secondLookLimit else { return }
+                if let front = controller.tabManager.selectedTab, PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage) != nil {
+                    #if DEBUG
+                    debugLog("miniplayer takes the video on a second look")
+                    #endif
+                    took = true
+                    self.unpark { $0.tab === tab }
+                    self.apply(self.model.switched(shown: Set(controller.tabManager.panes(of: front).map(\.id)), playing: tab.id))
+                    return
+                }
+                // Not yet: a video just pressed may take a moment to start.
+                try? await Task.sleep(for: .milliseconds(150))
+            }
         }
     }
+    /// How long after you leave a tab its video may still follow on a second look.
+    static let secondLookLimit: TimeInterval = 1
+    #if DEBUG
+    /// Scripted checks: a page slow to answer.
+    static var debugSecondLookDelay: TimeInterval = 0
+    #endif
 
     /// Whether the now-playing row for `tab` offers Show Video: its page, off screen, plays a video with a picture that
     /// the card isn't showing.

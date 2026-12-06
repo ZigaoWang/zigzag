@@ -316,6 +316,9 @@
   Test: MiniPlayerPageTests.aVideoYouStartedFollows
 - The same, the first time you leave the tab, also with the player laid out again since you pressed play, right after the page moved to another address of its own, or with the mini player docked → it follows.
   Test: MiniPlayerDockTests.theFirstLeaveTakesAVideoYouStarted
+  Test: MiniPlayerDockTests.leavingRightAfterPressingPlayTakesTheVideo
+- The same, the page answering more than a second after you left → nothing is taken; the video never turns up later.
+  Test: MiniPlayerDockTests.aPageAnsweringLateTakesNothing
 - A now-playing row whose page plays a video the mini player isn't showing (one that didn't follow you, or minimized) → the row has Show Video, which puts that video in the mini player.
   Test: MiniPlayerDockTests.aRowWhoseVideoIsntShownOffersShowVideo
 - A video the page started itself with its sound on (one opened from a thumbnail) → it follows once heard for 10 seconds, if it's at least a minute long or live.
