@@ -148,9 +148,14 @@ final class PageVideos: NSObject, WKScriptMessageHandler {
           if (!v) return false;
           const r = v.getBoundingClientRect();
           if (r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth) return false;
+          // Bigger than the window, no scroll shows it whole: left where it is.
+          if (r.height > innerHeight || r.width > innerWidth) return false;
           const spots = [];
           for (let e = v.parentElement; e; e = e.parentElement) {
-            if (e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth) spots.push([e, e.scrollLeft, e.scrollTop]);
+            if (e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth) continue;
+            // A snapping feed would land on another clip: left where it is.
+            if ((getComputedStyle(e).scrollSnapType || 'none') !== 'none') return false;
+            spots.push([e, e.scrollLeft, e.scrollTop]);
           }
           saved = { x: scrollX, y: scrollY, spots };
           v.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
