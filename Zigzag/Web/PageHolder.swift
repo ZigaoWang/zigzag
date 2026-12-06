@@ -19,7 +19,7 @@ final class PageHolder: NSView {
     /// holder's is, so a holder made a page's size plus this leaves the page exactly that size. None with nothing
     /// docked.
     var dockedRoom: NSSize {
-        guard let page, subviews.contains(where: { $0 !== page && $0 !== expandButton && !$0.isHidden }) else { return .zero }
+        guard let page, subviews.contains(where: { $0 !== page && $0 !== expandButton && $0 !== picture && !$0.isHidden }) else { return .zero }
         return NSSize(width: max(0, bounds.width - page.frame.width), height: max(0, bounds.height - page.frame.height))
     }
 
@@ -53,8 +53,12 @@ final class PageHolder: NSView {
             }
         }
         webView.postsFrameChangedNotifications = true
-        pageObserver = NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: webView, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.noteDockedRoom() }
+        pageObserver = NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: webView, queue: .main) { [weak self, weak webView] _ in
+            MainActor.assumeIsolated {
+                // A picture fits only the size it was taken at.
+                if let self, let picture = self.picture, picture.frame != webView?.frame { self.uncover() }
+                self?.noteDockedRoom()
+            }
         }
     }
 
@@ -71,6 +75,7 @@ final class PageHolder: NSView {
         super.didAddSubview(subview)
         // Only WebKit puts the page back in here (`hold` adds it before it's the page): its full screen is ending.
         if subview === page { settlePage(relayout: false); return }
+        if subview === picture { return }
         noteDockedRoom()
     }
 
@@ -454,5 +459,104 @@ final class PageHolder: NSView {
     override func layout() {
         super.layout()
         placeExpand()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil { uncover() }
+    }
+
+    // MARK: A tab switch's picture
+
+    /// The page's last picture, over it until WebKit has drawn it again after a tab switch.
+    private(set) var picture: NSView?
+    private var pictureTurn = 0
+    /// Longest a picture stays if WebKit never says the page has drawn.
+    static let pictureLimit: TimeInterval = 1
+    /// Longest since a picture was taken for it to stand in for its page.
+    static let pictureAge: TimeInterval = 600
+    private static let skipWait = NSSelectorFromString("_doAfterNextPresentationUpdateWithoutWaitingForPainting:")
+    private static let afterDrawn = NSSelectorFromString("_doAfterNextPresentationUpdate:")
+
+    /// Covers the page with its fitting picture and has WebKit skip its wait to draw on entering `window`; false leaves it as before.
+    func cover(for tab: Tab?, in window: NSWindow?) -> Bool {
+        uncover()
+        guard let tab, let page = page as? BrowserWebView, page.owner === tab, page.superview === self, self.window == nil,
+              let window, let image = tab.readySnapshot, let pictured = tab.pictured,
+              page.responds(to: Self.skipWait), page.responds(to: Self.afterDrawn) else { return false }
+        let viewScale = PageCardView.canScale(page) ? page.value(forKey: "viewScale") as? CGFloat ?? 1 : 1
+        let asIs = page.window == nil && page.fullscreenState == .notInFullscreen && dockedRoom == .zero && viewScale == 1
+            && Self.hasProcess(page) && tab.hasDrawnPage && !tab.drawsItself && tab.readerWebView == nil && !page.isPDF
+            && !tab.isPlayingAudio && !tab.isInMiniPlayer
+            && !tab.snapshotIsStale(windowDark: window.effectiveAppearance.isDark)
+        let fits = Self.pictureFits(pixels: CGSize(width: image.width, height: image.height), scale: window.backingScaleFactor,
+                                    page: page.frame.size, takenAt: pictured.url, shownAt: page.url, age: Date().timeIntervalSince(pictured.at))
+        guard asIs, fits else { return false }
+        let view = PagePictureView(image: image, scale: window.backingScaleFactor)
+        view.frame = page.frame
+        addSubview(view, positioned: .above, relativeTo: page)
+        picture = view
+        pictureTurn += 1
+        let skipped: @convention(block) () -> Void = {}
+        page.perform(Self.skipWait, with: skipped)
+        return true
+    }
+
+    /// Whether the page's process is running; a stopped page has nothing to draw.
+    private static func hasProcess(_ page: WKWebView) -> Bool {
+        guard page.responds(to: NSSelectorFromString("_webProcessIdentifier")) else { return false }
+        return (page.value(forKey: "_webProcessIdentifier") as? NSNumber)?.int32Value ?? 0 != 0
+    }
+
+    /// Takes the picture away once WebKit has put the page on screen, or after `pictureLimit`.
+    func uncoverWhenDrawn() {
+        guard let page, picture != nil else { return }
+        let turn = pictureTurn
+        let drawn = { [weak self] in
+            guard let self, self.pictureTurn == turn else { return }
+            self.uncover()
+        }
+        let presented: @convention(block) () -> Void = { MainActor.assumeIsolated { drawn() } }
+        page.perform(Self.afterDrawn, with: presented)
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.pictureLimit) { drawn() }
+    }
+
+    /// Takes the picture away: the page shows as it is.
+    func uncover() {
+        guard let picture else { return }
+        pictureTurn += 1
+        self.picture = nil
+        picture.removeFromSuperview()
+    }
+
+    /// Whether a picture is the page as it shows: its exact size at `scale`, of the same address, and recent.
+    nonisolated static func pictureFits(pixels: CGSize, scale: CGFloat, page: CGSize, takenAt: URL?, shownAt: URL?, age: TimeInterval) -> Bool {
+        guard let takenAt, takenAt == shownAt, age >= 0, age < pictureAge, page.width > 0, page.height > 0 else { return false }
+        return abs(pixels.width - page.width * scale) < 0.5 && abs(pixels.height - page.height * scale) < 0.5
+    }
+}
+
+/// A page's picture standing in for it: the pointer and VoiceOver go through to the page under it.
+private final class PagePictureView: NSView {
+    private let picture = CALayer()
+
+    init(image: CGImage, scale: CGFloat) {
+        super.init(frame: .zero)
+        wantsLayer = true
+        picture.contents = image
+        picture.contentsScale = scale
+        picture.contentsGravity = .resize
+        picture.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull()]
+        layer?.addSublayer(picture)
+        autoresizingMask = [.width, .height]
+        setAccessibilityElement(false)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        Tokens.Motion.withoutAnimation { picture.frame = bounds }
     }
 }
