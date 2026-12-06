@@ -436,8 +436,107 @@ struct TabSwitchStallTests {
         #expect(median - webKit < Self.ownShareBudget, "a tab switch took \(Int(median - webKit)) ms beyond WebKit's own")
     }
 
-    /// A page busy for a moment whenever it's shown: going to its tab waits in WebKit until it has drawn, and the
-    /// stall report names that wait.
+    /// Most main-thread ms a switch to a page with a fitting picture may take, the first frame drawn.
+    static let pictureSwitchBudget = 16.0
+
+    /// Busy pages WebKit would hold the main thread for until drawn (about 75 ms): their pictures stand in and the switch doesn't wait.
+    @Test func heavyTabsSwitchWithoutWaitingForThePage() async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let colors = ["d0e8ff", "ffe0c0", "e0ffd0", "f0d0ff"]
+        let tabs = colors.map { Tab(url: address.appendingPathComponent("\($0)/busy"), title: $0, spaceID: space) }
+        manager.adopt(tabs, in: space)
+        manager.select(tabs[0])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1200, height: 800))
+        defer { controller.window?.close() }
+        controller.window?.orderBack(nil)
+        for tab in tabs + [tabs[0]] {
+            manager.select(tab)
+            try await waitUntilLoaded(tab)
+            // Scrolled down, so the picture has to be of where the page is.
+            _ = try? await tab.webView?.evaluateJavaScript("window.scrollTo(0, 3000)")
+            try await Task.sleep(for: .milliseconds(400))
+        }
+
+        let time = MainThreadTime()
+        defer { time.stop() }
+        var costs: [Double] = []
+        for round in 1...12 {
+            let tab = tabs[round % tabs.count]
+            #expect(tab.readySnapshot != nil && tab.pictured != nil, "\(colors[round % tabs.count]) has a picture")
+            let start = time.now
+            manager.select(tab)
+            controller.window?.contentView?.layoutSubtreeIfNeeded()
+            controller.window?.displayIfNeeded()
+            CATransaction.flush()
+            costs.append((time.now - start) * 1000)
+            let holder = try #require(tab.pageHolder), webView = try #require(tab.webView)
+            #expect(controller.root.card.webView === webView)
+            // The picture is exactly over the page, and a click there goes to the page.
+            let picture = try #require(holder.picture, "a picture covers \(colors[round % tabs.count])")
+            #expect(picture.frame == webView.frame)
+            let image = try #require(tab.readySnapshot)
+            let hit = holder.hitTest(NSPoint(x: holder.frame.midX, y: holder.frame.midY))
+            #expect(hit === webView || hit?.isDescendant(of: webView) == true)
+            // The live page takes over once WebKit has drawn it.
+            let shown = Date()
+            while holder.picture != nil, Date().timeIntervalSince(shown) < 2 { try await Task.sleep(for: .milliseconds(10)) }
+            #expect(holder.picture == nil, "the live page took over")
+            #expect(Date().timeIntervalSince(shown) < PageHolder.pictureLimit)
+            // The picture has the live page's pixels.
+            if round <= tabs.count {
+                let config = WKSnapshotConfiguration()
+                config.snapshotWidth = NSNumber(value: Double(webView.bounds.width))
+                let live = try await webView.takeSnapshot(configuration: config)
+                let liveImage = try #require(live.cgImage(forProposedRect: nil, context: nil, hints: nil))
+                let differ = Self.differingShare(image, liveImage)
+                #expect(differ < 0.01, "\(Int(differ * 100))% of the picture of \(colors[round % tabs.count]) differs from the page")
+            }
+            try await Task.sleep(for: .milliseconds(300))
+        }
+        let median = PerformanceBudgetTests.median(costs)
+        print(String(format: "PERF BUDGET heavy tab switch with a picture: median %.1f ms; runs %@", median,
+                     costs.map { String(format: "%.0f", $0) }.joined(separator: " ")))
+        #expect(median <= Self.pictureSwitchBudget, "a switch to a pictured page took \(Int(median)) ms of the main thread")
+    }
+
+    /// The share of pixels that differ between two pictures of one size; 1 for pictures of other sizes.
+    static func differingShare(_ a: CGImage, _ b: CGImage) -> Double {
+        guard a.width == b.width, a.height == b.height else { return 1 }
+        func rgba(_ image: CGImage) -> [UInt8] {
+            var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+            bytes.withUnsafeMutableBytes { buffer in
+                let context = CGContext(data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+                context?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            }
+            return bytes
+        }
+        let one = rgba(a), two = rgba(b)
+        var differ = 0
+        for i in stride(from: 0, to: one.count, by: 4) where (0..<3).contains(where: { abs(Int(one[i + $0]) - Int(two[i + $0])) > 8 }) { differ += 1 }
+        return Double(differ) / Double(a.width * a.height)
+    }
+
+    /// A picture stands in only at the page's exact size and address, and only while recent.
+    @Test func aPictureStandsInOnlyForThePageAsItShows() {
+        let url = URL(string: "https://example.com/a")
+        let page = CGSize(width: 900, height: 700)
+        #expect(PageHolder.pictureFits(pixels: CGSize(width: 1800, height: 1400), scale: 2, page: page, takenAt: url, shownAt: url, age: 5))
+        #expect(!PageHolder.pictureFits(pixels: CGSize(width: 1800, height: 1400), scale: 2, page: CGSize(width: 901, height: 700), takenAt: url, shownAt: url, age: 5))
+        #expect(!PageHolder.pictureFits(pixels: CGSize(width: 900, height: 700), scale: 2, page: page, takenAt: url, shownAt: url, age: 5))
+        #expect(!PageHolder.pictureFits(pixels: CGSize(width: 1800, height: 1400), scale: 2, page: page, takenAt: url, shownAt: URL(string: "https://example.com/b"), age: 5))
+        #expect(!PageHolder.pictureFits(pixels: CGSize(width: 1800, height: 1400), scale: 2, page: page, takenAt: nil, shownAt: nil, age: 5))
+        #expect(!PageHolder.pictureFits(pixels: CGSize(width: 1800, height: 1400), scale: 2, page: page, takenAt: url, shownAt: url, age: PageHolder.pictureAge + 1))
+    }
+
+    /// A busy page with no picture: the switch waits in WebKit until it has drawn, and the stall report names that wait.
     @Test func aWaitForAPageToDrawIsNamed() async throws {
         let server = try ColorPageServer()
         defer { server.listener.cancel() }
@@ -460,6 +559,8 @@ struct TabSwitchStallTests {
         var named = false
         for _ in 0..<3 {
             try await Task.sleep(for: .milliseconds(400))
+            // With no picture to stand in, the switch waits for the page as before.
+            busy.debugUseSnapshot(nil)
             manager.select(busy)
             named = named || Stalls.shared.debugMarks.contains("waiting on page")
             try await Task.sleep(for: .milliseconds(400))

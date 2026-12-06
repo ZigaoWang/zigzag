@@ -193,6 +193,15 @@
 - ⌘Z after nesting or unnesting → the tab is back where it was; a relaunch keeps the nesting.
   Test: NestedTabsTests.nestAndUnnestTabUndoAndAreSaved
 
+## Switching
+- Go to a tab whose picture is of its page as it shows (the same size and address, the same light or dark, taken in the last 10 minutes) → the picture is in the page's place at once, exactly where the page is, and the page takes over the moment it has drawn; the switch never waits on the page.
+  Test: TabSwitchStallTests.heavyTabsSwitchWithoutWaitingForThePage
+  Test: TabSwitchStallTests.aPictureStandsInOnlyForThePageAsItShows
+- No such picture, or a page in full screen, in the mini player, playing sound, in Reader, a PDF, Settings, or shown at a size of its own → it comes as before, once it has drawn.
+  Test: TabSwitchStallTests.aWaitForAPageToDrawIsNamed
+- A click, scroll or typing while the picture shows → goes to the page under it, never the picture.
+  Test: TabSwitchStallTests.heavyTabsSwitchWithoutWaitingForThePage
+
 ## Sleeping
 - Leave a tab out of sight for an hour → it sleeps.
   Test: TabSleepTests.aTabUnseenForAnHourSleeps
