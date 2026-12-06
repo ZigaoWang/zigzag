@@ -488,7 +488,7 @@ final class PageHolder: NSView {
         let asIs = page.window == nil && page.fullscreenState == .notInFullscreen && dockedRoom == .zero && viewScale == 1
             && Self.hasProcess(page) && tab.hasDrawnPage && !tab.drawsItself && tab.readerWebView == nil && !page.isPDF
             && !tab.isPlayingAudio && !tab.isInMiniPlayer
-            && !tab.snapshotIsStale(windowDark: window.effectiveAppearance.isDark)
+            && !tab.snapshotIsStale(windowDark: window.effectiveAppearance.isDark) && pictured.at > (page.cameIntoWindow ?? .distantPast)
         let fits = Self.pictureFits(pixels: CGSize(width: image.width, height: image.height), scale: window.backingScaleFactor,
                                     page: page.frame.size, takenAt: pictured.url, shownAt: page.url, age: Date().timeIntervalSince(pictured.at))
         guard asIs, fits else { return false }

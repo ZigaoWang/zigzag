@@ -1785,6 +1785,8 @@ final class Tab: NSObject {
         // A tab switch shows only a picture of the page itself, not Reader.
         let address = shown === webView ? webView.url : nil
         let taken = Date()
+        // The last picture no longer shows the page as it is until this one is done.
+        pictured = nil
         shown.takeSnapshot(with: config) { [weak self, weak shown] image, _ in
             guard let self, let image else { completion?(); return }
             // WebKit's picture is read back and converted the first time it's drawn: done here, off the main thread.

@@ -66,8 +66,12 @@ final class BrowserWebView: WKWebView {
     func debugHoldSwipe(direction: Int, progress: CGFloat?) { swipe.debugHold(direction: direction, progress: progress) }
     #endif
 
+    /// When it last came into a window: a picture taken before then may not show it as it is now.
+    private(set) var cameIntoWindow: Date?
+
     override func viewDidMoveToWindow() {
         let start = ContinuousClock.now
+        if window != nil { cameIntoWindow = Date() }
         super.viewDidMoveToWindow()
         // WebKit holds the main thread until a page coming back into a window has drawn, up to a quarter second.
         if window != nil, ContinuousClock.now - start >= Self.longWait { Freezes.mark("waiting on page") }
