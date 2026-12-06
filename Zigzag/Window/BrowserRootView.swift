@@ -696,9 +696,10 @@ final class BrowserRootView: SpaceFrameView {
     /// move; coming to an empty space, they stay out of sight under its wordmark, which then fades over them.
     func joinEarlyLanding(arrivingEmpty: Bool) {
         guard !arrivingEmpty else { return }
+        // Every page in sight again, the ones that showed before the switch too.
+        for view in paneCards + [emptyHint] { view.layer?.removeAnimation(forKey: Self.fadeKey) }
         guard let lead = swipeIncoming.layer?.animation(forKey: Self.slideKey) as? CABasicAnimation else { return }
         for view in livePageViews {
-            view.layer?.removeAnimation(forKey: Self.fadeKey)
             guard (view.layer?.animation(forKey: Self.slideKey)?.duration ?? .infinity) >= Tokens.Motion.hold,
                   let copy = lead.copy() as? CABasicAnimation else { continue }
             view.layer?.add(copy, forKey: Self.slideKey)
@@ -754,8 +755,10 @@ final class BrowserRootView: SpaceFrameView {
             duration = max(duration, move(swipeIncoming, from: offset - side * step, to: 0, like: lead))
             for view in livePageViews { hold(view, at: 0); fade(view, at: 0) }
         } else {
+            // A split's picture is see-through between its panes: the page left, live under it until the switch, stays out of sight.
+            let unseen = early && swipeIncoming.showsSplit
             for view in livePageViews + [swipeIncoming] {
-                fade(view, at: 1)
+                fade(view, at: unseen && view !== swipeIncoming ? 0 : 1)
                 duration = max(duration, move(view, from: offset - side * step, to: 0, like: lead))
             }
         }
@@ -998,6 +1001,10 @@ final class BrowserRootView: SpaceFrameView {
     }
     /// How far the live page is moved by a swipe.
     var debugPageSlide: CGFloat { Self.shownX(card) }
+    /// The least opacity a swipe holds any live page at, hidden ones too; 1 with none held.
+    var debugLiveOpacity: Float {
+        (paneCards + [emptyHint]).compactMap { ($0.layer?.animation(forKey: Self.fadeKey) as? CABasicAnimation)?.toValue as? Float }.min() ?? 1
+    }
     #endif
 
     /// Desk view hides the pages while their picture flies into or out of a card, so the two never show at once.
@@ -4085,6 +4092,8 @@ final class SwipePageView: NSView {
     /// A split's panes, each its own picture where it sits; none for one page.
     private var paneLayers: [CALayer] = []
     private var paneFrames: [NSRect] = []
+    /// Whether it shows a split, see-through between its panes.
+    var showsSplit: Bool { !paneFrames.isEmpty }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
