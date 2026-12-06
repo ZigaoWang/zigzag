@@ -97,14 +97,13 @@ final class CardCloseButton: InteractiveView {
     static let disc: CGFloat = 20
     /// The target round it, past the disc on every side.
     static let target: CGFloat = 28
-    /// The ×'s size; semibold, so it holds up on a small disc over any picture.
-    static let glyphSize: CGFloat = 9
+    /// The ×'s ink box, round caps included, and its stroke.
+    static let glyphSide: CGFloat = 8
+    static let glyphStroke: CGFloat = 1.5
     private let discView = ColorView(color: Tokens.Color.panelBackground)
     /// The hover and press wash, over the disc's fill.
     private let wash = ColorView()
-    private let glyphView = NSImageView()
-    private static let glyph = NSImage(systemSymbolName: "xmark", accessibilityDescription: nil)?
-        .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: glyphSize, weight: .semibold)) ?? NSImage()
+    private let glyphView = CrossView()
 
     init(toolTip: String) {
         super.init(frame: NSRect(x: 0, y: 0, width: Self.target, height: Self.target))
@@ -117,8 +116,6 @@ final class CardCloseButton: InteractiveView {
         discView.layer?.shadowRadius = 2
         discView.layer?.shadowOffset = .zero
         wash.layer?.cornerRadius = Self.disc / 2
-        glyphView.image = Self.glyph
-        glyphView.imageScaling = .scaleNone
         glyphView.setAccessibilityElement(false)
         [discView, wash, glyphView].forEach { addSubview($0) }
         self.toolTip = toolTip
@@ -135,18 +132,37 @@ final class CardCloseButton: InteractiveView {
         discView.frame = NSRect(x: (bounds.width - d) / 2, y: (bounds.height - d) / 2, width: d, height: d)
         discView.layer?.shadowPath = CGPath(ellipseIn: discView.bounds, transform: nil)
         wash.frame = discView.frame
-        // The ×'s ink, not its image, in the middle, on whole pixels.
-        let ink = Tokens.Symbol.inkOffset(of: Self.glyph, key: "card close \(Self.glyphSize)")
-        let size = Self.glyph.size
-        let scale = window?.backingScaleFactor ?? 2
-        let x = bounds.midX - size.width / 2 - ink.width, y = bounds.midY - size.height / 2 + ink.height
-        glyphView.frame = NSRect(x: round(x * scale) / scale, y: round(y * scale) / scale, width: size.width, height: size.height)
+        glyphView.frame = discView.frame
     }
 
     override func stateDidChange(animated: Bool) {
         let lit = isHovered || isPressed
         wash.color = isPressed ? Tokens.Color.pressedFill : isHovered ? Tokens.Color.highlight : nil
-        glyphView.contentTintColor = lit ? Tokens.Color.textPrimary : Tokens.Color.icon
+        glyphView.tint = lit ? Tokens.Color.textPrimary : Tokens.Color.icon
+    }
+
+    #if DEBUG
+    var debugDiscFrame: NSRect { discView.frame }
+    #endif
+}
+
+/// The × drawn as two round-capped strokes crossing on the view's center.
+private final class CrossView: NSView {
+    var tint: NSColor = Tokens.Color.icon { didSet { needsDisplay = true } }
+
+    override func draw(_ dirtyRect: NSRect) {
+        // Each stroke's ends sit half a stroke inside the ink box, so the caps reach its edges.
+        let half = (CardCloseButton.glyphSide - CardCloseButton.glyphStroke) / 2
+        let c = NSPoint(x: bounds.midX, y: bounds.midY)
+        let path = NSBezierPath()
+        path.move(to: NSPoint(x: c.x - half, y: c.y - half))
+        path.line(to: NSPoint(x: c.x + half, y: c.y + half))
+        path.move(to: NSPoint(x: c.x - half, y: c.y + half))
+        path.line(to: NSPoint(x: c.x + half, y: c.y - half))
+        path.lineWidth = CardCloseButton.glyphStroke
+        path.lineCapStyle = .round
+        tint.setStroke()
+        path.stroke()
     }
 }
 
