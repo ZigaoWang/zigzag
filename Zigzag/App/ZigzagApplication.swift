@@ -26,8 +26,13 @@ final class ZigzagApplication: NSApplication {
 
     /// Whether a Swift job ran between the throw and the catch.
     nonisolated static func leftASwiftJob(thrownAt: [String], caughtAt: [String]) -> Bool {
-        func jobs(_ frames: [String]) -> Int { frames.count { $0.contains("swift_job_run") } }
+        func jobs(_ frames: [String]) -> Int { frames.count(where: isSwiftJobFrame) }
         return jobs(thrownAt) > jobs(caughtAt)
+    }
+
+    /// A job's frame: a synchronous one runs under swift_job_run; an async one's stack ends in its task's completeTask.
+    nonisolated static func isSwiftJobFrame(_ frame: String) -> Bool {
+        frame.contains("swift_job_run") || frame.contains("completeTask")
     }
 
     /// Tests and test copies crash on one, so the throw is named; the app notes it for Report a Problem.

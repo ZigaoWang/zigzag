@@ -19,7 +19,8 @@ static id ZigzagLogThrowInSwiftJob(id thrown) {
     if ([NSThread isMainThread] && [thrown isKindOfClass:[NSException class]]) {
         NSArray<NSString *> *frames = [NSThread callStackSymbols];
         for (NSString *frame in frames) {
-            if (![frame containsString:@"swift_job_run"]) continue;
+            // An async job's stack ends in its task's completeTask, not swift_job_run.
+            if (![frame containsString:@"swift_job_run"] && ![frame containsString:@"completeTask"]) continue;
             NSException *exception = thrown;
             ZigzagLastThrow = [NSString stringWithFormat:@"%@: %@", exception.name, exception.reason];
             NSLog(@"Exception thrown inside a Swift job: %@: %@\n%@", exception.name, exception.reason,
