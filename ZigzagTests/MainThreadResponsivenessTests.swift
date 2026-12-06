@@ -542,6 +542,45 @@ struct TabSwitchStallTests {
         #expect(!PageHolder.pictureFits(pixels: CGSize(width: 1800, height: 1400), scale: 2, page: page, takenAt: url, shownAt: url, age: PageHolder.pictureAge + 1))
     }
 
+    /// Back to a tab before the picture taken as it was left is done: no picture stands in, since the one before may
+    /// not show the page as it was left. Once the new one is done, it does.
+    @Test func backBeforeItsPictureIsDoneShowsNoOlderPicture() async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let one = Tab(url: address.appendingPathComponent("d0e8ff"), title: "One", spaceID: space)
+        let two = Tab(url: address.appendingPathComponent("ffe0c0"), title: "Two", spaceID: space)
+        manager.adopt([one, two], in: space)
+        manager.select(two)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1000, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.orderBack(nil)
+        try await waitUntilLoaded(two)
+        manager.select(one)
+        try await waitUntilLoaded(one)
+        try await Task.sleep(for: .milliseconds(400))
+        func away(andBack wait: Bool) async throws -> Bool {
+            manager.select(two)
+            if wait { try await Task.sleep(for: .milliseconds(400)) }
+            manager.select(one)
+            controller.window?.contentView?.layoutSubtreeIfNeeded()
+            let holder = try #require(one.pageHolder)
+            let covered = holder.picture != nil
+            if covered { #expect(holder.dockedRoom == .zero) }
+            try await Task.sleep(for: .milliseconds(1200))
+            return covered
+        }
+        let first = try await away(andBack: true), quick = try await away(andBack: false), again = try await away(andBack: true)
+        #expect(first, "a finished picture stands in")
+        #expect(!quick, "an older picture stood in before the new one was done")
+        #expect(again, "a finished picture stands in again")
+    }
+
     /// A busy page with no picture: the switch waits in WebKit until it has drawn, and the stall report names that wait.
     @Test func aWaitForAPageToDrawIsNamed() async throws {
         let server = try ColorPageServer()
