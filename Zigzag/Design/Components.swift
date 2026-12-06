@@ -305,6 +305,8 @@ final class PillButton: InteractiveView {
     var customInk: NSColor? { didSet { stateDidChange(animated: false) } }
     /// A hairline in this color around it, kept through hover and press (the welcome's unpicked answer).
     var customEdge: NSColor? { didSet { stateDidChange(animated: false) } }
+    /// Rounded corners of this radius in place of a capsule's ends (the compact card's answers).
+    var cornerRadius: CGFloat? { didSet { needsLayout = true } }
 
     init(title: String = "", symbol: String? = nil, style: Style = .plain) {
         self.style = style
@@ -367,14 +369,14 @@ final class PillButton: InteractiveView {
     // Sized by hand (a toast's action): the ends and shadow follow at once, not at the next layout.
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
-        layer?.cornerRadius = bounds.height / 2
+        layer?.cornerRadius = cornerRadius ?? bounds.height / 2
         updateButtonShadowPath()
         needsLayout = true
     }
 
     override func layout() {
         super.layout()
-        layer?.cornerRadius = bounds.height / 2
+        layer?.cornerRadius = cornerRadius ?? bounds.height / 2
         updateButtonShadowPath()
         let side = Tokens.Space.x4
         guard hasTitle else {
