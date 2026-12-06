@@ -436,8 +436,10 @@ struct TabSwitchStallTests {
         #expect(median - webKit < Self.ownShareBudget, "a tab switch took \(Int(median - webKit)) ms beyond WebKit's own")
     }
 
-    /// Most main-thread ms a switch to a page with a fitting picture may take, the first frame drawn.
-    static let pictureSwitchBudget = 16.0
+    /// Most main-thread ms a switch to a pictured page may take, the first frame drawn (about 12 on its own, 25 beside other suites).
+    static let pictureSwitchBudget = 30.0
+    /// Most ms WebKit may hold a pictured page's move into the window (about 75 when it waits for the page to draw).
+    static let pictureMoveBudget = 8.0
 
     /// Busy pages WebKit would hold the main thread for until drawn (about 75 ms): their pictures stand in and the switch doesn't wait.
     @Test func heavyTabsSwitchWithoutWaitingForThePage() async throws {
@@ -466,16 +468,19 @@ struct TabSwitchStallTests {
 
         let time = MainThreadTime()
         defer { time.stop() }
-        var costs: [Double] = []
+        var costs: [Double] = [], moves: [Double] = []
         for round in 1...12 {
             let tab = tabs[round % tabs.count]
             #expect(tab.readySnapshot != nil && tab.pictured != nil, "\(colors[round % tabs.count]) has a picture")
+            BrowserWebView.debugLastMoveIn = .seconds(1)
             let start = time.now
             manager.select(tab)
             controller.window?.contentView?.layoutSubtreeIfNeeded()
             controller.window?.displayIfNeeded()
             CATransaction.flush()
             costs.append((time.now - start) * 1000)
+            let moved = BrowserWebView.debugLastMoveIn.components
+            moves.append(Double(moved.seconds) * 1000 + Double(moved.attoseconds) / 1e15)
             let holder = try #require(tab.pageHolder), webView = try #require(tab.webView)
             #expect(controller.root.card.webView === webView)
             // The picture is exactly over the page, and a click there goes to the page.
@@ -500,9 +505,10 @@ struct TabSwitchStallTests {
             }
             try await Task.sleep(for: .milliseconds(300))
         }
-        let median = PerformanceBudgetTests.median(costs)
-        print(String(format: "PERF BUDGET heavy tab switch with a picture: median %.1f ms; runs %@", median,
-                     costs.map { String(format: "%.0f", $0) }.joined(separator: " ")))
+        let median = PerformanceBudgetTests.median(costs), move = PerformanceBudgetTests.median(moves)
+        print(String(format: "PERF BUDGET heavy tab switch with a picture: median %.1f ms, WebKit's move %.1f ms; runs %@; moves %@", median, move,
+                     costs.map { String(format: "%.0f", $0) }.joined(separator: " "), moves.map { String(format: "%.1f", $0) }.joined(separator: " ")))
+        #expect(move <= Self.pictureMoveBudget, "WebKit held a pictured page's move \(Int(move)) ms")
         #expect(median <= Self.pictureSwitchBudget, "a switch to a pictured page took \(Int(median)) ms of the main thread")
     }
 

@@ -71,11 +71,19 @@ final class BrowserWebView: WKWebView {
         super.viewDidMoveToWindow()
         // WebKit holds the main thread until a page coming back into a window has drawn, up to a quarter second.
         if window != nil, ContinuousClock.now - start >= Self.longWait { Freezes.mark("waiting on page") }
+        #if DEBUG
+        if window != nil { Self.debugLastMoveIn = ContinuousClock.now - start }
+        #endif
         // Its tab went to the back mid-swipe: the swipe can't finish here any more.
         if window == nil { swipe.leftWindow() }
         // In sight again: the pages one swipe away are drawn ready.
         if window != nil { snapshots.settle() }
     }
+
+    #if DEBUG
+    /// How long the last move into a window took, WebKit's wait included.
+    nonisolated(unsafe) static var debugLastMoveIn: Duration = .zero
+    #endif
 
     /// A move into a window this long is noted for the stall report (`Freezes.mark`).
     static let longWait: Duration = .milliseconds(10)
