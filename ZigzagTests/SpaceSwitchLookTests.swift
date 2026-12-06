@@ -450,11 +450,18 @@ struct SpaceSwitchLookTests {
         let arriving = try #require(sidebar.debugShownPane)
         #expect(inked(fields("FreeToken", in: arriving), as: schoolLook))
         #expect(root.debugSwipeIncoming?.tab == github.id)
-        // The downloads circle takes the new ink with its arrow, in the same frame.
+        // The downloads circle takes the new ink with its arrow, in the same frame: the arrow's ink as far along as
+        // the one over it shows, on the render server as the landing runs.
         let circle = sidebar.downloadsCircle
         #expect(circle.animation(forKey: "strokeColor") == nil)
-        let ink = rgba(sidebar.downloadsButton.inkShown ?? sidebar.downloadsButton.tint, in: sidebar.effectiveAppearance)
-        #expect(close(rgba((circle.presentation() ?? circle).strokeColor), ink), "circle \(rgba(circle.strokeColor)) for \(ink)")
+        CATransaction.flush()
+        try await Task.sleep(for: .milliseconds(40))
+        let glyphs = sidebar.downloadsButton.inkLayers.map { ($0.presentation() ?? $0).opacity }
+        let share = glyphs.count == 2 && glyphs[0] > 0 ? CGFloat(glyphs[1] / glyphs[0]) : 1
+        let tint = sidebar.downloadsButton.tint
+        let ink = rgba(tint.resolved(in: funLook).mixed(share, with: tint.resolved(in: schoolLook)), in: sidebar.effectiveAppearance)
+        let drawn = rgba((circle.presentation() ?? circle).strokeColor)
+        #expect(zip(drawn, ink).allSatisfy { abs($0 - $1) < 0.03 }, "circle \(drawn) for \(ink) at \(share)")
         shot(controller, "release")
 
         try await Task.sleep(for: .seconds(2.8))

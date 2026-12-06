@@ -906,6 +906,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         } else {
             root.landPages(side: side, leaving: leaving, of: before, like: list?.landingSlide, arrived: tabManager.selectedTab)
         }
+        list?.chromeSwitched()
         return true
     }
 

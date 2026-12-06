@@ -2622,6 +2622,7 @@ final class SidebarView: NSView {
 
     /// The controls in the window's own look again.
     private func endChromeBlend() {
+        endChromeLanding()
         chromeFade = nil
         guard chromeBlend != nil else { return }
         chromeBlend = nil
@@ -2636,6 +2637,7 @@ final class SidebarView: NSView {
     /// controls arrive when the lists do and nothing changes after.
     private func finishChromeBlend(to target: CGFloat, began: CFTimeInterval,
                                    _ settle: (duration: TimeInterval, progress: (TimeInterval) -> CGFloat), then done: @escaping () -> Void) {
+        endChromeLanding()
         let from = chromeShare
         guard chromeBlend != nil else { done(); return }
         guard abs(target - from) > 0.001, !Tokens.Motion.reduceMotion else {
@@ -2647,7 +2649,199 @@ final class SidebarView: NSView {
             return
         }
         chromeFade = (from, target, began, settle.duration, settle.progress, done)
-        stepChromeFade()
+        landChromeBlend()
+    }
+
+    /// A landing's ink on the render server: what it animates and the work still due.
+    private var chromeLanding: (layers: [(CALayer, String)], end: DispatchWorkItem, turn: DispatchWorkItem?, again: DispatchWorkItem?)?
+    private static let chromeLandingKey = "chromeLanding."
+
+    /// The rest of the ink blend as keyframes sampled at 60 Hz from `start`; at the lift only the first quarter second.
+    private func landChromeBlend(from start: CFTimeInterval? = nil) {
+        guard let fade = chromeFade, chromeBlend != nil else { return }
+        let lifting = start == nil
+        let start = start ?? fade.began, finish = fade.began + fade.duration
+        let until = lifting ? min(finish, start + 0.25) : finish
+        guard until > start else { return }
+        let count = max(2, Int((until - start) * 60))
+        let shares = (0...count).map { i -> CGFloat in
+            let t = start - fade.began + (until - start) * Double(i) / Double(count)
+            return fade.from + (fade.to - fade.from) * (t >= fade.duration ? 1 : fade.progress(t))
+        }
+        let keys = dots + [theirSpaceDot].compactMap { $0 }
+        var layers: [(layer: CALayer, values: [String: [Any?]])] = []
+        func show(_ index: Int, recording: Bool) {
+            chromeShare = shares[index]
+            showChromeBlend()
+            for key in keys { key.displayIfNeeded() }
+            guard recording else { return }
+            for (_, layer) in chromeInkLayers {
+                let at = layers.firstIndex { $0.layer === layer } ?? {
+                    layers.append((layer, [:]))
+                    return layers.count - 1
+                }()
+                for path in Self.inkKeyPaths(of: layer) {
+                    var column = layers[at].values[path] ?? Array(repeating: nil, count: shares.count)
+                    column[index] = path == "opacity" ? NSNumber(value: layer.isHidden ? 0 : layer.opacity) : layer.value(forKey: path)
+                    layers[at].values[path] = column
+                }
+            }
+        }
+        let previous = chromeLanding
+        chromeLanding = nil
+        previous?.end.cancel()
+        previous?.turn?.cancel()
+        previous?.again?.cancel()
+        Tokens.Motion.withoutAnimation {
+            for index in shares.indices { show(index, recording: true) }
+            // Where it is now, as the window shows it until the next change.
+            show(0, recording: false)
+        }
+        var animated: [(CALayer, String)] = []
+        for (layer, values) in layers {
+            for (path, column) in values {
+                guard let first = column.first(where: { $0 != nil }) ?? nil else { continue }
+                let isColor = CFGetTypeID(first as CFTypeRef) == CGColor.typeID
+                var filled: [Any] = column.map { value in
+                    value ?? (path == "opacity" ? NSNumber(value: 0) : isColor ? CGColor.clear : first)
+                }
+                let key = Self.chromeLandingKey + path
+                // A key's own ease from the switch is folded into the frames, as it showed over the stepped ink.
+                if !lifting {
+                    for name in layer.animationKeys() ?? [] where name != key {
+                        guard let ease = layer.animation(forKey: name) as? CABasicAnimation, ease.keyPath == path,
+                              ease.toValue == nil, ease.byValue == nil, ease.duration > 0 else { continue }
+                        let began = ease.beginTime > 0 ? layer.convertTime(ease.beginTime, to: nil) : start
+                        let lead = layer.animation(forKey: key) as? CAKeyframeAnimation
+                        guard let from = ease.fromValue ?? lead.flatMap({ Self.value(of: $0, at: began, in: layer) }) else { continue }
+                        let curve = ease.timingFunction ?? CAMediaTimingFunction(name: .linear)
+                        filled = filled.enumerated().map { i, value in
+                            let t = start + (until - start) * Double(i) / Double(count)
+                            let p = Self.ease(curve, min(max((t - began) / ease.duration, 0), 1))
+                            return Self.mix(from, value, by: p) ?? value
+                        }
+                        layer.removeAnimation(forKey: name)
+                    }
+                }
+                guard zip(filled, filled.dropFirst()).contains(where: { !CFEqual($0 as CFTypeRef, $1 as CFTypeRef) }) else {
+                    layer.removeAnimation(forKey: key)
+                    continue
+                }
+                // A plain layer hidden now but shown on the way is shown by its opacity alone.
+                if path == "opacity", layer.isHidden, !(layer.delegate is NSView) { layer.isHidden = false }
+                let frames = CAKeyframeAnimation(keyPath: path)
+                frames.values = filled
+                frames.calculationMode = path == "contents" || path == "borderWidth" ? .discrete : .linear
+                frames.duration = until - start
+                frames.beginTime = layer.convertTime(start, from: nil)
+                frames.fillMode = .both
+                frames.isRemovedOnCompletion = false
+                // Other moves of the same property stay on top, as they were over the stepped ink.
+                let over = (layer.animationKeys() ?? []).filter { $0 != key && (layer.animation(forKey: $0) as? CAPropertyAnimation)?.keyPath == path }
+                    .compactMap { name in layer.animation(forKey: name).map { (name, $0) } }
+                layer.add(frames, forKey: key)
+                for (name, animation) in over {
+                    layer.removeAnimation(forKey: name)
+                    layer.add(animation, forKey: name)
+                }
+                animated.append((layer, path))
+            }
+        }
+        for (layer, path) in previous?.layers ?? [] where !animated.contains(where: { $0.0 === layer && $0.1 == path }) {
+            layer.removeAnimation(forKey: Self.chromeLandingKey + path)
+        }
+        // The favorites' icons are pictures: they turn to the new look once, at halfway, on the main thread.
+        var turn: DispatchWorkItem?
+        if let cross = shares.firstIndex(where: { ($0 >= 0.5) != (shares[0] >= 0.5) }) {
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, let blend = self.chromeBlend else { return }
+                Tokens.Motion.withoutAnimation {
+                    for grid in [self.favorites, self.pinnedTiles] {
+                        grid.blendLook(from: blend.from, to: blend.to, share: shares[cross], selecting: blend.favorite)
+                    }
+                }
+            }
+            turn = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + max(0, start + (until - start) * Double(cross) / Double(count) - CACurrentMediaTime()), execute: work)
+        }
+        // Sampled again once the switch has run, if `chromeSwitched` didn't.
+        var again: DispatchWorkItem?
+        if lifting {
+            let work = DispatchWorkItem { [weak self] in self?.landChromeBlend(from: CACurrentMediaTime()) }
+            again = work
+            DispatchQueue.main.async(execute: work)
+        }
+        let end = DispatchWorkItem { [weak self] in self?.finishChromeLanding() }
+        chromeLanding = (animated, end, turn, again)
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, finish - CACurrentMediaTime()), execute: end)
+    }
+
+    /// A keyframe animation's value at media time `time`: its frames are evenly spaced and linear.
+    private static func value(of frames: CAKeyframeAnimation, at time: CFTimeInterval, in layer: CALayer) -> Any? {
+        guard let values = frames.values, values.count > 1, frames.duration > 0 else { return frames.values?.first }
+        let local = layer.convertTime(time, from: nil) - frames.beginTime
+        let x = min(max(local / frames.duration, 0), 1) * Double(values.count - 1)
+        let i = min(Int(x), values.count - 2)
+        if frames.calculationMode == .discrete { return values[Int(x.rounded(.down))] }
+        return mix(values[i], values[i + 1], by: x - Double(i))
+    }
+
+    /// Two numbers or colors `share` of the way from `a` to `b`; nil for anything else.
+    private static func mix(_ a: Any, _ b: Any, by share: Double) -> Any? {
+        if let a = a as? NSNumber, let b = b as? NSNumber { return NSNumber(value: a.doubleValue + (b.doubleValue - a.doubleValue) * share) }
+        guard CFGetTypeID(a as CFTypeRef) == CGColor.typeID, CFGetTypeID(b as CFTypeRef) == CGColor.typeID,
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let x = (a as! CGColor).converted(to: space, intent: .defaultIntent, options: nil)?.components,
+              let y = (b as! CGColor).converted(to: space, intent: .defaultIntent, options: nil)?.components, x.count == y.count else { return nil }
+        return CGColor(colorSpace: space, components: zip(x, y).map { $0 + ($1 - $0) * CGFloat(share) })
+    }
+
+    /// How far along a timing curve is `x` of the way through its time.
+    private static func ease(_ curve: CAMediaTimingFunction, _ x: Double) -> Double {
+        var p1: [Float] = [0, 0], p2: [Float] = [0, 0]
+        curve.getControlPoint(at: 1, values: &p1)
+        curve.getControlPoint(at: 2, values: &p2)
+        func bezier(_ u: Double, _ a: Float, _ b: Float) -> Double {
+            3 * (1 - u) * (1 - u) * u * Double(a) + 3 * (1 - u) * u * u * Double(b) + u * u * u
+        }
+        var low = 0.0, high = 1.0
+        for _ in 0..<30 {
+            let mid = (low + high) / 2
+            if bezier(mid, p1[0], p2[0]) < x { low = mid } else { high = mid }
+        }
+        return bezier((low + high) / 2, p1[1], p2[1])
+    }
+
+    /// The switch has run: the ink sampled again from now, before the next frame.
+    func chromeSwitched() {
+        guard let again = chromeLanding?.again, !again.isCancelled else { return }
+        again.cancel()
+        landChromeBlend(from: CACurrentMediaTime())
+    }
+
+    private static func inkKeyPaths(of layer: CALayer) -> [String] {
+        ["opacity", "backgroundColor", "borderColor", "borderWidth", "shadowOpacity", "contents"] + (layer is CAShapeLayer ? ["strokeColor"] : [])
+    }
+
+    /// The landing's ink done: the controls set where it ended and its animations gone, in one transaction.
+    private func finishChromeLanding() {
+        guard let fade = chromeFade else { endChromeLanding(); return }
+        CATransaction.begin()
+        chromeShare = fade.to
+        Tokens.Motion.withoutAnimation { showChromeBlend() }
+        endChromeLanding()
+        CATransaction.commit()
+        chromeFade = nil
+        fade.done()
+    }
+
+    private func endChromeLanding() {
+        guard let landing = chromeLanding else { return }
+        chromeLanding = nil
+        landing.end.cancel()
+        landing.turn?.cancel()
+        landing.again?.cancel()
+        for (layer, path) in landing.layers { layer.removeAnimation(forKey: Self.chromeLandingKey + path) }
     }
 
     private func stepChromeFade() {
