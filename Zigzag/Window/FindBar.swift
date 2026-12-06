@@ -822,6 +822,8 @@ class FloatingPanelView: NSView {
     var isElevated = true { didSet { refreshColors() } }
     /// The edge, if not the usual hairline (an edited field's soft accent outline).
     var edgeColor: NSColor? { didSet { refreshColors() } }
+    /// The width of `edgeColor`'s line; 1.5pt when not set.
+    var edgeWidth: CGFloat? { didSet { refreshColors() } }
     /// Set for a panel that's part of the sidebar: the sidebar's color, which the panel takes lifted the way a
     /// selected tab is, so it reads as the sidebar's own and stands out clearly from it.
     var liftedFrom: NSColor? { didSet { refreshColors() } }
@@ -849,7 +851,7 @@ class FloatingPanelView: NSView {
                 surface.color = Brand.Theme.for(self).panel.withAlphaComponent(Tokens.Contrast.isOpaque ? 1 : 0.88)
             }
             surface.layer?.borderColor = cgColor(edgeColor ?? Tokens.Color.panelEdge)
-            surface.layer?.borderWidth = arrowX != nil ? 0 : edgeColor == nil ? Tokens.Metric.hairline : 1.5
+            surface.layer?.borderWidth = arrowX != nil ? 0 : edgeColor == nil ? Tokens.Metric.hairline : edgeWidth ?? 1.5
             outline.strokeColor = cgColor(edgeColor ?? Tokens.Color.panelEdge)
             layer?.shadowColor = cgColor(Tokens.Color.panelShadow)
             layer?.shadowOpacity = isElevated ? 1 : 0
