@@ -1929,7 +1929,11 @@ final class DropdownButton: InteractiveView {
     struct Option {
         var title: String
         var image: NSImage?
-        init(title: String, image: NSImage? = nil) { self.title = title; self.image = image }
+        /// What the closed dropdown shows, where it says less than the menu's title.
+        var shown: String?
+        init(title: String, image: NSImage? = nil, shown: String? = nil) { self.title = title; self.image = image; self.shown = shown }
+
+        var closedTitle: String { shown ?? title }
     }
     private let label = Label("", font: Tokens.Font.control(), color: Tokens.Color.textPrimary)
     private let icon = NSImageView()
@@ -1987,9 +1991,9 @@ final class DropdownButton: InteractiveView {
     var showsPictureOnly = false { didSet { if showsPictureOnly != oldValue { refresh() } } }
 
     private func refresh() {
-        label.stringValue = current?.title ?? ""
+        label.stringValue = current?.closedTitle ?? ""
         label.isHidden = showsPictureOnly
-        if showsPictureOnly { toolTip = current?.title }
+        if showsPictureOnly { toolTip = current?.closedTitle }
         else if isEnabled { toolTip = nil }
         // A choice without a picture keeps the picture's space, so its title sits where the others' do.
         reservesIcon = options.contains { $0.image != nil }
@@ -2011,7 +2015,7 @@ final class DropdownButton: InteractiveView {
 
     /// Fits the longest choice, like a pop-up button.
     var naturalWidth: CGFloat {
-        let titles = look == .quiet ? [current?.title ?? ""] : options.map(\.title)
+        let titles = look == .quiet ? [current?.closedTitle ?? ""] : options.map(\.closedTitle)
         let font = Tokens.Font.control()
         let widest: CGFloat
         if let measured, measured.titles == titles, measured.font == font {
@@ -2041,7 +2045,7 @@ final class DropdownButton: InteractiveView {
         chevron.frame = NSRect(x: bounds.width - Self.textInset - 10, y: (bounds.height - 14) / 2, width: 10, height: 14)
         label.frame = NSRect(x: x - Label.inset, y: label.centeredY(in: bounds.height), width: max(0, chevron.frame.minX - x - Tokens.Space.x1), height: label.lineHeight)
         // A choice cut short (a long profile name) shows whole under the pointer (#189).
-        if !showsPictureOnly, isEnabled { toolTip = label.frame.width < label.textWidth - Tokens.Space.x1 ? current?.title : nil }
+        if !showsPictureOnly, isEnabled { toolTip = label.frame.width < label.textWidth - Tokens.Space.x1 ? current?.closedTitle : nil }
     }
 
     func openMenu() {
