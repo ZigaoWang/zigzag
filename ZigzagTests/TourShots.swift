@@ -10,7 +10,8 @@ struct TourShots {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs/shots")
     }
 
-    private func save(_ view: NSView, _ name: String, over: [NSWindow] = []) throws {
+    @discardableResult
+    private func save(_ view: NSView, _ name: String, over: [NSWindow] = []) throws -> NSBitmapImageRep {
         view.layoutSubtreeIfNeeded()
         view.displayIfNeeded()
         let layer = try #require(view.layer)
@@ -44,6 +45,7 @@ struct TourShots {
         let png = try #require(rep.representation(using: .png, properties: [:]))
         try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
         try png.write(to: Self.shots.appendingPathComponent("tour-\(name).png"))
+        return rep
     }
 
     private func pump(_ seconds: TimeInterval) {
@@ -178,6 +180,147 @@ struct TourShots {
             pump(0.1)
             try save(content, "end-hovered-\(look)")
             tour.debugFinish.isHovered = false
+        }
+    }
+
+    /// A step's card measured on its pixels: with a note, without, done, a hint with Skip off, and in a narrow window,
+    /// light and dark. One 12 pt inset round the keys and the ×, corners concentric with them, the × centered.
+    @Test func stepCardMeasured() throws {
+        let name = "TourShots.\(UUID().uuidString)"
+        let saved = Tutorial.store
+        Tutorial.store = UserDefaults(suiteName: name)!
+        defer {
+            Tutorial.store.removeScratchSuite(name)
+            Tutorial.store = saved
+        }
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        typealias T = Tokens.Tour
+        let p = T.inset
+        for (size, narrow) in [(NSSize(width: 1100, height: 720), false), (NSSize(width: 640, height: 480), true)] {
+            for dark in [false, true] {
+                Tutorial.restart()
+                let manager = TabManager(spaceID: space)
+                defer { manager.invalidate() }
+                manager.select(manager.newTab(url: URL(string: "about:blank"), spaceID: space))
+                let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: size.width, height: size.height))
+                defer { controller.window?.close() }
+                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                controller.root.frame = NSRect(origin: .zero, size: size)
+                controller.root.layoutSubtreeIfNeeded()
+                GuidedTour.start(in: controller)
+                pump(0.8)
+                let tour = try #require(GuidedTour.debugCurrent)
+                let content = try #require(controller.window?.contentView)
+                let look = dark ? "dark" : "light"
+                let cases: [(String, () -> Void)] = narrow
+                    ? [("narrow", { tour.debugShowCard(keys: ["⌘", "D"], title: "Pin this page", note: "It stays at the top of the sidebar", count: "Step 2 of 7") })]
+                    : [("note", { tour.debugShowCard(keys: ["⌘", "D"], title: "Pin this page", note: "It stays at the top of the sidebar", count: "Step 2 of 7") }),
+                       ("no-note", { tour.debugShowCard(keys: ["⌘", "D"], title: "Pin this page", note: "", count: "Step 2 of 7") }),
+                       ("hint", { tour.debugShowCard(keys: ["Tab"], title: "Press Tab", note: "Now you’re searching on YouTube", count: "Step 1 of 7", hint: true) }),
+                       ("done", { tour.debugShowCard(keys: [], title: "Pinned", note: "It stays at the top of the sidebar", count: "", done: true) })]
+                for (kind, show) in cases {
+                    show()
+                    pump(0.3)
+                    let shot = "card-\(kind)-\(look)"
+                    let rep = try save(content, shot)
+                    let card = tour.debugCardView
+                    let W = card.bounds.width, H = card.bounds.height
+                    #expect(H == T.controlSide + p * 2, "\(shot) height \(H)")
+                    #expect(tour.debugCardRadius == p + T.controlRadius, "\(shot) radius \(tour.debugCardRadius)")
+                    let inHost = card.convert(card.bounds, to: content)
+                    let origin = NSPoint(x: inHost.minX, y: content.isFlipped ? inHost.minY : content.bounds.height - inHost.maxY)
+                    func color(_ x: CGFloat, _ y: CGFloat) throws -> NSColor {
+                        try #require(rep.colorAt(x: Int((origin.x + x) * 2), y: Int((origin.y + y) * 2))?.usingColorSpace(.deviceRGB))
+                    }
+                    // The inked box in `rect` (card points), against `ground`.
+                    func box(_ rect: NSRect, _ ground: NSColor, _ threshold: CGFloat) throws -> NSRect {
+                        let x0 = Int((origin.x + rect.minX) * 2), x1 = Int((origin.x + rect.maxX) * 2)
+                        let y0 = Int((origin.y + rect.minY) * 2), y1 = Int((origin.y + rect.maxY) * 2)
+                        var f: (Int, Int, Int, Int)?
+                        for y in y0..<y1 { for x in x0..<x1 {
+                            guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
+                            let d = abs(c.redComponent - ground.redComponent) + abs(c.greenComponent - ground.greenComponent) + abs(c.blueComponent - ground.blueComponent)
+                            guard d > threshold else { continue }
+                            f = f.map { (min($0.0, x), max($0.1, x), min($0.2, y), max($0.3, y)) } ?? (x, x, y, y)
+                        } }
+                        let found = try #require(f, "\(shot) nothing drawn in \(rect)")
+                        return NSRect(x: CGFloat(found.0) / 2 - origin.x, y: CGFloat(found.2) / 2 - origin.y,
+                                      width: CGFloat(found.1 - found.0 + 1) / 2, height: CGFloat(found.3 - found.2 + 1) / 2)
+                    }
+                    let ground = try color(p / 2, H / 2)
+                    var lines = ["\(shot) card=\(card.frame)"]
+                    // Keys (or the done mark) from the left, top and bottom.
+                    let lead = kind == "done" ? [tour.debugCheck] : tour.debugCaps
+                    if let first = lead.first, let last = lead.last {
+                        let margin = kind == "done" ? (T.checkSide - T.checkInk) / 2 : 0
+                        let span = first.frame.union(last.frame).insetBy(dx: margin, dy: margin)
+                        let ink = try box(span.insetBy(dx: -4, dy: -4), ground, 0.06)
+                        let gaps = (left: ink.minX, top: ink.minY, bottom: H - ink.maxY)
+                        lines.append("lead \(ink) left \(gaps.left) top \(gaps.top) bottom \(gaps.bottom)")
+                        if kind != "done" {
+                            #expect(abs(gaps.left - p) <= 0.5 && abs(gaps.top - p) <= 0.5 && abs(gaps.bottom - p) <= 0.5, "\(shot) keys \(gaps)")
+                        } else {
+                            #expect(abs(gaps.top - gaps.bottom) <= 0.5 && abs(gaps.left - p) <= 1, "\(shot) check \(gaps)")
+                        }
+                        for cap in tour.debugCaps { #expect(cap.layer?.cornerRadius == T.controlRadius, "\(shot) key radius") }
+                        // The words 12 from the keys.
+                        let words = try #require(tour.debugWords.first)
+                        #expect(abs(words.frame.minX + Label.inset - span.maxX - T.leadGap) <= 0.5, "\(shot) keys to words \(words.frame.minX + Label.inset - span.maxX)")
+                    }
+                    // The × from the right, top and bottom, its ink centered in its square.
+                    let end = tour.debugEnd
+                    let endBox = try box(end.frame.insetBy(dx: -4, dy: -4), ground, 0.06)
+                    let endGaps = (right: W - endBox.maxX, top: endBox.minY, bottom: H - endBox.maxY)
+                    #expect(abs(endGaps.right - p) <= 0.5 && abs(endGaps.top - p) <= 0.5 && abs(endGaps.bottom - p) <= 0.5, "\(shot) × square \(endGaps)")
+                    #expect(end.frame.width == T.controlSide && end.layer?.cornerRadius == T.controlRadius, "\(shot) × \(end.frame)")
+                    let fill = try color(end.frame.minX + 4, end.frame.midY)
+                    let cross = try box(end.frame.insetBy(dx: 6, dy: 6), fill, 0.3)
+                    let inner = (left: cross.minX - end.frame.minX, right: end.frame.maxX - cross.maxX, top: cross.minY - end.frame.minY, bottom: end.frame.maxY - cross.maxY)
+                    #expect(abs(inner.left - inner.right) <= 0.5 && abs(inner.top - inner.bottom) <= 0.5, "\(shot) × ink \(inner)")
+                    #expect(cross.width >= T.endGlyph - 1 && cross.width <= T.endGlyph + 0.5, "\(shot) × ink \(cross)")
+                    lines.append("× square \(endBox) right \(endGaps.right) top \(endGaps.top) bottom \(endGaps.bottom); ink \(cross) gaps \(inner)")
+                    // Skip: as tall as the ×, 6 to its left; the count 12 left of Skip, centered by its caps; the words 16 clear.
+                    let skip = tour.debugSkip, count = tour.debugStepCount
+                    if !skip.isHidden {
+                        #expect(skip.frame.height == T.controlSide && skip.frame.minY == p && skip.layer?.cornerRadius == T.controlRadius, "\(shot) Skip \(skip.frame)")
+                        #expect(end.frame.minX - skip.frame.maxX == T.skipGap, "\(shot) Skip to × \(end.frame.minX - skip.frame.maxX)")
+                        let skipBox = try box(skip.frame.insetBy(dx: -3, dy: -3), ground, 0.06)
+                        lines.append("Skip \(skipBox) enabled \(skip.isEnabled)")
+                        #expect(abs(skipBox.minY - p) <= 0.5 && abs(H - skipBox.maxY - p) <= 0.5, "\(shot) Skip box \(skipBox)")
+                    }
+                    if !count.isHidden {
+                        let caps = count.capsSpan
+                        let mid = count.frame.minY + (caps.top + caps.bottom) / 2
+                        #expect(abs(mid - H / 2) <= 0.5, "\(shot) count caps middle \(mid)")
+                        let countRight = count.frame.minX + Label.inset + count.inkWidth
+                        #expect(abs(skip.frame.minX - countRight - T.countGap) <= 1, "\(shot) count to Skip \(skip.frame.minX - countRight)")
+                    }
+                    let stop = !count.isHidden ? count.frame.minX + Label.inset : !skip.isHidden ? skip.frame.minX : end.frame.minX
+                    for words in tour.debugWords {
+                        #expect(stop - (words.frame.maxX - Label.inset) >= T.wordsGap - 0.5, "\(shot) words to the end \(stop - words.frame.maxX)")
+                    }
+                    if narrow {
+                        let page = controller.root.convert(controller.root.cardFrame, to: tour)
+                        #expect(card.frame.width <= page.width - Tokens.Space.x8 * 2 + 0.5 || card.frame.width == T.minCardWidth, "\(shot) \(card.frame) page \(page)")
+                        lines.append("page \(page) count shown \(!count.isHidden)")
+                    }
+                    if kind == "note", let button = end as? InteractiveView {
+                        // Hovered, the ×'s square lifts a step and its ink turns primary.
+                        button.isHovered = true
+                        tour.debugSkip.isHovered = true
+                        pump(0.1)
+                        let lit = try save(content, "card-hover-\(look)")
+                        let x = Int((origin.x + end.frame.minX + 4) * 2), y = Int((origin.y + end.frame.midY) * 2)
+                        let rest = try #require(rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB)), hover = try #require(lit.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB))
+                        #expect(hover.redComponent > rest.redComponent + 0.02, "\(shot) hover \(rest) → \(hover)")
+                        button.isHovered = false
+                        tour.debugSkip.isHovered = false
+                    }
+                    print("TourShots " + lines.joined(separator: " | "))
+                }
+            }
         }
     }
 }
