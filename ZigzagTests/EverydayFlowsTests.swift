@@ -817,7 +817,7 @@ import WebKit
     }
 
     /// Picks up `tab`'s row and lets go at `target` (window points) as a finger does, through the list's own drag.
-    /// `hold`: rests there first, as a drop on a row's middle or on the page needs.
+    /// `hold`: rests there until the split is offered, a row's half lit or the page's hint up, as such a drop needs.
     private func drag(_ tab: Tab, to target: NSPoint, in controller: BrowserWindowController, hold: Bool = false) async throws {
         let row = try shownRow(tab, in: controller)
         let window = try #require(controller.window)
@@ -832,8 +832,12 @@ import WebKit
         }
         finger.move(to: target)
         if hold {
-            try? await Task.sleep(for: .milliseconds(300))
-            finger.move(to: target)
+            let list = controller.sidebar.list, hint = controller.root.splitDropHint
+            let offered = await until {
+                finger.move(to: target)
+                return hint.isShowing && hint.drop != nil || list.subviews.contains { ($0 as? TabRowView)?.splitDropSide != nil }
+            }
+            #expect(offered, "the split is offered before letting go")
         }
         finger.release(at: target)
         await settle()
@@ -891,7 +895,16 @@ import WebKit
     private func expectNothingLeftOver(_ controller: BrowserWindowController, _ label: String, sourceLocation: SourceLocation = #_sourceLocation) async {
         let list = controller.sidebar.list
         for when in ["now", "after the slides"] {
-            if when != "now" { _ = await until(2) { false } }
+            if when != "now" {
+                // The slides are done: no row folding away or still moving, and the selection card put away.
+                let settled = await until {
+                    list.subviews.allSatisfy { view in
+                        view.isHidden || (!((view as? SidebarRowView)?.isLeaving ?? false) && view.layer?.animationKeys()?.isEmpty != false
+                            && !(view is SelectionCardView))
+                    }
+                }
+                #expect(settled, "\(label): the slides settle", sourceLocation: sourceLocation)
+            }
             await settle()
             list.layoutSubtreeIfNeeded()
             #expect(list.debugStrayRows.isEmpty, "\(label) \(when): strays \(list.debugStrayRows.map { ($0.frame, ($0 as? TabRowView)?.tab?.displayTitle ?? "") })", sourceLocation: sourceLocation)
