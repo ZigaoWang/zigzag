@@ -381,11 +381,11 @@ nonisolated final class ScriptMakeCommand: NSCreateCommand {
                 url = parsed
             }
             if kind == "window" {
-                let controller = WindowManager.shared.newWindow(url: url, showCommandBar: false)
+                let controller = WindowManager.shared.newWindowKeepingSession(url: url, ownTab: true)
                 return controller.window?.objectSpecifier
             }
             let named = (container as? NSWindow).flatMap(Scripting.controller(for:))
-            let controller = named ?? Scripting.frontWindow ?? WindowManager.shared.newWindow(showCommandBar: false)
+            let controller = named ?? Scripting.frontWindow ?? WindowManager.shared.newWindowKeepingSession()
             let tab = controller.tabManager.newTab(url: url)
             return ScriptTab(tab, in: controller).objectSpecifier
         }

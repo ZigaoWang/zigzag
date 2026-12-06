@@ -80,6 +80,12 @@
   Test: SessionCookiesTests.theSessionStorageFileIsOwnerOnly
   Test: SessionCookiesTests.savedSessionStorageIsCappedATabAtATime
 
+## Keeping the session
+- Every browser window closed while Zigzag runs, then a link opened in a new window from an installed site or Zigzag Mini, a window or tab made by AppleScript, a tab an AI app opens, or an extension's options page from a private window → the saved windows come back first, as ⌘N brings them back, and the link opens as a tab in front there; a new window never saves over them.
+  Test: SessionSafetyTests.everyWayToOpenAWindowBringsBackTheSessionFirst
+- The same for AppleScript's `make new window` with no address → the window it gets is the one that came back, on a new tab of its own, so a script's next step never changes one of your tabs.
+  Test: SessionSafetyTests.aScriptedWindowGetsATabOfItsOwn
+
 ## New tabs
 - ⌘T → the command bar opens centered on the window, near the top of the page.
   Test: CommandBarPlacementTests.defaultIsCenteredOnTheWindowAndHighOnThePage

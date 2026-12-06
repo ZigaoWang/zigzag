@@ -352,6 +352,20 @@ final class WindowManager {
         return controllers.last { !$0.tabManager.isPrivate }
     }
 
+    /// A new window asked for from outside the browser windows (Zigzag Mini, an installed site, AppleScript): with none
+    /// open, the saved windows come back instead, as with ⌘N, and `url` opens in front there. `ownTab`: a new tab even
+    /// without `url`, so what's asked for next never lands on one of the restored tabs.
+    @discardableResult
+    func newWindowKeepingSession(url: URL? = nil, ownTab: Bool = false, isPrivate: Bool = false,
+                                 by sender: Tab.LoadSender = .zigzag) -> BrowserWindowController {
+        if !isPrivate, let restored = restoreIfNoWindows() {
+            if url != nil || ownTab { restored.tabManager.newTab(url: url, by: sender) }
+            restored.window?.makeKeyAndOrderFront(nil)
+            return restored
+        }
+        return newWindow(url: url, showCommandBar: false, isPrivate: isPrivate, by: sender)
+    }
+
     /// Opens a URL from outside (another app, Finder, the Dock) in the frontmost window. Never a private one: a link
     /// from elsewhere doesn't get to choose that.
     func openExternal(_ url: URL) { open(url, fromAnotherApp: true) }
@@ -625,7 +639,7 @@ final class WindowManager {
         }
     }
 
-    private nonisolated static func tabIDs(of saved: SessionState) -> Set<UUID> {
+    nonisolated static func tabIDs(of saved: SessionState) -> Set<UUID> {
         var ids = Set<UUID>()
         for window in saved.windows {
             for space in window.spaces { ids.formUnion(space.tabs.map(\.id)) }

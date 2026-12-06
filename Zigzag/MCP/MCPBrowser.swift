@@ -298,7 +298,7 @@ enum MCPBrowser {
 
     private static func openTab(_ url: URL, background: Bool, client: MCPClient) async -> MCPToolResult {
         // While AI apps work in the background, in their own window, never one of yours.
-        let controller = Headless.isActive ? Headless.openWindow() : windows.first ?? WindowManager.shared.newWindow(showCommandBar: false)
+        let controller = Headless.isActive ? Headless.openWindow() : windows.first ?? WindowManager.shared.newWindowKeepingSession()
         let tab = controller.tabManager.newTab(url: nil, select: !background)
         AgentControl.shared.touch(tab, by: client)
         tab.load(url)
