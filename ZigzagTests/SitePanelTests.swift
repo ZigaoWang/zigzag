@@ -170,6 +170,36 @@ struct SitePanelLayoutTests {
         }
     }
 
+    /// On Slack with an older Safari, the row says what it's sent and why, and its menu replaces it (#715).
+    @Test func theUserAgentRowSaysWhatSlackIsSent() throws {
+        try withStores {
+            let before = SiteUserAgents.installedSafari
+            SiteUserAgents.installedSafari = "18.6"
+            defer { SiteUserAgents.installedSafari = before }
+            let slack = try #require(URL(string: "https://app.slack.com/client"))
+            let note = try #require(SiteUserAgents.builtIn(for: slack)?.status)
+            let tab = Tab(url: slack, title: "Slack", spaceID: UUID())
+            let panel = try #require(SitePanel.forTesting(tab: tab))
+            defer { panel.close() }
+            panel.frame = NSRect(x: 0, y: 0, width: SitePanel.width, height: 900)
+            panel.layoutSubtreeIfNeeded()
+            @MainActor func row() -> String? { (panel.debugState["more"] as? [String] ?? []).first { $0.hasPrefix(SiteUserAgents.title + ": ") } }
+            #expect(row() == "\(SiteUserAgents.title): Safari 26 (\(note))")
+            panel.debugChooseRow("1 \(SiteUserAgents.title)")
+            #expect(SiteUserAgents.choice(for: slack) == .own)
+            #expect(row() == "\(SiteUserAgents.title): \(SiteUserAgents.ownTitle)")
+            panel.debugChooseRow("3 \(SiteUserAgents.title)")
+            #expect(SiteUserAgents.choice(for: slack) == .chrome)
+            panel.debugChooseRow("0 \(SiteUserAgents.title)")
+            #expect(SiteUserAgents.choice(for: slack) == nil)
+            #expect(row() == "\(SiteUserAgents.title): Safari 26 (\(note))")
+            // Any other site keeps Default and no line.
+            let other = try self.panel()
+            defer { other.close() }
+            #expect((other.debugState["more"] as? [String] ?? []).contains("\(SiteUserAgents.title): \(SiteUserAgents.defaultTitle)"))
+        }
+    }
+
     /// What the site asked for is on the first page too, and a choice there is the one the Permissions page shows.
     @Test func anAskedPermissionIsOnThePermissionsPage() throws {
         try withStores {

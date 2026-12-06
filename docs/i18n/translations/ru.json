@@ -16563,6 +16563,30 @@
         "state": "translated",
         "value": "Команда «Справка» › «Начало работы» вернёт его."
       }
+    },
+    "user-agent.own": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Собственный Zigzag"
+      }
+    },
+    "Recommended for %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Рекомендуется для %@"
+      }
+    },
+    "Slack turns away older Safari, so Zigzag tells it Safari 26.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Slack не пускает старые версии Safari, поэтому Zigzag представляется ему как Safari 26."
+      }
+    },
+    "Slack refuses older Safari": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Slack не пускает старый Safari"
+      }
     }
   },
   "language": "ru"

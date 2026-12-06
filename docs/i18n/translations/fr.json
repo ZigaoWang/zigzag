@@ -15855,6 +15855,30 @@
         "state": "translated",
         "value": "Aide › Prise en main la relance."
       }
+    },
+    "user-agent.own": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Celui de Zigzag"
+      }
+    },
+    "Recommended for %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Recommandé pour %@"
+      }
+    },
+    "Slack turns away older Safari, so Zigzag tells it Safari 26.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Slack refuse les anciennes versions de Safari, donc Zigzag s’y présente comme Safari 26."
+      }
+    },
+    "Slack refuses older Safari": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Slack refuse les anciens Safari"
+      }
     }
   },
   "language": "fr"

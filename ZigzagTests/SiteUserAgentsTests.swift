@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 import WebKit
@@ -184,18 +185,156 @@ struct SiteUserAgentsTests {
 
     @Test func slackIsToldSafari26AtLeast() throws {
         let signIn = URL(string: "https://slack.com/signin")
-        let old = try #require(SiteUserAgents.slackAgent(for: signIn, safari: "18.6"))
+        let old = try #require(SiteUserAgents.builtIn(for: signIn, safari: "18.6")?.agent)
         #expect(old.hasSuffix("Version/26.0 Safari/605.1.15") && old.hasPrefix("Mozilla/5.0 (Macintosh;"))
         // Its workspaces too, but no other site and never a newer Safari.
-        #expect(SiteUserAgents.slackAgent(for: URL(string: "https://acme.slack.com/"), safari: "18.6") == old)
-        #expect(SiteUserAgents.slackAgent(for: URL(string: "https://notslack.com/"), safari: "18.6") == nil)
-        #expect(SiteUserAgents.slackAgent(for: URL(string: "https://slack.com.example.org/"), safari: "18.6") == nil)
-        #expect(SiteUserAgents.slackAgent(for: signIn, safari: "26.0") == nil)
-        #expect(SiteUserAgents.slackAgent(for: signIn, safari: "27.2") == nil)
+        #expect(SiteUserAgents.builtIn(for: URL(string: "https://acme.slack.com/"), safari: "18.6")?.agent == old)
+        #expect(SiteUserAgents.builtIn(for: URL(string: "https://notslack.com/"), safari: "18.6") == nil)
+        #expect(SiteUserAgents.builtIn(for: URL(string: "https://slack.com.example.org/"), safari: "18.6") == nil)
+        #expect(SiteUserAgents.builtIn(for: signIn, safari: "26.0") == nil)
+        #expect(SiteUserAgents.builtIn(for: signIn, safari: "27.2") == nil)
         // A kept choice wins.
         try withDefaults {
+            #expect(SiteUserAgents.agent(for: signIn, safari: "18.6") == old)
             SiteUserAgents.set(.chrome, forSite: "slack.com")
-            #expect(SiteUserAgents.agent(for: signIn) == chrome)
+            #expect(SiteUserAgents.agent(for: signIn, safari: "18.6") == chrome)
+        }
+    }
+
+    /// Runs with this Safari version taken as installed.
+    private func withSafari(_ version: String, _ body: () throws -> Void) rethrows {
+        let before = SiteUserAgents.installedSafari
+        SiteUserAgents.installedSafari = version
+        defer { SiteUserAgents.installedSafari = before }
+        try body()
+    }
+
+    /// Whatever a site is sent, the row says it and each choice in its menu is what the site is then sent (#715).
+    @Test func whatSlackIsSentIsShownAndReplaceable() throws {
+        let url = URL(string: "https://app.slack.com/client")
+        for safari in ["18.6", "26.0"] {
+            try withSafari(safari) {
+                try withDefaults {
+                    let builtIn = SiteUserAgents.builtIn(for: url)
+                    #expect((builtIn != nil) == (safari == "18.6"))
+                    let choices = SiteUserAgents.offered(with: nil, builtIn: builtIn)
+                    let titles = choices.map { SiteUserAgents.option($0, builtIn: builtIn).title }
+                    if let builtIn {
+                        #expect(titles == ["Recommended for Slack", SiteUserAgents.ownTitle, "Safari", "Chrome", "Firefox"])
+                        #expect(SiteUserAgents.option(nil, builtIn: builtIn).closedTitle == "Safari 26")
+                        #expect(SiteUserAgents.sent(for: url) == .builtIn(builtIn))
+                        #expect(SiteUserAgents.agent(for: url) == builtIn.agent)
+                    } else {
+                        #expect(titles == [SiteUserAgents.defaultTitle, "Safari", "Chrome", "Firefox"])
+                        #expect(SiteUserAgents.sent(for: url) == .own)
+                        #expect(SiteUserAgents.agent(for: url) == nil)
+                    }
+                    for choice in choices {
+                        SiteUserAgents.choose(choice, for: url, in: nil)
+                        #expect(SiteUserAgents.choice(for: url) == choice)
+                        let expected: String? = switch choice {
+                        case nil: builtIn?.agent
+                        case .own?: nil
+                        case let chosen?: chosen.string
+                        }
+                        #expect(SiteUserAgents.agent(for: url) == expected, "\(safari) \(String(describing: choice))")
+                        // The panel's menu still holds what's chosen, so the row can say it.
+                        #expect(SiteUserAgents.offered(with: choice, builtIn: builtIn).contains(choice))
+                    }
+                    // A typed one is shown and sent too, and Recommended goes back to the built-in.
+                    SiteUserAgents.choose(.custom("Agent/1.0"), for: url, in: nil)
+                    #expect(SiteUserAgents.agent(for: url) == "Agent/1.0")
+                    #expect(SiteUserAgents.offered(with: .custom("Agent/1.0"), builtIn: builtIn).last == .custom("Agent/1.0"))
+                    SiteUserAgents.choose(nil, for: url, in: nil)
+                    #expect(SiteUserAgents.all.isEmpty)
+                    #expect(SiteUserAgents.agent(for: url) == builtIn?.agent)
+                }
+            }
+        }
+    }
+
+    @Test func zigzagsOwnOnSlackSurvivesRelaunch() throws {
+        try withSafari("18.6") {
+            try withDefaults {
+                let url = URL(string: "http://localhost:1/")
+                let slack = try #require(URL(string: "https://slack.com/"))
+                let tab = Tab(url: url, spaceID: UUID())
+                defer { tab.close() }
+                #expect(tab.userAgent(at: slack) == SiteUserAgents.builtIn(for: slack)?.agent)
+                SiteUserAgents.choose(.own, for: slack, in: nil)
+                #expect(tab.userAgent(at: slack) == nil)
+                let raw = SiteUserAgents.defaults.dictionary(forKey: "UserAgentSites") as? [String: String]
+                #expect(raw == ["slack.com": "own"])
+                // Read back as a fresh launch would.
+                #expect(SiteUserAgents.all == ["slack.com": .own])
+                #expect(SiteUserAgents.agent(for: slack) == nil)
+                #expect(SiteUserAgents.sent(for: slack) == .saved(.own))
+                // Settings' Forget All: back to the built-in.
+                SiteUserAgents.forgetAll()
+                #expect(SiteUserAgents.agent(for: slack) == SiteUserAgents.builtIn(for: slack)?.agent)
+                // Other hosts keep today's menu and Default.
+                #expect(SiteUserAgents.builtIn(for: url) == nil)
+                #expect(SiteUserAgents.offered(with: nil, builtIn: nil) == [nil, .safari, .chrome, .firefox])
+                #expect(SiteUserAgents.option(nil, builtIn: nil).closedTitle == SiteUserAgents.defaultTitle)
+            }
+        }
+    }
+
+    /// A stored value a build doesn't know, from a newer one or synced, is dropped rather than read as another choice.
+    @Test func unknownStoredValuesAreDropped() throws {
+        try withDefaults {
+            #expect(SiteUserAgents.Choice(stored: "own") == .own)
+            for odd in ["Own", "own:", "owned", "custom", "builtin", ""] { #expect(SiteUserAgents.Choice(stored: odd) == nil, "\(odd)") }
+            SiteUserAgents.defaults.set(["a.com": "own", "b.com": "later-kind", "c.com": "custom:Agent/1.0"], forKey: "UserAgentSites")
+            #expect(SiteUserAgents.all == ["a.com": .own, "c.com": .custom("Agent/1.0")])
+            // Not a dictionary of strings at all.
+            SiteUserAgents.defaults.set(["a.com": 3], forKey: "UserAgentSites")
+            #expect(SiteUserAgents.all.isEmpty)
+        }
+    }
+
+    /// Settings › Privacy › Sites lists what Slack is sent like a choice, and its menu changes it (#715).
+    @Test func settingsListsTheBuiltInAndChangesIt() throws {
+        try withSafari("18.6") {
+            try withDefaults {
+                @MainActor func privacy() -> SettingsView {
+                    let settings = SettingsView(pane: .privacy)
+                    settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+                    settings.debugReadNow()
+                    return settings
+                }
+                let slack = try #require(URL(string: "https://slack.com/"))
+                var settings = privacy()
+                #expect(settings.debugSiteRows.contains("slack.com"))
+                #expect(settings.debugSiteRows.contains("\(SiteUserAgents.title): Recommended for Slack"))
+                let row = try #require(settings.debugSiteFormRows.first { $0.debugTitle == SiteUserAgents.title })
+                #expect(row.debugDetail.stringValue == SiteUserAgents.builtIn(for: slack)?.note)
+                let stack = try #require(row.control as? NSStackView)
+                #expect((stack.arrangedSubviews.first as? DropdownButton)?.accessibilityValue() as? String == "Safari 26")
+                // No × while nothing is kept: the menu changes it.
+                #expect(stack.arrangedSubviews.last?.isHidden == true)
+                settings.debugChooseSitePermission(SiteUserAgents.title, SiteUserAgents.ownTitle)
+                #expect(SiteUserAgents.all == ["slack.com": .own])
+                #expect(SiteUserAgents.agent(for: slack) == nil)
+                settings = privacy()
+                #expect(settings.debugSiteRows.contains("\(SiteUserAgents.title): \(SiteUserAgents.ownTitle)"))
+                // × forgets it, which is the built-in again.
+                let kept = try #require(settings.debugSiteFormRows.first { $0.debugTitle == SiteUserAgents.title })
+                let x = try #require((kept.control as? NSStackView)?.arrangedSubviews.last as? IconButton)
+                #expect(!x.isHidden)
+                _ = x.accessibilityPerformPress()
+                #expect(SiteUserAgents.all.isEmpty)
+                #expect(SiteUserAgents.agent(for: slack) == SiteUserAgents.builtIn(for: slack)?.agent)
+            }
+        }
+        // With Safari 26 installed there's nothing to list.
+        try withSafari("26.0") {
+            try withDefaults {
+                let settings = SettingsView(pane: .privacy)
+                settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+                settings.debugReadNow()
+                #expect(!settings.debugSiteRows.contains("slack.com"))
+            }
         }
     }
 }

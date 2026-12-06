@@ -15806,6 +15806,30 @@
         "state": "translated",
         "value": "Yardım › Başlarken onu geri getirir."
       }
+    },
+    "user-agent.own": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zigzag’in kendisi"
+      }
+    },
+    "Recommended for %@": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "%@ için önerilen"
+      }
+    },
+    "Slack turns away older Safari, so Zigzag tells it Safari 26.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Slack eski Safari sürümlerini reddettiği için Zigzag kendini Safari 26 olarak tanıtır."
+      }
+    },
+    "Slack refuses older Safari": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Slack eski Safari’yi reddediyor"
+      }
     }
   },
   "InfoPlist": {
