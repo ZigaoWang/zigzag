@@ -2233,6 +2233,8 @@ final class SidebarView: NSView {
         landingStart = nil
         landingPane = nil
         if let started { from = started.offset }
+        // Switched some other way under the fingers: the window's swipe pictures go back too.
+        if swipeState == .tracking { onSwipeLook?(nil, 0, 0) }
         if swipeState == .tracking { swipeState = .finished }
         swipeEndWork?.cancel()
         swipeOffset = 0
