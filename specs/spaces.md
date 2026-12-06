@@ -19,6 +19,8 @@
   Test: SpaceSwipeShots.aSwipeIsOneSurface
 - Mid-swipe, the next space's page slides in beside the page with the fingers as a card: its selected tab's picture. An empty space has no card: its wordmark stays in the middle and fades, the one going out as the one coming in fades in, under any card sliding over it. Letting go or calling it off finishes the same moves and fades with no jump, and the page stays live.
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
+  Test: WordmarkPlaceTests.everyWordmarkSitsOnTheSamePixels
+  Test: WordmarkPlaceTests.aSwitchMidSwipeLeavesNoPictureBehind
   Test: EverydayFlowsTests.aSpaceSwipeLeavesThePageLive
   Test: SpaceSwipeShots.aSwipeIsOneSurface
 - Mid-swipe the lists and pages follow the fingers one to one, with no work per move beyond moving them: every move takes a few milliseconds at most on the main thread. While the window is still, the spaces either side are made ready (their lists, their pages' pictures, the glass), so the first move only moves things. Letting go, the lists and the pages carry on at once from where the fingers left them, on one spring, before the switch's own work, to or from an empty space too.
