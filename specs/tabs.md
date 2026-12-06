@@ -321,6 +321,8 @@
   Test: MiniPlayerDockTests.aPageAnsweringLateTakesNothing
 - A now-playing row whose page plays a video the mini player isn't showing (one that didn't follow you, or minimized) → the row has Show Video, which puts that video in the mini player.
   Test: MiniPlayerDockTests.aRowWhoseVideoIsntShownOffersShowVideo
+- Show a mini player when you switch tabs off → Show Video still puts the row's video in the mini player, and the setting stays off; the setting only decides whether videos follow you by themselves.
+  Test: MiniPlayerDockTests.showVideoWorksWithTheSettingOff
 - A video the page started itself with its sound on (one opened from a thumbnail) → it follows once heard for 10 seconds, if it's at least a minute long or live.
   Test: MiniPlayerTests.aLongVideoHeardAWhileFollows
 - A feed's muted autoplay, even one you pressed → it never follows.

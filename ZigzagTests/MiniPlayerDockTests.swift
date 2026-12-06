@@ -993,6 +993,21 @@ struct MiniPlayerDockTests {
         }
     }
 
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func showVideoWorksWithTheSettingOff() async throws {
+        let follows = PictureInPicture.followsTabs
+        defer { PictureInPicture.followsTabs = follows }
+        try await withPlayer(docked: false) { _, player, _ in
+            let tab = try #require(player.tab)
+            player.minimize()
+            PictureInPicture.followsTabs = false
+            try await wait("Show Video is offered") { player.dockControl(for: tab) == .show }
+            player.pressDockControl(for: tab)
+            try await wait("the video is in the player") { player.holds(tab) }
+            #expect(!PictureInPicture.followsTabs)
+        }
+    }
+
     // MARK: Before the docked card shows
 
     /// Docked straight in as you leave, held before it shows.
