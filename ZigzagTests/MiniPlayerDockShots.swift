@@ -395,6 +395,41 @@ struct MiniPlayerDockShots {
 
     /// Settings › Tabs' Video rows with Mini player among them, light and dark: its title, line and choice on the same
     /// edges as the rows around it.
+    /// A now-playing row offering Show Video, with the glyph for where the video goes.
+    @Test func aRowOfferingShowVideo() throws {
+        let space = Library.shared.spaces[0].id
+        let folder = Self.shots.appendingPathComponent("states")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for docks in [false, true] {
+            for dark in [false, true] {
+                let manager = TabManager(spaceID: space)
+                defer { manager.invalidate() }
+                let first = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "GitHub")
+                let playing = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Big Buck Bunny - YouTube")
+                manager.select(first)
+                let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 760))
+                defer { controller.window?.close() }
+                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                controller.root.frame = NSRect(x: 0, y: 0, width: 900, height: 760)
+                controller.root.layoutSubtreeIfNeeded()
+                pump(0.3)
+                let sidebar = controller.sidebar
+                sidebar.setNowPlaying([(tab: playing, paused: false)], showable: [playing.id], showDocks: docks)
+                sidebar.layoutSubtreeIfNeeded()
+                pump(0.3)
+                let row = try #require(sidebar.nowPlayingCards.first { $0.tab === playing && !$0.isLeaving })
+                Tokens.Motion.settle(row)
+                row.alphaValue = 1
+                #expect(row.dockControl == .show && row.dockButton.symbol == (docks ? "sidebar.left" : "pip"))
+                let rep = try render(try #require(controller.window?.contentView))
+                let name = "row-show-video-\(docks ? "sidebar" : "floating")-\(dark ? "dark" : "light").png"
+                try #require(rep.representation(using: .png, properties: [:])).write(to: folder.appendingPathComponent(name))
+                let place = row.convert(row.bounds, to: nil)
+                print("MiniPlayerDockShots \(folder.appendingPathComponent(name).path) row \(place)")
+            }
+        }
+    }
+
     @Test func theSettingSitsWithTheVideoRows() throws {
         let folder = Self.shots.appendingPathComponent("states")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

@@ -68,7 +68,11 @@ final class MiniPlayer {
 
     private func followChoice() {
         // Folded into its row, it keeps out of sight; it takes the choice when it's shown again.
-        guard card != nil, !isDocking, card?.isDragging != true, !(isDocked && isFolded) else { return }
+        guard card != nil, !isDocking, card?.isDragging != true, !(isDocked && isFolded) else {
+            // Show Video's glyph follows the choice.
+            controller?.miniPlayerChanged()
+            return
+        }
         place()
         controller?.miniPlayerChanged()
     }
@@ -1080,6 +1084,11 @@ final class MiniPlayer {
     }
 
     private var shouldDock: Bool { Self.docks && canDock }
+    /// Whether a video shown from its now-playing row goes into the sidebar rather than floating.
+    var showDocks: Bool {
+        guard let controller, Self.docks else { return false }
+        return MiniPlayerLayout.canDock(sidebarShown: controller.root.chromeSidebarShown, windowShowing: Self.isShowing(controller.window), tabOnScreen: false)
+    }
     /// `canDock` as the now-playing row last had it.
     private var couldDock = false
 

@@ -2172,7 +2172,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let showable = Set(shown.filter { !miniPlayer.holds($0) && miniPlayer.dockControl(for: $0) == .show }.map(\.id))
         bothSidebars { side in
             side.setNowPlaying(shown.map { (tab: $0, paused: isPausedForNowPlaying($0)) }, dock: side === sidebar ? dock : nil,
-                               showable: side === sidebar ? showable : [], hiding: hiding)
+                               showable: side === sidebar ? showable : [], showDocks: miniPlayer.showDocks, hiding: hiding)
         }
     }
 
@@ -2231,7 +2231,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         })
         if let control = miniPlayer.dockControl(for: tab) {
             menu.addItem(.separator())
-            menu.addItem(SidebarMenus.Item(NowPlayingView.dockTitle(control), symbol: NowPlayingView.dockSymbol(control)) { [weak self] in
+            menu.addItem(SidebarMenus.Item(NowPlayingView.dockTitle(control), symbol: NowPlayingView.dockSymbol(control, docks: miniPlayer.showDocks)) { [weak self] in
                 self?.miniPlayer.pressDockControl(for: tab)
             })
         }

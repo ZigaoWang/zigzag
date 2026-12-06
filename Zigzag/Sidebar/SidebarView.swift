@@ -1961,12 +1961,13 @@ final class SidebarView: NSView {
     /// `dock`: the tab whose video is in the mini player, and what its card's dock button does (#711). `showable`: tabs
     /// whose video the mini player isn't showing, whose rows offer Show Video.
     func setNowPlaying(_ playing: [(tab: Tab, paused: Bool)], dock: (tab: Tab, control: MiniPlayerLayout.DockControl)? = nil,
-                       showable: Set<UUID> = [], hiding: UUID? = nil) {
+                       showable: Set<UUID> = [], showDocks: Bool = false, hiding: UUID? = nil) {
         var live: [NowPlayingView] = []
         for (tab, paused) in playing {
             let existing = nowPlayingCards.first { $0.tab === tab }
             let card = existing ?? makeNowPlayingCard()
             card.isPaused = paused
+            card.showDocks = showDocks
             card.dockControl = dock?.tab === tab ? dock?.control : showable.contains(tab.id) ? .show : nil
             card.show(tab)
             live.append(card)

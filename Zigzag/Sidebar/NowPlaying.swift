@@ -16,12 +16,18 @@ final class NowPlayingView: InteractiveView {
             guard dockControl != oldValue else { return }
             dockButton.isHidden = isCaption || dockControl == nil
             if let dockControl {
-                dockButton.symbol = Self.dockSymbol(dockControl)
+                dockButton.symbol = dockSymbol(dockControl)
                 dockButton.toolTip = Self.dockTitle(dockControl)
             }
             needsLayout = true
         }
     }
+    /// Whether Show Video puts the video in the sidebar rather than floating it: its glyph says which.
+    var showDocks = false { didSet { if showDocks != oldValue { needsLayout = true } } }
+    private func dockSymbol(_ control: MiniPlayerLayout.DockControl) -> String {
+        Self.dockSymbol(control, docks: showDocks)
+    }
+
     /// Under its video docked in the sidebar (#711): the card's caption, its site and title and the volume only;
     /// play, undock and close are the card's.
     var isCaption = false {
@@ -111,8 +117,8 @@ final class NowPlayingView: InteractiveView {
         let play = NSRect(x: mute.minX - Self.buttonGap - b, y: y, width: b, height: b)
         let dock = NSRect(x: play.minX - Self.buttonGap - b, y: y, width: b, height: b)
         let first = isCaption ? mute : dockControl == nil ? play : dock
-        // The sidebar may have moved to the other side.
-        if let dockControl, dockButton.symbol != Self.dockSymbol(dockControl) { dockButton.symbol = Self.dockSymbol(dockControl) }
+        // The sidebar may have moved to the other side, or Show Video's glyph changed with where videos show.
+        if let dockControl, dockButton.symbol != dockSymbol(dockControl) { dockButton.symbol = dockSymbol(dockControl) }
         let x = icon.frame.maxX + SidebarRowView.titleOffset
         let h = ceil(title.intrinsicContentSize.height)
         // Up to the first button, fading out just before it, as a tab row's title does before its close.
@@ -145,12 +151,13 @@ final class NowPlayingView: InteractiveView {
     /// Between the two buttons, as between a row's.
     static let buttonGap: CGFloat = 2
 
-    /// Docking shows the sidebar on its own side; floating again, Picture in Picture's glyph.
-    static func dockSymbol(_ control: MiniPlayerLayout.DockControl, onRight: Bool = BrowserRootView.sidebarOnRight) -> String {
+    /// Docking shows the sidebar on its own side; floating again, Picture in Picture's glyph. Show Video has the one
+    /// for where the video goes (`docks`).
+    static func dockSymbol(_ control: MiniPlayerLayout.DockControl, onRight: Bool = BrowserRootView.sidebarOnRight, docks: Bool = false) -> String {
         switch control {
         case .dock: SidebarView.toggleSymbol(onRight: onRight)
         case .undock: "pip"
-        case .show: "chevron.up"
+        case .show: docks ? SidebarView.toggleSymbol(onRight: onRight) : "pip"
         }
     }
 
