@@ -28,6 +28,8 @@ final class FavoritesView: NSView {
              tile.convert(tile.bounds, to: nil).flippedIn(window))
         }
     }
+    /// How many times a swipe has turned each tile's icons' look.
+    var debugIconTurns: [Int] { tiles.map(\.debugIconTurns) }
     #endif
 
     /// The first favorite: an empty tile in the empty grid shows where it will be.
@@ -341,11 +343,13 @@ final class FavoritesView: NSView {
     /// Shows `id` as the favorite you're on until the window says otherwise; `.none`: back to the window's own.
     /// Mid-swipe: each tile `share` of the way from its look in `from` to its look in `to`, lit there as the favorite
     /// that space is on would be (`selecting`; `.none`: the one lit here).
-    func blendLook(from: NSAppearance, to: NSAppearance, share: CGFloat, selecting: UUID??) {
+    /// `icons` false leaves the icons' look as it is: a landing's samples, which only read the tiles' layers.
+    func blendLook(from: NSAppearance, to: NSAppearance, share: CGFloat, selecting: UUID??, icons: Bool = true) {
         let there: UUID? = selecting ?? selectedID
         for tile in tiles {
             guard let first = tile.bookmark?.id else { continue }
             let lit = there.map(([first] + tile.partners.map(\.id)).contains) ?? false
+            tile.blendsIcons = icons
             tile.lookBlend = (from, to, share, lit)
         }
     }
@@ -1010,6 +1014,12 @@ final class FavoriteTile: InteractiveView {
     private var cardShown: CGFloat = -1
     /// The look a swipe has given the tile's icons, nil for the window's.
     private var inkLook: NSAppearance?
+    /// Whether a blend turns the icons' look too.
+    var blendsIcons = true
+    #if DEBUG
+    /// How many times a blend has turned the icons' look.
+    var debugIconTurns = 0
+    #endif
 
     private func showBlend(_ blend: (from: NSAppearance, to: NSAppearance, share: CGFloat, lit: Bool)) {
         func fill(_ lit: Bool) -> NSColor {
@@ -1037,7 +1047,10 @@ final class FavoriteTile: InteractiveView {
         cardShown = card
         // The icons and their marks are pictures, not colors: they take the look there past halfway.
         let look: NSAppearance? = t >= 0.5 ? blend.to : nil
-        if inkLook !== look {
+        if blendsIcons, inkLook !== look {
+            #if DEBUG
+            debugIconTurns += 1
+            #endif
             inkLook = look
             for view in subviews { view.appearance = look }
         }

@@ -2617,8 +2617,10 @@ final class SidebarView: NSView {
         Tokens.Motion.withoutAnimation { tintDownloadsRing(ringToo: false) }
         let dotInk = blend.dotInks.0.mixed(t, with: blend.dotInks.1)
         for dot in dots + [theirSpaceDot].compactMap({ $0 }) { dot.inkOverride = dotInk }
-        for grid in [favorites, pinnedTiles] { grid.blendLook(from: blend.from, to: blend.to, share: t, selecting: blend.favorite) }
+        for grid in [favorites, pinnedTiles] { grid.blendLook(from: blend.from, to: blend.to, share: t, selecting: blend.favorite, icons: !chromeSampling) }
     }
+    /// While a landing samples the ink: the icons' pictures, never read, stay as they are.
+    private var chromeSampling = false
 
     /// The controls in the window's own look again.
     private func endChromeBlend() {
@@ -2672,6 +2674,8 @@ final class SidebarView: NSView {
         var layers: [(layer: CALayer, values: [String: [Any?]])] = []
         func show(_ index: Int, recording: Bool) {
             chromeShare = shares[index]
+            chromeSampling = recording
+            defer { chromeSampling = false }
             showChromeBlend()
             for key in keys { key.displayIfNeeded() }
             guard recording else { return }
