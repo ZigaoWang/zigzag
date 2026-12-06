@@ -62,19 +62,35 @@ struct SwallowedExceptionTests {
         return try #require(Recorder.frames.isEmpty ? nil : Recorder.frames)
     }
 
+    /// The frames of a main queue block, where AppKit catches: outside any job.
+    private func framesOutsideAJob() async -> [String] {
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume(returning: Thread.callStackSymbols) } }
+    }
+
     @Test func thrownInADeinitJobAndCaughtOutsideItCrashesTestBuilds() async throws {
         let thrownAt = try await framesInADeinitJob()
         let action = ZigzagApplication.jobException(name: "NSGenericException", reason: "gone", thrownAt: thrownAt,
-                                                    caughtAt: Thread.callStackSymbols, crashes: true)
+                                                    caughtAt: await framesOutsideAJob(), crashes: true)
         guard case .crash(let message)? = action else { Issue.record("not a crash: \(String(describing: action))"); return }
         #expect(message.hasPrefix("Exception thrown out of a Swift job: NSGenericException: gone\n"))
         #expect(message.contains("swift_job_run"))
     }
 
+    /// A throw in async code, a Task's or a test's: its frames end in the task's completeTask, never swift_job_run.
+    @Test func thrownInAsyncCodeAndCaughtOutsideItCrashesTestBuilds() async throws {
+        let thrown = try #require(catchingException {
+            NSException(name: .genericException, reason: "gone", userInfo: nil).raise()
+        })
+        let action = ZigzagApplication.jobException(name: "NSGenericException", reason: "gone", thrownAt: thrown.callStackSymbols,
+                                                    caughtAt: await framesOutsideAJob(), crashes: true)
+        guard case .crash(let message)? = action else { Issue.record("not a crash: \(String(describing: action))"); return }
+        #expect(message.hasPrefix("Exception thrown out of a Swift job: NSGenericException: gone\n"))
+    }
+
     @Test func theAppNotesItForReportAProblem() async throws {
         let thrownAt = try await framesInADeinitJob()
         let action = ZigzagApplication.jobException(name: "NSGenericException", reason: "gone", thrownAt: thrownAt,
-                                                    caughtAt: Thread.callStackSymbols, crashes: false)
+                                                    caughtAt: await framesOutsideAJob(), crashes: false)
         guard case .note(let kind, let detail)? = action else { Issue.record("not a note: \(String(describing: action))"); return }
         #expect(kind == "Exception thrown out of a Swift job")
         #expect(detail.hasPrefix("NSGenericException: gone | "))
@@ -112,6 +128,11 @@ struct ThrowInSwiftJobLogTests {
         while Thrower.caught == nil, Date() < end { try await Task.sleep(for: .milliseconds(10)) }
         #expect(Thrower.caught != nil)
         #expect(lastThrowInSwiftJob() == "NSGenericException: named where thrown")
+    }
+
+    @Test func aThrowInAsyncCodeIsNamed() async throws {
+        _ = catchingException { NSException(name: .genericException, reason: "named in async code", userInfo: nil).raise() }
+        #expect(lastThrowInSwiftJob() == "NSGenericException: named in async code")
     }
 }
 
