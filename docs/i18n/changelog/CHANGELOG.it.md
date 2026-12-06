@@ -21,6 +21,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con Pagine scure attive, i siti già scuri, come YouTube e Twitch con il loro tema scuro, restano come sono invece di essere scuriti una seconda volta, cosa che disegnava riquadri grigi sopra le loro sezioni e i loro video. Grazie a [miateo](https://github.com/miateo) per la diagnosi. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Aprire un link in una nuova finestra quando non c’è nessuna finestra aperta, da un’app web installata, da Zigzag Mini, da AppleScript o da un’app IA, non sostituisce più i pannelli che Zigzag teneva da parte per la volta successiva. Senza finestre aperte, ora riaprono prima le tue finestre salvate, come fa ⌘N. Una sessione salvata rimasta a metà perché il Mac è rimasto senza corrente apre la copia precedente che Zigzag conserva, invece di una finestra vuota.
 - Trascinare un pannello fissato aperto tra i pannelli, accanto a una vista divisa o sopra di essa, non lascia più una copia della sua riga disegnata sulla linea sopra i pannelli nella barra laterale.
+- Il logotipo ZIGZAG di uno spazio vuoto non salta più di lato per un istante quando inizi a scorrere dopo aver cambiato le dimensioni della finestra. E cambiare spazio con un clic o una scorciatoia mentre scorri non lascia più l’immagine di uno spazio sopra la pagina.
 
 ## [1.0.0] - 2026-11-30
 

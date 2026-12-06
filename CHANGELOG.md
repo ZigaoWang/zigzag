@@ -22,6 +22,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With Dark pages on, sites that are already dark, like YouTube and Twitch in their dark themes, are left as they are instead of being darkened again, which drew gray boxes over their panels and video. Thanks to [miateo](https://github.com/miateo) for the diagnosis. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Opening a link in a new window while no window is open, from an installed web app, Zigzag Mini, AppleScript or an AI app, no longer replaces the tabs Zigzag was keeping for next time. With no window open, those now bring back your saved windows first, as ⌘N does. A saved session cut short when the Mac lost power opens the earlier copy Zigzag keeps, instead of an empty window.
 - Dragging an open pinned tab down into the tabs, beside a split or onto one, no longer leaves a copy of its row drawn over the line above the tabs in the sidebar.
+- An empty space's ZIGZAG wordmark no longer jumps to the side for a moment as a swipe starts after the window changed size. And switching spaces with a click or a shortcut while swiping no longer leaves a picture of a space over the page.
 
 ## [1.0.0] - 2026-11-30
 
