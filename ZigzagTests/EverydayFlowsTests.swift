@@ -818,10 +818,11 @@ import WebKit
 
     /// Picks up `tab`'s row and lets go at `target` (window points) as a finger does, through the list's own drag.
     /// `hold`: rests there until the split is offered, a row's half lit or the page's hint up, as such a drop needs.
-    private func drag(_ tab: Tab, to target: NSPoint, in controller: BrowserWindowController, hold: Bool = false) async throws {
+    /// `grab`: how far across the row it's picked up, a split row's left half under 0.5.
+    private func drag(_ tab: Tab, to target: NSPoint, in controller: BrowserWindowController, hold: Bool = false, grab: CGFloat = 0.5) async throws {
         let row = try shownRow(tab, in: controller)
         let window = try #require(controller.window)
-        let start = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
+        let start = row.convert(NSPoint(x: row.bounds.width * grab, y: row.bounds.midY), to: nil)
         let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
         let finger = TouchCarry()
@@ -1030,6 +1031,41 @@ import WebKit
             #expect(pdf.bookmarkID == nil)
             await expectRows(controller, ["*Drive", pdf.displayTitle, other.displayTitle])
             await expectNothingLeftOver(controller, "PDF into the tabs")
+        }
+    }
+
+    /// tabs.md: a tab dragged up into Pinned is pinned there, onto a pinned page's half a pinned split; a split's row,
+    /// picked up by either half or its middle, pins as a pinned split. Its old tab row leaves the list and draws nowhere.
+    @Test(arguments: ["tab", "tabOntoPinnedHalf", "leftHalf", "rightHalf", "splitRow", "secondSplitRow", "splitRowBelowPins"])
+    func aTabDraggedIntoPinnedLeavesNoRowBehind(way: String) async throws {
+        try await inWindow(["Drive", "Doc", "Other"], addressed: [0, 1, 2]) { controller, tabs in
+            controller.window?.orderBack(nil)
+            controller.window?.layoutIfNeeded()
+            let manager = controller.tabManager
+            let pdf = try pin("PDF")
+            let split = !way.hasPrefix("tab")
+            // The pages carried, the row picked up by the first, and the tabs that stay.
+            let (moved, stays) = way == "secondSplitRow" ? ([tabs[1], tabs[2]], [tabs[0]]) : split ? ([tabs[0], tabs[1]], [tabs[2]]) : ([tabs[0]], [tabs[1], tabs[2]])
+            if split { manager.makeSplit(moved[0], with: moved[1]) }
+            controller.listSelect(way == "rightHalf" ? moved[1] : moved[0])
+            let t = tabs.map(\.displayTitle)
+            let rows = way == "secondSplitRow" ? [t[0], "*\(t[1])|\(t[2])"] : split ? ["*\(t[0])|\(t[1])", t[2]] : ["*" + t[0], t[1], t[2]]
+            await expectRows(controller, ["~PDF"] + rows)
+            let target = try #require(controller.sidebar.list.row(forBookmark: pdf.id))
+            let frame = target.convert(target.bounds, to: nil)
+            switch way {
+            case "tabOntoPinnedHalf": try await drag(moved[0], to: middleOf(target, across: 0.25), in: controller, hold: true)
+            case "leftHalf": try await drag(moved[0], to: topOf(target), in: controller, grab: 0.25)
+            case "rightHalf": try await drag(moved[0], to: topOf(target), in: controller, grab: 0.75)
+            case "splitRowBelowPins": try await drag(moved[0], to: NSPoint(x: frame.midX, y: frame.minY + 3), in: controller)
+            default: try await drag(moved[0], to: topOf(target), in: controller)
+            }
+            #expect(moved.allSatisfy { $0.bookmarkID != nil }, "\(way)")
+            if split || way == "tabOntoPinnedHalf" {
+                #expect(moved[0].bookmarkID.flatMap(Library.shared.pinnedSplit(containing:)) != nil, "\(way)")
+            }
+            #expect(manager.tabs(in: space).map(\.displayTitle) == stays.map(\.displayTitle), "\(way)")
+            await expectNothingLeftOver(controller, way)
         }
     }
 
