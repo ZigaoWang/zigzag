@@ -408,7 +408,7 @@ extension SidebarMenus {
         }
         var close: [NSMenuItem] = []
         if let open {
-            close.append(Item(String(localized: "Unload Page", comment: "Item in a pinned tab's context menu in the sidebar. Unloads the page; the pinned tab stays."), symbol: Symbol.close) { manager.close(open) })
+            close.append(Item(String(localized: "Unload Page", comment: "Item in a pinned tab's context menu in the sidebar. Unloads the page; the pinned tab stays."), symbol: Symbol.close) { controller.closeWithUndo(open, alone: true) })
         }
         return menu([context, reading, page, view, close])
     }
