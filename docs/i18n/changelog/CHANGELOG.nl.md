@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Op Slack toonde Website-instellingen Standaard bij User-agent terwijl Zigzag zich bij Slack uitgaf als Safari 26. De regel toont nu Safari 26 en waarom, Instellingen › Privacy › Websitetoestemmingen vermeldt hem, en Die van Zigzag in het menu stuurt in plaats daarvan de user-agent van Zigzag zelf. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

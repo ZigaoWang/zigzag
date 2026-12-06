@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+- On Slack, Site Controls said Default for User agent while Zigzag told Slack it was Safari 26. The row now says Safari 26 and why, Settings › Privacy › Site Permissions lists it, and Zigzag's Own in its menu sends Zigzag's own user agent instead. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.

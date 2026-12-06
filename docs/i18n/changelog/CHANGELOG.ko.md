@@ -4,6 +4,9 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
+### 수정 사항
+- Slack에서 Zigzag가 Safari 26으로 알리고 있는데도 사이트 제어의 사용자 에이전트가 기본값으로 표시되었습니다. 이제 이 행에 Safari 26과 그 이유가 표시되고, 설정 › 개인정보 보호 › 사이트 권한에도 나타나며, 메뉴의 Zigzag 기본값을 고르면 Zigzag의 사용자 에이전트를 대신 보냅니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown과 코드부터 Word와 Pages 문서까지 파일이 탭에서 열립니다. 패스키가 로그인 필드 아래에 표시되며, AI 앱에는 사용자가 건넨 탭만 허용할 수 있습니다. 쓸어넘기기, 사이트 제어, 사이드바와 Zigzag의 패널이 더 차분해지고 어디서나 가지런히 정렬됩니다.

@@ -12,6 +12,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
+### 修复
+- 在 Slack 上，Zigzag 告诉它是 Safari 26，网站设置的用户代理却显示“默认”。现在这一行显示 Safari 26 和原因，设置 › 隐私 › 网站权限里也会列出，菜单里的“Zigzag 自己的”可以改为发送 Zigzag 自己的用户代理。感谢 [Lakeland97](https://github.com/Lakeland97)。([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+
 ## [1.0.0] - 2026-11-30
 
 文件可在标签页中打开，从 Markdown 和代码到 Word 和 Pages 文稿；通行密钥显示在登录栏下方；AI 应用可以只获得你交给它们的标签页。轻扫、网站控制、边栏和 Zigzag 的各个面板更加沉稳，处处对齐。

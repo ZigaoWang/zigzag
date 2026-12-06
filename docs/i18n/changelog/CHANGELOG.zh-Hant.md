@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+### 修正
+- 在 Slack 上，Zigzag 告訴它是 Safari 26，網站設定的使用者代理卻顯示「預設」。現在這一行會顯示 Safari 26 和原因，設定 › 隱私 › 網站權限裡也會列出，選單裡的「Zigzag 自己的」可以改為傳送 Zigzag 自己的使用者代理。感謝 [Lakeland97](https://github.com/Lakeland97)。([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+
 ## [1.0.0] - 2026-11-30
 
 檔案可在分頁中打開，從 Markdown 和程式碼到 Word 和 Pages 文件；密碼鑰匙會顯示在登入欄位下方；AI 應用程式可以只取得你交給它們的分頁。滑動、網站控制、側邊欄和 Zigzag 的各個面板更沉穩，處處對齊。

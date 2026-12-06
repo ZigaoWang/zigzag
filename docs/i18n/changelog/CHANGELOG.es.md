@@ -4,6 +4,9 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Correcciones
+- En Slack, Ajustes del sitio mostraba Predeterminado en Agente de usuario mientras Zigzag le decía a Slack que era Safari 26. Ahora la fila muestra Safari 26 y el motivo, Ajustes › Privacidad › Permisos de sitios la incluye, y El de Zigzag en su menú envía en su lugar el agente de usuario de Zigzag. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.

@@ -4,6 +4,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- No Slack, Ajustes do site mostrava Padrão em User agent enquanto o Zigzag se apresentava ao Slack como Safari 26. Agora a linha mostra Safari 26 e o motivo, Ajustes › Privacidade › Permissões de sites a lista, e O do Zigzag no menu envia o user agent do próprio Zigzag. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.

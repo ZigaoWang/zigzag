@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Auf Slack zeigten die Website-Einstellungen beim User-Agent „Standard“, während Zigzag sich Slack gegenüber als Safari 26 ausgab. Die Zeile zeigt jetzt Safari 26 und den Grund, „Einstellungen“ › „Datenschutz“ › „Website-Berechtigungen“ listet sie, und „Eigener von Zigzag“ in ihrem Menü sendet stattdessen den eigenen User-Agent von Zigzag. Danke an [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.

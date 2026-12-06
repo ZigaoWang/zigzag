@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Naprawiono
+- Na Slacku Ustawienia witryny pokazywały Domyślny przy User agent, choć Zigzag przedstawiał się Slackowi jako Safari 26. Wiersz pokazuje teraz Safari 26 i powód, Ustawienia › Prywatność › Uprawnienia witryn go wymieniają, a Własny Zigzag w jego menu wysyła zamiast tego własny identyfikator Zigzag. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.

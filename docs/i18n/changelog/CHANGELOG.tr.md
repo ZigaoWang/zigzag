@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+- Slack’te Zigzag kendini Safari 26 olarak tanıtırken Site Ayarları’nda Kullanıcı aracısı Varsayılan görünüyordu. Satır artık Safari 26’yı ve nedenini gösteriyor, Ayarlar › Gizlilik › Site İzinleri’nde listeleniyor ve menüsündeki Zigzag’in kendisi bunun yerine Zigzag’in kendi kullanıcı aracısını gönderiyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.

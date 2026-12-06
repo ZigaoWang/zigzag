@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Corrections
+- Sur Slack, Réglages du site affichait Par défaut pour Agent utilisateur alors que Zigzag se présentait à Slack comme Safari 26. La ligne affiche désormais Safari 26 et la raison, Réglages › Confidentialité › Autorisations des sites la liste, et Celui de Zigzag dans son menu envoie à la place l’agent utilisateur de Zigzag. Merci à [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.
