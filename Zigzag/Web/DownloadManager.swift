@@ -958,9 +958,11 @@ extension DownloadManager: WKDownloadDelegate {
            let url = download.originalRequest?.url,
            let rule = DownloadHandoff.firstMatch(url, appliesToLinks: false, filename: name,
                                                  isPrivate: !(download.webView?.configuration.websiteDataStore.isPersistent ?? false), in: owner.profile) {
+            // WebKit's name comes from the response or the link's download name.
+            let handoffName = DownloadHandoff.name(for: url, given: suggestedFilename)
             var handoff = DownloadHandoff.Request(url: url, referrer: download.originalRequest?.value(forHTTPHeaderField: "Referer").flatMap { URL(string: $0) },
                                                   pageOrigin: startedAt ?? SiteOrigin.of(owner.url ?? download.webView?.url),
-                                                  filename: DownloadTokens.filename(for: url, suggested: name),
+                                                  filename: handoffName.filename, filenameIsKnown: handoffName.isKnown,
                                                   space: Library.shared.space(owner.spaceID)?.name ?? "",
                                                   dataStore: download.webView?.configuration.websiteDataStore,
                                                   isPrivate: Self.isPrivate(download),

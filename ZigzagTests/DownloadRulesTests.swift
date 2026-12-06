@@ -439,6 +439,127 @@ struct DownloadRuleTests {
         #expect(options?["out"] as? String == "a \"b\".mp4")
     }
 
+    // MARK: A name Zigzag only guessed (#714)
+
+    private let unnamed = URL(string: "https://files.example.com/get/368736fb-8b86-480b-a671-043adefc80b0")!
+
+    /// A name the server or WebKit gave is sent; one guessed from the address leaves `out` out, so aria2 names the file.
+    @Test func aKnownNameIsSentAndAGuessedOneIsLeftToTheService() throws {
+        let template = DownloadPreset.aria2.rule.action.rpcParameters
+        let known = HandoffValues(link: unnamed, referrer: file, filename: "report.pdf", cookieHeader: "sid=abc")
+        let sent = try #require(DownloadHandoff.parameters(template, values: known, secret: "")?.last as? [String: Any])
+        #expect(sent["out"] as? String == "report.pdf")
+
+        for guessed in [HandoffValues(link: unnamed, referrer: file, cookieHeader: "sid=abc"),
+                        HandoffValues(link: unnamed, referrer: file, filename: "368736fb-8b86-480b-a671-043adefc80b0",
+                                      filenameIsKnown: false, cookieHeader: "sid=abc")] {
+            #expect(guessed.filename == "368736fb-8b86-480b-a671-043adefc80b0")
+            let parameters = try #require(DownloadHandoff.parameters(template, values: guessed, secret: ""))
+            #expect(parameters.count == 2)
+            #expect(parameters.first as? [String] == [unnamed.absoluteString])
+            let options = try #require(parameters.last as? [String: Any])
+            #expect(Array(options.keys) == ["header"])
+            #expect(options["header"] as? [String] == ["Cookie: sid=abc", "Referer: \(file.absoluteString)"])
+            #expect(JSONSerialization.isValidJSONObject(parameters))
+        }
+    }
+
+    /// Inside a longer value, in a script's arguments, in an address or as a parameter counted by place, the guess is used.
+    @Test func aGuessedNameStillFillsWhereItCannotBeLeftOut() throws {
+        let guessed = HandoffValues(link: unnamed)
+        let name = "368736fb-8b86-480b-a671-043adefc80b0"
+        let parameters = try #require(DownloadHandoff.parameters(#"["{link}", "{filename}", {"out": "saved-{filename}", "name": "{filename}"}]"#,
+                                                                 values: guessed, secret: ""))
+        #expect(parameters.count == 3)
+        #expect(parameters[1] as? String == name)
+        #expect(parameters[2] as? [String: String] == ["out": "saved-\(name)"])
+        #expect(DownloadTokens.expand("{filename}", with: guessed) == name)
+        #expect(DownloadTokens.expand("app://add?name={filename}", with: guessed, query: true) == "app://add?name=\(name)")
+        #expect(DownloadTokens.expand("~/Downloads/{filename}", with: guessed) == "~/Downloads/\(name)")
+    }
+
+    /// A member or a list item that is one token with no value is left out, at any depth; everything else is as written.
+    @Test func aParameterThatIsOneEmptyTokenIsLeftOut() throws {
+        let values = HandoffValues(link: unnamed, filename: "report.pdf", space: "Work")
+        let template = #"""
+        ["{referrer}", {"dir": "{space}", "referer": "{referrer}", "type": "{mime}", "cookie": "{cookie_header}", "jar": "{cookies}",
+          "file": "{file}", "url": "{file_url}", "key": "{secret}", "query": "{query}", "empty": "", "text": "{referrer}{mime}",
+          "unknown": "{nothing}", "split": 5, "pause": false, "none": null,
+          "nested": {"out": "{filename}", "mime": "{mime}", "uris": ["{file_url}", "{link}", "", "{mime}"]}}]
+        """#
+        let parameters = try #require(DownloadHandoff.parameters(template, values: values, secret: ""))
+        // The call's own parameters are read by place, so an empty one stays.
+        #expect(parameters.first as? String == "")
+        let options = try #require(parameters.last as? [String: Any])
+        #expect(Set(options.keys) == ["dir", "empty", "text", "unknown", "split", "pause", "none", "nested"])
+        #expect(options["dir"] as? String == "Work")
+        #expect(options["empty"] as? String == "")
+        #expect(options["text"] as? String == "")
+        #expect(options["unknown"] as? String == "{nothing}")
+        #expect(options["split"] as? Int == 5)
+        #expect(options["pause"] as? Bool == false)
+        #expect(options["none"] is NSNull)
+        let nested = try #require(options["nested"] as? [String: Any])
+        #expect(Set(nested.keys) == ["out", "uris"])
+        #expect(nested["out"] as? String == "report.pdf")
+        #expect(nested["uris"] as? [String] == [unnamed.absoluteString, ""])
+        // With values of their own they are all sent.
+        let full = HandoffValues(link: URL(string: "https://example.com/a?b=c")!, file: URL(fileURLWithPath: "/tmp/a.bin"), referrer: file,
+                                 mime: "text/plain", space: "Work", cookieHeader: "sid=abc", cookieFile: "/tmp/jar")
+        let all = try #require(DownloadHandoff.parameters(template, values: full, secret: "s3cret")?.last as? [String: Any])
+        #expect(Set(all.keys) == Set(options.keys).union(["referer", "type", "cookie", "jar", "file", "url", "key", "query"]))
+        #expect((all["nested"] as? [String: Any])?["out"] as? String == "a.bin")
+    }
+
+    /// `{file_raw}` on its own stays the file's bytes wherever it is, even for an empty file.
+    @Test func aFilesBytesAreNeverLeftOut() throws {
+        let saved = FileManager.default.temporaryDirectory.appendingPathComponent("empty-\(UUID().uuidString).torrent")
+        try Data().write(to: saved)
+        defer { try? FileManager.default.removeItem(at: saved) }
+        let parameters = try #require(DownloadHandoff.parameters(#"[{"torrent": "{file_raw}", "list": ["{file_raw}"]}]"#,
+                                                                 values: HandoffValues(link: unnamed, file: saved), secret: ""))
+        let options = try #require(parameters.first as? [String: Any])
+        #expect((options["torrent"] as? FileRaw)?.base64 == "")
+        #expect((options["list"] as? [Any])?.count == 1)
+    }
+
+    /// Each place a handoff starts says whether its name is known: a response's or WebKit's is, the address's is a guess.
+    @Test func aNameIsKnownOnlyWhenTheServerOrWebKitGaveIt() {
+        let response = DownloadHandoff.name(for: unnamed, given: Tab.filename(from: #"attachment; filename="report.pdf""#))
+        #expect(response.filename == "report.pdf" && response.isKnown)
+        let unnamedResponse = DownloadHandoff.name(for: unnamed, given: Tab.filename(from: "attachment"))
+        #expect(unnamedResponse.filename == "368736fb-8b86-480b-a671-043adefc80b0" && !unnamedResponse.isKnown)
+        let navigation = DownloadHandoff.name(for: unnamed, given: nil)
+        #expect(navigation.filename == "368736fb-8b86-480b-a671-043adefc80b0" && !navigation.isKnown)
+        let webKit = DownloadHandoff.name(for: unnamed, given: "Invoice 12.pdf")
+        #expect(webKit.filename == "Invoice 12.pdf" && webKit.isKnown)
+        // A name with nothing safe in it is no name.
+        let unsafe = DownloadHandoff.name(for: file, given: " .. ")
+        #expect(unsafe.filename == "report.pdf" && !unsafe.isKnown)
+        #expect(!DownloadHandoff.Request(url: unnamed).filenameIsKnown)
+        // A saved file's name is known, whatever the request said.
+        #expect(HandoffValues(link: unnamed, file: URL(fileURLWithPath: "/tmp/report 2.pdf")).filenameIsKnown)
+        #expect(HandoffValues(link: unnamed, filename: "report.pdf").filenameIsKnown)
+        #expect(!HandoffValues(link: unnamed).filenameIsKnown)
+    }
+
+    /// A file-type rule still catches a download by the name guessed from its address, and its row keeps that name.
+    @MainActor @Test func aGuessedNameStillMatchesAFileTypeRuleAndNamesItsRow() {
+        let hashed = URL(string: "https://cdn.example.com/kf/Sdd4ff88a49a64c1eb11a8bf1b460ae05A.pdf")!
+        let name = DownloadHandoff.name(for: hashed, given: nil)
+        #expect(!name.isKnown)
+        var send = DownloadRuleAction(kind: .jsonRPC)
+        send.rpcEndpoint = "http://127.0.0.1:6800/jsonrpc"
+        send.rpcMethod = "aria2.addUri"
+        let type = DownloadRule(name: "PDFs", applies: .downloads, match: .fileType, pattern: "pdf", action: send)
+        #expect(type.matches(filename: name.filename))
+        #expect(DownloadRulesStore.firstHandoffMatch(in: [type], url: hashed, filename: name.filename, appliesToLinks: false)?.id == type.id)
+        #expect(DownloadRulesStore.firstHandoffMatch(in: [type], url: unnamed, filename: DownloadHandoff.name(for: unnamed, given: nil).filename,
+                                                     appliesToLinks: false) == nil)
+        let request = DownloadHandoff.Request(url: hashed, filename: name.filename, filenameIsKnown: name.isKnown)
+        #expect(DownloadManager.handoffRecordName(request) == "Sdd4ff88a49a64c1eb11a8bf1b460ae05A.pdf")
+    }
+
     @Test func aria2GetsItsTokenFirst() {
         let parameters: [Any] = [["https://example.com/file"], ["out": "file"]]
         let withToken = DownloadHandoff.jsonParameters(parameters, method: "aria2.addUri", secret: "s3cret")

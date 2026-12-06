@@ -14,6 +14,8 @@ enum DownloadHandoff {
         /// target.
         var pageOrigin: String?
         var filename = ""
+        /// False when `filename` is only a guess from the address.
+        var filenameIsKnown = false
         var mime = ""
         var space = ""
         var dataStore: WKWebsiteDataStore?
@@ -41,6 +43,13 @@ enum DownloadHandoff {
         case failed(String)
     }
 
+    /// A download's name for a handoff: the one the server or WebKit gave, else a guess from the address.
+    nonisolated static func name(for url: URL, given: String?) -> (filename: String, isKnown: Bool) {
+        let given = given ?? ""
+        let isKnown = !DownloadTokens.safeName(given.removingPercentEncoding ?? given).isEmpty
+        return (DownloadTokens.filename(for: url, suggested: isKnown ? given : ""), isKnown)
+    }
+
     /// Whether this handoff waits for Zigzag to save the file first. Never for a link, which has no file.
     static func defersToSavedFile(_ rule: DownloadRule, forDownload: Bool) -> Bool {
         forDownload && rule.handoffType == .file
@@ -57,6 +66,11 @@ enum DownloadHandoff {
     /// A handoff that has no download to fly for it: the window its rule ran in shows it leaving for the Downloads
     /// button. Sent at the decision, before `perform`, so a slow or failed handoff still shows that it began.
     static let attempted = Signal<Request>()
+
+    #if DEBUG
+    /// For tests: every request a rule is run for.
+    static var debugPerformed: ((Request) -> Void)?
+    #endif
 
     /// The matching rule, if any. `appliesToLinks` is true for links, false for downloads.
     static func firstMatch(_ url: URL, appliesToLinks: Bool, filename: String = "", isPrivate: Bool = false, in profile: Profile?) -> DownloadRule? {
@@ -231,7 +245,7 @@ enum DownloadHandoff {
     private static func asksWhereToOpen(_ rule: DownloadRule, request: Request) -> Bool {
         guard rule.action.kind == .openURL, rule.action.openIn == .ask else { return false }
         let values = HandoffValues(link: request.url, referrer: request.referrer, filename: request.filename,
-                                   mime: request.mime, space: request.space)
+                                   filenameIsKnown: request.filenameIsKnown, mime: request.mime, space: request.space)
         let text = DownloadTokens.expand(rule.action.urlTemplate, with: values, secret: "", query: true)
         guard let url = URL(string: text) else { return false }
         return OpenInZigzag.handles(url)
@@ -276,8 +290,11 @@ enum DownloadHandoff {
         // The decision is made and the attempt begins now: show it leaving before the work, which may take a while
         // or fail. Only for a handoff with no download of its own to have flown for it.
         if fliesAtAttempt(hasDownload: hasDownload) { attempted.send(request) }
+        #if DEBUG
+        debugPerformed?(request)
+        #endif
         var values = HandoffValues(link: request.url, file: file, referrer: request.referrer, filename: request.filename,
-                                   mime: request.mime, space: request.space)
+                                   filenameIsKnown: request.filenameIsKnown, mime: request.mime, space: request.space)
         // The file's real name may have gained a number to avoid another download.
         if let file { values.filename = file.lastPathComponent }
         let secret = rule.action.kind == .jsonRPC ? (HandoffSecrets.secret(for: rule.id) ?? "") : ""
@@ -330,7 +347,7 @@ enum DownloadHandoff {
     /// What a successful handoff did, in `HandoffNotice`'s words, for the downloads panel's row.
     static func noticeLine(_ rule: DownloadRule, request: Request, file: URL?) -> String? {
         var values = HandoffValues(link: request.url, file: file, referrer: request.referrer, filename: request.filename,
-                                   mime: request.mime, space: request.space)
+                                   filenameIsKnown: request.filenameIsKnown, mime: request.mime, space: request.space)
         if let file { values.filename = file.lastPathComponent }
         let secret = rule.action.kind == .jsonRPC ? (HandoffSecrets.secret(for: rule.id) ?? "") : ""
         let choice = opening(rule, at: request.place)
@@ -655,18 +672,24 @@ enum DownloadHandoff {
     static func parameters(_ template: String, values: HandoffValues, secret: String, fileRaw: FileRaw? = nil) -> [Any]? {
         guard let parsed = try? JSONSerialization.jsonObject(with: Data(template.utf8)) else { return nil }
         let raw = fileRaw ?? self.fileRaw(for: template, values: values)
-        return filled(parsed, values: values, secret: secret, fileRaw: raw) as? [Any]
+        return filled(parsed, values: values, secret: secret, fileRaw: raw, isPositional: true) as? [Any]
     }
 
-    private static func filled(_ node: Any, values: HandoffValues, secret: String, fileRaw: FileRaw?) -> Any {
+    /// Leaves out a member or item that is one token with no value, except in the outermost list, read by place.
+    private static func filled(_ node: Any, values: HandoffValues, secret: String, fileRaw: FileRaw?,
+                               isPositional: Bool = false) -> Any {
+        func isLeftOut(_ node: Any) -> Bool {
+            guard !isPositional, let text = node as? String else { return false }
+            return DownloadTokens.leavesOut(text, with: values, secret: secret, fileRaw: fileRaw)
+        }
         if let text = node as? String {
             return DownloadTokens.substitute(text, with: values, secret: secret, fileRaw: fileRaw)
         }
         if let list = node as? [Any] {
-            return list.map { filled($0, values: values, secret: secret, fileRaw: fileRaw) }
+            return list.filter { !isLeftOut($0) }.map { filled($0, values: values, secret: secret, fileRaw: fileRaw) }
         }
         if let map = node as? [String: Any] {
-            return map.mapValues { filled($0, values: values, secret: secret, fileRaw: fileRaw) }
+            return map.filter { !isLeftOut($0.value) }.mapValues { filled($0, values: values, secret: secret, fileRaw: fileRaw) }
         }
         return node
     }

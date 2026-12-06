@@ -68,6 +68,14 @@ struct PageDownloadsTests {
             return LocalPageServer.Reply(headers: ["Content-Type": docx, "Content-Disposition": "attachment; filename=\"\(name)\""],
                                          body: Data("attachment \(name)".utf8))
         }
+        // A file at an address with no name in it: the server names it, or doesn't.
+        if path.hasPrefix("/unnamed/said/") {
+            return LocalPageServer.Reply(headers: ["Content-Type": "application/pdf", "Content-Disposition": "attachment; filename=\"report.pdf\""],
+                                         body: Data("said".utf8))
+        }
+        if path.hasPrefix("/unnamed/unsaid/") {
+            return LocalPageServer.Reply(headers: ["Content-Type": "application/octet-stream"], body: Data("unsaid".utf8))
+        }
         switch path {
         case "/bytes": return LocalPageServer.Reply(headers: ["Content-Type": docx], body: Data("fetched".utf8))
         case "/plain": return LocalPageServer.Reply(headers: ["Content-Type": "text/plain"], body: Data("plain".utf8))
@@ -267,6 +275,105 @@ struct PageDownloadsTests {
         #expect(tab.shownURL?.path == "/plain")
         #expect(setup.savedNames.isEmpty)
     }
+
+    /// A rule that takes this test's unnamed files and nothing else, already answered Hand Off; `body` gets what each
+    /// handoff carried. The rule runs `/usr/bin/true`, so nothing leaves the test.
+    private func handingOffUnnamedFiles(_ body: (Setup, _ handedOff: @escaping () -> [DownloadHandoff.Request]) async throws -> Void) async throws {
+        let setup = try await Setup()
+        var action = DownloadRuleAction(kind: .runScript)
+        action.scriptPath = "/usr/bin/true"
+        var rule = DownloadRule(name: "Unnamed \(UUID().uuidString)", applies: .downloads, match: .contains,
+                                pattern: "127.0.0.1:\(setup.site.port ?? 0)/unnamed/", action: action)
+        rule.handoffAnswer = "handOff"
+        let store = DownloadRulesStore.shared
+        store.replace(store.rules + [rule])
+        let seen = Handoffs()
+        DownloadHandoff.debugPerformed = { if $0.url.port == setup.site.port { seen.requests.append($0) } }
+        defer {
+            DownloadHandoff.debugPerformed = nil
+            store.replace(store.rules.filter { $0.id != rule.id })
+            for record in DownloadManager.shared.items where record.sourceURL?.port == setup.site.port { DownloadManager.shared.remove(record) }
+            setup.end()
+        }
+        try await body(setup) { seen.requests }
+    }
+
+    /// Waits for one handoff and gives what it carried.
+    private func theHandoff(_ handedOff: () -> [DownloadHandoff.Request]) async throws -> DownloadHandoff.Request? {
+        for _ in 0..<160 where handedOff().isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+        // Time for a second one that shouldn't come.
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(handedOff().count == 1)
+        return handedOff().first
+    }
+
+    /// The row a handoff left in the downloads panel.
+    private func recordName(for request: DownloadHandoff.Request?) -> String? {
+        DownloadManager.shared.items.first { $0.state == .handedOff && $0.sourceURL == request?.url }?.filename
+    }
+
+    /// A response naming its file hands off that name as known, though its address has none (#714).
+    @Test func aRespondedNameIsHandedOffAsKnown() async throws {
+        try await handingOffUnnamedFiles { setup, handedOff in
+            let tab = try await setup.tab()
+            let address = URL(string: setup.site.absoluteString + "/unnamed/said/368736fb-8b86-480b-a671-043adefc80b0")!
+            tab.load(address)
+            let request = try await theHandoff(handedOff)
+            #expect(request?.url == address)
+            #expect(request?.filename == "report.pdf")
+            #expect(request?.filenameIsKnown == true)
+            #expect(recordName(for: request) == "report.pdf")
+            #expect(setup.savedNames.isEmpty)
+        }
+    }
+
+    /// A response that names nothing hands off the address's last part as a guess, and its row still shows it.
+    @Test func anUnnamedResponseIsHandedOffAsAGuess() async throws {
+        try await handingOffUnnamedFiles { setup, handedOff in
+            let tab = try await setup.tab()
+            tab.load(URL(string: setup.site.absoluteString + "/unnamed/unsaid/368736fb-8b86-480b-a671-043adefc80b0")!)
+            let request = try await theHandoff(handedOff)
+            #expect(request?.filename == "368736fb-8b86-480b-a671-043adefc80b0")
+            #expect(request?.filenameIsKnown == false)
+            #expect(recordName(for: request) == "368736fb-8b86-480b-a671-043adefc80b0")
+            #expect(setup.savedNames.isEmpty)
+        }
+    }
+
+    /// A clicked download link is taken before any response, so its name can only be a guess.
+    @Test func aClickedDownloadLinkIsHandedOffAsAGuess() async throws {
+        try await handingOffUnnamedFiles { setup, handedOff in
+            let tab = try await setup.tab()
+            _ = try await tab.ensureWebView().callAsyncJavaScript(
+                "const a = anchor('/unnamed/said/Sdd4ff88a49a64c1eb11a8bf1b460ae05A.pdf', ''); document.body.append(a); a.click();",
+                contentWorld: .page)
+            let request = try await theHandoff(handedOff)
+            #expect(request?.filename == "Sdd4ff88a49a64c1eb11a8bf1b460ae05A.pdf")
+            #expect(request?.filenameIsKnown == false)
+            #expect(recordName(for: request) == "Sdd4ff88a49a64c1eb11a8bf1b460ae05A.pdf")
+            #expect(setup.savedNames.isEmpty)
+        }
+    }
+
+    /// A download the navigation never saw is offered to the rule with WebKit's name for it, which is known.
+    @Test func aDownloadStartedDirectlyIsHandedOffUnderWebKitsName() async throws {
+        try await handingOffUnnamedFiles { setup, handedOff in
+            let tab = try await setup.tab()
+            let page = tab.ensureWebView()
+            let address = URL(string: setup.site.absoluteString + "/unnamed/said/368736fb-8b86-480b-a671-043adefc80b0")!
+            page.startDownload(using: URLRequest(url: address)) { DownloadManager.shared.track($0, window: nil) }
+            let request = try await theHandoff(handedOff)
+            #expect(request?.filename == "report.pdf")
+            #expect(request?.filenameIsKnown == true)
+            #expect(recordName(for: request) == "report.pdf")
+            #expect(setup.savedNames.isEmpty)
+        }
+    }
+}
+
+/// What the handoffs of one test carried.
+@MainActor private final class Handoffs {
+    var requests: [DownloadHandoff.Request] = []
 }
 
 /// A browser window with no window: a page's new window becomes a tab of its own, as a click would make one.

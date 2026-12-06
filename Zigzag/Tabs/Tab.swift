@@ -2695,10 +2695,11 @@ extension Tab: WKNavigationDelegate {
         // A server-sent file (attachment, or a type WebKit can't show) may go to another app. Cancelling here avoids a
         // download row and a blank tab. `decide` already held back a burst of unclicked ones.
         if policy == .download, let target = response.url {
-            let filename = DownloadTokens.filename(for: target, suggested: Self.filename(from: disposition) ?? "")
+            let name = DownloadHandoff.name(for: target, given: Self.filename(from: disposition))
+            let filename = name.filename
             let wasClicked = downloads.mainFrameWasClicked && navigationResponse.isForMainFrame
             if await handOffIfWanted(target, request: URLRequest(url: target), appliesToLinks: false, webView: webView,
-                                     filename: filename, mime: mime,
+                                     name: name, mime: mime,
                                      wasClicked: wasClicked) {
                 closeIfOnlyADownload(webView)
                 return .cancel
@@ -2806,18 +2807,20 @@ extension Tab: WKNavigationDelegate {
     /// Runs the first matching rule. True means it took the URL and the navigation is cancelled. Uses this tab's cookie
     /// store and space.
     private func handOffIfWanted(_ url: URL, request: URLRequest, appliesToLinks: Bool, webView: WKWebView,
-                                 filename: String? = nil, mime: String = "", wasClicked: Bool = false,
+                                 name: (filename: String, isKnown: Bool)? = nil, mime: String = "", wasClicked: Bool = false,
                                  pageOrigin: String? = nil) async -> Bool {
         // Zigzag and extension pages are never handed off. A rule-opened page can't be taken again by its rule.
         guard !openedByRule, !wasOpenedByRule(url), !wasDeclined(url) else { return false }
         guard url.scheme?.lowercased() != HistoryPage.scheme, !Self.isExtensionPage(url) else { return false }
         // Links have no filename; a download's name lets an earlier file-type destination match first.
-        let handoffName = appliesToLinks ? "" : (filename ?? DownloadTokens.filename(for: url, suggested: ""))
+        // No response yet means no name from the server, only the address's.
+        let name = name ?? DownloadHandoff.name(for: url, given: nil)
+        let handoffName = appliesToLinks ? "" : name.filename
         guard let rule = DownloadHandoff.firstMatch(url, appliesToLinks: appliesToLinks, filename: handoffName,
                                                     isPrivate: isPrivate, in: profile) else { return false }
         let referrer = request.value(forHTTPHeaderField: "Referer").flatMap { URL(string: $0) } ?? self.url
         var handoff = DownloadHandoff.Request(url: url, referrer: referrer, pageOrigin: pageOrigin ?? SiteOrigin.of(webView.url ?? self.url),
-                                              filename: DownloadTokens.filename(for: url, suggested: ""),
+                                              filename: name.filename, filenameIsKnown: name.isKnown,
                                               mime: mime, space: Library.shared.space(spaceID)?.name ?? "",
                                               dataStore: webView.configuration.websiteDataStore, isPrivate: isPrivate,
                                               window: host?.hostWindow, tab: self, wasClicked: wasClicked)
