@@ -9,6 +9,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Cambios
 - La imagen de un perfil es ahora la silueta de una persona en el color del perfil, en lugar de un cuadrado con la primera letra del nombre: en los menús de perfil y en Ajustes › Perfiles.
+- En la vista general de pestañas, la × de una tarjeta es un botón redondo pequeño con una × más clara, fácil de ver en páginas claras y oscuras, que se ilumina bajo el puntero.
 
 ### Correcciones
 - En un espacio transparente oscuro, agrandar la ventana o la barra lateral ya no deja la parte nueva sin su efecto esmerilado. Y elegir otra pestaña justo después de deslizar a un espacio cuya página aún estaba cargando ya no deja un momento la imagen de la primera página encima. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

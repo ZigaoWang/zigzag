@@ -9,6 +9,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Modifiche
 - L’immagine di un profilo ora è la sagoma di una persona nel colore del profilo, al posto di un quadrato con la prima lettera del nome: nei menu dei profili e in Impostazioni › Profili.
+- Nella panoramica dei pannelli, la × di una scheda è un piccolo pulsante rotondo con una × più nitida, ben visibile sulle pagine chiare e scure, che si illumina sotto il puntatore.
 
 ### Correzioni
 - In uno spazio trasparente scuro, ingrandire la finestra o la barra laterale non lascia più la parte nuova senza l’effetto smerigliato. E scegliere un altro pannello subito dopo aver scorso fino a uno spazio la cui pagina stava ancora caricando non lascia più per un attimo l’immagine della prima pagina sopra. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

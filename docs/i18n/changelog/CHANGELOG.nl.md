@@ -9,6 +9,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Gewijzigd
 - De afbeelding van een profiel is nu de omtrek van een persoon in de kleur van het profiel, in plaats van een vierkant met de eerste letter van de naam: in de profielmenu’s en in Instellingen › Profielen.
+- In het tabbladoverzicht is de × op een kaart een kleine ronde knop met een duidelijkere ×, goed te zien op lichte en donkere pagina’s, die oplicht onder de aanwijzer.
 
 ### Opgelost
 - In een donkere doorzichtige space blijft het nieuwe deel niet meer zonder matglas als je het venster of de navigatiekolom groter maakt. En als je vlak na het vegen naar een space waarvan de pagina nog laadde een ander tabblad kiest, ligt de afbeelding van de eerste pagina er niet meer even overheen. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

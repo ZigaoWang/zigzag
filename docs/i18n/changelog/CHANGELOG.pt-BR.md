@@ -9,6 +9,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Alterado
 - A imagem de um perfil agora é o contorno de uma pessoa na cor do perfil, no lugar de um quadrado com a primeira letra do nome: nos menus de perfil e em Ajustes › Perfis.
+- Na visão geral das abas, o × de um cartão é um pequeno botão redondo com um × mais nítido, fácil de ver em páginas claras e escuras, que se destaca sob o ponteiro.
 
 ### Corrigido
 - Em um espaço transparente escuro, aumentar a janela ou a barra lateral não deixa mais a parte nova sem o efeito fosco. E escolher outra aba logo depois de deslizar para um espaço cuja página ainda estava carregando não deixa mais a imagem da primeira página por cima por um instante. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

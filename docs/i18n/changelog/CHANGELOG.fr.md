@@ -9,6 +9,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Modifications
 - L’image d’un profil est désormais la silhouette d’une personne dans la couleur du profil, à la place d’un carré avec la première lettre du nom : dans les menus des profils et dans Réglages › Profils.
+- Dans l’aperçu des onglets, le × d’une carte est un petit bouton rond avec un × plus net, bien visible sur les pages claires comme sombres, qui s’éclaire sous le pointeur.
 
 ### Corrections
 - Dans un espace transparent sombre, agrandir la fenêtre ou la barre latérale ne laisse plus la nouvelle partie sans son effet givré. Et choisir un autre onglet juste après avoir balayé vers un espace dont la page chargeait encore ne laisse plus l’image de la première page par-dessus pendant un instant. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

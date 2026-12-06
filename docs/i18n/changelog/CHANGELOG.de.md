@@ -9,6 +9,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Geändert
 - Das Bild eines Profils ist jetzt der Umriss einer Person in der Farbe des Profils statt eines Quadrats mit dem ersten Buchstaben des Namens: in den Profilmenüs und unter Einstellungen › Profile.
+- In der Tab-Übersicht ist das × auf einer Karte jetzt eine kleine runde Taste mit einem deutlicheren ×, die auf hellen und dunklen Seiten gut zu sehen ist und unter dem Zeiger aufleuchtet.
 
 ### Behoben
 - In einem dunklen durchsichtigen Space bleibt der neue Teil nicht mehr ohne Milchglas, wenn du das Fenster oder die Seitenleiste größer machst. Und wenn du direkt nach dem Wischen zu einem Space, dessen Seite noch lud, einen anderen Tab wählst, liegt das Bild der ersten Seite nicht mehr kurz darüber. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

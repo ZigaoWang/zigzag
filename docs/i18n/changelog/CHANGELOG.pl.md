@@ -9,6 +9,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Zmieniono
 - Obraz profilu to teraz zarys postaci w kolorze profilu zamiast kwadratu z pierwszą literą nazwy: w menu profili i w Ustawieniach › Profile.
+- W przeglądzie kart × na karcie to mały okrągły przycisk z wyraźniejszym ×, dobrze widoczny na jasnych i ciemnych stronach, który podświetla się po wskazaniu.
 
 ### Naprawiono
 - W ciemnej przezroczystej przestrzeni powiększenie okna lub paska bocznego nie zostawia już nowej części bez matowego szkła. A wybranie innej karty zaraz po przesunięciu do przestrzeni, której strona jeszcze się wczytywała, nie zostawia już na chwilę obrazu pierwszej strony na wierzchu. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

@@ -9,6 +9,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Değişiklikler
 - Bir profilin resmi artık adın ilk harfini taşıyan bir kare yerine profilin renginde bir insan silueti: profil menülerinde ve Ayarlar › Profiller’de.
+- Sekme genel görünümünde bir karttaki ×, daha net bir × taşıyan küçük yuvarlak bir düğme: açık ve koyu sayfalarda kolayca görünür ve işaretçinin altında belirginleşir.
 
 ### Düzeltmeler
 - Koyu ve saydam bir Space’te pencereyi ya da kenar çubuğunu büyütmek artık yeni kısmı buzlu cam olmadan bırakmıyor. Sayfası hâlâ yüklenen bir Space’e kaydırdıktan hemen sonra başka bir sekme seçmek de artık ilk sayfanın resmini bir an onun üzerinde bırakmıyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

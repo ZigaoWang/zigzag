@@ -10,6 +10,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Changed
 - A profile's picture is a person's outline in the profile's color, in place of a square with the name's first letter: in the profile menus and in Settings › Profiles.
+- In the tab overview, the × on a card is a small round button with a clearer ×, easy to see on light and dark pages, and it lights up under the pointer.
 
 ### Fixed
 - On a dark see-through space, making the window or the sidebar bigger no longer leaves the new part without its frosting. And choosing another tab right after swiping to a space whose page was still loading no longer leaves the first page's picture over it for a moment. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
