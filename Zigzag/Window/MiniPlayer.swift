@@ -2101,6 +2101,10 @@ final class MiniPlayerView: NSView {
         button.isPressed = state == "press"
     }
     var debugDockButton: IconButton { dockButton }
+    /// The corner glyphs' ink from the card's edges, which the time line keeps too.
+    var debugMargin: CGFloat { visibleMargin }
+    /// The pointer on the time line.
+    func debugTimeHot(_ on: Bool) { progress.debugHot(on) }
     /// The shown controls' frames in the card, by name, for measuring.
     var debugControlFrames: [String: NSRect] {
         let all: [String: NSView] = ["site": backButton, "dock": dockButton, "minimize": minimizeButton, "close": closeButton,
@@ -2364,7 +2368,14 @@ final class MiniPlayerProgress: NSView {
     var onScrub: ((Double) -> Void)?
     /// VoiceOver's increment and decrement: 15 seconds on or back, as the card's buttons go.
     var onStep: ((Double) -> Void)?
-    private(set) var isScrubbing = false
+    private(set) var isScrubbing = false {
+        didSet { if isScrubbing != oldValue { placeBars(animated: true) } }
+    }
+    /// The pointer on it: the line thickens a little, as Safari's does, so it's plain where a press lands.
+    private var isHot = false {
+        didSet { if isHot != oldValue { placeBars(animated: true) } }
+    }
+    private var tracking: NSTrackingArea?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -2387,14 +2398,43 @@ final class MiniPlayerProgress: NSView {
 
     override func layout() {
         super.layout()
-        Tokens.Motion.withoutAnimation {
-            let y = (bounds.height - line) / 2
-            track.frame = CGRect(x: 0, y: y, width: bounds.width, height: line)
-            fill.frame = CGRect(x: 0, y: y, width: bounds.width * fraction, height: line)
-            for bar in [track, fill] { bar.cornerRadius = line / 2 }
-        }
+        placeBars(animated: false)
         setAccessibilityValue(fraction)
     }
+
+    /// The line's thickness as shown: 2 points more under the pointer or while scrubbed, about its own middle.
+    var shownLine: CGFloat { isHot || isScrubbing ? line + 2 : line }
+
+    private func placeBars(animated: Bool) {
+        let thick = shownLine
+        let apply = {
+            let y = (self.bounds.height - thick) / 2
+            self.track.frame = CGRect(x: 0, y: y, width: self.bounds.width, height: thick)
+            self.fill.frame = CGRect(x: 0, y: y, width: self.bounds.width * self.fraction, height: thick)
+            for bar in [self.track, self.fill] { bar.cornerRadius = thick / 2 }
+        }
+        guard animated, !Tokens.Motion.reduceMotion else { return Tokens.Motion.withoutAnimation(apply) }
+        let curve = Tokens.Motion.Role.feedback.curve()
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(curve.duration * Tokens.Motion.debugSlowdown)
+        CATransaction.setAnimationTimingFunction(curve.timing)
+        apply()
+        CATransaction.commit()
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        let area = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self)
+        addTrackingArea(area)
+        tracking = area
+    }
+
+    override func mouseEntered(with event: NSEvent) { isHot = true }
+    override func mouseExited(with event: NSEvent) { isHot = false }
+    #if DEBUG
+    func debugHot(_ on: Bool) { isHot = on }
+    #endif
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var mouseDownCanMoveWindow: Bool { false }
