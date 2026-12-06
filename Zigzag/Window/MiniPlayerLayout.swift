@@ -537,16 +537,10 @@ nonisolated enum MiniPlayerLayout {
         !folded && room - slot >= least
     }
 
-    /// The card in its slot, in the middle: the picture's shape, but never narrower than its controls need
-    /// (`smallestCard`, or the slot if that's narrower). An upright picture shows whole on black inside it
-    /// (`placement(fitting:in:)`).
+    /// The card in its slot: the whole slot, whatever the picture's shape, so its controls sit as far from the slot's
+    /// edges as ever. A picture of another shape shows whole in its middle, on black (`placement(fitting:in:)`).
     static func dockedCard(aspect: CGFloat, in slot: CGSize) -> CGRect {
-        let ratio = clampedAspect(aspect)
-        guard slot.width > 0, slot.height > 0 else { return CGRect(origin: .zero, size: slot) }
-        let fitted = min(slot.width, round(slot.height * ratio))
-        let height = min(slot.height, round(fitted / ratio))
-        let width = max(fitted, min(smallestCard.width, slot.width))
-        return CGRect(x: round((slot.width - width) / 2), y: round((slot.height - height) / 2), width: width, height: height)
+        CGRect(origin: .zero, size: slot)
     }
 
     /// Whether letting go of the floating card docks it: only over a slot that shows there (`target`: held over
