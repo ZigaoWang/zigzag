@@ -739,6 +739,113 @@ struct PanelPolishShots {
         let outer = PageCardView.attachedRadius(in: window)
         #expect(abs(outer - Tokens.Metric.cardInset - Tokens.Radius.card) < 0.01, "window radius \(outer)")
     }
+
+    // MARK: - Quit sheet
+
+    /// A browser window's layers drawn at 2x, as the window shows them.
+    static func render(_ view: NSView) throws -> NSBitmapImageRep {
+        view.layoutSubtreeIfNeeded()
+        view.displayIfNeeded()
+        let layer = try #require(view.layer)
+        let size = view.bounds.size
+        let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
+                                                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        let context = try #require(NSGraphicsContext(bitmapImageRep: rep)).cgContext
+        context.scaleBy(x: 2, y: 2)
+        if layer.contentsAreFlipped() || view.isFlipped {
+            context.translateBy(x: 0, y: size.height)
+            context.scaleBy(x: 1, y: -1)
+        }
+        layer.render(in: context)
+        return rep
+    }
+
+    /// The quit sheet on a browser window over a split, as `quit-<layout>-<light|dark>.png`: wide and small, with the
+    /// sidebar and without: the compact card, its margins measured.
+    @Test func quitSheet() throws {
+        let space = Library.shared.spaces[0].id
+        for (layout, size, sidebar) in [("wide", NSSize(width: 1100, height: 720), true), ("no-sidebar", NSSize(width: 1100, height: 720), false),
+                                        ("small", Tokens.Metric.windowMinSize, true)] {
+            for dark in [false, true] {
+                let manager = TabManager(spaceID: space)
+                defer { manager.invalidate() }
+                let first = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "GitHub")
+                let second = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Hacker News")
+                manager.makeSplit(first, with: second)
+                let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: size.width, height: size.height))
+                defer { controller.window?.close() }
+                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                controller.root.frame = NSRect(origin: .zero, size: size)
+                if !sidebar { controller.toggleBrowserSidebar(nil) }
+                controller.root.layoutSubtreeIfNeeded()
+                Self.pump(0.4)
+                let host = try #require(controller.window?.contentView)
+                AppDelegate.askToQuit(in: host, downloading: 0) { _ in }
+                Self.pump(0.6)
+                let sheet = try #require(host.subviews.last as? ConfirmSheet)
+                let panel = try #require(sheet.subviews.first { $0 is FloatingPanelView })
+                let name = "\(layout) \(dark ? "dark" : "light")"
+                let rep = try Self.render(host)
+                let png = try #require(rep.representation(using: .png, properties: [:]))
+                try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
+                try png.write(to: Self.shots.appendingPathComponent("quit-\(layout)-\(dark ? "dark" : "light").png"))
+                let inset = Tokens.Dialog.compactInset
+                let card = try #require(panel as? FloatingPanelView)
+                let (icon, title, message) = try #require(sheet.debugCompact)
+                // Corners concentric with the buttons' ends.
+                #expect(card.radius == inset + DialogButtons.height / 2, "\(name) radius \(card.radius)")
+                #expect(panel.frame.width == min(Tokens.Dialog.compactWidth, size.width - Tokens.Space.x6 * 2), "\(name) \(panel.frame)")
+                // Two equal buttons filling the row, the inset from the sides and the foot.
+                let buttons = Self.all(panel).compactMap { $0 as? PillButton }.filter { !$0.isHidden }.map { ($0, $0.convert($0.bounds, to: panel)) }
+                    .sorted { $0.1.minX < $1.1.minX }
+                #expect(buttons.map { $0.0.title } == ["Cancel", "Quit"], "\(name)")
+                #expect(Set(buttons.map(\.1.width)).count == 1, "\(name) \(buttons.map(\.1))")
+                if let first = buttons.first?.1, let last = buttons.last?.1 {
+                    #expect(abs(first.minX - inset) < 0.5 && abs(panel.bounds.width - last.maxX - inset) < 0.5, "\(name) \(first) \(last)")
+                    #expect(abs(panel.bounds.height - last.maxY - inset) < 0.5, "\(name) \(last)")
+                }
+                // Each button's words centered by their caps.
+                for (button, _) in buttons {
+                    for label in Self.all(button).compactMap({ $0 as? Label }) where !label.isHidden {
+                        let caps = label.capsSpan
+                        let mid = label.frame.minY + (caps.top + caps.bottom) / 2
+                        #expect(abs(mid - button.bounds.height / 2) < 0.5, "\(name) \(label.stringValue) \(mid)")
+                    }
+                }
+                // The icon's ink, found in the picture, the inset from the top and centered.
+                let iconInHost = icon.convert(icon.bounds, to: host)
+                let iconTop = host.isFlipped ? iconInHost.minY : host.bounds.height - iconInHost.maxY
+                let x0 = Int(iconInHost.minX * 2), y0 = Int(iconTop * 2), n = Int(iconInHost.width * 2)
+                let ground = try #require(rep.colorAt(x: x0 + 1, y: y0 + 1)?.usingColorSpace(.deviceRGB))
+                var ink: (minX: Int, maxX: Int, minY: Int, maxY: Int)?
+                for y in y0..<(y0 + n) { for x in x0..<(x0 + n) {
+                    guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
+                    let d = abs(c.redComponent - ground.redComponent) + abs(c.greenComponent - ground.greenComponent) + abs(c.blueComponent - ground.blueComponent)
+                    guard d > 0.3 else { continue }
+                    if let b = ink { ink = (min(b.minX, x), max(b.maxX, x), min(b.minY, y), max(b.maxY, y)) } else { ink = (x, x, y, y) }
+                } }
+                let box = try #require(ink)
+                let panelInHost = panel.convert(panel.bounds, to: host)
+                let panelTop = host.isFlipped ? panelInHost.minY : host.bounds.height - panelInHost.maxY
+                let inkTop = CGFloat(box.minY) / 2 - panelTop, inkBottom = CGFloat(box.maxY + 1) / 2 - panelTop
+                let inkMid = CGFloat(box.minX + box.maxX + 1) / 4 - panelInHost.minX
+                #expect(abs(inkTop - inset) <= 1, "\(name) icon ink at \(inkTop)")
+                #expect(abs(inkMid - panel.bounds.width / 2) <= 1, "\(name) icon ink middle \(inkMid)")
+                // The title's caps a step under the ink; title and message centered, the message two lines at most.
+                let font = try #require(title.font)
+                let titleFrame = title.convert(title.bounds, to: panel), messageFrame = message.convert(message.bounds, to: panel)
+                let capsTop = titleFrame.minY + font.ascender - font.capHeight
+                #expect(abs(capsTop - inkBottom - Tokens.Space.x3) <= 1, "\(name) caps at \(capsTop), ink ends \(inkBottom)")
+                for frame in [titleFrame, messageFrame] { #expect(abs(frame.midX - panel.bounds.width / 2) <= 0.5, "\(name) \(frame)") }
+                let lines = (messageFrame.height / ceil(NSLayoutManager().defaultLineHeight(for: try #require(message.font)))).rounded(.down)
+                #expect(lines <= 2, "\(name) message in \(lines) lines")
+                print("PanelPolishShots quit \(name) panel=\(panel.frame) radius=\(card.radius) ink=\(inkTop)...\(inkBottom) mid=\(inkMid) caps=\(capsTop) title=\(titleFrame) message=\(messageFrame) buttons=\(buttons.map(\.1))")
+                sheet.debugCancel()
+                Self.pump(0.4)
+            }
+        }
+    }
 }
 
 /// A page's window for Site Controls, as an installed app's or Zigzag Mini's is.
