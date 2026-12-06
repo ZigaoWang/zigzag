@@ -761,11 +761,11 @@ struct PanelPolishShots {
         return rep
     }
 
-    /// The quit card cut from its picture with each measured margin and gap drawn on it in points, as
-    /// `quit-measured-<light|dark>.png`.
+    /// The quit card cut from its picture with each measured margin and gap drawn on it in points, thin lines in the
+    /// card's empty margins and every number outside the card, as `quit-measured-<light|dark>.png`.
     static func saveMeasured(_ rep: NSBitmapImageRep, card: NSRect, margins: [String: CGFloat], gaps: [String: CGFloat],
                              parts: (art: NSRect, title: NSRect, message: NSRect, cancel: NSRect, quit: NSRect), dark: Bool) throws {
-        let pad: CGFloat = 40
+        let pad: CGFloat = 56
         let size = NSSize(width: (card.width + pad * 2) * 2, height: (card.height + pad * 2) * 2)
         let image = NSImage(size: size, flipped: true) { _ in
             rep.draw(in: NSRect(x: -(card.minX - pad) * 2, y: -(card.minY - pad) * 2, width: CGFloat(rep.pixelsWide), height: CGFloat(rep.pixelsHigh)),
@@ -773,38 +773,46 @@ struct PanelPolishShots {
             let ink = NSColor(srgbRed: 1, green: 0.1, blue: 0.55, alpha: 1)
             // A point on the card, in the picture's pixels.
             func at(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: (x + pad) * 2, y: (y + pad) * 2) }
-            func measure(_ a: NSPoint, _ b: NSPoint, _ value: CGFloat, labelAt spot: NSPoint) {
-                ink.setStroke()
+            func stroke(_ points: [NSPoint], dashed: Bool = false) {
                 let path = NSBezierPath()
-                path.lineWidth = 2
-                path.move(to: a); path.line(to: b)
-                let vertical = a.x == b.x
-                for end in [a, b] {
-                    path.move(to: NSPoint(x: end.x - (vertical ? 6 : 0), y: end.y - (vertical ? 0 : 6)))
-                    path.line(to: NSPoint(x: end.x + (vertical ? 6 : 0), y: end.y + (vertical ? 0 : 6)))
-                }
+                path.lineWidth = 1
+                if dashed { path.setLineDash([3, 3], count: 2, phase: 0) }
+                path.move(to: points[0])
+                points.dropFirst().forEach { path.line(to: $0) }
+                ink.setStroke()
                 path.stroke()
+            }
+            func label(_ value: CGFloat, at spot: NSPoint, alignRight: Bool = false) {
                 let text = NSAttributedString(string: String(format: "%.1f", value), attributes: [
-                    .font: NSFont.monospacedDigitSystemFont(ofSize: 18, weight: .bold), .foregroundColor: NSColor.white])
-                let textSize = text.size()
-                let tag = NSRect(x: spot.x, y: spot.y - textSize.height / 2 - 2, width: textSize.width + 10, height: textSize.height + 4)
-                ink.setFill()
-                NSBezierPath(roundedRect: tag, xRadius: 5, yRadius: 5).fill()
-                text.draw(at: NSPoint(x: tag.minX + 5, y: tag.minY + 2))
+                    .font: NSFont.monospacedDigitSystemFont(ofSize: 16, weight: .semibold), .foregroundColor: ink])
+                let s = text.size()
+                text.draw(at: NSPoint(x: alignRight ? spot.x - s.width : spot.x, y: spot.y - s.height / 2))
+            }
+            /// A span from y0 to y1 drawn at x inside a margin, with ticks, and its number out past the card's edge.
+            func vertical(_ x: CGFloat, _ y0: CGFloat, _ y1: CGFloat, _ value: CGFloat, guideTo: CGFloat?, right: Bool) {
+                stroke([at(x, y0), at(x, y1)])
+                for y in [y0, y1] { stroke([at(x - 3, y), at(x + 3, y)]) }
+                if let guideTo { stroke([at(x, y0), at(guideTo, y0)], dashed: true); stroke([at(x, y1), at(guideTo, y1)], dashed: true) }
+                let mid = (y0 + y1) / 2, edge: CGFloat = right ? card.width : 0
+                stroke([at(x, mid), at(edge + (right ? 10 : -10), mid)], dashed: true)
+                label(value, at: at(edge + (right ? 12 : -12), mid), alignRight: !right)
             }
             let p = parts, w = card.width, h = card.height
-            let midX = p.art.midX
-            measure(at(midX, 0), at(midX, p.art.minY), margins["top"] ?? 0, labelAt: at(midX + 6, p.art.minY / 2))
+            let left: CGFloat = 10
+            vertical(left, 0, p.art.minY, margins["top"] ?? 0, guideTo: p.art.minX, right: false)
+            vertical(left, p.art.maxY, p.title.minY, gaps["art to title"] ?? 0, guideTo: p.title.minX - 4, right: false)
+            vertical(left, p.title.maxY, p.message.minY, gaps["title to message"] ?? 0, guideTo: p.message.minX - 4, right: false)
+            vertical(left, p.message.maxY, p.cancel.minY, gaps["message to buttons"] ?? 0, guideTo: p.cancel.minX, right: false)
+            vertical(w - left, p.quit.maxY, h, margins["bottom"] ?? 0, guideTo: nil, right: true)
+            // The side margins along the buttons' row, their numbers under the card.
             let rowY = (p.cancel.minY + p.cancel.maxY) / 2
-            measure(at(0, rowY), at(p.cancel.minX, rowY), margins["left"] ?? 0, labelAt: at(2, rowY - 12))
-            measure(at(p.quit.maxX, rowY), at(w, rowY), margins["right"] ?? 0, labelAt: at(p.quit.maxX - 18, rowY - 12))
-            let footX = p.quit.midX
-            measure(at(footX, p.quit.maxY), at(footX, h), margins["bottom"] ?? 0, labelAt: at(footX + 6, (p.quit.maxY + h) / 2))
-            let gapX = p.message.minX + 14
-            measure(at(midX - 40, p.art.maxY), at(midX - 40, p.title.minY), gaps["art to title"] ?? 0, labelAt: at(midX - 86, (p.art.maxY + p.title.minY) / 2))
-            measure(at(p.title.minX - 8, p.title.maxY), at(p.title.minX - 8, p.message.minY), gaps["title to message"] ?? 0,
-                    labelAt: at(p.title.minX - 52, (p.title.maxY + p.message.minY) / 2))
-            measure(at(gapX, p.message.maxY), at(gapX, p.cancel.minY), gaps["message to buttons"] ?? 0, labelAt: at(gapX + 6, (p.message.maxY + p.cancel.minY) / 2))
+            for (x0, x1, value) in [(CGFloat(0), p.cancel.minX, margins["left"] ?? 0), (p.quit.maxX, w, margins["right"] ?? 0)] {
+                stroke([at(x0, rowY), at(x1, rowY)])
+                for x in [x0, x1] { stroke([at(x, rowY - 3), at(x, rowY + 3)]) }
+                let mid = (x0 + x1) / 2
+                stroke([at(mid, rowY), at(mid, h + 10)], dashed: true)
+                label(value, at: at(mid - 8, h + 20))
+            }
             return true
         }
         let png = try #require(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:]))
@@ -920,7 +928,7 @@ struct PanelPolishShots {
                             "message to buttons": min(cancelBox.minY, quitBox.minY) - lines.maxY]
                 for (gap, g) in gaps { #expect(g <= inset + 0.5, "\(name) \(gap) \(g)") }
                 // Two levels: within the text tight steps, then the margin's own 20 before the buttons.
-                #expect(abs(gaps["art to title", default: 0] - Tokens.Space.x3) <= 0.5, "\(name) \(gaps)")
+                #expect(abs(gaps["art to title", default: 0] - Tokens.Space.x4) <= 0.5, "\(name) \(gaps)")
                 #expect(abs(gaps["title to message", default: 0] - Tokens.Space.x1) <= 0.5, "\(name) \(gaps)")
                 #expect(abs(gaps["message to buttons", default: 0] - inset) <= 0.5, "\(name) \(gaps)")
                 // Two lines near-equal, neither a lone word.
