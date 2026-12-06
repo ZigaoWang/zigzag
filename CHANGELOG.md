@@ -7,6 +7,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Fixed
 - A download rule that hands a link to a service like aria2 no longer sends a file name Zigzag only guessed from the address, which saved a file with no name in its address under a UUID or a hash: a parameter that is only {filename}, like aria2's out, is left out then, so the service uses the name the site gives. A name the site sent with the file is passed on, a parameter that is only one token with no value, like {referrer}, is left out the same way, and a download clicked twice while its handoff is under way is handed off once. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#714](https://github.com/ZigaoWang/zigzag/issues/714))
+- A video playing with its sound on now follows you into the mini player the first time you leave its tab, however it started and however short it is: one opened from a link or a thumbnail no longer waits for the second time. A video in a tab you muted stays in its page. Show Video on a now-playing row shows where the video will go, the sidebar or floating, keeps you on your tab even on a double-click, and is also on the row in the sidebar from the screen edge. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [1.0.0] - 2026-11-30
 
