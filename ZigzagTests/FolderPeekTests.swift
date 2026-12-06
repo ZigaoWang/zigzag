@@ -197,6 +197,41 @@ struct FolderPeekTests {
         }
     }
 
+    @Test func textBeingTypedKeepsTheKeyboard() async throws {
+        try await inWindow(pages: FolderPeek.filterThreshold + 1) { controller, folder, _ in
+            let peek = controller.folderPeek
+            let window = try #require(controller.window)
+            let other = try #require(Library.shared.addFolder(named: "Other", with: [], in: space))
+            let renaming = try row(controller, other.id)
+            let folderRow = try row(controller, folder.id)
+            // A rename underway: the filter leaves it be, and the panel going doesn't end it.
+            renaming.beginRename()
+            #expect(renaming.isRenaming)
+            peek.rested(on: folder.id, row: folderRow)
+            let filter = try #require(peek.panel?.filter)
+            peek.debugPointer = .panel
+            peek.followPointer()
+            #expect(filter.field.currentEditor() == nil)
+            peek.hide()
+            #expect(renaming.isRenaming)
+            window.makeFirstResponder(window.contentView)
+            #expect(!renaming.isRenaming)
+            // Any field being typed in, the same.
+            let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 100, height: 22))
+            window.contentView?.addSubview(field)
+            defer { field.removeFromSuperview() }
+            window.makeFirstResponder(field)
+            #expect(field.currentEditor() != nil)
+            peek.debugPointer = .row
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            peek.debugPointer = .panel
+            peek.followPointer()
+            #expect(peek.panel?.filter?.field.currentEditor() == nil)
+            peek.hide()
+            #expect(field.currentEditor() != nil)
+        }
+    }
+
     @Test func pickingAPageOpensItAndLeavesTheFolderShut() async throws {
         try await inWindow { controller, folder, pins in
             let peek = controller.folderPeek

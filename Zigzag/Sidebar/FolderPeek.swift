@@ -458,10 +458,13 @@ final class FolderPeekController {
         }
     }
 
-    /// The pointer on the panel: its filter takes the keyboard, so typing narrows the list.
+    /// The pointer on the panel: its filter takes the keyboard, so typing narrows the list. Text being typed
+    /// elsewhere (a rename, find, the address) keeps it.
     private func focusFilter() {
         guard let field = panel?.filter?.field, let window = field.window, field.currentEditor() == nil else { return }
-        focusBefore = window.firstResponder
+        let before = window.firstResponder
+        if let text = before as? NSTextView, text.isFieldEditor || text.isEditable { return }
+        focusBefore = before
         window.makeFirstResponder(field)
     }
 
