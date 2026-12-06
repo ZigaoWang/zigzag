@@ -393,8 +393,6 @@ struct MiniPlayerDockShots {
         }
     }
 
-    /// Settings › Tabs' Video rows with Mini player among them, light and dark: its title, line and choice on the same
-    /// edges as the rows around it.
     /// A now-playing row offering Show Video, with the glyph for where the video goes.
     @Test func aRowOfferingShowVideo() throws {
         let space = Library.shared.spaces[0].id
@@ -420,7 +418,7 @@ struct MiniPlayerDockShots {
                 let row = try #require(sidebar.nowPlayingCards.first { $0.tab === playing && !$0.isLeaving })
                 Tokens.Motion.settle(row)
                 row.alphaValue = 1
-                #expect(row.dockControl == .show && row.dockButton.symbol == (docks ? "sidebar.left" : "pip"))
+                #expect(row.dockControl == .show && row.dockButton.symbol == (docks ? SidebarView.toggleSymbol(onRight: BrowserRootView.sidebarOnRight) : "pip"))
                 let rep = try render(try #require(controller.window?.contentView))
                 let name = "row-show-video-\(docks ? "sidebar" : "floating")-\(dark ? "dark" : "light").png"
                 try #require(rep.representation(using: .png, properties: [:])).write(to: folder.appendingPathComponent(name))
@@ -430,6 +428,8 @@ struct MiniPlayerDockShots {
         }
     }
 
+    /// Settings › Tabs' Video rows with Mini player among them, light and dark: its title, line and choice on the same
+    /// edges as the rows around it.
     @Test func theSettingSitsWithTheVideoRows() throws {
         let folder = Self.shots.appendingPathComponent("states")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
