@@ -9,6 +9,11 @@
 
 ## [Unreleased]
 
+### 修正
+- 開啟「深色網頁」後，本來就是深色的網站，例如深色主題下的 YouTube 和 Twitch，會保持原樣，不再被重複調暗；之前重複調暗會在它們的面板和影片上蓋一層灰色方塊。感謝 [miateo](https://github.com/miateo) 查明原因。([#712](https://github.com/ZigaoWang/zigzag/issues/712))
+- 沒有開啟的視窗時，從已安裝的網頁 App、Zigzag Mini、AppleScript 或 AI App 在新視窗中打開連結，不會再取代 Zigzag 為下次保留的分頁。沒有開啟的視窗時，它們現在會像 ⌘N 一樣，先恢復你儲存的視窗。
+- 滑動時用點按或快速鍵切換空間，頁面上不再留下某個空間的畫面。([#713](https://github.com/ZigaoWang/zigzag/issues/713))
+
 ## [0.10.3] - 2026-12-03
 
 ### 修正

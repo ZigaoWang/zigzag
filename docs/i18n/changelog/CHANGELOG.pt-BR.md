@@ -4,6 +4,11 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Corrigido
+- Com Páginas escuras ativadas, sites que já são escuros, como o YouTube e a Twitch nos temas escuros, ficam como estão em vez de serem escurecidos de novo, o que desenhava caixas cinza sobre os painéis e os vídeos. Agradecimentos a [miateo](https://github.com/miateo) pelo diagnóstico. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
+- Abrir um link em uma nova janela quando nenhuma janela está aberta, a partir de um app web instalado, do Zigzag Mini, do AppleScript ou de um app de IA, não substitui mais as abas que o Zigzag guardava para a próxima vez. Sem nenhuma janela aberta, eles agora trazem de volta primeiro suas janelas salvas, como o ⌘N faz.
+- Trocar de espaço com um clique ou um atalho enquanto desliza não deixa mais a imagem de um espaço sobre a página. ([#713](https://github.com/ZigaoWang/zigzag/issues/713))
+
 ## [0.10.3] - 2026-12-03
 
 ### Corrigido
