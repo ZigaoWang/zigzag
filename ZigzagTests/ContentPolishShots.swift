@@ -137,6 +137,84 @@ struct ContentPolishShots {
         }
     }
 
+    // MARK: - Tab overview close button
+
+    /// A page picture: a light or dark page with lines of text, or a busy one of colored stripes.
+    private static func page(_ kind: Int) -> NSImage {
+        NSImage(size: NSSize(width: 1280, height: 800), flipped: true) { rect in
+            let ground: NSColor = kind == 0 ? .white : kind == 1 ? NSColor(white: 0.07, alpha: 1) : .systemTeal
+            ground.setFill()
+            rect.fill()
+            if kind == 2 {
+                for (i, color) in [NSColor.systemOrange, .systemYellow, .systemPurple, .white, .black].enumerated() {
+                    color.setFill()
+                    NSRect(x: CGFloat(i) * 260 + 300, y: 0, width: 130, height: 800).fill()
+                }
+            } else {
+                (kind == 0 ? NSColor(white: 0.25, alpha: 1) : NSColor(white: 0.85, alpha: 1)).setFill()
+                for row in 0..<12 { NSRect(x: 80, y: 60 + CGFloat(row) * 56, width: row % 3 == 0 ? 700 : 1100, height: 18).fill() }
+            }
+            return true
+        }
+    }
+
+    /// The × on overview cards at the smallest and largest card widths, over a light, a dark and a busy page: the card
+    /// under the pointer, the × under it and pressed, a keyboard-focused card and the current one.
+    @Test func tabOverviewClose() throws {
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tabs = (0..<3).map { i in
+            let tab = manager.newTab(url: URL(string: "about:blank#\(i)"), spaceID: space)
+            tab.debugUseSnapshot(Self.page(i))
+            return tab
+        }
+        var lines: [String] = []
+        for dark in [false, true] {
+            for width in [Tokens.Metric.deskCardWidth, Tokens.Metric.deskCardMaxWidth] {
+                let inset = Tokens.Space.x1
+                let height = round((width - inset * 2) * 0.625) + TabThumbnailView.titleHeight + inset
+                let states = ["card-hover", "close-hover", "close-pressed", "focused", "current"]
+                let gap: CGFloat = 16
+                let size = NSSize(width: CGFloat(states.count) * (width + gap) + gap, height: CGFloat(tabs.count) * (height + gap) + gap)
+                let (window, host) = Self.host(size, dark: dark)
+                defer { window.close() }
+                for (row, tab) in tabs.enumerated() {
+                    for (col, state) in states.enumerated() {
+                        let card = TabThumbnailView()
+                        card.inset = inset
+                        card.showsRing = true
+                        card.onClose = {}
+                        card.configure(tab)
+                        card.frame = NSRect(x: gap + CGFloat(col) * (width + gap), y: gap + CGFloat(row) * (height + gap), width: width, height: height)
+                        host.addSubview(card)
+                        card.layoutSubtreeIfNeeded()
+                        card.isFocused = state == "focused"
+                        card.isCurrent = state == "current"
+                        card.isHovered = true
+                        let close = try #require(Self.all(card).compactMap { $0 as? InteractiveView }.first { $0.accessibilityLabel() == "Close Tab" })
+                        #expect(!close.isHidden, "the × shows on a hovered card")
+                        #expect(close.accessibilityRole() == .button)
+                        close.isHovered = state == "close-hover" || state == "close-pressed"
+                        close.isPressed = state == "close-pressed"
+                        if row == 0, col == 0 {
+                            let target = close.convert(close.bounds, to: card)
+                            let picture = card.imageClip.frame
+                            lines.append("\(dark ? "dark" : "light") \(Int(width)): target \(target) picture \(picture) inset right \(picture.maxX - target.maxX) top \(target.minY - picture.minY)")
+                            #expect(target.width >= 24 && target.height >= 24, "the ×'s target is at least 24pt")
+                            #expect(picture.contains(target), "the ×'s target stays on the picture")
+                        }
+                    }
+                }
+                Self.pump(0.3)
+                try Self.save(host, "overview-close-\(Int(width))", dark: dark)
+            }
+        }
+        try lines.joined(separator: "\n").write(to: Self.shots.appendingPathComponent("overview-close.txt"), atomically: true, encoding: .utf8)
+    }
+
     // MARK: - History and Archive
 
     @Test func historyAndArchiveEndOnTheGutter() async throws {
