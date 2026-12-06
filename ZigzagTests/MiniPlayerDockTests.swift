@@ -351,6 +351,57 @@ struct MiniPlayerDockTests {
     }
 
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func theCardsOwnButtonDocksAndFloatsIt() async throws {
+        try await withPlayer(docked: false) { session, player, _ in
+            let controller = session.controller, sidebar = controller.sidebar
+            let card = try #require(player.card)
+            let button = card.debugDockButton
+            try await wait("the card rests") { !card.isGrowing && !card.isSettling }
+            player.place()
+            card.layoutSubtreeIfNeeded()
+            #expect(card.dockControl == .dock && !button.isHidden)
+            #expect(button.toolTip == "Dock in Sidebar" && button.accessibilityLabel() == "Dock in Sidebar" && button.symbol == "sidebar.left")
+            card.debugPress("dock")
+            try await wait("the card is in the sidebar") { card.isDocked }
+            #expect(player.isDocked && MiniPlayer.docks && player.card === card)
+            #expect(card.dockControl == .undock && button.toolTip == "Undock from Sidebar")
+            card.debugPress("dock")
+            try await wait("the card floats") { !card.isDocked && !card.isSettling }
+            #expect(!player.isDocked && !MiniPlayer.docks && card.window is MiniPlayerPanel && card.dockControl == .dock)
+
+            // The sidebar on the right: its glyph shows that side.
+            BrowserRootView.sidebarOnRight = true
+            player.place()
+            card.layoutSubtreeIfNeeded()
+            #expect(button.symbol == "sidebar.right")
+            BrowserRootView.sidebarOnRight = false
+
+            // The sidebar hidden: no button, and nothing to press.
+            controller.toggleBrowserSidebar(nil)
+            controller.root.layoutSubtreeIfNeeded()
+            player.place()
+            #expect(card.dockControl == nil && button.isHidden)
+            card.debugPress("dock")
+            #expect(!player.isDocked && !MiniPlayer.docks)
+            controller.toggleBrowserSidebar(nil)
+            controller.root.layoutSubtreeIfNeeded()
+            player.place()
+            #expect(card.dockControl == .dock)
+
+            // A window too short to show the docked video: none either.
+            let frame = try #require(controller.window?.frame)
+            controller.window?.setFrame(NSRect(x: frame.minX, y: frame.minY, width: frame.width, height: 380), display: true)
+            controller.root.layoutSubtreeIfNeeded()
+            player.place()
+            #expect(!sidebar.dockFits && card.dockControl == nil && button.isHidden)
+            controller.window?.setFrame(frame, display: true)
+            controller.root.layoutSubtreeIfNeeded()
+            player.place()
+            #expect(card.dockControl == .dock)
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
     func aDropOverTheSidebarDocksAndOneElsewhereFloats() async throws {
         try await withPlayer(docked: false) { session, player, _ in
             let sidebar = session.controller.sidebar, tab = session.tab
