@@ -713,7 +713,9 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   quiet choice alone at the leading end). Confirmations, page dialogs, extension and save-password prompts use it.
   The one about quitting is the compact card (`Dialog.compactWidth`): the app icon centered on top, its ink
   `compactInset` from the edge, the title and message centered and evenly wrapped, and the two answers sharing the row,
-  the card's corners concentric with their ends.
+  the card's corners concentric with their ends. Its edge is the quieter `cardEdge`, Cancel a soft fill with no ring
+  (`softControlFill`), and Quit the deep accent with white words in dark mode too (`Theme.deepAccent`), as a tactile
+  primary is; the message breaks into two near-even lines, the second the longer, never a lone word.
   A form (`FormSheet`) is the same dialog with rows between the text and the buttons: a field, or a control after
   its label, the labels sharing a column. For what needs more than yes or no: a profile's name and color (the
   space editor's `LookSwatch`), or its name typed to remove it. Return confirms once it can be, never what's

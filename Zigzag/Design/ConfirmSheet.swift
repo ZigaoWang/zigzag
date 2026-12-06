@@ -17,6 +17,8 @@ final class ConfirmSheet: NSView {
     private let icon: NSImageView?
     /// The compact card's title, centered under the icon.
     private let compactTitle: NSTextField
+    /// The message as written, before the compact card breaks it into even lines.
+    private let message: String
     private let buttons = DialogButtons()
     private let confirm: PillButton
     private let cancel = PillButton(title: String(localized: "Cancel", comment: "Button in a sheet that asks before doing something."), style: .plain)
@@ -31,13 +33,14 @@ final class ConfirmSheet: NSView {
                  completion: @escaping (Choice) -> Void) {
         header = DialogHeader(title: title)
         body = .dialogText(message)
+        self.message = message
         icon = picture.map { NSImageView(image: $0) }
         compactTitle = .dialogText(title, font: Tokens.Font.body(.semibold))
         compactTitle.textColor = Tokens.Color.textPrimary
         compactTitle.maximumNumberOfLines = 2
         if let icon {
             icon.imageScaling = .scaleProportionallyUpOrDown
-            body.font = Tokens.Font.detail()
+            body.font = Tokens.Font.small()
             for field in [compactTitle, body] { field.alignment = .center }
         }
         confirm = PillButton(title: confirmTitle, style: .prominent)
@@ -54,6 +57,10 @@ final class ConfirmSheet: NSView {
             header.isHidden = true
             buttons.fillsRow = true
             panel.radius = Self.compactRadius
+            panel.edgeColor = Tokens.Color.cardEdge
+            panel.edgeWidth = Tokens.Metric.hairline
+            // Cancel is a soft fill with no ring; the default is set in the deep accent once the sheet has a window.
+            cancel.customFill = Tokens.Color.softControlFill
         }
         buttons.trailing = [cancel, alternate, confirm].compactMap { $0 }
         confirm.onClick = { [weak self] _ in self?.finish(.confirm) }
@@ -86,6 +93,8 @@ final class ConfirmSheet: NSView {
         sheet.frame = host.bounds
         sheet.autoresizingMask = [.width, .height]
         host.addSubview(sheet)
+        // The compact card's default keeps the deep accent with white words in dark mode too, as a tactile primary does.
+        if sheet.icon != nil, !sheet.isDestructive { sheet.confirm.tint = Brand.Theme.for(host).deepAccent }
         sheet.updateBackdrop()
         sheet.alphaValue = 0
         // A question that interrupts you always eases in and out, even when a key brought it: unlike a menu you call
@@ -282,6 +291,24 @@ final class ConfirmSheet: NSView {
         return ceil(high)
     }
 
+    /// A sentence that wraps to two lines, broken where the lines come out most even, the second the longer of two
+    /// near-equal choices and never a lone word; nil for one line, more than two, or a language without spaces.
+    static func twoLines(_ text: String, font: NSFont, room: CGFloat) -> (text: String, width: CGFloat)? {
+        let words = text.split(separator: " ").map(String.init)
+        guard words.count > 3 else { return nil }
+        func width(_ line: String) -> CGFloat { ceil((line as NSString).size(withAttributes: [.font: font]).width) }
+        guard width(text) > room else { return nil }
+        var best: (text: String, width: CGFloat, score: CGFloat)?
+        for split in 1..<(words.count - 1) {
+            let first = words[..<split].joined(separator: " "), second = words[split...].joined(separator: " ")
+            let a = width(first), b = width(second)
+            guard a <= room, b <= room else { continue }
+            let score = max(a, b) + (a > b ? (a - b) / 4 : 0)
+            if best.map({ score < $0.score }) ?? true { best = (first + "\n" + second, max(a, b), score) }
+        }
+        return best.map { ($0.text, $0.width) }
+    }
+
     /// Where the compact card's parts go, and its height: the icon's ink, the title's caps and the buttons' edges all
     /// `compactInset` from the card's.
     private func compactFrames(width: CGFloat) -> (icon: NSRect, title: NSRect, message: NSRect, buttons: NSRect, height: CGFloat) {
@@ -295,9 +322,18 @@ final class ConfirmSheet: NSView {
             return NSRect(x: round((width - w) / 2), y: y, width: w, height: field.wrappedHeight(w))
         }
         let font = compactTitle.font ?? Tokens.Font.body(.semibold)
-        let capsTop = iconFrame.maxY - clear + Tokens.Space.x3
+        let capsTop = iconFrame.maxY - clear + Tokens.Dialog.compactIconGap
         let title = centered(compactTitle, at: capsTop - (font.ascender - font.capHeight).rounded())
-        let message = centered(body, at: title.maxY + Tokens.Space.x1)
+        let lines = Self.twoLines(self.message, font: body.font ?? Tokens.Font.small(), room: room - Label.inset * 2)
+        if body.stringValue != lines?.text ?? self.message { body.stringValue = lines?.text ?? self.message }
+        var message = centered(body, at: title.maxY + Tokens.Space.x1)
+        if let lines {
+            // As narrow as the longer line, give or take the cell's own rounding.
+            let twoLines = body.wrappedHeight(room)
+            var w = lines.width + Label.inset * 2
+            while w < room, body.wrappedHeight(w) > twoLines { w += 1 }
+            message = NSRect(x: round((width - w) / 2), y: message.minY, width: w, height: body.wrappedHeight(w))
+        }
         let buttonsY = message.maxY + Tokens.Space.x4
         let buttons = NSRect(x: inset, y: buttonsY, width: width - inset * 2, height: DialogButtons.height)
         return (iconFrame, title, message, buttons, buttons.maxY + inset)
