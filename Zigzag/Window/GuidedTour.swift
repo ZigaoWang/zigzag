@@ -15,8 +15,19 @@ final class GuidedTour: NSView {
     private let note = Label("", font: Tokens.Font.body(), color: Tokens.Color.textSecondary)
     private var caps: [(ColorView, Label)] = []
     private let skip = PillButton(title: String(localized: "Skip", comment: "Button in the getting-started guide, a card in the window: skips the step."))
-    /// Ends the guide for good; Help › Getting Started brings it back.
-    private let close = TourEndButton(name: String(localized: "End Tour", comment: "Button in the getting-started guide, a card in the window: ends the whole guide; Help › Getting Started brings it back."))
+    private static let endName = String(localized: "End Tour", comment: "Button in the getting-started guide, a card in the window: ends the whole guide; Help › Getting Started brings it back.")
+    /// Asks before ending the guide, so a misclick doesn't lose it.
+    private let close = TourEndButton(name: endName)
+    // The question × asks, in the step's card: Keep Going, the default, and End Tour.
+    private let keepGoing = PillButton(title: String(localized: "Keep Going", comment: "Button in the getting-started guide, a card in the window, after its × was clicked: goes back to the step, the guide goes on."), style: .prominent)
+    private let endTour = PillButton(title: endName)
+    private static let askTitle = String(localized: "End the tour?", comment: "Question in the getting-started guide, a card in the window, after its × was clicked. Its buttons are Keep Going and End Tour.")
+    private static let askNote = String(localized: "Help › Getting Started brings it back.", comment: "Under the question End the tour? in the getting-started guide, a card in the window. Help › Getting Started is the menu item that starts the guide again.")
+    /// × was clicked: the card asks whether to end, over the card it was, until answered or the guide moves on.
+    private var asksToEnd = false
+    /// The card's step, done note or hint when × was clicked, and its width.
+    private var askedOver = ""
+    private var askedWidth: CGFloat = 0
     private let finish = PillButton(title: String(localized: "Start Browsing", comment: "Button that ends the getting-started guide, a card in the window, after its last step."), style: .prominent)
     // The last card: a note from the person who made Zigzag.
     private let wordmark = WordmarkView()
@@ -86,7 +97,15 @@ final class GuidedTour: NSView {
         skip.cornerRadius = Tokens.Tour.controlRadius
         skip.padding = Tokens.Tour.skipPad
         skip.font = Tokens.Font.body(.medium)
-        [step, check, title, note, skip, close, finish, wordmark, letter, signature].forEach { card.addSubview($0) }
+        // The question's buttons as tall as Skip, with its corners and padding.
+        endTour.customFill = Tokens.Color.softControlFill
+        for button in [keepGoing, endTour] {
+            button.cornerRadius = Tokens.Tour.controlRadius
+            button.padding = Tokens.Tour.skipPad
+            button.font = Tokens.Font.body(.medium)
+            button.isHidden = true
+        }
+        [step, check, title, note, skip, close, keepGoing, endTour, finish, wordmark, letter, signature].forEach { card.addSubview($0) }
         // Layers of their own, for the cross-fade when a step's words change in place.
         [title, note].forEach { $0.lineBreakMode = .byTruncatingTail; $0.wantsLayer = true }
         wordmark.color = .white
@@ -101,7 +120,9 @@ final class GuidedTour: NSView {
         addSubview(card)
         skip.onClick = { [weak self] _ in self?.skipShownStep() }
         finish.onClick = { [weak self] _ in self?.end() }
-        close.onClick = { [weak self] _ in
+        close.onClick = { [weak self] _ in self?.askToEnd() }
+        keepGoing.onClick = { [weak self] _ in self?.keepGoingOn() }
+        endTour.onClick = { [weak self] _ in
             Tutorial.isHidden = true
             self?.end()
         }
@@ -123,6 +144,7 @@ final class GuidedTour: NSView {
         check.contentTintColor = accent
         // Start Browsing is in the accent of the space you're in now, not the one it was first drawn in.
         finish.stateDidChange(animated: false)
+        keepGoing.stateDidChange(animated: false)
     }
 
     override func viewDidChangeEffectiveAppearance() {
@@ -201,6 +223,29 @@ final class GuidedTour: NSView {
         demo.clear()
     }
 
+    /// × asks first: the same card turns into the question, the ring and the demo on the page left as they are.
+    private func askToEnd() {
+        guard !ending, !swapping, !asksToEnd else { return }
+        let d = display
+        guard !d.isFinal else { return }
+        askedOver = progress(d)
+        askedWidth = pillSize(d).width
+        asksToEnd = true
+        refresh(animated: true)
+    }
+
+    /// Back to the card that was showing, nothing skipped.
+    private func keepGoingOn() {
+        guard asksToEnd else { return }
+        asksToEnd = false
+        refresh(animated: true)
+    }
+
+    /// What the guide is on: a change here (the step done, its note moving on, a hint) answers the question for you.
+    private func progress(_ d: Display) -> String {
+        "\(Tutorial.current?.id ?? "") \(d.isDone) \(d.isFinal) \(d.target)"
+    }
+
     private func end() {
         stop()
         Tokens.Motion.animate(Tokens.Motion.leaving, evenFromKeyboard: true, { self.animator().alphaValue = 0 },
@@ -228,6 +273,8 @@ final class GuidedTour: NSView {
             if !onTop, overlay.subviews.first !== self { overlay.addSubview(self, positioned: .below, relativeTo: nil) }
         }
         if isAside != aside { isAside = aside }
+        // Back from stepping aside as the step's own card.
+        if aside, asksToEnd { asksToEnd = false }
         let alpha: CGFloat = aside ? 0 : 1
         if alphaValue != alpha {
             if animated {
@@ -267,6 +314,8 @@ final class GuidedTour: NSView {
         var target: String
         /// The step this card is, when it's a step's own card (with its count and Skip).
         var step: String? = nil
+        /// × was clicked: the card asks whether to end, over this card.
+        var asksToEnd = false
     }
 
     /// The + made a space and opened its editor. Making it already counted, so the guide is on to "go back" by now,
@@ -280,8 +329,20 @@ final class GuidedTour: NSView {
     private var debugDisplay: Display?
     #endif
 
-    /// Every card of a step looks the same: a hint in the middle of one keeps its count, with Skip shown but off.
+    /// What the card shows: its own card, or the question × asks over it while the guide stays where it was.
     private var display: Display {
+        var d = cardDisplay
+        guard asksToEnd else { return d }
+        if progress(d) != askedOver {
+            asksToEnd = false
+            return d
+        }
+        d.asksToEnd = true
+        return d
+    }
+
+    /// Every card of a step looks the same: a hint in the middle of one keeps its count, with Skip shown but off.
+    private var cardDisplay: Display {
         #if DEBUG
         if let debugDisplay { return debugDisplay }
         #endif
@@ -493,7 +554,8 @@ final class GuidedTour: NSView {
     private func apply(_ d: Display, animated: Bool) {
         caps.forEach { $0.0.removeFromSuperview() }
         caps = []
-        for key in d.keys {
+        let asking = d.asksToEnd
+        for key in asking ? [] : d.keys {
             // Drawn as Zigzag's other keycaps are: a faint fill with a hairline edge, the key in the card's ink.
             let cap = ColorView(color: Tokens.Color.keyCapFill)
             cap.wantsLayer = true
@@ -507,9 +569,10 @@ final class GuidedTour: NSView {
             card.addSubview(cap)
             caps.append((cap, label))
         }
-        shownStep = d.step
+        shownStep = asking ? nil : d.step
+        let words = asking ? (title: Self.askTitle, note: Self.askNote) : (title: d.title, note: d.note)
         // New words in the same card (the bar's typing hints) cross-fade in rather than swapping in one frame.
-        if animated, title.stringValue != d.title || note.stringValue != d.note {
+        if animated, title.stringValue != words.title || note.stringValue != words.note {
             for label in [title, note] {
                 let fade = CATransition()
                 fade.type = .fade
@@ -518,20 +581,22 @@ final class GuidedTour: NSView {
                 label.layer?.add(fade, forKey: "words")
             }
         }
-        title.stringValue = d.title
-        note.stringValue = d.note
+        title.stringValue = words.title
+        note.stringValue = words.note
         step.stringValue = d.count
-        check.isHidden = !d.isDone
+        check.isHidden = !d.isDone || asking
         // Mid-step hints are part of a step: Skip stays in its place but can't be pressed there.
-        skip.isHidden = d.isDone || d.isFinal || d.count.isEmpty
+        skip.isHidden = asking || d.isDone || d.isFinal || d.count.isEmpty
         skip.isEnabled = d.step != nil
-        close.isHidden = d.isFinal
-        countShown = !(d.isDone || d.isFinal || d.count.isEmpty)
+        close.isHidden = asking || d.isFinal
+        countShown = !(asking || d.isDone || d.isFinal || d.count.isEmpty)
         step.isHidden = !countShown
+        [keepGoing, endTour].forEach { $0.isHidden = !asking }
+        if asking { keepGoing.stateDidChange(animated: false) }
         finish.isHidden = !d.isFinal
         card.radius = d.isFinal ? Tokens.Radius.large : Tokens.Tour.cardRadius
         if d.isFinal { finish.stateDidChange(animated: false) }
-        note.isHidden = d.isFinal || d.note.isEmpty
+        note.isHidden = d.isFinal || words.note.isEmpty
         [wordmark, letter, signature].forEach { $0.isHidden = !d.isFinal }
         title.alignment = d.isFinal ? .center : .left
         title.font = d.isFinal ? Brand.displayFont(Tokens.TypeSize.display) : Tokens.Font.title()
@@ -574,6 +639,10 @@ final class GuidedTour: NSView {
             return NSSize(width: F.finalWidth, height: F.finalPad + F.finalWordmark + Tokens.Space.x6 + F.finalTitleHeight + Tokens.Space.x3 + lh
                           + Tokens.Space.x3 + signature.lineHeight + Tokens.Space.x8 + Tokens.Space.x10 + F.finalPad)
         }
+        if d.asksToEnd {
+            // As wide as the card it asks over, and as every step's.
+            return NSSize(width: max(ceil(askWidth(text: max(title.inkWidth, note.inkWidth))), stepsWidth, askedWidth), height: Tokens.Tour.rowHeight)
+        }
         let keys = caps.map { max(Tokens.Tour.keySide, $0.1.inkWidth + Tokens.Space.x4) }.reduce(0, +) + CGFloat(max(caps.count - 1, 0)) * Tokens.Tour.keyGap
         let text = max(title.inkWidth, d.note.isEmpty ? 0 : note.inkWidth)
         let width = cardWidth(lead: d.isDone ? Tokens.Tour.checkInk : keys, text: text, skips: !skip.isHidden, ends: !close.isHidden,
@@ -593,14 +662,20 @@ final class GuidedTour: NSView {
         return width + T.inset
     }
 
-    /// The widest step's card in this language, at least `cardWidth`: every step's card is this wide.
+    /// The question's width for its words: they, then Keep Going and End Tour.
+    private func askWidth(text: CGFloat) -> CGFloat {
+        typealias T = Tokens.Tour
+        return T.inset + text + T.wordsGap + keepGoing.fittingWidth + T.answerGap + endTour.fittingWidth + T.inset
+    }
+
+    /// The widest step's card in this language, at least `cardWidth` and the question × asks: every step's card is this wide.
     private lazy var stepsWidth: CGFloat = {
         let key = Label("", font: Tokens.Font.heading(.medium), color: Tokens.Color.textPrimary)
         let words = Label("", font: title.font ?? Tokens.Font.title(), color: Tokens.Color.textPrimary)
         let under = Label("", font: note.font ?? Tokens.Font.body(), color: Tokens.Color.textPrimary)
         let count = Label("", font: step.font ?? Tokens.Font.small(), color: Tokens.Color.textPrimary)
         let steps = Tutorial.tasks.count
-        return Tutorial.tasks.enumerated().map { index, task in
+        let widest = Tutorial.tasks.enumerated().map { index, task in
             let keys = task.keys.map { k -> CGFloat in key.stringValue = k; return max(Tokens.Tour.keySide, key.inkWidth + Tokens.Space.x4) }.reduce(0, +)
                 + CGFloat(max(task.keys.count - 1, 0)) * Tokens.Tour.keyGap
             words.stringValue = task.title
@@ -608,6 +683,10 @@ final class GuidedTour: NSView {
             count.stringValue = String(localized: "Step \(index + 1) of \(steps)", comment: "Which step of the getting-started guide, a card in the window this is, like Step 2 of 7.")
             return ceil(cardWidth(lead: keys, text: max(words.inkWidth, task.note.isEmpty ? 0 : under.inkWidth), skips: true, ends: true, count: count.inkWidth))
         }.reduce(Self.cardWidth, max)
+        // The question × asks fits in it too.
+        words.stringValue = Self.askTitle
+        under.stringValue = Self.askNote
+        return max(widest, ceil(askWidth(text: max(words.inkWidth, under.inkWidth))))
     }()
 
     private func layoutTour(_ d: Display, animated: Bool, movesCard: Bool = true) {
@@ -863,7 +942,7 @@ final class GuidedTour: NSView {
         typealias T = Tokens.Tour
         let p = T.inset, side = T.controlSide
         var x = p
-        if d.isDone {
+        if d.isDone, !d.asksToEnd {
             // The circle, not its frame, `inset` from the edge.
             let c = T.checkSide, margin = (T.checkSide - T.checkInk) / 2
             check.frame = NSRect(x: x - margin, y: top + (height - c) / 2, width: c, height: c)
@@ -882,8 +961,13 @@ final class GuidedTour: NSView {
         skip.frame = NSRect(x: (close.isHidden ? width - p : close.frame.minX - T.skipGap) - sw, y: top + (height - side) / 2, width: sw, height: side)
         let cw = ceil(step.inkWidth) + Label.inset * 2
         step.frame = NSRect(x: skip.frame.minX - T.countGap - cw + Label.inset, y: top + step.centeredY(in: height), width: cw, height: step.lineHeight)
+        // The question's buttons in their place: End Tour at the edge, Keep Going beside it.
+        let ew = endTour.fittingWidth, kw = keepGoing.fittingWidth
+        endTour.frame = NSRect(x: width - p - ew, y: top + (height - side) / 2, width: ew, height: side)
+        keepGoing.frame = NSRect(x: endTour.frame.minX - T.answerGap - kw, y: top + (height - side) / 2, width: kw, height: side)
         // The words take what's left, ending in "…" when the card is as narrow as the page.
-        let right = !step.isHidden ? step.frame.minX + Label.inset : !skip.isHidden ? skip.frame.minX : !close.isHidden ? close.frame.minX : width - p + T.wordsGap
+        let right = d.asksToEnd ? keepGoing.frame.minX : !step.isHidden ? step.frame.minX + Label.inset : !skip.isHidden ? skip.frame.minX
+            : !close.isHidden ? close.frame.minX : width - p + T.wordsGap
         let room = max(0, right - T.wordsGap - x)
         // The words' ink starts at `x`, past the label's own inset.
         let lx = x - Label.inset
@@ -960,6 +1044,10 @@ extension GuidedTour {
     var debugCardRadius: CGFloat { card.radius }
     var debugCardView: NSView { card }
     var debugCheck: NSView { check }
+    var debugAsksToEnd: Bool { asksToEnd }
+    var debugIsEnding: Bool { ending }
+    var debugKeepGoing: PillButton { keepGoing }
+    var debugEndTour: PillButton { endTour }
     /// Draws a step's card with these words in place, at the bottom of the page as the guide places it.
     func debugShowCard(keys: [String], title: String, note: String, count: String, done: Bool = false, hint: Bool = false) {
         let d = Display(keys: keys, title: title, note: note, count: count, isDone: done, isFinal: false, target: "", step: done || hint ? nil : "debug")

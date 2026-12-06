@@ -15788,6 +15788,24 @@
         "state": "translated",
         "value": "Mostra video"
       }
+    },
+    "End the tour?": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Terminare il tour?"
+      }
+    },
+    "Keep Going": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Continua"
+      }
+    },
+    "Help › Getting Started brings it back.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Aiuto › Introduzione lo riporta indietro."
+      }
     }
   },
   "InfoPlist": {

@@ -16496,6 +16496,24 @@
         "state": "translated",
         "value": "Pokaż wideo"
       }
+    },
+    "End the tour?": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zakończyć przewodnik?"
+      }
+    },
+    "Keep Going": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Kontynuuj"
+      }
+    },
+    "Help › Getting Started brings it back.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "„Pomoc” › „Pierwsze kroki” go przywraca."
+      }
     }
   },
   "InfoPlist": {

@@ -15434,6 +15434,24 @@
         "state": "translated",
         "value": "비디오 보기"
       }
+    },
+    "End the tour?": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "투어를 끝내겠습니까?"
+      }
+    },
+    "Keep Going": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "계속하기"
+      }
+    },
+    "Help › Getting Started brings it back.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "도움말 › 시작하기로 다시 볼 수 있습니다."
+      }
     }
   },
   "InfoPlist": {

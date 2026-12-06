@@ -460,6 +460,8 @@ enum Tokens {
         /// End Tour's ×: its ink box, round caps included, and its stroke.
         static let endGlyph: CGFloat = 10
         static let endStroke: CGFloat = 1.5
+        /// Keep Going to End Tour, when × asks before ending.
+        static let answerGap: CGFloat = Space.x1 + 2
         /// The last step: its width, padding, the band the wordmark sits in, and the wordmark's height.
         static let finalWidth: CGFloat = 380
         static let finalPad: CGFloat = Space.x8

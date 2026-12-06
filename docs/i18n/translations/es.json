@@ -16130,6 +16130,24 @@
         "state": "translated",
         "value": "Mostrar vídeo"
       }
+    },
+    "End the tour?": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "¿Terminar el recorrido?"
+      }
+    },
+    "Keep Going": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Continuar"
+      }
+    },
+    "Help › Getting Started brings it back.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ayuda › Primeros pasos lo recupera."
+      }
     }
   },
   "InfoPlist": {

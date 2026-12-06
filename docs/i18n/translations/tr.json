@@ -15788,6 +15788,24 @@
         "state": "translated",
         "value": "Videoyu Göster"
       }
+    },
+    "End the tour?": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Tur bitirilsin mi?"
+      }
+    },
+    "Keep Going": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Devam Et"
+      }
+    },
+    "Help › Getting Started brings it back.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yardım › Başlarken onu geri getirir."
+      }
     }
   },
   "InfoPlist": {

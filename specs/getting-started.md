@@ -13,6 +13,8 @@
   Test: TutorialTests.skippingTheOnlySpaceSkipsGoingBack
 - Help › Getting Started after skipping → from the first step, nothing skipped remembered, one guide in the window.
   Test: TutorialTests.restartAfterSkipsStartsClean
+- × on a step's card → the same card asks End the tour?, the ring and the step left as they are: Keep Going goes back to the card that was showing, End Tour ends the guide, and doing the step meanwhile moves on as usual.
+  Test: TutorialTests.endTourAsksFirst
 
 ## What covers the card
 - The space editor open during Make a space → the card sits beside it in the page, at its usual height, and goes back to the middle once the editor closes.

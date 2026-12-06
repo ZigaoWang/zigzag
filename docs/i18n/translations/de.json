@@ -15837,6 +15837,24 @@
         "state": "translated",
         "value": "Video einblenden"
       }
+    },
+    "End the tour?": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Tour beenden?"
+      }
+    },
+    "Keep Going": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Weitermachen"
+      }
+    },
+    "Help › Getting Started brings it back.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "„Hilfe“ › „Erste Schritte“ holt sie zurück."
+      }
     }
   },
   "language": "de"

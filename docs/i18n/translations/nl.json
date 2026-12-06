@@ -15788,6 +15788,24 @@
         "state": "translated",
         "value": "Toon video"
       }
+    },
+    "End the tour?": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Rondleiding beëindigen?"
+      }
+    },
+    "Keep Going": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ga door"
+      }
+    },
+    "Help › Getting Started brings it back.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Met Help › Aan de slag haal je die terug."
+      }
     }
   },
   "InfoPlist": {

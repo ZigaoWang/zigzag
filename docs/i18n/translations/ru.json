@@ -16545,6 +16545,24 @@
         "state": "translated",
         "value": "Показать видео"
       }
+    },
+    "End the tour?": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Завершить знакомство?"
+      }
+    },
+    "Keep Going": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Продолжить"
+      }
+    },
+    "Help › Getting Started brings it back.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Команда «Справка» › «Начало работы» вернёт его."
+      }
     }
   },
   "language": "ru"
