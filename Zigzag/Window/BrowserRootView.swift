@@ -4181,6 +4181,7 @@ final class SwipePageView: NSView {
         }
         let frame = tab == nil && EmptyPage.showsFrame(for: space, isPrivate: false)
         if frame != showsFrame { showsFrame = frame; dress() }
-        if laidOut != bounds.size { needsLayout = true }
+        // Laid out now: a swipe's first move and its landing go to the screen before the window lays out again.
+        if laidOut != bounds.size { needsLayout = true; layoutSubtreeIfNeeded() }
     }
 }
