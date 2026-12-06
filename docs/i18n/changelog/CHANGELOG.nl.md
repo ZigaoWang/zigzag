@@ -10,7 +10,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Opgelost
 - Als je tussen spaces veegt naar een gesplitste weergave of eruit, houdt elke pagina de hele tijd zijn balk erboven, of blijft zonder balk als je de balken hebt uitgezet, in plaats van dat de balken verschijnen en de pagina’s omlaag springen wanneer je loslaat. Ook de ruimte tussen de pagina’s blijft, in plaats van even dicht te gaan wanneer je loslaat. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Als je tussen spaces veegt naar een gesplitste weergave of eruit, houdt elke pagina de hele tijd zijn balk erboven, of blijft zonder balk als je de balken hebt uitgezet, in plaats van dat de balken verschijnen en de pagina’s omlaag springen wanneer je loslaat. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Wisselen naar een tabblad dat niet kan worden getoond zoals je het verliet (meer dan 10 minuten geleden verlaten, sindsdien van grootte veranderd, inmiddels op een ander adres of op de achtergrond geopend) wacht ook niet meer tot de pagina getekend is: de kleur van de pagina verschijnt even, en de pagina neemt het over zodra die klaar is. Pagina’s breder dan 1280 punten verschijnen nu ook zoals je ze verliet.
+- Wisselen naar een tabblad dat niet kan worden getoond zoals je het verliet (meer dan een dag geleden verlaten, sindsdien van grootte veranderd, inmiddels op een ander adres of op de achtergrond geopend) wacht ook niet meer tot de pagina getekend is: de kleur van de pagina verschijnt even, en de pagina neemt het over zodra die klaar is. Pagina’s breder dan 1280 punten verschijnen nu ook zoals je ze verliet.
 
 ## [1.0.0] - 2026-11-30
 

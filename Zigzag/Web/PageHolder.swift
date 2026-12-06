@@ -496,7 +496,7 @@ final class PageHolder: NSView {
     /// Longest a cover stays if WebKit never says the page has drawn.
     static let pictureLimit: TimeInterval = 1
     /// Longest since a picture was taken for it to stand in for its page.
-    static let pictureAge: TimeInterval = 600
+    static let pictureAge: TimeInterval = 86_400
     /// The widest a tab's picture is taken, in points (`Tab.captureSnapshot`).
     static let pictureWidth: CGFloat = 1280
     private static let skipWait = NSSelectorFromString("_doAfterNextPresentationUpdateWithoutWaitingForPainting:")

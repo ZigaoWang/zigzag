@@ -194,7 +194,7 @@
   Test: NestedTabsTests.nestAndUnnestTabUndoAndAreSaved
 
 ## Switching
-- Go to a tab whose picture is of its page as it shows (the same size and address, the same light or dark, taken in the last 10 minutes) → the picture is in the page's place at once, exactly where the page is, and the page takes over the moment it has drawn; the switch never waits on the page.
+- Go to a tab whose picture is of its page as it shows (the same size and address, the same light or dark, taken in the last day) → the picture is in the page's place at once, exactly where the page is, and the page takes over the moment it has drawn; the switch never waits on the page.
   Test: TabSwitchStallTests.heavyTabsSwitchWithoutWaitingForThePage
   Test: TabSwitchStallTests.aPictureStandsInOnlyForThePageAsItShows
 - Go to a tab whose page is wider than a picture is taken (1280 points) → its picture stands in the same way, brought up to the page's size.

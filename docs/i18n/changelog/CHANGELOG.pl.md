@@ -10,7 +10,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Naprawiono
 - Przy przesuwaniu między przestrzeniami do widoku podzielonego lub z niego każda strona przez cały czas ma nad sobą swój pasek albo pozostaje bez niego, jeśli paski są wyłączone. Paski nie pojawiają się już dopiero po puszczeniu, a strony nie przeskakują w dół. Odstęp między stronami też zostaje, zamiast na chwilę się zamykać po puszczeniu. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Przy przesuwaniu między przestrzeniami do widoku podzielonego lub z niego każda strona przez cały czas ma nad sobą swój pasek albo pozostaje bez niego, jeśli paski są wyłączone. Paski nie pojawiają się już dopiero po puszczeniu, a strony nie przeskakują w dół. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Przełączenie na kartę, której nie da się pokazać tak, jak wyglądała (opuszczoną ponad 10 minut temu, o zmienionym od tego czasu rozmiarze, będącą już pod innym adresem albo otwartą w tle), też nie czeka już, aż strona się narysuje: przez chwilę widać kolor strony, a strona przejmuje jego miejsce, gdy tylko jest gotowa. Strony szersze niż 1280 punktów także pokazują się teraz tak, jak wyglądały.
+- Przełączenie na kartę, której nie da się pokazać tak, jak wyglądała (opuszczoną ponad dzień temu, o zmienionym od tego czasu rozmiarze, będącą już pod innym adresem albo otwartą w tle), też nie czeka już, aż strona się narysuje: przez chwilę widać kolor strony, a strona przejmuje jego miejsce, gdy tylko jest gotowa. Strony szersze niż 1280 punktów także pokazują się teraz tak, jak wyglądały.
 
 ## [1.0.0] - 2026-11-30
 
