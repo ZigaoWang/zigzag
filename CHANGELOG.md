@@ -7,6 +7,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Fixed
 - On Slack, Site Controls said Default for User agent while Zigzag told Slack it was Safari 26. The row now says Safari 26 and why, Settings › Privacy › Site Permissions lists it, and Zigzag's Own in its menu sends Zigzag's own user agent instead. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+- A video going into the mini player docked in the sidebar no longer changes its page's size by a fraction as it docks, so a feed like YouTube Shorts stays on the clip you left. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [1.0.0] - 2026-11-30
 
