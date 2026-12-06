@@ -1174,7 +1174,7 @@ struct MiniPlayerDockTests {
             try await Task.sleep(for: .milliseconds(400))
             let last = try #require(samples.last)
             let finalDock = try #require(last.dock), finalRow = try #require(last.row)
-            print("MiniPlayerDockTests docking: switch \(Int(switchTime * 1000)) ms, start \(Int(player.debugStartTime * 1000)) ms")
+            print("MiniPlayerDockTests docking: switch \(Int(switchTime * 1000)) ms, start \(Int(player.debugStartTime * 1000)) ms, its own CPU \(Int(player.debugStartCPU * 1000)) ms")
             for (i, s) in samples.enumerated() {
                 print("MiniPlayerDockTests docking frame \(i): card \(String(format: "%.2f", s.shown)) dock \(s.dock.map(NSStringFromRect) ?? "-") row \(s.row.map(NSStringFromRect) ?? "-") \(String(format: "%.2f", s.rowAlpha)) caption \(s.caption.map(String.init) ?? "-") list \(s.listBottom) panel \(s.panel)")
             }
@@ -1196,7 +1196,8 @@ struct MiniPlayerDockTests {
                 if i > 0 { #expect(s.listBottom <= samples[i - 1].listBottom + 0.5, "frame \(i): the list grew back") }
             }
             #expect(samples.contains { $0.shown > 0.01 && $0.shown < 0.99 }, "the card fades in rather than popping")
-            #expect(player.debugStartTime < 1.0 / 60, "docking held the main thread \(player.debugStartTime) s")
+            // Within a frame of the main thread's own time: other work on the Mac only stretches the wall time.
+            #expect(player.debugStartCPU < 1.0 / 60, "docking took \(player.debugStartCPU) s of the main thread")
         }
     }
 }

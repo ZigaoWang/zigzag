@@ -469,14 +469,19 @@ final class MiniPlayer {
     // MARK: Showing and going
 
     #if DEBUG
-    /// How long the last `start` held the main thread, in seconds.
+    /// How long the last `start` held the main thread, in seconds, and the thread's own time in it (what other
+    /// work on the Mac doesn't add to).
     private(set) var debugStartTime: TimeInterval = 0
+    private(set) var debugStartCPU: TimeInterval = 0
     #endif
 
     private func start(_ tab: Tab) {
         #if DEBUG
-        let began = CACurrentMediaTime()
-        defer { debugStartTime = CACurrentMediaTime() - began }
+        let began = CACurrentMediaTime(), cpu = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        defer {
+            debugStartTime = CACurrentMediaTime() - began
+            debugStartCPU = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - cpu) / 1e9
+        }
         #endif
         // A tab still on screen is only taken on leaving Zigzag, where its video may be scrolled out of view (#691).
         let found = chosen == tab.id ? tab.webView.flatMap { PageVideos.shared.playing(in: $0, any: true) }
@@ -2810,8 +2815,9 @@ final class MiniPlayerProgress: NSView {
 /// Picture in Picture does, and stays when Zigzag isn't in front. Its shadow is the window's, in the card's shape.
 final class MiniPlayerPanel: NSPanel {
     init(card: MiniPlayerView) {
+        // Its window is made as it first shows: a video docked straight away may never need it.
         super.init(contentRect: NSRect(x: 0, y: 0, width: 320, height: 180), styleMask: [.borderless, .nonactivatingPanel],
-                   backing: .buffered, defer: false)
+                   backing: .buffered, defer: true)
         isFloatingPanel = true
         level = .floating
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
