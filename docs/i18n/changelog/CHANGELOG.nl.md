@@ -16,6 +16,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Met iCloud-synchronisatie aan bewaart Zigzag zijn synchronisatiestatus veel minder vaak op schijf terwijl je surft. macOS had een bèta gemarkeerd omdat die te veel schreef.
 - Met Donkere pagina’s aan worden websites die al donker zijn, zoals YouTube en Twitch in hun donkere thema, met rust gelaten in plaats van nog eens donkerder gemaakt, wat grijze vakken over hun panelen en video’s tekende. Met dank aan [miateo](https://github.com/miateo) voor de diagnose. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Een link openen in een nieuw venster terwijl er geen venster open is, vanuit een geïnstalleerde webapp, Zigzag Mini, AppleScript of een AI-app, vervangt niet meer de tabbladen die Zigzag voor de volgende keer bewaarde. Is er geen venster open, dan halen ze nu eerst je bewaarde vensters terug, zoals ⌘N. Een bewaarde sessie die halverwege is afgebroken doordat de Mac zonder stroom kwam te zitten, opent de eerdere kopie die Zigzag bewaart in plaats van een leeg venster.
+- Een geopend vastgezet tabblad naar de tabbladen slepen, naast een gesplitste weergave of erop, laat in de navigatiekolom geen kopie van de rij meer achter over de lijn boven de tabbladen.
 
 ## [1.0.0] - 2026-11-30
 

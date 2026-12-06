@@ -16,6 +16,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Mit eingeschalteter iCloud-Synchronisierung speichert Zigzag seinen Synchronisierungsstand beim Surfen viel seltener auf die Festplatte. macOS hatte eine Beta gemeldet, weil sie zu viel schrieb.
 - Mit „Dunkle Seiten“ bleiben Websites, die schon dunkel sind, etwa YouTube und Twitch in ihrem dunklen Design, wie sie sind, statt noch einmal abgedunkelt zu werden, was graue Kästen über ihre Bereiche und Videos legte. Danke an [miateo](https://github.com/miateo) für die Diagnose. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Öffnest du einen Link in einem neuen Fenster, während kein Fenster offen ist, aus einer installierten Web-App, aus Zigzag Mini, per AppleScript oder aus einer KI-App, ersetzt das nicht mehr die Tabs, die Zigzag fürs nächste Mal aufbewahrt hat. Ist kein Fenster offen, holen sie jetzt zuerst deine gespeicherten Fenster zurück, wie ⌘N. Ist eine gespeicherte Sitzung unvollständig, weil der Mac plötzlich keinen Strom mehr hatte, öffnet sich die frühere Kopie, die Zigzag aufbewahrt, statt eines leeren Fensters.
+- Wenn du einen geöffneten angehefteten Tab nach unten zu den Tabs ziehst, neben eine geteilte Ansicht oder auf eine, bleibt in der Seitenleiste keine Kopie seiner Zeile mehr über der Linie über den Tabs stehen.
 
 ## [1.0.0] - 2026-11-30
 

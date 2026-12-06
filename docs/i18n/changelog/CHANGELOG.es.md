@@ -16,6 +16,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Con la sincronización con iCloud activada, Zigzag guarda su estado de sincronización en el disco con mucha menos frecuencia mientras navegas. macOS había señalado una beta por escribir demasiado.
 - Con Páginas oscuras activadas, los sitios que ya son oscuros, como YouTube y Twitch con sus temas oscuros, se quedan como están en lugar de oscurecerse otra vez, lo que dibujaba recuadros grises sobre sus paneles y sus vídeos. Gracias a [miateo](https://github.com/miateo) por el diagnóstico. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Abrir un enlace en una ventana nueva cuando no hay ninguna ventana abierta, desde una app web instalada, Zigzag Mini, AppleScript o una app de IA, ya no reemplaza las pestañas que Zigzag guardaba para la próxima vez. Sin ninguna ventana abierta, ahora recuperan primero tus ventanas guardadas, como ⌘N. Una sesión guardada que quedó a medias porque el Mac se quedó sin corriente abre la copia anterior que guarda Zigzag, en lugar de una ventana vacía.
+- Arrastrar una pestaña fijada abierta hacia las pestañas, junto a una vista dividida o sobre ella, ya no deja una copia de su fila dibujada sobre la línea que hay encima de las pestañas en la barra lateral.
 
 ## [1.0.0] - 2026-11-30
 

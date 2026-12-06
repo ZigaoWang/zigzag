@@ -16,6 +16,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Com a sincronização com o iCloud ativada, o Zigzag salva o estado da sincronização no disco com muito menos frequência enquanto você navega. O macOS tinha sinalizado uma beta por gravar demais.
 - Com Páginas escuras ativadas, sites que já são escuros, como o YouTube e a Twitch nos temas escuros, ficam como estão em vez de serem escurecidos de novo, o que desenhava caixas cinza sobre os painéis e os vídeos. Agradecimentos a [miateo](https://github.com/miateo) pelo diagnóstico. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Abrir um link em uma nova janela quando nenhuma janela está aberta, a partir de um app web instalado, do Zigzag Mini, do AppleScript ou de um app de IA, não substitui mais as abas que o Zigzag guardava para a próxima vez. Sem nenhuma janela aberta, eles agora trazem de volta primeiro suas janelas salvas, como o ⌘N faz. Uma sessão salva que ficou pela metade porque o Mac ficou sem energia abre a cópia anterior que o Zigzag guarda, em vez de uma janela vazia.
+- Arrastar uma aba fixada aberta para as abas, ao lado de uma visualização dividida ou sobre ela, não deixa mais uma cópia da sua linha desenhada sobre a linha acima das abas na barra lateral.
 
 ## [1.0.0] - 2026-11-30
 

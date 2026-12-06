@@ -16,6 +16,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - iCloud eşzamanlaması açıkken Zigzag, siz gezinirken eşzamanlama durumunu diske çok daha seyrek kaydediyor. macOS, çok fazla yazdığı için bir beta sürümünü işaretlemişti.
 - Koyu sayfalar açıkken, koyu temalarıyla YouTube ve Twitch gibi zaten koyu olan siteler yeniden koyulaştırılmak yerine olduğu gibi bırakılıyor; bu, panellerinin ve videolarının üzerine gri kutular çiziyordu. Sorunun nedenini bulduğu için teşekkürler: [miateo](https://github.com/miateo). ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Hiç pencere açık değilken yüklü bir web uygulamasından, Zigzag Mini’den, AppleScript’ten ya da bir yapay zekâ uygulamasından bir bağlantıyı yeni pencerede açmak, artık Zigzag’in bir sonraki sefer için sakladığı sekmelerin yerini almıyor. Hiç pencere açık değilken bunlar artık ⌘N gibi önce kaydedilmiş pencerelerinizi geri getiriyor. Mac’in elektriği kesildiği için yarıda kalan kaydedilmiş bir oturum, boş bir pencere yerine Zigzag’in sakladığı önceki kopyayı açıyor.
+- Açık bir sabitlenmiş sekmeyi aşağıya sekmelere, bölünmüş görünümün yanına ya da üstüne sürüklemek artık kenar çubuğunda sekmelerin üstündeki çizginin üzerinde satırının bir kopyasını bırakmıyor.
 
 ## [1.0.0] - 2026-11-30
 

@@ -16,6 +16,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Przy włączonej synchronizacji iCloud Zigzag podczas przeglądania znacznie rzadziej zapisuje stan synchronizacji na dysku. macOS oznaczył jedną z wersji beta za zbyt dużo zapisów.
 - Gdy Ciemne strony są włączone, witryny, które już są ciemne, jak YouTube i Twitch w ciemnych motywach, zostają bez zmian, zamiast być przyciemniane drugi raz, przez co na ich panelach i filmach pojawiały się szare prostokąty. Podziękowania dla [miateo](https://github.com/miateo) za diagnozę. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Otwarcie linku w nowym oknie, gdy żadne okno nie jest otwarte, z zainstalowanej aplikacji internetowej, Zigzag Mini, skryptu AppleScript lub aplikacji AI, nie zastępuje już kart, które Zigzag zachowywał na następny raz. Gdy żadne okno nie jest otwarte, przywracają teraz najpierw zapisane okna, tak jak ⌘N. Zapisana sesja przerwana w połowie przez nagły brak zasilania Maca otwiera wcześniejszą kopię, którą przechowuje Zigzag, zamiast pustego okna.
+- Przeciągnięcie otwartej przypiętej karty w dół do kart, obok widoku podzielonego lub na niego, nie zostawia już na pasku bocznym kopii jej wiersza narysowanej na linii nad kartami.
 
 ## [1.0.0] - 2026-11-30
 
