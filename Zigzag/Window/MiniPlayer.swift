@@ -1299,32 +1299,41 @@ final class MiniPlayerView: NSView {
 
     /// The button's glyph, its ink in the middle of its shape: by its box along the top, by its weight in the middle
     /// (`byWeight`), so a skip's circle under its arrow lines up with pause, and play's triangle looks centered.
-    private static func setGlyph(_ symbol: String, size: CGFloat, byWeight: Bool = false, on button: IconButton) {
-        let image = overlayGlyph(symbol, size: size)
+    private static func setGlyph(_ symbol: String, size: CGFloat, weight: NSFont.Weight = weight, byWeight: Bool = false, on button: IconButton) {
+        let image = overlayGlyph(symbol, size: size, weight: weight)
         let key = "overlay \(symbol) \(size) \(weight.rawValue)"
         button.glyph = image
         button.glyphInk = byWeight ? Tokens.Symbol.inkWeightOffset(of: image, key: key) : Tokens.Symbol.inkOffset(of: image, key: key)
     }
 
-    static func overlayGlyph(_ symbol: String, size: CGFloat) -> NSImage {
+    static func overlayGlyph(_ symbol: String, size: CGFloat, weight: NSFont.Weight = weight) -> NSImage {
         NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
             .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: size, weight: weight)) ?? NSImage()
     }
 
-    /// The size that makes `symbol` look as big as close's × at `size`: a flat glyph (minimize's) as wide, any other
-    /// (the sidebar's, Picture in Picture's, the arrow) as tall.
-    static func matchedSize(_ symbol: String, to size: CGFloat) -> CGFloat {
+    /// The size that makes `symbol` look as big as close's × at `size` in `weight`: a flat glyph (minimize's) as
+    /// wide, any other (the sidebar's, Picture in Picture's, the arrow) as tall. One drawn a point or more smaller to
+    /// match takes the next weight up, so its thinner strokes don't read lighter than the ×'s.
+    static func matched(_ symbol: String, to size: CGFloat, weight: NSFont.Weight = weight) -> (size: CGFloat, weight: NSFont.Weight) {
         func ink(_ name: String) -> CGSize {
-            Tokens.Symbol.inkSize(of: overlayGlyph(name, size: size), key: "overlay \(name) \(size) \(weight.rawValue)")
+            Tokens.Symbol.inkSize(of: overlayGlyph(name, size: size, weight: weight), key: "overlay \(name) \(size) \(weight.rawValue)")
         }
         let own = ink(symbol), close = ink("xmark")
-        guard own.width > 0, own.height > 0, close.width > 0 else { return size }
+        guard own.width > 0, own.height > 0, close.width > 0 else { return (size, weight) }
         let ratio = own.height < own.width / 3 ? close.width / own.width : close.height / own.height
-        return (size * ratio * 2).rounded() / 2
+        let matched = (size * ratio * 2).rounded() / 2
+        return (matched, size - matched >= 1 ? heavier(weight) : weight)
     }
 
-    private static func setTopGlyph(_ symbol: String, size: CGFloat, on button: IconButton) {
-        setGlyph(symbol, size: matchedSize(symbol, to: size), on: button)
+    /// The next weight up.
+    static func heavier(_ weight: NSFont.Weight) -> NSFont.Weight {
+        let steps: [NSFont.Weight] = [.light, .regular, .medium, .semibold, .bold, .heavy]
+        return steps.first { $0.rawValue > weight.rawValue } ?? weight
+    }
+
+    private static func setTopGlyph(_ symbol: String, size: CGFloat, weight: NSFont.Weight = weight, on button: IconButton) {
+        let glyph = matched(symbol, to: size, weight: weight)
+        setGlyph(symbol, size: glyph.size, weight: glyph.weight, on: button)
     }
 
     /// The controls at the card's size: glyphs, corners and the time line's thickness.
@@ -2212,9 +2221,9 @@ final class MiniPlayerSiteButton: InteractiveView {
 
     private func applySizes() {
         layer?.cornerRadius = sizes.radius
-        let size = MiniPlayerView.matchedSize("arrow.up.left", to: sizes.topGlyph)
-        let image = MiniPlayerView.overlayGlyph("arrow.up.left", size: size)
-        let key = "overlay arrow.up.left \(size) \(MiniPlayerView.weight.rawValue)"
+        let glyph = MiniPlayerView.matched("arrow.up.left", to: sizes.topGlyph)
+        let image = MiniPlayerView.overlayGlyph("arrow.up.left", size: glyph.size, weight: glyph.weight)
+        let key = "overlay arrow.up.left \(glyph.size) \(glyph.weight.rawValue)"
         arrow.image = image
         arrowInk = Tokens.Symbol.inkOffset(of: image, key: key)
         arrowWidth = Tokens.Symbol.inkSize(of: image, key: key).width
