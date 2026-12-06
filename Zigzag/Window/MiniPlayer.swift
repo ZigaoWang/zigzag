@@ -1271,20 +1271,34 @@ final class MiniPlayerView: NSView {
         var trackGlyph: CGFloat
         /// The time line's thickness.
         var line: CGFloat
+        /// The glyphs' weight.
+        var weight: NSFont.Weight = MiniPlayerView.weight
 
         /// In its panel, `Radius.panel`: the top row a panel's corner button's inset in, concentric at `Radius.control`.
         static let floating = Sizes(inset: Tokens.Metric.panelButtonInset, top: 28, topGlyph: 12, radius: Tokens.Radius.control,
                                     gap: Tokens.Space.x1, center: 40, playGlyph: 22, skipGlyph: 18, trackGlyph: 14, line: 4)
-        /// Docked, `Sidebar.rowRadius`: the top row is its now-playing row's buttons, so close, minimize and dock sit
-        /// right above hide, mute and play.
-        static var docked: Sizes {
-            Sizes(inset: SidebarRowView.buttonEdge, top: Tokens.Sidebar.rowButton, topGlyph: 10, radius: Tokens.Radius.small,
-                  gap: NowPlayingView.buttonGap, center: 32, playGlyph: 18, skipGlyph: 15, trackGlyph: 12, line: 3)
+        /// The floating card's usual width, where the docked card's glyphs reach the floating ones.
+        static let floatingWidth: CGFloat = 320
+
+        /// Docked in a card this wide, `Sidebar.rowRadius`: the top row is its now-playing row's buttons, so close,
+        /// minimize and dock sit right above hide, mute and play. The glyphs, the middle row and the line grow with the
+        /// card, from their smallest in the narrowest sidebar to the floating card's at `floatingWidth`; while small,
+        /// a weight heavier, so a skip's ring doesn't go faint.
+        static func docked(width: CGFloat) -> Sizes {
+            let narrowest = Tokens.Metric.sidebarMinWidth - Tokens.Sidebar.edge * 2
+            let t = min(max((width - narrowest) / (floatingWidth - narrowest), 0), 1)
+            // Half points.
+            func mix(_ small: CGFloat, _ big: CGFloat) -> CGFloat { ((small + (big - small) * t) * 2).rounded() / 2 }
+            return Sizes(inset: SidebarRowView.buttonEdge, top: Tokens.Sidebar.rowButton, topGlyph: mix(10, floating.topGlyph),
+                         radius: Tokens.Radius.small, gap: NowPlayingView.buttonGap, center: mix(32, floating.center).rounded(),
+                         playGlyph: mix(18, floating.playGlyph), skipGlyph: mix(15, floating.skipGlyph),
+                         trackGlyph: mix(12, floating.trackGlyph), line: mix(3, floating.line),
+                         weight: t < 0.5 ? MiniPlayerView.heavier(MiniPlayerView.weight) : MiniPlayerView.weight)
         }
     }
     /// Every glyph on the picture in one weight, as the Mac's own Picture in Picture has them.
     static let weight: NSFont.Weight = .medium
-    private var sizes: Sizes { isDocked ? .docked : .floating }
+    private var sizes: Sizes { isDocked ? .docked(width: bounds.width) : .floating }
     private var appliedSizes: Sizes?
     /// The controls go this long after the pointer stops moving over the video.
     private static let idleHide: TimeInterval = 2.5
@@ -1342,12 +1356,12 @@ final class MiniPlayerView: NSView {
         guard s != appliedSizes else { return }
         appliedSizes = s
         for button in [dockButton, minimizeButton, closeButton] {
-            Self.setTopGlyph(button.symbol, size: s.topGlyph, on: button)
+            Self.setTopGlyph(button.symbol, size: s.topGlyph, weight: s.weight, on: button)
             button.radius = s.radius
         }
         for (button, glyph) in [(rewindButton, s.skipGlyph), (playButton, s.playGlyph), (forwardButton, s.skipGlyph),
                                 (previousButton, s.trackGlyph), (nextButton, s.trackGlyph)] {
-            Self.setGlyph(button.symbol, size: glyph, byWeight: true, on: button)
+            Self.setGlyph(button.symbol, size: glyph, weight: s.weight, byWeight: true, on: button)
             button.radius = s.center / 2
             // A true circle: a continuous curve at half the side flattens its sides.
             button.layer?.cornerCurve = .circular
@@ -1517,7 +1531,7 @@ final class MiniPlayerView: NSView {
     /// How far the top row's corner glyphs' ink is from the card's edges: close's × centered in its button.
     private var visibleMargin: CGFloat {
         let s = sizes
-        let ink = Tokens.Symbol.inkSize(of: Self.overlayGlyph("xmark", size: s.topGlyph), key: "overlay xmark \(s.topGlyph) \(Self.weight.rawValue)")
+        let ink = Tokens.Symbol.inkSize(of: Self.overlayGlyph("xmark", size: s.topGlyph, weight: s.weight), key: "overlay xmark \(s.topGlyph) \(s.weight.rawValue)")
         return round(s.inset + (s.top - ink.width) / 2)
     }
 
@@ -1537,7 +1551,7 @@ final class MiniPlayerView: NSView {
             let symbol = NowPlayingView.dockSymbol(dockControl, onRight: dockOnRight)
             if dockButton.symbol != symbol {
                 dockButton.symbol = symbol
-                Self.setTopGlyph(symbol, size: s.topGlyph, on: dockButton)
+                Self.setTopGlyph(symbol, size: s.topGlyph, weight: s.weight, on: dockButton)
             }
         }
         let first = dockButton.isHidden ? minimizeButton.frame : dockButton.frame
@@ -1609,7 +1623,7 @@ final class MiniPlayerView: NSView {
             let tip = playing ? String(localized: "Pause", comment: "Tooltip of the mini player's play button while the video plays.")
                 : String(localized: "Play", comment: "Tooltip of the mini player's play button while the video is paused.")
             playButton.symbol = symbol
-            Self.setGlyph(symbol, size: sizes.playGlyph, byWeight: true, on: playButton)
+            Self.setGlyph(symbol, size: sizes.playGlyph, weight: sizes.weight, byWeight: true, on: playButton)
             playButton.toolTip = tip
         }
         let seekable = video.duration != nil
