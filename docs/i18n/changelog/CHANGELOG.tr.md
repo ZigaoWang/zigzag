@@ -12,6 +12,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir profilin resmi artık adın ilk harfini taşıyan bir kare yerine profilin renginde bir insan silueti: profil menülerinde ve Ayarlar › Profiller’de.
 - Sekme genel görünümünde bir karttaki ×, daha net bir × taşıyan küçük yuvarlak bir düğme: açık ve koyu sayfalarda kolayca görünür ve işaretçinin altında belirginleşir.
 - Mini oynatıcının denetimleri, Mac’in Resim İçinde Resim denetimleri gibi daha sakin ve her videonun üstünde okunuyor: yumuşak gölgeli, aynı boyut ve kalınlıkta sade beyaz simgeler, imlecin altında biraz kalınlaşan bir zaman çizgisi ve yalnızca tamamı sığdığında görünen site adı. Kenar çubuğuna yerleştirildiğinde kart yalnızca videonun denetimlerini, kenar çubuğunun düğmeleri boyutunda gösterir. Şu an çalıyor satırının başlığı, bir sekmeninki gibi düğmelerinden önce solar ve ipucunda tamamı okunur. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Çıkmadan önce soran pencere artık küçük bir kart: üstte Zigzag simgesi, altında ortalanmış soru ve sonra ne olacağı, Vazgeç ve Çık yan yana.
 
 ### Düzeltmeler
 - Koyu ve saydam bir Space’te pencereyi ya da kenar çubuğunu büyütmek artık yeni kısmı buzlu cam olmadan bırakmıyor. Sayfası hâlâ yüklenen bir Space’e kaydırdıktan hemen sonra başka bir sekme seçmek de artık ilk sayfanın resmini bir an onun üzerinde bırakmıyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

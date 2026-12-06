@@ -12,6 +12,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - A imagem de um perfil agora é o contorno de uma pessoa na cor do perfil, no lugar de um quadrado com a primeira letra do nome: nos menus de perfil e em Ajustes › Perfis.
 - Na visão geral das abas, o × de um cartão é um pequeno botão redondo com um × mais nítido, fácil de ver em páginas claras e escuras, que se destaca sob o ponteiro.
 - Os controles do mini player estão mais calmos e legíveis sobre qualquer vídeo, como os do Picture in Picture do Mac: símbolos brancos simples com uma sombra suave, do mesmo tamanho e peso, uma linha do tempo que engrossa sob o ponteiro e o nome do site só onde cabe inteiro. Encaixado na barra lateral, o cartão mantém só os controles do vídeo, do tamanho dos botões da barra. O título de uma linha Em reprodução se esmaece antes dos botões, como o de uma aba, e aparece inteiro na dica. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- A janela que pergunta antes de encerrar agora é um cartão compacto: o ícone do Zigzag no topo, a pergunta e o que acontece depois centralizados abaixo, e Cancelar e Encerrar lado a lado.
 
 ### Corrigido
 - Em um espaço transparente escuro, aumentar a janela ou a barra lateral não deixa mais a parte nova sem o efeito fosco. E escolher outra aba logo depois de deslizar para um espaço cuja página ainda estava carregando não deixa mais a imagem da primeira página por cima por um instante. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

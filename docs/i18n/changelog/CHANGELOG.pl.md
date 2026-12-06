@@ -12,6 +12,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Obraz profilu to teraz zarys postaci w kolorze profilu zamiast kwadratu z pierwszą literą nazwy: w menu profili i w Ustawieniach › Profile.
 - W przeglądzie kart × na karcie to mały okrągły przycisk z wyraźniejszym ×, dobrze widoczny na jasnych i ciemnych stronach, który podświetla się po wskazaniu.
 - Elementy sterujące miniodtwarzacza są spokojniejsze i czytelne na każdym wideo, jak w funkcji obraz w obrazie na Macu: proste białe symbole z miękkim cieniem, tej samej wielkości i grubości, oś czasu, która pod wskaźnikiem lekko grubieje, a nazwa witryny tylko tam, gdzie mieści się w całości. Zadokowana na pasku bocznym karta zostawia tylko elementy sterujące wideo, w rozmiarze przycisków paska. Tytuł wiersza „Teraz odtwarzane” zanika przed jego przyciskami, tak jak tytuł karty, a w podpowiedzi widać go w całości. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Okno z pytaniem przed zakończeniem to teraz zwarta karta: u góry ikona Zigzag, pod nią wyśrodkowane pytanie i to, co stanie się dalej, a Anuluj i Zakończ obok siebie.
 
 ### Naprawiono
 - W ciemnej przezroczystej przestrzeni powiększenie okna lub paska bocznego nie zostawia już nowej części bez matowego szkła. A wybranie innej karty zaraz po przesunięciu do przestrzeni, której strona jeszcze się wczytywała, nie zostawia już na chwilę obrazu pierwszej strony na wierzchu. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
