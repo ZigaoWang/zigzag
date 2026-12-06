@@ -608,6 +608,12 @@ final class BrowserRootView: SpaceFrameView {
         }
         return look
     }
+    /// A split's pages where its panes sit in a page area of `size`, as `tileFrames` lays them out.
+    private func paneLayout(_ split: (panes: [Tab], shape: TileShape)?, in size: NSSize) -> [(tab: Tab, frame: NSRect)] {
+        guard let split, split.panes.count > 1, split.panes.count == split.shape.regions.count else { return [] }
+        return Array(zip(split.panes, split.shape.frames(in: NSRect(origin: .zero, size: size), gap: paneGap))).map { ($0, $1) }
+    }
+
     /// Every pane showing, together.
     private var pageArea: NSRect { paneCards.filter { !$0.isHidden }.reduce(card.frame) { $0.union($1.frame) } }
     /// The live page and what's drawn on it.
@@ -627,7 +633,7 @@ final class BrowserRootView: SpaceFrameView {
 
     /// Mid-swipe: the page `share` of the way out on the side the list moves (`side`, 1 right), and `tab` of `space`
     /// (its empty page when nil) as far in beside it.
-    func slidePages(share: CGFloat, side: CGFloat, incoming tab: Tab?, of space: SpaceInfo) {
+    func slidePages(share: CGFloat, side: CGFloat, incoming tab: Tab?, split: (panes: [Tab], shape: TileShape)? = nil, of space: SpaceInfo) {
         // A new swipe takes over from a landing still under way: its finishing, due later, is no longer this one's.
         if !pagesSlid { slideTurn += 1; endLanding() }
         let area = pageArea, step = area.width + swipeGap
@@ -637,7 +643,7 @@ final class BrowserRootView: SpaceFrameView {
         swipeIncoming.isHidden = false
         swipeIncoming.layer?.removeAnimation(forKey: "fade")
         Tokens.Motion.withoutAnimation { swipeIncoming.frame = area }
-        swipeIncoming.show(tab, of: space)
+        swipeIncoming.show(tab, of: space, panes: paneLayout(split, in: area.size))
         swipeIncoming.wear(cardLook)
         // A page slides as a card. An empty space has no card to slide: the frame is its page, blending under the
         // fingers, and only its wordmark changes, the one going fading out where it is as the one coming fades in.
@@ -702,8 +708,8 @@ final class BrowserRootView: SpaceFrameView {
 
     /// `early`: called as the fingers lift, before the space has switched (`landsEarly`), `arrivingEmpty` saying where
     /// it's going; `joinEarlyLanding` follows once it has.
-    func landPages(side: CGFloat, leaving: Tab?, of old: SpaceInfo, like lead: CABasicAnimation?, arrived: Tab?, early: Bool = false,
-                   arrivingEmpty: Bool? = nil) {
+    func landPages(side: CGFloat, leaving: Tab?, split: (panes: [Tab], shape: TileShape)? = nil, of old: SpaceInfo, like lead: CABasicAnimation?,
+                   arrived: Tab?, early: Bool = false, arrivingEmpty: Bool? = nil) {
         let isEmpty = arrivingEmpty ?? self.isEmpty
         guard pagesSlid else { return }
         pagesSlid = false
@@ -716,7 +722,7 @@ final class BrowserRootView: SpaceFrameView {
         stack(swipeLeaving, empty: leaving == nil)
         swipeLeaving.isHidden = false
         Tokens.Motion.withoutAnimation { swipeLeaving.frame = pageArea }
-        swipeLeaving.show(leaving, of: old)
+        swipeLeaving.show(leaving, of: old, panes: paneLayout(split, in: pageArea.size))
         swipeLeaving.wear(cardLook)
         var duration: TimeInterval
         // The page left: a card goes on out the way it was going; an empty space's wordmark finishes fading where it is.
@@ -4076,6 +4082,9 @@ final class SwipePageView: NSView {
     private var showsFrame = false
     /// The size last laid out: a swipe shows the same page every frame, and only a new size needs laying out again.
     private var laidOut: NSSize?
+    /// A split's panes, each its own picture where it sits; none for one page.
+    private var paneLayers: [CALayer] = []
+    private var paneFrames: [NSRect] = []
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -4118,7 +4127,12 @@ final class SwipePageView: NSView {
             picture.frame = bounds
             edge.frame = bounds
             ambient.frame = bounds
-            let outline = CGPath(roundedRect: bounds, cornerWidth: worn.radius, cornerHeight: worn.radius, transform: nil)
+            for (layer, frame) in zip(paneLayers, paneFrames) { layer.frame = frame }
+            // A split casts its shadow from each pane, never from the gap between them.
+            let outline = CGMutablePath()
+            for frame in paneFrames.isEmpty ? [bounds] : paneFrames {
+                outline.addRoundedRect(in: frame, cornerWidth: worn.radius, cornerHeight: worn.radius)
+            }
             layer?.shadowPath = outline
             ambient.shadowPath = outline
         }
@@ -4139,8 +4153,13 @@ final class SwipePageView: NSView {
                 part.maskedCorners = look.corners
             }
             edge.borderColor = look.edgeColor
-            edge.borderWidth = showsFrame ? 0 : look.edgeWidth
+            edge.borderWidth = showsFrame || !paneFrames.isEmpty ? 0 : look.edgeWidth
             edge.opacity = look.edgeOpacity
+            for pane in paneLayers {
+                pane.cornerRadius = look.radius
+                pane.borderColor = look.edgeColor.flatMap { $0.copy(alpha: $0.alpha * CGFloat(look.edgeOpacity)) }
+                pane.borderWidth = look.edgeWidth
+            }
             layer?.shadowColor = look.shadowColor
             layer?.shadowOpacity = showsFrame ? 0 : look.shadowOpacity
             layer?.shadowRadius = look.shadowRadius
@@ -4163,19 +4182,21 @@ final class SwipePageView: NSView {
     }
     #endif
 
-    /// Shows `tab` as its picture, or `space`'s empty page when there's no tab, in that space's light or dark.
-    func show(_ tab: Tab?, of space: SpaceInfo) {
+    /// Shows `tab` as its picture, or `space`'s empty page when there's no tab, in that space's light or dark; a split
+    /// as its `panes`, each picture where its pane sits.
+    func show(_ tab: Tab?, of space: SpaceInfo, panes: [(tab: Tab, frame: NSRect)] = []) {
         shownTab = tab?.id
         let look = space.windowAppearance
         if appearance !== look { appearance = look }
         backdrop.isHidden = tab != nil
         mark.isHidden = tab != nil
         backdrop.isActive = tab == nil
+        let split = tab == nil || panes.count < 2 ? [] : panes
+        showPanes(split, in: look)
         if let tab {
-            let image: Any? = tab.readySnapshot ?? tab.snapshot
+            let image: Any? = split.isEmpty ? tab.readySnapshot ?? tab.snapshot : nil
             if (picture.contents as AnyObject?) !== (image as AnyObject?) { picture.contents = image }
-            var ground = NSColor.white.cgColor
-            look.performAsCurrentDrawingAppearance { ground = (tab.pageColor ?? Tokens.Color.cardBackground).cgColor }
+            let ground = split.isEmpty ? Self.ground(of: tab, in: look) : nil
             if picture.backgroundColor != ground { picture.backgroundColor = ground }
         } else {
             picture.contents = nil
@@ -4188,5 +4209,42 @@ final class SwipePageView: NSView {
         if frame != showsFrame { showsFrame = frame; dress() }
         // Laid out now: a swipe's first move and its landing go to the screen before the window lays out again.
         if laidOut != bounds.size { needsLayout = true; layoutSubtreeIfNeeded() }
+    }
+
+    private static func ground(of tab: Tab, in look: NSAppearance) -> CGColor {
+        var ground = NSColor.white.cgColor
+        look.performAsCurrentDrawingAppearance { ground = (tab.pageColor ?? Tokens.Color.cardBackground).cgColor }
+        return ground
+    }
+
+    /// Each pane of a split as its own rounded picture; none hides them.
+    private func showPanes(_ panes: [(tab: Tab, frame: NSRect)], in look: NSAppearance) {
+        var made = false
+        while paneLayers.count < panes.count {
+            let pane = CALayer()
+            pane.contentsGravity = .resizeAspectFill
+            pane.masksToBounds = true
+            pane.cornerCurve = .continuous
+            pane.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull(), "backgroundColor": NSNull(), "hidden": NSNull()]
+            surface.layer?.insertSublayer(pane, below: edge)
+            paneLayers.append(pane)
+            made = true
+        }
+        Tokens.Motion.withoutAnimation {
+            for (i, layer) in paneLayers.enumerated() {
+                guard panes.indices.contains(i) else { layer.isHidden = true; layer.contents = nil; continue }
+                let tab = panes[i].tab
+                let image: Any? = tab.readySnapshot ?? tab.snapshot
+                if (layer.contents as AnyObject?) !== (image as AnyObject?) { layer.contents = image }
+                let ground = Self.ground(of: tab, in: look)
+                if layer.backgroundColor != ground { layer.backgroundColor = ground }
+                layer.isHidden = false
+            }
+        }
+        let frames = panes.map(\.frame)
+        if made || frames != paneFrames {
+            paneFrames = frames
+            dress()
+        }
     }
 }

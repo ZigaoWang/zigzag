@@ -886,7 +886,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             Headless.showWindow(over: self)
             return false
         }
-        let before = tabManager.currentSpace, leaving = tabManager.selectedTab
+        let before = tabManager.currentSpace, leaving = tabManager.selectedTab, leavingSplit = swipeSplit(of: leaving)
         let side: CGFloat = offset < 0 ? 1 : -1
         // The pages set off with the lists the moment the fingers lift, before the switch's work, so nothing waits on
         // it (#649, #650); when the picture coming in isn't of the page landed on, they go once it has switched.
@@ -895,7 +895,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if let target { landSwipeLook(on: target, like: list?.landingSettle) }
         let early = target != nil && root.landsEarly(arriving: arriving?.id)
         if early {
-            root.landPages(side: side, leaving: leaving, of: before, like: list?.landingSlide, arrived: arriving, early: true,
+            root.landPages(side: side, leaving: leaving, split: leavingSplit, of: before, like: list?.landingSlide, arrived: arriving, early: true,
                            arrivingEmpty: arriving == nil)
             CATransaction.flush()
         }
@@ -904,7 +904,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if early {
             root.joinEarlyLanding(arrivingEmpty: arriving == nil)
         } else {
-            root.landPages(side: side, leaving: leaving, of: before, like: list?.landingSlide, arrived: tabManager.selectedTab)
+            root.landPages(side: side, leaving: leaving, split: leavingSplit, of: before, like: list?.landingSlide, arrived: tabManager.selectedTab)
         }
         list?.chromeSwitched()
         return true
@@ -945,8 +945,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         swipeLookShown = (id, share)
         for container in [root.sidebarContainer, edgeContainer].compactMap({ $0 }) { container.endLanding() }
         // A fresh picture of the page leaving, for when the fingers lift and the live page turns to the new space.
-        if !root.pagesSlid { tabManager.selectedTab?.captureSnapshot(keep: false) }
-        root.slidePages(share: share, side: side, incoming: tabManager.selectedTab(in: next.id), of: next)
+        if !root.pagesSlid {
+            for tab in swipeSplit(of: tabManager.selectedTab)?.panes ?? [tabManager.selectedTab].compactMap({ $0 }) { tab.captureSnapshot(keep: false) }
+        }
+        let incoming = tabManager.selectedTab(in: next.id)
+        root.slidePages(share: share, side: side, incoming: incoming, split: swipeSplit(of: incoming), of: next)
         showsSwipeLook = true
         let (color, end) = root.paint(space, toward: next, share: share)
         root.sidebarContainer.tint = color
@@ -957,6 +960,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         copyEdgeLook()
     }
 
+    /// The split `tab` is in, as a swipe shows it: its pages and their shape; nil for a page alone.
+    private func swipeSplit(of tab: Tab?) -> (panes: [Tab], shape: TileShape)? {
+        guard let tab, let pair = tabManager.split(for: tab) else { return nil }
+        let panes = pair.ids.compactMap { tabManager.tab(with: $0) }
+        return panes.count == pair.count ? (panes, pair.shape) : nil
+    }
+
     /// Gets the spaces either side ready for a swipe before it starts: their pages' pictures made ready to draw, in
     /// the background, and the window's glass made if either needs it, so the first move only moves things (#650).
     private func prepareSwipe(to spaces: [UUID]) {
@@ -964,9 +974,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         for id in spaces {
             guard let space = Library.shared.space(id) else { continue }
             // Only a picture of pixels (from disk or WebKit): one drawn by code draws on the main thread when shown.
-            if let tab = tabManager.selectedTab(in: id), let picture = tab.snapshot,
-               !picture.representations.contains(where: { $0 is NSCustomImageRep }) {
-                tab.prepareReadySnapshot()
+            let selected = tabManager.selectedTab(in: id)
+            for tab in swipeSplit(of: selected)?.panes ?? [selected].compactMap({ $0 }) {
+                if let picture = tab.snapshot, !picture.representations.contains(where: { $0 is NSCustomImageRep }) { tab.prepareReadySnapshot() }
             }
             root.prepareGlass(for: space)
             // Its pages told now that they're coming into this window, a split's every one, so the landing doesn't wait on them (#649).
