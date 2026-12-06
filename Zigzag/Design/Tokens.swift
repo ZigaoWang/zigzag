@@ -435,15 +435,31 @@ enum Tokens {
         static let cardWidth: CGFloat = 440
         /// As narrow as a step's card gets, in a narrow window.
         static let minCardWidth: CGFloat = 280
-        /// A step's card: one height with or without the line under the title, so it never jumps; a key's padding
-        /// all round.
-        static let rowHeight: CGFloat = keySide + Space.x4 * 2
+        /// A step's card: one inset all round its controls, which are `controlSide` tall with `controlRadius` corners,
+        /// and its corners concentric with theirs.
+        static let inset: CGFloat = Space.x3
+        static let controlSide: CGFloat = Space.x8
+        static let controlRadius: CGFloat = Radius.field
+        static let cardRadius: CGFloat = inset + controlRadius
+        /// One height with or without the line under the title, so it never jumps.
+        static let rowHeight: CGFloat = controlSide + inset * 2
         static let rowWithNoteHeight: CGFloat = rowHeight
         /// A key to press, drawn as `KeyCap` draws one, larger: at least this wide and tall, `Space.x1` from the next.
-        static let keySide: CGFloat = Space.x8
+        static let keySide: CGFloat = controlSide
         static let keyGap: CGFloat = Space.x1
-        /// The done mark in place of the keys.
-        static let checkSide: CGFloat = Space.x5
+        /// The done mark in place of the keys: its symbol's frame, and the circle drawn inside it.
+        static let checkSide: CGFloat = Space.x6
+        static let checkInk: CGFloat = Space.x5
+        /// The keys (or the done mark) to the words, and the words to the step count or Skip.
+        static let leadGap: CGFloat = Space.x3
+        static let wordsGap: CGFloat = Space.x4
+        /// The step count to Skip, Skip's padding each side of its word, and Skip to End Tour's ×.
+        static let countGap: CGFloat = Space.x3
+        static let skipPad: CGFloat = Space.x3
+        static let skipGap: CGFloat = Space.x1 + 2
+        /// End Tour's ×: its ink box, round caps included, and its stroke.
+        static let endGlyph: CGFloat = 10
+        static let endStroke: CGFloat = 1.5
         /// The last step: its width, padding, the band the wordmark sits in, and the wordmark's height.
         static let finalWidth: CGFloat = 380
         static let finalPad: CGFloat = Space.x8

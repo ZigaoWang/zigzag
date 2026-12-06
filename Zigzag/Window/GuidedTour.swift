@@ -9,14 +9,14 @@ final class GuidedTour: NSView {
     /// A border on a layer, so its corners take the same curve as what it rings.
     private let ring = CALayer()
     private let card = FloatingPanelView()
-    private let step = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
+    private let step = Label("", font: Tokens.Font.figures(Tokens.TypeSize.small), color: Tokens.Color.textSecondary)
     private let check = NSImageView()
     private let title = Label("", font: Tokens.Font.title(), color: Tokens.Color.textPrimary)
     private let note = Label("", font: Tokens.Font.body(), color: Tokens.Color.textSecondary)
     private var caps: [(ColorView, Label)] = []
-    private let skip = PillButton(title: String(localized: "Skip", comment: "Button in the getting-started guide, a card in the window: skips the step."), style: .quiet)
+    private let skip = PillButton(title: String(localized: "Skip", comment: "Button in the getting-started guide, a card in the window: skips the step."))
     /// Ends the guide for good; Help › Getting Started brings it back.
-    private let close = PillButton(title: String(localized: "End Tour", comment: "Button in the getting-started guide, a card in the window: ends the whole guide; Help › Getting Started brings it back."), style: .quiet)
+    private let close = TourEndButton(name: String(localized: "End Tour", comment: "Button in the getting-started guide, a card in the window: ends the whole guide; Help › Getting Started brings it back."))
     private let finish = PillButton(title: String(localized: "Start Browsing", comment: "Button that ends the getting-started guide, a card in the window, after its last step."), style: .prominent)
     // The last card: a note from the person who made Zigzag.
     private let wordmark = WordmarkView()
@@ -80,7 +80,12 @@ final class GuidedTour: NSView {
         card.surfaceTint = NSColor(white: 0.1, alpha: 1)
         card.tintStrength = 0.94
         card.appearance = NSAppearance(named: .darkAqua)
-        card.radius = Tokens.Radius.large
+        card.radius = Tokens.Tour.cardRadius
+        // Skip as the quit card's Cancel: a soft fill, no ring, corners concentric with the card's.
+        skip.customFill = Tokens.Color.softControlFill
+        skip.cornerRadius = Tokens.Tour.controlRadius
+        skip.padding = Tokens.Tour.skipPad
+        skip.font = Tokens.Font.body(.medium)
         [step, check, title, note, skip, close, finish, wordmark, letter, signature].forEach { card.addSubview($0) }
         // Layers of their own, for the cross-fade when a step's words change in place.
         [title, note].forEach { $0.lineBreakMode = .byTruncatingTail; $0.wantsLayer = true }
@@ -270,8 +275,16 @@ final class GuidedTour: NSView {
         SpaceEditorPanel.current != nil && [nil, "space", "switch"].contains(Tutorial.current?.id)
     }
 
+    #if DEBUG
+    /// A card shown in place of the guide's own, for pictures of it.
+    private var debugDisplay: Display?
+    #endif
+
     /// Every card of a step looks the same: a hint in the middle of one keeps its count, with Skip shown but off.
     private var display: Display {
+        #if DEBUG
+        if let debugDisplay { return debugDisplay }
+        #endif
         var d = stepDisplay
         guard !d.isDone, !d.isFinal, d.count.isEmpty else { return d }
         let id = editingNewSpace ? "space" : Tutorial.current?.id
@@ -484,7 +497,7 @@ final class GuidedTour: NSView {
             // Drawn as Zigzag's other keycaps are: a faint fill with a hairline edge, the key in the card's ink.
             let cap = ColorView(color: Tokens.Color.keyCapFill)
             cap.wantsLayer = true
-            cap.layer?.cornerRadius = Tokens.Radius.control
+            cap.layer?.cornerRadius = Tokens.Tour.controlRadius
             cap.layer?.cornerCurve = .continuous
             cap.layer?.borderWidth = Tokens.Metric.hairline
             card.effectiveAppearance.performAsCurrentDrawingAppearance { cap.layer?.borderColor = Tokens.Color.keyCapEdge.cgColor }
@@ -516,6 +529,7 @@ final class GuidedTour: NSView {
         countShown = !(d.isDone || d.isFinal || d.count.isEmpty)
         step.isHidden = !countShown
         finish.isHidden = !d.isFinal
+        card.radius = d.isFinal ? Tokens.Radius.large : Tokens.Tour.cardRadius
         if d.isFinal { finish.stateDidChange(animated: false) }
         note.isHidden = d.isFinal || d.note.isEmpty
         [wordmark, letter, signature].forEach { $0.isHidden = !d.isFinal }
@@ -561,9 +575,9 @@ final class GuidedTour: NSView {
                           + Tokens.Space.x3 + signature.lineHeight + Tokens.Space.x8 + Tokens.Space.x10 + F.finalPad)
         }
         let keys = caps.map { max(Tokens.Tour.keySide, $0.1.inkWidth + Tokens.Space.x4) }.reduce(0, +) + CGFloat(max(caps.count - 1, 0)) * Tokens.Tour.keyGap
-        let text = max(title.textWidth, d.note.isEmpty ? 0 : note.textWidth)
-        let width = cardWidth(lead: d.isDone ? Tokens.Tour.checkSide : keys, text: text, skips: !skip.isHidden, ends: !close.isHidden,
-                              count: step.isHidden ? nil : step.textWidth)
+        let text = max(title.inkWidth, d.note.isEmpty ? 0 : note.inkWidth)
+        let width = cardWidth(lead: d.isDone ? Tokens.Tour.checkInk : keys, text: text, skips: !skip.isHidden, ends: !close.isHidden,
+                              count: step.isHidden ? nil : step.inkWidth)
         let row = d.note.isEmpty ? Tokens.Tour.rowHeight : Tokens.Tour.rowWithNoteHeight
         // One width for every step, so the card never jumps; only a longer hint grows it.
         return NSSize(width: max(ceil(width), stepsWidth), height: row)
@@ -571,11 +585,12 @@ final class GuidedTour: NSView {
 
     /// A step card's width for its keys (or check), its words, and what's at its end.
     private func cardWidth(lead: CGFloat, text: CGFloat, skips: Bool, ends: Bool, count: CGFloat?) -> CGFloat {
-        var width = Tokens.Space.x4 + lead + Tokens.Space.x3 + text + Tokens.Space.x5
-        width += ends ? close.fittingWidth + Tokens.Space.x4 - close.textInset + Tokens.Space.x1 : Tokens.Space.x2
-        if skips { width += skip.fittingWidth }
-        if let count { width += count + 2 + Tokens.Space.x1 }
-        return width
+        typealias T = Tokens.Tour
+        var width = T.inset + (lead > 0 ? lead + T.leadGap : 0) + text
+        if let count { width += T.wordsGap + ceil(count) + T.countGap } else if skips || ends { width += T.wordsGap }
+        if skips { width += skip.fittingWidth + (ends ? T.skipGap : 0) }
+        if ends { width += T.controlSide }
+        return width + T.inset
     }
 
     /// The widest step's card in this language, at least `cardWidth`: every step's card is this wide.
@@ -591,7 +606,7 @@ final class GuidedTour: NSView {
             words.stringValue = task.title
             under.stringValue = task.note
             count.stringValue = String(localized: "Step \(index + 1) of \(steps)", comment: "Which step of the getting-started guide, a card in the window this is, like Step 2 of 7.")
-            return ceil(cardWidth(lead: keys, text: max(words.textWidth, task.note.isEmpty ? 0 : under.textWidth), skips: true, ends: true, count: count.textWidth))
+            return ceil(cardWidth(lead: keys, text: max(words.inkWidth, task.note.isEmpty ? 0 : under.inkWidth), skips: true, ends: true, count: count.inkWidth))
         }.reduce(Self.cardWidth, max)
     }()
 
@@ -845,41 +860,78 @@ final class GuidedTour: NSView {
             finish.frame = NSRect(x: pad, y: signature.frame.maxY + Tokens.Space.x8, width: inner, height: Tokens.Space.x10)
             return
         }
-        var x = Tokens.Space.x4
+        typealias T = Tokens.Tour
+        let p = T.inset, side = T.controlSide
+        var x = p
         if d.isDone {
-            let c = Tokens.Tour.checkSide
-            check.frame = NSRect(x: x, y: top + (height - c) / 2, width: c, height: c)
-            x = check.frame.maxX + Tokens.Space.x3
+            // The circle, not its frame, `inset` from the edge.
+            let c = T.checkSide, margin = (T.checkSide - T.checkInk) / 2
+            check.frame = NSRect(x: x - margin, y: top + (height - c) / 2, width: c, height: c)
+            x = check.frame.maxX - margin + T.leadGap
         }
         for (cap, label) in caps {
-            let side = Tokens.Tour.keySide
-            let w = max(side, label.inkWidth + Tokens.Space.x4)
-            cap.frame = NSRect(x: x, y: top + (height - side) / 2, width: w, height: side)
-            label.frame = NSRect(x: 0, y: label.centeredY(in: side), width: w, height: label.lineHeight)
-            x += w + Tokens.Tour.keyGap
+            let w = max(T.keySide, label.inkWidth + Tokens.Space.x4)
+            cap.frame = NSRect(x: x, y: top + (height - T.keySide) / 2, width: w, height: T.keySide)
+            label.frame = NSRect(x: 0, y: label.centeredY(in: T.keySide), width: w, height: label.lineHeight)
+            x += w + T.keyGap
         }
-        if !caps.isEmpty { x += Tokens.Space.x3 - Tokens.Tour.keyGap }
+        if !caps.isEmpty { x += T.leadGap - T.keyGap }
+        // From the right edge in: End Tour's ×, Skip, then the step count.
+        close.frame = NSRect(x: width - p - side, y: top + (height - side) / 2, width: side, height: side)
         let sw = skip.fittingWidth
-        let sh = Tokens.Page.controlHeight
-        // End Tour's words as far in from the right as the keys are from the left.
-        let cw0 = close.fittingWidth
-        close.frame = NSRect(x: width - (Tokens.Space.x4 - close.textInset) - cw0, y: top + (height - sh) / 2, width: cw0, height: sh)
-        let end = close.isHidden ? width - Tokens.Space.x2 : close.frame.minX - Tokens.Space.x1
-        skip.frame = NSRect(x: end - sw, y: top + (height - sh) / 2, width: sw, height: sh)
-        let cw = step.textWidth + 2
-        step.frame = NSRect(x: skip.frame.minX - Tokens.Space.x1 - cw, y: top + step.centeredY(in: height), width: cw, height: step.lineHeight)
+        skip.frame = NSRect(x: (close.isHidden ? width - p : close.frame.minX - T.skipGap) - sw, y: top + (height - side) / 2, width: sw, height: side)
+        let cw = ceil(step.inkWidth) + Label.inset * 2
+        step.frame = NSRect(x: skip.frame.minX - T.countGap - cw + Label.inset, y: top + step.centeredY(in: height), width: cw, height: step.lineHeight)
         // The words take what's left, ending in "…" when the card is as narrow as the page.
-        let right = !step.isHidden ? step.frame.minX : !skip.isHidden ? skip.frame.minX : !close.isHidden ? close.frame.minX : width
-        let room = max(0, right - x)
+        let right = !step.isHidden ? step.frame.minX + Label.inset : !skip.isHidden ? skip.frame.minX : !close.isHidden ? close.frame.minX : width - p + T.wordsGap
+        let room = max(0, right - T.wordsGap - x)
+        // The words' ink starts at `x`, past the label's own inset.
+        let lx = x - Label.inset
         if note.isHidden {
-            title.frame = NSRect(x: x, y: top + title.centeredY(in: height), width: min(title.textWidth + 4, room), height: title.lineHeight)
+            title.frame = NSRect(x: lx, y: top + title.centeredY(in: height), width: min(title.inkWidth, room) + Label.inset * 2, height: title.lineHeight)
         } else {
             // Title, and the why beneath it, as one block in the middle.
             let block = title.lineHeight + 2 + note.lineHeight
-            title.frame = NSRect(x: x, y: top + (height - block) / 2, width: min(title.textWidth + 4, room), height: title.lineHeight)
-            note.frame = NSRect(x: x, y: title.frame.maxY + 2, width: min(note.textWidth + 4, room), height: note.lineHeight)
+            title.frame = NSRect(x: lx, y: top + (height - block) / 2, width: min(title.inkWidth, room) + Label.inset * 2, height: title.lineHeight)
+            note.frame = NSRect(x: lx, y: title.frame.maxY + 2, width: min(note.inkWidth, room) + Label.inset * 2, height: note.lineHeight)
         }
     }
+}
+
+/// End Tour on a step's card: a drawn × in a soft square, as the quit card's Cancel is filled.
+private final class TourEndButton: InteractiveView {
+    private let glyph = CrossView()
+
+    init(name: String) {
+        super.init(frame: NSRect(x: 0, y: 0, width: Tokens.Tour.controlSide, height: Tokens.Tour.controlSide))
+        pressSinks = true
+        layer?.cornerRadius = Tokens.Tour.controlRadius
+        layer?.cornerCurve = .continuous
+        glyph.side = Tokens.Tour.endGlyph
+        glyph.stroke = Tokens.Tour.endStroke
+        glyph.setAccessibilityElement(false)
+        addSubview(glyph)
+        toolTip = name
+        setAccessibilityLabel(name)
+        setAccessibilityRole(.button)
+        stateDidChange(animated: false)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layout() {
+        super.layout()
+        glyph.frame = bounds
+    }
+
+    override func stateDidChange(animated: Bool) {
+        applyButtonLook(.primary, tint: Tokens.Color.softControlFill)
+        glyph.tint = isHovered || isPressed ? Tokens.Color.textPrimary : Tokens.Color.textSecondary
+    }
+
+    #if DEBUG
+    var debugInkBox: NSRect { NSRect(x: bounds.midX - glyph.side / 2, y: bounds.midY - glyph.side / 2, width: glyph.side, height: glyph.side) }
+    #endif
 }
 
 #if DEBUG
@@ -900,5 +952,21 @@ extension GuidedTour {
     var debugRing: NSRect? { ring.isHidden ? nil : ring.frame }
     var debugCardAlpha: CGFloat { card.alphaValue }
     var debugFinish: PillButton { finish }
+    var debugSkip: PillButton { skip }
+    var debugEnd: NSView { close }
+    var debugCaps: [NSView] { caps.map(\.0) }
+    var debugStepCount: Label { step }
+    var debugWords: [Label] { [title, note].filter { !$0.isHidden } }
+    var debugCardRadius: CGFloat { card.radius }
+    var debugCardView: NSView { card }
+    var debugCheck: NSView { check }
+    /// Draws a step's card with these words in place, at the bottom of the page as the guide places it.
+    func debugShowCard(keys: [String], title: String, note: String, count: String, done: Bool = false, hint: Bool = false) {
+        let d = Display(keys: keys, title: title, note: note, count: count, isDone: done, isFinal: false, target: "", step: done || hint ? nil : "debug")
+        debugDisplay = d
+        shown = "\(d)"
+        apply(d, animated: false)
+        layoutTour(d, animated: false)
+    }
 }
 #endif
