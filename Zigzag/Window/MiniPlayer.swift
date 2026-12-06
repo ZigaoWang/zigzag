@@ -1397,6 +1397,21 @@ final class MiniPlayerView: NSView {
         /// In its panel, `Radius.panel`: the top row a panel's corner button's inset in, concentric at `Radius.control`.
         static let floating = Sizes(inset: Tokens.Metric.panelButtonInset, top: 28, topGlyph: 12, radius: Tokens.Radius.control,
                                     gap: Tokens.Space.x1, center: 40, playGlyph: 22, skipGlyph: 18, trackGlyph: 14, line: 4)
+        /// Floating in a card this tall: the middle row a step smaller where the usual one would touch the top row,
+        /// down to the docked card's smallest in the shortest card.
+        static func floating(height: CGFloat) -> Sizes {
+            let room = height - 2 * (floating.inset + floating.top + floating.gap)
+            guard room < floating.center else { return floating }
+            let t = min(max((room - 32) / (floating.center - 32), 0), 1)
+            func mix(_ small: CGFloat, _ big: CGFloat) -> CGFloat { ((small + (big - small) * t) * 2).rounded() / 2 }
+            var sizes = floating
+            // Even, so it centers on a whole point.
+            sizes.center = (mix(32, floating.center) / 2).rounded(.down) * 2
+            sizes.playGlyph = mix(18, floating.playGlyph)
+            sizes.skipGlyph = mix(15, floating.skipGlyph)
+            sizes.trackGlyph = mix(12, floating.trackGlyph)
+            return sizes
+        }
         /// The floating card's usual width, where the docked card's glyphs reach the floating ones.
         static let floatingWidth: CGFloat = 320
 
@@ -1418,7 +1433,7 @@ final class MiniPlayerView: NSView {
     }
     /// Every glyph on the picture in one weight, as the Mac's own Picture in Picture has them.
     static let weight: NSFont.Weight = .medium
-    private var sizes: Sizes { isDocked ? .docked(width: bounds.width) : .floating }
+    private var sizes: Sizes { isDocked ? .docked(width: bounds.width) : .floating(height: bounds.height) }
     private var appliedSizes: Sizes?
     /// The controls go this long after the pointer stops moving over the video.
     private static let idleHide: TimeInterval = 2.5
@@ -1900,8 +1915,27 @@ final class MiniPlayerView: NSView {
     /// The control under a point in the card's own terms, while the controls show.
     /// Paused, the play button shows on its own and takes a press too.
     private func controlHit(at local: NSPoint) -> NSView? {
-        guard let hit = controls.hitTest(local), hit is InteractiveView || hit is MiniPlayerProgress, !hit.isHidden else { return nil }
+        let direct = controls.hitTest(local).flatMap { $0 is InteractiveView || $0 is MiniPlayerProgress ? $0 : nil }
+        guard let hit = direct ?? reachedButton(at: local), !hit.isHidden else { return nil }
         return showsControls || (!isPlaying && hit === playButton) ? hit : nil
+    }
+
+    /// The smallest a button's target is: a docked card's smaller buttons take a press this near, the nearest one
+    /// where two reach.
+    static let leastTarget: CGFloat = 28
+
+    private func reachedButton(at local: NSPoint) -> NSView? {
+        let buttons: [NSView] = [dockButton, minimizeButton, closeButton, previousButton, rewindButton, playButton, forwardButton, nextButton]
+        let reaching = buttons.filter { button in
+            guard !button.isHidden else { return false }
+            let frame = convert(button.frame, from: button.superview)
+            let dx = max(0, (Self.leastTarget - frame.width) / 2), dy = max(0, (Self.leastTarget - frame.height) / 2)
+            return frame.insetBy(dx: -dx, dy: -dy).contains(local)
+        }
+        return reaching.min { a, b in
+            let fa = convert(a.frame, from: a.superview), fb = convert(b.frame, from: b.superview)
+            return hypot(fa.midX - local.x, fa.midY - local.y) < hypot(fb.midX - local.x, fb.midY - local.y)
+        }
     }
 
     private var tracking: NSTrackingArea?
@@ -2275,6 +2309,14 @@ final class MiniPlayerView: NSView {
                                      "rewind": rewindButton, "play": playButton, "forward": forwardButton, "previous": previousButton,
                                      "next": nextButton, "time": progress]
         return all.filter { !$0.value.isHidden }.mapValues { convert($0.frame, from: $0.superview) }
+    }
+    /// What a press at this point in the card takes, as the pointer finds it.
+    func debugHit(at point: NSPoint) -> String? {
+        let all: [String: NSView] = ["site": backButton, "dock": dockButton, "minimize": minimizeButton, "close": closeButton,
+                                     "rewind": rewindButton, "play": playButton, "forward": forwardButton, "previous": previousButton,
+                                     "next": nextButton, "time": progress]
+        guard let hit = controlHit(at: point) else { return nil }
+        return all.first { $0.value === hit }?.key
     }
     func debugPress(_ name: String) {
         switch name {

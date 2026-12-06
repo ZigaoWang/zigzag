@@ -269,6 +269,130 @@ struct MiniPlayerDockShots {
         }
     }
 
+    /// The floating card state by state, for each shape at its smallest and largest: playing and paused at rest, with
+    /// the pointer on it, with no picture it can show (protected, or a frame not found) and ended. Measured: the same
+    /// margin at every edge, play in the card's middle, every control at least `MiniPlayerView.leastTarget` to press.
+    @Test func floatingStateByState() throws {
+        let folder = Self.shots.appendingPathComponent("states")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let area = CGSize(width: 1400, height: 900)
+        for (shape, aspect) in [("16x9", 16.0 / 9), ("4x3", 4.0 / 3), ("square", 1.0), ("portrait", 9.0 / 16)] {
+            for (sizeName, extent) in [("smallest", 0.0), ("largest", 480.0)] {
+                let size = MiniPlayerLayout.cardSize(aspect: aspect, extent: extent, in: area)
+                for state in ["playing", "paused", "hover", "nopicture", "ended"] {
+                    for dark in state == "hover" || state == "nopicture" ? [false, true] : [false] {
+                        let pad: CGFloat = 30
+                        let frame = NSRect(x: -6000, y: 200, width: size.width + pad * 2, height: size.height + pad * 2)
+                        let window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
+                        defer { window.close() }
+                        window.isReleasedWhenClosed = false
+                        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                        let content = NSView(frame: NSRect(origin: .zero, size: frame.size))
+                        content.wantsLayer = true
+                        content.layer?.backgroundColor = (dark ? NSColor(white: 0.12, alpha: 1) : NSColor.white).cgColor
+                        window.contentView = content
+                        let card = MiniPlayerView(frame: NSRect(x: pad, y: pad, width: size.width, height: size.height))
+                        card.autoresizingMask = []
+                        content.addSubview(card)
+                        card.siteName = "youtube.com"
+                        card.dockControl = .dock
+                        // In the page's place, under the dark card that stands in when no picture can show.
+                        card.debugPageHost.addSubview(Picture(frame: card.bounds, colors: Picture.mid))
+                        var video = Self.video(playing: state == "playing" || state == "hover" || state == "nopicture")
+                        if state == "ended" { video.isPlaying = false; video.hasEnded = true; video.time = 120 }
+                        card.update(video)
+                        card.showsPicture = state != "nopicture"
+                        card.debugHover(state == "hover" || state == "nopicture")
+                        pump(0.2)
+                        let rep = try render(content)
+                        let name = "mini-float-\(shape)-\(sizeName)-\(state)-\(dark ? "dark" : "light").png"
+                        try #require(rep.representation(using: .png, properties: [:])).write(to: folder.appendingPathComponent(name))
+                        print("MiniPlayerDockShots \(folder.appendingPathComponent(name).path) card \(size)")
+                        guard state == "hover" else { continue }
+                        try measureControls(of: card, docked: false, name: name)
+                        let frames = card.debugControlFrames
+                        let play = try #require(frames["play"])
+                        #expect(abs(play.midX - card.bounds.midX) <= 0.5 && abs(play.midY - card.bounds.midY) <= 0.5, "\(name)")
+                        for (key, f) in frames where key != "time" && key != "site" {
+                            #expect(f.width >= MiniPlayerView.leastTarget && f.height >= MiniPlayerView.leastTarget, "\(name): \(key) is \(f.size)")
+                        }
+                        #expect(card.debugShade.frame == card.bounds, "\(name)")
+                    }
+                }
+            }
+        }
+    }
+
+    /// The docked card's other states: paused, no picture, folded into its row (which then offers Show Video), and
+    /// in the narrowest and widest sidebars on either side. Measured: every control's target at least
+    /// `MiniPlayerView.leastTarget`, by where the pointer finds it.
+    @Test func dockedStateByState() throws {
+        let space = Library.shared.spaces[0].id
+        let onRight = BrowserRootView.sidebarOnRight
+        defer { if BrowserRootView.sidebarOnRight != onRight { BrowserRootView.sidebarOnRight = onRight } }
+        let folder = Self.shots.appendingPathComponent("states")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let variants: [(String, Bool, CGFloat?)] = [("paused", false, nil), ("nopicture", false, nil), ("folded", false, nil),
+                                                    ("narrowest-right", true, Tokens.Metric.sidebarMinWidth), ("widest-left", false, Tokens.Metric.sidebarMaxWidth)]
+        for (state, right, width) in variants {
+            if BrowserRootView.sidebarOnRight != right { BrowserRootView.sidebarOnRight = right }
+            for dark in [false, true] {
+                let manager = TabManager(spaceID: space)
+                defer { manager.invalidate() }
+                let first = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "GitHub")
+                let playing = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Big Buck Bunny - YouTube")
+                manager.select(first)
+                let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 760), sidebarWidth: width)
+                defer { controller.window?.close() }
+                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                controller.root.frame = NSRect(x: 0, y: 0, width: 900, height: 760)
+                controller.root.layoutSubtreeIfNeeded()
+                pump(0.3)
+                let sidebar = controller.sidebar, dock = sidebar.playerDock
+                let folded = state == "folded"
+                sidebar.setNowPlaying([(tab: playing, paused: state == "paused")], dock: (tab: playing, control: folded ? .show : .undock))
+                let card = MiniPlayerView()
+                card.dockControl = .undock
+                card.update(Self.video(playing: state != "paused"))
+                card.debugPageHost.addSubview(Picture(frame: NSRect(x: 0, y: 0, width: 400, height: 400), colors: Picture.mid))
+                card.showsPicture = state != "nopicture"
+                dock.tab = playing
+                dock.isFolded = folded
+                dock.adopt(card)
+                sidebar.dockChanged(animated: false)
+                sidebar.layoutSubtreeIfNeeded()
+                if state == "nopicture" || state.hasPrefix("narrowest") || state.hasPrefix("widest") { card.debugHover(true) }
+                pump(0.3)
+                let row = try #require(sidebar.nowPlayingCards.first { $0.tab === playing && !$0.isLeaving })
+                Tokens.Motion.settle(row)
+                row.alphaValue = 1
+                let content = try #require(controller.window?.contentView)
+                let rep = try render(content)
+                let name = "mini-dock-\(state)-\(dark ? "dark" : "light").png"
+                try #require(rep.representation(using: .png, properties: [:])).write(to: folder.appendingPathComponent(name))
+                print("MiniPlayerDockShots \(folder.appendingPathComponent(name).path) card \(card.bounds.size)")
+                if folded {
+                    // Folded, the row is a full row again, and Show Video brings the card back.
+                    #expect(!row.isCaption && row.dockControl == .show && !row.dockButton.isHidden && !row.playButton.isHidden, "\(name)")
+                    continue
+                }
+                #expect(row.isCaption, "\(name)")
+                guard card.debugControlFrames["close"] != nil, state != "paused" else { continue }
+                try measureControls(of: card, docked: true, name: name)
+                // Each top button takes a press anywhere in a 28-point square on its middle, the nearest where two reach.
+                let frames = card.debugControlFrames
+                for key in ["dock", "minimize", "close"] {
+                    let f = try #require(frames[key])
+                    let reach = (MiniPlayerView.leastTarget - 0.5) / 2
+                    for (dx, dy) in [(0.0, -reach), (0.0, reach)] {
+                        #expect(card.debugHit(at: NSPoint(x: f.midX + dx, y: max(0.5, f.midY + dy))) == key, "\(name): \(key) at \(dx), \(dy)")
+                    }
+                }
+                #expect(card.debugHit(at: NSPoint(x: frames["close"]!.maxX + 3, y: frames["close"]!.midY)) == "close", "\(name)")
+            }
+        }
+    }
+
     private static func video(playing: Bool) -> PageVideo {
         PageVideo(index: 0, rect: CGRect(x: 0, y: 0, width: 640, height: 360), natural: CGSize(width: 1280, height: 720),
                   isPlaying: playing, time: 40, duration: 120)
