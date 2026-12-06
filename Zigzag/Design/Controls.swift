@@ -1098,6 +1098,8 @@ final class IconButton: InteractiveView {
 
     private var inkBlend: (from: NSColor, to: NSColor, shown: CGFloat)?
     private var inkOver: NSImageView?
+    /// The layers a swipe's ink blend sets: the glyph and the one in the other ink over it.
+    var inkLayers: [CALayer] { [imageView.layer, inkOver?.layer].compactMap { $0 } }
     /// The ink the glyph shows in mid-swipe, for what's drawn to match it (a ring around it).
     private(set) var inkShown: NSColor?
 

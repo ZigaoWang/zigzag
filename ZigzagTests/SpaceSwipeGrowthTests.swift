@@ -308,4 +308,94 @@ struct SpaceSwipeGrowthTests {
         // Each return to the split, a quarter second or more while its second page was moved in unannounced.
         #expect(lifts[1] < 150 && lifts[3] < 150, "\(log)")
     }
+
+    /// Every frame of two landings, to and from a split, as the screen shows them: where each page and list is drawn and
+    /// each control's ink, from the presentation layers, against the time since the fingers lifted. Written to
+    /// build/test-logs/landing-frames-<ZZ_FRAMES>.txt, to compare one build's frames with another's.
+    @Test func aLandingsFrames() async throws {
+        guard !Tokens.Motion.reduceMotion, let name = ProcessInfo.processInfo.environment["ZZ_FRAMES"] else { return }
+        let busy = try Busy()
+        let favorites = ["One", "Two"].map { Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/fav/\($0)")!, title: $0, in: busy.manager.profile.id) }
+        defer { Library.shared.removeBookmarks(favorites.map(\.id)); busy.close() }
+        let window = busy.window, sidebar = busy.controller.sidebar, root = busy.controller.root
+        var lines: [String] = []
+        var lifted: CFTimeInterval = 0
+        final class Frames: NSObject {
+            var look: () -> Void = {}
+            @objc func tick(_ link: CADisplayLink) { look() }
+        }
+        func color(_ value: Any?) -> String {
+            guard let value, CFGetTypeID(value as CFTypeRef) == CGColor.typeID else { return "-" }
+            let c = (value as! CGColor).converted(to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .defaultIntent, options: nil)
+            return (c?.components ?? []).map { String(format: "%.3f", $0) }.joined(separator: ",")
+        }
+        func look() {
+            guard lifted > 0 else { return }
+            let t = (CACurrentMediaTime() - lifted) * 1000
+            guard t < 900 else { return }
+            var parts: [String] = []
+            for (label, layer) in root.debugPageLayers + sidebar.debugListLayers {
+                let shown = layer.presentation() ?? layer
+                let x = (shown.value(forKeyPath: "transform.translation.x") as? NSNumber)?.doubleValue ?? 0
+                parts.append(String(format: "%@ x %.1f o %.3f f %.0f,%.0f%@", label, x, shown.opacity, layer.frame.minX, layer.frame.width, layer.isHidden ? " hidden" : ""))
+            }
+            for (label, layer) in sidebar.debugChromeInkLayers {
+                let shown = layer.presentation() ?? layer
+                var part = String(format: "%@ o %.3f%@ bg %@", label, shown.opacity, layer.isHidden ? " hidden" : "", color(shown.backgroundColor))
+                if let shape = shown as? CAShapeLayer { part += " stroke " + color(shape.strokeColor) }
+                if shown.borderWidth > 0 { part += String(format: " edge %.2f %@", shown.borderWidth, color(shown.borderColor)) }
+                if shown.shadowOpacity > 0 { part += String(format: " shadow %.3f", shown.shadowOpacity) }
+                parts.append(part)
+            }
+            lines.append(String(format: "%.1f | ", t) + parts.joined(separator: " | "))
+        }
+        let frames = Frames()
+        frames.look = look
+        // What the render server has once the lift has set things off, as the switch starts its work.
+        var atSwitch: String?
+        busy.controller.debugBeforeSpaceFlush = {
+            guard atSwitch == nil else { return }
+            let moving = root.debugPageLayers.filter { _, layer in
+                !layer.isHidden && (layer.animation(forKey: "spaceSwipe")?.duration ?? .infinity) < Tokens.Motion.hold
+            }.map(\.0)
+            let inked = sidebar.debugChromeInkLayers.filter { _, layer in (layer.animationKeys() ?? []).contains { $0.hasPrefix("chromeLanding.") } }.count
+            atSwitch = "pages moving \(moving), ink layers animated \(inked)"
+        }
+        let link = try #require(window.contentView).displayLink(target: frames, selector: #selector(Frames.tick(_:)))
+        link.add(to: .main, forMode: .common)
+        defer { link.invalidate() }
+        // Events 8 ms apart on their own clock, so each run lands with the same speed.
+        func event(_ dx: Double, phase: Int64, at time: UInt64) throws -> NSEvent {
+            let cg = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: Int32(dx), wheel3: 0))
+            cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+            cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+            cg.setDoubleValueField(.scrollWheelEventPointDeltaAxis2, value: dx)
+            cg.timestamp = time
+            return try #require(NSEvent(cgEvent: cg))
+        }
+        for (label, direction) in [("to Home", 1.0), ("back to the split", -1.0)] {
+            try await Task.sleep(for: .seconds(1.5))
+            let start = DispatchTime.now().uptimeNanoseconds
+            _ = sidebar.handleSwipe(try event(0, phase: 1, at: start))
+            let width = Double(sidebar.bounds.width)
+            var last = 0.0
+            for i in 1...6 {
+                try await Task.sleep(for: .milliseconds(8))
+                let to = 0.45 * Double(i) / 6 * width * direction
+                _ = sidebar.handleSwipe(try event(-(to - last), phase: 2, at: start + UInt64(i) * 8_000_000))
+                last = to
+            }
+            try await Task.sleep(for: .milliseconds(8))
+            lines.append("# \(label)")
+            lifted = CACurrentMediaTime()
+            _ = sidebar.handleSwipe(try event(0, phase: 4, at: start + 7 * 8_000_000))
+            lines.append(String(format: "# lift work %.1f ms; at the switch: %@", (CACurrentMediaTime() - lifted) * 1000, atSwitch ?? "-"))
+            atSwitch = nil
+            try await Task.sleep(for: .milliseconds(950))
+            lifted = 0
+        }
+        #expect(busy.manager.currentSpaceID == busy.spaces[0])
+        let logs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs")
+        try lines.joined(separator: "\n").write(to: logs.appendingPathComponent("landing-frames-\(name).txt"), atomically: true, encoding: .utf8)
+    }
 }

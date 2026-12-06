@@ -965,6 +965,11 @@ final class BrowserRootView: SpaceFrameView {
         return (swipeLeaving.shownTab, swipeLeaving.frame.offsetBy(dx: Self.shownX(swipeLeaving), dy: 0))
     }
     var debugPagesMoving: Bool { pagesMoving }
+    /// The pages a swipe moves: the pictures coming and going, and the live panes.
+    var debugPageLayers: [(String, CALayer)] {
+        ([("incoming", swipeIncoming), ("leaving", swipeLeaving)] + paneCards.enumerated().map { ("pane \($0.offset)", $0.element) })
+            .compactMap { name, view in view.layer.map { (name, $0) } }
+    }
     /// When the page's landing move began, in media time, while it runs.
     var debugLandingBegan: CFTimeInterval? {
         guard let layer = swipeIncoming.layer, let slide = layer.animation(forKey: Self.slideKey), slide.beginTime > 0 else { return nil }

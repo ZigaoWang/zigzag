@@ -845,6 +845,8 @@ final class SpaceDotView: InteractiveView {
         }
     }
     private var settlesFromSwipe = false
+    /// The layers its ink sets mid-swipe: the dot, and the icon's.
+    var inkLayers: [CALayer] { [dot] + (icon == nil ? [] : [iconView.layer].compactMap { $0 }) }
     /// Looked up once: a swipe sets the dots' state every frame.
     private static let currentSpace = String(localized: "current space", comment: "Spoken by VoiceOver after a space's button at the bottom of the sidebar: it's the space you're in.")
     /// While ⌃ is held: the number that goes to this space with ⌃. The sidebar shows it just above the icon
@@ -2308,6 +2310,11 @@ final class SidebarView: NSView {
     var debugIsHandingOff: Bool { handOff != nil }
     /// How far the controls are blended to the look of the space a swipe brings in; nil while they show the window's own.
     var debugChromeBlendShare: CGFloat? { chromeBlend == nil ? nil : chromeShare }
+    var debugChromeInkLayers: [(String, CALayer)] { chromeInkLayers }
+    /// The lists' scroll views' layers: the sidebar's own and the panes beside it.
+    var debugListLayers: [(String, CALayer)] {
+        [("list", scrollView), ("left pane", panes.left.scroll), ("right pane", panes.right.scroll)].compactMap { name, view in view.layer.map { (name, $0) } }
+    }
     /// Whether a swipe is under way: deciding, following the fingers, or its fingers just lifted.
     var debugSwipeState: String { "\(swipeState)" }
     /// Where the list showing `space` is drawn, from where a list rests; nil while none shows it.
@@ -2564,6 +2571,14 @@ final class SidebarView: NSView {
     /// The rest of the way after the fingers lift, on the lists' own settle.
     private var chromeFade: (from: CGFloat, to: CGFloat, began: CFTimeInterval, duration: TimeInterval,
                              progress: (TimeInterval) -> CGFloat, done: () -> Void)?
+
+    /// The layers the controls' ink blend sets, named.
+    private var chromeInkLayers: [(String, CALayer)] {
+        let buttons = inkButtons.flatMap { button in button.inkLayers.enumerated().map { ("\(button.toolTip ?? "button") \($0.offset)", $0.element) } }
+        let keys = (dots + [theirSpaceDot].compactMap { $0 }).enumerated().flatMap { i, dot in dot.inkLayers.enumerated().map { ("dot \(i) \($0.offset)", $0.element) } }
+        let grids = [("favorite", favorites), ("pinned", pinnedTiles)].flatMap { name, grid in grid.inkLayers.enumerated().map { ("\(name) \($0.offset)", $0.element) } }
+        return buttons + [("downloads circle", downloadsCircle)] + keys + grids
+    }
 
     /// The buttons that stay put while the lists slide: the top row's and the bottom bar's.
     private var inkButtons: [IconButton] {

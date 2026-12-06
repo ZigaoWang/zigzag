@@ -350,6 +350,9 @@ final class FavoritesView: NSView {
         }
     }
 
+    /// The layers a swipe's blend sets on each tile.
+    var inkLayers: [CALayer] { tiles.flatMap(\.inkLayers) }
+
     /// The tiles in the window's own look again.
     func endBlend() { for tile in tiles where tile.lookBlend != nil { tile.lookBlend = nil } }
 
@@ -998,6 +1001,9 @@ final class FavoriteTile: InteractiveView {
             stateDidChange(animated: false)
         }
     }
+
+    /// The layers a swipe's blend sets: the tile's and its rim's.
+    var inkLayers: [CALayer] { [layer].compactMap { $0 } + (layer?.sublayers ?? []).filter { $0.name == "rim" } }
 
     private var blendEnds: (key: [String], fill: (NSColor, NSColor), edge: (NSColor, NSColor))?
     /// How much of the selected card a swipe shows on this tile: -1 before it has shown any.
