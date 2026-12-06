@@ -1,0 +1,101 @@
+import AppKit
+
+/// Where the mini player's card sits docked in the sidebar (#711): a 16:9 slot above its tab's now-playing row, as
+/// wide as the rows, black behind a picture of another shape. The card inside keeps the slot's full size while the
+/// slot opens or folds, so the page in it is never scaled to a sliver.
+final class MiniPlayerDock: NSView {
+    /// The tab whose now-playing row it sits above.
+    weak var tab: Tab?
+    private(set) weak var card: MiniPlayerView?
+    /// The picture's shape.
+    var aspect: CGFloat = MiniPlayerLayout.dockAspect {
+        didSet { if aspect != oldValue { needsLayout = true } }
+    }
+    /// Folded into its row by minimize.
+    var isFolded = false
+    /// The floating card is held over the sidebar: the slot shows where it would go.
+    var isTarget = false {
+        didSet { if isTarget != oldValue { refresh() } }
+    }
+    /// The slot's full size, whatever of it shows.
+    var slot: CGSize = .zero {
+        didSet { if slot != oldValue { needsLayout = true } }
+    }
+    /// A card is in it or on its way, or one is held over the sidebar: the sidebar keeps room for it.
+    var isWanted: Bool { card != nil || isReserved || isTarget }
+    /// The floating card is gliding to the slot.
+    var isReserved = false
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        clipsToBounds = true
+        layer?.masksToBounds = true
+        layer?.cornerRadius = Tokens.Sidebar.rowRadius
+        layer?.cornerCurve = .continuous
+        isHidden = true
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isFlipped: Bool { true }
+
+    // Folded, nothing of it is there to press.
+    override func hitTest(_ point: NSPoint) -> NSView? { alphaValue == 0 ? nil : super.hitTest(point) }
+
+    /// Takes the card in, at its place in the slot.
+    func adopt(_ card: MiniPlayerView) {
+        self.card = card
+        isReserved = false
+        card.autoresizingMask = []
+        addSubview(card)
+        refresh()
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+    }
+
+    /// Lets the card go, unless something else has taken it already, and gives its room back.
+    func release() {
+        let had = isWanted
+        if let card, card.superview === self { card.removeFromSuperview() }
+        card = nil
+        tab = nil
+        isReserved = false
+        isFolded = false
+        isTarget = false
+        refresh()
+        if had { onEmptied?() }
+    }
+    /// Emptied: the sidebar lays its rows out again.
+    var onEmptied: (() -> Void)?
+
+    /// The card's place in the whole slot, in the sidebar's terms when the slot is at `frame`.
+    func cardFrame(inSlotAt frame: NSRect) -> NSRect {
+        MiniPlayerLayout.dockedCard(aspect: aspect, in: frame.size).offsetBy(dx: frame.minX, dy: frame.minY)
+    }
+
+    override func layout() {
+        super.layout()
+        guard let card else { return }
+        // Against the slot's bottom edge, by its row, however much of the slot shows.
+        let place = MiniPlayerLayout.dockedCard(aspect: aspect, in: slot).offsetBy(dx: 0, dy: bounds.height - slot.height)
+        if card.frame != place { Tokens.Motion.withoutAnimation { card.frame = place } }
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        refresh()
+    }
+
+    private func refresh() {
+        Tokens.Motion.withoutAnimation {
+            let target = isTarget && card == nil
+            let accent = Tokens.Color.accent
+            // Clear while the card is on its way, so the slot never shows as a black box.
+            layer?.backgroundColor = target ? cgColor(accent.withAlphaComponent(Tokens.Color.dropAlpha)) : card == nil ? nil : .black
+            layer?.borderWidth = target ? Tokens.Metric.dropEdge : 0
+            layer?.borderColor = target ? cgColor(accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha)) : nil
+        }
+    }
+}

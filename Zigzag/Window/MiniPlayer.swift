@@ -8,6 +8,8 @@ import WebKit
 /// layout (its size never changes, so it never reflows), and sound simply carries on. It drags anywhere on screen;
 /// minimized, it goes and the video plays on in its tab, out of sight. One per window, in private windows too, kept across spaces.
 /// Settings › Tabs › Show a mini player when you switch tabs turns it off, as does Turn Off Mini Player in its menu.
+/// Docked (#711), the same card sits in the sidebar above its tab's now-playing row (`MiniPlayerDock`) instead of in
+/// its panel, while the sidebar is shown in a window in sight; it floats otherwise.
 final class MiniPlayer {
     private weak var controller: BrowserWindowController?
     private var model = MiniPlayerModel()
@@ -75,6 +77,21 @@ final class MiniPlayer {
         get { let value = UserDefaults.standard.double(forKey: "MiniPlayerSize"); return value > 0 ? value : nil }
         set { UserDefaults.standard.set(newValue.map(Double.init), forKey: "MiniPlayerSize") }
     }
+
+    /// Docked in the sidebar, as you last chose (#711); floating until then.
+    static var docks: Bool {
+        get { UserDefaults.standard.bool(forKey: "MiniPlayerDocked") }
+        set { UserDefaults.standard.set(newValue, forKey: "MiniPlayerDocked") }
+    }
+
+    /// The card is in the sidebar's dock, or gliding to it.
+    private(set) var isDocked = false
+    /// Gliding to the dock, still in its panel.
+    private var isDocking = false
+    /// Docked, folded into its now-playing row by minimize: it plays on there, out of sight.
+    private(set) var isFolded = false
+    /// The tab whose video is docked: its now-playing row always shows.
+    var dockedTab: Tab? { isDocked ? tab : nil }
 
     var isShowing: Bool { model.tab != nil }
 
@@ -276,8 +293,13 @@ final class MiniPlayer {
             menu.addItem(SidebarMenus.Item(title) { [weak self] in self?.track(action) })
         }
         menu.addItem(.separator())
+        if let tab, let control = dockControl(for: tab), control != .show {
+            menu.addItem(SidebarMenus.Item(NowPlayingView.dockTitle(control)) { [weak self, weak tab] in
+                if let tab { self?.pressDockControl(for: tab) }
+            })
+        }
         menu.addItem(SidebarMenus.Item(String(localized: "Minimize", comment: "Tooltip of the mini player's button that hides it; the video keeps playing in its tab.")) { [weak self] in
-            self?.minimize()
+            self?.minimizePressed()
         })
         menu.addItem(SidebarMenus.Item(String(localized: "Close", comment: "Tooltip of the mini player's close button: stops the video and closes the player.")) { [weak self] in
             self?.close()
@@ -347,12 +369,14 @@ final class MiniPlayer {
         card.siteName = Self.siteName(tab.url)
         card.onBack = { [weak self] in self?.returnToTab() }
         card.onClose = { [weak self] in self?.close() }
-        card.onMinimize = { [weak self] in self?.minimize() }
+        card.onMinimize = { [weak self] in self?.minimizePressed() }
         card.onToggle = { [weak self] in self?.command("toggle") }
         card.onSeek = { [weak self] by in self?.command("seek", [("by", by)]) }
         card.onSeekTo = { [weak self] fraction in self?.command("seekTo", [("f", fraction)]) }
         card.onTrack = { [weak self] action in self?.track(action) }
         card.onMoved = { [weak self] in self?.dropped() }
+        card.onDrag = { [weak self] in self?.dragged() }
+        card.onLift = { [weak self] in self?.lift() }
         card.onResize = { [weak self] in self?.place() }
         card.onResized = { [weak self] in self?.resized() }
         // A tab's hover preview never stays over the card you're on.
@@ -363,15 +387,27 @@ final class MiniPlayer {
         self.panel = panel
         card.adopt(holder)
         tab.isInMiniPlayer = true
+        isDocked = false
+        isDocking = false
+        isFolded = false
+        couldDock = false
+        // Docked is the choice and the sidebar is there: straight into it.
+        if shouldDock { dock(animated: false) }
         place()
         card.update(video)
         showsPicture()
-        panel.orderFrontRegardless()
-        let from = source.flatMap { rect in root.window.map { Self.global($0.convertToScreen(root.convert(rect, to: nil))) } }
-        #if DEBUG
-        debugLog("miniplayer appears from \(from.map { String(describing: $0) } ?? "its corner") to \(card.globalFrame)")
-        #endif
-        card.appear(from: from, corner: MiniPlayerLayout.growPoint(of: card.globalFrame, in: movableArea(for: currentPlace)))
+        if isDocked {
+            // Out of its row, as the rows make room.
+            controller.sidebar.dockChanged(animated: true)
+            Tokens.Motion.present(card, from: .point(CGPoint(x: 0.5, y: 1)), entering: true)
+        } else {
+            panel.orderFrontRegardless()
+            let from = source.flatMap { rect in root.window.map { Self.global($0.convertToScreen(root.convert(rect, to: nil))) } }
+            #if DEBUG
+            debugLog("miniplayer appears from \(from.map { String(describing: $0) } ?? "its corner") to \(card.globalFrame)")
+            #endif
+            card.appear(from: from, corner: MiniPlayerLayout.growPoint(of: card.globalFrame, in: movableArea(for: currentPlace)))
+        }
         watchWindow()
         controller.miniPlayerChanged()
 
@@ -442,7 +478,7 @@ final class MiniPlayer {
         }
         // It had the keyboard: back to the page you're on, in its window, when Zigzag is the app you're in. Not to a
         // window that's closing: the Mac picks the next one.
-        if let card, let window = card.window, window.isKeyWindow, !windowIsClosing, let browser = controller?.window {
+        if let panel, panel.isKeyWindow, !windowIsClosing, let browser = controller?.window {
             if NSApp.isActive { browser.makeKeyAndOrderFront(nil) }
             browser.makeFirstResponder(controller?.tabManager.selectedTab?.webView)
         }
@@ -463,6 +499,13 @@ final class MiniPlayer {
             }
         }
         if parking, let index = parked.indices.last { parked[index].card = card }
+        if let dock = controller?.sidebar.playerDock, dock.isTarget {
+            dock.isTarget = false
+            controller?.sidebar.dockChanged(animated: false)
+        }
+        isDocked = false
+        isDocking = false
+        isFolded = false
         card = nil
         tab = nil
         self.webView = nil
@@ -768,20 +811,189 @@ final class MiniPlayer {
     /// Sizes the card for the video, where you left it (or where it's being dragged).
     func place() {
         guard let controller, let card, let webView else { return }
-        let place = currentPlace
-        let area = movableArea(for: place)
+        // The sidebar came or went, or the choice changed: into the dock, or out of it.
+        if !card.isDragging, !isDocking, shouldDock != isDocked {
+            if shouldDock { dock(animated: true) } else { undock(animated: true) }
+        }
+        // A sidebar to dock in came or went: the now-playing row's dock button with it.
+        let can = canDock
+        if can != couldDock {
+            couldDock = can
+            controller.miniPlayerChanged()
+        }
         let picture = pictureRect(in: webView)
-        let aspect = picture.height > 0 ? picture.width / picture.height : 16 / 9
-        let size = Self.extent.map { MiniPlayerLayout.cardSize(aspect: aspect, extent: $0, in: area.size) }
-            ?? MiniPlayerLayout.cardSize(aspect: aspect, in: controller.root.cardFrame.size)
-        // Until it's first moved, at the bottom of the page away from the sidebar.
-        let target = MiniPlayerLayout.frame(for: place, size: size, page: pageArea ?? area, in: area)
+        if isDocked, !isDocking {
+            // The sidebar sizes it (`MiniPlayerDock`).
+            let dock = controller.sidebar.playerDock
+            if dock.aspect != aspect {
+                dock.aspect = aspect
+                controller.sidebar.dockChanged(animated: false)
+            }
+            card.show(MiniPlayerLayout.placement(showing: card.shown(picture, of: webView), in: card.bounds.size), in: card.bounds.size)
+            return
+        }
+        let target = floatingFrame
         card.dragArea = { Self.movableArea(at: $0) }
         // While it grows in, its panel spans the video's place and its own: set back to the card's frame then, the
         // panel would cut the growing card off, and it would show up at once only when it landed.
-        if !card.isDragging, !card.isSettling, !card.isGrowing, card.globalFrame != target { card.globalFrame = target }
+        if !card.isDragging, !card.isSettling, !card.isGrowing, !isDocking, card.globalFrame != target { card.globalFrame = target }
         let shown = card.isDragging || card.isSettling ? card.globalFrame.size : target.size
-        card.show(MiniPlayerLayout.placement(showing: card.shown(picture, of: webView), in: shown))
+        card.show(MiniPlayerLayout.placement(showing: card.shown(picture, of: webView), in: shown), in: shown)
+    }
+
+    /// The picture's shape; 16:9 until it's known.
+    private var aspect: CGFloat {
+        guard let webView else { return MiniPlayerLayout.dockAspect }
+        let picture = pictureRect(in: webView)
+        return picture.height > 0 ? picture.width / picture.height : MiniPlayerLayout.dockAspect
+    }
+
+    /// Where the floating card rests: its size for the video, at the place you left it.
+    private var floatingFrame: NSRect {
+        let place = currentPlace
+        let area = movableArea(for: place)
+        let aspect = self.aspect
+        let size = Self.extent.map { MiniPlayerLayout.cardSize(aspect: aspect, extent: $0, in: area.size) }
+            ?? MiniPlayerLayout.cardSize(aspect: aspect, in: controller?.root.cardFrame.size ?? area.size)
+        // Until it's first moved, at the bottom of the page away from the sidebar.
+        return MiniPlayerLayout.frame(for: place, size: size, page: pageArea ?? area, in: area)
+    }
+
+    // MARK: Docked in the sidebar
+
+    /// Whether there's a sidebar to dock in: shown docked in a window in sight, the video's tab off screen.
+    private var canDock: Bool {
+        guard let controller, let tab else { return false }
+        return MiniPlayerLayout.canDock(sidebarShown: controller.root.chromeSidebarShown, windowShowing: Self.isShowing(controller.window),
+                                        tabOnScreen: isOnScreen(tab))
+    }
+
+    private var shouldDock: Bool { Self.docks && canDock }
+    /// `canDock` as the now-playing row last had it.
+    private var couldDock = false
+
+    /// What the now-playing row's dock button does for `tab`: nil (no button) unless its video is in the card and
+    /// there's a sidebar to dock in.
+    func dockControl(for tab: Tab) -> MiniPlayerLayout.DockControl? {
+        guard holds(tab), canDock else { return nil }
+        return MiniPlayerLayout.dockControl(docked: isDocked, folded: isFolded)
+    }
+
+    /// That button, or its menu item: docks the card, floats it again, or shows the folded video. The choice is kept.
+    func pressDockControl(for tab: Tab) {
+        switch dockControl(for: tab) {
+        case .show: setFolded(false)
+        case .dock: Self.docks = true; place()
+        case .undock: Self.docks = false; place()
+        case nil: break
+        }
+    }
+
+    /// The card's minimize button: docked, the video folds into its row; floating, it goes (`minimize`).
+    func minimizePressed() {
+        if isDocked, !isDocking { setFolded(true) } else { minimize() }
+    }
+
+    private func setFolded(_ folded: Bool) {
+        guard isDocked, folded != isFolded, let controller else { return }
+        isFolded = folded
+        controller.sidebar.playerDock.isFolded = folded
+        if folded { card?.setControls(false, animated: false) }
+        controller.miniPlayerChanged()
+        controller.sidebar.dockChanged(animated: true)
+    }
+
+    private func isOverSidebar(_ point: NSPoint) -> Bool {
+        guard let sidebar = controller?.sidebar, let window = sidebar.window else { return false }
+        return Self.global(window.convertToScreen(sidebar.convert(sidebar.bounds, to: nil))).contains(point)
+    }
+
+    /// Into the sidebar, above its tab's now-playing row: the rows make room and the card glides from its panel to
+    /// the slot, then sits in it. At once when it isn't showing yet, with Reduce Motion, or where the slot is folded.
+    private func dock(animated: Bool) {
+        guard let controller, let card, let tab, !isDocked else { return }
+        let sidebar = controller.sidebar, dock = sidebar.playerDock
+        isDocked = true
+        isFolded = false
+        card.keepsPageSize = true
+        dock.tab = tab
+        dock.aspect = aspect
+        dock.isFolded = false
+        dock.isTarget = false
+        dock.isReserved = true
+        controller.miniPlayerChanged()
+        sidebar.dockChanged(animated: animated)
+        sidebar.layoutSubtreeIfNeeded()
+        let land = { [weak self, weak card, weak dock, weak sidebar] in
+            guard let self, let card, let dock, self.card === card, self.isDocked, self.isDocking || !card.isDocked else { return }
+            self.isDocking = false
+            dock.adopt(card)
+            self.panel?.orderOut(nil)
+            sidebar?.dockChanged(animated: false)
+        }
+        guard animated, sidebar.dockShows, !card.isGrowing, panel?.isVisible == true, let window = sidebar.window else {
+            land()
+            return
+        }
+        isDocking = true
+        card.settle(at: Self.global(window.convertToScreen(sidebar.convert(sidebar.dockCardFrame, to: nil))), then: land)
+    }
+
+    /// Out of the sidebar into its panel, which starts where the card showed and glides to its floating place.
+    /// `lifting`: dragged out, the panel goes under the pointer and the drag carries on.
+    private func undock(animated: Bool, lifting: Bool = false) {
+        guard let controller, let card, let panel, isDocked else { return }
+        let sidebar = controller.sidebar, dock = sidebar.playerDock
+        let shown = sidebar.dockShows && card.isDocked
+        let from = card.globalFrame
+        let pointer = Self.global(NSRect(origin: NSEvent.mouseLocation, size: .zero)).origin
+        isDocked = false
+        isDocking = false
+        isFolded = false
+        if card.isDocked {
+            panel.setFrame(Self.global(from), display: false)
+            panel.take(card)
+            Tokens.Motion.settle(card)
+            panel.orderFrontRegardless()
+        }
+        let target = floatingFrame
+        if lifting {
+            let grip = CGPoint(x: from.width > 0 ? min(max((pointer.x - from.minX) / from.width, 0), 1) : 0.5,
+                               y: from.height > 0 ? min(max((pointer.y - from.minY) / from.height, 0), 1) : 0.5)
+            card.globalFrame = MiniPlayerLayout.lifted(size: target.size, grip: grip, pointer: pointer, in: Self.movableArea(at: pointer))
+            // Dragging before the rows lay out again, so nothing puts it back.
+            card.carryOn()
+        }
+        dock.release()
+        controller.miniPlayerChanged()
+        sidebar.dockChanged(animated: animated)
+        guard !lifting else { return }
+        if animated, shown {
+            card.settle(at: target)
+        } else {
+            // Folded, there was nothing to glide from: it shows up in its place.
+            card.globalFrame = target
+            Tokens.Motion.present(card, from: .point(CGPoint(x: 0.5, y: 0.5)), entering: true)
+        }
+    }
+
+    /// Dragged out of the dock: it floats under the pointer at its floating size, and the drag carries on.
+    private func lift() {
+        guard isDocked, !isDocking, card?.isDocked == true else { return }
+        undock(animated: true, lifting: true)
+        place()
+    }
+
+    /// Dragged: held over the sidebar, the slot it would dock in shows there.
+    private func dragged() {
+        guard let controller, let card, let tab, !isDocked else { return }
+        let dock = controller.sidebar.playerDock
+        let over = canDock && (card.dropPoint.map(isOverSidebar) ?? false)
+        guard dock.isTarget != over else { return }
+        dock.tab = over ? tab : nil
+        dock.aspect = aspect
+        dock.isTarget = over
+        controller.sidebar.dockChanged(animated: true)
     }
 
     /// Follows the window as it moves, resizes or goes to the Dock, and the screens as they change.
@@ -803,6 +1015,21 @@ final class MiniPlayer {
     /// for the next video too.
     private func dropped() {
         guard let card else { return }
+        let point = card.dropPoint
+        card.dropPoint = nil
+        // Over the sidebar it docks; anywhere else with a sidebar to dock in, floating is the choice.
+        if canDock {
+            Self.docks = point.map(isOverSidebar) ?? false
+            if Self.docks {
+                place()
+                return
+            }
+        }
+        if let dock = controller?.sidebar.playerDock, dock.isTarget {
+            dock.isTarget = false
+            dock.tab = nil
+            controller?.sidebar.dockChanged(animated: true)
+        }
         let frame = card.globalFrame
         let middle = NSPoint(x: frame.midX, y: frame.midY)
         let area = Self.movableArea(at: middle)
@@ -833,7 +1060,8 @@ final class MiniPlayer {
     #if DEBUG
     /// The card's state for scripted checks.
     var debugState: [String: Any] {
-        ["showing": isShowing, "tab": tab?.displayTitle ?? "", "frame": card.map { NSStringFromRect($0.globalFrame) } ?? "",
+        ["showing": isShowing, "docked": isDocked, "folded": isFolded, "docks": Self.docks,
+         "tab": tab?.displayTitle ?? "", "frame": card.map { NSStringFromRect($0.globalFrame) } ?? "",
          "anchor": Self.place?.stored ?? "", "area": NSStringFromRect(movableArea(for: currentPlace)),
          "page": pageArea.map(NSStringFromRect) ?? "",
          "panel": panel.map { ["number": $0.windowNumber, "visible": $0.isVisible, "level": $0.level.rawValue, "key": $0.isKeyWindow] as [String: Any] } ?? [:], "playing": video?.isPlaying ?? false, "time": video?.time ?? 0,
@@ -937,6 +1165,10 @@ final class MiniPlayerView: NSView {
     var onTrack: ((MediaSessionActions.Action) -> Void)?
     /// Let go after a drag.
     var onMoved: (() -> Void)?
+    /// Moved by the pointer, as it goes.
+    var onDrag: (() -> Void)?
+    /// Dragged out of the sidebar's dock: its panel takes it under the pointer (`carryOn`).
+    var onLift: (() -> Void)?
     /// Resized by an edge or a corner: as it goes, and once let go.
     var onResize: (() -> Void)?
     var onResized: (() -> Void)?
@@ -952,13 +1184,23 @@ final class MiniPlayerView: NSView {
     /// Where the card is on screen, y running down from the top of the main screen (`MiniPlayer.global`): its panel's
     /// frame. Set, the panel moves.
     var globalFrame: NSRect {
-        get { window.map { MiniPlayer.global($0.frame) } ?? frame }
+        get {
+            if let panel { return MiniPlayer.global(panel.frame) }
+            // Docked: where it shows in its window.
+            guard let window else { return frame }
+            return MiniPlayer.global(window.convertToScreen(convert(bounds, to: nil)))
+        }
         set {
-            guard let window else { frame = newValue; return }
+            guard !isDocked else { return }
+            guard let panel else { frame = newValue; return }
             let target = MiniPlayer.global(newValue)
-            if window.frame != target { window.setFrame(target, display: true) }
+            if panel.frame != target { panel.setFrame(target, display: true) }
         }
     }
+    /// Its own floating panel, while it's in it.
+    private var panel: MiniPlayerPanel? { window as? MiniPlayerPanel }
+    /// In the sidebar's dock (#711): no panel of its own, its corners the rows', and it neither resizes nor takes the keyboard.
+    var isDocked: Bool { superview is MiniPlayerDock }
     var siteName = "" {
         didSet {
             guard siteName != oldValue else { return }
@@ -1068,6 +1310,8 @@ final class MiniPlayerView: NSView {
     func adopt(_ holder: PageHolder) {
         self.holder = holder
         let size = holder.frame.size
+        holderSize = size
+        pageFrame = holder.page?.frame ?? .zero
         holder.autoresizingMask = []
         host.addSubview(holder)
         holder.frame = NSRect(origin: .zero, size: size)
@@ -1091,23 +1335,51 @@ final class MiniPlayerView: NSView {
         return holder
     }
 
-    private var placement = MiniPlayerLayout.Placement(scale: 1, origin: .zero)
+    /// The page's size as it came in, which it keeps.
+    private var holderSize: CGSize = .zero
+    /// Set once it docks: on the way to the slot and in the browser's window, the card's changing size would
+    /// size the page with it (its card gave the holder its resizing back), so the page is held at its own size.
+    var keepsPageSize = false {
+        didSet { if keepsPageSize { pinPage() } }
+    }
 
-    /// Which part of the page shows, and how big.
-    func show(_ placement: MiniPlayerLayout.Placement) {
-        guard placement != self.placement else { return }
+    private func pinPage() {
+        guard let holder, holder.superview === host, holderSize.width > 0 else { return }
+        if !holder.autoresizingMask.isEmpty { holder.autoresizingMask = [] }
+        if holder.frame.size != holderSize { holder.frame = NSRect(origin: .zero, size: holderSize) }
+        // Sized with its holder and back, the page lands a fraction off: exactly where it was.
+        if let page = holder.page, page.superview === holder, pageFrame.width > 0, page.frame != pageFrame { page.frame = pageFrame }
+    }
+    /// The page's place in its holder as it came in.
+    private var pageFrame: NSRect = .zero
+    private var placement = MiniPlayerLayout.Placement(scale: 1, origin: .zero)
+    /// The card size `placement` was made for; at another size of the same shape (gliding to the dock or out of
+    /// it), the page scales with the card.
+    private var placedFor: CGSize = .zero
+
+    /// Which part of the page shows, and how big, in a card of `size`.
+    func show(_ placement: MiniPlayerLayout.Placement, in size: CGSize = .zero) {
+        guard placement != self.placement || size != placedFor else { return }
         self.placement = placement
+        placedFor = size
         needsLayout = true
     }
+
+    /// The corners: the floating layer's, or the sidebar rows' when docked.
+    private var radius: CGFloat { isDocked ? Tokens.Sidebar.rowRadius : Tokens.Radius.panel }
+    private var laidOutSize: CGSize = .zero
 
     override func layout() {
         super.layout()
         Tokens.Motion.withoutAnimation {
-            let radius = Tokens.Radius.panel
+            let radius = self.radius
+            if keepsPageSize { pinPage() }
             clip.frame = bounds
             clip.layer?.cornerRadius = radius
             host.frame = clip.bounds
-            host.bounds = placement.visible(in: bounds.size)
+            var shown = placement
+            if placedFor.width > 0, bounds.width > 0, bounds.size != placedFor { shown.scale *= bounds.width / placedFor.width }
+            host.bounds = shown.visible(in: bounds.size)
             placeholder.frame = clip.bounds
             edge.frame = bounds
             edge.radius = radius
@@ -1115,7 +1387,18 @@ final class MiniPlayerView: NSView {
             layoutControls()
         }
         // The panel's shadow takes the card's rounded shape at its new size.
-        window?.invalidateShadow()
+        panel?.invalidateShadow()
+        // Docked, the sidebar sizes it: the page is placed again for the new size.
+        if isDocked, bounds.size != laidOutSize {
+            laidOutSize = bounds.size
+            onResize?()
+        }
+    }
+
+    override func viewDidMoveToSuperview() {
+        super.viewDidMoveToSuperview()
+        laidOutSize = .zero
+        needsLayout = true
     }
 
     private func layoutControls() {
@@ -1214,7 +1497,7 @@ final class MiniPlayerView: NSView {
     /// With Reduce Motion it only crossfades in place. While it grows, its panel takes in both places, so nothing of
     /// it is cut off, then fits the card again.
     func appear(from source: NSRect?, corner: CGPoint) {
-        guard let layer, let superview, let window else { return }
+        guard let layer, let superview, let window = panel else { return }
         layoutSubtreeIfNeeded()
         if Tokens.Motion.reduceMotion {
             Tokens.Motion.present(self, from: .inPlace, entering: true)
@@ -1262,7 +1545,7 @@ final class MiniPlayerView: NSView {
     /// The panel back to the card's own size once it has grown in, unless it was moved meanwhile.
     private func fitPanel(to target: NSRect) {
         isGrowing = false
-        guard let window, let superview, autoresizingMask.isEmpty else { return }
+        guard let window = panel, let superview, autoresizingMask.isEmpty else { return }
         let now = frame.offsetBy(dx: MiniPlayer.global(window.frame).minX, dy: MiniPlayer.global(window.frame).minY)
         Tokens.Motion.withoutAnimation {
             globalFrame = isDragging ? now : target
@@ -1292,7 +1575,9 @@ final class MiniPlayerView: NSView {
 
     /// Out of sight at once, its panel with it.
     func dismiss() {
-        let panel = window
+        let panel = self.panel
+        endDragWatch()
+        (superview as? MiniPlayerDock)?.release()
         removeFromSuperview()
         panel?.orderOut(nil)
     }
@@ -1308,7 +1593,7 @@ final class MiniPlayerView: NSView {
         // A button wins over the edge it sits near, so a press on close or the site's corner is never a resize; the
         // edges resize everywhere else, the time line's bottom included, which the time line has the rest of.
         if let hit = controlHit(at: local), hit is InteractiveView { return hit }
-        if !MiniPlayerLayout.edges(at: local, in: bounds.size).isEmpty { return self }
+        if !isDocked, !MiniPlayerLayout.edges(at: local, in: bounds.size).isEmpty { return self }
         return controlHit(at: local) ?? self
     }
 
@@ -1334,10 +1619,10 @@ final class MiniPlayerView: NSView {
         // The pointer itself moving, not the finger's own: hover takes over.
         if touchRevealed, ProcessInfo.processInfo.systemUptime - fingerAt > 1 { TouchReveal.pointerMoved(over: self) }
         keepControls()
-        showResizeCursor(at: convert(event.locationInWindow, from: nil))
+        if !isDocked { showResizeCursor(at: convert(event.locationInWindow, from: nil)) }
     }
     override func mouseExited(with event: NSEvent) {
-        if !isDragging { NSCursor.arrow.set() }
+        if !isDragging, !isDocked { NSCursor.arrow.set() }
         // Shown by a tap: the finger lifting isn't the pointer leaving.
         guard !isDragging, !progress.isScrubbing, !touchRevealed else { return }
         hideTimer?.invalidate()
@@ -1349,7 +1634,7 @@ final class MiniPlayerView: NSView {
 
     /// Clicked, it takes the keyboard, as a player window does: Space plays or pauses, Esc and ⌘W close it. The
     /// page you were on gets it back when you click there, or as the card goes.
-    override var acceptsFirstResponder: Bool { true }
+    override var acceptsFirstResponder: Bool { !isDocked }
 
     override func keyDown(with event: NSEvent) {
         let plain = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad, .function]).isEmpty
@@ -1496,7 +1781,7 @@ final class MiniPlayerView: NSView {
     private var resizing: MiniPlayerLayout.Edges = []
 
     override func mouseDown(with event: NSEvent) {
-        let edges = MiniPlayerLayout.edges(at: convert(event.locationInWindow, from: nil), in: bounds.size)
+        let edges: MiniPlayerLayout.Edges = isDocked ? [] : MiniPlayerLayout.edges(at: convert(event.locationInWindow, from: nil), in: bounds.size)
         // Twice on the card: back to its tab, as Arc's does.
         if event.clickCount == 2, edges.isEmpty { pressPoint = nil; onBack?(); return }
         onPointer?()
@@ -1513,6 +1798,8 @@ final class MiniPlayerView: NSView {
         if !isDragging {
             // An edge takes hold at once; the card itself after a few points, so a click stays a click.
             guard !resizing.isEmpty || hypot(dx, dy) > 4 else { return }
+            // Out of the dock: its panel takes it from here.
+            if isDocked { onLift?(); return }
             isDragging = true
             layer?.removeAnimation(forKey: "grow")
             if autoresizingMask.isEmpty, let window {
@@ -1544,7 +1831,7 @@ final class MiniPlayerView: NSView {
     override func resetCursorRects() {
         super.resetCursorRects()
         let w = bounds.width, h = bounds.height, g = MiniPlayerLayout.grip, c = MiniPlayerLayout.cornerGrip
-        guard w > c * 2, h > c * 2 else { return }
+        guard !isDocked, w > c * 2, h > c * 2 else { return }
         let zones: [(NSRect, NSCursor.FrameResizePosition)] = [
             (NSRect(x: c, y: 0, width: w - c * 2, height: g), .top),
             (NSRect(x: c, y: h - g, width: w - c * 2, height: g), .bottom),
@@ -1580,14 +1867,16 @@ final class MiniPlayerView: NSView {
 
     /// Glides to where it comes to rest after a drag, briefly, as a window snaps; at once with Reduce Motion.
     /// Meanwhile the page inside keeps the card's size, so nothing jumps.
-    func settle(at target: NSRect) {
-        guard target != globalFrame else { return }
-        guard let window else { frame = target; return }
+    /// `then`: once it's there, before it's placed again.
+    func settle(at target: NSRect, then: (@MainActor () -> Void)? = nil) {
+        guard !isDocked, target != globalFrame else { then?(); return }
+        guard let window = panel else { frame = target; then?(); return }
         isSettling = true
         Tokens.Motion.animate(Tokens.Motion.snappy, moves: true) {
             window.animator().setFrame(MiniPlayer.global(target), display: true)
         } completion: { [weak self] in
             self?.isSettling = false
+            then?()
             // The window may have changed meanwhile: placed again for it.
             self?.onResize?()
         }
@@ -1598,7 +1887,38 @@ final class MiniPlayerView: NSView {
     private func moveTo(_ origin: NSPoint, pointer: NSPoint? = nil) {
         let size = globalFrame.size
         let at = pointer ?? Self.pointer
+        dropPoint = at
         globalFrame = MiniPlayerLayout.clamp(NSRect(origin: origin, size: size), in: dragArea(at))
+        onDrag?()
+    }
+
+    /// Where the pointer last was in a drag, as `globalFrame` has it: over the sidebar, letting go docks it.
+    var dropPoint: NSPoint?
+
+    /// Dragged out of the dock and now in its panel: the drag carries on from the pointer. The press began in the
+    /// browser's window, so the rest of it is watched here until the button comes up.
+    func carryOn() {
+        guard !isDocked, dragWatch == nil else { return }
+        isDragging = true
+        resizing = []
+        pressPoint = Self.pointer
+        pressFrame = globalFrame
+        dragWatch = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDragged, .leftMouseUp]) { [weak self] event in
+            guard let self else { return event }
+            if event.type == .leftMouseDragged {
+                self.mouseDragged(with: event)
+            } else {
+                self.endDragWatch()
+                self.mouseUp(with: event)
+            }
+            return nil
+        }
+    }
+    private var dragWatch: Any?
+
+    private func endDragWatch() {
+        if let dragWatch { NSEvent.removeMonitor(dragWatch) }
+        dragWatch = nil
     }
 
     /// The pointer on screen, as `globalFrame` has it.
@@ -1617,8 +1937,9 @@ final class MiniPlayerView: NSView {
             if resized { onResized?() } else { onMoved?() }
         } else {
             // The keyboard, as a player's window takes it; its panel never brings Zigzag in front of the app you're in.
-            window?.makeKey()
-            window?.makeFirstResponder(self)
+            // Docked, the page you're on keeps it.
+            panel?.makeKey()
+            panel?.makeFirstResponder(self)
             keepControls()
         }
     }
@@ -1669,6 +1990,18 @@ final class MiniPlayerView: NSView {
         let to = NSPoint(x: from.minX + dx, y: from.minY + dy)
         moveTo(to, pointer: NSPoint(x: to.x + from.width / 2, y: to.y + from.height / 2))
         isDragging = false
+        onMoved?()
+    }
+    /// A drag let go with the pointer at this point on screen (as `globalFrame` has it), the card's middle under it.
+    func debugDrop(at point: NSPoint) {
+        if isDocked { onLift?() }
+        endDragWatch()
+        isDragging = true
+        let size = globalFrame.size
+        moveTo(NSPoint(x: point.x - size.width / 2, y: point.y - size.height / 2), pointer: point)
+        dropPoint = point
+        isDragging = false
+        pressPoint = nil
         onMoved?()
     }
     #endif
@@ -1938,8 +2271,14 @@ final class MiniPlayerPanel: NSPanel {
         isExcludedFromWindowsMenu = true
         animationBehavior = .none
         tabbingMode = .disallowed
-        let content = MiniPlayerPanelContent(frame: NSRect(origin: .zero, size: frame.size))
-        contentView = content
+        contentView = MiniPlayerPanelContent(frame: NSRect(origin: .zero, size: frame.size))
+        take(card)
+    }
+
+    /// Takes the card in, filling the panel: at first, and back from the sidebar's dock (#711).
+    func take(_ card: MiniPlayerView) {
+        guard let content = contentView else { return }
+        card.autoresizingMask = [.width, .height]
         card.frame = content.bounds
         content.addSubview(card)
     }

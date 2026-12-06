@@ -388,6 +388,7 @@
 		845C370B5D096EAA4A501F69 /* SiteJavaScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22C40998589E0487B4AEBBBE /* SiteJavaScript.swift */; };
 		85BFC3CCB9403F9F8F69608A /* SignInGrants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B4AB695A89FF6D91902994C /* SignInGrants.swift */; };
 		85CF7A7FCD64C059A4930055 /* SiteStyleSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 973A5DED6B5EA1DFC86277B2 /* SiteStyleSheet.swift */; };
+		860ED73F77E29040793274B5 /* MiniPlayerDock.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4A1620BA9CAF4D5B994E093 /* MiniPlayerDock.swift */; };
 		8628A66E0EF122259B0FC287 /* PanelMotionShots.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB7CF01B78FFBEC61912699C /* PanelMotionShots.swift */; };
 		863A1FEB1696D424068FA84C /* EverydayFlowsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B1CFCA2E10D9C37F8C99056 /* EverydayFlowsTests.swift */; };
 		86A34796745B7C630F4CF242 /* IMECommit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36EC38CB1B05CB2212E976AB /* IMECommit.swift */; };
@@ -1444,6 +1445,7 @@
 		D3EF002AF6A129FB4291D7A1 /* Zigzag.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Zigzag.entitlements; sourceTree = "<group>"; };
 		D4000F6FD774203F8D1BFAB0 /* TutorialTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialTests.swift; sourceTree = "<group>"; };
 		D4094C8C80C4894C30D18F18 /* Zigzag-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Zigzag-Bridging-Header.h"; sourceTree = "<group>"; };
+		D4A1620BA9CAF4D5B994E093 /* MiniPlayerDock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPlayerDock.swift; sourceTree = "<group>"; };
 		D4B930DA4D37DC5BD12F526D /* CertificatePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CertificatePage.swift; sourceTree = "<group>"; };
 		D51C10B0D788C4D4D314F31F /* CodeHTML.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeHTML.swift; sourceTree = "<group>"; };
 		D54E0BE2C311476D13FD8BC6 /* ExtensionOverlayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionOverlayTests.swift; sourceTree = "<group>"; };
@@ -1748,6 +1750,7 @@
 				465723CC6E9F12799B30BFA9 /* LiveFeed.swift */,
 				DE46765C0B9A3109956D7BD4 /* LiveFolders.swift */,
 				9CAD53F6EEE53D46A0376FCD /* LiveFolderSheet.swift */,
+				D4A1620BA9CAF4D5B994E093 /* MiniPlayerDock.swift */,
 				6CEEDAEE1D9BD6E28A0E2EE7 /* NowPlaying.swift */,
 				316205FDAE606ECFE3682BA1 /* NumberHints.swift */,
 				9E24081D2F998073A8E8C97C /* PinnedPlace.swift */,
@@ -3163,6 +3166,7 @@
 				A132043CAFE24A7179715C2B /* MaterialsShowcase.swift in Sources */,
 				0F15525E39A4A1FE850A943D /* MiniLinkWake.swift in Sources */,
 				16C15F6536C3BD03CF58DFB8 /* MiniPlayer.swift in Sources */,
+				860ED73F77E29040793274B5 /* MiniPlayerDock.swift in Sources */,
 				5FDB01E014959F64469D16F6 /* MiniPlayerLayout.swift in Sources */,
 				6DB21398E0868F1B0DE29D05 /* MiniQuickOpen.swift in Sources */,
 				683F5B85A025D428AE54D386 /* MiniWindowController.swift in Sources */,

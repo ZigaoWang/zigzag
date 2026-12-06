@@ -1030,6 +1030,12 @@ final class SidebarView: NSView {
     var onNowPlayingHide: ((Tab) -> Void)?
     /// A card's right-click menu.
     var onNowPlayingMenu: ((Tab) -> NSMenu?)?
+    /// A card's dock button: docks its video above it, floats it again, or shows it (#711).
+    var onNowPlayingDock: ((Tab) -> Void)?
+    /// The mini player's place when docked, above its tab's now-playing card.
+    let playerDock = MiniPlayerDock()
+    /// Whether the docked video shows: not folded, and the tab list keeps its room (`layout`).
+    private(set) var dockShows = false
     /// Ready update above the dots; Restart installs it.
     let updateCard = UpdateCard()
 
@@ -1210,6 +1216,8 @@ final class SidebarView: NSView {
 
         updateCard.isHidden = true
         addSubview(updateCard)
+        addSubview(playerDock, positioned: .below, relativeTo: updateCard)
+        playerDock.onEmptied = { [weak self] in self?.dockChanged(animated: true) }
 
         bottomBar.addSubview(dotStrip)
         bottomBar.addSubview(downloadsButton)
@@ -1417,7 +1425,6 @@ final class SidebarView: NSView {
         // Its buttons sit as far from the bottom edge as from the side.
         let buttonInset = (bottomHeight - Tokens.Sidebar.button) / 2
         bottomBar.frame = NSRect(x: 0, y: bounds.height - bottomHeight + buttonInset - pad, width: width, height: bottomHeight)
-        let frames = bottomFrames()
         let gridWidth = width - pad * 2
         let columns = Self.sharedColumns(width: gridWidth, favorites: favorites.tileIDs.count, pinned: pinnedTiles.tileIDs.count)
         favorites.columnsOverride = columns
@@ -1425,6 +1432,20 @@ final class SidebarView: NSView {
         let ownHeight = favorites.preferredHeight(for: gridWidth), pinnedHeight = pinnedTiles.preferredHeight(for: gridWidth)
         let lineRoom = ownHeight > 0 && pinnedHeight > 0 ? Self.pinnedLineGap * 2 + Tokens.Metric.hairline : 0
         let gridHeight = ownHeight + lineRoom + pinnedHeight
+        // Where the tab list starts under favorites this tall.
+        func listStart(_ favoritesHeight: CGFloat) -> CGFloat {
+            favoritesHeight > 0 ? topEdge + favoritesHeight + Tokens.Sidebar.sectionGap
+                : holdsAddress ? topEdge - Tokens.Space.x2 + Tokens.Sidebar.sectionGap : topEdge
+        }
+        // The docked video shows only where the tab list keeps its rows under it.
+        playerDock.slot = MiniPlayerLayout.dockSize(width: gridWidth)
+        let plain = bottomFrames(dock: false)
+        let plainList = plain.listBottom - listStart(min(gridHeight, Self.favoritesCap(room: plain.listBottom - topEdge)))
+        let listRows = MiniPlayerLayout.dockListRows
+        dockShows = playerDock.isWanted && MiniPlayerLayout.dockShows(
+            folded: playerDock.isFolded, room: plainList, slot: playerDock.slot.height + Tokens.Space.x1,
+            least: Tokens.Sidebar.rowHeight * listRows + Tokens.Sidebar.rowGap * (listRows - 1))
+        let frames = bottomFrames(dock: dockShows)
         let favoritesHeight = min(gridHeight, Self.favoritesCap(room: frames.listBottom - topEdge))
         favorites.isHidden = gridHeight == 0
         favoritesScroll.isHidden = gridHeight == 0
@@ -1437,9 +1458,12 @@ final class SidebarView: NSView {
         pinnedLine.isHidden = lineRoom == 0
         pinnedLine.frame = NSRect(x: 0, y: ownHeight + Self.pinnedLineGap, width: gridWidth, height: Tokens.Metric.hairline)
         updateFavoritesFade()
-        let listTop = favoritesHeight > 0 ? favoritesScroll.frame.maxY + Tokens.Sidebar.sectionGap
-            : holdsAddress ? topEdge - Tokens.Space.x2 + Tokens.Sidebar.sectionGap : topEdge
+        let listTop = listStart(favoritesHeight)
         for (card, frame) in zip(nowPlayingCards, frames.nowPlaying) { card.frame = frame }
+        playerDock.isHidden = !playerDock.isWanted
+        playerDock.frame = frames.dock
+        // Folded, the card plays on in the window, out of sight.
+        playerDock.alphaValue = dockShows ? 1 : 0
         updateCard.frame = frames.update
         let listBottom = frames.listBottom
         scrollView.frame = NSRect(x: pad, y: listTop, width: width - pad * 2, height: listBottom - listTop)
@@ -1834,7 +1858,8 @@ final class SidebarView: NSView {
     var onEditSpace: ((UUID) -> Void)?
 
     /// Bottom stack: the update card right above the dots, then Now Playing cards above it, newest nearest the dots.
-    private func bottomFrames() -> (nowPlaying: [NSRect], update: NSRect, listBottom: CGFloat) {
+    /// `showsDock`: the docked video's slot sits right above its tab's card; folded, it's a sliver in the gap there.
+    private func bottomFrames(dock showsDock: Bool) -> (nowPlaying: [NSRect], update: NSRect, dock: NSRect, listBottom: CGFloat) {
         let pad = Tokens.Sidebar.edge
         var bottom = bottomBar.frame.minY
         let updateHeight = UpdateCard.height(for: updateCard.state)
@@ -1842,12 +1867,26 @@ final class SidebarView: NSView {
         if !updateCard.isHidden { bottom = update.minY - Tokens.Space.x1 }
         let playingHeight = Tokens.Sidebar.nowPlayingHeight
         var playing: [NSRect] = []
-        for _ in nowPlayingCards {
+        var dock: NSRect?
+        let slot = playerDock.slot
+        func placeDock() {
+            if showsDock {
+                let frame = NSRect(x: pad, y: bottom - slot.height, width: slot.width, height: slot.height)
+                dock = frame
+                bottom = frame.minY - Tokens.Space.x1
+            } else {
+                dock = NSRect(x: pad, y: bottom, width: slot.width, height: 1)
+            }
+        }
+        for shown in nowPlayingCards.reversed() {
             let card = NSRect(x: pad, y: bottom - playingHeight, width: bounds.width - pad * 2, height: playingHeight)
             playing.insert(card, at: 0)
             bottom = card.minY - Tokens.Space.x1
+            if playerDock.isWanted, dock == nil, !shown.isLeaving, shown.tab === playerDock.tab { placeDock() }
         }
-        return (playing, update, bottom)
+        // Its card not there yet: above them all.
+        if playerDock.isWanted, dock == nil { placeDock() }
+        return (playing, update, dock ?? .zero, bottom)
     }
 
     /// Shows the update card or hides it (nil); `hiding`: closed by you, so it animates out like a Now Playing card.
@@ -1858,7 +1897,7 @@ final class SidebarView: NSView {
         let show = state != nil
         if show, !updateCard.isHidden, !updateCardFadingOut, UpdateCard.height(for: state) != oldHeight {
             needsLayout = true
-            let target = bottomFrames().update
+            let target = bottomFrames(dock: dockShows).update
             Tokens.Motion.animate(Tokens.Motion.snappy, moves: true) { self.updateCard.animator().frame = target }
         }
         guard show == (updateCard.isHidden || updateCardFadingOut) else { return }
@@ -1894,12 +1933,14 @@ final class SidebarView: NSView {
 
     /// Shows a Now Playing card per tab, with paused state, above the dots; removes cards for gone tabs. `hiding`: you hid
     /// it, so it shrinks slightly while fading (fade only with Reduce Motion, instant from a key).
-    func setNowPlaying(_ playing: [(tab: Tab, paused: Bool)], hiding: UUID? = nil) {
+    /// `dock`: the tab whose video is in the mini player, and what its card's dock button does (#711).
+    func setNowPlaying(_ playing: [(tab: Tab, paused: Bool)], dock: (tab: Tab, control: MiniPlayerLayout.DockControl)? = nil, hiding: UUID? = nil) {
         var live: [NowPlayingView] = []
         for (tab, paused) in playing {
             let existing = nowPlayingCards.first { $0.tab === tab }
             let card = existing ?? makeNowPlayingCard()
             card.isPaused = paused
+            card.dockControl = dock?.tab === tab ? dock?.control : nil
             card.show(tab)
             live.append(card)
             guard existing == nil || card.isLeaving else { continue }
@@ -1919,6 +1960,19 @@ final class SidebarView: NSView {
         needsLayout = true
     }
 
+    /// The docked video came, went, folded or changed shape: the rows make room, or take it back.
+    func dockChanged(animated: Bool) {
+        needsLayout = true
+        guard animated, window != nil else { return }
+        Tokens.Motion.animate(Tokens.Motion.snappy, moves: true) { self.layoutSubtreeIfNeeded() }
+    }
+
+    /// Where the docked card goes, in the sidebar's own terms: its slot as it would be laid out showing.
+    var dockCardFrame: NSRect {
+        layoutSubtreeIfNeeded()
+        return playerDock.cardFrame(inSlotAt: bottomFrames(dock: true).dock)
+    }
+
     private func makeNowPlayingCard() -> NowPlayingView {
         let card = NowPlayingView()
         card.onClick = { [weak self, weak card] _ in
@@ -1932,6 +1986,9 @@ final class SidebarView: NSView {
         }
         card.onHide = { [weak self, weak card] in
             if let tab = card?.tab { self?.onNowPlayingHide?(tab) }
+        }
+        card.dockButton.onClick = { [weak self, weak card] _ in
+            if let tab = card?.tab { self?.onNowPlayingDock?(tab) }
         }
         card.onRightClick = { [weak self, weak card] _ in
             guard let tab = card?.tab else { return nil }

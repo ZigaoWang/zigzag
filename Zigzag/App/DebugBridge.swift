@@ -666,6 +666,12 @@ enum DebugBridge {
         case "mpresize":
             let f = arg.split(separator: " ").map(String.init)
             if f.count == 3, let dx = Double(f[1]), let dy = Double(f[2]) { player.card?.debugResize(f[0], dx: dx, dy: dy) }
+        // mpdock: the now-playing row's dock button for the video in the card (dock, undock or show).
+        case "mpdock": if let tab = player.tab { player.pressDockControl(for: tab) }
+        // mpdrop <x> <y>: dragged and let go with the pointer there (y down from the main screen's top).
+        case "mpdrop":
+            let n = arg.split(separator: " ").compactMap { Double($0) }
+            if n.count >= 2 { player.card?.debugDrop(at: NSPoint(x: n[0], y: n[1])) }
         case "mpselect": controller.tabManager.select(at: Int(arg) ?? 0)
         case "mpwindow":
             if let window = controller.window {

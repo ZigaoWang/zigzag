@@ -269,6 +269,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         sidebar.onNowPlayingToggle = { [weak self] tab in self?.toggleNowPlaying(tab) }
         sidebar.onNowPlayingHide = { [weak self] tab in self?.hideNowPlaying(tab) }
         sidebar.onNowPlayingMenu = { [weak self] tab in self?.nowPlayingMenu(for: tab) }
+        sidebar.onNowPlayingDock = { [weak self] tab in self?.miniPlayer.pressDockControl(for: tab) }
         // Updates show in every window, private too: they're app-wide, and restarting closes private windows like
         // quitting.
         sidebar.updateCard.onRestart = { Updater.shared.restartToUpdate() }
@@ -2138,8 +2139,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                                        isSelected: $0 === selected)
         }
         let byID = Dictionary(tabs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let shown = nowPlayingChoice.pick(from: candidates).compactMap { byID[$0] }
-        bothSidebars { $0.setNowPlaying(shown.map { (tab: $0, paused: isPausedForNowPlaying($0)) }, hiding: hiding) }
+        // The docked video's card always shows, with its dock button; the edge's sidebar has no dock.
+        let docked = miniPlayer.dockedTab
+        let shown = nowPlayingChoice.pick(from: candidates, keeping: docked?.id).compactMap { byID[$0] }
+        let dock = shown.first { miniPlayer.holds($0) }.flatMap { tab in miniPlayer.dockControl(for: tab).map { (tab: tab, control: $0) } }
+        bothSidebars { side in
+            side.setNowPlaying(shown.map { (tab: $0, paused: isPausedForNowPlaying($0)) }, dock: side === sidebar ? dock : nil, hiding: hiding)
+        }
     }
 
     /// Paused from its card, or a video stopped in the mini player.
@@ -2170,6 +2176,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// Hides a tab's Now Playing card for its current media. Audio keeps playing; the card returns when the tab
     /// navigates.
     func hideNowPlaying(_ tab: Tab) {
+        // Its video docked above it goes with it, and plays on in its tab.
+        if miniPlayer.dockedTab === tab { miniPlayer.minimize() }
         nowPlayingChoice.hide(tab.id, page: NowPlayingChoice.page(of: tab.url))
         updateNowPlaying(hiding: tab.id)
     }
@@ -2193,6 +2201,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                                        symbol: tab.isMuted ? S.unmute : S.mute) {
             tab.setMuted(!tab.isMuted)
         })
+        if let control = miniPlayer.dockControl(for: tab) {
+            menu.addItem(.separator())
+            menu.addItem(SidebarMenus.Item(NowPlayingView.dockTitle(control), symbol: NowPlayingView.dockSymbol(control)) { [weak self] in
+                self?.miniPlayer.pressDockControl(for: tab)
+            })
+        }
         menu.addItem(.separator())
         menu.addItem(SidebarMenus.Item(String(localized: "Hide", comment: "Tooltip, VoiceOver action and menu item of the close button on the sidebar's Now Playing control: hides the control; the tab keeps playing."), symbol: S.close) { [weak self] in
 
