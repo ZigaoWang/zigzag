@@ -59,7 +59,8 @@ enum FolderPeek {
 
 /// The panel beside a shut folder's row: its pages as a floating list, with a filter at the top of a long one.
 final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
-    private let all: [FolderPeek.Entry]
+    /// Every line of the folder, whatever is typed.
+    private(set) var entries: [FolderPeek.Entry]
     private(set) var shown: [FolderPeek.Entry]
     /// The filter, in a folder with more than `FolderPeek.filterThreshold` pages.
     let filter: FilledField?
@@ -96,7 +97,7 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
     var highlightedPage: Bookmark? { highlighted.flatMap { rows.indices.contains($0) ? rows[$0].page : nil } }
 
     init(name: String, entries: [FolderPeek.Entry]) {
-        all = entries
+        self.entries = entries
         shown = entries
         let count = entries.filter { $0.page != nil }.count
         filter = count > FolderPeek.filterThreshold
@@ -127,7 +128,7 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
 
     /// The height that shows every line, up to `maxRows`. A panel with a filter keeps it while you type.
     var fittingHeight: CGFloat {
-        listTop + CGFloat(min(max(all.count, 1), Self.maxRows)) * Self.rowHeight + Self.pad
+        listTop + CGFloat(min(max(entries.count, 1), Self.maxRows)) * Self.rowHeight + Self.pad
     }
 
     private var listTop: CGFloat { filter == nil ? Self.pad : Self.filterInset + Self.rowHeight + Tokens.Space.x1 }
@@ -186,12 +187,20 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
     func applyFilter() {
         let query = filter?.stringValue ?? ""
         highlighted = nil
-        shown = FolderPeek.matching(all, query)
+        shown = FolderPeek.matching(entries, query)
         build()
         layoutSubtreeIfNeeded()
         list.scroll(.zero)
         let typed = !query.trimmingCharacters(in: .whitespaces).isEmpty
         highlighted = typed && !rows.isEmpty ? 0 : nil
+    }
+
+    /// The folder as it is now, keeping what's typed and the lit page.
+    func reload(_ entries: [FolderPeek.Entry]) {
+        let lit = highlightedPage?.id
+        self.entries = entries
+        applyFilter()
+        if let lit, let index = rows.firstIndex(where: { $0.page.id == lit }) { highlighted = index }
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
@@ -300,6 +309,7 @@ final class FolderPeekController {
     private var rowFrame = NSRect.zero
     private var showWork: DispatchWorkItem?
     private var watchTimer: Timer?
+    private var libraryToken: SignalToken?
     private var awaySince: TimeInterval?
     /// The folder just clicked shut: no panel for it until the pointer leaves its row.
     private var justClicked: UUID?
@@ -403,29 +413,38 @@ final class FolderPeekController {
         let panel = FolderPeekPanel(name: name, entries: entries)
         panel.onPick = { [weak self] page in self?.pick(page) }
         panel.onCancel = { [weak self] in self?.hide() }
-        let margin = Tokens.Metric.cardInset * 2
-        let width = Tokens.Metric.folderPeekWidth
-        let height = min(panel.fittingHeight, overlay.bounds.height - margin * 2)
-        let rowFrame = row.convert(row.bounds, to: overlay)
-        // Beside the sidebar, over the page, its first line level with the folder's row.
-        let x = controller.root.besideSidebar(width: width)
-        let y = max(margin, min(rowFrame.minY - FolderPeekPanel.pad, overlay.bounds.height - height - margin))
-        panel.frame = NSRect(x: round(x), y: round(y), width: width, height: height)
+        panel.frame = frame(of: panel, beside: row)
         overlay.addSubview(panel)
+        let rowFrame = row.convert(row.bounds, to: overlay)
         // Out of the row's side, at the row's height.
-        panel.growsFrom = CGPoint(x: controller.root.sidebarOnRight ? 1 : 0, y: min(max((rowFrame.midY - panel.frame.minY) / max(height, 1), 0), 1))
+        panel.growsFrom = CGPoint(x: controller.root.sidebarOnRight ? 1 : 0,
+                                  y: min(max((rowFrame.midY - panel.frame.minY) / max(panel.frame.height, 1), 0), 1))
         panel.present()
         self.panel = panel
         self.row = row
         self.rowFrame = rowFrame
         folderID = folder
         awaySince = nil
+        libraryToken = Library.shared.changed.observe { [weak self] in self?.libraryChanged() }
         let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.followPointer() }
         }
         timer.tolerance = 0.05
         RunLoop.main.add(timer, forMode: .common)
         watchTimer = timer
+    }
+
+    /// Beside the sidebar, over the page, its first line level with the folder's row.
+    private func frame(of panel: FolderPeekPanel, beside row: NSView) -> NSRect {
+        guard let root = controller?.root else { return panel.frame }
+        let overlay = root.overlay
+        let margin = Tokens.Metric.cardInset * 2
+        let width = Tokens.Metric.folderPeekWidth
+        let height = min(panel.fittingHeight, overlay.bounds.height - margin * 2)
+        let rowFrame = row.convert(row.bounds, to: overlay)
+        let x = root.besideSidebar(width: width)
+        let y = max(margin, min(rowFrame.minY - FolderPeekPanel.pad, overlay.bounds.height - height - margin))
+        return NSRect(x: round(x), y: round(y), width: width, height: height)
     }
 
     /// Where the pointer is: on the folder's row, on the panel or the gap between the two, or neither.
@@ -473,7 +492,19 @@ final class FolderPeekController {
 
     private func pick(_ page: Bookmark) {
         hide()
-        controller?.listOpenBookmark(page)
+        // A page deleted meanwhile, by sync or another window, opens nothing.
+        guard let current = Library.shared.bookmark(page.id) else { return }
+        controller?.listOpenBookmark(current)
+    }
+
+    /// The library changed under the open panel: it shows the folder as it is now, or goes with its pages.
+    func libraryChanged() {
+        guard let panel, let folderID else { return }
+        let entries = FolderPeek.entries(of: folderID)
+        guard entries.contains(where: { $0.page != nil }), let row, row.window != nil else { hide(); return }
+        guard entries != panel.entries else { return }
+        panel.reload(entries)
+        panel.frame = frame(of: panel, beside: row)
     }
 
     func hide() {
@@ -486,6 +517,7 @@ final class FolderPeekController {
     private func close() {
         watchTimer?.invalidate()
         watchTimer = nil
+        libraryToken = nil
         awaySince = nil
         folderID = nil
         row = nil

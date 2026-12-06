@@ -268,6 +268,28 @@ struct FolderPeekTests {
         }
     }
 
+    @Test func aPageDeletedMeanwhileOpensNothing() async throws {
+        try await inWindow { controller, folder, pins in
+            let peek = controller.folderPeek
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            let panel = try #require(peek.panel)
+            let tabs = controller.tabManager.allTabs.count
+            // Deleted elsewhere: the panel shows the folder as it is now, and the gone page opens nothing.
+            Library.shared.removeBookmark(pins[1].id)
+            #expect(peek.panel === panel)
+            #expect(panel.pages.map(\.id) == [pins[0].id, pins[2].id])
+            panel.onPick?(pins[1])
+            #expect(!peek.isOpen)
+            #expect(controller.tabManager.allTabs.count == tabs)
+            #expect(controller.tabManager.selectedTab?.bookmarkID != pins[1].id)
+            // Its last pages gone, the panel goes.
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            #expect(peek.isOpen)
+            Library.shared.removeBookmarks([pins[0].id, pins[2].id])
+            #expect(!peek.isOpen)
+        }
+    }
+
     @Test func pickingAPageOpensItAndLeavesTheFolderShut() async throws {
         try await inWindow { controller, folder, pins in
             let peek = controller.folderPeek
