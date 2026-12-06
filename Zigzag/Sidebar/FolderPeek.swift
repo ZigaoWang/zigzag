@@ -345,6 +345,12 @@ final class FolderPeekController {
         }
         guard folder != folderID else { return }
         showWork?.cancel()
+        showWork = nil
+        // With a panel open, another shut folder's row switches to that folder's at once, as tab previews do.
+        if panel != nil {
+            rested(on: folder, row: row)
+            return
+        }
         let work = DispatchWorkItem { [weak self, weak row] in
             MainActor.assumeIsolated {
                 guard let self, let row else { return }
@@ -444,7 +450,8 @@ final class FolderPeekController {
             awaySince = nil
         case .away:
             guard let since = awaySince else { awaySince = now; return }
-            if now - since >= Self.leaveGrace { hide() }
+            // Only this panel goes: another folder's row the pointer rests on still opens its own.
+            if now - since >= Self.leaveGrace { close() }
         }
     }
 
@@ -463,6 +470,11 @@ final class FolderPeekController {
     func hide() {
         showWork?.cancel()
         showWork = nil
+        close()
+    }
+
+    /// Takes the panel away, leaving a folder's pending open alone.
+    private func close() {
         watchTimer?.invalidate()
         watchTimer = nil
         awaySince = nil

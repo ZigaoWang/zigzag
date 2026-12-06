@@ -160,6 +160,33 @@ struct FolderPeekTests {
         }
     }
 
+    @Test func movingToAnotherShutFolderShowsItsPanel() async throws {
+        try await inWindow { controller, folder, _ in
+            let peek = controller.folderPeek
+            let page = try #require(Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/peek/b")!, title: "B", to: space))
+            let second = try #require(Library.shared.addFolder(named: "Second", with: [page.id], in: space))
+            Library.shared.setFolderOpen(second.id, false)
+            // No panel open: B's opens once the pointer has rested on it.
+            peek.hover(folder.id, row: try row(controller, folder.id))
+            peek.hover(nil, row: try row(controller, folder.id))
+            peek.hover(second.id, row: try row(controller, second.id))
+            try await Task.sleep(for: .seconds(Tokens.Motion.previewDelay + 0.3))
+            #expect(peek.folderID == second.id)
+            // With a panel open, the next shut folder's row switches to its panel at once.
+            peek.hover(nil, row: try row(controller, second.id))
+            peek.hover(folder.id, row: try row(controller, folder.id))
+            #expect(peek.folderID == folder.id)
+            #expect(peek.panel?.pages.map(\.id).contains(page.id) == false)
+            peek.hover(nil, row: try row(controller, folder.id))
+            peek.hover(second.id, row: try row(controller, second.id))
+            #expect(peek.folderID == second.id)
+            #expect(peek.panel?.pages.map(\.id) == [page.id])
+            peek.followPointer(at: 400)
+            peek.followPointer(at: 400 + FolderPeekController.leaveGrace)
+            #expect(peek.folderID == second.id)
+        }
+    }
+
     @Test func pickingAPageOpensItAndLeavesTheFolderShut() async throws {
         try await inWindow { controller, folder, pins in
             let peek = controller.folderPeek

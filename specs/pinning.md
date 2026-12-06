@@ -55,10 +55,11 @@
   Test: ShutFolderClosedPinTests.aClosedPageGoesWhenItsFolderIsOpenedAndShutAgain
   Test: ShutFolderClosedPinTests.anotherFolderOpenedOrShutKeepsTheClosedPage
   Test: EverydayFlowsTests.aClosedPinnedTabStaysWhereItShows
-- Rest the pointer on a shut folder for a moment → a panel beside it lists the folder's pages in its order, each with its icon and name, the pages of a folder inside it set in under that folder's name; a folder with nothing in it shows none. Never while something is dragged, a menu is open, a mouse button is down, or after the click that shut it until the pointer leaves the row (#671).
+- Rest the pointer on a shut folder for a moment → a panel beside it lists the folder's pages in its order, each with its icon and name, the pages of a folder inside it set in under that folder's name; a folder with nothing in it shows none. Never while something is dragged, a menu is open, a mouse button is down, or after the click that shut it until the pointer leaves the row (#671). With a panel open, the pointer onto another shut folder → that folder's panel at once.
   Test: FolderPeekTests.restingOnAShutFolderListsItsPages
   Test: FolderPeekTests.anOpenOrEmptyFolderShowsNoPanel
   Test: FolderPeekTests.neverDuringADragAMenuOrAfterTheClickThatShutIt
+  Test: FolderPeekTests.movingToAnotherShutFolderShowsItsPanel
 - Click a page in that panel → it opens as its row would, the panel goes and the folder stays shut. The pointer off both the folder and the panel → the panel goes.
   Test: FolderPeekTests.pickingAPageOpensItAndLeavesTheFolderShut
   Test: FolderPeekTests.thePanelGoesOnceThePointerLeaves
