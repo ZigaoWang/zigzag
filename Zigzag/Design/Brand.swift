@@ -103,6 +103,9 @@ enum Brand {
                                         dark: SpaceColor.shade(hue: h, luminance: Brand.accentLuminance.dark, chroma: 0.14))
         }
 
+        /// The accent as light mode shows it, in both modes: saturated, with white words on it at AA.
+        var deepAccent: NSColor { SpaceColor.shade(hue: hue ?? Brand.navyHue, luminance: Brand.accentLuminance.light, chroma: 0.16) }
+
         /// Text on the accent.
         var onAccent: NSColor {
             Tokens.Color.dynamic(light: .white, dark: Brand.color(hue: hue ?? Brand.navyHue, saturation: 0.7, luminance: 0.012))
