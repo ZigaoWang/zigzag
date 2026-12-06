@@ -4,6 +4,13 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Yeni Özellikler
+
+### Değişiklikler
+
+### Düzeltmeler
+- İki sayfayı yan yana gösteren bir Space’e kaydırarak dönmek artık varırken bir an durmuyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.

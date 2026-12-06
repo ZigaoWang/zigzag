@@ -4,6 +4,13 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Nouveautés
+
+### Modifications
+
+### Corrections
+- Balayer pour revenir à un espace qui affiche deux pages côte à côte ne s’arrête plus un instant à l’arrivée. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.
