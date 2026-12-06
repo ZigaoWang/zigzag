@@ -187,6 +187,7 @@ final class Tab: NSObject {
     private(set) var snapshot: NSImage? {
         didSet {
             readySnapshot = nil
+            pictured = nil
             pictureTurn += 1
             snapshotIsDark = snapshot == nil ? nil : webView?.effectiveAppearance.isDark
             // Its card in the tab overview gets the new picture ready ahead of the next open.
@@ -201,6 +202,8 @@ final class Tab: NSObject {
     private(set) var readySnapshot: CGImage?
     /// Counts new pictures, so a picture still being drawn when a newer one came is dropped.
     private var pictureTurn = 0
+    /// Where and when `readySnapshot` was taken, for a tab switch to show it (`PageHolder.cover`).
+    private(set) var pictured: (url: URL?, at: Date)?
     var lastActivated: Date
     let createdAt: Date
     /// True for a tab opened by a search from the command bar, until the user leaves the results page.
@@ -1779,12 +1782,16 @@ final class Tab: NSObject {
         let config = WKSnapshotConfiguration()
         config.afterScreenUpdates = false
         config.snapshotWidth = NSNumber(value: Double(min(shown.bounds.width, 1280)))
+        // A tab switch shows only a picture of the page itself, not Reader.
+        let address = shown === webView ? webView.url : nil
+        let taken = Date()
         shown.takeSnapshot(with: config) { [weak self, weak shown] image, _ in
             guard let self, let image else { completion?(); return }
             // WebKit's picture is read back and converted the first time it's drawn: done here, off the main thread.
             self.settlePicture(image, in: shown?.window) { picture in
                 self.snapshot = picture.image
                 self.readySnapshot = picture.ready
+                if let address { self.pictured = (address, taken) }
                 if keep, !self.isPrivate { SnapshotStore.save(picture.image, for: self.id) }
                 self.changed.send(.snapshot)
                 completion?()
