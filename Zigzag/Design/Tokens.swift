@@ -118,6 +118,8 @@ enum Tokens {
         static let commandBarRowHeight: CGFloat = Space.x10
         static let commandBarMaxRows: Int = 8
         static let previewWidth: CGFloat = 320
+        /// The panel of a shut folder's pages, beside its row.
+        static let folderPeekWidth: CGFloat = 280
         static let switcherThumbWidth: CGFloat = 224
         /// The narrowest a Control+Tab card gets before the cards go into rows: its title still reads.
         static let switcherThumbMinWidth: CGFloat = 184

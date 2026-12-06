@@ -29,6 +29,10 @@ protocol SidebarListDelegate: AnyObject {
     func listMoveBookmark(_ id: UUID, to index: Int, in spaceID: UUID, folder: UUID?)
     func listMoveFolder(_ id: UUID, to index: Int, in spaceID: UUID, parent: UUID?)
     func listHover(_ tab: Tab?, row: NSView?, bookmark: Bookmark?)
+    /// The pointer came onto a shut folder's row, or left a folder's row (nil). With no row, a drag began.
+    func listHoverFolder(_ id: UUID?, row: NSView?)
+    /// A folder's row was clicked, which opens or shuts it.
+    func listFolderClicked(_ id: UUID)
     func listMenu(for item: SidebarItem) -> NSMenu?
     /// The menu for a row of several pages, `page` being the one under the pointer.
     func listMenu(for item: SidebarItem, page: Tab?) -> NSMenu?
@@ -90,6 +94,8 @@ extension SidebarListDelegate {
     func listUnbookmark(_ bookmarkID: UUID, to index: Int) { listUnbookmark(bookmarkID, to: index, under: nil, group: nil) }
     func listMenu(for item: SidebarItem, page: Tab?) -> NSMenu? { listMenu(for: item) }
     func listShowProfiles() {}
+    func listHoverFolder(_ id: UUID?, row: NSView?) {}
+    func listFolderClicked(_ id: UUID) {}
 }
 
 /// A row's identity, shared by the drag resolver, which is nonisolated: only `height` needs the main actor.
@@ -1182,11 +1188,16 @@ final class SidebarListView: NSView {
             guard let row = view as? FolderRowView else { return }
             row.onClick = { [weak self] _ in
                 guard let self, let open = Library.shared.folder(id)?.isOpen else { return }
+                self.delegate?.listFolderClicked(id)
                 // In a folded section, it unfolds the section.
                 if let space = self.shownSpaceID, Self.isCollapsed(space) { self.toggleCollapsed(); return }
                 self.delegate?.listSetFolderOpen(id, !open)
             }
             row.onRename = { [weak self] name in self?.delegate?.listRenameFolder(id, to: name) }
+            row.hoverChanged = { [weak self, weak row] hovering in
+                guard let self, let row else { return }
+                self.delegate?.listHoverFolder(hovering && !row.isOpen && self.drag == nil ? id : nil, row: row)
+            }
             row.onRightClick = { [weak self] _ in self?.delegate?.listMenu(for: item) }
             row.onDragStart = { [weak self, weak row] event in
                 guard let self, let row else { return false }
@@ -2170,6 +2181,7 @@ final class SidebarListView: NSView {
     private func beginDrag(_ item: SidebarItem, view: NSView, event: NSEvent) -> Bool {
         guard allowsDragging, let window, let manager, item.isDraggable else { return false }
         delegate?.listHover(nil, row: nil, bookmark: nil)
+        delegate?.listHoverFolder(nil, row: nil)
         // Dragging one of several picked rows carries them all, landing together in list order.
         let picked = marked.count > 1 && marked.contains(item) ? marked : [item]
         if picked.count == 1 { clearMarks() }

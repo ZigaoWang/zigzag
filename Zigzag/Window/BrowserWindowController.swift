@@ -49,6 +49,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     lazy var findBar = FindBarController(window: self)
     lazy var desk = DeskController(window: self)
     lazy var previews = TabPreviewController(controller: self)
+    lazy var folderPeek = FolderPeekController(controller: self)
     lazy var switcher = TabSwitcher(controller: self)
     lazy var spaceSwitcher = SpaceSwitcher(controller: self)
     /// Holding ⌘ a moment: the number on each favorite and row that ⌘ goes to.
@@ -144,7 +145,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // So does the guide while it points at something in it.
         root.keepsRevealed = { [weak self] in
             SitePanel.isOpen(in: self?.window) || DownloadsPanel.isOpen(in: self?.window) || GuidedTour.holdsSidebar(in: self?.window)
-                || self?.popupHoldsSidebar == true
+                || self?.popupHoldsSidebar == true || self?.folderPeek.isOpen == true
         }
         // The Whole Screen's bar stays down while a panel hangs from it or the keyboard is in it.
         root.keepsTopBar = { [weak self] in
@@ -1061,6 +1062,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         Freezes.mark("tab switch")
         inPageMini.willSelect(tabManager.selectedTab)
         previews.hide()
+        folderPeek.hide()
         let tab = tabManager.selectedTab
         // The site panel describes one page; another tab coming forward takes it away.
         if SitePanel.isOpen(in: window), SitePanel.shown?.describes(tab) == false { SitePanel.closeCurrent() }
@@ -4056,6 +4058,7 @@ extension BrowserWindowController: TabHost {
         SpaceEditorPanel.current?.close()
         iconPicker?.close()
         previews.hide()
+        folderPeek.hide()
         linkStatus.show(nil, in: root.cardFrame)
     }
 }
@@ -4271,6 +4274,12 @@ extension BrowserWindowController: SidebarDelegate {
         guard row?.window === window || tab == nil else { return }
         previews.hover(tab, row: row, bookmark: bookmark)
     }
+    func listHoverFolder(_ id: UUID?, row: NSView?) {
+        // The window's own sidebar only: the screen edge's panel has no page to open it over.
+        guard row == nil || row?.window === window else { return }
+        folderPeek.hover(id, row: row)
+    }
+    func listFolderClicked(_ id: UUID) { folderPeek.clicked(id) }
     func listDragHoverSpace(at windowPoint: NSPoint) -> UUID? { sidebar.spaceDot(at: windowPoint) }
     func listDragEnded() {
         sidebar.clearDropTargets()

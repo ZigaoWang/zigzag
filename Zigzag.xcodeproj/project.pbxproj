@@ -315,6 +315,7 @@
 		6C9901D77ADEF8D71D366EA2 /* TrafficLightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D6F7B260C273A2579439E6 /* TrafficLightTests.swift */; };
 		6C9AC35EBAD0FD18FB48FE1F /* CarriedCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE66F1100EDA4A2A65A5DA39 /* CarriedCopy.swift */; };
 		6CA8173B28E0BD8CD7796BFE /* SettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68FEA7FFF224DCD2FCBF7716 /* SettingsPage.swift */; };
+		6CBDE471A75CE7FE6C91DC03 /* FolderPeek.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E32F6E4FA02ECF6C51CB7FC /* FolderPeek.swift */; };
 		6D4DE91F6E418B8BDB401B42 /* LocalReceivers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15EA5560944494B70EC2C454 /* LocalReceivers.swift */; };
 		6D51336AA396F87C01103106 /* PseudoLocalizedLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A6D31513D9CF69B02913EB6 /* PseudoLocalizedLayoutTests.swift */; };
 		6D90E40E3086238832638F7A /* ExtensionShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 676731E0F17AE9ACA32C7986 /* ExtensionShortcuts.swift */; };
@@ -926,6 +927,7 @@
 		1D9D441B4E4C8005CC06FC9D /* UnloadedTabTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnloadedTabTests.swift; sourceTree = "<group>"; };
 		1DDE3B3F38F77222489C0F13 /* PasskeyRequestsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasskeyRequestsTests.swift; sourceTree = "<group>"; };
 		1EC914DFACAD0B1C40DF98C9 /* darkreader.info.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = darkreader.info.json; sourceTree = "<group>"; };
+		1E32F6E4FA02ECF6C51CB7FC /* FolderPeek.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderPeek.swift; sourceTree = "<group>"; };
 		1EE88C88464115895D3647DF /* PopupWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopupWindowController.swift; sourceTree = "<group>"; };
 		1F37420ACBC3FE9A04BD9B9C /* SidebarDeleteKeyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarDeleteKeyTests.swift; sourceTree = "<group>"; };
 		1F3F1A98457212C4BA7C0F81 /* Profiles.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Profiles.json; sourceTree = "<group>"; };
@@ -1755,6 +1757,7 @@
 				329A263AB31CE5616542E983 /* EdgeSidebar.swift */,
 				192303361A76A758A8F9346F /* FaviconView.swift */,
 				CC0E8F62B17A23075DFB3BF5 /* FavoritesView.swift */,
+				1E32F6E4FA02ECF6C51CB7FC /* FolderPeek.swift */,
 				465723CC6E9F12799B30BFA9 /* LiveFeed.swift */,
 				DE46765C0B9A3109956D7BD4 /* LiveFolders.swift */,
 				9CAD53F6EEE53D46A0376FCD /* LiveFolderSheet.swift */,
@@ -3110,6 +3113,7 @@
 				A49DFBB9C68513D2B9431F6A /* FaviconStore.swift in Sources */,
 				CFF40171919A4F0A934D4576 /* FaviconView.swift in Sources */,
 				2BA694E79AD875D1E25094E5 /* FavoritesView.swift in Sources */,
+				6CBDE471A75CE7FE6C91DC03 /* FolderPeek.swift in Sources */,
 				4134CF49BF66BCD0D556E83A /* FeatureFlags.swift in Sources */,
 				5C65A6AF892576313C6E9F2B /* Feedback.swift in Sources */,
 				8E27E12AC579606D59E2D814 /* FileHeader.swift in Sources */,

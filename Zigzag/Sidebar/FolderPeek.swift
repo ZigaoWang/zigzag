@@ -1,0 +1,481 @@
+import AppKit
+
+/// What a shut folder's panel lists (#671): its pinned pages in the sidebar's order, and a folder inside it as a line
+/// over its own pages, set in.
+enum FolderPeek {
+    enum Entry: Equatable {
+        case folder(BookmarkFolder, depth: Int)
+        case page(Bookmark, depth: Int)
+
+        var page: Bookmark? { if case .page(let bookmark, _) = self { bookmark } else { nil } }
+    }
+
+    /// With more pages than this, the panel has a filter.
+    static let filterThreshold = 8
+
+    /// The folder's rows as the sidebar would show them with every folder open.
+    static func entries(of folderID: UUID) -> [Entry] {
+        let library = Library.shared
+        guard let space = library.spaces.first(where: { $0.folders?.contains { $0.id == folderID } == true }) else { return [] }
+        // The right page of a pinned split rides in its left page's row.
+        let riders = Set(library.pinnedSplits(in: space.id).flatMap(\.riders))
+        let folders = (space.folders ?? []).map { folder -> BookmarkFolder in
+            var open = folder
+            open.isOpen = true
+            open.tucked = nil
+            return open
+        }
+        let pinned = PinnedRows.of(bookmarks: space.bookmarks.map(\.id).filter { !riders.contains($0) }, folders: folders,
+                                   current: nil, isOpen: { _ in false })
+        guard let start = pinned.rows.firstIndex(of: .folder(folderID)) else { return [] }
+        let base = (pinned.depth[.folder(folderID)] ?? 0) + 1
+        let byID = Dictionary(folders.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var result: [Entry] = []
+        for row in pinned.rows[(start + 1)...] {
+            guard let depth = pinned.depth[row], depth >= base else { break }
+            switch row {
+            case .folder(let id): if let folder = byID[id] { result.append(.folder(folder, depth: depth - base)) }
+            case .bookmark(let id): if let bookmark = library.bookmark(id) { result.append(.page(bookmark, depth: depth - base)) }
+            default: break
+            }
+        }
+        return result
+    }
+
+    /// The pages with every word typed in their name or address, as one flat list; all of `entries` for nothing typed.
+    static func matching(_ entries: [Entry], _ query: String) -> [Entry] {
+        let words = HistorySearch.fold(query).split(whereSeparator: \.isWhitespace).map(String.init)
+        guard !words.isEmpty else { return entries }
+        return entries.compactMap { entry in
+            guard let page = entry.page else { return nil }
+            let text = HistorySearch.fold(page.title) + "\n" + HistorySearch.fold(HistorySearch.address(page.url))
+            return words.allSatisfy(text.contains) ? .page(page, depth: 0) : nil
+        }
+    }
+
+    /// A page's name in the list: its own, or its address when it has none.
+    static func name(of page: Bookmark) -> String { page.title.isEmpty ? CommandRanker.displayURL(page.url) : page.title }
+}
+
+/// The panel beside a shut folder's row: its pages as a floating list, with a filter at the top of a long one.
+final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
+    private let all: [FolderPeek.Entry]
+    private(set) var shown: [FolderPeek.Entry]
+    /// The filter, in a folder with more than `FolderPeek.filterThreshold` pages.
+    let filter: FilledField?
+    private let scroll = NSScrollView()
+    private let list = FlippedView()
+    private let pill = HighlightGlide()
+    private var lines: [NSView] = []
+    private var rows: [Row] = []
+    private let empty = Label(String(localized: "No matching tabs", comment: "In the panel that lists a shut folder's pinned tabs when you rest the pointer on it: nothing in the folder matches what was typed in its filter."),
+                              font: Tokens.Font.body(), color: Tokens.Color.textTertiary)
+    var onPick: ((Bookmark) -> Void)?
+    var onCancel: (() -> Void)?
+
+    static let pad = Tokens.Metric.panelInset
+    static let rowHeight = Tokens.Page.controlHeight
+    /// From a row's edge to its icon, as in a menu.
+    fileprivate static let rowInset = Tokens.Page.rowInset
+    /// From the panel's edge to the filter, so its corners run with the panel's.
+    private static let filterInset = Tokens.Radius.panel - Tokens.Radius.field
+    /// The most rows shown before the list scrolls.
+    static let maxRows = 12
+
+    /// The lit page, by its place among the pages shown.
+    private(set) var highlighted: Int? {
+        didSet {
+            guard oldValue != highlighted else { return }
+            pill.move(to: highlighted.flatMap { rows.indices.contains($0) ? rows[$0].frame : nil }, wasShown: oldValue != nil)
+            rows.enumerated().forEach { $0.element.setAccessibilitySelected($0.offset == highlighted) }
+        }
+    }
+
+    /// The pages shown, in order.
+    var pages: [Bookmark] { rows.map(\.page) }
+    var highlightedPage: Bookmark? { highlighted.flatMap { rows.indices.contains($0) ? rows[$0].page : nil } }
+
+    init(name: String, entries: [FolderPeek.Entry]) {
+        all = entries
+        shown = entries
+        let count = entries.filter { $0.page != nil }.count
+        filter = count > FolderPeek.filterThreshold
+            ? FilledField.search(String(localized: "Find a tab", comment: "Placeholder of the filter at the top of the panel that lists a shut folder's pinned tabs when you rest the pointer on it: finds one by its name or address."))
+            : nil
+        super.init(frame: .zero)
+        scroll.drawsBackground = false
+        scroll.verticalScrollElasticity = .none
+        scroll.useSlimScroller()
+        scroll.documentView = list
+        addSubview(scroll)
+        list.addSubview(pill)
+        empty.isHidden = true
+        list.addSubview(empty)
+        if let filter {
+            filter.field.delegate = self
+            addSubview(filter)
+        }
+        build()
+        setAccessibilityElement(true)
+        setAccessibilityRole(.popover)
+        setAccessibilityLabel(name)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    /// The height that shows every line, up to `maxRows`. A panel with a filter keeps it while you type.
+    var fittingHeight: CGFloat {
+        listTop + CGFloat(min(max(all.count, 1), Self.maxRows)) * Self.rowHeight + Self.pad
+    }
+
+    private var listTop: CGFloat { filter == nil ? Self.pad : Self.filterInset + Self.rowHeight + Tokens.Space.x1 }
+
+    /// A line for each entry shown: a page's row, or a folder's name over its pages.
+    private func build() {
+        lines.forEach { $0.removeFromSuperview() }
+        lines = []
+        rows = []
+        for entry in shown {
+            switch entry {
+            case .page(let page, let depth):
+                let row = Row(page, depth: depth)
+                let index = rows.count
+                row.onClick = { [weak self] _ in self?.onPick?(page) }
+                row.hoverChanged = { [weak self] hovered in
+                    guard let self else { return }
+                    if hovered { self.highlighted = index } else if self.highlighted == index { self.highlighted = nil }
+                }
+                row.pressChanged = { [weak self] pressed in self?.pill.showPressed(pressed) }
+                rows.append(row)
+                lines.append(row)
+                list.addSubview(row)
+            case .folder(let folder, let depth):
+                let line = FolderLine(folder, depth: depth)
+                lines.append(line)
+                list.addSubview(line)
+            }
+        }
+        empty.isHidden = !rows.isEmpty
+        needsLayout = true
+    }
+
+    override func layout() {
+        super.layout()
+        let width = bounds.width
+        filter?.frame = NSRect(x: Self.filterInset, y: Self.filterInset, width: width - Self.filterInset * 2, height: Self.rowHeight)
+        scroll.frame = NSRect(x: 0, y: listTop, width: width, height: max(0, bounds.height - listTop))
+        let content = CGFloat(max(lines.count, 1)) * Self.rowHeight + Self.pad
+        list.frame = NSRect(x: 0, y: 0, width: width, height: max(content, scroll.frame.height))
+        var y: CGFloat = 0
+        for line in lines {
+            line.frame = NSRect(x: Self.pad, y: y, width: width - Self.pad * 2, height: Self.rowHeight)
+            y += Self.rowHeight
+        }
+        let textX = Self.pad + Self.rowInset - Label.inset
+        empty.frame = NSRect(x: textX, y: empty.centeredY(in: Self.rowHeight), width: max(0, width - textX * 2), height: empty.lineHeight)
+        if let highlighted, rows.indices.contains(highlighted) { pill.follow(rows[highlighted].frame) }
+    }
+
+    // MARK: Filter
+
+    func controlTextDidChange(_ obj: Notification) { applyFilter() }
+
+    /// Narrows the list to what's typed; the first match is lit, ready for Return.
+    func applyFilter() {
+        let query = filter?.stringValue ?? ""
+        highlighted = nil
+        shown = FolderPeek.matching(all, query)
+        build()
+        layoutSubtreeIfNeeded()
+        list.scroll(.zero)
+        let typed = !query.trimmingCharacters(in: .whitespaces).isEmpty
+        highlighted = typed && !rows.isEmpty ? 0 : nil
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        // Mid-word in a Chinese or Japanese input method, the keys belong to it.
+        if textView.hasMarkedText() { return false }
+        switch selector {
+        case #selector(NSResponder.moveDown(_:)): move(1)
+        case #selector(NSResponder.moveUp(_:)): move(-1)
+        case #selector(NSResponder.insertNewline(_:)): if let page = highlightedPage ?? pages.first { onPick?(page) }
+        case #selector(NSResponder.cancelOperation(_:)): onCancel?()
+        default: return false
+        }
+        return true
+    }
+
+    /// ↓ and ↑: the next or previous page, stopping at the ends.
+    func move(_ step: Int) {
+        guard !rows.isEmpty else { return }
+        let next = highlighted.map { min(max($0 + step, 0), rows.count - 1) } ?? (step > 0 ? 0 : rows.count - 1)
+        highlighted = next
+        list.scrollToVisible(rows[next].frame.insetBy(dx: 0, dy: -Self.pad))
+    }
+
+    /// A page of the folder: its icon and name, as an item in a menu.
+    fileprivate final class Row: InteractiveView {
+        let page: Bookmark
+        private let depth: Int
+        private let icon = FaviconView()
+        private let title: Label
+
+        init(_ page: Bookmark, depth: Int) {
+            self.page = page
+            self.depth = depth
+            title = Label(FolderPeek.name(of: page), font: Tokens.Font.body(), color: Tokens.Color.textPrimary)
+            title.fadesTail = true
+            super.init(frame: .zero)
+            icon.image = page.displayIcon
+            if icon.image == nil { FaviconStore.shared.prefetch(for: page.url) }
+            addSubview(icon)
+            addSubview(title)
+            setAccessibilityRole(.button)
+            setAccessibilityLabel(title.stringValue)
+        }
+
+        required init?(coder: NSCoder) { fatalError() }
+
+        override func layout() {
+            super.layout()
+            let side = DropdownButton.iconSide
+            let x = FolderPeekPanel.rowInset + SidebarListView.indent(depth: depth)
+            icon.frame = NSRect(x: x, y: (bounds.height - side) / 2, width: side, height: side)
+            let textX = icon.frame.maxX + Tokens.Space.x2 - Label.inset
+            title.frame = NSRect(x: textX, y: title.centeredY(in: bounds.height),
+                                 width: max(0, bounds.width - FolderPeekPanel.rowInset + Label.inset - textX), height: title.lineHeight)
+            title.fadeTail()
+        }
+    }
+
+    /// A folder inside the folder: its icon and name, quiet, over its pages.
+    fileprivate final class FolderLine: NSView {
+        private let depth: Int
+        private let icon = NSImageView()
+        private let title: Label
+
+        init(_ folder: BookmarkFolder, depth: Int) {
+            self.depth = depth
+            title = Label(folder.name, font: Tokens.Font.body(), color: Tokens.Color.textSecondary)
+            title.fadesTail = true
+            super.init(frame: .zero)
+            icon.image = IconChoice.folder(folder.icon, open: true, size: DropdownButton.iconSide)
+            icon.imageScaling = .scaleNone
+            icon.contentTintColor = Tokens.Color.textSecondary
+            addSubview(icon)
+            addSubview(title)
+            setAccessibilityElement(true)
+            setAccessibilityRole(.staticText)
+            setAccessibilityLabel(folder.name)
+        }
+
+        required init?(coder: NSCoder) { fatalError() }
+
+        override var isFlipped: Bool { true }
+
+        override func layout() {
+            super.layout()
+            let side = DropdownButton.iconSide
+            let x = FolderPeekPanel.rowInset + SidebarListView.indent(depth: depth)
+            icon.frame = NSRect(x: x, y: (bounds.height - side) / 2, width: side, height: side)
+            let textX = icon.frame.maxX + Tokens.Space.x2 - Label.inset
+            title.frame = NSRect(x: textX, y: title.centeredY(in: bounds.height),
+                                 width: max(0, bounds.width - FolderPeekPanel.rowInset + Label.inset - textX), height: title.lineHeight)
+            title.fadeTail()
+        }
+    }
+}
+
+/// Shows a shut folder's panel once the pointer has rested on its row, and takes it away once the pointer has left
+/// both the row and the panel.
+final class FolderPeekController {
+    private weak var controller: BrowserWindowController?
+    private(set) var panel: FolderPeekPanel?
+    /// The folder whose panel is open.
+    private(set) var folderID: UUID?
+    private weak var row: NSView?
+    /// Where the row was when the panel opened: the list scrolled under the pointer closes it.
+    private var rowFrame = NSRect.zero
+    private var showWork: DispatchWorkItem?
+    private var watchTimer: Timer?
+    private var awaySince: TimeInterval?
+    /// The folder just clicked shut: no panel for it until the pointer leaves its row.
+    private var justClicked: UUID?
+    /// What had the keyboard before the filter took it.
+    private weak var focusBefore: NSResponder?
+
+    /// How long the pointer can be off the row and the panel, on its way from one to the other.
+    static let leaveGrace: TimeInterval = 0.35
+
+    enum Place { case row, panel, away }
+    #if DEBUG
+    /// Tests' pointer, wherever the real one is.
+    var debugPointer: Place?
+    #endif
+
+    private var menuOpen = false
+    // Set once in init and only let go in deinit.
+    nonisolated(unsafe) private var menuTokens: [NSObjectProtocol] = []
+
+    var isOpen: Bool { panel != nil }
+
+    init(controller: BrowserWindowController) {
+        self.controller = controller
+        let center = NotificationCenter.default
+        menuTokens = [
+            center.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.menuOpen = true; self?.hide() }
+            },
+            center.addObserver(forName: NSMenu.didEndTrackingNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.menuOpen = false }
+            },
+        ]
+    }
+
+    deinit { menuTokens.forEach(NotificationCenter.default.removeObserver) }
+
+    /// The pointer came onto a folder's row, or left it (nil). With no row, a drag began: the panel goes at once.
+    func hover(_ folder: UUID?, row: NSView?) {
+        guard let folder, let row else {
+            showWork?.cancel()
+            showWork = nil
+            justClicked = nil
+            if row == nil { hide() }
+            return
+        }
+        guard folder != folderID else { return }
+        showWork?.cancel()
+        let work = DispatchWorkItem { [weak self, weak row] in
+            MainActor.assumeIsolated {
+                guard let self, let row else { return }
+                self.rested(on: folder, row: row)
+            }
+        }
+        showWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Tokens.Motion.previewDelay, execute: work)
+    }
+
+    /// The folder's row was clicked, which opens or shuts it.
+    func clicked(_ folder: UUID) {
+        hide()
+        justClicked = folder
+    }
+
+    /// The pointer has stayed on the row for the delay: the panel opens if nothing stands in its way.
+    func rested(on folder: UUID, row: NSView) {
+        showWork = nil
+        guard let controller, folder != justClicked, !menuOpen, MenuPanel.current == nil, !controller.hasFloatingPanel,
+              row.window === controller.window, let folderRow = row as? FolderRowView, !folderRow.isOpen, !folderRow.isRenaming,
+              list(of: row)?.isDragging != true, !isButtonDown, place(row: row, panel: nil) == .row else { return }
+        let entries = FolderPeek.entries(of: folder)
+        guard entries.contains(where: { $0.page != nil }), let name = Library.shared.folder(folder)?.name else { return }
+        present(folder, name: name, entries: entries, row: row)
+    }
+
+    private func list(of row: NSView) -> SidebarListView? {
+        sequence(first: row.superview, next: { $0?.superview }).lazy.compactMap { $0 as? SidebarListView }.first
+    }
+
+    /// A mouse button is down; never for the testing pointer, which has none.
+    private var isButtonDown: Bool {
+        #if DEBUG
+        if debugPointer != nil { return false }
+        #endif
+        return NSEvent.pressedMouseButtons != 0
+    }
+
+    private func present(_ folder: UUID, name: String, entries: [FolderPeek.Entry], row: NSView) {
+        guard let controller else { return }
+        hide()
+        let overlay = controller.root.overlay
+        let panel = FolderPeekPanel(name: name, entries: entries)
+        panel.onPick = { [weak self] page in self?.pick(page) }
+        panel.onCancel = { [weak self] in self?.hide() }
+        let margin = Tokens.Metric.cardInset * 2
+        let width = Tokens.Metric.folderPeekWidth
+        let height = min(panel.fittingHeight, overlay.bounds.height - margin * 2)
+        let rowFrame = row.convert(row.bounds, to: overlay)
+        // Beside the sidebar, over the page, its first line level with the folder's row.
+        let x = controller.root.besideSidebar(width: width)
+        let y = max(margin, min(rowFrame.minY - FolderPeekPanel.pad, overlay.bounds.height - height - margin))
+        panel.frame = NSRect(x: round(x), y: round(y), width: width, height: height)
+        overlay.addSubview(panel)
+        // Out of the row's side, at the row's height.
+        panel.growsFrom = CGPoint(x: controller.root.sidebarOnRight ? 1 : 0, y: min(max((rowFrame.midY - panel.frame.minY) / max(height, 1), 0), 1))
+        panel.present()
+        self.panel = panel
+        self.row = row
+        self.rowFrame = rowFrame
+        folderID = folder
+        awaySince = nil
+        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.followPointer() }
+        }
+        timer.tolerance = 0.05
+        RunLoop.main.add(timer, forMode: .common)
+        watchTimer = timer
+    }
+
+    /// Where the pointer is: on the folder's row, on the panel or the gap between the two, or neither.
+    private func place(row: NSView, panel: NSView?) -> Place {
+        #if DEBUG
+        if let debugPointer { return debugPointer }
+        #endif
+        guard NSApp.isActive, let window = row.window, window.isVisible, !row.isHiddenOrHasHiddenAncestor else { return .away }
+        let mouse = window.mouseLocationOutsideOfEventStream
+        if let panel, let overlay = panel.superview {
+            // The panel's reach runs back to the sidebar, so crossing the gap doesn't count as leaving.
+            let gap = Tokens.Space.x2
+            if panel.frame.insetBy(dx: -gap, dy: 0).contains(overlay.convert(mouse, from: nil)) { return .panel }
+        }
+        return row.bounds.contains(row.convert(mouse, from: nil)) ? .row : .away
+    }
+
+    /// One look at the pointer while the panel is open; `now` for tests.
+    func followPointer(at now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        guard let panel, let row, let controller, row.window != nil, let folderRow = row as? FolderRowView, !folderRow.isOpen,
+              !menuOpen, MenuPanel.current == nil, !controller.hasFloatingPanel, list(of: row)?.isDragging != true,
+              abs(row.convert(row.bounds, to: controller.root.overlay).minY - rowFrame.minY) < 1 else { hide(); return }
+        switch place(row: row, panel: panel) {
+        case .panel:
+            awaySince = nil
+            focusFilter()
+        case .row:
+            awaySince = nil
+        case .away:
+            guard let since = awaySince else { awaySince = now; return }
+            if now - since >= Self.leaveGrace { hide() }
+        }
+    }
+
+    /// The pointer on the panel: its filter takes the keyboard, so typing narrows the list.
+    private func focusFilter() {
+        guard let field = panel?.filter?.field, let window = field.window, field.currentEditor() == nil else { return }
+        focusBefore = window.firstResponder
+        window.makeFirstResponder(field)
+    }
+
+    private func pick(_ page: Bookmark) {
+        hide()
+        controller?.listOpenBookmark(page)
+    }
+
+    func hide() {
+        showWork?.cancel()
+        showWork = nil
+        watchTimer?.invalidate()
+        watchTimer = nil
+        awaySince = nil
+        folderID = nil
+        row = nil
+        guard let panel else { return }
+        self.panel = nil
+        // The keyboard goes back to what had it.
+        if let field = panel.filter?.field, let window = field.window, field.currentEditor() != nil {
+            let before = (focusBefore as? NSView).flatMap { $0.window === window ? $0 : nil }
+            window.makeFirstResponder(before ?? window.contentView)
+        }
+        focusBefore = nil
+        panel.dismiss()
+    }
+}

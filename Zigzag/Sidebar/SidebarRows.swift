@@ -1633,6 +1633,7 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
     var isDropTarget = false { didSet { stateDidChange(animated: true) } }
     var onRename: ((String) -> Void)?
     private var renameField: PlainTextField?
+    var isRenaming: Bool { renameField != nil }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
