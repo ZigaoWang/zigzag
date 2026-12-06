@@ -581,7 +581,7 @@ struct TabSwitchStallTests {
         #expect(again, "a finished picture stands in again")
     }
 
-    /// A busy page with no picture: the switch waits in WebKit until it has drawn, and the stall report names that wait.
+    /// A busy page playing sound: the switch waits in WebKit until it has drawn, and the stall report names that wait.
     @Test func aWaitForAPageToDrawIsNamed() async throws {
         let server = try ColorPageServer()
         defer { server.listener.cancel() }
@@ -604,14 +604,226 @@ struct TabSwitchStallTests {
         var named = false
         for _ in 0..<3 {
             try await Task.sleep(for: .milliseconds(400))
-            // With no picture to stand in, the switch waits for the page as before.
-            busy.debugUseSnapshot(nil)
+            // A page playing sound gets no cover: the switch waits for the page as before.
+            busy.debugShowSound(playing: true, muted: false)
             manager.select(busy)
             named = named || Stalls.shared.debugMarks.contains("waiting on page")
             try await Task.sleep(for: .milliseconds(400))
             manager.select(quick)
         }
         #expect(named)
+    }
+
+    /// A window of pages from `address`, one per path, each shown once and left pictured; the last is showing.
+    private func window(of paths: [String], from address: URL, width: CGFloat = 1200, isPrivate: Bool = false) async throws
+        -> (manager: TabManager, controller: BrowserWindowController, tabs: [Tab], close: () -> Void) {
+        let before = Library.shared.snapshot
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space, isPrivate: isPrivate)
+        let tabs = paths.map { manager.newTab(url: address.appendingPathComponent($0), select: false) }
+        manager.select(tabs[0])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: width, height: 800))
+        controller.window?.orderBack(nil)
+        for tab in tabs + [tabs[0], tabs[tabs.count - 1]] {
+            manager.select(tab)
+            try await waitUntilLoaded(tab)
+            try await Task.sleep(for: .milliseconds(400))
+        }
+        return (manager, controller, tabs, {
+            controller.window?.close()
+            manager.invalidate()
+            Library.shared.restore(before)
+        })
+    }
+
+    /// One switch to `tab`, its first frame drawn: the main thread's ms in all and in WebKit's move of the page into the window.
+    private func timedSwitch(to tab: Tab, _ manager: TabManager, _ controller: BrowserWindowController, _ time: MainThreadTime) -> (all: Double, move: Double) {
+        BrowserWebView.debugLastMoveIn = .seconds(1)
+        PageHolder.debugLastDecline = nil
+        let start = time.now
+        manager.select(tab)
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        controller.window?.displayIfNeeded()
+        CATransaction.flush()
+        let all = (time.now - start) * 1000
+        let moved = BrowserWebView.debugLastMoveIn.components
+        return (all, Double(moved.seconds) * 1000 + Double(moved.attoseconds) / 1e15)
+    }
+
+    /// Waits for the cover over `tab`'s page to go, and says it went within the limit.
+    private func coverGoes(from tab: Tab, _ what: String) async throws {
+        let holder = try #require(tab.pageHolder)
+        let shown = Date()
+        while holder.coverView != nil, Date().timeIntervalSince(shown) < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(holder.coverView == nil, "the live page took over (\(what))")
+        #expect(Date().timeIntervalSince(shown) < PageHolder.pictureLimit + 0.1, "the cover stayed past its limit (\(what))")
+    }
+
+    /// Most main-thread ms of Zigzag's own a switch may take beyond WebKit's move, the first frame drawn: a frame at 60 Hz.
+    static let ownWorkBudget = 16.7
+
+    /// Busy pages with no picture that fits (none yet, one still being taken, an older one, one of another address,
+    /// size or appearance, one from before the page was last shown, a page never drawn): the page's own color stands
+    /// in, the switch doesn't wait for the page, and the page takes over once drawn.
+    @Test func aPageWithNoFittingPictureComesUnderItsColorWithoutAWait() async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let colors = ["d0e8ff", "ffe0c0", "e0ffd0"]
+        let (manager, controller, tabs, close) = try await window(of: colors.map { "\($0)/busy" }, from: address)
+        defer { close() }
+        let window = try #require(controller.window)
+        let time = MainThreadTime()
+        defer { time.stop() }
+        let frame = window.frame
+        let counted = PageHolder.debugDeclines
+        var own: [Double] = [], seen: [PageHolder.Decline] = []
+        let reasons: [PageHolder.Decline] = [.noPicture, .pictureInFlight, .tooOld, .addressChanged, .otherSize, .otherAppearance, .shownSince, .neverDrawn]
+        for (round, reason) in reasons.enumerated() {
+            let index = round % 2, color = colors[index]
+            var tab = tabs[index]
+            let other = tabs[2]
+            // On the page, then away with its picture taken, as any switch leaves it.
+            manager.select(tab)
+            try await Task.sleep(for: .milliseconds(1200))
+            manager.select(other)
+            if reason != .pictureInFlight {
+                try await Task.sleep(for: .milliseconds(500))
+                #expect(tab.readySnapshot != nil && tab.pictured != nil, "\(color) was pictured as it was left")
+            }
+            switch reason {
+            case .noPicture: tab.debugUseSnapshot(nil)
+            case .tooOld: tab.debugAgePicture(by: PageHolder.pictureAge + 1)
+            case .addressChanged:
+                _ = try? await tab.webView?.evaluateJavaScript("history.replaceState(null, '', location.pathname + '?later')")
+                let asked = Date()
+                while tab.webView?.url?.query == nil, Date().timeIntervalSince(asked) < 3 { try await Task.sleep(for: .milliseconds(20)) }
+            case .otherSize: window.setFrame(NSRect(x: frame.minX, y: frame.minY, width: frame.width - 60, height: frame.height), display: true)
+            case .otherAppearance:
+                let page = try #require(tab.webView)
+                page.appearance = NSAppearance(named: page.effectiveAppearance.isDark ? .aqua : .darkAqua)
+            case .shownSince:
+                let host = try #require(window.contentView)
+                let letGo = try #require(tab.holdOutOfSight(in: host, size: NSSize(width: 600, height: 400)))
+                try await Task.sleep(for: .milliseconds(300))
+                letGo()
+                try await Task.sleep(for: .milliseconds(300))
+            case .neverDrawn:
+                // Opened behind the others, as a ⌘-clicked link is, its site slow to answer.
+                tab = manager.newTab(url: address.appendingPathComponent("f0d0ff/slow"), select: false)
+                tab.ensureWebView()
+                try await Task.sleep(for: .milliseconds(1000))
+            default: break
+            }
+            let cost = timedSwitch(to: tab, manager, controller, time)
+            own.append(cost.all - cost.move)
+            let holder = try #require(tab.pageHolder), webView = try #require(tab.webView)
+            #expect(controller.root.card.webView === webView)
+            #expect(PageHolder.debugLastDecline == reason, "\(reason.rawValue): declined as \(PageHolder.debugLastDecline?.rawValue ?? "nothing")")
+            if let declined = PageHolder.debugLastDecline { seen.append(declined) }
+            #expect(cost.move <= Self.pictureMoveBudget, "\(reason.rawValue): WebKit held the page's move \(Int(cost.move)) ms")
+            // No picture: the page's own color, exactly over the page, and a click there goes to the page.
+            #expect(holder.picture == nil, "\(reason.rawValue): a picture that doesn't fit stood in")
+            #expect(holder.covering == .plain, "\(reason.rawValue): nothing covered the page")
+            #expect(holder.coverView?.frame == webView.frame)
+            // A page with nothing of its own yet gets what WebKit paints under a page.
+            let wanted = reason == .neverDrawn ? Self.hex(webView.underPageBackgroundColor) : color
+            #expect(Self.hex(holder.debugCoverColor.flatMap { NSColor(cgColor: $0) }) == wanted, "\(reason.rawValue): the cover's color")
+            let hit = holder.hitTest(NSPoint(x: holder.frame.midX, y: holder.frame.midY))
+            #expect(hit === webView || hit?.isDescendant(of: webView) == true)
+            try await coverGoes(from: tab, reason.rawValue)
+            if reason == .otherSize { window.setFrame(frame, display: true) }
+            if reason == .otherAppearance { webView.appearance = nil }
+            if reason == .neverDrawn {
+                manager.select(other)
+                manager.close(tab)
+                // Opened and loaded behind the others: its color stands in too.
+                let loaded = manager.newTab(url: address.appendingPathComponent("f0d0ff/busy"), select: false)
+                loaded.ensureWebView()
+                try await waitUntilLoaded(loaded)
+                try await Task.sleep(for: .milliseconds(300))
+                let cost = timedSwitch(to: loaded, manager, controller, time)
+                #expect(PageHolder.debugLastDecline == .noPicture)
+                #expect(loaded.pageHolder?.covering == .plain)
+                #expect(Self.hex(loaded.pageHolder?.debugCoverColor.flatMap { NSColor(cgColor: $0) }) == "f0d0ff")
+                #expect(cost.move <= Self.pictureMoveBudget, "WebKit held a page loaded out of sight \(Int(cost.move)) ms")
+                try await coverGoes(from: loaded, "loaded out of sight")
+                manager.select(other)
+                manager.close(loaded)
+            }
+            try await Task.sleep(for: .milliseconds(300))
+        }
+        for reason in reasons { #expect(PageHolder.debugDeclines[reason, default: 0] > counted[reason, default: 0], "\(reason.rawValue) was counted") }
+        let median = PerformanceBudgetTests.median(own)
+        print(String(format: "PERF BUDGET tab switch under the page's color: own work median %.1f ms; runs %@; reasons %@", median,
+                     own.map { String(format: "%.0f", $0) }.joined(separator: " "), seen.map(\.rawValue).joined(separator: " ")))
+        // Alone, about 12; beside other suites the quicker runs still fit a frame.
+        let quick = own.sorted()[own.count / 4]
+        #expect(quick <= Self.ownWorkBudget, "a switch under the page's color took \(Int(quick)) ms of Zigzag's own")
+        #expect(median <= Self.pictureSwitchBudget, "a switch under the page's color took \(Int(median)) ms of Zigzag's own")
+    }
+
+    /// A page playing sound, in the mini player or under Settings comes as before: no cover, its picture left alone.
+    @Test func pagesThatComeAsBeforeGetNoCover() async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let (manager, controller, tabs, close) = try await window(of: ["d0e8ff", "ffe0c0"], from: address)
+        defer { close() }
+        let tab = tabs[0], other = tabs[1]
+        let holder = try #require(tab.pageHolder)
+        func back(_ reason: PageHolder.Decline, _ set: () -> Void, _ unset: () -> Void) async throws {
+            manager.select(tab)
+            try await Task.sleep(for: .milliseconds(400))
+            manager.select(other)
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(tab.readySnapshot != nil && tab.pictured != nil)
+            set()
+            PageHolder.debugLastDecline = nil
+            manager.select(tab)
+            controller.window?.contentView?.layoutSubtreeIfNeeded()
+            #expect(PageHolder.debugLastDecline == reason, "\(reason.rawValue): declined as \(PageHolder.debugLastDecline?.rawValue ?? "nothing")")
+            #expect(reason.waits)
+            #expect(holder.coverView == nil, "\(reason.rawValue): something covered the page")
+            unset()
+            try await Task.sleep(for: .milliseconds(300))
+        }
+        try await back(.sound) { tab.debugShowSound(playing: true, muted: false) } _: { tab.debugShowSound(playing: false, muted: false) }
+        try await back(.miniPlayer) { tab.isInMiniPlayer = true } _: { tab.isInMiniPlayer = false }
+        // Settings draws itself over its page.
+        let settings = manager.newTab(url: SettingsPage.url(for: .general), select: true)
+        try await Task.sleep(for: .milliseconds(800))
+        manager.select(other)
+        try await Task.sleep(for: .milliseconds(500))
+        PageHolder.debugLastDecline = nil
+        manager.select(settings)
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        #expect(PageHolder.debugLastDecline?.waits == true, "Settings: declined as \(PageHolder.debugLastDecline?.rawValue ?? "nothing")")
+        #expect(settings.pageHolder?.coverView == nil)
+    }
+
+    /// A private window's pages get their pictures in their own window, and none is kept on disk.
+    @Test func aPrivatePagesPictureStandsInOnlyInItsWindow() async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let (manager, controller, tabs, close) = try await window(of: ["d0e8ff/busy", "ffe0c0/busy"], from: address, isPrivate: true)
+        defer { close() }
+        let time = MainThreadTime()
+        defer { time.stop() }
+        for round in 0..<4 {
+            let tab = tabs[round % 2]
+            #expect(tab.isPrivate)
+            let cost = timedSwitch(to: tab, manager, controller, time)
+            let holder = try #require(tab.pageHolder), webView = try #require(tab.webView)
+            #expect(PageHolder.debugLastDecline == nil, "declined as \(PageHolder.debugLastDecline?.rawValue ?? "")")
+            let picture = try #require(holder.picture)
+            #expect(picture.window === controller.window && picture.superview === holder && picture.frame == webView.frame)
+            #expect(cost.move <= Self.pictureMoveBudget, "WebKit held the page's move \(Int(cost.move)) ms")
+            #expect(!FileManager.default.fileExists(atPath: SnapshotStore.file(tab.id).path))
+            try await coverGoes(from: tab, "a private page")
+            try await Task.sleep(for: .milliseconds(400))
+        }
     }
 
     private func waitUntilLoaded(_ tab: Tab, seconds: Double = 15) async throws {
@@ -632,6 +844,7 @@ struct TabSwitchStallTests {
 }
 
 /// "/d0e8ff": a long page in that color. "/d0e8ff/busy": the same, busy for a moment whenever it's shown.
+/// "/d0e8ff/slow": the same, answered 3 seconds late.
 nonisolated final class ColorPageServer: @unchecked Sendable {
     let listener: NWListener
     private let queue = DispatchQueue(label: "zigzag.tests.color-page-server")
@@ -666,7 +879,9 @@ nonisolated final class ColorPageServer: @unchecked Sendable {
                 let color = String(path.dropFirst().prefix(6))
                 let html = Self.html(color: color.count == 6 ? color : "ffffff", busy: path.hasSuffix("/busy"))
                 let reply = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(html.utf8.count)\r\nConnection: close\r\n\r\n\(html)"
-                connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
+                queue.asyncAfter(deadline: .now() + (path.hasSuffix("/slow") ? 3 : 0)) {
+                    connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
+                }
             }
         }
     }

@@ -1233,8 +1233,8 @@ final class PageCardView: NSView {
                 newHolder.onDockedRoomChange = { [weak self] in self?.needsLayout = true }
             }
             if newHolder.superview !== clip, !lent {
-                // Its last picture stands in until WebKit has drawn it, so the switch doesn't wait on the page.
-                let covered = newHolder.cover(for: owner, in: window)
+                // Its last picture, else its color, stands in until WebKit has drawn it, so the switch doesn't wait on the page.
+                let covered = newHolder.cover(for: owner, in: window) != nil
                 clip.addSubview(newHolder, positioned: .below, relativeTo: placeholder)
                 if covered { newHolder.uncoverWhenDrawn() }
             }

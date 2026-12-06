@@ -222,6 +222,10 @@ final class Tab: NSObject {
     private var pictureTurn = 0
     /// Where and when `readySnapshot` was taken, for a tab switch to show it (`PageHolder.cover`).
     private(set) var pictured: (url: URL?, at: Date)?
+    /// Pictures asked of WebKit and not back yet.
+    private var picturesAsked = 0
+    /// A picture of the page is on its way.
+    var isTakingPicture: Bool { picturesAsked > 0 }
     var lastActivated: Date
     let createdAt: Date
     /// True for a tab opened by a search from the command bar, until the user leaves the results page.
@@ -1829,17 +1833,20 @@ final class Tab: NSObject {
         let taken = Date()
         // The last picture no longer shows the page as it is until this one is done.
         pictured = nil
+        picturesAsked += 1
         shown.takeSnapshot(with: config) { [weak self, weak shown] image, _ in
-            guard let self, let image else { completion?(); return }
+            guard let self else { completion?(); return }
+            guard let image else { self.picturesAsked -= 1; completion?(); return }
             // WebKit's picture is read back and converted the first time it's drawn: done here, off the main thread.
             self.settlePicture(image, in: shown?.window) { picture in
+                self.picturesAsked -= 1
                 self.snapshot = picture.image
                 self.readySnapshot = picture.ready
                 if let address { self.pictured = (address, taken) }
                 if keep, !self.isPrivate { SnapshotStore.save(picture.image, for: self.id) }
                 self.changed.send(.snapshot)
                 completion?()
-            } dropped: { completion?() }
+            } dropped: { self.picturesAsked -= 1; completion?() }
         }
     }
 
@@ -1866,6 +1873,8 @@ final class Tab: NSObject {
     #if DEBUG
     /// Gives the tab `image` as its picture, as one read from disk is: not ready until it's prepared.
     func debugUseSnapshot(_ image: NSImage?) { snapshot = image }
+    /// Makes the picture a tab switch would show `seconds` older.
+    func debugAgePicture(by seconds: TimeInterval) { if let pictured { self.pictured = (pictured.url, pictured.at.addingTimeInterval(-seconds)) } }
     #endif
 
     /// A page that has only ever loaded out of sight (opened in the background) has no picture: WebKit draws it

@@ -197,8 +197,13 @@
 - Go to a tab whose picture is of its page as it shows (the same size and address, the same light or dark, taken in the last 10 minutes) → the picture is in the page's place at once, exactly where the page is, and the page takes over the moment it has drawn; the switch never waits on the page.
   Test: TabSwitchStallTests.heavyTabsSwitchWithoutWaitingForThePage
   Test: TabSwitchStallTests.aPictureStandsInOnlyForThePageAsItShows
-- No such picture, or a page in full screen, in the mini player, playing sound, in Reader, a PDF, Settings, or shown at a size of its own → it comes as before, once it has drawn.
+- No such picture (none yet, one still being taken, an older one, one of another size, address or light or dark, one from before the page was last shown, or a page not drawn yet) → the page's own color is in the page's place at once instead, and the page takes over the moment it has drawn, at most a second later; the switch never waits on the page.
+  Test: TabSwitchStallTests.aPageWithNoFittingPictureComesUnderItsColorWithoutAWait
+- A private window's page → its picture stands in only over that page in its own window, and is never kept on disk.
+  Test: TabSwitchStallTests.aPrivatePagesPictureStandsInOnlyInItsWindow
+- A page in full screen, in the mini player, playing sound, in Reader, a PDF, Settings, or shown at a size of its own → it comes as before, once it has drawn, with nothing over it.
   Test: TabSwitchStallTests.aWaitForAPageToDrawIsNamed
+  Test: TabSwitchStallTests.pagesThatComeAsBeforeGetNoCover
 - A click, scroll or typing while the picture shows → goes to the page under it, never the picture.
   Test: TabSwitchStallTests.heavyTabsSwitchWithoutWaitingForThePage
 
