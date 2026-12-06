@@ -4,18 +4,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
-### Nouveautés
-
-### Modifications
-- Changer d’onglet n’attend plus que la page soit dessinée : l’onglet s’affiche aussitôt tel que vous l’avez laissé, et la vraie page prend le relais dès qu’elle est prête, pour passer d’une page lourde à l’autre sans à-coups.
-
-### Corrections
-- Balayer pour revenir à un espace qui affiche deux pages côte à côte ne s’arrête plus un instant à l’arrivée. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Quand vous relâchez un balayage entre espaces, les pages d’une vue partagée et les couleurs des boutons, des points d’espace et des favoris de la barre latérale continuent de bouger en douceur au lieu de s’arrêter un instant. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- En balayant vers ou depuis un espace dont l’onglet est dans une vue partagée, ses pages restent côte à côte tout du long, au lieu de l’une d’elles étirée sur la fenêtre. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- La carte des étapes de Prise en main est plus soignée : une marge égale tout autour, des coins qui épousent les touches et les boutons qu’elle contient, et Ignorer devient un bouton. Le × à côté demande avant de quitter le guide : Continuer revient à l’étape, Terminer la visite y met fin.
-- ⌘Z fonctionne dans une Split View avec un onglet épinglé, un favori ou un signet comme avec un onglet : fermer ou décharger cette page la remet à côté de l’autre, et Ouvrir dans Split View est annulé sans laisser la page ouverte.
-
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.
@@ -94,6 +82,7 @@ Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Wo
 - Dans l’aperçu des onglets, le × d’une carte est un petit bouton rond avec un × plus net, bien visible sur les pages claires comme sombres, qui s’éclaire sous le pointeur.
 - Les commandes du mini-lecteur sont plus calmes et se lisent sur n’importe quelle vidéo, comme celles du mode Image dans l’image du Mac : des symboles blancs simples sur une ombre douce, de même taille et de même graisse, une ligne de temps qui s’épaissit sous le pointeur, et le nom du site seulement là où il tient en entier. Ancrée dans la barre latérale, la carte ne garde que les commandes de la vidéo, à la taille des boutons de la barre. Le titre d’une ligne En cours de lecture s’estompe avant ses boutons, comme celui d’un onglet, et se lit en entier dans son infobulle. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - La fenêtre qui demande avant de quitter est désormais une carte compacte : l’icône de Zigzag en haut, la question et la suite centrées dessous, et Annuler et Quitter côte à côte.
+- Changer d’onglet n’attend plus que la page soit dessinée : l’onglet s’affiche aussitôt tel que vous l’avez laissé, et la vraie page prend le relais dès qu’elle est prête, pour passer d’une page lourde à l’autre sans à-coups.
 
 ### Corrections
 - Avec la barre d’adresse en Masquage automatique, la page ne saute plus sous le pointeur immobile quand la barre se cale ou revient pour le pointeur en haut de la fenêtre ou pour ⌘L : la page défile d’autant, et ce que vous pointiez reste en place. Là où la page bouge encore, tout en haut, le survol du site, la forme du pointeur et l’adresse du lien en bas suivent aussitôt, sans attendre que le pointeur bouge. Merci à [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -198,6 +187,11 @@ Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Wo
 - Ouvrir un lien dans une nouvelle fenêtre alors qu’aucune fenêtre n’est ouverte, depuis une app web installée, Zigzag Mini, AppleScript ou une app d’IA, ne remplace plus les onglets que Zigzag gardait pour la prochaine fois. Sans fenêtre ouverte, ils rouvrent désormais d’abord vos fenêtres enregistrées, comme ⌘N. Une session enregistrée interrompue par une coupure de courant du Mac ouvre la copie précédente que Zigzag conserve, au lieu d’une fenêtre vide.
 - Faire glisser un onglet épinglé ouvert vers les onglets, à côté d’une vue partagée ou dessus, ne laisse plus une copie de sa ligne dessinée sur le trait au-dessus des onglets dans la barre latérale.
 - Le logotype ZIGZAG d’un espace vide ne saute plus de côté un instant quand un balayage commence après un changement de taille de la fenêtre. Et changer d’espace par un clic ou un raccourci pendant un balayage ne laisse plus l’image d’un espace par-dessus la page.
+- Balayer pour revenir à un espace qui affiche deux pages côte à côte ne s’arrête plus un instant à l’arrivée. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Quand vous relâchez un balayage entre espaces, les pages d’une vue partagée et les couleurs des boutons, des points d’espace et des favoris de la barre latérale continuent de bouger en douceur au lieu de s’arrêter un instant. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- En balayant vers ou depuis un espace dont l’onglet est dans une vue partagée, ses pages restent côte à côte tout du long, au lieu de l’une d’elles étirée sur la fenêtre. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- La carte des étapes de Prise en main est plus soignée : une marge égale tout autour, des coins qui épousent les touches et les boutons qu’elle contient, et Ignorer devient un bouton. Le × à côté demande avant de quitter le guide : Continuer revient à l’étape, Terminer la visite y met fin.
+- ⌘Z fonctionne dans une Split View avec un onglet épinglé, un favori ou un signet comme avec un onglet : fermer ou décharger cette page la remet à côté de l’autre, et Ouvrir dans Split View est annulé sans laisser la page ouverte.
 
 ## [0.10.3] - 2026-12-03
 

@@ -4,18 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Yeni Özellikler
-
-### Değişiklikler
-- Sekme değiştirmek artık sayfanın çizilmesini beklemiyor: sekme bıraktığınız gibi hemen görünür ve gerçek sayfa hazır olur olmaz yerini alır, böylece ağır sayfalar arasında geçiş akıcı kalır.
-
-### Düzeltmeler
-- İki sayfayı yan yana gösteren bir Space’e kaydırarak dönmek artık varırken bir an durmuyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Space’ler arasında kaydırmayı bıraktığınızda bölünmüş görünümün sayfaları ve kenar çubuğundaki düğmelerin, Space noktalarının ve favorilerin renkleri bir an durmadan akıcı biçimde hareket etmeye devam ediyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Sekmesi bölünmüş görünümde olan bir Space’e ya da oradan kaydırırken sayfaları, biri pencereye yayılmak yerine baştan sona yan yana görünüyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Başlarken’in adım kartı daha derli toplu: her yanda eşit bir kenar boşluğu, içindeki tuşlara ve düğmelere uyan köşeler ve bir düğme olarak Atla. Yanındaki ×, rehberi bitirmeden önce soruyor: Devam Et sizi adıma geri götürüyor, Turu Bitir rehberi bitiriyor.
-- ⌘Z, sabitlenmiş sekme, favori ya da yer işaretiyle bölünmüş görünümde de sekmede olduğu gibi çalışıyor: o sayfayı kapatmak ya da bellekten çıkarmak onu diğerinin yanına geri getiriyor, Bölünmüş Görünümde Aç da sayfayı açık bırakmadan geri alınıyor.
-
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.
@@ -94,6 +82,7 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Sekme genel görünümünde bir karttaki ×, daha net bir × taşıyan küçük yuvarlak bir düğme: açık ve koyu sayfalarda kolayca görünür ve işaretçinin altında belirginleşir.
 - Mini oynatıcının denetimleri, Mac’in Resim İçinde Resim denetimleri gibi daha sakin ve her videonun üstünde okunuyor: yumuşak gölgeli, aynı boyut ve kalınlıkta sade beyaz simgeler, imlecin altında biraz kalınlaşan bir zaman çizgisi ve yalnızca tamamı sığdığında görünen site adı. Kenar çubuğuna yerleştirildiğinde kart yalnızca videonun denetimlerini, kenar çubuğunun düğmeleri boyutunda gösterir. Şu an çalıyor satırının başlığı, bir sekmeninki gibi düğmelerinden önce solar ve ipucunda tamamı okunur. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Çıkmadan önce soran pencere artık küçük bir kart: üstte Zigzag simgesi, altında ortalanmış soru ve sonra ne olacağı, Vazgeç ve Çık yan yana.
+- Sekme değiştirmek artık sayfanın çizilmesini beklemiyor: sekme bıraktığınız gibi hemen görünür ve gerçek sayfa hazır olur olmaz yerini alır, böylece ağır sayfalar arasında geçiş akıcı kalır.
 
 ### Düzeltmeler
 - Adres çubuğu Otomatik gizle'deyken, çubuk yerine oturduğunda ya da pencerenin üstündeki işaretçi veya ⌘L için geri geldiğinde sayfa artık duran işaretçinin altında zıplamıyor: sayfa aynı miktarda kayıyor, işaret ettiğin şey yerinde kalıyor. Sayfanın yine de kaydığı en üstte, sitenin üzerine gelme durumu, işaretçinin şekli ve alttaki bağlantı adresi işaretçiyi oynatmayı beklemeden hemen takip ediyor. Teşekkürler: [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -198,6 +187,11 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Hiç pencere açık değilken yüklü bir web uygulamasından, Zigzag Mini’den, AppleScript’ten ya da bir yapay zekâ uygulamasından bir bağlantıyı yeni pencerede açmak, artık Zigzag’in bir sonraki sefer için sakladığı sekmelerin yerini almıyor. Hiç pencere açık değilken bunlar artık ⌘N gibi önce kaydedilmiş pencerelerinizi geri getiriyor. Mac’in elektriği kesildiği için yarıda kalan kaydedilmiş bir oturum, boş bir pencere yerine Zigzag’in sakladığı önceki kopyayı açıyor.
 - Açık bir sabitlenmiş sekmeyi aşağıya sekmelere, bölünmüş görünümün yanına ya da üstüne sürüklemek artık kenar çubuğunda sekmelerin üstündeki çizginin üzerinde satırının bir kopyasını bırakmıyor.
 - Pencerenin boyutu değiştikten sonra kaydırmaya başladığınızda boş bir Space’in ZIGZAG logosu artık bir an yana kaymıyor. Kaydırırken bir tıklama ya da kısayolla Space değiştirmek de artık sayfanın üzerinde bir Space’in resmini bırakmıyor.
+- İki sayfayı yan yana gösteren bir Space’e kaydırarak dönmek artık varırken bir an durmuyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Space’ler arasında kaydırmayı bıraktığınızda bölünmüş görünümün sayfaları ve kenar çubuğundaki düğmelerin, Space noktalarının ve favorilerin renkleri bir an durmadan akıcı biçimde hareket etmeye devam ediyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Sekmesi bölünmüş görünümde olan bir Space’e ya da oradan kaydırırken sayfaları, biri pencereye yayılmak yerine baştan sona yan yana görünüyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Başlarken’in adım kartı daha derli toplu: her yanda eşit bir kenar boşluğu, içindeki tuşlara ve düğmelere uyan köşeler ve bir düğme olarak Atla. Yanındaki ×, rehberi bitirmeden önce soruyor: Devam Et sizi adıma geri götürüyor, Turu Bitir rehberi bitiriyor.
+- ⌘Z, sabitlenmiş sekme, favori ya da yer işaretiyle bölünmüş görünümde de sekmede olduğu gibi çalışıyor: o sayfayı kapatmak ya da bellekten çıkarmak onu diğerinin yanına geri getiriyor, Bölünmüş Görünümde Aç da sayfayı açık bırakmadan geri alınıyor.
 
 ## [0.10.3] - 2026-12-03
 

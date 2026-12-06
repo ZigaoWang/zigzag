@@ -4,18 +4,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
-### Neu
-
-### Geändert
-- Beim Wechseln von Tabs wartet Zigzag nicht mehr, bis die Seite gezeichnet ist: Der Tab erscheint sofort so, wie du ihn verlassen hast, und die echte Seite übernimmt, sobald sie bereit ist. So bleibt der Wechsel zwischen aufwendigen Seiten flüssig.
-
-### Behoben
-- Wischst du zurück zu einem Space, der zwei Seiten nebeneinander zeigt, stockt das Ankommen nicht mehr kurz. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Lässt du beim Wischen zwischen Spaces los, bewegen sich die Seiten einer geteilten Ansicht und die Farben der Tasten, Space-Punkte und Favoriten in der Seitenleiste flüssig weiter, statt kurz anzuhalten. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Beim Wischen zu oder von einem Space, dessen Tab in einer geteilten Ansicht ist, stehen seine Seiten die ganze Zeit nebeneinander, statt dass eine davon über das Fenster gestreckt wird. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Die Schrittkarte von „Erste Schritte“ ist aufgeräumter: ringsum ein gleichmäßiger Rand, Ecken, die zu den Tastenkappen und Tasten darin passen, und „Überspringen“ als Taste. Das × daneben fragt nach, bevor die Tour endet: „Weitermachen“ führt zurück zum Schritt, „Tour beenden“ beendet sie.
-- ⌘Z funktioniert in einer geteilten Ansicht mit einem fixierten Tab, einem Favoriten oder einem Lesezeichen genauso wie mit einem Tab: Schließt oder entlädst du diese Seite, kommt sie wieder neben die andere, und „In Split View öffnen“ wird zurückgenommen, ohne dass die Seite offen bleibt.
-
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.
@@ -94,6 +82,7 @@ Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-
 - In der Tab-Übersicht ist das × auf einer Karte jetzt eine kleine runde Taste mit einem deutlicheren ×, die auf hellen und dunklen Seiten gut zu sehen ist und unter dem Zeiger aufleuchtet.
 - Die Bedienelemente des Mini-Players sind ruhiger und auf jedem Video lesbar, wie bei der Bild-in-Bild-Funktion des Mac: schlichte weiße Symbole mit weichem Schatten, gleich groß und gleich kräftig, eine Zeitleiste, die unter dem Zeiger etwas dicker wird, und der Name der Website nur, wo er ganz hineinpasst. In der Seitenleiste zeigt die Karte nur die Bedienelemente des Videos, in der Größe der Tasten der Seitenleiste. Der Titel einer Zeile „Jetzt läuft“ blendet vor ihren Tasten aus, wie der eines Tabs, und ist im Tooltip ganz zu lesen. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Die Abfrage vor dem Beenden ist jetzt eine kompakte Karte: oben das Symbol von Zigzag, darunter zentriert die Frage und was danach passiert, und „Abbrechen“ und „Beenden“ nebeneinander.
+- Beim Wechseln von Tabs wartet Zigzag nicht mehr, bis die Seite gezeichnet ist: Der Tab erscheint sofort so, wie du ihn verlassen hast, und die echte Seite übernimmt, sobald sie bereit ist. So bleibt der Wechsel zwischen aufwendigen Seiten flüssig.
 
 ### Behoben
 - Mit der Adressleiste auf „Automatisch ausblenden“ springt die Seite nicht mehr unter dem ruhenden Zeiger, wenn die Leiste einrastet oder für den Zeiger am oberen Fensterrand oder für ⌘L zurückkommt: Die Seite scrollt um genauso viel, sodass bleibt, worauf du zeigst. Wo sich die Seite doch bewegt, ganz oben, folgen der Hover der Website, die Form des Zeigers und die Linkadresse unten sofort, statt auf die nächste Zeigerbewegung zu warten. Danke an [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -198,6 +187,11 @@ Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-
 - Öffnest du einen Link in einem neuen Fenster, während kein Fenster offen ist, aus einer installierten Web-App, aus Zigzag Mini, per AppleScript oder aus einer KI-App, ersetzt das nicht mehr die Tabs, die Zigzag fürs nächste Mal aufbewahrt hat. Ist kein Fenster offen, holen sie jetzt zuerst deine gespeicherten Fenster zurück, wie ⌘N. Ist eine gespeicherte Sitzung unvollständig, weil der Mac plötzlich keinen Strom mehr hatte, öffnet sich die frühere Kopie, die Zigzag aufbewahrt, statt eines leeren Fensters.
 - Wenn du einen geöffneten angehefteten Tab nach unten zu den Tabs ziehst, neben eine geteilte Ansicht oder auf eine, bleibt in der Seitenleiste keine Kopie seiner Zeile mehr über der Linie über den Tabs stehen.
 - Die ZIGZAG-Wortmarke eines leeren Space springt nicht mehr kurz zur Seite, wenn du nach einer Größenänderung des Fensters zu wischen beginnst. Und wenn du während des Wischens per Klick oder Kurzbefehl den Space wechselst, bleibt kein Bild eines Space mehr über der Seite liegen.
+- Wischst du zurück zu einem Space, der zwei Seiten nebeneinander zeigt, stockt das Ankommen nicht mehr kurz. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Lässt du beim Wischen zwischen Spaces los, bewegen sich die Seiten einer geteilten Ansicht und die Farben der Tasten, Space-Punkte und Favoriten in der Seitenleiste flüssig weiter, statt kurz anzuhalten. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Beim Wischen zu oder von einem Space, dessen Tab in einer geteilten Ansicht ist, stehen seine Seiten die ganze Zeit nebeneinander, statt dass eine davon über das Fenster gestreckt wird. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Die Schrittkarte von „Erste Schritte“ ist aufgeräumter: ringsum ein gleichmäßiger Rand, Ecken, die zu den Tastenkappen und Tasten darin passen, und „Überspringen“ als Taste. Das × daneben fragt nach, bevor die Tour endet: „Weitermachen“ führt zurück zum Schritt, „Tour beenden“ beendet sie.
+- ⌘Z funktioniert in einer geteilten Ansicht mit einem fixierten Tab, einem Favoriten oder einem Lesezeichen genauso wie mit einem Tab: Schließt oder entlädst du diese Seite, kommt sie wieder neben die andere, und „In Split View öffnen“ wird zurückgenommen, ohne dass die Seite offen bleibt.
 
 ## [0.10.3] - 2026-12-03
 

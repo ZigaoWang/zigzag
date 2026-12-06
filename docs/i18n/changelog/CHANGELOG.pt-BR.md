@@ -4,18 +4,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Novo
-
-### Alterado
-- Trocar de aba não espera mais a página ser desenhada: a aba aparece na hora como você a deixou, e a página de verdade assume assim que fica pronta, então alternar entre páginas pesadas continua fluido.
-
-### Corrigido
-- Deslizar de volta para um espaço que mostra duas páginas lado a lado não para mais por um instante ao chegar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Ao soltar um deslize entre espaços, as páginas de uma visualização dividida e as cores dos botões, dos pontos de espaço e dos favoritos da barra lateral continuam se movendo com suavidade em vez de parar por um instante. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Deslizar para ou de um espaço cuja aba está numa visualização dividida mostra as páginas lado a lado o tempo todo, em vez de uma delas esticada pela janela. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- O cartão dos passos de Primeiros passos está mais arrumado: a mesma margem dos quatro lados, cantos que acompanham as teclas e os botões de dentro, e Pular como botão. O × ao lado pergunta antes de encerrar o guia: Continuar volta ao passo e Encerrar tour encerra.
-- ⌘Z funciona numa Split View com uma aba fixada, um favorito ou um marcador do mesmo jeito que com uma aba: fechar ou descarregar essa página a traz de volta ao lado da outra, e Abrir em Split View é desfeito sem deixar a página aberta.
-
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.
@@ -94,6 +82,7 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - Na visão geral das abas, o × de um cartão é um pequeno botão redondo com um × mais nítido, fácil de ver em páginas claras e escuras, que se destaca sob o ponteiro.
 - Os controles do mini player estão mais calmos e legíveis sobre qualquer vídeo, como os do Picture in Picture do Mac: símbolos brancos simples com uma sombra suave, do mesmo tamanho e peso, uma linha do tempo que engrossa sob o ponteiro e o nome do site só onde cabe inteiro. Encaixado na barra lateral, o cartão mantém só os controles do vídeo, do tamanho dos botões da barra. O título de uma linha Em reprodução se esmaece antes dos botões, como o de uma aba, e aparece inteiro na dica. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - A janela que pergunta antes de encerrar agora é um cartão compacto: o ícone do Zigzag no topo, a pergunta e o que acontece depois centralizados abaixo, e Cancelar e Encerrar lado a lado.
+- Trocar de aba não espera mais a página ser desenhada: a aba aparece na hora como você a deixou, e a página de verdade assume assim que fica pronta, então alternar entre páginas pesadas continua fluido.
 
 ### Corrigido
 - Com a barra de endereços em Ocultar automaticamente, a página não pula mais sob o ponteiro parado quando a barra se acomoda ou volta pelo ponteiro no topo da janela ou pelo ⌘L: a página rola o mesmo tanto, e o que você apontava fica no lugar. Onde a página ainda se move, bem no topo, o hover do site, o formato do ponteiro e o endereço do link embaixo acompanham na hora, sem esperar o ponteiro se mexer. Agradecimentos a [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -198,6 +187,11 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - Abrir um link em uma nova janela quando nenhuma janela está aberta, a partir de um app web instalado, do Zigzag Mini, do AppleScript ou de um app de IA, não substitui mais as abas que o Zigzag guardava para a próxima vez. Sem nenhuma janela aberta, eles agora trazem de volta primeiro suas janelas salvas, como o ⌘N faz. Uma sessão salva que ficou pela metade porque o Mac ficou sem energia abre a cópia anterior que o Zigzag guarda, em vez de uma janela vazia.
 - Arrastar uma aba fixada aberta para as abas, ao lado de uma visualização dividida ou sobre ela, não deixa mais uma cópia da sua linha desenhada sobre a linha acima das abas na barra lateral.
 - O logotipo ZIGZAG de um espaço vazio não pula mais para o lado por um instante quando você começa a deslizar depois de mudar o tamanho da janela. E trocar de espaço com um clique ou um atalho enquanto desliza não deixa mais a imagem de um espaço sobre a página.
+- Deslizar de volta para um espaço que mostra duas páginas lado a lado não para mais por um instante ao chegar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Ao soltar um deslize entre espaços, as páginas de uma visualização dividida e as cores dos botões, dos pontos de espaço e dos favoritos da barra lateral continuam se movendo com suavidade em vez de parar por um instante. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Deslizar para ou de um espaço cuja aba está numa visualização dividida mostra as páginas lado a lado o tempo todo, em vez de uma delas esticada pela janela. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- O cartão dos passos de Primeiros passos está mais arrumado: a mesma margem dos quatro lados, cantos que acompanham as teclas e os botões de dentro, e Pular como botão. O × ao lado pergunta antes de encerrar o guia: Continuar volta ao passo e Encerrar tour encerra.
+- ⌘Z funciona numa Split View com uma aba fixada, um favorito ou um marcador do mesmo jeito que com uma aba: fechar ou descarregar essa página a traz de volta ao lado da outra, e Abrir em Split View é desfeito sem deixar a página aberta.
 
 ## [0.10.3] - 2026-12-03
 

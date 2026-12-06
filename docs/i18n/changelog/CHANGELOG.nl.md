@@ -4,18 +4,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Nieuw
-
-### Gewijzigd
-- Van tabblad wisselen wacht niet meer tot de pagina getekend is: het tabblad verschijnt meteen zoals je het verliet, en de echte pagina neemt het over zodra die klaar is, zodat wisselen tussen zware pagina’s soepel blijft.
-
-### Opgelost
-- Terugvegen naar een space die twee pagina’s naast elkaar toont, hapert niet meer even bij het aankomen. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Als je een veeg tussen spaces loslaat, blijven de pagina’s van een gesplitste weergave en de kleuren van de knoppen, space-stippen en favorieten in de navigatiekolom soepel bewegen in plaats van even stil te staan. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Vegen naar of vanaf een space waarvan het tabblad in een gesplitste weergave staat, toont de pagina’s de hele tijd naast elkaar, in plaats van één ervan uitgerekt over het venster. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- De stapkaart van Aan de slag is netter: rondom één gelijke marge, hoeken die meelopen met de toetsen en knoppen erin, en Sla over als knop. De × ernaast vraagt het eerst voordat de gids stopt: Ga door brengt je terug naar de stap, Rondleiding beëindigen stopt hem.
-- ⌘Z werkt in een Split View met een vastgezet tabblad, een favoriet of een bladwijzer net zo als met een tabblad: sluit je die pagina of haal je hem uit het geheugen, dan komt hij terug naast de andere, en Open in Split View wordt teruggedraaid zonder dat de pagina open blijft.
-
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.
@@ -94,6 +82,7 @@ Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documen
 - In het tabbladoverzicht is de × op een kaart een kleine ronde knop met een duidelijkere ×, goed te zien op lichte en donkere pagina’s, die oplicht onder de aanwijzer.
 - De bediening van de minispeler is rustiger en leesbaar boven elke video, zoals die van beeld-in-beeld op de Mac: eenvoudige witte symbolen met een zachte schaduw, even groot en even zwaar, een tijdlijn die onder de aanwijzer iets dikker wordt en de naam van de site alleen waar die er helemaal in past. Vastgezet in de navigatiekolom toont de kaart alleen de bediening van de video, zo groot als de knoppen daar. De titel van een rij ‘Speelt nu af’ vervaagt vóór zijn knoppen, zoals die van een tabblad, en is in zijn knopinfo helemaal te lezen. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Het venster dat vraagt voordat je stopt, is nu een compacte kaart: bovenaan het symbool van Zigzag, daaronder gecentreerd de vraag en wat er daarna gebeurt, en Annuleer en Stop naast elkaar.
+- Van tabblad wisselen wacht niet meer tot de pagina getekend is: het tabblad verschijnt meteen zoals je het verliet, en de echte pagina neemt het over zodra die klaar is, zodat wisselen tussen zware pagina’s soepel blijft.
 
 ### Opgelost
 - Met de adresbalk op Automatisch verbergen springt de pagina niet meer onder een stilstaande aanwijzer als de balk op zijn plek valt of terugkomt voor de aanwijzer bovenaan het venster of voor ⌘L: de pagina scrolt evenveel, zodat blijft waar je op wees. Waar de pagina toch beweegt, helemaal bovenaan, volgen de hover van de site, de vorm van de aanwijzer en het linkadres onderaan meteen, zonder te wachten tot de aanwijzer beweegt. Met dank aan [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -198,6 +187,11 @@ Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documen
 - Een link openen in een nieuw venster terwijl er geen venster open is, vanuit een geïnstalleerde webapp, Zigzag Mini, AppleScript of een AI-app, vervangt niet meer de tabbladen die Zigzag voor de volgende keer bewaarde. Is er geen venster open, dan halen ze nu eerst je bewaarde vensters terug, zoals ⌘N. Een bewaarde sessie die halverwege is afgebroken doordat de Mac zonder stroom kwam te zitten, opent de eerdere kopie die Zigzag bewaart in plaats van een leeg venster.
 - Een geopend vastgezet tabblad naar de tabbladen slepen, naast een gesplitste weergave of erop, laat in de navigatiekolom geen kopie van de rij meer achter over de lijn boven de tabbladen.
 - Het ZIGZAG-woordmerk van een lege space springt niet meer even opzij als je begint te vegen nadat het venster van grootte is veranderd. En als je tijdens het vegen met een klik of sneltoets van space wisselt, blijft er geen afbeelding van een space meer over de pagina liggen.
+- Terugvegen naar een space die twee pagina’s naast elkaar toont, hapert niet meer even bij het aankomen. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Als je een veeg tussen spaces loslaat, blijven de pagina’s van een gesplitste weergave en de kleuren van de knoppen, space-stippen en favorieten in de navigatiekolom soepel bewegen in plaats van even stil te staan. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Vegen naar of vanaf een space waarvan het tabblad in een gesplitste weergave staat, toont de pagina’s de hele tijd naast elkaar, in plaats van één ervan uitgerekt over het venster. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- De stapkaart van Aan de slag is netter: rondom één gelijke marge, hoeken die meelopen met de toetsen en knoppen erin, en Sla over als knop. De × ernaast vraagt het eerst voordat de gids stopt: Ga door brengt je terug naar de stap, Rondleiding beëindigen stopt hem.
+- ⌘Z werkt in een Split View met een vastgezet tabblad, een favoriet of een bladwijzer net zo als met een tabblad: sluit je die pagina of haal je hem uit het geheugen, dan komt hij terug naast de andere, en Open in Split View wordt teruggedraaid zonder dat de pagina open blijft.
 
 ## [0.10.3] - 2026-12-03
 

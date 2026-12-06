@@ -5,18 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### New
-
-### Changed
-- Switching tabs no longer waits for the page to draw: the tab shows at once as you left it, and the live page takes over as soon as it's ready, so going between heavy pages stays smooth.
-
-### Fixed
-- Swiping back to a space that shows two pages side by side no longer stops for a moment as it lands. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Letting go of a swipe between spaces, the pages of a split and the colors of the sidebar's buttons, space dots and favorites keep moving smoothly instead of pausing for a moment. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Swiping to or from a space whose tab is in a split shows its pages side by side all the way, instead of one of them stretched across the window. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Getting Started's step card is tidier: one even margin all round, its corners curving with the keys and buttons inside, and Skip as a button. The × beside it asks before ending the guide: Keep Going goes back to the step, End Tour ends it.
-- ⌘Z works the same in a split view with a pinned tab, a favorite or a bookmark as with a tab: closing or unloading that page brings it back beside the other one, and Open in Split View is taken back without leaving the page open.
-
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.
@@ -95,6 +83,7 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - In the tab overview, the × on a card is a small round button with a clearer ×, easy to see on light and dark pages, and it lights up under the pointer.
 - The mini player's controls are calmer and read over any video, as the Mac's own Picture in Picture's do: plain white glyphs on a soft shadow, matched in size and weight, a time line that thickens under the pointer, and the site's name only where it fits whole. Docked in the sidebar, the card keeps only the video's own controls, at the size of the sidebar's buttons. A now-playing row's title fades out before its buttons, as a tab's does, and reads whole in its tooltip. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - The sheet that asks before quitting is now a compact card: Zigzag's icon on top, the question and what happens next centered under it, and Cancel and Quit side by side.
+- Switching tabs no longer waits for the page to draw: the tab shows at once as you left it, and the live page takes over as soon as it's ready, so going between heavy pages stays smooth.
 
 ### Fixed
 - With the address bar on Autohide, the page no longer jumps under a still pointer when the bar settles, comes back for the pointer at the window's top or for ⌘L: the page scrolls by as much, so what you were pointing at stays there. Where the page still moves, at its very top, the site's hover, the pointer's shape and the link address at the bottom follow at once instead of waiting for the pointer to move. Thanks to [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -199,6 +188,11 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - Opening a link in a new window while no window is open, from an installed web app, Zigzag Mini, AppleScript or an AI app, no longer replaces the tabs Zigzag was keeping for next time. With no window open, those now bring back your saved windows first, as ⌘N does. A saved session cut short when the Mac lost power opens the earlier copy Zigzag keeps, instead of an empty window.
 - Dragging an open pinned tab down into the tabs, beside a split or onto one, no longer leaves a copy of its row drawn over the line above the tabs in the sidebar.
 - An empty space's ZIGZAG wordmark no longer jumps to the side for a moment as a swipe starts after the window changed size. And switching spaces with a click or a shortcut while swiping no longer leaves a picture of a space over the page.
+- Swiping back to a space that shows two pages side by side no longer stops for a moment as it lands. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Letting go of a swipe between spaces, the pages of a split and the colors of the sidebar's buttons, space dots and favorites keep moving smoothly instead of pausing for a moment. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Swiping to or from a space whose tab is in a split shows its pages side by side all the way, instead of one of them stretched across the window. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Getting Started's step card is tidier: one even margin all round, its corners curving with the keys and buttons inside, and Skip as a button. The × beside it asks before ending the guide: Keep Going goes back to the step, End Tour ends it.
+- ⌘Z works the same in a split view with a pinned tab, a favorite or a bookmark as with a tab: closing or unloading that page brings it back beside the other one, and Open in Split View is taken back without leaving the page open.
 
 ## [0.10.3] - 2026-12-03
 
