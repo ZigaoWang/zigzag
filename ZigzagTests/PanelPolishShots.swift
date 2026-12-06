@@ -761,6 +761,56 @@ struct PanelPolishShots {
         return rep
     }
 
+    /// The quit card cut from its picture with each measured margin and gap drawn on it in points, as
+    /// `quit-measured-<light|dark>.png`.
+    static func saveMeasured(_ rep: NSBitmapImageRep, card: NSRect, margins: [String: CGFloat], gaps: [String: CGFloat],
+                             parts: (art: NSRect, title: NSRect, message: NSRect, cancel: NSRect, quit: NSRect), dark: Bool) throws {
+        let pad: CGFloat = 40
+        let size = NSSize(width: (card.width + pad * 2) * 2, height: (card.height + pad * 2) * 2)
+        let image = NSImage(size: size, flipped: true) { _ in
+            rep.draw(in: NSRect(x: -(card.minX - pad) * 2, y: -(card.minY - pad) * 2, width: CGFloat(rep.pixelsWide), height: CGFloat(rep.pixelsHigh)),
+                     from: .zero, operation: .copy, fraction: 1, respectFlipped: true, hints: nil)
+            let ink = NSColor(srgbRed: 1, green: 0.1, blue: 0.55, alpha: 1)
+            // A point on the card, in the picture's pixels.
+            func at(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: (x + pad) * 2, y: (y + pad) * 2) }
+            func measure(_ a: NSPoint, _ b: NSPoint, _ value: CGFloat, labelAt spot: NSPoint) {
+                ink.setStroke()
+                let path = NSBezierPath()
+                path.lineWidth = 2
+                path.move(to: a); path.line(to: b)
+                let vertical = a.x == b.x
+                for end in [a, b] {
+                    path.move(to: NSPoint(x: end.x - (vertical ? 6 : 0), y: end.y - (vertical ? 0 : 6)))
+                    path.line(to: NSPoint(x: end.x + (vertical ? 6 : 0), y: end.y + (vertical ? 0 : 6)))
+                }
+                path.stroke()
+                let text = NSAttributedString(string: String(format: "%.1f", value), attributes: [
+                    .font: NSFont.monospacedDigitSystemFont(ofSize: 18, weight: .bold), .foregroundColor: NSColor.white])
+                let textSize = text.size()
+                let tag = NSRect(x: spot.x, y: spot.y - textSize.height / 2 - 2, width: textSize.width + 10, height: textSize.height + 4)
+                ink.setFill()
+                NSBezierPath(roundedRect: tag, xRadius: 5, yRadius: 5).fill()
+                text.draw(at: NSPoint(x: tag.minX + 5, y: tag.minY + 2))
+            }
+            let p = parts, w = card.width, h = card.height
+            let midX = p.art.midX
+            measure(at(midX, 0), at(midX, p.art.minY), margins["top"] ?? 0, labelAt: at(midX + 6, p.art.minY / 2))
+            let rowY = (p.cancel.minY + p.cancel.maxY) / 2
+            measure(at(0, rowY), at(p.cancel.minX, rowY), margins["left"] ?? 0, labelAt: at(2, rowY - 12))
+            measure(at(p.quit.maxX, rowY), at(w, rowY), margins["right"] ?? 0, labelAt: at(p.quit.maxX - 18, rowY - 12))
+            let footX = p.quit.midX
+            measure(at(footX, p.quit.maxY), at(footX, h), margins["bottom"] ?? 0, labelAt: at(footX + 6, (p.quit.maxY + h) / 2))
+            let gapX = p.message.minX + 14
+            measure(at(midX - 40, p.art.maxY), at(midX - 40, p.title.minY), gaps["art to title"] ?? 0, labelAt: at(midX - 86, (p.art.maxY + p.title.minY) / 2))
+            measure(at(p.title.minX - 8, p.title.maxY), at(p.title.minX - 8, p.message.minY), gaps["title to message"] ?? 0,
+                    labelAt: at(p.title.minX - 52, (p.title.maxY + p.message.minY) / 2))
+            measure(at(gapX, p.message.maxY), at(gapX, p.cancel.minY), gaps["message to buttons"] ?? 0, labelAt: at(gapX + 6, (p.message.maxY + p.cancel.minY) / 2))
+            return true
+        }
+        let png = try #require(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:]))
+        try png.write(to: shots.appendingPathComponent("quit-measured-\(dark ? "dark" : "light").png"))
+    }
+
     /// The quit sheet on a browser window over a split, as `quit-<layout>-<light|dark>.png`: wide and small, with the
     /// sidebar and without: the compact card, its margins measured.
     @Test func quitSheet() throws {
@@ -793,20 +843,19 @@ struct PanelPolishShots {
                 let inset = Tokens.Dialog.compactInset
                 let card = try #require(panel as? FloatingPanelView)
                 let (icon, title, message) = try #require(sheet.debugCompact)
-                // Corners concentric with the buttons' ends.
-                #expect(card.radius == inset + DialogButtons.height / 2, "\(name) radius \(card.radius)")
+                let W = panel.bounds.width, H = panel.bounds.height
+                // Corners concentric with the buttons' corners.
+                #expect(card.radius == inset + Tokens.Dialog.compactButtonRadius, "\(name) radius \(card.radius)")
                 #expect(panel.frame.width == min(Tokens.Dialog.compactWidth, size.width - Tokens.Space.x6 * 2), "\(name) \(panel.frame)")
-                // Two equal buttons filling the row, the inset from the sides and the foot.
                 let buttons = Self.all(panel).compactMap { $0 as? PillButton }.filter { !$0.isHidden }.map { ($0, $0.convert($0.bounds, to: panel)) }
                     .sorted { $0.1.minX < $1.1.minX }
                 #expect(buttons.map { $0.0.title } == ["Cancel", "Quit"], "\(name)")
                 #expect(Set(buttons.map(\.1.width)).count == 1, "\(name) \(buttons.map(\.1))")
-                if let first = buttons.first?.1, let last = buttons.last?.1 {
-                    #expect(abs(first.minX - inset) < 0.5 && abs(panel.bounds.width - last.maxX - inset) < 0.5, "\(name) \(first) \(last)")
-                    #expect(abs(panel.bounds.height - last.maxY - inset) < 0.5, "\(name) \(last)")
+                // No ring on either, rounded rectangles; the default in the deep accent with white words, light or dark.
+                for (button, _) in buttons {
+                    #expect(button.layer?.borderWidth == 0, "\(name) \(button.title) ring")
+                    #expect(button.layer?.cornerRadius == Tokens.Dialog.compactButtonRadius, "\(name) \(button.title) radius")
                 }
-                // No ring on either; the default in the deep accent with white words, light or dark.
-                for (button, _) in buttons { #expect(button.layer?.borderWidth == 0, "\(name) \(button.title) ring") }
                 if let quit = buttons.last?.0, let ink = quit.debugInk?.usingColorSpace(.sRGB) {
                     #expect(ink.redComponent > 0.95 && ink.greenComponent > 0.95 && ink.blueComponent > 0.95, "\(name) Quit ink \(ink)")
                 }
@@ -818,40 +867,53 @@ struct PanelPolishShots {
                         #expect(abs(mid - button.bounds.height / 2) < 0.5, "\(name) \(label.stringValue) \(mid)")
                     }
                 }
-                // The icon's ink, found in the picture, the inset from the top and centered.
-                let iconInHost = icon.convert(icon.bounds, to: host)
-                let iconTop = host.isFlipped ? iconInHost.minY : host.bounds.height - iconInHost.maxY
-                let x0 = Int(iconInHost.minX * 2), y0 = Int(iconTop * 2), n = Int(iconInHost.width * 2)
-                let ground = try #require(rep.colorAt(x: x0 + 1, y: y0 + 1)?.usingColorSpace(.deviceRGB))
-                var ink: (minX: Int, maxX: Int, minY: Int, maxY: Int)?
-                for y in y0..<(y0 + n) { for x in x0..<(x0 + n) {
-                    guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
-                    let d = abs(c.redComponent - ground.redComponent) + abs(c.greenComponent - ground.greenComponent) + abs(c.blueComponent - ground.blueComponent)
-                    guard d > 0.3 else { continue }
-                    if let b = ink { ink = (min(b.minX, x), max(b.maxX, x), min(b.minY, y), max(b.maxY, y)) } else { ink = (x, x, y, y) }
-                } }
-                let box = try #require(ink)
+                // Everything below is measured on the picture's pixels, in points from the card's top-left corner.
                 let panelInHost = panel.convert(panel.bounds, to: host)
-                let panelTop = host.isFlipped ? panelInHost.minY : host.bounds.height - panelInHost.maxY
-                let inkTop = CGFloat(box.minY) / 2 - panelTop, inkBottom = CGFloat(box.maxY + 1) / 2 - panelTop
-                let inkMid = CGFloat(box.minX + box.maxX + 1) / 4 - panelInHost.minX
-                #expect(abs(inkTop - inset) <= 1, "\(name) icon ink at \(inkTop)")
-                #expect(abs(inkMid - panel.bounds.width / 2) <= 1, "\(name) icon ink middle \(inkMid)")
-                // The title's caps a step under the ink; title and message centered, the message two lines at most.
-                let font = try #require(title.font)
-                let titleFrame = title.convert(title.bounds, to: panel), messageFrame = message.convert(message.bounds, to: panel)
-                let capsTop = titleFrame.minY + font.ascender - font.capHeight
-                #expect(abs(capsTop - inkBottom - Tokens.Dialog.compactIconGap) <= 1, "\(name) caps at \(capsTop), ink ends \(inkBottom)")
-                for frame in [titleFrame, messageFrame] { #expect(abs(frame.midX - panel.bounds.width / 2) <= 0.5, "\(name) \(frame)") }
-                let lines = (messageFrame.height / ceil(NSLayoutManager().defaultLineHeight(for: try #require(message.font)))).rounded(.down)
-                #expect(lines <= 2, "\(name) message in \(lines) lines")
+                let origin = NSPoint(x: panelInHost.minX, y: host.isFlipped ? panelInHost.minY : host.bounds.height - panelInHost.maxY)
+                let ground = try #require(rep.colorAt(x: Int((origin.x + 8) * 2), y: Int((origin.y + H / 2) * 2))?.usingColorSpace(.deviceRGB))
+                func box(_ rect: NSRect, _ threshold: CGFloat) throws -> NSRect {
+                    let x0 = Int((origin.x + rect.minX) * 2), x1 = Int((origin.x + rect.maxX) * 2)
+                    let y0 = Int((origin.y + rect.minY) * 2), y1 = Int((origin.y + rect.maxY) * 2)
+                    var found: (Int, Int, Int, Int)?
+                    for y in y0..<y1 { for x in x0..<x1 {
+                        guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
+                        let d = abs(c.redComponent - ground.redComponent) + abs(c.greenComponent - ground.greenComponent) + abs(c.blueComponent - ground.blueComponent)
+                        guard d > threshold else { continue }
+                        if let f = found { found = (min(f.0, x), max(f.1, x), min(f.2, y), max(f.3, y)) } else { found = (x, x, y, y) }
+                    } }
+                    let f = try #require(found, "\(name) nothing drawn in \(rect)")
+                    return NSRect(x: CGFloat(f.0) / 2 - origin.x, y: CGFloat(f.2) / 2 - origin.y, width: CGFloat(f.1 - f.0 + 1) / 2, height: CGFloat(f.3 - f.2 + 1) / 2)
+                }
+                let art = try box(icon.convert(icon.bounds, to: panel), 0.3)
+                let words = try box(title.convert(title.bounds, to: panel), 0.3)
+                let lines = try box(message.convert(message.bounds, to: panel), 0.25)
+                let cancelBox = try box(try #require(buttons.first).1.insetBy(dx: -2, dy: -2), 0.06)
+                let quitBox = try box(try #require(buttons.last).1.insetBy(dx: -2, dy: -2), 0.3)
+                // One margin all round: the icon's art to the top, the buttons to the sides and the foot.
+                let margins = ["top": art.minY, "left": cancelBox.minX, "right": W - quitBox.maxX, "bottom": H - max(cancelBox.maxY, quitBox.maxY)]
+                for (side, m) in margins { #expect(abs(m - inset) <= 0.5, "\(name) \(side) margin \(m)") }
+                #expect(abs((art.midX) - W / 2) <= 0.5, "\(name) icon middle \(art.midX)")
+                // The words inside that margin, centered.
+                for text in [words, lines] {
+                    #expect(text.minX >= inset && W - text.maxX >= inset, "\(name) text \(text)")
+                    #expect(abs(text.midX - W / 2) <= 1, "\(name) text middle \(text.midX)")
+                }
+                // The gaps inside, each smaller than the margin.
+                let gaps = ["art to title": words.minY - art.maxY, "title to message": lines.minY - words.maxY,
+                            "message to buttons": min(cancelBox.minY, quitBox.minY) - lines.maxY]
+                for (gap, g) in gaps { #expect(g < inset, "\(name) \(gap) \(g)") }
+                #expect(abs(gaps["message to buttons", default: 0] - Tokens.Space.x4) <= 0.5, "\(name) \(gaps)")
                 // Two lines near-equal, neither a lone word.
                 let written = message.stringValue.components(separatedBy: "\n")
                 #expect(written.count == 2 && written.allSatisfy { $0.split(separator: " ").count > 1 }, "\(name) \(written)")
                 let messageFont = try #require(message.font)
                 let widths = written.map { ($0 as NSString).size(withAttributes: [.font: messageFont]).width }
                 #expect((widths.max() ?? 0) - (widths.min() ?? 0) < 40, "\(name) line widths \(widths)")
-                print("PanelPolishShots quit \(name) panel=\(panel.frame) radius=\(card.radius) lines=\(written) ink=\(inkTop)...\(inkBottom) mid=\(inkMid) caps=\(capsTop) title=\(titleFrame) message=\(messageFrame) buttons=\(buttons.map(\.1))")
+                print("PanelPolishShots quit \(name) panel=\(panel.frame) radius=\(card.radius) margins=\(margins) gaps=\(gaps) lines=\(written)")
+                if layout == "wide" {
+                    try Self.saveMeasured(rep, card: NSRect(origin: origin, size: panel.bounds.size), margins: margins, gaps: gaps,
+                                          parts: (art, words, lines, cancelBox, quitBox), dark: dark)
+                }
                 sheet.debugCancel()
                 Self.pump(0.4)
             }
