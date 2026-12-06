@@ -506,6 +506,8 @@ final class MiniPlayer {
             dock.isTarget = false
             controller?.sidebar.dockChanged(animated: false)
         }
+        // Gone on its way into the dock: the room kept for it goes too, or an empty slot would stay over the rows.
+        if let dock = controller?.sidebar.playerDock, isDocking || (dock.isReserved && dock.card == nil) { dock.release() }
         isDocked = false
         isDocking = false
         isFolded = false

@@ -420,6 +420,33 @@ struct MiniPlayerDockTests {
     }
 
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aCardGoneOnItsWayIntoTheDockLeavesNoSlot() async throws {
+        for leave in ["close", "minimize", "tab"] {
+            try await withPlayer(docked: false) { session, player, _ in
+                let sidebar = session.controller.sidebar, tab = session.tab
+                let card = try #require(player.card)
+                try await wait("the card rests") { !card.isGrowing && !card.isSettling }
+                // Gliding, not landed: the glide runs only with motion on.
+                Tokens.Motion.debugReduceMotion = false
+                sidebar.onNowPlayingDock?(tab)
+                try #require(player.isDocked && !card.isDocked && sidebar.playerDock.isWanted, "\(leave): the card glides")
+                switch leave {
+                case "close": card.debugPress("close")
+                case "minimize": card.debugPress("minimize")
+                default: session.manager.select(tab)
+                }
+                #expect(!player.isShowing && !player.isDocked, "\(leave)")
+                try await Task.sleep(for: .milliseconds(600))
+                sidebar.layoutSubtreeIfNeeded()
+                let dock = sidebar.playerDock
+                #expect(!dock.isWanted && !dock.isReserved && dock.card == nil && dock.isHidden && !sidebar.dockShows, "\(leave): no slot left")
+                #expect(dock.hitTest(NSPoint(x: dock.frame.midX, y: dock.frame.midY)) == nil, "\(leave)")
+                #expect(!card.isDocked, "\(leave): the card never lands")
+            }
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
     func aDropOverTheSidebarDocksAndOneElsewhereFloats() async throws {
         try await withPlayer(docked: false) { session, player, _ in
             let sidebar = session.controller.sidebar, tab = session.tab
