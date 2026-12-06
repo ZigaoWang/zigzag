@@ -14,6 +14,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 修复
 - 在 Slack 上，Zigzag 告诉它是 Safari 26，网站设置的用户代理却显示“默认”。现在这一行显示 Safari 26 和原因，设置 › 隐私 › 网站权限里也会列出，菜单里的“Zigzag 自己的”可以改为发送 Zigzag 自己的用户代理。感谢 [Lakeland97](https://github.com/Lakeland97)。([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+- 视频进入停靠在边栏里的小播放器时，网页大小不再跟着变一点点，所以像 YouTube Shorts 这样的视频流会停在你离开时的那一条。([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [1.0.0] - 2026-11-30
 

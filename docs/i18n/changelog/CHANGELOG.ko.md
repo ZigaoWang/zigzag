@@ -6,6 +6,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ### 수정 사항
 - Slack에서 Zigzag가 Safari 26으로 알리고 있는데도 사이트 제어의 사용자 에이전트가 기본값으로 표시되었습니다. 이제 이 행에 Safari 26과 그 이유가 표시되고, 설정 › 개인정보 보호 › 사이트 권한에도 나타나며, 메뉴의 Zigzag 기본값을 고르면 Zigzag의 사용자 에이전트를 대신 보냅니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+- 사이드바에 고정된 미니 플레이어로 비디오가 옮겨질 때 페이지 크기가 조금씩 바뀌지 않으므로, YouTube Shorts 같은 피드가 떠날 때의 클립에 그대로 머뭅니다. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [1.0.0] - 2026-11-30
 

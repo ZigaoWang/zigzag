@@ -6,6 +6,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - Op Slack toonde Website-instellingen Standaard bij User-agent terwijl Zigzag zich bij Slack uitgaf als Safari 26. De regel toont nu Safari 26 en waarom, Instellingen › Privacy › Websitetoestemmingen vermeldt hem, en Die van Zigzag in het menu stuurt in plaats daarvan de user-agent van Zigzag zelf. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+- Een video die naar de minispeler in de zijbalk gaat, verandert de grootte van zijn pagina niet meer een fractie bij het vastzetten, zodat een feed als YouTube Shorts op de clip blijft waar je wegging. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [1.0.0] - 2026-11-30
 

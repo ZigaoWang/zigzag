@@ -6,6 +6,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Naprawiono
 - Na Slacku Ustawienia witryny pokazywały Domyślny przy User agent, choć Zigzag przedstawiał się Slackowi jako Safari 26. Wiersz pokazuje teraz Safari 26 i powód, Ustawienia › Prywatność › Uprawnienia witryn go wymieniają, a Własny Zigzag w jego menu wysyła zamiast tego własny identyfikator Zigzag. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+- Wideo przechodzące do miniodtwarzacza przypiętego w pasku bocznym nie zmienia już przy przypinaniu rozmiaru strony o ułamek, więc kanał taki jak YouTube Shorts zostaje przy klipie, który opuszczasz. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [1.0.0] - 2026-11-30
 

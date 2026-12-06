@@ -6,6 +6,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Correcciones
 - En Slack, Ajustes del sitio mostraba Predeterminado en Agente de usuario mientras Zigzag le decía a Slack que era Safari 26. Ahora la fila muestra Safari 26 y el motivo, Ajustes › Privacidad › Permisos de sitios la incluye, y El de Zigzag en su menú envía en su lugar el agente de usuario de Zigzag. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+- Un vídeo que pasa al minirreproductor acoplado en la barra lateral ya no cambia el tamaño de su página en una fracción al acoplarse, así que un feed como YouTube Shorts se queda en el clip que dejaste. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [1.0.0] - 2026-11-30
 
