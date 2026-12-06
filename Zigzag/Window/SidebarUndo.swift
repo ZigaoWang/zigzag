@@ -106,6 +106,14 @@ extension BrowserWindowController {
         }
     }
 
+    /// A pinned page beside `tab`; not loaded yet, it opens as part of the change, so ⌘Z puts it back unloaded.
+    func splitWithUndo(_ tab: Tab, withBookmark bookmark: Bookmark) {
+        pageChange(String(localized: "Split View", comment: "Undo action name, shown in the Edit menu as Undo Split View.")) { [tabManager] in
+            let other = tabManager.pageTab(for: bookmark)
+            if tabManager.canSplit(tab, with: other) { tabManager.makeSplit(tab, with: other) }
+        }
+    }
+
     /// Ends a split, showing `keep` (or the tab itself) on its own. A pinned split ends too: both pages stay pinned,
     /// no longer a pair.
     func unsplitWithUndo(_ tab: Tab, keep: Tab? = nil) {
