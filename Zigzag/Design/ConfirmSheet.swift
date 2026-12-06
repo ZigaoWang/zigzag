@@ -327,7 +327,11 @@ final class ConfirmSheet: NSView {
         let title = centered(compactTitle, at: capsTop - (font.ascender - font.capHeight).rounded())
         let lines = Self.twoLines(self.message, font: body.font ?? Tokens.Font.small(), room: room - Label.inset * 2)
         if body.stringValue != lines?.text ?? self.message { body.stringValue = lines?.text ?? self.message }
-        var message = centered(body, at: title.maxY + Tokens.Space.x1)
+        // The message's caps a step under the title's descenders, by ink rather than line boxes.
+        let messageFont = body.font ?? Tokens.Font.small()
+        let titleDescent = title.minY + font.ascender - font.descender
+        // Drawn descenders end about a point short of the descender line, and the caps start a touch low: a point more reads as set.
+        var message = centered(body, at: (titleDescent + 1 + Tokens.Dialog.compactTitleGap - (messageFont.ascender - messageFont.capHeight)).rounded())
         if let lines {
             // As narrow as the longer line, give or take the cell's own rounding.
             let twoLines = body.wrappedHeight(room)
@@ -336,7 +340,6 @@ final class ConfirmSheet: NSView {
             message = NSRect(x: round((width - w) / 2), y: message.minY, width: w, height: body.wrappedHeight(w))
         }
         // Measured from the last line's descenders, not its line box, so the gap reads as set.
-        let messageFont = body.font ?? Tokens.Font.small()
         let lastBaseline = message.maxY - (NSLayoutManager().defaultLineHeight(for: messageFont) - messageFont.ascender)
         let buttonsY = (lastBaseline - messageFont.descender + Tokens.Dialog.compactTextGap).rounded()
         let buttons = NSRect(x: inset, y: buttonsY, width: width - inset * 2, height: DialogButtons.height)

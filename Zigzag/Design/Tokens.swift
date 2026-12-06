@@ -500,9 +500,11 @@ enum Tokens {
         static let compactInset: CGFloat = Space.x5
         /// The compact card's buttons: rounded rectangles, as a macOS alert's are.
         static let compactButtonRadius: CGFloat = Radius.field
-        /// From the message's descender line to the buttons on the compact card; drawn descenders end about a point
-        /// above it, so the gap reads as 16.
-        static let compactTextGap: CGFloat = Space.x4 - 1
+        /// From the message's descender line to the buttons on the compact card, as wide as its margin: drawn
+        /// descenders end about a point above that line, so the gap reads as 20.
+        static let compactTextGap: CGFloat = Space.x5 - 1
+        /// From the title's descenders to the message's caps on the compact card: tight, a pair.
+        static let compactTitleGap: CGFloat = Space.x1
         /// From the icon's ink to the title's caps on the compact card.
         static let compactIconGap: CGFloat = Space.x3
         /// The app icon's frame on the compact card.
