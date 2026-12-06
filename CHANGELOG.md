@@ -7,11 +7,12 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### New
 - Settings › Appearance has Pictures in dark PDFs: on a PDF's dark pages, pictures can be Dimmed or shown in Grayscale, so a bright picture doesn't stand out at night. They stay as they are until you choose. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
-- The mini player can dock in the sidebar. Click Dock in Sidebar on its now-playing row, or drag it onto the sidebar, and the video sits above that row, covering none of the page. Drag it out or click the button again and it floats; its minimize button folds it into the row. With the sidebar hidden it floats, and goes back when the sidebar is shown. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- The mini player can dock in the sidebar. Click Dock in Sidebar on the player or its now-playing row, or drag it onto the sidebar, and the video sits above that row, covering none of the page. Drag it out or click the button again and it floats; its minimize button folds it into the row. With the sidebar hidden it floats, and goes back when the sidebar is shown. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Changed
 - A profile's picture is a person's outline in the profile's color, in place of a square with the name's first letter: in the profile menus and in Settings › Profiles.
 - In the tab overview, the × on a card is a small round button with a clearer ×, easy to see on light and dark pages, and it lights up under the pointer.
+- The mini player's controls are calmer and read over any video, as the Mac's own Picture in Picture's do: plain white glyphs on a soft shadow, matched in size and weight, a time line that thickens under the pointer, and the site's name only where it fits whole. Docked in the sidebar, the card keeps only the video's own controls, at the size of the sidebar's buttons. A now-playing row's title fades out before its buttons, as a tab's does, and reads whole in its tooltip. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Fixed
 - On a dark see-through space, making the window or the sidebar bigger no longer leaves the new part without its frosting. And choosing another tab right after swiping to a space whose page was still loading no longer leaves the first page's picture over it for a moment. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))

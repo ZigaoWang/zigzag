@@ -6,11 +6,12 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Yeni Özellikler
 - Ayarlar › Görünüm’e Koyu PDF’lerdeki resimler eklendi: bir PDF’nin koyu sayfalarında resimler Karartılmış ya da Gri Tonlama olarak gösterilebilir, böylece parlak bir resim gece göze batmaz. Siz seçene kadar oldukları gibi kalırlar. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
-- Mini oynatıcı kenar çubuğuna yerleştirilebilir. Şu an çalıyor satırındaki Kenar Çubuğuna Yerleştir’i tıklayın ya da mini oynatıcıyı kenar çubuğuna sürükleyin; video o satırın hemen üstüne oturur ve sayfanın hiçbir yerini kapatmaz. Dışarı sürükleyin ya da düğmeyi yeniden tıklayın, yine yüzer; Simge Durumuna Küçült düğmesi onu satırın içine katlar. Kenar çubuğu gizliyken yüzer, kenar çubuğu gösterildiğinde yerine döner. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Mini oynatıcı kenar çubuğuna yerleştirilebilir. Oynatıcıdaki ya da Şu an çalıyor satırındaki Kenar Çubuğuna Yerleştir’i tıklayın ya da mini oynatıcıyı kenar çubuğuna sürükleyin; video o satırın hemen üstüne oturur ve sayfanın hiçbir yerini kapatmaz. Dışarı sürükleyin ya da düğmeyi yeniden tıklayın, yine yüzer; Simge Durumuna Küçült düğmesi onu satırın içine katlar. Kenar çubuğu gizliyken yüzer, kenar çubuğu gösterildiğinde yerine döner. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Değişiklikler
 - Bir profilin resmi artık adın ilk harfini taşıyan bir kare yerine profilin renginde bir insan silueti: profil menülerinde ve Ayarlar › Profiller’de.
 - Sekme genel görünümünde bir karttaki ×, daha net bir × taşıyan küçük yuvarlak bir düğme: açık ve koyu sayfalarda kolayca görünür ve işaretçinin altında belirginleşir.
+- Mini oynatıcının denetimleri, Mac’in Resim İçinde Resim denetimleri gibi daha sakin ve her videonun üstünde okunuyor: yumuşak gölgeli, aynı boyut ve kalınlıkta sade beyaz simgeler, imlecin altında biraz kalınlaşan bir zaman çizgisi ve yalnızca tamamı sığdığında görünen site adı. Kenar çubuğuna yerleştirildiğinde kart yalnızca videonun denetimlerini, kenar çubuğunun düğmeleri boyutunda gösterir. Şu an çalıyor satırının başlığı, bir sekmeninki gibi düğmelerinden önce solar ve ipucunda tamamı okunur. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Düzeltmeler
 - Koyu ve saydam bir Space’te pencereyi ya da kenar çubuğunu büyütmek artık yeni kısmı buzlu cam olmadan bırakmıyor. Sayfası hâlâ yüklenen bir Space’e kaydırdıktan hemen sonra başka bir sekme seçmek de artık ilk sayfanın resmini bir an onun üzerinde bırakmıyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
