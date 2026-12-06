@@ -4,6 +4,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-06
+
 ### Corrections
 - Avec Pages sombres activées, les sites déjà sombres, comme YouTube et Twitch avec leur thème sombre, restent tels quels au lieu d’être assombris une seconde fois, ce qui dessinait des cadres gris sur leurs panneaux et leurs vidéos. Merci à [miateo](https://github.com/miateo) pour le diagnostic. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Ouvrir un lien dans une nouvelle fenêtre alors qu’aucune fenêtre n’est ouverte, depuis une app web installée, Zigzag Mini, AppleScript ou une app d’IA, ne remplace plus les onglets que Zigzag gardait pour la prochaine fois. Sans fenêtre ouverte, ils rouvrent désormais d’abord vos fenêtres enregistrées, comme ⌘N.

@@ -4,6 +4,8 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-06
+
 ### 수정 사항
 - 다크 페이지가 켜져 있으면 다크 테마의 YouTube나 Twitch처럼 이미 어두운 사이트는 다시 어둡게 하지 않고 그대로 두므로, 패널과 동영상 위에 회색 상자가 더 이상 그려지지 않습니다. 원인을 찾아 주신 [miateo](https://github.com/miateo) 님께 감사드립니다. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - 열린 윈도우가 없을 때 설치한 웹 앱, Zigzag Mini, AppleScript 또는 AI 앱에서 링크를 새로운 윈도우로 열어도 Zigzag가 다음번을 위해 보관하던 탭이 더 이상 바뀌지 않습니다. 열린 윈도우가 없으면 이제 ⌘N처럼 저장된 윈도우를 먼저 다시 엽니다.

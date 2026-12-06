@@ -4,6 +4,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-06
+
 ### Opgelost
 - Met Donkere pagina’s aan worden websites die al donker zijn, zoals YouTube en Twitch in hun donkere thema, met rust gelaten in plaats van nog eens donkerder gemaakt, wat grijze vakken over hun panelen en video’s tekende. Met dank aan [miateo](https://github.com/miateo) voor de diagnose. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Een link openen in een nieuw venster terwijl er geen venster open is, vanuit een geïnstalleerde webapp, Zigzag Mini, AppleScript of een AI-app, vervangt niet meer de tabbladen die Zigzag voor de volgende keer bewaarde. Is er geen venster open, dan halen ze nu eerst je bewaarde vensters terug, zoals ⌘N.

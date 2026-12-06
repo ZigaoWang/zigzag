@@ -12,6 +12,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-06
+
 ### 修复
 - 打开“深色网页”后，本来就是深色的网站，比如深色主题下的 YouTube 和 Twitch，会保持原样，不再被重复调暗；之前重复调暗会在它们的面板和视频上盖一层灰色方块。感谢 [miateo](https://github.com/miateo) 查明原因。([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - 没有打开的窗口时，从已安装的网页 App、Zigzag Mini、AppleScript 或 AI 应用在新窗口中打开链接，不会再替换掉 Zigzag 为下次保留的标签页。没有打开的窗口时，它们现在会像 ⌘N 一样，先恢复你保存的窗口。

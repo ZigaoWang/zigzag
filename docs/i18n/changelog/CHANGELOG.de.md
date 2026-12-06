@@ -4,6 +4,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-06
+
 ### Behoben
 - Mit „Dunkle Seiten“ bleiben Websites, die schon dunkel sind, etwa YouTube und Twitch in ihrem dunklen Design, wie sie sind, statt noch einmal abgedunkelt zu werden, was graue Kästen über ihre Bereiche und Videos legte. Danke an [miateo](https://github.com/miateo) für die Diagnose. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Öffnest du einen Link in einem neuen Fenster, während kein Fenster offen ist, aus einer installierten Web-App, aus Zigzag Mini, per AppleScript oder aus einer KI-App, ersetzt das nicht mehr die Tabs, die Zigzag fürs nächste Mal aufbewahrt hat. Ist kein Fenster offen, holen sie jetzt zuerst deine gespeicherten Fenster zurück, wie ⌘N.
