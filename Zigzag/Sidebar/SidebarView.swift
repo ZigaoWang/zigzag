@@ -1449,7 +1449,7 @@ final class SidebarView: NSView {
         let plainList = plain.listBottom - listStart(min(gridHeight, Self.favoritesCap(room: plain.listBottom - topEdge)))
         let listRows = MiniPlayerLayout.dockListRows
         dockRoom = MiniPlayerLayout.dockShows(
-            folded: false, room: plainList, slot: playerDock.slot.height + Tokens.Space.x1,
+            folded: false, room: plainList, slot: playerDock.slot.height + Tokens.Sidebar.rowGap,
             least: Tokens.Sidebar.rowHeight * listRows + Tokens.Sidebar.rowGap * (listRows - 1))
         dockShows = playerDock.isWanted && !playerDock.isFolded && dockRoom
         let frames = bottomFrames(dock: dockShows)
@@ -1879,7 +1879,8 @@ final class SidebarView: NSView {
         let slot = playerDock.slot
         func placeDock() {
             if showsDock {
-                let frame = NSRect(x: pad, y: bottom - slot.height, width: slot.width, height: slot.height)
+                // As close to its row as the rows are to each other, not the cards' gap: the two read as one.
+                let frame = NSRect(x: pad, y: bottom + Tokens.Space.x1 - Tokens.Sidebar.rowGap - slot.height, width: slot.width, height: slot.height)
                 dock = frame
                 bottom = frame.minY - Tokens.Space.x1
             } else {
