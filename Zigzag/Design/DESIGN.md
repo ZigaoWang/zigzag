@@ -714,7 +714,7 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   The one about quitting is the compact card (`Dialog.compactWidth`): the app icon centered on top, its ink
   `compactInset` (20pt) from the edge, the words inside that margin, centered and evenly wrapped, and the two answers
   sharing the row as rounded rectangles (`compactButtonRadius`, as a macOS alert's), 20pt from the sides and the foot,
-  the card's corners concentric with theirs. Two levels, measured on the ink: the icon and words are one group (12pt
+  the card's corners concentric with theirs. Two levels, measured on the ink: the icon and words are one group (16pt
   from the icon to the title's caps, 4pt from its descenders to the message), then the margin's own 20pt before the
   buttons. Its edge is the quieter `cardEdge`, Cancel a soft fill with no ring
   (`softControlFill`), and Quit the deep accent with white words in dark mode too (`Theme.deepAccent`), as a tactile

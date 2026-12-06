@@ -506,7 +506,7 @@ enum Tokens {
         /// From the title's descenders to the message's caps on the compact card: tight, a pair.
         static let compactTitleGap: CGFloat = Space.x1
         /// From the icon's ink to the title's caps on the compact card.
-        static let compactIconGap: CGFloat = Space.x3
+        static let compactIconGap: CGFloat = Space.x4
         /// The app icon's frame on the compact card.
         static let appIconSide: CGFloat = 64
         /// The share of an app icon's frame its art fills (macOS draws it in 824 of 1024 points).
