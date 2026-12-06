@@ -58,7 +58,11 @@ struct MiniPlayerDockShots {
         let onRight = BrowserRootView.sidebarOnRight
         defer { if BrowserRootView.sidebarOnRight != onRight { BrowserRootView.sidebarOnRight = onRight } }
         try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
-        for (side, controls, aspect) in [("left", false, 16.0 / 9), ("right", true, 16.0 / 9), ("upright", false, 9.0 / 16), ("folded", false, 16.0 / 9)] {
+        let variants: [(String, Bool, CGFloat, CGFloat?)] = [
+            ("left", false, 16.0 / 9, nil), ("right", true, 16.0 / 9, nil), ("upright", false, 9.0 / 16, nil),
+            ("upright-narrowest", true, 9.0 / 16, Tokens.Metric.sidebarMinWidth), ("folded", false, 16.0 / 9, nil),
+        ]
+        for (side, controls, aspect, width) in variants {
             if BrowserRootView.sidebarOnRight != (side == "right") { BrowserRootView.sidebarOnRight = side == "right" }
             for dark in [false, true] {
                 let manager = TabManager(spaceID: space)
@@ -67,7 +71,7 @@ struct MiniPlayerDockShots {
                 _ = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Hacker News")
                 let playing = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Big Buck Bunny")
                 manager.select(first)
-                let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 620))
+                let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 620), sidebarWidth: width)
                 defer { controller.window?.close() }
                 controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                 controller.root.frame = NSRect(x: 0, y: 0, width: 900, height: 620)
@@ -86,14 +90,15 @@ struct MiniPlayerDockShots {
                 dock.adopt(card)
                 sidebar.dockChanged(animated: false)
                 sidebar.layoutSubtreeIfNeeded()
-                picture.frame = card.bounds
                 if controls { card.debugHover(true) }
                 // A turn of the run loop puts the new views' layers in the window's.
                 pump(0.3)
                 let row = try #require(sidebar.nowPlayingCards.first { $0.tab === playing && !$0.isLeaving })
                 Tokens.Motion.settle(row)
                 row.alphaValue = 1
-                picture.frame = card.bounds
+                // The picture whole in the card, as the page is fitted in it.
+                let fit = min(card.bounds.width, round(card.bounds.height * aspect))
+                picture.frame = NSRect(x: round((card.bounds.width - fit) / 2), y: 0, width: fit, height: card.bounds.height)
                 let content = try #require(controller.window?.contentView)
                 let rep = try render(content)
                 let name = "mini-dock-\(side)-\(dark ? "dark" : "light").png"
@@ -114,6 +119,11 @@ struct MiniPlayerDockShots {
                 let middle = rep.colorAt(x: Int(inContent.midX * 2), y: Int((top + inContent.height / 2) * 2))?.usingColorSpace(.deviceRGB)
                 let edge = rep.colorAt(x: Int((inContent.minX + 12) * 2), y: Int((top + inContent.height / 2) * 2))?.usingColorSpace(.deviceRGB)
                 #expect((middle?.blueComponent ?? 0) > 0.2, "\(name): the picture shows in the slot's middle")
+                if side.hasPrefix("upright") {
+                    // Wide enough for its buttons, whatever the picture's width.
+                    #expect(card.frame.width == min(MiniPlayerLayout.smallestCard.width, dock.bounds.width), "\(name): the card is \(card.frame.width) wide")
+                    #expect(card.frame.midX == dock.bounds.midX)
+                }
                 if side == "upright" {
                     #expect((edge?.redComponent ?? 1) < 0.05 && (edge?.blueComponent ?? 1) < 0.05, "\(name): black beside an upright picture")
                 }
