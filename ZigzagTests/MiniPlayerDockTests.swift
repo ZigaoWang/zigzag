@@ -1009,6 +1009,19 @@ struct MiniPlayerDockTests {
     }
 
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aDockedCardNotYetShownTakesNoClicks() async throws {
+        try await hiddenDocked { session, _, card in
+            let sidebar = session.controller.sidebar
+            session.controller.sidebar.layoutSubtreeIfNeeded()
+            let middle = NSPoint(x: card.frame.midX, y: card.frame.midY)
+            #expect(card.hitTest(middle) == nil)
+            let inSidebar = sidebar.convert(middle, from: card.superview)
+            let hit = sidebar.hitTest(sidebar.convert(inSidebar, to: sidebar.superview))
+            #expect(hit?.isDescendant(of: sidebar.playerDock) != true, "\(String(describing: hit))")
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
     func aDockedCardNotYetShownFadesInWhereItFloatsOrGoesUnseen() async throws {
         let docks = MiniPlayer.docks
         defer { MiniPlayer.docks = docks }

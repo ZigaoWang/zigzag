@@ -378,6 +378,7 @@
   Test: MiniPlayerDockTests.dockingIsOneCleanMotion
 - Undocked, the sidebar hidden, Floating chosen or closed before the docked card has shown → it fades in where it floats, or goes without showing; until it shows, the rows under it take the pointer.
   Test: MiniPlayerDockTests.aDockedCardNotYetShownFadesInWhereItFloatsOrGoesUnseen
+  Test: MiniPlayerDockTests.aDockedCardNotYetShownTakesNoClicks
 - Docked, click that button again (Undock from Sidebar), or drag the video out of the sidebar → it floats again, where and as big as it last floated; let go over the sidebar, it goes back above its row.
   Test: MiniPlayerDockTests.undockingFloatsTheSamePlayerAgain
   Test: MiniPlayerDockTests.aDropOverTheSidebarDocksAndOneElsewhereFloats

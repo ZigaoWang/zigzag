@@ -41,8 +41,11 @@ final class MiniPlayerDock: NSView {
 
     override var isFlipped: Bool { true }
 
-    // Folded, nothing of it is there to press.
-    override func hitTest(_ point: NSPoint) -> NSView? { isShown || isTarget ? super.hitTest(point) : nil }
+    // Folded, nothing of it is there to press; the slot itself never takes a press, only the card in it.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard isShown || isTarget, let hit = super.hitTest(point), hit !== self else { return nil }
+        return hit
+    }
 
     /// Takes the card in, at its place in the slot.
     func adopt(_ card: MiniPlayerView) {

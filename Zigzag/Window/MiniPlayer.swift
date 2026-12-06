@@ -1978,6 +1978,8 @@ final class MiniPlayerView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? {
         guard !isGoing, !isHidden, frame.contains(point) else { return nil }
         if let dock = superview as? MiniPlayerDock, !dock.isShown { return nil }
+        // Docked and not shown yet (`MiniPlayer.revealDocked`): what's under it takes the pointer.
+        if isDocked, (layer?.opacity ?? 1) == 0 { return nil }
         let local = convert(point, from: superview)
         // A button wins over the edge it sits near, so a press on close or the site's corner is never a resize; the
         // edges resize everywhere else, the time line's bottom included, which the time line has the rest of.
