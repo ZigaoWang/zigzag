@@ -17,6 +17,7 @@
 ### 修正
 - 滑動回到並排顯示兩個頁面的空間時，落定的一刻不再停頓一下。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - 在空間之間滑動後放開時，分割畫面中的頁面以及側邊欄按鈕、空間圓點和收藏的顏色會繼續流暢移動，不再停頓一下。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- 滑動進入或離開分頁處於分割畫面的空間時，頁面全程並排顯示，不再是其中一個被拉伸鋪滿視窗。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

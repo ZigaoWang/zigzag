@@ -20,6 +20,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ### 修复
 - 轻扫回到并排显示两个页面的空间时，落定的一刻不再停顿一下。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - 在空间之间轻扫后松手时，分屏中的页面以及边栏按钮、空间圆点和收藏的颜色会继续流畅移动，不再停顿一下。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- 轻扫进入或离开标签页处于分屏的空间时，页面全程并排显示，不再是其中一个被拉伸铺满窗口。 ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

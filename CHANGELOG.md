@@ -13,6 +13,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Fixed
 - Swiping back to a space that shows two pages side by side no longer stops for a moment as it lands. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Letting go of a swipe between spaces, the pages of a split and the colors of the sidebar's buttons, space dots and favorites keep moving smoothly instead of pausing for a moment. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Swiping to or from a space whose tab is in a split shows its pages side by side all the way, instead of one of them stretched across the window. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

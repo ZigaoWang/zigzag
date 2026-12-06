@@ -12,6 +12,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Correcciones
 - Deslizar de vuelta a un espacio que muestra dos páginas una al lado de la otra ya no se detiene un momento al llegar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Al soltar un deslizamiento entre espacios, las páginas de una vista dividida y los colores de los botones, los puntos de espacio y los favoritos de la barra lateral siguen moviéndose con fluidez en lugar de detenerse un momento. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Al deslizar hacia o desde un espacio cuya pestaña está en una vista dividida, sus páginas se ven una al lado de la otra todo el tiempo, en lugar de una de ellas estirada sobre la ventana. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 
