@@ -968,8 +968,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 tab.prepareReadySnapshot()
             }
             root.prepareGlass(for: space)
-            // Its page told now that it's coming into this window, so the landing doesn't wait on it (#649).
-            if let page = tabManager.selectedTab(in: id)?.webView, page.window == nil { Self.prepareMove(of: page, to: window) }
+            // Its pages told now that they're coming into this window, a split's every one, so the landing doesn't wait on them (#649).
+            for tab in tabManager.selectedTab(in: id).map(tabManager.panes(of:)) ?? [] {
+                if let page = tab.webView, page.window == nil { Self.prepareMove(of: page, to: window) }
+            }
         }
     }
 
