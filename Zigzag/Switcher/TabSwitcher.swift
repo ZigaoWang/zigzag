@@ -91,6 +91,65 @@ final class PagePicture {
     }
 }
 
+/// The × on a tab overview card: a small solid disc with a clear ×, in a larger round target.
+final class CardCloseButton: InteractiveView {
+    /// The disc as drawn.
+    static let disc: CGFloat = 20
+    /// The target round it, past the disc on every side.
+    static let target: CGFloat = 28
+    /// The ×'s size; semibold, so it holds up on a small disc over any picture.
+    static let glyphSize: CGFloat = 9
+    private let discView = ColorView(color: Tokens.Color.panelBackground)
+    /// The hover and press wash, over the disc's fill.
+    private let wash = ColorView()
+    private let glyphView = NSImageView()
+    private static let glyph = NSImage(systemSymbolName: "xmark", accessibilityDescription: nil)?
+        .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: glyphSize, weight: .semibold)) ?? NSImage()
+
+    init(toolTip: String) {
+        super.init(frame: NSRect(x: 0, y: 0, width: Self.target, height: Self.target))
+        pressScales = true
+        discView.edgeColor = Tokens.Color.panelEdge
+        discView.layer?.borderWidth = Tokens.Metric.hairline
+        discView.layer?.cornerRadius = Self.disc / 2
+        discView.layer?.shadowColor = NSColor.black.cgColor
+        discView.layer?.shadowOpacity = 0.22
+        discView.layer?.shadowRadius = 2
+        discView.layer?.shadowOffset = .zero
+        wash.layer?.cornerRadius = Self.disc / 2
+        glyphView.image = Self.glyph
+        glyphView.imageScaling = .scaleNone
+        glyphView.setAccessibilityElement(false)
+        [discView, wash, glyphView].forEach { addSubview($0) }
+        self.toolTip = toolTip
+        setAccessibilityLabel(toolTip)
+        setAccessibilityRole(.button)
+        stateDidChange(animated: false)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layout() {
+        super.layout()
+        let d = Self.disc
+        discView.frame = NSRect(x: (bounds.width - d) / 2, y: (bounds.height - d) / 2, width: d, height: d)
+        discView.layer?.shadowPath = CGPath(ellipseIn: discView.bounds, transform: nil)
+        wash.frame = discView.frame
+        // The ×'s ink, not its image, in the middle, on whole pixels.
+        let ink = Tokens.Symbol.inkOffset(of: Self.glyph, key: "card close \(Self.glyphSize)")
+        let size = Self.glyph.size
+        let scale = window?.backingScaleFactor ?? 2
+        let x = bounds.midX - size.width / 2 - ink.width, y = bounds.midY - size.height / 2 + ink.height
+        glyphView.frame = NSRect(x: round(x * scale) / scale, y: round(y * scale) / scale, width: size.width, height: size.height)
+    }
+
+    override func stateDidChange(animated: Bool) {
+        let lit = isHovered || isPressed
+        wash.color = isPressed ? Tokens.Color.pressedFill : isHovered ? Tokens.Color.highlight : nil
+        glyphView.contentTintColor = lit ? Tokens.Color.textPrimary : Tokens.Color.icon
+    }
+}
+
 /// A page thumbnail with its site and title underneath, used by the switcher and desk view.
 final class TabThumbnailView: InteractiveView {
     let imageClip = NSView()
@@ -115,9 +174,7 @@ final class TabThumbnailView: InteractiveView {
     var isFocused = false { didSet { if oldValue != isFocused { refreshColors() } } }
     /// Desk view: an × on the card while the pointer is over it.
     var onClose: (() -> Void)? { didSet { closeButton.isHidden = true } }
-    private let closeButton = IconButton(symbol: "xmark", size: .compact, toolTip: String(localized: "Close Tab", comment: "Tooltip of a button on a card in the tab switcher (Control-Tab)."))
-    /// A dark disc under the close button, so its white × reads on any page, light or busy.
-    private let closeDisc = ColorView(color: NSColor(white: 0, alpha: 0.62))
+    private let closeButton = CardCloseButton(toolTip: String(localized: "Close Tab", comment: "Tooltip of a button on a card in the tab switcher (Control-Tab)."))
     /// A page with no picture yet, or only a blank one (asleep, or caught before it drew): its site instead.
     private let siteName = Label("", font: Tokens.Font.small(.medium), color: Tokens.Color.textSecondary)
     static let titleHeight = Tokens.Space.x8
@@ -150,15 +207,7 @@ final class TabThumbnailView: InteractiveView {
         siteName.alignment = .center
         siteName.lineBreakMode = .byTruncatingMiddle
         imageClip.addSubview(siteName)
-        closeButton.showsFillAtRest = false
-        closeButton.tint = .white
         closeButton.isHidden = true
-        closeDisc.wantsLayer = true
-        closeDisc.isHidden = true
-        closeDisc.layer?.shadowColor = NSColor.black.cgColor
-        closeDisc.layer?.shadowOpacity = 0.25
-        closeDisc.layer?.shadowRadius = 3
-        closeDisc.layer?.shadowOffset = .zero
         closeButton.onClick = { [weak self] _ in self?.onClose?() }
         audioButton.isHidden = true
         audioButton.onClick = { [weak self] _ in
@@ -166,7 +215,7 @@ final class TabThumbnailView: InteractiveView {
             page.setMuted(!page.isMuted)
             self.refreshAudio()
         }
-        [imageClip, icon, title, icon2, title2, audioButton, closeDisc, closeButton].forEach { addSubview($0) }
+        [imageClip, icon, title, icon2, title2, audioButton, closeButton].forEach { addSubview($0) }
         layer?.addSublayer(ring)
         setAccessibilityRole(.button)
     }
@@ -345,11 +394,9 @@ final class TabThumbnailView: InteractiveView {
         let bottom = (imageClip.bounds.height - block) / 2
         placeholder.frame = NSRect(x: (imageClip.bounds.width - p) / 2, y: siteName.isHidden ? bottom : bottom + nameHeight + Tokens.Space.x2, width: p, height: p)
         siteName.frame = NSRect(x: Tokens.Space.x2, y: bottom, width: imageClip.bounds.width - Tokens.Space.x4, height: nameHeight)
-        let cs = Tokens.Metric.compactIconButton
-        closeButton.frame = NSRect(x: imageClip.frame.maxX - cs - Tokens.Space.x2, y: imageClip.frame.minY + Tokens.Space.x2, width: cs, height: cs)
-        closeButton.radius = cs / 2
-        closeDisc.frame = closeButton.frame
-        closeDisc.layer?.cornerRadius = cs / 2
+        // The disc `Space.x2` in from the picture's top and right edges, its target round it.
+        let cs = CardCloseButton.target, out = (CardCloseButton.target - CardCloseButton.disc) / 2
+        closeButton.frame = NSRect(x: imageClip.frame.maxX - Tokens.Space.x2 + out - cs, y: imageClip.frame.minY + Tokens.Space.x2 - out, width: cs, height: cs)
         icon.isHidden = !showsTitle
         title.isHidden = !showsTitle
         icon2.isHidden = !showsTitle || partner == nil
@@ -401,7 +448,6 @@ final class TabThumbnailView: InteractiveView {
 
     override func stateDidChange(animated: Bool) {
         closeButton.isHidden = onClose == nil || !isHovered
-        closeDisc.isHidden = closeButton.isHidden
         refreshColors()
     }
 
