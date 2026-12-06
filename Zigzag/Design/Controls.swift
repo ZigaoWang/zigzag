@@ -1628,6 +1628,8 @@ final class FilledField: NSView {
 
     /// Capsule ends instead of the field's corners: a search or address field standing on its own in a panel.
     var isPill = false { didSet { needsLayout = true } }
+    /// From the symbol to the text field's frame, for a field lined up with a list's titles.
+    var symbolGap: CGFloat = Tokens.Space.x1 { didSet { needsLayout = true } }
 
     override func layout() {
         super.layout()
@@ -1643,7 +1645,7 @@ final class FilledField: NSView {
         if let symbolView {
             let side = Tokens.Space.x4
             symbolView.frame = NSRect(x: isPill ? Tokens.Space.x3 : Tokens.Space.x2, y: round((bounds.height - side) / 2), width: side, height: side)
-            x = symbolView.frame.maxX + Tokens.Space.x1
+            x = symbolView.frame.maxX + symbolGap
         }
         field.frame = NSRect(x: x, y: field.centeredY(in: bounds.height), width: bounds.width - x - Tokens.Space.x3, height: h)
     }

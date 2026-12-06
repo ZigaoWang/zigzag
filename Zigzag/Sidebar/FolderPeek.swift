@@ -112,6 +112,8 @@ final class FolderPeekPanel: FloatingPanelView, NSTextFieldDelegate {
         empty.isHidden = true
         list.addSubview(empty)
         if let filter {
+            // Its glass sits over the rows' icons, so its text starts where their titles do.
+            filter.symbolGap = Tokens.Space.x2 - Label.inset
             filter.field.delegate = self
             addSubview(filter)
         }

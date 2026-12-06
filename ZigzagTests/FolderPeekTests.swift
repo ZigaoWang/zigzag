@@ -470,6 +470,14 @@ struct FolderPeekShots {
                 let inset = Tokens.Radius.panel - Tokens.Radius.field
                 #expect(abs(filter.frame.minX - inset) < 0.5 && abs(filter.frame.minY - inset) < 0.5)
                 #expect(abs(panel.bounds.maxX - filter.frame.maxX - inset) < 0.5)
+                // Its glass sits over the rows' icons and its text starts where their titles do.
+                if let first = panel.pages.first {
+                    let title = try #require(PanelPolishShots.all(panel).compactMap { $0 as? Label }.first { $0.stringValue == first.title })
+                    let icon = try #require(PanelPolishShots.all(panel).first { $0 is FaviconView })
+                    let glass = try #require(filter.subviews.first { $0 is NSImageView })
+                    #expect(abs(filter.field.convert(filter.field.bounds, to: panel).minX - title.convert(title.bounds, to: panel).minX) < 0.5)
+                    #expect(abs(glass.convert(glass.bounds, to: panel).midX - icon.convert(icon.bounds, to: panel).midX) < 0.5)
+                }
                 // Typing never resizes the panel under the pointer.
                 #expect(panel.frame.size == size)
                 #expect(panel.pages.count == (query.isEmpty ? 10 : query == "re" ? 2 : 0))
