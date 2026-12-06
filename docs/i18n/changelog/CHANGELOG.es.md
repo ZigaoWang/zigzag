@@ -4,17 +4,6 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
-### Correcciones
-- En Slack, Ajustes del sitio mostraba Predeterminado en Agente de usuario mientras Zigzag le decía a Slack que era Safari 26. Ahora la fila muestra Safari 26 y el motivo, Ajustes › Privacidad › Permisos de sitios la incluye, y El de Zigzag en su menú envía en su lugar el agente de usuario de Zigzag. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
-- Un vídeo que pasa al minirreproductor acoplado en la barra lateral ya no cambia el tamaño de su página en una fracción al acoplarse, así que un feed como YouTube Shorts se queda en el clip que dejaste. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-- Un feed como YouTube Shorts se queda en el clip que dejaste cuando su vídeo pasa al minirreproductor, flotante o acoplado: la página ya no se desplaza para mostrar un vídeo más grande que la ventana o dentro de un feed que salta de clip en clip, y al acoplarse ya no cambia el tamaño de la página en una fracción. Una página a la que vuelves desde una pestaña sin la barra sobre la página ya no se dibuja con dos alturas. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-### Cambios
-- El minirreproductor acoplado en la barra lateral toma la forma del vídeo, de 16:9 a cuadrado, así que un vídeo vertical ya no queda en una caja negra ancha. La fila En reproducción de debajo pasa a ser su pie, con el sitio, el título y el volumen; pausar, Desacoplar de la barra lateral y cerrar están solo en el reproductor. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-- Un vídeo que iniciaste ahora te sigue al minirreproductor la primera vez que sales de su pestaña, no solo la segunda, y una fila En reproducción cuyo vídeo no está en el minirreproductor tiene Mostrar vídeo para llevarlo allí. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-- Un vídeo que va a la barra lateral llega en un solo movimiento suave: las filas dejan sitio una vez y la tarjeta aparece en su lugar, sin que antes destellen el reproductor flotante ni los botones de la fila. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.
@@ -94,6 +83,9 @@ Los archivos se abren en una pestaña, desde Markdown y código hasta documentos
 - Los controles del minirreproductor son más tranquilos y se leen sobre cualquier vídeo, como los de la imagen dentro de imagen del Mac: símbolos blancos sencillos con una sombra suave, del mismo tamaño y grosor, una línea de tiempo que se ensancha bajo el puntero y el nombre del sitio solo donde cabe entero. Acoplada en la barra lateral, la tarjeta muestra solo los controles del vídeo, del tamaño de los botones de la barra. El título de una fila En reproducción se desvanece antes de sus botones, como el de una pestaña, y se lee entero en su descripción emergente. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - La hoja que pregunta antes de salir es ahora una tarjeta compacta: el icono de Zigzag arriba, la pregunta y lo que pasará después centradas debajo, y Cancelar y Salir uno al lado del otro.
 - Cambiar de pestaña ya no espera a que la página se dibuje: la pestaña aparece al instante tal como la dejaste y la página real toma el relevo en cuanto está lista, así que pasar entre páginas pesadas sigue siendo fluido.
+- El minirreproductor acoplado en la barra lateral toma la forma del vídeo, de 16:9 a cuadrado, así que un vídeo vertical ya no queda en una caja negra ancha. La fila En reproducción de debajo pasa a ser su pie, con el sitio, el título y el volumen; pausar, Desacoplar de la barra lateral y cerrar están solo en el reproductor. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Un vídeo que iniciaste ahora te sigue al minirreproductor la primera vez que sales de su pestaña, no solo la segunda, y una fila En reproducción cuyo vídeo no está en el minirreproductor tiene Mostrar vídeo para llevarlo allí. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Un vídeo que va a la barra lateral llega en un solo movimiento suave: las filas dejan sitio una vez y la tarjeta aparece en su lugar, sin que antes destellen el reproductor flotante ni los botones de la fila. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Correcciones
 - Con la barra de direcciones en Ocultar automáticamente, la página ya no salta bajo el puntero quieto cuando la barra se asienta o vuelve por el puntero en la parte superior de la ventana o por ⌘L: la página se desplaza lo mismo, así que lo que señalabas sigue ahí. Donde la página aún se mueve, en su parte más alta, el hover del sitio, la forma del puntero y la dirección del enlace de abajo lo siguen al instante, sin esperar a que muevas el puntero. Gracias a [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -203,6 +195,9 @@ Los archivos se abren en una pestaña, desde Markdown y código hasta documentos
 - Al deslizar hacia o desde un espacio cuya pestaña está en una vista dividida, sus páginas se ven una al lado de la otra todo el tiempo, en lugar de una de ellas estirada sobre la ventana. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - La tarjeta de los pasos de Primeros pasos está más ordenada: el mismo margen por todos lados, esquinas que siguen las teclas y los botones de dentro, y Omitir como botón. La × de al lado pregunta antes de terminar la guía: Continuar vuelve al paso y Terminar recorrido la termina.
 - ⌘Z funciona igual en Split View con una pestaña fijada, un favorito o un marcador que con una pestaña: cerrar o liberar esa página la devuelve junto a la otra, y Abrir en Split View se deshace sin dejar la página abierta.
+- En Slack, Ajustes del sitio mostraba Predeterminado en Agente de usuario mientras Zigzag le decía a Slack que era Safari 26. Ahora la fila muestra Safari 26 y el motivo, Ajustes › Privacidad › Permisos de sitios la incluye, y El de Zigzag en su menú envía en su lugar el agente de usuario de Zigzag. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+- Un vídeo que pasa al minirreproductor acoplado en la barra lateral ya no cambia el tamaño de su página en una fracción al acoplarse, así que un feed como YouTube Shorts se queda en el clip que dejaste. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Un feed como YouTube Shorts se queda en el clip que dejaste cuando su vídeo pasa al minirreproductor, flotante o acoplado: la página ya no se desplaza para mostrar un vídeo más grande que la ventana o dentro de un feed que salta de clip en clip, y al acoplarse ya no cambia el tamaño de la página en una fracción. Una página a la que vuelves desde una pestaña sin la barra sobre la página ya no se dibuja con dos alturas. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [0.10.3] - 2026-12-03
 

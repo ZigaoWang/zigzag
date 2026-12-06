@@ -4,17 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Düzeltmeler
-- Slack’te Zigzag kendini Safari 26 olarak tanıtırken Site Ayarları’nda Kullanıcı aracısı Varsayılan görünüyordu. Satır artık Safari 26’yı ve nedenini gösteriyor, Ayarlar › Gizlilik › Site İzinleri’nde listeleniyor ve menüsündeki Zigzag’in kendisi bunun yerine Zigzag’in kendi kullanıcı aracısını gönderiyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
-- Kenar çubuğuna sabitlenmiş mini oynatıcıya geçen bir video, sabitlenirken sayfasının boyutunu artık küçük bir miktar değiştirmiyor; böylece YouTube Shorts gibi bir akış, ayrıldığın klipte kalıyor. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-- YouTube Shorts gibi bir akış, videosu yüzen ya da sabitlenmiş mini oynatıcıya geçtiğinde ayrıldığın klipte kalıyor: Sayfa artık pencereden büyük bir videoyu ya da klipten klibe oturan bir akıştaki videoyu göstermek için kaydırılmıyor ve sabitleme sayfanın boyutunu artık küçük bir miktar değiştirmiyor. Sayfanın üstündeki çubuk olmayan bir sekmeden döndüğün sayfa artık iki yükseklikte yerleştirilmiyor. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-### Değişiklikler
-- Kenar çubuğuna yerleştirilen mini oynatıcı, videonun biçimini 16:9’dan kareye kadar alır; böylece dikey bir video artık geniş siyah bir kutuda durmaz. Altındaki Şu an çalıyor satırı onun başlığı olur ve siteyi, başlığı ve sesi gösterir; duraklatma, Kenar Çubuğundan Ayır ve kapatma yalnızca oynatıcıdadır. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-- Başlattığınız bir video artık yalnızca ikincide değil, sekmesinden ilk ayrıldığınızda da mini oynatıcıya sizinle gelir. Videosu mini oynatıcıda olmayan bir Şu an çalıyor satırında, onu oraya koymak için Videoyu Göster vardır. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-- Kenar çubuğuna giden bir video tek ve yumuşak bir hareketle yerleşir: satırlar bir kez yer açar ve kart yerinde belirir; önce kayan oynatıcı ya da satırın düğmeleri yanıp sönmez. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.
@@ -94,6 +83,9 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Mini oynatıcının denetimleri, Mac’in Resim İçinde Resim denetimleri gibi daha sakin ve her videonun üstünde okunuyor: yumuşak gölgeli, aynı boyut ve kalınlıkta sade beyaz simgeler, imlecin altında biraz kalınlaşan bir zaman çizgisi ve yalnızca tamamı sığdığında görünen site adı. Kenar çubuğuna yerleştirildiğinde kart yalnızca videonun denetimlerini, kenar çubuğunun düğmeleri boyutunda gösterir. Şu an çalıyor satırının başlığı, bir sekmeninki gibi düğmelerinden önce solar ve ipucunda tamamı okunur. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Çıkmadan önce soran pencere artık küçük bir kart: üstte Zigzag simgesi, altında ortalanmış soru ve sonra ne olacağı, Vazgeç ve Çık yan yana.
 - Sekme değiştirmek artık sayfanın çizilmesini beklemiyor: sekme bıraktığınız gibi hemen görünür ve gerçek sayfa hazır olur olmaz yerini alır, böylece ağır sayfalar arasında geçiş akıcı kalır.
+- Kenar çubuğuna yerleştirilen mini oynatıcı, videonun biçimini 16:9’dan kareye kadar alır; böylece dikey bir video artık geniş siyah bir kutuda durmaz. Altındaki Şu an çalıyor satırı onun başlığı olur ve siteyi, başlığı ve sesi gösterir; duraklatma, Kenar Çubuğundan Ayır ve kapatma yalnızca oynatıcıdadır. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Başlattığınız bir video artık yalnızca ikincide değil, sekmesinden ilk ayrıldığınızda da mini oynatıcıya sizinle gelir. Videosu mini oynatıcıda olmayan bir Şu an çalıyor satırında, onu oraya koymak için Videoyu Göster vardır. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Kenar çubuğuna giden bir video tek ve yumuşak bir hareketle yerleşir: satırlar bir kez yer açar ve kart yerinde belirir; önce kayan oynatıcı ya da satırın düğmeleri yanıp sönmez. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Düzeltmeler
 - Adres çubuğu Otomatik gizle'deyken, çubuk yerine oturduğunda ya da pencerenin üstündeki işaretçi veya ⌘L için geri geldiğinde sayfa artık duran işaretçinin altında zıplamıyor: sayfa aynı miktarda kayıyor, işaret ettiğin şey yerinde kalıyor. Sayfanın yine de kaydığı en üstte, sitenin üzerine gelme durumu, işaretçinin şekli ve alttaki bağlantı adresi işaretçiyi oynatmayı beklemeden hemen takip ediyor. Teşekkürler: [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -203,6 +195,9 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Sekmesi bölünmüş görünümde olan bir Space’e ya da oradan kaydırırken sayfaları, biri pencereye yayılmak yerine baştan sona yan yana görünüyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Başlarken’in adım kartı daha derli toplu: her yanda eşit bir kenar boşluğu, içindeki tuşlara ve düğmelere uyan köşeler ve bir düğme olarak Atla. Yanındaki ×, rehberi bitirmeden önce soruyor: Devam Et sizi adıma geri götürüyor, Turu Bitir rehberi bitiriyor.
 - ⌘Z, sabitlenmiş sekme, favori ya da yer işaretiyle bölünmüş görünümde de sekmede olduğu gibi çalışıyor: o sayfayı kapatmak ya da bellekten çıkarmak onu diğerinin yanına geri getiriyor, Bölünmüş Görünümde Aç da sayfayı açık bırakmadan geri alınıyor.
+- Slack’te Zigzag kendini Safari 26 olarak tanıtırken Site Ayarları’nda Kullanıcı aracısı Varsayılan görünüyordu. Satır artık Safari 26’yı ve nedenini gösteriyor, Ayarlar › Gizlilik › Site İzinleri’nde listeleniyor ve menüsündeki Zigzag’in kendisi bunun yerine Zigzag’in kendi kullanıcı aracısını gönderiyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+- Kenar çubuğuna sabitlenmiş mini oynatıcıya geçen bir video, sabitlenirken sayfasının boyutunu artık küçük bir miktar değiştirmiyor; böylece YouTube Shorts gibi bir akış, ayrıldığın klipte kalıyor. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- YouTube Shorts gibi bir akış, videosu yüzen ya da sabitlenmiş mini oynatıcıya geçtiğinde ayrıldığın klipte kalıyor: Sayfa artık pencereden büyük bir videoyu ya da klipten klibe oturan bir akıştaki videoyu göstermek için kaydırılmıyor ve sabitleme sayfanın boyutunu artık küçük bir miktar değiştirmiyor. Sayfanın üstündeki çubuk olmayan bir sekmeden döndüğün sayfa artık iki yükseklikte yerleştirilmiyor. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [0.10.3] - 2026-12-03
 

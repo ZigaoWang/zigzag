@@ -4,17 +4,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Naprawiono
-- Na Slacku Ustawienia witryny pokazywały Domyślny przy User agent, choć Zigzag przedstawiał się Slackowi jako Safari 26. Wiersz pokazuje teraz Safari 26 i powód, Ustawienia › Prywatność › Uprawnienia witryn go wymieniają, a Własny Zigzag w jego menu wysyła zamiast tego własny identyfikator Zigzag. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
-- Wideo przechodzące do miniodtwarzacza przypiętego w pasku bocznym nie zmienia już przy przypinaniu rozmiaru strony o ułamek, więc kanał taki jak YouTube Shorts zostaje przy klipie, który opuszczasz. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-- Kanał taki jak YouTube Shorts zostaje przy klipie, który opuszczasz, gdy jego wideo trafia do miniodtwarzacza, pływającego lub przypiętego: strona nie jest już przewijana, by pokazać wideo większe od okna albo leżące w kanale przeskakującym od klipu do klipu, a przypinanie nie zmienia już rozmiaru strony o ułamek. Strona, do której wracasz z karty bez paska nad stroną, nie jest już układana na dwóch wysokościach. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-### Zmieniono
-- Miniodtwarzacz zadokowany na pasku bocznym przyjmuje kształt wideo, od 16:9 do kwadratu, więc pionowe wideo nie siedzi już w szerokiej czarnej ramce. Wiersz „Teraz odtwarzane” pod nim staje się jego podpisem, z witryną, tytułem i głośnością; pauza, „Oddokuj od paska bocznego” i zamknięcie są tylko w odtwarzaczu. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-- Wideo, które uruchomiłeś, idzie teraz za tobą do miniodtwarzacza już przy pierwszym opuszczeniu jego karty, a nie dopiero przy drugim. Wiersz „Teraz odtwarzane”, którego wideo nie ma w miniodtwarzaczu, ma „Pokaż wideo”, by je tam przenieść. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-- Wideo przechodzące na pasek boczny układa się jednym płynnym ruchem: wiersze robią miejsce raz, a karta pojawia się na swoim miejscu, bez wcześniejszego mignięcia pływającego odtwarzacza ani przycisków wiersza. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.
@@ -94,6 +83,9 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; k
 - Elementy sterujące miniodtwarzacza są spokojniejsze i czytelne na każdym wideo, jak w funkcji obraz w obrazie na Macu: proste białe symbole z miękkim cieniem, tej samej wielkości i grubości, oś czasu, która pod wskaźnikiem lekko grubieje, a nazwa witryny tylko tam, gdzie mieści się w całości. Zadokowana na pasku bocznym karta zostawia tylko elementy sterujące wideo, w rozmiarze przycisków paska. Tytuł wiersza „Teraz odtwarzane” zanika przed jego przyciskami, tak jak tytuł karty, a w podpowiedzi widać go w całości. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Okno z pytaniem przed zakończeniem to teraz zwarta karta: u góry ikona Zigzag, pod nią wyśrodkowane pytanie i to, co stanie się dalej, a Anuluj i Zakończ obok siebie.
 - Przełączanie kart nie czeka już, aż strona się narysuje: karta od razu pokazuje się tak, jak wyglądała, a prawdziwa strona przejmuje jej miejsce, gdy tylko jest gotowa, więc przechodzenie między ciężkimi stronami pozostaje płynne.
+- Miniodtwarzacz zadokowany na pasku bocznym przyjmuje kształt wideo, od 16:9 do kwadratu, więc pionowe wideo nie siedzi już w szerokiej czarnej ramce. Wiersz „Teraz odtwarzane” pod nim staje się jego podpisem, z witryną, tytułem i głośnością; pauza, „Oddokuj od paska bocznego” i zamknięcie są tylko w odtwarzaczu. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Wideo, które uruchomiłeś, idzie teraz za tobą do miniodtwarzacza już przy pierwszym opuszczeniu jego karty, a nie dopiero przy drugim. Wiersz „Teraz odtwarzane”, którego wideo nie ma w miniodtwarzaczu, ma „Pokaż wideo”, by je tam przenieść. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Wideo przechodzące na pasek boczny układa się jednym płynnym ruchem: wiersze robią miejsce raz, a karta pojawia się na swoim miejscu, bez wcześniejszego mignięcia pływającego odtwarzacza ani przycisków wiersza. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Naprawiono
 - Gdy pasek adresu jest ustawiony na Ukrywaj automatycznie, strona nie skacze już pod nieruchomym wskaźnikiem, gdy pasek dosuwa się na miejsce albo wraca po wskaźnik u góry okna lub ⌘L: strona przewija się o tyle samo, więc to, na co wskazujesz, zostaje na miejscu. Tam, gdzie strona i tak się przesuwa, na samej górze, podświetlenie strony, kształt wskaźnika i adres linku na dole od razu za tym nadążają, bez czekania na ruch wskaźnika. Podziękowania dla [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -203,6 +195,9 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; k
 - Przesuwanie do przestrzeni lub z przestrzeni, której karta jest w widoku podzielonym, pokazuje jej strony obok siebie przez cały czas, zamiast jednej rozciągniętej na całe okno. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Karta z krokami w Pierwszych krokach jest staranniej ułożona: równy margines dookoła, narożniki dopasowane do klawiszy i przycisków w środku, a Pomiń jest przyciskiem. × obok pyta, zanim zakończy przewodnik: Kontynuuj wraca do kroku, a Zakończ przewodnik go kończy.
 - ⌘Z działa w Split View z przypiętą kartą, ulubioną lub zakładką tak samo jak ze zwykłą kartą: zamknięcie lub zwolnienie tej strony przywraca ją obok drugiej, a Otwórz w Split View zostaje cofnięte bez zostawiania otwartej strony.
+- Na Slacku Ustawienia witryny pokazywały Domyślny przy User agent, choć Zigzag przedstawiał się Slackowi jako Safari 26. Wiersz pokazuje teraz Safari 26 i powód, Ustawienia › Prywatność › Uprawnienia witryn go wymieniają, a Własny Zigzag w jego menu wysyła zamiast tego własny identyfikator Zigzag. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+- Wideo przechodzące do miniodtwarzacza przypiętego w pasku bocznym nie zmienia już przy przypinaniu rozmiaru strony o ułamek, więc kanał taki jak YouTube Shorts zostaje przy klipie, który opuszczasz. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Kanał taki jak YouTube Shorts zostaje przy klipie, który opuszczasz, gdy jego wideo trafia do miniodtwarzacza, pływającego lub przypiętego: strona nie jest już przewijana, by pokazać wideo większe od okna albo leżące w kanale przeskakującym od klipu do klipu, a przypinanie nie zmienia już rozmiaru strony o ułamek. Strona, do której wracasz z karty bez paska nad stroną, nie jest już układana na dwóch wysokościach. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [0.10.3] - 2026-12-03
 

@@ -4,17 +4,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
-### Corrections
-- Sur Slack, Réglages du site affichait Par défaut pour Agent utilisateur alors que Zigzag se présentait à Slack comme Safari 26. La ligne affiche désormais Safari 26 et la raison, Réglages › Confidentialité › Autorisations des sites la liste, et Celui de Zigzag dans son menu envoie à la place l’agent utilisateur de Zigzag. Merci à [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
-- Une vidéo qui passe dans le mini-lecteur ancré dans la barre latérale ne change plus la taille de sa page d'une fraction en s'ancrant : un flux comme YouTube Shorts reste sur le clip que vous avez quitté. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-- Un flux comme YouTube Shorts reste sur le clip que vous avez quitté quand sa vidéo passe dans le mini-lecteur, flottant ou ancré : la page ne défile plus pour montrer une vidéo plus grande que la fenêtre ou placée dans un flux qui s'aimante de clip en clip, et l'ancrage ne change plus la taille de la page d'une fraction. Une page retrouvée depuis un onglet sans la barre au-dessus de la page n'est plus mise en page à deux hauteurs. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-### Modifications
-- Le mini-lecteur ancré dans la barre latérale prend la forme de la vidéo, du 16:9 au carré : une vidéo verticale n’est plus perdue dans un large cadre noir. La ligne En cours de lecture en dessous devient sa légende, avec le site, le titre et le volume ; pause, Détacher de la barre latérale et fermer ne sont plus que sur le lecteur. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-- Une vidéo que vous avez lancée vous suit désormais dans le mini-lecteur dès la première fois que vous quittez son onglet, et non plus seulement la deuxième. Une ligne En cours de lecture dont la vidéo n’est pas dans le mini-lecteur propose Afficher la vidéo pour l’y mettre. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-- Une vidéo qui rejoint la barre latérale s’y installe en un seul mouvement fluide : les lignes font de la place une fois et la carte apparaît en fondu à sa place, sans que le lecteur flottant ni les boutons de la ligne ne clignotent d’abord. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.
@@ -94,6 +83,9 @@ Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Wo
 - Les commandes du mini-lecteur sont plus calmes et se lisent sur n’importe quelle vidéo, comme celles du mode Image dans l’image du Mac : des symboles blancs simples sur une ombre douce, de même taille et de même graisse, une ligne de temps qui s’épaissit sous le pointeur, et le nom du site seulement là où il tient en entier. Ancrée dans la barre latérale, la carte ne garde que les commandes de la vidéo, à la taille des boutons de la barre. Le titre d’une ligne En cours de lecture s’estompe avant ses boutons, comme celui d’un onglet, et se lit en entier dans son infobulle. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - La fenêtre qui demande avant de quitter est désormais une carte compacte : l’icône de Zigzag en haut, la question et la suite centrées dessous, et Annuler et Quitter côte à côte.
 - Changer d’onglet n’attend plus que la page soit dessinée : l’onglet s’affiche aussitôt tel que vous l’avez laissé, et la vraie page prend le relais dès qu’elle est prête, pour passer d’une page lourde à l’autre sans à-coups.
+- Le mini-lecteur ancré dans la barre latérale prend la forme de la vidéo, du 16:9 au carré : une vidéo verticale n’est plus perdue dans un large cadre noir. La ligne En cours de lecture en dessous devient sa légende, avec le site, le titre et le volume ; pause, Détacher de la barre latérale et fermer ne sont plus que sur le lecteur. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Une vidéo que vous avez lancée vous suit désormais dans le mini-lecteur dès la première fois que vous quittez son onglet, et non plus seulement la deuxième. Une ligne En cours de lecture dont la vidéo n’est pas dans le mini-lecteur propose Afficher la vidéo pour l’y mettre. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Une vidéo qui rejoint la barre latérale s’y installe en un seul mouvement fluide : les lignes font de la place une fois et la carte apparaît en fondu à sa place, sans que le lecteur flottant ni les boutons de la ligne ne clignotent d’abord. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Corrections
 - Avec la barre d’adresse en Masquage automatique, la page ne saute plus sous le pointeur immobile quand la barre se cale ou revient pour le pointeur en haut de la fenêtre ou pour ⌘L : la page défile d’autant, et ce que vous pointiez reste en place. Là où la page bouge encore, tout en haut, le survol du site, la forme du pointeur et l’adresse du lien en bas suivent aussitôt, sans attendre que le pointeur bouge. Merci à [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -203,6 +195,9 @@ Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Wo
 - En balayant vers ou depuis un espace dont l’onglet est dans une vue partagée, ses pages restent côte à côte tout du long, au lieu de l’une d’elles étirée sur la fenêtre. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - La carte des étapes de Prise en main est plus soignée : une marge égale tout autour, des coins qui épousent les touches et les boutons qu’elle contient, et Ignorer devient un bouton. Le × à côté demande avant de quitter le guide : Continuer revient à l’étape, Terminer la visite y met fin.
 - ⌘Z fonctionne dans une Split View avec un onglet épinglé, un favori ou un signet comme avec un onglet : fermer ou décharger cette page la remet à côté de l’autre, et Ouvrir dans Split View est annulé sans laisser la page ouverte.
+- Sur Slack, Réglages du site affichait Par défaut pour Agent utilisateur alors que Zigzag se présentait à Slack comme Safari 26. La ligne affiche désormais Safari 26 et la raison, Réglages › Confidentialité › Autorisations des sites la liste, et Celui de Zigzag dans son menu envoie à la place l’agent utilisateur de Zigzag. Merci à [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+- Une vidéo qui passe dans le mini-lecteur ancré dans la barre latérale ne change plus la taille de sa page d'une fraction en s'ancrant : un flux comme YouTube Shorts reste sur le clip que vous avez quitté. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Un flux comme YouTube Shorts reste sur le clip que vous avez quitté quand sa vidéo passe dans le mini-lecteur, flottant ou ancré : la page ne défile plus pour montrer une vidéo plus grande que la fenêtre ou placée dans un flux qui s'aimante de clip en clip, et l'ancrage ne change plus la taille de la page d'une fraction. Une page retrouvée depuis un onglet sans la barre au-dessus de la page n'est plus mise en page à deux hauteurs. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [0.10.3] - 2026-12-03
 

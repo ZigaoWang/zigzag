@@ -4,17 +4,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Corrigido
-- No Slack, Ajustes do site mostrava Padrão em User agent enquanto o Zigzag se apresentava ao Slack como Safari 26. Agora a linha mostra Safari 26 e o motivo, Ajustes › Privacidade › Permissões de sites a lista, e O do Zigzag no menu envia o user agent do próprio Zigzag. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
-- Um vídeo que vai para o mini player fixado na barra lateral não muda mais o tamanho da página em uma fração ao se fixar, então um feed como o YouTube Shorts fica no clipe que você deixou. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-- Um feed como o YouTube Shorts fica no clipe que você deixou quando o vídeo vai para o mini player, flutuante ou fixado: a página não rola mais para mostrar um vídeo maior que a janela ou dentro de um feed que se encaixa de clipe em clipe, e fixar não muda mais o tamanho da página em uma fração. Uma página à qual você volta a partir de uma aba sem a barra acima da página não é mais disposta em duas alturas. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-### Alterado
-- O mini player encaixado na barra lateral toma o formato do vídeo, de 16:9 a quadrado, então um vídeo vertical não fica mais numa caixa preta larga. A linha Em reprodução abaixo dele vira a legenda dele, com o site, o título e o volume; pausar, Desencaixar da barra lateral e fechar ficam só no player. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-- Um vídeo que você iniciou agora segue você para o mini player na primeira vez que você sai da aba dele, não só na segunda, e uma linha Em reprodução cujo vídeo não está no mini player tem Mostrar vídeo para colocá-lo lá. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-- Um vídeo indo para a barra lateral se acomoda em um só movimento suave: as linhas abrem espaço uma vez e o cartão aparece no lugar dele, sem o player flutuante ou os botões da linha piscarem antes. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.
@@ -94,6 +83,9 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - Os controles do mini player estão mais calmos e legíveis sobre qualquer vídeo, como os do Picture in Picture do Mac: símbolos brancos simples com uma sombra suave, do mesmo tamanho e peso, uma linha do tempo que engrossa sob o ponteiro e o nome do site só onde cabe inteiro. Encaixado na barra lateral, o cartão mantém só os controles do vídeo, do tamanho dos botões da barra. O título de uma linha Em reprodução se esmaece antes dos botões, como o de uma aba, e aparece inteiro na dica. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - A janela que pergunta antes de encerrar agora é um cartão compacto: o ícone do Zigzag no topo, a pergunta e o que acontece depois centralizados abaixo, e Cancelar e Encerrar lado a lado.
 - Trocar de aba não espera mais a página ser desenhada: a aba aparece na hora como você a deixou, e a página de verdade assume assim que fica pronta, então alternar entre páginas pesadas continua fluido.
+- O mini player encaixado na barra lateral toma o formato do vídeo, de 16:9 a quadrado, então um vídeo vertical não fica mais numa caixa preta larga. A linha Em reprodução abaixo dele vira a legenda dele, com o site, o título e o volume; pausar, Desencaixar da barra lateral e fechar ficam só no player. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Um vídeo que você iniciou agora segue você para o mini player na primeira vez que você sai da aba dele, não só na segunda, e uma linha Em reprodução cujo vídeo não está no mini player tem Mostrar vídeo para colocá-lo lá. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Um vídeo indo para a barra lateral se acomoda em um só movimento suave: as linhas abrem espaço uma vez e o cartão aparece no lugar dele, sem o player flutuante ou os botões da linha piscarem antes. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ### Corrigido
 - Com a barra de endereços em Ocultar automaticamente, a página não pula mais sob o ponteiro parado quando a barra se acomoda ou volta pelo ponteiro no topo da janela ou pelo ⌘L: a página rola o mesmo tanto, e o que você apontava fica no lugar. Onde a página ainda se move, bem no topo, o hover do site, o formato do ponteiro e o endereço do link embaixo acompanham na hora, sem esperar o ponteiro se mexer. Agradecimentos a [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -203,6 +195,9 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - Deslizar para ou de um espaço cuja aba está numa visualização dividida mostra as páginas lado a lado o tempo todo, em vez de uma delas esticada pela janela. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - O cartão dos passos de Primeiros passos está mais arrumado: a mesma margem dos quatro lados, cantos que acompanham as teclas e os botões de dentro, e Pular como botão. O × ao lado pergunta antes de encerrar o guia: Continuar volta ao passo e Encerrar tour encerra.
 - ⌘Z funciona numa Split View com uma aba fixada, um favorito ou um marcador do mesmo jeito que com uma aba: fechar ou descarregar essa página a traz de volta ao lado da outra, e Abrir em Split View é desfeito sem deixar a página aberta.
+- No Slack, Ajustes do site mostrava Padrão em User agent enquanto o Zigzag se apresentava ao Slack como Safari 26. Agora a linha mostra Safari 26 e o motivo, Ajustes › Privacidade › Permissões de sites a lista, e O do Zigzag no menu envia o user agent do próprio Zigzag. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
+- Um vídeo que vai para o mini player fixado na barra lateral não muda mais o tamanho da página em uma fração ao se fixar, então um feed como o YouTube Shorts fica no clipe que você deixou. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Um feed como o YouTube Shorts fica no clipe que você deixou quando o vídeo vai para o mini player, flutuante ou fixado: a página não rola mais para mostrar um vídeo maior que a janela ou dentro de um feed que se encaixa de clipe em clipe, e fixar não muda mais o tamanho da página em uma fração. Uma página à qual você volta a partir de uma aba sem a barra acima da página não é mais disposta em duas alturas. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [0.10.3] - 2026-12-03
 
