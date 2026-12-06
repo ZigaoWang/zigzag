@@ -16161,6 +16161,24 @@
         "state": "translated",
         "value": "pdf imagens fotos escurecer escurecidas cinza escala de cinza preto e branco noite modo escuro"
       }
+    },
+    "Dock in Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Encaixar na barra lateral"
+      }
+    },
+    "Undock from Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Desencaixar da barra lateral"
+      }
+    },
+    "Show Video": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Mostrar vídeo"
+      }
     }
   },
   "language": "pt-BR"

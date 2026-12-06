@@ -15819,6 +15819,24 @@
         "state": "translated",
         "value": "pdf images photos atténuer atténuées gris niveaux de gris noir et blanc nuit mode sombre"
       }
+    },
+    "Dock in Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ancrer dans la barre latérale"
+      }
+    },
+    "Undock from Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Détacher de la barre latérale"
+      }
+    },
+    "Show Video": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Afficher la vidéo"
+      }
     }
   },
   "language": "fr"

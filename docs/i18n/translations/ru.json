@@ -16527,6 +16527,24 @@
         "state": "translated",
         "value": "pdf изображения картинки фото приглушить затемнить серый оттенки серого чёрно-белый ночь тёмный режим"
       }
+    },
+    "Dock in Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Закрепить в боковом меню"
+      }
+    },
+    "Undock from Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Открепить от бокового меню"
+      }
+    },
+    "Show Video": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Показать видео"
+      }
     }
   },
   "language": "ru"

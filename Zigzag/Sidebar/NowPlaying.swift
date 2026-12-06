@@ -8,6 +8,20 @@ final class NowPlayingView: InteractiveView {
     private let title = Label("", font: Tokens.Font.sidebarRow(), color: Tokens.Color.textPrimary)
     let playButton = TabRowView.rowButton("pause.fill", toolTip: String(localized: "Pause", comment: "Tooltip of a button in the sidebar's Now Playing control, for a tab playing sound in the background."))
     let muteButton = TabRowView.rowButton("speaker.wave.2", toolTip: String(localized: "Mute Tab", comment: "Tooltip of a button in the sidebar's Now Playing control, for a tab playing sound in the background."))
+    /// Before play, only for the video in the mini player: docks it above this row, floats it again, or shows it (#711).
+    let dockButton = TabRowView.rowButton(NowPlayingView.dockSymbol(.dock), toolTip: NowPlayingView.dockTitle(.dock))
+    /// What `dockButton` does; nil hides it.
+    var dockControl: MiniPlayerLayout.DockControl? {
+        didSet {
+            guard dockControl != oldValue else { return }
+            dockButton.isHidden = dockControl == nil
+            if let dockControl {
+                dockButton.symbol = Self.dockSymbol(dockControl)
+                dockButton.toolTip = Self.dockTitle(dockControl)
+            }
+            needsLayout = true
+        }
+    }
     /// Last, where a tab row's close is. Always there: a button that appeared on hover would push play and mute aside
     /// just as the pointer reached them, and a click meant for mute would hide the card.
     let hideButton = TabRowView.rowButton("xmark", toolTip: String(localized: "Hide", comment: "Tooltip, VoiceOver action and menu item of the close button on the sidebar's Now Playing control: hides the control; the tab keeps playing."))
@@ -28,14 +42,15 @@ final class NowPlayingView: InteractiveView {
         layer?.cornerCurve = .continuous
         // Long titles fade at the end, like tab rows.
         title.fadesTail = true
-        [icon, title, playButton, muteButton, hideButton].forEach { addSubview($0) }
+        [icon, title, dockButton, playButton, muteButton, hideButton].forEach { addSubview($0) }
+        dockButton.isHidden = true
         hideButton.onClick = { [weak self] _ in self?.onHide?() }
         // Settings › Appearance › Sidebar size: the site's name, icon and buttons at the rows' size.
         sizeObserver = NotificationCenter.default.addObserver(forName: Tokens.Sidebar.sizeChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.title.font = Tokens.Font.sidebarRow()
-                for button in [self.playButton, self.muteButton, self.hideButton] { button.symbolSize = Tokens.Sidebar.rowGlyph }
+                for button in [self.dockButton, self.playButton, self.muteButton, self.hideButton] { button.symbolSize = Tokens.Sidebar.rowGlyph }
                 self.needsLayout = true
             }
         }
@@ -83,9 +98,12 @@ final class NowPlayingView: InteractiveView {
         let hide = NSRect(x: end - b, y: y, width: b, height: b)
         let mute = NSRect(x: hide.minX - Self.buttonGap - b, y: y, width: b, height: b)
         let play = NSRect(x: mute.minX - Self.buttonGap - b, y: y, width: b, height: b)
+        let dock = NSRect(x: play.minX - Self.buttonGap - b, y: y, width: b, height: b)
+        let first = dockControl == nil ? play : dock
         let x = icon.frame.maxX + SidebarRowView.titleOffset
         let h = ceil(title.intrinsicContentSize.height)
-        let titleFrame = NSRect(x: x, y: title.centeredY(in: bounds.height), width: max(0, play.minX - x - SidebarRowView.buttonEdge), height: h)
+        let titleFrame = NSRect(x: x, y: title.centeredY(in: bounds.height), width: max(0, first.minX - x - SidebarRowView.buttonEdge), height: h)
+        dockButton.frame = dock
         muteButton.frame = mute
         playButton.frame = play
         title.frame = titleFrame
@@ -106,6 +124,23 @@ final class NowPlayingView: InteractiveView {
 
     /// Between the two buttons, as between a row's.
     private static let buttonGap: CGFloat = 2
+
+    static func dockSymbol(_ control: MiniPlayerLayout.DockControl) -> String {
+        switch control {
+        case .dock: "dock.arrow.down.rectangle"
+        case .undock: "dock.arrow.up.rectangle"
+        case .show: "chevron.up"
+        }
+    }
+
+    /// The button's tooltip and VoiceOver name, and its item in the row's and the card's menus.
+    static func dockTitle(_ control: MiniPlayerLayout.DockControl) -> String {
+        switch control {
+        case .dock: String(localized: "Dock in Sidebar", comment: "Tooltip and menu item on the sidebar's Now Playing control and in the mini player's menu: moves the floating mini player into the sidebar, above this control.")
+        case .undock: String(localized: "Undock from Sidebar", comment: "Tooltip and menu item on the sidebar's Now Playing control and in the mini player's menu: the mini player docked in the sidebar floats over the page again.")
+        case .show: String(localized: "Show Video", comment: "Tooltip and menu item on the sidebar's Now Playing control: shows the docked mini player's video above this control again after it was minimized.")
+        }
+    }
 
     override func stateDidChange(animated: Bool) {
         // The rows' ink, on the space's color.
@@ -172,9 +207,10 @@ struct NowPlayingChoice {
     }
 
     /// Tabs to show, newest first (top to bottom); empty for none. Clears hides for pages the tab has left, and gone tabs.
-    mutating func pick(from candidates: [Candidate]) -> [UUID] {
+    /// `keeping`: the tab whose video is docked above its card (#711), shown even if hidden earlier or past the limit.
+    mutating func pick(from candidates: [Candidate], keeping docked: UUID? = nil) -> [UUID] {
         let byID = Dictionary(candidates.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        hidden = hidden.filter { id, page in byID[id]?.page == page }
+        hidden = hidden.filter { id, page in byID[id]?.page == page && id != docked }
         order.removeAll { byID[$0]?.sounding != true }
         // Several starting together: the last used counts as newest.
         var known = Set(order)
@@ -182,6 +218,9 @@ struct NowPlayingChoice {
             order.append(candidate.id)
         }
         let shown = order.filter { byID[$0]?.isSelected == false && hidden[$0] == nil }
-        return Array(shown.suffix(Self.limit).reversed())
+        var picked = Array(shown.suffix(Self.limit))
+        // Older than the newest three: it takes the oldest one's place.
+        if let docked, shown.contains(docked), !picked.contains(docked) { picked[0] = docked }
+        return picked.reversed()
     }
 }

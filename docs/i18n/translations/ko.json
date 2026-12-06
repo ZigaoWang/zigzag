@@ -15416,6 +15416,24 @@
         "state": "translated",
         "value": "pdf images photos dim dimmed gray grayscale 이미지 사진 어둡게 회색 그레이스케일 흑백 야간 다크 모드"
       }
+    },
+    "Dock in Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "사이드바에 고정"
+      }
+    },
+    "Undock from Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "사이드바에서 분리"
+      }
+    },
+    "Show Video": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "비디오 보기"
+      }
     }
   },
   "InfoPlist": {

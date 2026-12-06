@@ -16478,6 +16478,24 @@
         "state": "translated",
         "value": "pdf obrazy zdjęcia przyciemnij przyciemnione szary skala szarości czarno-białe noc tryb ciemny"
       }
+    },
+    "Dock in Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zadokuj na pasku bocznym"
+      }
+    },
+    "Undock from Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Oddokuj od paska bocznego"
+      }
+    },
+    "Show Video": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Pokaż wideo"
+      }
     }
   },
   "InfoPlist": {

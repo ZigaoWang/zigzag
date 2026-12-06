@@ -15770,6 +15770,24 @@
         "state": "translated",
         "value": "pdf immagini foto attenua attenuate grigio scala di grigi bianco e nero notte modalità scura modo scuro"
       }
+    },
+    "Dock in Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Aggancia alla barra laterale"
+      }
+    },
+    "Undock from Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Sgancia dalla barra laterale"
+      }
+    },
+    "Show Video": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Mostra video"
+      }
     }
   },
   "InfoPlist": {

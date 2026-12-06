@@ -15770,6 +15770,24 @@
         "state": "translated",
         "value": "pdf resimler görseller fotoğraflar karart karartılmış gri gri tonlama siyah beyaz gece koyu mod"
       }
+    },
+    "Dock in Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Kenar Çubuğuna Yerleştir"
+      }
+    },
+    "Undock from Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Kenar Çubuğundan Ayır"
+      }
+    },
+    "Show Video": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Videoyu Göster"
+      }
     }
   },
   "InfoPlist": {
