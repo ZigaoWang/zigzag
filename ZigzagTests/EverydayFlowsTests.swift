@@ -876,6 +876,7 @@ import WebKit
                 #expect(list.debugStrayRows.isEmpty, "ontoSplit \(ontoSplit): \(list.debugStrayRows.map { ($0.title.stringValue, $0.frame) })")
                 _ = await until(2) { false }
                 #expect(list.debugStrayRows.isEmpty, "ontoSplit \(ontoSplit) after the slide: \(list.debugStrayRows.map { ($0.title.stringValue, $0.frame) })")
+                #expect(list.row(for: pdf).map { !$0.isHidden } == true, "ontoSplit \(ontoSplit): the dropped page keeps a row that shows")
             }
         }
     }
