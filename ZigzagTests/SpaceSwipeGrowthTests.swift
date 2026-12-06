@@ -485,4 +485,29 @@ struct SpaceSwipeGrowthTests {
         try await Task.sleep(for: .seconds(1.5))
         #expect(root.debugLiveOpacity == 1)
     }
+
+    /// A landing works out its ink frame by frame without turning the favorites' icons for each: they turn once, at
+    /// halfway, as before.
+    @Test func aLandingTurnsTheFavoritesIconsOnce() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let busy = try Busy()
+        let favorites = (0..<12).map { Library.shared.addFavorite(url: URL(string: "http://127.0.0.1:9/fav/\($0)")!, title: "Fav \($0)", in: busy.manager.profile.id) }
+        defer { Library.shared.removeBookmarks(favorites.map(\.id)); busy.close() }
+        let sidebar = busy.controller.sidebar
+        try await Task.sleep(for: .seconds(1.2))
+        let before = sidebar.favorites.debugIconTurns
+        #expect(before.count == 12)
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        let width = Double(sidebar.bounds.width)
+        for _ in 1...6 {
+            try await Task.sleep(for: .milliseconds(8))
+            _ = sidebar.handleSwipe(try #require(scroll(-0.4 * width / 6, phase: 2)))
+        }
+        try await Task.sleep(for: .milliseconds(8))
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        #expect(busy.manager.currentSpaceID == busy.spaces[1])
+        try await Task.sleep(for: .seconds(1.2))
+        // Under halfway as the fingers lift: the one turn is the landing's, at halfway.
+        for (was, now) in zip(before, sidebar.favorites.debugIconTurns) { #expect(now - was <= 1, "\(now - was) turns") }
+    }
 }
