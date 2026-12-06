@@ -7,6 +7,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Düzeltmeler
 - Slack’te Zigzag kendini Safari 26 olarak tanıtırken Site Ayarları’nda Kullanıcı aracısı Varsayılan görünüyordu. Satır artık Safari 26’yı ve nedenini gösteriyor, Ayarlar › Gizlilik › Site İzinleri’nde listeleniyor ve menüsündeki Zigzag’in kendisi bunun yerine Zigzag’in kendi kullanıcı aracısını gönderiyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
 - Kenar çubuğuna sabitlenmiş mini oynatıcıya geçen bir video, sabitlenirken sayfasının boyutunu artık küçük bir miktar değiştirmiyor; böylece YouTube Shorts gibi bir akış, ayrıldığın klipte kalıyor. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- YouTube Shorts gibi bir akış, videosu yüzen ya da sabitlenmiş mini oynatıcıya geçtiğinde ayrıldığın klipte kalıyor: Sayfa artık pencereden büyük bir videoyu ya da klipten klibe oturan bir akıştaki videoyu göstermek için kaydırılmıyor ve sabitleme sayfanın boyutunu artık küçük bir miktar değiştirmiyor. Sayfanın üstündeki çubuk olmayan bir sekmeden döndüğün sayfa artık iki yükseklikte yerleştirilmiyor. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [1.0.0] - 2026-11-30
 

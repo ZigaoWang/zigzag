@@ -7,6 +7,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ### Behoben
 - Auf Slack zeigten die Website-Einstellungen beim User-Agent „Standard“, während Zigzag sich Slack gegenüber als Safari 26 ausgab. Die Zeile zeigt jetzt Safari 26 und den Grund, „Einstellungen“ › „Datenschutz“ › „Website-Berechtigungen“ listet sie, und „Eigener von Zigzag“ in ihrem Menü sendet stattdessen den eigenen User-Agent von Zigzag. Danke an [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
 - Kommt ein Video in den Mini-Player, der in der Seitenleiste angedockt ist, ändert sich die Größe seiner Seite beim Andocken nicht mehr um einen Bruchteil. So bleibt ein Feed wie YouTube Shorts bei dem Clip, den du verlassen hast. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Ein Feed wie YouTube Shorts bleibt bei dem Clip, den du verlassen hast, wenn sein Video in den Mini-Player kommt, schwebend oder angedockt: Die Seite wird nicht mehr gescrollt, um ein Video zu zeigen, das größer als das Fenster ist oder in einem Feed liegt, der von Clip zu Clip einrastet, und beim Andocken ändert sich die Größe der Seite nicht mehr um einen Bruchteil. Kehrst du von einem Tab ohne die Leiste über der Seite zu einer Seite zurück, wird sie nicht mehr in zwei Höhen angeordnet. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [1.0.0] - 2026-11-30
 

@@ -7,6 +7,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Corrigido
 - No Slack, Ajustes do site mostrava Padrão em User agent enquanto o Zigzag se apresentava ao Slack como Safari 26. Agora a linha mostra Safari 26 e o motivo, Ajustes › Privacidade › Permissões de sites a lista, e O do Zigzag no menu envia o user agent do próprio Zigzag. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
 - Um vídeo que vai para o mini player fixado na barra lateral não muda mais o tamanho da página em uma fração ao se fixar, então um feed como o YouTube Shorts fica no clipe que você deixou. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Um feed como o YouTube Shorts fica no clipe que você deixou quando o vídeo vai para o mini player, flutuante ou fixado: a página não rola mais para mostrar um vídeo maior que a janela ou dentro de um feed que se encaixa de clipe em clipe, e fixar não muda mais o tamanho da página em uma fração. Uma página à qual você volta a partir de uma aba sem a barra acima da página não é mais disposta em duas alturas. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [1.0.0] - 2026-11-30
 

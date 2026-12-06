@@ -7,6 +7,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Naprawiono
 - Na Slacku Ustawienia witryny pokazywały Domyślny przy User agent, choć Zigzag przedstawiał się Slackowi jako Safari 26. Wiersz pokazuje teraz Safari 26 i powód, Ustawienia › Prywatność › Uprawnienia witryn go wymieniają, a Własny Zigzag w jego menu wysyła zamiast tego własny identyfikator Zigzag. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
 - Wideo przechodzące do miniodtwarzacza przypiętego w pasku bocznym nie zmienia już przy przypinaniu rozmiaru strony o ułamek, więc kanał taki jak YouTube Shorts zostaje przy klipie, który opuszczasz. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Kanał taki jak YouTube Shorts zostaje przy klipie, który opuszczasz, gdy jego wideo trafia do miniodtwarzacza, pływającego lub przypiętego: strona nie jest już przewijana, by pokazać wideo większe od okna albo leżące w kanale przeskakującym od klipu do klipu, a przypinanie nie zmienia już rozmiaru strony o ułamek. Strona, do której wracasz z karty bez paska nad stroną, nie jest już układana na dwóch wysokościach. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [1.0.0] - 2026-11-30
 

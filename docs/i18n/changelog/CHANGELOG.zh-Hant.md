@@ -12,6 +12,7 @@
 ### 修正
 - 在 Slack 上，Zigzag 告訴它是 Safari 26，網站設定的使用者代理卻顯示「預設」。現在這一行會顯示 Safari 26 和原因，設定 › 隱私 › 網站權限裡也會列出，選單裡的「Zigzag 自己的」可以改為傳送 Zigzag 自己的使用者代理。感謝 [Lakeland97](https://github.com/Lakeland97)。([#715](https://github.com/ZigaoWang/zigzag/issues/715))
 - 影片進入停靠在側邊欄的小播放器時，網頁大小不再跟著變一點點，所以像 YouTube Shorts 這樣的影片串流會停在你離開時的那一部。([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- 像 YouTube Shorts 這樣的影片串流，影片進入小播放器（浮動或停靠在側邊欄）後會停在你離開時的那一部：不會再為了顯示比視窗還大的影片、或一部一部吸附的影片串流裡的影片而捲動網頁，停靠時網頁大小也不再跟著變一點點。從沒有網頁上方列的分頁切回來時，網頁也不會再先按另一個高度排一遍。([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [1.0.0] - 2026-11-30
 

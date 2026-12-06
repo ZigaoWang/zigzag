@@ -7,6 +7,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Corrections
 - Sur Slack, Réglages du site affichait Par défaut pour Agent utilisateur alors que Zigzag se présentait à Slack comme Safari 26. La ligne affiche désormais Safari 26 et la raison, Réglages › Confidentialité › Autorisations des sites la liste, et Celui de Zigzag dans son menu envoie à la place l’agent utilisateur de Zigzag. Merci à [Lakeland97](https://github.com/Lakeland97). ([#715](https://github.com/ZigaoWang/zigzag/issues/715))
 - Une vidéo qui passe dans le mini-lecteur ancré dans la barre latérale ne change plus la taille de sa page d'une fraction en s'ancrant : un flux comme YouTube Shorts reste sur le clip que vous avez quitté. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Un flux comme YouTube Shorts reste sur le clip que vous avez quitté quand sa vidéo passe dans le mini-lecteur, flottant ou ancré : la page ne défile plus pour montrer une vidéo plus grande que la fenêtre ou placée dans un flux qui s'aimante de clip en clip, et l'ancrage ne change plus la taille de la page d'une fraction. Une page retrouvée depuis un onglet sans la barre au-dessus de la page n'est plus mise en page à deux hauteurs. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
 ## [1.0.0] - 2026-11-30
 
