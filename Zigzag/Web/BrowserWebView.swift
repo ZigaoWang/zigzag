@@ -72,7 +72,7 @@ final class BrowserWebView: WKWebView {
     override func viewDidMoveToWindow() {
         let start = ContinuousClock.now
         if window != nil { cameIntoWindow = Date() }
-        super.viewDidMoveToWindow()
+        if window != nil { SwitchSteps.time("page into window") { super.viewDidMoveToWindow() } } else { super.viewDidMoveToWindow() }
         // WebKit holds the main thread until a page coming back into a window has drawn, up to a quarter second.
         if window != nil, ContinuousClock.now - start >= Self.longWait { Freezes.mark("waiting on page") }
         #if DEBUG

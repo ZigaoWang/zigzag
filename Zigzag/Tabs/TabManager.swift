@@ -790,9 +790,9 @@ final class TabManager {
         let previous = selectedTab
         // Switching tabs yourself forgets which tabs opened which, as in Chrome.
         if !selectingQuietly, previous !== tab { openedSinceSwitch.removeAll(); newTabReturns.removeAll() }
-        previous?.captureSnapshot()
+        SwitchSteps.time("picture asked") { previous?.captureSnapshot() }
         // Where you were and what you'd typed, in case its page has to load again while you're away.
-        if previous !== tab { previous?.readPageState() }
+        if previous !== tab { SwitchSteps.time("page state asked") { previous?.readPageState() } }
         // Idle counts from when you last saw a tab, not when you first opened it: a page you read for an hour
         // and just left isn't unloaded the moment you look away.
         if previous !== tab { previous?.markActivated() }
@@ -800,10 +800,10 @@ final class TabManager {
         let losers = claiming ? claim(panes(of: tab)) : []
         tab.markActivated()
         promote(tab)
-        tab.ensureWebView()
+        SwitchSteps.time("web view") { _ = tab.ensureWebView() }
         tab.reloadIfItStopped()
         tab.shown()
-        if #available(macOS 15.4, *), previous !== tab { ExtensionCenter.tabActivated(tab, previous: previous) }
+        if #available(macOS 15.4, *), previous !== tab { SwitchSteps.time("extensions told") { ExtensionCenter.tabActivated(tab, previous: previous) } }
         selectionChanged()
         // After the pages arrive, so the losing window sees them gone.
         for loser in losers { loser.pageTaken() }

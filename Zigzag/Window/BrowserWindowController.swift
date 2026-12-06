@@ -1065,6 +1065,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     private func showSelectedTab() {
         Freezes.mark("tab switch")
+        SwitchSteps.time("shown tab") { showSelectedTabNow() }
+    }
+
+    private func showSelectedTabNow() {
         inPageMini.willSelect(tabManager.selectedTab)
         previews.hide()
         folderPeek.hide()
@@ -1086,39 +1090,43 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             let before = root.paneCards.enumerated().compactMap { i, card in i == 0 || !card.isHidden ? card.webView : nil }
                 .compactMap { ($0 as? BrowserWebView)?.owner }
             // Not from an unattended window: its video would come up on your screen from pages you never see.
-            if !isUnattended { miniPlayer.switched(from: before, to: tab.map { tabManager.panes(of: $0) } ?? []) }
+            if !isUnattended { SwitchSteps.time("mini player") { miniPlayer.switched(from: before, to: tab.map { tabManager.panes(of: $0) } ?? []) } }
             shownTab = tab
             selectedTabToken = tab?.changed.observe { [weak self] change in self?.selectedTabChanged(change) }
             if let tab, !tabManager.isShownElsewhere(tab), let webView = pageView(of: tab), window?.isKeyWindow == true, !commandBar.isVisible {
                 DispatchQueue.main.async { [weak self] in self?.window?.makeFirstResponder(webView) }
             }
         }
-        showPages()
+        SwitchSteps.time("pages") { showPages() }
         // Shown in a pane some other way (split beside the page you're on): the mini player lets it go.
         miniPlayer.tabsChanged()
         // Back on the tab whose video went to the mini player: return it to the page.
         AutoPictureInPicture.shared.reconsider()
-        refreshAddress(for: tab)
-        paintTopBar()
+        SwitchSteps.time("address") { refreshAddress(for: tab) }
+        SwitchSteps.time("top bar color") { paintTopBar() }
         // A collapsed pinned section and a folded tab group (#209) show the current tab, so they update with the
         // selection.
         let space = tabManager.currentSpaceID
-        if SidebarListView.isCollapsed(space) || tabManager.groups(in: space).contains(where: { !$0.isOpen }) {
-            bothSidebars { $0.list.reload(animated: true) }
-        } else {
-            bothSidebars { $0.list.refreshRows() }
+        SwitchSteps.time("sidebar rows") {
+            if SidebarListView.isCollapsed(space) || tabManager.groups(in: space).contains(where: { !$0.isOpen }) {
+                bothSidebars { $0.list.reload(animated: true) }
+            } else {
+                bothSidebars { $0.list.refreshRows() }
+            }
         }
-        reloadFavorites()
+        SwitchSteps.time("favorites") { reloadFavorites() }
         newTabNote.listChanged()
         sidebar.address.setCapture(camera: tab?.isUsingCamera ?? false, microphone: tab?.isUsingMicrophone ?? false,
                                    cameraMuted: tab?.isCameraMuted ?? false, microphoneMuted: tab?.isMicrophoneMuted ?? false)
         updateWindowTitle()
-        refreshExtensionActions()
+        SwitchSteps.time("extension buttons") { refreshExtensionActions() }
         updateNowPlaying()
         offerWebStoreExtension()
-        updateReaderButton()
-        updateTranslateButton()
-        findBar.pageChanged()
+        SwitchSteps.time("page buttons") {
+            updateReaderButton()
+            updateTranslateButton()
+            findBar.pageChanged()
+        }
     }
 
     /// What the profile you're in decided about its extensions: the menus and the pins by the address are about those.

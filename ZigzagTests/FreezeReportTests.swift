@@ -136,6 +136,18 @@ struct StallNoteTests {
         #expect(Stalls.name(of: .leftMouseUp) == "a click")
     }
 
+    /// A step that took half a frame or more is named with its time; quick ones aren't timed into the note.
+    @Test func aStallNamesItsSlowSteps() {
+        #expect(Stalls.detail(ms: 80, event: "a click", marks: ["tab switch"], slow: ["pages 41 ms", "sidebar rows 12 ms"], more: 1, longest: 60)
+                == "80 ms, handling a click, in tab switch, slow: pages 41 ms, sidebar rows 12 ms (1 more since, longest 60 ms)")
+        SwitchSteps.debugTimes = [:]
+        #expect(SwitchSteps.time("a quick step") { 7 } == 7)
+        SwitchSteps.time("a slow step") { Thread.sleep(forTimeInterval: Stalls.slowStep / 1000 + 0.004) }
+        #expect(Stalls.shared.debugSlowSteps.contains { $0.hasPrefix("a slow step ") })
+        #expect(!Stalls.shared.debugSlowSteps.contains { $0.hasPrefix("a quick step") })
+        #expect((SwitchSteps.debugTimes["a slow step"]?.elapsed ?? 0) >= Stalls.slowStep)
+    }
+
     @Test func stallsCloseTogetherWaitForTheNextNote() {
         var pacing = Stalls.Pacing()
         let first = pacing.add(60, at: 100)

@@ -274,9 +274,36 @@ final class Stalls {
         marks.append((what, mach_absolute_time()))
     }
 
+    /// Steps that took `slowStep` or longer lately, oldest first, at most `keptMarks`.
+    private var slowSteps: [(what: StaticString, ms: Double, at: UInt64)] = []
+    /// A step this long, in ms, is named in the stall note: half a frame at 60 Hz.
+    nonisolated static let slowStep = 8.0
+
+    /// Does `work`, timed: two clock reads, and a note kept only when it was slow.
+    func time<T>(_ step: StaticString, _ work: () -> T) -> T {
+        let start = mach_absolute_time()
+        #if DEBUG
+        let cpu = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        #endif
+        defer {
+            let ms = Double(mach_absolute_time() - start) * Self.msPerTick
+            if ms >= Self.slowStep {
+                if slowSteps.count >= Self.keptMarks { slowSteps.removeFirst() }
+                slowSteps.append((step, ms, start))
+            }
+            #if DEBUG
+            let was = SwitchSteps.debugTimes["\(step)"] ?? (0, 0)
+            SwitchSteps.debugTimes["\(step)"] = (was.cpu + Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - cpu) / 1e6, was.elapsed + ms)
+            #endif
+        }
+        return work()
+    }
+
     #if DEBUG
     /// The marks kept now, oldest first.
     var debugMarks: [String] { marks.map { "\($0.what)" } }
+    /// The slow steps kept now, oldest first, as the note names them.
+    var debugSlowSteps: [String] { slowSteps.map { "\($0.what) \(Int($0.ms.rounded())) ms" } }
     #endif
 
     private func turned(_ activity: CFRunLoopActivity) {
@@ -293,21 +320,23 @@ final class Stalls {
     private func stalled(_ ms: Double, since start: UInt64) {
         guard let (more, longest) = pacing.add(ms, at: ProcessInfo.processInfo.systemUptime) else { return }
         let during = marks.filter { $0.at >= start }.map { "\($0.what)" }
+        let slow = slowSteps.filter { $0.at >= start }.map { "\($0.what) \(Int($0.ms.rounded())) ms" }
         let startUptime = Double(start) * Self.msPerTick / 1000
         let event = NSApp.currentEvent.flatMap { $0.timestamp >= startUptime - 0.005 ? Self.name(of: $0.type) : nil }
         let front = WindowManager.shared.keyController
         Diagnostics.note("Zigzag stalled", site: front?.tabManager.selectedTab?.url?.host(),
-                         Self.detail(ms: ms, event: event, marks: during, more: more, longest: longest),
+                         Self.detail(ms: ms, event: event, marks: during, slow: slow, more: more, longest: longest),
                          isPrivate: front?.tabManager.isPrivate ?? false)
     }
 
-    /// "120 ms, handling a scroll, in session save, sidebar reload (3 more since, longest 80 ms)".
-    nonisolated static func detail(ms: Double, event: String?, marks: [String], more: Int, longest: Double) -> String {
+    /// "120 ms, handling a scroll, in session save, sidebar reload, slow: pages 41 ms (3 more since, longest 80 ms)".
+    nonisolated static func detail(ms: Double, event: String?, marks: [String], slow: [String] = [], more: Int, longest: Double) -> String {
         var seen = Set<String>()
         let named = marks.filter { seen.insert($0).inserted }.suffix(4)
         var text = "\(Int(ms.rounded())) ms"
         if let event { text += ", handling \(event)" }
         if !named.isEmpty { text += ", in " + named.joined(separator: ", ") }
+        if !slow.isEmpty { text += ", slow: " + slow.suffix(4).joined(separator: ", ") }
         if more > 0 { text += " (\(more) more since, longest \(Int(longest.rounded())) ms)" }
         return text
     }
@@ -324,4 +353,14 @@ final class Stalls {
         default: "an event"
         }
     }
+}
+
+/// A tab switch's steps, timed: one that took long is named in the stall note with its ms (`Stalls.time`).
+@MainActor
+enum SwitchSteps {
+    static func time<T>(_ step: StaticString, _ work: () -> T) -> T { Stalls.shared.time(step, work) }
+    #if DEBUG
+    /// Each step's main-thread CPU and elapsed ms, summed since last emptied, for the tests.
+    static var debugTimes: [String: (cpu: Double, elapsed: Double)] = [:]
+    #endif
 }
