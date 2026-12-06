@@ -328,6 +328,8 @@
   Test: MiniPlayerPageTests.aSilentUnmutedLoopNeverFollows
 - Leave a tab and come straight back, within a fifth of a second (⌘T, then ⌘W) → no card and no room for one ever shows, and the video is still in its page, playing, the page as it was; stay away and the video follows a fifth of a second after you left.
   Test: MiniPlayerDockTests.leavingAndComingStraightBackShowsNothing
+- Come back to the tab just as its video is taken → the page is as it was, with nothing of the mini player's left running in it.
+  Test: MiniPlayerDockTests.comingBackAsTheVideoIsTakenLeavesNoTimerInThePage
 - The same, the first time you leave the tab, also with the player laid out again since you pressed play, right after the page moved to another address of its own, or with the mini player docked → it follows.
   Test: MiniPlayerDockTests.theFirstLeaveTakesAVideoYouStarted
   Test: MiniPlayerDockTests.leavingRightAfterPressingPlayTakesTheVideo

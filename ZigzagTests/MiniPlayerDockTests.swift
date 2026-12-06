@@ -1522,6 +1522,43 @@ struct MiniPlayerDockTests {
         }
     }
 
+    /// Back on the tab the moment its video is taken, while the page is still being told: the page is left as it was,
+    /// with no timer of the player's running in it.
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func comingBackAsTheVideoIsTakenLeavesNoTimerInThePage() async throws {
+        for docked in [false, true] {
+            try await beforeLeaving(docked: docked) { session, player, other in
+                let tab = session.tab
+                // Once there and back as usual first: what a page keeps from then on isn't counted.
+                session.manager.select(other)
+                try await wait("\(docked): the mini player takes the video", seconds: 2) { player.holds(tab) }
+                try await Task.sleep(for: .milliseconds(500))
+                session.manager.select(tab)
+                try await wait("\(docked): back in its page") { !player.isShowing }
+                try await Task.sleep(for: .milliseconds(500))
+                let before = await session.counts()
+                var taken = 0
+                // Back on the next turn of the main thread after the card takes it.
+                player.debugStarted = { [weak tab, manager = session.manager] in
+                    taken += 1
+                    DispatchQueue.main.async { MainActor.assumeIsolated { if let tab { manager.select(tab) } } }
+                }
+                defer { player.debugStarted = nil }
+                for round in 0..<6 {
+                    session.manager.select(other)
+                    try await wait("\(docked) \(round): the mini player takes the video", seconds: 2) { taken == round + 1 }
+                    try await wait("\(docked) \(round): back in its page") { session.manager.selectedTab === tab && !player.holds(tab) && !player.isShowing }
+                    try await Task.sleep(for: .milliseconds(150))
+                }
+                try await Task.sleep(for: .milliseconds(700))
+                let after = await session.counts()
+                print("MiniPlayerDockTests back as it is taken \(docked): \(before) → \(after)")
+                #expect(after.page["zigzag"] == before.page["zigzag"], "\(docked): \(before.page) → \(after.page)")
+                #expect(after.marked == 0 && after.styles == before.styles, "\(docked)")
+            }
+        }
+    }
+
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
     func theEdgeSidebarsRowShowsTheVideoToo() async throws {
         try await autoplaying { controller, manager, tab, other in

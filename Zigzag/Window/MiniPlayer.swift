@@ -502,6 +502,11 @@ final class MiniPlayer {
     // MARK: Showing and going
 
     #if DEBUG
+    /// Scripted checks: called as a video has just been taken, its page not yet told.
+    var debugStarted: (() -> Void)?
+    #endif
+
+    #if DEBUG
     /// How long the last `start` held the main thread, in seconds, and the thread's own time in it (what other
     /// work on the Mac doesn't add to).
     private(set) var debugStartTime: TimeInterval = 0
@@ -611,20 +616,27 @@ final class MiniPlayer {
             guard let self, self.webView === webView else { return }
             if !frame.isMain {
                 let origin = await PageVideos.shared.origin(of: frame, in: webView)
+                // Let go of meanwhile: the page is told nothing more, so `finish` has the last word.
+                guard self.card === card else { return }
                 self.frameFound = origin != nil
                 if let origin { self.frameOrigin = origin; self.place() }
                 self.showsPicture()
             }
             _ = await PageVideos.shared.run("reveal", [("i", video.index)], in: frame, of: webView)
+            guard self.card === card else { return }
             // Docked, the card shows once the page shows only the video: never the site's controls over it first.
             if self.hiddenCard === card {
                 await self.isolateNow()
                 self.revealDocked(card)
+                guard self.card === card else { return }
             }
             _ = await PageVideos.shared.run("watch", [("on", true)], in: frame, of: webView)
             self.isolate()
             self.askTracks()
         }
+        #if DEBUG
+        debugStarted?()
+        #endif
     }
 
     /// The docked card waiting to show (`start`).
