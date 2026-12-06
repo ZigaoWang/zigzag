@@ -395,6 +395,53 @@ struct TutorialTests {
         }
     }
 
+    private func press(_ view: NSView) {
+        _ = (view as? InteractiveView)?.accessibilityPerformPress()
+        // Short: a done note moves on 2.2 s after the step.
+        pump(0.3)
+    }
+
+    @Test func endTourAsksFirst() throws {
+        try inWindow { controller in
+            let tour = try start(at: "pin", in: controller)
+            let before = (title: tour.debugTitle, ring: tour.debugRing, width: tour.debugCardFrame.width)
+            // × asks: the guide goes on, the card turns into the question, the ring stays.
+            press(tour.debugEnd)
+            tour.debugTick()
+            #expect(tour.debugAsksToEnd)
+            #expect(!Tutorial.isHidden && tour.superview != nil)
+            #expect(tour.debugTitle == "End the tour?")
+            #expect(tour.debugSkip.isHidden && tour.debugEnd.isHidden && tour.debugStepCount.isHidden && tour.debugCaps.isEmpty)
+            #expect(!tour.debugKeepGoing.isHidden && !tour.debugEndTour.isHidden)
+            #expect(tour.debugRing == before.ring && tour.debugCardFrame.width == before.width)
+            #expect(tour.debugCardFrame.height == Tokens.Tour.rowHeight)
+            // Keep Going: the same card and step, nothing skipped.
+            press(tour.debugKeepGoing)
+            tour.debugTick()
+            #expect(!tour.debugAsksToEnd)
+            #expect(tour.debugTitle == before.title && tour.debugShownStep == "pin" && Tutorial.current?.id == "pin")
+            #expect(Tutorial.skipped == nil && !Tutorial.done.contains("pin"))
+            #expect(!tour.debugSkip.isHidden && !tour.debugEnd.isHidden && tour.debugKeepGoing.isHidden)
+            // The step done while it asks: the guide moves on to its done note, as ever.
+            press(tour.debugEnd)
+            #expect(tour.debugAsksToEnd)
+            Tutorial.complete("pin")
+            pump()
+            tour.debugTick()
+            #expect(!tour.debugAsksToEnd && tour.debugIsDone && !Tutorial.isHidden)
+            #expect(tour.debugKeepGoing.isHidden && !tour.debugEnd.isHidden)
+            // A done note asked over comes back as that note.
+            press(tour.debugEnd)
+            #expect(tour.debugAsksToEnd)
+            press(tour.debugKeepGoing)
+            #expect(tour.debugIsDone && !tour.debugAsksToEnd)
+            // End Tour ends it, as × did.
+            press(tour.debugEnd)
+            press(tour.debugEndTour)
+            #expect(Tutorial.isHidden && tour.debugIsEnding)
+        }
+    }
+
     @Test func startBrowsingStaysInTheSpacesAccent() throws {
         try inWindow { controller in
             let work = Library.shared.addSpace(name: "Work", color: .fern)

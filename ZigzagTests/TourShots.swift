@@ -323,4 +323,113 @@ struct TourShots {
             }
         }
     }
+
+    /// The question × asks, measured on its pixels, light and dark, and in a narrow window: Keep Going and End Tour
+    /// 12 from the top, bottom and right, 6 apart, the words from the inset and centered, the card as it was.
+    @Test func endQuestionMeasured() throws {
+        let name = "TourShots.\(UUID().uuidString)"
+        let saved = Tutorial.store
+        Tutorial.store = UserDefaults(suiteName: name)!
+        defer {
+            Tutorial.store.removeScratchSuite(name)
+            Tutorial.store = saved
+        }
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        typealias T = Tokens.Tour
+        let p = T.inset
+        for (size, narrow) in [(NSSize(width: 1100, height: 720), false), (NSSize(width: 640, height: 480), true)] {
+            for dark in [false, true] {
+                Tutorial.restart()
+                let manager = TabManager(spaceID: space)
+                defer { manager.invalidate() }
+                manager.select(manager.newTab(url: URL(string: "about:blank"), spaceID: space))
+                let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: size.width, height: size.height))
+                defer { controller.window?.close() }
+                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                controller.root.frame = NSRect(origin: .zero, size: size)
+                controller.root.layoutSubtreeIfNeeded()
+                GuidedTour.start(in: controller)
+                pump(0.8)
+                let tour = try #require(GuidedTour.debugCurrent)
+                let content = try #require(controller.window?.contentView)
+                tour.debugShowCard(keys: ["⌘", "D"], title: "Pin this page", note: "It stays at the top of the sidebar", count: "Step 2 of 7")
+                pump(0.3)
+                let card = tour.debugCardView
+                let stepFrame = card.frame
+                _ = (tour.debugEnd as? InteractiveView)?.accessibilityPerformPress()
+                pump(0.6)
+                #expect(tour.debugAsksToEnd)
+                let shot = "card-confirm-\(narrow ? "narrow-" : "")\(dark ? "dark" : "light")"
+                let rep = try save(content, shot)
+                let W = card.bounds.width, H = card.bounds.height
+                #expect(card.frame == stepFrame, "\(shot) card \(card.frame), step card \(stepFrame)")
+                #expect(H == T.controlSide + p * 2, "\(shot) height \(H)")
+                let inHost = card.convert(card.bounds, to: content)
+                let origin = NSPoint(x: inHost.minX, y: content.isFlipped ? inHost.minY : content.bounds.height - inHost.maxY)
+                func color(_ x: CGFloat, _ y: CGFloat) throws -> NSColor {
+                    try #require(rep.colorAt(x: Int((origin.x + x) * 2), y: Int((origin.y + y) * 2))?.usingColorSpace(.deviceRGB))
+                }
+                func box(_ rect: NSRect, _ ground: NSColor, _ threshold: CGFloat) throws -> NSRect {
+                    let x0 = Int((origin.x + rect.minX) * 2), x1 = Int((origin.x + rect.maxX) * 2)
+                    let y0 = Int((origin.y + rect.minY) * 2), y1 = Int((origin.y + rect.maxY) * 2)
+                    var f: (Int, Int, Int, Int)?
+                    for y in y0..<y1 { for x in x0..<x1 {
+                        guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
+                        let d = abs(c.redComponent - ground.redComponent) + abs(c.greenComponent - ground.greenComponent) + abs(c.blueComponent - ground.blueComponent)
+                        guard d > threshold else { continue }
+                        f = f.map { (min($0.0, x), max($0.1, x), min($0.2, y), max($0.3, y)) } ?? (x, x, y, y)
+                    } }
+                    let found = try #require(f, "\(shot) nothing drawn in \(rect)")
+                    return NSRect(x: CGFloat(found.0) / 2 - origin.x, y: CGFloat(found.2) / 2 - origin.y,
+                                  width: CGFloat(found.1 - found.0 + 1) / 2, height: CGFloat(found.3 - found.2 + 1) / 2)
+                }
+                let ground = try color(p / 2, H / 2)
+                let keep = tour.debugKeepGoing, end = tour.debugEndTour
+                let keepBox = try box(keep.frame.insetBy(dx: -3, dy: -3), ground, 0.06)
+                let endBox = try box(end.frame.insetBy(dx: -3, dy: -3), ground, 0.06)
+                var lines = ["\(shot) card=\(card.frame) Keep Going \(keepBox) End Tour \(endBox)"]
+                for (label, b) in [("Keep Going", keepBox), ("End Tour", endBox)] {
+                    #expect(abs(b.minY - p) <= 0.5 && abs(H - b.maxY - p) <= 0.5, "\(shot) \(label) top \(b.minY) bottom \(H - b.maxY)")
+                }
+                #expect(abs(W - endBox.maxX - p) <= 0.5, "\(shot) End Tour right \(W - endBox.maxX)")
+                #expect(abs(endBox.minX - keepBox.maxX - T.answerGap) <= 0.5, "\(shot) apart \(endBox.minX - keepBox.maxX)")
+                lines.append("top \(endBox.minY) bottom \(H - endBox.maxY) right \(W - endBox.maxX) apart \(endBox.minX - keepBox.maxX)")
+                for button in [keep, end] {
+                    #expect(button.frame.height == T.controlSide && button.layer?.cornerRadius == T.controlRadius, "\(shot) \(button.frame)")
+                    // Never squeezed: the words give way first.
+                    #expect(button.frame.width == button.fittingWidth, "\(shot) \(button.frame.width) of \(button.fittingWidth)")
+                }
+                // Keep Going in the space's accent, End Tour in Skip's soft fill.
+                let accent = try #require(keep.resolved(Brand.Theme.for(keep).accent).usingColorSpace(.deviceRGB))
+                let keepFill = try color(keep.frame.minX + 3, keep.frame.midY)
+                #expect(abs(keepFill.redComponent - accent.redComponent) + abs(keepFill.greenComponent - accent.greenComponent) + abs(keepFill.blueComponent - accent.blueComponent) < 0.1,
+                        "\(shot) Keep Going \(keepFill) accent \(accent)")
+                // The words: from the inset, their block centered, clear of Keep Going.
+                let words = tour.debugWords
+                #expect(words.count == 2)
+                let top = try #require(words.first), under = try #require(words.last)
+                #expect(top.frame.minX + Label.inset == p, "\(shot) words at \(top.frame.minX + Label.inset)")
+                let block = (top: top.frame.minY, bottom: under.frame.maxY)
+                #expect(abs(block.top - (H - block.bottom)) <= 0.5, "\(shot) words block \(block) in \(H)")
+                let ink = try box(NSRect(x: 0, y: 2, width: keep.frame.minX - 4, height: H - 4), ground, 0.2)
+                lines.append("words ink \(ink) top \(ink.minY) bottom \(H - ink.maxY) block \(block)")
+                for label in words {
+                    #expect(keep.frame.minX - (label.frame.maxX - Label.inset) >= T.wordsGap - 0.5, "\(shot) words to Keep Going")
+                }
+                if narrow {
+                    // The note ends in "…" before anything else gives.
+                    #expect(under.frame.width < under.inkWidth + Label.inset * 2, "\(shot) note \(under.frame.width) of \(under.inkWidth)")
+                    lines.append("note \(under.frame.width) of \(under.inkWidth + Label.inset * 2)")
+                }
+                print("TourShots " + lines.joined(separator: " | "))
+                // Keep Going hovered lifts.
+                keep.isHovered = true
+                pump(0.1)
+                if !narrow { try save(content, "card-confirm-hover-\(dark ? "dark" : "light")") }
+                keep.isHovered = false
+            }
+        }
+    }
 }
