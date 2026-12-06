@@ -889,7 +889,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let before = tabManager.currentSpace, leaving = tabManager.selectedTab
         let side: CGFloat = offset < 0 ? 1 : -1
         // The pages set off with the lists the moment the fingers lift, before the switch's work, so nothing waits on
-        // it (#649, #650); when the pictures can't show the way (a split leaving), they go once it has switched.
+        // it (#649, #650); when the picture coming in isn't of the page landed on, they go once it has switched.
         let target = spaces.firstIndex { $0.id == before.id }.flatMap { spaces.indices.contains($0 + offset) ? spaces[$0 + offset].id : nil }
         let arriving = target.flatMap { tabManager.selectedTab(in: $0) }
         if let target { landSwipeLook(on: target, like: list?.landingSettle) }

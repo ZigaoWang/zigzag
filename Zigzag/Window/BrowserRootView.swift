@@ -681,11 +681,9 @@ final class BrowserRootView: SpaceFrameView {
     /// Landed: the live page shows the new space now. It and the picture over it come in from where the picture was,
     /// on the list's curve (`lead`); the page left, as `leaving` of `old` (its empty page when nil), goes out the other
     /// way; and the picture stays over the live page until that has drawn.
-    /// Landing can start before the switch's work when the page goes card to card: a page leaving, one page arriving.
-    /// Landing can start before the switch's work when the pictures already show both spaces' pages as they'll be:
-    /// one page or an empty space leaving, `arriving` (nil: an empty space) the page the picture coming in shows.
+    /// Landing can start before the switch's work when the picture coming in shows `arriving` (nil: an empty space).
     func landsEarly(arriving: UUID?) -> Bool {
-        pagesSlid && paneCards.filter { !$0.isHidden }.count == 1 && swipeIncoming.shownTab == arriving
+        pagesSlid && swipeIncoming.shownTab == arriving
     }
 
     /// After landing early, the space's own pages once it has switched. Coming to a page, they join the picture's
