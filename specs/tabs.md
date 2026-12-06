@@ -356,11 +356,13 @@
   Test: MiniPlayerTests.thePagesPreviousAndNextSitOutsideTheSkipsWhileTheyFit
 
 ## Mini player in the sidebar
-- Click Dock in Sidebar on the now-playing row of the video in the mini player, or let go of the mini player with the pointer over the sidebar → the same mini player sits in the sidebar right above that row, as wide as the rows and 16:9, covering none of the page; its buttons, its menu and its close do what they do floating.
+- Click Dock in Sidebar on the now-playing row of the video in the mini player, or let go of the mini player with the pointer over the sidebar where its slot shows → the same mini player sits in the sidebar right above that row, as wide as the rows and 16:9, covering none of the page; its buttons, its menu and its close do what they do floating.
   Test: MiniPlayerDockTests.dockingMovesTheSamePlayerIntoTheSidebar
 - Docked, click that button again (Undock from Sidebar), or drag the video out of the sidebar → it floats again, where and as big as it last floated; let go over the sidebar, it goes back above its row.
   Test: MiniPlayerDockTests.undockingFloatsTheSamePlayerAgain
   Test: MiniPlayerDockTests.aDropOverTheSidebarDocksAndOneElsewhereFloats
+- Let go of the mini player over the sidebar where the docked video couldn't show (a window too short for it), or where another window covers the sidebar → it stays floating where it was let go.
+  Test: MiniPlayerDockTests.aDropDocksOnlyWhereTheSlotShows
 - Docked or floating → the choice is kept for the next video and the next launch; it starts floating.
   Test: MiniPlayerDockTests.theChoiceIsKept
 - Docked, with the sidebar hidden, out over the page while hidden, or its window out of sight → the mini player floats; the sidebar shown again, it goes back above its row. A video taken as you leave Zigzag floats, whatever the choice.
@@ -368,9 +370,15 @@
   Test: MiniPlayerDockTests.itFloatsWhileTheSidebarIsHiddenAndComesBack
 - Docked, its minimize button → the video folds into its now-playing row and plays on; the row's button (Show Video) brings it back.
   Test: MiniPlayerDockTests.minimizeFoldsTheDockedVideoIntoItsRow
+- Folded, with the sidebar hidden or its window out of sight → it stays folded and plays on, never floating; the sidebar back, it's still folded into its row.
+  Test: MiniPlayerDockTests.aFoldedVideoStaysFoldedWithoutASidebar
+- Folded, or docked in a window too short to show it → the tab rows where it would be take the pointer, clicks and scrolling, and their hover previews show.
+  Test: MiniPlayerDockTests.aFoldedVideoIsNotUnderThePointer
+- A docked video closes as the next one docks → the next one stays docked.
+  Test: MiniPlayerDockTests.aClosingCardLeavesTheNextOneDocked
 - A window too short to leave the tab list six rows under the docked video → the video stays folded into its row, and shows once there's room.
   Test: MiniPlayerDockTests.aShortWindowKeepsTheVideoFolded
-- The sidebar on the right, or made wider or narrower → the docked video is as wide as the rows there and keeps 16:9; a video of another shape shows whole in the middle of it.
+- The sidebar on the right, or made wider or narrower → the docked video is as wide as the rows there and keeps 16:9; a video of another shape shows whole in the middle of it, an upright one on black in a card at least 200 points wide, so its buttons fit.
   Test: MiniPlayerDockTests.theVideoFollowsTheSidebarsWidthOnEitherSide
   Test: MiniPlayerDockTests.aVideoOfAnotherShapeShowsWhole
 - Docked → its now-playing row shows, even one hidden earlier or past the three newest; that row's × folds the video away with the row, and it plays on in its tab.
