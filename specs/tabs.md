@@ -116,6 +116,8 @@
   Test: SessionSafetyTests.aMissingSessionDoesntOpenTheEarlierCopy
 - A tab's back and forward list that couldn't be written (the disk full) → written again at the next save.
   Test: SessionSafetyTests.aBackAndForwardWriteThatFailedIsWrittenAgain
+- The same at quit, with no next save to come → written again at once, up to twice, 50 ms apart; a quit where nothing fails waits for nothing.
+  Test: SessionSafetyTests.aBackAndForwardWriteThatFailsAtQuitIsWrittenAgainAtOnce
 - One of Zigzag's files that can't be opened for a moment (too many files open) → read again a few times, a moment apart; still unreadable, it's set aside like any file that can't be read, never saved over.
   Test: SessionSafetyTests.aFileThatCantBeOpenedForAMomentIsReadAgain
 
