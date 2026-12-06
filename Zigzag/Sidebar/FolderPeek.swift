@@ -1,4 +1,5 @@
 import AppKit
+import WebKit
 
 /// What a shut folder's panel lists (#671): its pinned pages in the sidebar's order, and a folder inside it as a line
 /// over its own pages, set in.
@@ -481,12 +482,14 @@ final class FolderPeekController {
     }
 
     /// The pointer on the panel: its filter takes the keyboard, so typing narrows the list. Text being typed
-    /// elsewhere (a rename, find, the address) keeps it.
+    /// elsewhere (a rename, find, the address) or a page keeps it; a click on the filter still takes it.
     private func focusFilter() {
         guard let field = panel?.filter?.field, let window = field.window, field.currentEditor() == nil else { return }
         let before = window.firstResponder
         if let text = before as? NSTextView, text.isFieldEditor || text.isEditable { return }
         focusBefore = before
+        // A page may have a field in it being typed in: it gets the keyboard back if the filter is clicked.
+        if let view = before as? NSView, sequence(first: view, next: \.superview).contains(where: { $0 is WKWebView }) { return }
         window.makeFirstResponder(field)
     }
 

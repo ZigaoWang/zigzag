@@ -242,6 +242,34 @@ struct FolderPeekTests {
         }
     }
 
+    @Test func aPageWithTheKeyboardKeepsItUntilTheFilterIsClicked() async throws {
+        try await inWindow(pages: FolderPeek.filterThreshold + 1) { controller, folder, _ in
+            let peek = controller.folderPeek
+            let window = try #require(controller.window)
+            let webView = try #require(controller.tabManager.selectedTab).ensureWebView()
+            if webView.window !== window { window.contentView?.addSubview(webView) }
+            #expect(window.makeFirstResponder(webView))
+            peek.rested(on: folder.id, row: try row(controller, folder.id))
+            let filter = try #require(peek.panel?.filter)
+            // Resting on the panel leaves the page the keyboard.
+            peek.debugPointer = .panel
+            peek.followPointer()
+            #expect(filter.field.currentEditor() == nil)
+            #expect(window.firstResponder === webView)
+            // A click on the filter takes it, and typing filters; the panel going gives it back to the page.
+            let point = filter.convert(NSPoint(x: filter.bounds.midX, y: filter.bounds.midY), to: nil)
+            let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                       windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            filter.mouseDown(with: down)
+            #expect(filter.field.currentEditor() != nil)
+            filter.stringValue = "Page 3"
+            try #require(peek.panel).applyFilter()
+            #expect(peek.panel?.pages.map(\.title) == ["Page 3"])
+            peek.hide()
+            #expect(window.firstResponder === webView)
+        }
+    }
+
     @Test func openedAndShutFromTheKeyboardItStillShowsOnRest() async throws {
         try await inWindow { controller, folder, _ in
             let peek = controller.folderPeek
