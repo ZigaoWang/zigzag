@@ -887,6 +887,8 @@ final class DialogHeader: NSView {
 final class DialogButtons: NSView {
     var leading: [PillButton] = [] { didSet { replace(oldValue, with: leading) } }
     var trailing: [PillButton] = [] { didSet { replace(oldValue, with: trailing) } }
+    /// The trailing answers share the whole row evenly, as on a compact card.
+    var fillsRow = false { didSet { needsLayout = true } }
 
     private func replace(_ old: [PillButton], with new: [PillButton]) {
         old.forEach { if !new.contains($0) { $0.removeFromSuperview() } }
@@ -906,7 +908,7 @@ final class DialogButtons: NSView {
         let lead = leading.filter { !$0.isHidden }
         let leadWidth = lead.reduce(0) { $0 + $1.fittingWidth + gap }
         let wanted = shown.reduce(0) { $0 + Self.width($1) } + gap * CGFloat(max(0, shown.count - 1))
-        let even = wanted > bounds.width - leadWidth
+        let even = fillsRow || wanted > bounds.width - leadWidth
         let each = (bounds.width - gap * CGFloat(max(0, shown.count - 1))) / CGFloat(max(1, shown.count))
         var x = bounds.width
         for button in shown.reversed() {
