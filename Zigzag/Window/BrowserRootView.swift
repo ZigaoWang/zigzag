@@ -4127,6 +4127,13 @@ final class SwipePageView: NSView {
             picture.frame = bounds
             edge.frame = bounds
             ambient.frame = bounds
+        }
+        placePanes()
+    }
+
+    /// Each pane where it sits and the shadow cast from them, or from the whole page for one.
+    private func placePanes() {
+        Tokens.Motion.withoutAnimation {
             for (layer, frame) in zip(paneLayers, paneFrames) { layer.frame = frame }
             // A split casts its shadow from each pane, never from the gap between them.
             let outline = CGMutablePath()
@@ -4169,6 +4176,8 @@ final class SwipePageView: NSView {
             ambient.shadowRadius = look.ambientRadius
             ambient.shadowOffset = .zero
         }
+        // Placed now: the window may not lay out again before the swipe's next frame goes to the screen.
+        placePanes()
         needsLayout = true
     }
 
@@ -4179,6 +4188,10 @@ final class SwipePageView: NSView {
     var debugShape: (radius: CGFloat, corners: CACornerMask, continuous: Bool, clips: Bool, edge: CGFloat) {
         let shown = surface.layer?.presentation() ?? surface.layer
         return (shown?.cornerRadius ?? 0, shown?.maskedCorners ?? [], shown?.cornerCurve == .continuous, shown?.masksToBounds == true, edge.borderWidth)
+    }
+    /// Each pane's picture frame as set now, and the bounds of the shadow cast.
+    var debugPanes: (frames: [NSRect], shadow: NSRect) {
+        (paneLayers.filter { !$0.isHidden }.map(\.frame), layer?.shadowPath?.boundingBoxOfPath ?? .zero)
     }
     #endif
 
