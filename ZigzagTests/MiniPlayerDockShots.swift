@@ -198,8 +198,9 @@ struct MiniPlayerDockShots {
         card.layoutSubtreeIfNeeded()
         let frames = card.debugControlFrames
         print("MiniPlayerDockShots \(name) card \(card.bounds.size) " + frames.sorted { $0.key < $1.key }.map { "\($0.key) \(NSStringFromRect($0.value))" }.joined(separator: ", "))
-        let sizes: MiniPlayerView.Sizes = docked ? .docked : .floating
-        let w = card.bounds.width, h = card.bounds.height, pad = sizes.inset
+        let w = card.bounds.width, h = card.bounds.height
+        let sizes: MiniPlayerView.Sizes = docked ? .docked(width: w) : .floating
+        let pad = sizes.inset
         let close = try #require(frames["close"]), time = try #require(frames["time"])
         // Docked, the row below names the site: no site name on the card.
         #expect((frames["site"] == nil) == docked, "\(name)")

@@ -96,7 +96,7 @@ struct MiniPlayerDockTests {
         let narrow = MiniPlayerLayout.dockSize(width: Tokens.Metric.sidebarMinWidth - Tokens.Sidebar.edge * 2)
         #expect(narrow.width == 204 && narrow.width >= MiniPlayerLayout.smallestCard.width)
         // Its five buttons' middle row fits a card that wide.
-        for sizes in [MiniPlayerView.Sizes.floating, .docked] {
+        for sizes in [MiniPlayerView.Sizes.floating, .docked(width: 200)] {
             let side = sizes.center
             let row = MiniPlayerLayout.centerRow(width: 200, side: side, least: side + Tokens.Space.x2, inset: sizes.inset, seekable: true, tracks: false)
             #expect(row.gap * 2 + side <= 200 - sizes.inset * 2)
@@ -135,6 +135,29 @@ struct MiniPlayerDockTests {
         sidebar.dockChanged(animated: false)
         sidebar.layoutSubtreeIfNeeded()
         try body(controller, card, try #require(row(for: playing, in: sidebar)))
+    }
+
+    @Test func theDockedControlsGrowWithTheCard() {
+        let narrowest = Tokens.Metric.sidebarMinWidth - Tokens.Sidebar.edge * 2
+        let floating = MiniPlayerView.Sizes.floating
+        // Their smallest in the narrowest sidebar, a weight heavier so the skips' rings don't go faint.
+        let small = MiniPlayerView.Sizes.docked(width: narrowest)
+        #expect(small.topGlyph == 10 && small.center == 32 && small.playGlyph == 18 && small.skipGlyph == 15 && small.line == 3)
+        #expect(small.weight.rawValue > floating.weight.rawValue)
+        // The floating card's from its usual width on, its top row still the row's buttons.
+        for width in [MiniPlayerView.Sizes.floatingWidth, Tokens.Metric.sidebarMaxWidth - Tokens.Sidebar.edge * 2] {
+            let big = MiniPlayerView.Sizes.docked(width: width)
+            #expect(big.topGlyph == floating.topGlyph && big.center == floating.center && big.playGlyph == floating.playGlyph)
+            #expect(big.skipGlyph == floating.skipGlyph && big.trackGlyph == floating.trackGlyph && big.line == floating.line)
+            #expect(big.weight == floating.weight && big.top == Tokens.Sidebar.rowButton && big.inset == SidebarRowView.buttonEdge)
+        }
+        // Growing all the way, never shrinking.
+        var last = small
+        for width in stride(from: narrowest, through: 400, by: 4) {
+            let sizes = MiniPlayerView.Sizes.docked(width: width)
+            #expect(sizes.center >= last.center && sizes.playGlyph >= last.playGlyph && sizes.topGlyph >= last.topGlyph)
+            last = sizes
+        }
     }
 
     @Test func theVideoFollowsTheSidebarsWidthOnEitherSide() throws {
