@@ -378,6 +378,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Self.quitConfirmed = true
             Self.finishBeforeQuitting(downloading: downloading)
         }
+        Self.askToQuit(in: host, downloading: downloading) { answer($0) }
+        // While it asks, the Quit key again means yes (macOS doesn't ask the app a second time on its own).
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard Self.isQuitKey(event) else { return event }
+            host.subviews.compactMap { $0 as? ConfirmSheet }.forEach { $0.removeFromSuperview() }
+            answer(true)
+            return nil
+        }
+        return .terminateLater
+    }
+
+    /// The sheet that asks before quitting, with what quitting keeps.
+    static func askToQuit(in host: NSView, downloading: Int, completion: @escaping (Bool) -> Void) {
         // Under Start Fresh the next launch won't bring these back by itself, so the sheet doesn't promise it does.
         let fresh = LaunchChoice.choice == .fresh
         let keepsTabs = String(localized: "Your tabs and spaces will be right here when you open it again.",
@@ -389,15 +402,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             : String(localized: "\(downloading) downloads are still in progress. They pause, and you can resume them from Downloads when you open Zigzag again.",
                      comment: "Message of the sheet that asks before quitting while files download.")
         ConfirmSheet.show(in: host, title: String(localized: "Quit Zigzag?", comment: "Title of the sheet that asks before quitting."), message: message,
-                          confirmTitle: String(localized: "Quit", comment: "Button of the sheet that asks before quitting.")) { answer($0) }
-        // While it asks, the Quit key again means yes (macOS doesn't ask the app a second time on its own).
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            guard Self.isQuitKey(event) else { return event }
-            host.subviews.compactMap { $0 as? ConfirmSheet }.forEach { $0.removeFromSuperview() }
-            answer(true)
-            return nil
-        }
-        return .terminateLater
+                          confirmTitle: String(localized: "Quit", comment: "Button of the sheet that asks before quitting.")) { completion($0) }
     }
 
     /// Pauses downloads and clears the cookies chosen to go at quit (#334), then saves session cookies, and saves tabs'
