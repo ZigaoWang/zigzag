@@ -183,7 +183,7 @@ enum SidebarMenus {
         if !pages.isEmpty {
             close.append(Item(pages.count == 1 ? String(localized: "Unload Page", comment: "Menu item")
                               : String(localized: "Unload \(pages.count) Pages", comment: "Menu item for several picked pinned pages"), symbol: Symbol.close) {
-                manager.close(pages)
+                controller.closeManyWithUndo(pages)
             })
         }
         if !rows.isEmpty {
@@ -422,10 +422,10 @@ enum SidebarMenus {
         if let pinned {
             let pages = pinned.ids.compactMap(manager.bookmarkTab(for:))
             if !pages.isEmpty {
-                close.append(Item(String(localized: "Unload Pages", comment: "Item in a pinned tab's context menu in the sidebar. Unloads both pages of a pinned split view."), symbol: Symbol.close) { manager.close(pages) })
+                close.append(Item(String(localized: "Unload Pages", comment: "Item in a pinned tab's context menu in the sidebar. Unloads both pages of a pinned split view."), symbol: Symbol.close) { controller.closeManyWithUndo(pages) })
             }
         } else if let live {
-            close.append(Item(String(localized: "Unload Page", comment: "Item in a pinned tab's context menu in the sidebar. Unloads the page; the pinned tab stays."), symbol: Symbol.close) { manager.close(live) })
+            close.append(Item(String(localized: "Unload Page", comment: "Item in a pinned tab's context menu in the sidebar. Unloads the page; the pinned tab stays."), symbol: Symbol.close) { controller.closeWithUndo(live, alone: true) })
         }
         if !isPrivate { close.append(Item(removePinsTitle(1), symbol: Symbol.remove) { controller.removePinnedWithUndo([bookmark.id]) }) }
         return menu([context, page, organize, view, edit, close])
@@ -567,9 +567,9 @@ enum SidebarMenus {
         var close: [NSMenuItem] = []
         if let pair {
             let pages = pair.ids.compactMap { manager.bookmarkTab(for: $0) }
-            if !pages.isEmpty { close.append(Item(String(localized: "Unload Pages", comment: "Item in a favorite's context menu. Unloads both pages of a split favorite."), symbol: Symbol.close) { manager.close(pages) }) }
+            if !pages.isEmpty { close.append(Item(String(localized: "Unload Pages", comment: "Item in a favorite's context menu. Unloads both pages of a split favorite."), symbol: Symbol.close) { controller.closeManyWithUndo(pages) }) }
         } else if let live {
-            close.append(Item(String(localized: "Unload Page", comment: "Item in a favorite's context menu. Unloads the page; the favorite stays."), symbol: Symbol.close) { manager.close(live) })
+            close.append(Item(String(localized: "Unload Page", comment: "Item in a favorite's context menu. Unloads the page; the favorite stays."), symbol: Symbol.close) { controller.closeWithUndo(live, alone: true) })
         }
         if !isPrivate { close.append(Item(String(localized: "Remove from Favorites", comment: "Item in a favorite's context menu."), symbol: Symbol.remove) { controller.removeFavoriteWithUndo(favorite.id) }) }
 
@@ -980,7 +980,7 @@ extension BrowserWindowController {
     func closeMarked(_ items: [SidebarItem]) {
         let tabs = markedTabs(items)
         let pages = markedPinPages(markedPinRows(items)).compactMap(tabManager.bookmarkTab(for:))
-        if tabs.isEmpty { tabManager.close(pages); return }
+        if tabs.isEmpty { closeManyWithUndo(pages); return }
         closeManyWithUndo(pages + tabs)
         showClosedToast(tabs.count)
     }
