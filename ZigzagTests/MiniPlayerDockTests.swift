@@ -786,4 +786,88 @@ struct MiniPlayerDockTests {
             #expect(player.isDocked && MiniPlayer.docks)
         }
     }
+
+    // MARK: Leaving the tab the first time
+
+    /// A page whose player you press play on while it's small, which the page then lays out at full size with no
+    /// event a video sends: what the page last said is behind it as you leave.
+    private static let growingPlayer = """
+    <!doctype html><title>Grows - Tube</title><style>body{margin:0} #box{width:300px;height:170px}
+    video{display:block;width:100%;height:100%;object-fit:cover}</style>
+    <div id='box'><video id='v' playsinline></video></div>
+    <script>
+    const c = document.createElement('canvas'); c.width = 640; c.height = 360;
+    const g = c.getContext('2d'); let f = 0;
+    setInterval(() => { g.fillStyle = `hsl(${f++ % 360},60%,50%)`; g.fillRect(0, 0, 640, 360); }, 33);
+    const v = document.getElementById('v');
+    v.addEventListener('pointerdown', () => {
+      if (location.search.includes('nav')) history.pushState({}, '', '/watch?v=2');
+      v.srcObject = c.captureStream(30); v.play();
+      setTimeout(() => { document.getElementById('box').style.cssText = 'width:640px;height:360px'; }, 400);
+    });
+    </script>
+    """
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func theFirstLeaveTakesAVideoYouStarted() async throws {
+        let defaults = UserDefaults.standard
+        let keys = ["MiniPlayerDocked", "MiniPlayerPlace", "MiniPlayerSize", "MiniPlayerScreen"]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        let follows = PictureInPicture.followsTabs
+        defer {
+            for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) }
+            PictureInPicture.followsTabs = follows
+        }
+        PictureInPicture.followsTabs = true
+        Tokens.Motion.debugReduceMotion = true
+        defer { Tokens.Motion.debugReduceMotion = false }
+        let html = Self.growingPlayer
+        let server = try LocalPageServer { _, _ in .html(html) }
+        let address = try await server.start()
+        defer { server.stop() }
+        for (docked, navigates) in [(false, false), (true, false), (false, true), (true, true)] {
+            let name = "\(docked ? "docked" : "floating")\(navigates ? " after an in-page navigation" : "")"
+            keys.forEach(defaults.removeObject)
+            MiniPlayer.docks = docked
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space)
+            let tab = manager.newTab(url: URL(string: "about:blank")!, spaceID: space, select: true)
+            let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 760))
+            controller.window?.orderBack(nil)
+            controller.miniPlayer.debugSidebarCovered = false
+            try await Session.waitUntilLoaded(tab)
+            tab.load(address.appendingPathComponent(navigates ? "watch?nav=1" : "watch"))
+            try await Session.waitUntilLoaded(tab)
+            try await Task.sleep(for: .milliseconds(400))
+            let webView = try #require(tab.webView)
+            let window = try #require(controller.window)
+            // A real press on the video, as the pointer makes it.
+            let inView = NSPoint(x: 150, y: webView.isFlipped ? 85 : webView.bounds.height - 85)
+            let point = webView.convert(inView, to: nil)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                guard let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                     windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { continue }
+                if type == .leftMouseDown { webView.mouseDown(with: event) } else { webView.mouseUp(with: event) }
+            }
+            try await wait("\(name): it plays, started by you") {
+                PageVideos.shared.frames(in: webView).first(where: \.isMain)?.videos.first.map { $0.isPlaying && $0.isStartedByUser } == true
+            }
+            print("MiniPlayerDockTests first leave \(name): pressed at \(point), said \(String(describing: PageVideos.shared.frames(in: webView).first(where: \.isMain)?.videos.first))")
+            // Laid out at full size since: what the page said is behind.
+            try await Task.sleep(for: .milliseconds(700))
+            let said = PageVideos.shared.frames(in: webView).first(where: \.isMain)?.videos.first
+            print("MiniPlayerDockTests first leave \(name): last said \(String(describing: said?.rect))")
+            // What the page last said, taken as it is, wouldn't take it: the player was small then.
+            #expect(said?.rect.width == 300 && PageVideos.shared.followed(in: webView, leavingPage: false) == nil, "\(name): \(String(describing: said))")
+            let other = manager.newTab(url: URL(string: "about:blank")!, spaceID: space, select: false)
+            manager.select(other)
+            try await wait("\(name): the first leave takes the video") { controller.miniPlayer.holds(tab) }
+            #expect(controller.miniPlayer.holds(tab), "\(name)")
+            if docked { try await wait("\(name): docked") { controller.miniPlayer.card?.isDocked == true } }
+            controller.miniPlayer.close()
+            controller.window?.close()
+            manager.invalidate()
+        }
+    }
+
 }

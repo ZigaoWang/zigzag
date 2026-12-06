@@ -314,6 +314,8 @@
 - Leave a tab while a video you pressed play on (or turned the sound of up) plays with its sound on, at least 320 by 180 and half of it in view → it follows you into the mini player.
   Test: MiniPlayerTests.aVideoYouStartedFollows
   Test: MiniPlayerPageTests.aVideoYouStartedFollows
+- The same, the first time you leave the tab, also with the player laid out again since you pressed play, right after the page moved to another address of its own, or with the mini player docked → it follows.
+  Test: MiniPlayerDockTests.theFirstLeaveTakesAVideoYouStarted
 - A video the page started itself with its sound on (one opened from a thumbnail) → it follows once heard for 10 seconds, if it's at least a minute long or live.
   Test: MiniPlayerTests.aLongVideoHeardAWhileFollows
 - A feed's muted autoplay, even one you pressed → it never follows.

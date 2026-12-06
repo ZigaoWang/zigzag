@@ -124,6 +124,11 @@ final class MiniPlayer {
         unpark { $0.tab.map { shown.contains($0.id) } ?? true }
         let playing = PictureInPicture.followsTabs ? before.first { !shown.contains($0.id) && $0.id != model.tab && follows($0) } : nil
         apply(model.switched(shown: shown, playing: playing?.id))
+        // What the page last said may be behind it (a press just now, a player laid out again since): a page still
+        // playing a video is asked afresh, and its video follows if it would have.
+        if PictureInPicture.followsTabs, playing == nil {
+            for tab in before where !shown.contains(tab.id) && tab.id != model.tab { askAgainOnLeaving(tab) }
+        }
         // Any other page you leave playing sound stays in the window, out of sight: out of it, WebKit counts it as
         // hidden and won't load or start its next song, so music stopped at the end of each one (#199).
         for tab in before where !shown.contains(tab.id) && tab.id != model.tab && !tab.isOutsideTabList && !tab.isClosed {
@@ -144,6 +149,26 @@ final class MiniPlayer {
             guard let webView = tab.webView, webView.window == nil, tab.pageHolder?.superview == nil,
                   !parked.contains(where: { $0.webView === webView }) else { continue }
             keepInWindow(webView, of: tab)
+        }
+    }
+
+    /// The page you just left plays a video: it reports now, and the video follows by the same rule if what it says
+    /// now qualifies, unless you've come back to the tab or the player has taken another video meanwhile.
+    private func askAgainOnLeaving(_ tab: Tab) {
+        guard let webView = tab.webView, PageVideos.shared.playing(in: webView, any: true) != nil else { return }
+        let frames = PageVideos.shared.frames(in: webView).filter { !$0.videos.isEmpty }
+        let taken = model.tab
+        Task { [weak self, weak tab] in
+            for frame in frames { _ = await PageVideos.shared.run("report", in: frame, of: webView) }
+            guard let self, let tab, let controller = self.controller, !tab.isClosed, tab.webView === webView, self.model.tab == taken,
+                  PictureInPicture.followsTabs, !self.isOnScreen(tab), controller.tabManager.tab(with: tab.id) === tab,
+                  let front = controller.tabManager.selectedTab,
+                  PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage) != nil else { return }
+            #if DEBUG
+            debugLog("miniplayer takes the video on a second look")
+            #endif
+            self.unpark { $0.tab === tab }
+            self.apply(self.model.switched(shown: Set(controller.tabManager.panes(of: front).map(\.id)), playing: tab.id))
         }
     }
 
