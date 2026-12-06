@@ -837,12 +837,13 @@ final class MiniPlayer {
         if isDocked, !isDocking {
             // The sidebar sizes it (`MiniPlayerDock`).
             let dock = controller.sidebar.playerDock
-            if dock.aspect != aspect {
-                dock.aspect = aspect
-                controller.sidebar.dockChanged(animated: false)
-            }
-            // Whole in the card, which is wider than an upright picture.
-            card.show(MiniPlayerLayout.placement(fitting: card.shown(picture, of: webView), in: card.bounds.size), in: card.bounds.size)
+            let aspect = self.aspect
+            if dock.aspect != aspect { reshapeDock(to: aspect) }
+            // Whole in the card, the card's black beside a picture of another shape; one off by a rounding fills it.
+            let size = card.bounds.size, shown = card.shown(picture, of: webView)
+            card.pictureAspect = picture.height > 0 ? picture.width / picture.height : nil
+            let fills = MiniPlayerLayout.fittedPicture(aspect: aspect, in: size).size == size
+            card.show(fills ? MiniPlayerLayout.placement(showing: shown, in: size) : MiniPlayerLayout.placement(fitting: shown, in: size), in: size)
             return
         }
         let target = floatingFrame
@@ -852,6 +853,18 @@ final class MiniPlayer {
         if !card.isDragging, !card.isSettling, !card.isGrowing, !isDocking, card.globalFrame != target { card.globalFrame = target }
         let shown = card.isDragging || card.isSettling ? card.globalFrame.size : target.size
         card.show(MiniPlayerLayout.placement(showing: card.shown(picture, of: webView), in: shown), in: shown)
+    }
+
+    /// The docked card takes the picture's new shape, as the rows move: on the next turn, since this may be asked from
+    /// the sidebar's own layout.
+    private func reshapeDock(to aspect: CGFloat) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let controller = self.controller, self.isDocked, !self.isDocking else { return }
+            let dock = controller.sidebar.playerDock
+            guard dock.aspect != aspect, dock.card === self.card else { return }
+            dock.aspect = aspect
+            controller.sidebar.dockChanged(animated: true)
+        }
     }
 
     /// The picture's shape; 16:9 until it's known.
@@ -1170,6 +1183,8 @@ final class MiniPlayerView: NSView {
     /// Holds the page at its own size; its bounds are the part of the page that shows, so the page is scaled into the
     /// card without being laid out again.
     private let host = MiniPlayerPage()
+    /// Docked, the card's black over the page beside a picture of another shape, so only the picture shows.
+    private let matte = MiniPlayerMatte()
     private let edge = MiniPlayerShape()
     private let controls = MiniPlayerControls()
     /// Under the controls: an even dim over the picture, deeper at the top and bottom where the words and the time
@@ -1385,6 +1400,8 @@ final class MiniPlayerView: NSView {
         clip.layer?.backgroundColor = .black
         addSubview(clip)
         clip.addSubview(host)
+        matte.isHidden = true
+        clip.addSubview(matte)
         placeholder.isHidden = true
         clip.addSubview(placeholder)
 
@@ -1495,6 +1512,11 @@ final class MiniPlayerView: NSView {
         needsLayout = true
     }
 
+    /// The picture's shape, docked: beside it the card shows black (`matte`). Nil while it's not known.
+    var pictureAspect: CGFloat? {
+        didSet { if pictureAspect != oldValue { needsLayout = true } }
+    }
+
     /// The corners: the floating layer's, or the sidebar rows' when docked.
     private var radius: CGFloat { isDocked ? Tokens.Sidebar.rowRadius : Tokens.Radius.panel }
     private var laidOutSize: CGSize = .zero
@@ -1510,6 +1532,9 @@ final class MiniPlayerView: NSView {
             var shown = placement
             if placedFor.width > 0, bounds.width > 0, bounds.size != placedFor { shown.scale *= bounds.width / placedFor.width }
             host.bounds = shown.visible(in: bounds.size)
+            matte.frame = clip.bounds
+            let hole = isDocked ? pictureAspect.map { MiniPlayerLayout.fittedPicture(aspect: $0, in: bounds.size, scale: window?.backingScaleFactor ?? 2) } : nil
+            matte.hole = hole == clip.bounds ? nil : hole
             placeholder.frame = clip.bounds
             edge.frame = bounds
             edge.radius = radius
@@ -2132,6 +2157,12 @@ final class MiniPlayerView: NSView {
         button.isPressed = state == "press"
     }
     var debugDockButton: IconButton { dockButton }
+    /// The hover shade's place in the card, and its corners.
+    var debugShade: (frame: NSRect, radius: CGFloat) { (convert(scrim.frame, from: scrim.superview), controls.layer?.cornerRadius ?? 0) }
+    /// Where the page shows through the card's black, docked; nil where it all shows.
+    var debugPictureHole: NSRect? { matte.isHidden ? nil : matte.hole }
+    /// The view the page sits in, placed as the card shows it.
+    var debugPageHost: NSView { host }
     /// The corner glyphs' ink from the card's edges, which the time line keeps too.
     var debugMargin: CGFloat { visibleMargin }
     /// The pointer on the time line.
@@ -2355,6 +2386,42 @@ private final class MiniPlayerPlaceholder: NSView {
         glyph.frame = NSRect(x: round((bounds.width - glyphSide) / 2), y: top, width: glyphSide, height: glyphSide)
         let inset = Tokens.Space.x4
         label.frame = NSRect(x: inset, y: top + glyphSide + gap, width: max(0, bounds.width - inset * 2), height: h)
+    }
+}
+
+/// The card's black around a hole where the picture shows.
+private final class MiniPlayerMatte: NSView {
+    private let shape = CAShapeLayer()
+    /// Where the picture shows; nil covers nothing.
+    var hole: CGRect? {
+        didSet { if hole != oldValue { needsLayout = true } }
+    }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        shape.fillColor = .black
+        shape.fillRule = .evenOdd
+        layer?.addSublayer(shape)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func layout() {
+        super.layout()
+        Tokens.Motion.withoutAnimation {
+            shape.frame = bounds
+            let path = CGMutablePath()
+            if let hole {
+                path.addRect(bounds)
+                path.addRect(hole)
+            }
+            shape.path = path
+            isHidden = hole == nil
+        }
     }
 }
 

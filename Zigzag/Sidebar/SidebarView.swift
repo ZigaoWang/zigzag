@@ -1442,15 +1442,19 @@ final class SidebarView: NSView {
             favoritesHeight > 0 ? topEdge + favoritesHeight + Tokens.Sidebar.sectionGap
                 : holdsAddress ? topEdge - Tokens.Space.x2 + Tokens.Sidebar.sectionGap : topEdge
         }
-        // The docked video shows only where the tab list keeps its rows under it.
-        playerDock.slot = MiniPlayerLayout.dockSize(width: gridWidth)
+        // The docked video shows only where the tab list keeps its rows under it: at 16:9 at least, taller for a
+        // taller picture where there's room.
         let plain = bottomFrames(dock: false)
         let plainList = plain.listBottom - listStart(min(gridHeight, Self.favoritesCap(room: plain.listBottom - topEdge)))
         let listRows = MiniPlayerLayout.dockListRows
+        let least = Tokens.Sidebar.rowHeight * listRows + Tokens.Sidebar.rowGap * (listRows - 1)
         dockFits = MiniPlayerLayout.dockShows(
-            folded: false, room: plainList, slot: playerDock.slot.height + Tokens.Sidebar.rowGap,
-            least: Tokens.Sidebar.rowHeight * listRows + Tokens.Sidebar.rowGap * (listRows - 1))
+            folded: false, room: plainList, slot: MiniPlayerLayout.dockSize(width: gridWidth).height + Tokens.Sidebar.rowGap, least: least)
+        playerDock.slot = MiniPlayerLayout.dockSlot(width: gridWidth, aspect: playerDock.aspect, room: plainList, gap: Tokens.Sidebar.rowGap, least: least)
         dockShows = playerDock.isWanted && !playerDock.isFolded && dockFits
+        // The docked video's row is its caption: its controls are the card's.
+        let captioned = dockShows && (playerDock.card != nil || playerDock.isReserved) ? playerDock.tab : nil
+        for card in nowPlayingCards where !card.isLeaving { card.isCaption = captioned != nil && card.tab === captioned }
         let frames = bottomFrames(dock: dockShows)
         let favoritesHeight = min(gridHeight, Self.favoritesCap(room: frames.listBottom - topEdge))
         favorites.isHidden = gridHeight == 0

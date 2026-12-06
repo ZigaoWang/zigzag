@@ -196,11 +196,123 @@ struct MiniPlayerDockTests {
             #expect(dock.frame.width == controller.sidebar.bounds.width - Tokens.Sidebar.edge * 2 && dock.frame.height == round(dock.frame.width * 9 / 16))
             #expect(card.frame == dock.bounds && dock.frame.width == row.frame.width)
         }
-        // An upright video is whole in the middle of the slot.
-        try docked(height: 760, width: 240, aspect: 9.0 / 16) { controller, card, _ in
+        // An upright video: a square card, the picture whole in its middle.
+        try docked(height: 760, width: 240, aspect: 9.0 / 16) { controller, card, row in
             let dock = controller.sidebar.playerDock
+            #expect(dock.frame.height == dock.frame.width)
+            #expect(card.frame == dock.bounds && row.frame.minY - dock.frame.maxY == Tokens.Sidebar.rowGap)
+        }
+    }
+
+    @Test func theCardTakesThePicturesShapeFromWideToSquare() {
+        let width: CGFloat = 228
+        // Its own shape between 16:9 and square; wider is 16:9, taller is square.
+        for (aspect, height) in [(16.0 / 9, 128.0), (2.4, 128), (4.0 / 3, 171), (1, 228), (9.0 / 16, 228), (0.3, 228)] {
+            #expect(MiniPlayerLayout.dockSize(width: width, aspect: aspect) == CGSize(width: width, height: height), "\(aspect)")
+        }
+        // Unknown: 16:9.
+        #expect(MiniPlayerLayout.dockSize(width: width, aspect: .nan).height == 128 && MiniPlayerLayout.dockSize(width: width, aspect: 0).height == 128)
+        // Short of room, as tall as fits, never shorter than 16:9.
+        let least: CGFloat = 190
+        #expect(MiniPlayerLayout.dockSlot(width: width, aspect: 1, room: least + 2 + 300, gap: 2, least: least).height == 228)
+        #expect(MiniPlayerLayout.dockSlot(width: width, aspect: 1, room: least + 2 + 160, gap: 2, least: least).height == 160)
+        #expect(MiniPlayerLayout.dockSlot(width: width, aspect: 1, room: least + 2 + 100, gap: 2, least: least).height == 128)
+        // A picture of another shape: whole in the middle, on whole pixels inside; one off by a rounding fills it.
+        let square = CGSize(width: 228, height: 228)
+        #expect(MiniPlayerLayout.fittedPicture(aspect: 9.0 / 16, in: square) == CGRect(x: 50, y: 0, width: 128, height: 228))
+        #expect(MiniPlayerLayout.fittedPicture(aspect: 2.4, in: CGSize(width: 228, height: 128)) == CGRect(x: 0, y: 16.5, width: 228, height: 95))
+        #expect(MiniPlayerLayout.fittedPicture(aspect: 16.0 / 9, in: CGSize(width: 228, height: 128)) == CGRect(x: 0, y: 0, width: 228, height: 128))
+        let odd = MiniPlayerLayout.fittedPicture(aspect: 9.0 / 16, in: CGSize(width: 204, height: 204))
+        #expect(odd.minX * 2 == (odd.minX * 2).rounded() && odd.maxX * 2 == (odd.maxX * 2).rounded() && abs(odd.midX - 102) <= 0.25)
+    }
+
+    @Test func aTallerPictureResizesTheCardInPlace() throws {
+        try docked(height: 900, width: 240) { controller, card, row in
+            let sidebar = controller.sidebar, dock = sidebar.playerDock
+            let list = try #require(sidebar.list.enclosingScrollView)
+            let rowFrame = row.frame
             #expect(dock.frame.height == round(dock.frame.width * 9 / 16))
-            #expect(card.frame == dock.bounds)
+            for (aspect, height) in [(9.0 / 16, dock.frame.width), (4.0 / 3, round(dock.frame.width * 3 / 4)), (2.4, round(dock.frame.width * 9 / 16)), (1, dock.frame.width)] {
+                dock.aspect = aspect
+                sidebar.dockChanged(animated: false)
+                sidebar.layoutSubtreeIfNeeded()
+                // Taller or shorter upward from its row, which stays where it was.
+                #expect(dock.frame.height == height && card.frame == dock.bounds, "\(aspect): \(dock.frame)")
+                #expect(row.frame == rowFrame && row.frame.minY - dock.frame.maxY == Tokens.Sidebar.rowGap, "\(aspect)")
+                #expect(list.frame.maxY <= dock.frame.minY && row.isCaption, "\(aspect)")
+            }
+        }
+    }
+
+    @Test func aShortSidebarFallsBackTowardWideBeforeFolding() throws {
+        let rows = Tokens.Sidebar.rowHeight * 6 + Tokens.Sidebar.rowGap * 5
+        var tried: [CGFloat: (shows: Bool, height: CGFloat, width: CGFloat)] = [:]
+        for height in stride(from: CGFloat(380), through: 900, by: 20) {
+            try docked(height: height, width: 240, aspect: 9.0 / 16) { controller, _, _ in
+                let sidebar = controller.sidebar, dock = sidebar.playerDock
+                let list = try #require(sidebar.list.enclosingScrollView)
+                tried[height] = (sidebar.dockShows, dock.frame.height, dock.frame.width)
+                if sidebar.dockShows { #expect(list.frame.height >= rows, "\(height): the list keeps its rows") }
+            }
+        }
+        let shown = tried.filter { $0.value.shows }
+        let widest = try #require(shown.values.first?.width).rounded() * 9 / 16
+        // Where 16:9 fits and square doesn't, the card shows between them; with more room, square.
+        #expect(!tried.filter { !$0.value.shows }.isEmpty, "some window is too short")
+        #expect(shown.values.contains { $0.height > round(widest) && $0.height < $0.width }, "\(tried)")
+        #expect(shown.values.allSatisfy { $0.height >= round(widest) && $0.height <= $0.width }, "\(tried)")
+        #expect(tried[900]?.height == tried[900]?.width)
+        // The first that shows is at its shortest.
+        let first = try #require(shown.keys.min())
+        #expect(tried[first]?.height ?? 0 < tried[first]?.width ?? 0)
+    }
+
+    @Test func theDockedVideosRowIsItsCaption() throws {
+        try docked(height: 760) { controller, card, row in
+            let sidebar = controller.sidebar, dock = sidebar.playerDock
+            // Docked and showing: the volume alone, under the card on its edges.
+            #expect(row.isCaption && row.playButton.isHidden && row.hideButton.isHidden && row.dockButton.isHidden && !row.muteButton.isHidden)
+            #expect(row.frame.minX == dock.frame.minX && row.frame.maxX == dock.frame.maxX)
+            // Its title runs up to the volume.
+            #expect(row.debugTitle.frame.maxX <= row.muteButton.frame.minX)
+            // A click on it goes to the tab, as the row's does.
+            var shown: Tab?
+            sidebar.onNowPlayingShow = { shown = $0 }
+            #expect(row.accessibilityPerformPress())
+            #expect(shown === dock.tab)
+            // Folded by minimize: the full row again, with Show Video.
+            dock.isFolded = true
+            sidebar.setNowPlaying([(tab: try #require(dock.tab), paused: false)], dock: (tab: try #require(dock.tab), control: .show))
+            sidebar.dockChanged(animated: false)
+            sidebar.layoutSubtreeIfNeeded()
+            #expect(!row.isCaption && !row.playButton.isHidden && !row.hideButton.isHidden && !row.dockButton.isHidden && !row.muteButton.isHidden)
+            dock.isFolded = false
+            sidebar.dockChanged(animated: false)
+            sidebar.layoutSubtreeIfNeeded()
+            #expect(row.isCaption)
+            // Closed or undocked: the dock empties, and the row is a full row again.
+            card.dismiss()
+            sidebar.layoutSubtreeIfNeeded()
+            #expect(dock.card == nil && !row.isCaption && !row.playButton.isHidden && !row.hideButton.isHidden)
+        }
+        try docked(height: 760) { controller, _, row in
+            controller.sidebar.playerDock.release()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            #expect(!row.isCaption && !row.playButton.isHidden && !row.hideButton.isHidden)
+        }
+    }
+
+    @Test func anotherTabsMediaKeepsAFullRow() throws {
+        try docked(height: 900) { controller, _, row in
+            let sidebar = controller.sidebar
+            let docked = try #require(sidebar.playerDock.tab)
+            let manager = controller.tabManager
+            let music = manager.newTab(url: URL(string: "about:blank"), spaceID: Library.shared.spaces[0].id, select: false, title: "Music")
+            sidebar.setNowPlaying([(tab: music, paused: false), (tab: docked, paused: false)], dock: (tab: docked, control: .undock))
+            sidebar.layoutSubtreeIfNeeded()
+            let other = try #require(self.row(for: music, in: sidebar))
+            #expect(row.isCaption && !other.isCaption)
+            #expect(!other.playButton.isHidden && !other.hideButton.isHidden && !other.muteButton.isHidden)
         }
     }
 
@@ -341,6 +453,35 @@ struct MiniPlayerDockTests {
             sidebar.layoutSubtreeIfNeeded()
             #expect(!sidebar.dockShows && dock.isHidden)
             #expect(!tab.isInMiniPlayer)
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func theRowIsTheCaptionOnlyWhileItsVideoIsDocked() async throws {
+        for leave in ["undock", "close", "tab"] {
+            try await withPlayer(docked: false) { session, player, _ in
+                let sidebar = session.controller.sidebar, tab = session.tab
+                try await wait("\(leave): the row shows") { row(for: tab, in: sidebar) != nil }
+                // Floating: the full row.
+                sidebar.layoutSubtreeIfNeeded()
+                #expect(row(for: tab, in: sidebar)?.isCaption == false, "\(leave)")
+                sidebar.onNowPlayingDock?(tab)
+                try await wait("\(leave): the card is in the sidebar") { player.card?.isDocked == true }
+                sidebar.layoutSubtreeIfNeeded()
+                let caption = try #require(row(for: tab, in: sidebar))
+                #expect(caption.isCaption && caption.playButton.isHidden && caption.hideButton.isHidden && !caption.muteButton.isHidden, "\(leave)")
+                switch leave {
+                case "undock": sidebar.onNowPlayingDock?(tab)
+                case "close": player.card?.debugPress("close")
+                default: session.manager.close(tab)
+                }
+                try await wait("\(leave): the dock is emptied") { sidebar.playerDock.card == nil }
+                sidebar.layoutSubtreeIfNeeded()
+                // Its row, while it's there, is a full row again; no other row is a caption.
+                if leave == "undock" { #expect(row(for: tab, in: sidebar)?.isCaption == false, "\(leave)") }
+                #expect(sidebar.nowPlayingCards.filter { !$0.isLeaving }.allSatisfy { !$0.isCaption }, "\(leave)")
+                if leave == "tab" { try await wait("the closed tab's row goes") { row(for: tab, in: sidebar) == nil } }
+            }
         }
     }
 

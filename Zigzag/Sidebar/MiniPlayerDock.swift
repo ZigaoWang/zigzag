@@ -1,13 +1,13 @@
 import AppKit
 
-/// Where the mini player's card sits docked in the sidebar (#711): a 16:9 slot above its tab's now-playing row, as
-/// wide as the rows, black behind a picture of another shape. The card inside keeps the slot's full size while the
-/// slot opens or folds, so the page in it is never scaled to a sliver.
+/// Where the mini player's card sits docked in the sidebar (#711): a slot above its tab's now-playing row, as wide as
+/// the rows and the picture's shape from 16:9 to square, black beside a picture wider or taller. The card inside keeps
+/// the slot's full size while the slot opens or folds, so the page in it is never scaled to a sliver.
 final class MiniPlayerDock: NSView {
     /// The tab whose now-playing row it sits above.
     weak var tab: Tab?
     private(set) weak var card: MiniPlayerView?
-    /// The picture's shape.
+    /// The picture's shape, which the sidebar sizes the slot by (`MiniPlayerLayout.dockSlot`).
     var aspect: CGFloat = MiniPlayerLayout.dockAspect {
         didSet { if aspect != oldValue { needsLayout = true } }
     }
@@ -93,7 +93,16 @@ final class MiniPlayerDock: NSView {
         guard let card else { return }
         // Against the slot's bottom edge, by its row, however much of the slot shows.
         let place = MiniPlayerLayout.dockedCard(aspect: aspect, in: slot).offsetBy(dx: 0, dy: bounds.height - slot.height)
-        if card.frame != place { Tokens.Motion.withoutAnimation { card.frame = place } }
+        guard card.frame != place else { return }
+        let old = card.frame
+        // A new shape while the slot moves: the card moves with its bottom edge, which stays by its row.
+        guard isShown, old.height > 0, old.width == place.width, old.height != place.height,
+              NSAnimationContext.current.allowsImplicitAnimation else {
+            Tokens.Motion.withoutAnimation { card.frame = place }
+            return
+        }
+        Tokens.Motion.withoutAnimation { card.frame = place.offsetBy(dx: 0, dy: old.maxY - place.maxY) }
+        card.frame = place
     }
 
     override func viewDidChangeEffectiveAppearance() {

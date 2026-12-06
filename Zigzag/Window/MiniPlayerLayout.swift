@@ -510,8 +510,10 @@ nonisolated enum MiniPlayerLayout {
 
     // MARK: Docked in the sidebar
 
-    /// The docked slot's shape, whatever the picture's.
+    /// The docked card's widest shape, and its shape until the picture's is known.
     static let dockAspect: CGFloat = 16 / 9
+    /// Its tallest: square.
+    static let dockTallest: CGFloat = 1
     /// Rows the tab list keeps under a docked video.
     static let dockListRows: CGFloat = 6
 
@@ -526,9 +528,21 @@ nonisolated enum MiniPlayerLayout {
         sidebarShown && windowShowing && !tabOnScreen
     }
 
-    /// The docked slot above a row this wide.
-    static func dockSize(width: CGFloat) -> CGSize {
-        CGSize(width: max(0, width), height: round(max(0, width) / dockAspect))
+    /// The docked card's shape for a picture of this shape: its own, from 16:9 to square.
+    static func dockedAspect(_ aspect: CGFloat) -> CGFloat {
+        min(max(aspect.isFinite && aspect > 0 ? aspect : dockAspect, dockTallest), dockAspect)
+    }
+
+    /// The docked slot above a row this wide, for a picture of this shape.
+    static func dockSize(width: CGFloat, aspect: CGFloat = dockAspect) -> CGSize {
+        CGSize(width: max(0, width), height: round(max(0, width) / dockedAspect(aspect)))
+    }
+
+    /// The slot as it shows where the tab list is `room` high without it and keeps `least` under it, `gap` between:
+    /// the picture's shape where that fits, otherwise as tall as fits, never shorter than 16:9.
+    static func dockSlot(width: CGFloat, aspect: CGFloat, room: CGFloat, gap: CGFloat, least: CGFloat) -> CGSize {
+        let wanted = dockSize(width: width, aspect: aspect), widest = dockSize(width: width)
+        return CGSize(width: wanted.width, height: max(widest.height, min(wanted.height, floor(room - gap - least))))
     }
 
     /// Whether the docked video shows: not folded into its row, and the tab list (`room` high without it) keeps
@@ -537,10 +551,26 @@ nonisolated enum MiniPlayerLayout {
         !folded && room - slot >= least
     }
 
-    /// The card in its slot: the whole slot, whatever the picture's shape, so its controls sit as far from the slot's
-    /// edges as ever. A picture of another shape shows whole in its middle, on black (`placement(fitting:in:)`).
+    /// The card in its slot: the whole slot, its controls as far from the slot's edges as ever. A picture wider than
+    /// 16:9 or taller than square shows whole in its middle, on the card's black (`placement(fitting:in:)`).
     static func dockedCard(aspect: CGFloat, in slot: CGSize) -> CGRect {
         CGRect(origin: .zero, size: slot)
+    }
+
+    /// Where a picture of this shape shows whole in a card this big, in its middle, on whole pixels inside it: the
+    /// card's black covers the rest. The whole card when the shapes differ by less than a point.
+    static func fittedPicture(aspect: CGFloat, in card: CGSize, scale: CGFloat = 2) -> CGRect {
+        guard aspect.isFinite, aspect > 0, card.width > 0, card.height > 0 else { return CGRect(origin: .zero, size: card) }
+        var size = card.width / card.height > aspect ? CGSize(width: card.height * aspect, height: card.height)
+            : CGSize(width: card.width, height: card.width / aspect)
+        // A shape off by a rounding fills the card, the picture cropped by less than a point.
+        if card.width - size.width < 1 { size.width = card.width }
+        if card.height - size.height < 1 { size.height = card.height }
+        let x = (card.width - size.width) / 2, y = (card.height - size.height) / 2
+        // Inward to the pixel, so no sliver of the page beside the picture shows.
+        let minX = (x * scale).rounded(.up) / scale, maxX = ((x + size.width) * scale).rounded(.down) / scale
+        let minY = (y * scale).rounded(.up) / scale, maxY = ((y + size.height) * scale).rounded(.down) / scale
+        return CGRect(x: minX, y: minY, width: max(0, maxX - minX), height: max(0, maxY - minY))
     }
 
     /// Whether letting go of the floating card docks it: only over a slot that shows there (`target`: held over

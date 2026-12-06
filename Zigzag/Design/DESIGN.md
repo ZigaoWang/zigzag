@@ -561,11 +561,13 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   `panelBackground`: the video live in a 54 by 32 thumbnail, the tab's title, play or pause, and expand; a click
   brings the card back there. The video plays on all the while. (Not the sidebar's Now Playing row: that shows only
   for a tab you can hear, and a silent video plays on too.)
-- **Mini player, docked** (`MiniPlayerDock`, #711): the same card, out of its panel and in the sidebar, in a 16:9
-  slot right above its tab's Now Playing row: the rows' width and `Sidebar.rowRadius`, `Sidebar.rowGap` above the
-  row, so the two read as one, black behind a picture of another shape, which sits whole in the middle. Its controls
-  at the card's size: undock, minimize and close as the row's own buttons, right above its play, mute and hide, at
-  `Radius.small`; the glyphs, circles (32 to 40pt) and line (3 to 4pt) growing with the card from the narrowest
+- **Mini player, docked** (`MiniPlayerDock`, #711): the same card, out of its panel and in the sidebar, in a
+  slot right above its tab's Now Playing row: the rows' width, the picture's shape from 16:9 to square (16:9 where
+  the tab list hasn't room for taller), and `Sidebar.rowRadius`, `Sidebar.rowGap` above the row, so the two read as
+  one. A picture wider or taller sits whole in the middle on the card's black, which covers the page beside it. The
+  row under it is its caption: icon, title and mute in close's place; play, undock and close are the card's. Its
+  controls at the card's size, laid out on the whole card, never the picture: undock, minimize and close at the row
+  buttons' size, at `Radius.small`; the glyphs, circles (32 to 40pt) and line (3 to 4pt) growing with the card from the narrowest
   sidebar to the floating card's usual 320pt, and a weight heavier in the narrower half; no site name (the row below names it and goes to its tab) and no
   outline, as the rows have none. The row's dock button (a row button before play, the card's glyphs: `chevron.up`
   shows a folded video), the card's own, or either menu docks it, as does letting go of the floating card with the pointer over the sidebar,

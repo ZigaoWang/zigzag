@@ -14,11 +14,21 @@ final class NowPlayingView: InteractiveView {
     var dockControl: MiniPlayerLayout.DockControl? {
         didSet {
             guard dockControl != oldValue else { return }
-            dockButton.isHidden = dockControl == nil
+            dockButton.isHidden = isCaption || dockControl == nil
             if let dockControl {
                 dockButton.symbol = Self.dockSymbol(dockControl)
                 dockButton.toolTip = Self.dockTitle(dockControl)
             }
+            needsLayout = true
+        }
+    }
+    /// Under its video docked in the sidebar (#711): the card's caption, its site and title and the volume only;
+    /// play, undock and close are the card's.
+    var isCaption = false {
+        didSet {
+            guard isCaption != oldValue else { return }
+            for button in [playButton, hideButton] { button.isHidden = isCaption }
+            dockButton.isHidden = isCaption || dockControl == nil
             needsLayout = true
         }
     }
@@ -96,10 +106,11 @@ final class NowPlayingView: InteractiveView {
         let y = (bounds.height - b) / 2
         let end = bounds.width - SidebarRowView.buttonEdge
         let hide = NSRect(x: end - b, y: y, width: b, height: b)
-        let mute = NSRect(x: hide.minX - Self.buttonGap - b, y: y, width: b, height: b)
+        // A caption's volume takes close's place at the end.
+        let mute = isCaption ? hide : NSRect(x: hide.minX - Self.buttonGap - b, y: y, width: b, height: b)
         let play = NSRect(x: mute.minX - Self.buttonGap - b, y: y, width: b, height: b)
         let dock = NSRect(x: play.minX - Self.buttonGap - b, y: y, width: b, height: b)
-        let first = dockControl == nil ? play : dock
+        let first = isCaption ? mute : dockControl == nil ? play : dock
         // The sidebar may have moved to the other side.
         if let dockControl, dockButton.symbol != Self.dockSymbol(dockControl) { dockButton.symbol = Self.dockSymbol(dockControl) }
         let x = icon.frame.maxX + SidebarRowView.titleOffset

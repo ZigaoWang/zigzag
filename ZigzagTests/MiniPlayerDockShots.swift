@@ -122,7 +122,9 @@ struct MiniPlayerDockShots {
                 #expect(dock.frame.minX == row.frame.minX && dock.frame.maxX == row.frame.maxX)
                 #expect(row.frame.minY - dock.frame.maxY == Tokens.Sidebar.rowGap)
                 try measureControls(of: card, docked: true, name: name)
-                #expect(dock.frame.height == round(dock.frame.width * 9 / 16))
+                // 16:9, or for an upright picture as tall toward square as the window leaves room for.
+                let widest = round(dock.frame.width * 9 / 16)
+                #expect(aspect < 1 ? dock.frame.height >= widest && dock.frame.height <= dock.frame.width : dock.frame.height == widest, "\(name): \(dock.frame.size)")
                 // One family of corners: the slot's, the card's and the row's alike, a 2-point seam between.
                 #expect(dock.layer?.cornerRadius == row.layer?.cornerRadius && card.subviews.first?.layer?.cornerRadius == row.layer?.cornerRadius)
                 // The picture reaches the slot's edges for 16:9, and sits in its middle upright.
@@ -132,11 +134,136 @@ struct MiniPlayerDockShots {
                 let edge = rep.colorAt(x: Int((inContent.minX + 12) * 2), y: Int((top + inContent.height / 2) * 2))?.usingColorSpace(.deviceRGB)
                 if colors == Picture.mid { #expect((middle?.blueComponent ?? 0) > 0.2, "\(name): the picture shows in the slot's middle") }
                 if side.hasPrefix("upright") {
-                    // The whole slot, its buttons where a 16:9 card's are, whatever the picture's width.
+                    // The whole slot, whatever the picture's width.
                     #expect(card.frame == dock.bounds, "\(name): the card is \(card.frame)")
                 }
                 if side == "upright" {
                     #expect((edge?.redComponent ?? 1) < 0.05 && (edge?.blueComponent ?? 1) < 0.05, "\(name): black beside an upright picture")
+                }
+            }
+        }
+    }
+
+    /// The docked card for pictures of four shapes, with the pointer on it and not, light and dark: the card as tall
+    /// as the shape allows (16:9 to square), the shade and the controls on the whole card, and the row under it its
+    /// caption. The page around the picture is a light page, which the card's black covers.
+    @Test func dockedShapes() throws {
+        let space = Library.shared.spaces[0].id
+        let onRight = BrowserRootView.sidebarOnRight
+        defer { if BrowserRootView.sidebarOnRight != onRight { BrowserRootView.sidebarOnRight = onRight } }
+        if onRight { BrowserRootView.sidebarOnRight = false }
+        let folder = Self.shots.appendingPathComponent("dock-shapes")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let shapes: [(String, CGFloat, CGFloat?)] = [("portrait", 9.0 / 16, nil), ("square", 1, nil), ("4x3", 4.0 / 3, nil), ("16x9", 16.0 / 9, nil),
+                                                     ("portrait-narrowest", 9.0 / 16, Tokens.Metric.sidebarMinWidth), ("portrait-widest", 9.0 / 16, 320 + Tokens.Sidebar.edge * 2)]
+        for (shape, aspect, width) in shapes {
+            for dark in [false, true] {
+                var idle: NSBitmapImageRep?
+                for hovered in [false, true] {
+                    let manager = TabManager(spaceID: space)
+                    defer { manager.invalidate() }
+                    let first = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "GitHub")
+                    let playing = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Helping Wife. - YouTube Shorts with a long title")
+                    manager.select(first)
+                    let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 760), sidebarWidth: width)
+                    defer { controller.window?.close() }
+                    controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                    controller.root.frame = NSRect(x: 0, y: 0, width: 900, height: 760)
+                    controller.root.layoutSubtreeIfNeeded()
+                    pump(0.3)
+                    let sidebar = controller.sidebar, dock = sidebar.playerDock
+                    sidebar.setNowPlaying([(tab: playing, paused: false)], dock: (tab: playing, control: .undock))
+                    let card = MiniPlayerView()
+                    card.dockControl = .undock
+                    card.update(Self.video(playing: true))
+                    card.pictureAspect = aspect
+                    dock.tab = playing
+                    dock.aspect = aspect
+                    dock.adopt(card)
+                    sidebar.dockChanged(animated: false)
+                    sidebar.layoutSubtreeIfNeeded()
+                    // The page in the card: a light page, the video whole in its middle, as the card places it.
+                    let page = NSView(frame: card.bounds)
+                    page.wantsLayer = true
+                    page.layer?.backgroundColor = NSColor(white: 0.93, alpha: 1).cgColor
+                    let size = card.bounds.width / card.bounds.height > aspect
+                        ? CGSize(width: card.bounds.height * aspect, height: card.bounds.height) : CGSize(width: card.bounds.width, height: card.bounds.width / aspect)
+                    let picture = Picture(frame: NSRect(x: (card.bounds.width - size.width) / 2, y: (card.bounds.height - size.height) / 2,
+                                                        width: size.width, height: size.height))
+                    page.addSubview(picture)
+                    card.debugPageHost.addSubview(page)
+                    if hovered { card.debugHover(true) }
+                    pump(0.3)
+                    let row = try #require(sidebar.nowPlayingCards.first { $0.tab === playing && !$0.isLeaving })
+                    Tokens.Motion.settle(row)
+                    row.alphaValue = 1
+                    let content = try #require(controller.window?.contentView)
+                    let rep = try render(content)
+                    let name = "mini-dock-\(shape)-\(hovered ? "hover" : "idle")-\(dark ? "dark" : "light").png"
+                    let png = try #require(rep.representation(using: .png, properties: [:]))
+                    try png.write(to: folder.appendingPathComponent(name))
+                    print("MiniPlayerDockShots \(folder.appendingPathComponent(name).path) card \(card.bounds.size)")
+
+                    // The card as tall as its shape allows, from 16:9 to square, as wide as the rows.
+                    let w = dock.frame.width
+                    #expect(sidebar.dockShows, "\(name)")
+                    #expect(dock.frame.height == round(w / min(max(aspect, 1), 16.0 / 9)), "\(name): \(dock.frame.size)")
+                    #expect(card.frame == dock.bounds, "\(name)")
+                    // The row under it is its caption: one edge on each side, the rows' gap between, the volume alone.
+                    #expect(row.isCaption, "\(name)")
+                    #expect(row.frame.minX == dock.frame.minX && row.frame.maxX == dock.frame.maxX, "\(name): \(row.frame) under \(dock.frame)")
+                    #expect(row.frame.minY - dock.frame.maxY == Tokens.Sidebar.rowGap, "\(name)")
+                    #expect(row.playButton.isHidden && row.hideButton.isHidden && row.dockButton.isHidden && !row.muteButton.isHidden, "\(name)")
+                    #expect(row.muteButton.frame.maxX == row.bounds.width - SidebarRowView.buttonEdge, "\(name)")
+                    // The shade on the whole card, with its corners.
+                    let shade = card.debugShade
+                    #expect(shade.frame == card.bounds && shade.radius == Tokens.Sidebar.rowRadius, "\(name): shade \(shade.frame)")
+                    // Play in the card's middle, the skips as far either side.
+                    let frames = card.debugControlFrames
+                    let play = try #require(frames["play"]), back = try #require(frames["rewind"]), ahead = try #require(frames["forward"])
+                    #expect(abs(play.midX - card.bounds.midX) <= 0.5 && abs(play.midY - card.bounds.midY) <= 0.5, "\(name): play \(play) in \(card.bounds)")
+                    #expect(abs((play.midX - back.midX) - (ahead.midX - play.midX)) <= 0.5, "\(name)")
+                    try measureControls(of: card, docked: true, name: name)
+
+                    // In pixels: the card's black beside a picture of another shape, none of the page; the shade
+                    // reaching both edges alike.
+                    let inContent = content.convert(dock.bounds, from: dock)
+                    let top = content.isFlipped ? inContent.minY : content.bounds.height - inContent.maxY
+                    func pixel(_ x: CGFloat, _ y: CGFloat) -> NSColor? {
+                        rep.colorAt(x: Int((inContent.minX + x) * 2), y: Int((top + y) * 2))?.usingColorSpace(.deviceRGB)
+                    }
+                    let hole = card.debugPictureHole
+                    let mid = card.bounds.height / 2
+                    if aspect < 1 {
+                        let hole = try #require(hole, "\(name): a matte beside the picture")
+                        #expect(hole.width < card.bounds.width && hole.height == card.bounds.height)
+                        for x in [2, hole.minX - 1, hole.maxX + 1, card.bounds.width - 2] {
+                            let c = pixel(x, mid)
+                            #expect((c?.redComponent ?? 1) < 0.03 && (c?.greenComponent ?? 1) < 0.03 && (c?.blueComponent ?? 1) < 0.03,
+                                    "\(name): black at x \(x), \(String(describing: c))")
+                        }
+                    } else {
+                        #expect(hole == nil, "\(name): the picture fills the card")
+                    }
+                    if hovered, let idle {
+                        // Inside the picture by each side edge, the same darkening on the left as on the right.
+                        let span: CGRect = hole ?? card.bounds
+                        let edgeX: [CGFloat] = [span.minX + 2, span.maxX - 2]
+                        func sum(_ color: NSColor?) -> CGFloat {
+                            guard let color else { return 0 }
+                            return color.redComponent + color.greenComponent + color.blueComponent
+                        }
+                        var ratios: [CGFloat] = []
+                        for x in edgeX {
+                            let px = Int((inContent.minX + x) * 2), py = Int((top + mid) * 2)
+                            let a = sum(idle.colorAt(x: px, y: py)?.usingColorSpace(.deviceRGB))
+                            let b = sum(pixel(x, mid))
+                            ratios.append(a > 0 ? b / a : 0)
+                        }
+                        #expect(ratios.allSatisfy { $0 > 0.7 && $0 < 0.95 }, "\(name): shaded by \(ratios)")
+                        #expect(abs(ratios[0] - ratios[1]) < 0.03, "\(name): shaded by \(ratios)")
+                    }
+                    if !hovered { idle = rep }
                 }
             }
         }

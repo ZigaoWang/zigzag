@@ -365,7 +365,7 @@
   Test: MiniPlayerTests.thePagesPreviousAndNextSitOutsideTheSkipsWhileTheyFit
 
 ## Mini player in the sidebar
-- Click Dock in Sidebar on the now-playing row of the video in the mini player, or let go of the mini player with the pointer over the sidebar where its slot shows → the same mini player sits in the sidebar right above that row, as wide as the rows and 16:9, covering none of the page; its buttons, its menu and its close do what they do floating.
+- Click Dock in Sidebar on the now-playing row of the video in the mini player, or let go of the mini player with the pointer over the sidebar where its slot shows → the same mini player sits in the sidebar right above that row, as wide as the rows, covering none of the page; its buttons, its menu and its close do what they do floating.
   Test: MiniPlayerDockTests.dockingMovesTheSamePlayerIntoTheSidebar
 - Docked, click that button again (Undock from Sidebar), or drag the video out of the sidebar → it floats again, where and as big as it last floated; let go over the sidebar, it goes back above its row.
   Test: MiniPlayerDockTests.undockingFloatsTheSamePlayerAgain
@@ -391,10 +391,21 @@
   Test: MiniPlayerDockTests.aClosingCardLeavesTheNextOneDocked
 - A window too short to leave the tab list six rows under the docked video → the video stays folded into its row, and shows once there's room.
   Test: MiniPlayerDockTests.aShortWindowKeepsTheVideoFolded
-- The sidebar on the right, or made wider or narrower → the docked video is as wide as the rows there and keeps 16:9; a video of another shape shows whole in the middle of it, an upright one on black in a card at least 200 points wide, so its buttons fit.
+- The sidebar on the right, or made wider or narrower → the docked video is as wide as the rows there.
   Test: MiniPlayerDockTests.theVideoFollowsTheSidebarsWidthOnEitherSide
+- Docked → the card takes the video's shape at the rows' width, from 16:9 at its widest to square at its tallest; a video wider shows whole on the card's black above and below, a taller one (upright) whole in the middle of a square card, black on either side. The video's shape becoming known or changing → the card grows or shrinks upward from its row, which stays where it is.
+  Test: MiniPlayerDockTests.theCardTakesThePicturesShapeFromWideToSquare
+  Test: MiniPlayerDockTests.aTallerPictureResizesTheCardInPlace
   Test: MiniPlayerDockTests.aVideoOfAnotherShapeShowsWhole
-- Docked → its now-playing row shows, even one hidden earlier or past the three newest; that row's × folds the video away with the row, and it plays on in its tab.
+- Docked in a window too short for the video's own shape, but tall enough for 16:9 → the card is as tall as leaves the tab list its six rows, never shorter than 16:9.
+  Test: MiniPlayerDockTests.aShortSidebarFallsBackTowardWideBeforeFolding
+- Docked, the pointer on the card → the shade and the controls cover the whole card, whatever the video's shape: play and the skips in the card's middle, the buttons in its top corner, the time line along its bottom.
+  Test: MiniPlayerDockShots.dockedShapes
+- Docked and showing → its now-playing row is the card's caption, right under it and as wide: the site's icon, the title, and the volume, the one control the card hasn't; a click on it goes to the tab. Play, undock and close are only on the card. Floating, folded, or once the video leaves the sidebar (undocked, closed, or its tab closed) → the row is a full row again; another tab's row is always a full row.
+  Test: MiniPlayerDockTests.theDockedVideosRowIsItsCaption
+  Test: MiniPlayerDockTests.theRowIsTheCaptionOnlyWhileItsVideoIsDocked
+  Test: MiniPlayerDockTests.anotherTabsMediaKeepsAFullRow
+- Docked → its now-playing row shows, even one hidden earlier or past the three newest; that row's Hide (its × while it's a full row) takes the video away with the row, and it plays on in its tab.
   Test: MiniPlayerDockTests.theDockedVideosRowAlwaysShows
 
 ## Picked rows
