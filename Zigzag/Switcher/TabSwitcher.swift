@@ -147,19 +147,22 @@ final class CardCloseButton: InteractiveView {
 }
 
 /// The × drawn as two round-capped strokes crossing on the view's center.
-private final class CrossView: NSView {
+final class CrossView: NSView {
     var tint: NSColor = Tokens.Color.icon { didSet { needsDisplay = true } }
+    /// The ink box, round caps included, and the stroke.
+    var side: CGFloat = CardCloseButton.glyphSide { didSet { needsDisplay = true } }
+    var stroke: CGFloat = CardCloseButton.glyphStroke { didSet { needsDisplay = true } }
 
     override func draw(_ dirtyRect: NSRect) {
         // Each stroke's ends sit half a stroke inside the ink box, so the caps reach its edges.
-        let half = (CardCloseButton.glyphSide - CardCloseButton.glyphStroke) / 2
+        let half = (side - stroke) / 2
         let c = NSPoint(x: bounds.midX, y: bounds.midY)
         let path = NSBezierPath()
         path.move(to: NSPoint(x: c.x - half, y: c.y - half))
         path.line(to: NSPoint(x: c.x + half, y: c.y + half))
         path.move(to: NSPoint(x: c.x - half, y: c.y + half))
         path.line(to: NSPoint(x: c.x + half, y: c.y - half))
-        path.lineWidth = CardCloseButton.glyphStroke
+        path.lineWidth = stroke
         path.lineCapStyle = .round
         tint.setStroke()
         path.stroke()
