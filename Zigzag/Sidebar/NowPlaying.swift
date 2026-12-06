@@ -27,6 +27,19 @@ final class NowPlayingView: InteractiveView {
     private func dockSymbol(_ control: MiniPlayerLayout.DockControl) -> String {
         Self.dockSymbol(control, docks: showDocks)
     }
+    /// When its dock button was last pressed, in seconds since the Mac started.
+    private var dockPressedAt: TimeInterval?
+    /// A click on the row that isn't one to go to its tab: the second of a double-click, or one right after Show
+    /// Video, whose button goes from under the pointer once the row is its video's caption.
+    func isStray(_ event: NSEvent) -> Bool {
+        if Self.isSecondClick(event) { return true }
+        return dockPressedAt.map { ProcessInfo.processInfo.systemUptime - $0 < NSEvent.doubleClickInterval } ?? false
+    }
+    /// The second click of a double-click.
+    static func isSecondClick(_ event: NSEvent) -> Bool {
+        [.leftMouseDown, .leftMouseUp].contains(event.type) && event.clickCount > 1
+    }
+    func dockPressed() { dockPressedAt = ProcessInfo.processInfo.systemUptime }
 
     /// Under its video docked in the sidebar (#711): the card's caption, its site and title and the volume only;
     /// play, undock and close are the card's.

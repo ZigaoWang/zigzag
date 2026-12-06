@@ -331,6 +331,8 @@
 - A now-playing row whose page plays a video the mini player isn't showing (one that didn't follow you, or minimized) → the row has Show Video, which puts that video in the mini player.
   Test: MiniPlayerDockTests.aRowWhoseVideoIsntShownOffersShowVideo
   Test: MiniPlayerDockTests.aClosedTabLeavesNoShowVideoBehind
+- Show Video → its glyph is the sidebar's when the video goes into the sidebar and picture in picture's when it floats; a click on it shows the video and leaves you on the tab you're on, and so does a double-click or another click right after where the button was.
+  Test: MiniPlayerDockTests.aClickOnShowVideoShowsItAndStaysOnYourTab
 - Show a mini player when you switch tabs off → Show Video still puts the row's video in the mini player, and the setting stays off; the setting only decides whether videos follow you by themselves.
   Test: MiniPlayerDockTests.showVideoWorksWithTheSettingOff
 - A feed's muted autoplay, even one you pressed → it never follows.

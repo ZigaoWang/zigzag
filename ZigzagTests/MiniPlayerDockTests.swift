@@ -1323,6 +1323,91 @@ struct MiniPlayerDockTests {
         }
     }
 
+    /// A real click, through the window, at a point in it; `count` 2 is the second click of a double-click.
+    private func click(at point: NSPoint, in window: NSWindow, count: Int = 1) throws {
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1))
+            window.sendEvent(event)
+        }
+    }
+
+    /// How far a button's glyph, as drawn, sits from the middle of the button, in points.
+    private func inkOffset(of button: IconButton) throws -> CGSize {
+        button.layoutSubtreeIfNeeded()
+        button.displayIfNeeded()
+        let scale = 4, size = button.bounds.size
+        let w = Int(size.width) * scale, h = Int(size.height) * scale
+        let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                                                isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        let context = try #require(NSGraphicsContext(bitmapImageRep: rep)).cgContext
+        context.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+        // The glyph alone, without the button's wash.
+        for view in button.subviews { view.layer.map { layer in context.saveGState(); context.translateBy(x: view.frame.minX, y: view.frame.minY); layer.render(in: context); context.restoreGState() } }
+        var minX = w, maxX = -1, minY = h, maxY = -1
+        for y in 0..<h { for x in 0..<w where (rep.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.2 {
+            minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+        } }
+        try #require(maxX >= 0, "no glyph drawn")
+        return CGSize(width: (CGFloat(minX + maxX + 1) / 2 - CGFloat(w) / 2) / CGFloat(scale), height: (CGFloat(minY + maxY + 1) / 2 - CGFloat(h) / 2) / CGFloat(scale))
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aClickOnShowVideoShowsItAndStaysOnYourTab() async throws {
+        for docked in [false, true] {
+            try await autoplaying { controller, manager, tab, other in
+                let player = controller.miniPlayer, sidebar = controller.sidebar
+                MiniPlayer.docks = docked
+                // Heard, with the setting off: it stays in its tab, which gets a row.
+                PictureInPicture.followsTabs = false
+                tab.debugShowSound(playing: true, muted: false)
+                manager.select(other)
+                try await wait("\(docked): its row offers Show Video") { row(for: tab, in: sidebar)?.dockControl == .show }
+                sidebar.layoutSubtreeIfNeeded()
+                let shown = try #require(row(for: tab, in: sidebar))
+                let button = shown.dockButton
+                #expect(!button.isHidden && !player.isShowing)
+                // It says where the video goes, and what it does.
+                #expect(button.symbol == (docked ? "sidebar.left" : "pip"), "\(docked): \(button.symbol)")
+                #expect(button.toolTip == "Show Video" && button.accessibilityLabel() == "Show Video")
+                // In its slot as play and mute are in theirs, its glyph in the middle.
+                #expect(button.frame.size == shown.playButton.frame.size && button.frame.minY == shown.playButton.frame.minY)
+                #expect(button.frame.maxX == shown.playButton.frame.minX - NowPlayingView.buttonGap)
+                for (name, each) in [("dock", button), ("play", shown.playButton), ("mute", shown.muteButton)] {
+                    let off = try inkOffset(of: each)
+                    print("MiniPlayerDockTests row glyph \(docked ? "docked" : "floating") \(name) \(each.symbol): off center by \(off)")
+                    #expect(abs(off.width) <= 0.5 && abs(off.height) <= 0.5, "\(name) \(each.symbol): \(off)")
+                }
+                // The click lands on the button, not on the row under it.
+                let window = try #require(shown.window)
+                let point = button.convert(NSPoint(x: button.bounds.midX, y: button.bounds.midY), to: nil)
+                let hit = window.contentView?.superview?.hitTest(point)
+                #expect(hit === button, "\(String(describing: hit))")
+                try click(at: point, in: window)
+                try await wait("\(docked): the video is in the player") { player.holds(tab) }
+                #expect(manager.selectedTab === other)
+                if docked {
+                    try await wait("docked") { player.card?.isDocked == true && !player.debugCardHidden }
+                    sidebar.layoutSubtreeIfNeeded()
+                    // The row is the caption now: where the button was is the row itself.
+                    #expect(shown.isCaption && window.contentView?.superview?.hitTest(point) === shown)
+                }
+                // A double-click's second click changes nothing, nor does one more where the button no longer is.
+                try click(at: point, in: window, count: 2)
+                if docked { try click(at: point, in: window) }
+                try await Task.sleep(for: .milliseconds(400))
+                #expect(manager.selectedTab === other && player.holds(tab), "\(docked)")
+                #expect(MiniPlayer.docks == docked && player.card?.isDocked == docked, "\(docked)")
+                // Later, the caption goes to its tab as it did.
+                if docked {
+                    try await Task.sleep(for: .seconds(NSEvent.doubleClickInterval))
+                    try click(at: point, in: window)
+                    #expect(manager.selectedTab === tab)
+                }
+            }
+        }
+    }
+
     // MARK: Docking, frame by frame
 
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
