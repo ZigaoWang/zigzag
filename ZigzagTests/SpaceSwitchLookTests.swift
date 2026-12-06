@@ -730,4 +730,27 @@ struct SpaceSwitchLookTests {
             }
         }
     }
+
+    /// A split shown after one page at the same size has each pane where it sits at once, before any layout: the
+    /// landing goes to the screen before the window lays out again.
+    @Test func aSplitAfterOnePagePlacesItsPanesWithoutALayout() throws {
+        let space = Library.shared.addSpace(name: "Work", color: .ink)
+        defer { Library.shared.removeSpace(space.id) }
+        let alone = Tab(url: nil, title: "Alone", spaceID: space.id)
+        let left = Tab(url: nil, title: "Left", spaceID: space.id), right = Tab(url: nil, title: "Right", spaceID: space.id)
+        let size = NSSize(width: 800, height: 600)
+        for tab in [alone, left, right] { tab.debugUseSnapshot(pagePicture(size)) }
+        let page = SwipePageView(frame: NSRect(origin: .zero, size: size))
+        page.show(alone, of: space)
+        #expect(page.debugPanes.frames.isEmpty)
+        let frames = [NSRect(x: 0, y: 0, width: 396, height: 600), NSRect(x: 404, y: 0, width: 396, height: 600)]
+        page.show(left, of: space, panes: [(left, frames[0]), (right, frames[1])])
+        #expect(page.debugPanes.frames == frames)
+        #expect(page.debugPanes.shadow == frames[0].union(frames[1]))
+        let other = [NSRect(x: 0, y: 0, width: 500, height: 600), NSRect(x: 508, y: 0, width: 292, height: 600)]
+        page.show(left, of: space, panes: [(left, other[0]), (right, other[1])])
+        #expect(page.debugPanes.frames == other)
+        page.show(alone, of: space)
+        #expect(page.debugPanes.frames.isEmpty && page.debugPanes.shadow == page.bounds)
+    }
 }
