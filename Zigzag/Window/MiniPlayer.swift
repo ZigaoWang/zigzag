@@ -1534,9 +1534,14 @@ final class MiniPlayerView: NSView {
     /// How far the top row's corner glyphs' ink is from the card's edges: close's × centered in its button.
     private var visibleMargin: CGFloat {
         let s = sizes
+        if let margin, margin.sizes == s { return margin.value }
         let ink = Tokens.Symbol.inkSize(of: Self.overlayGlyph("xmark", size: s.topGlyph, weight: s.weight), key: "overlay xmark \(s.topGlyph) \(s.weight.rawValue)")
-        return round(s.inset + (s.top - ink.width) / 2)
+        let value = round(s.inset + (s.top - ink.width) / 2)
+        margin = (s, value)
+        return value
     }
+    /// `visibleMargin` for the sizes it was measured at: a drag or resize lays the card out every frame.
+    private var margin: (sizes: Sizes, value: CGFloat)?
 
     private func layoutControls() {
         applySizes()
