@@ -186149,7 +186149,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "解除安裝「%@」"
+            "value" : "卸載「%@」"
           }
         }
       }
@@ -186415,7 +186415,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "解除安裝 %lld 個網頁"
+                  "value" : "卸載 %lld 個網頁"
                 }
               }
             }
@@ -186501,7 +186501,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "解除安裝網頁"
+            "value" : "卸載網頁"
           }
         }
       }
@@ -186584,7 +186584,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "解除安裝網頁"
+            "value" : "卸載網頁"
           }
         }
       }
