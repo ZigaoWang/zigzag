@@ -349,7 +349,9 @@ final class PillButton: InteractiveView {
     }
 
     /// Room on each side of the title: a touch more for the outlined and filled looks, which read as objects.
-    private var sidePad: CGFloat { style == .quiet ? Tokens.Space.x3 : Tokens.Space.x4 - 2 }
+    private var sidePad: CGFloat { padding ?? (style == .quiet ? Tokens.Space.x3 : Tokens.Space.x4 - 2) }
+    /// Room each side of the title in place of the style's own (the guide's Skip).
+    var padding: CGFloat? { didSet { invalidateIntrinsicContentSize(); needsLayout = true } }
 
     /// From the edge to the title at fitting width, so a quiet button's words can line up with text above it.
     var textInset: CGFloat { sidePad }
