@@ -56,6 +56,20 @@ final class MiniPlayer {
     init(controller: BrowserWindowController) {
         self.controller = controller
         showableWatch = PageVideos.shared.reported.observe { [weak self] page in self?.showableChanged(in: page) }
+        // Chosen anywhere (another window's card, Settings): the video moves at once, after whatever chose it.
+        choiceWatch = NotificationCenter.default.addObserver(forName: Self.docksChanged, object: nil, queue: .main) { [weak self] _ in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.followChoice() } }
+        }
+    }
+
+    isolated deinit { choiceWatch.map(NotificationCenter.default.removeObserver) }
+
+    private var choiceWatch: NSObjectProtocol?
+
+    private func followChoice() {
+        guard card != nil, !isDocking, card?.isDragging != true else { return }
+        place()
+        controller?.miniPlayerChanged()
     }
 
     /// Tabs whose now-playing row offers Show Video: their page plays a video the card isn't showing.
@@ -83,11 +97,17 @@ final class MiniPlayer {
         set { UserDefaults.standard.set(newValue.map(Double.init), forKey: "MiniPlayerSize") }
     }
 
-    /// Docked in the sidebar, as you last chose (#711); floating until then.
+    /// Docked in the sidebar, as you last chose (#711), from the card, its row, a drop or Settings; floating until then.
     static var docks: Bool {
         get { UserDefaults.standard.bool(forKey: "MiniPlayerDocked") }
-        set { UserDefaults.standard.set(newValue, forKey: "MiniPlayerDocked") }
+        set {
+            guard newValue != docks else { return }
+            UserDefaults.standard.set(newValue, forKey: "MiniPlayerDocked")
+            NotificationCenter.default.post(name: docksChanged, object: nil)
+        }
     }
+    /// `docks` changed: every window's player goes where it says, and Settings shows it.
+    static let docksChanged = Notification.Name("MiniPlayerDocksChanged")
 
     /// The card is in the sidebar's dock, or gliding to it.
     private(set) var isDocked = false

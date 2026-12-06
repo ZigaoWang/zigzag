@@ -1500,6 +1500,12 @@
         "value": "Панель закладок браузера попадает в вашу Панель закладок, а остальное — в Другие закладки. То, что уже есть, дважды не добавляется."
       }
     },
+    "A video taken as you leave Zigzag always floats.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Видео, которое уходит с вами при выходе из Zigzag, всегда плавает поверх окон."
+      }
+    },
     "Add Bookmark": {
       "stringUnit": {
         "state": "translated",
@@ -1624,6 +1630,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Экспортировать закладки…"
+      }
+    },
+    "Floating": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Плавающий"
       }
     },
     "Get new features first and help catch bugs before everyone else. A beta can break.": {
@@ -6302,6 +6314,12 @@
         "value": "В панели над страницей в режиме разработчика: её полный адрес, консоль, исследование элемента, вид и размер страницы и другое. Если выключить, они находятся в настройках сайта."
       }
     },
+    "In the Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "В боковом меню"
+      }
+    },
     "Inspect": {
       "stringUnit": {
         "state": "translated",
@@ -7086,6 +7104,18 @@
       "stringUnit": {
         "state": "translated",
         "value": "Микрофон"
+      }
+    },
+    "Mini player": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Мини-плеер"
+      }
+    },
+    "mini player dock sidebar floating picture in picture pip": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "мини-плеер закрепить боковое меню плавающий картинка в картинке pip"
       }
     },
     "Mini player is off. Turn it on again in Settings › Tabs.": {

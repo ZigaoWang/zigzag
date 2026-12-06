@@ -31,6 +31,12 @@
         "value": "Bir tarayıcının yer işaretleri çubuğu Yer İşaretleri Çubuğu’na, geri kalanı Diğer Yer İşaretleri’ne gelir. Burada zaten olan hiçbir şey iki kez eklenmez."
       }
     },
+    "A video taken as you leave Zigzag always floats.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zigzag’dan ayrılırken alınan bir video her zaman yüzer."
+      }
+    },
     "Add Bookmark": {
       "stringUnit": {
         "state": "translated",
@@ -187,6 +193,12 @@
         "value": "Dosya, indirmeyi önce sayfanın oturumunu kullanarak Zigzag’e kaydeder, sonra kaydedilen dosyayı devreder; bağlantılar yine adresleriyle devredilir."
       }
     },
+    "Floating": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Yüzen"
+      }
+    },
     "GitHub usernames have only letters, numbers and single hyphens.": {
       "stringUnit": {
         "state": "translated",
@@ -215,6 +227,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "Yer İşaretlerini İçe Aktar…"
+      }
+    },
+    "In the Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Kenar çubuğunda"
+      }
+    },
+    "Mini player": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Mini oynatıcı"
+      }
+    },
+    "mini player dock sidebar floating picture in picture pip": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "mini oynatıcı yerleştir kenar çubuğu yüzen pencere içinde pencere pip"
       }
     },
     "More Bookmarks": {

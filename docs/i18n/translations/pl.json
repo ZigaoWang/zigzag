@@ -31,6 +31,12 @@
         "value": "Pasek zakładek przeglądarki trafia do Twojego Paska zakładek, a reszta do Innych zakładek. Nic, co już tu jest, nie zostanie dodane drugi raz."
       }
     },
+    "A video taken as you leave Zigzag always floats.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Wideo przeniesione przy opuszczaniu aplikacji Zigzag zawsze pływa."
+      }
+    },
     "Add Bookmark": {
       "stringUnit": {
         "state": "translated",
@@ -199,6 +205,12 @@
         "value": "Opcja „Plik” najpierw zachowuje pobrany plik w Zigzag, używając sesji strony, a następnie przekazuje zachowany plik. Linki nadal przekazują swój adres."
       }
     },
+    "Floating": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Pływający"
+      }
+    },
     "GitHub usernames have only letters, numbers and single hyphens.": {
       "stringUnit": {
         "state": "translated",
@@ -227,6 +239,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "Importuj zakładki…"
+      }
+    },
+    "In the Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Na pasku bocznym"
+      }
+    },
+    "Mini player": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Miniodtwarzacz"
+      }
+    },
+    "mini player dock sidebar floating picture in picture pip": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "miniodtwarzacz dokuj pasek boczny pływający obraz w obrazie pip"
       }
     },
     "More Bookmarks": {

@@ -393,6 +393,47 @@ struct MiniPlayerDockShots {
         }
     }
 
+    /// Settings › Tabs' Video rows with Mini player among them, light and dark: its title, line and choice on the same
+    /// edges as the rows around it.
+    @Test func theSettingSitsWithTheVideoRows() throws {
+        let folder = Self.shots.appendingPathComponent("states")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        func rows(in view: NSView) -> [FormRow] { view.subviews.flatMap { ($0 as? FormRow).map { [$0] } ?? rows(in: $0) } }
+        for dark in [false, true] {
+            let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 820, height: 2400), styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let settings = SettingsView(pane: .tabs)
+            settings.frame = NSRect(x: 0, y: 0, width: 820, height: 2400)
+            window.contentView?.addSubview(settings)
+            settings.layoutSubtreeIfNeeded()
+            pump(0.2)
+            let all = rows(in: settings)
+            let video = ["Show a mini player when you switch tabs", "Show a mini player when you leave Zigzag", "Mini player", "Full screen videos fill"]
+            let found = try video.map { name in try #require(all.first { $0.debugTitle == name }, "\(name)") }
+            let frames = found.map { settings.convert($0.bounds, from: $0) }
+            print("MiniPlayerDockShots settings rows " + zip(video, frames).map { "\($0) \(NSStringFromRect($1))" }.joined(separator: ", "))
+            // One column: the same left and right edges as its neighbors, its line under its title as theirs are.
+            for frame in frames { #expect(frame.minX == frames[0].minX && frame.maxX == frames[0].maxX, "\(frame)") }
+            let place = settings.debugMiniPlayerPlace, fill = try #require(found[3].subviews.first { $0 is DropdownButton })
+            let a = settings.convert(place.bounds, from: place), b = settings.convert(fill.bounds, from: fill)
+            #expect(a.maxX == b.maxX && a.height == b.height, "Mini player's choice \(a), Full screen's \(b)")
+            #expect(abs((a.midY - frames[2].minY) - (b.midY - frames[3].minY)) <= 0.5, "the choice sits in its row as Full screen's does")
+            let titleX = found.map { row in row.debugDetail.convert(row.debugDetail.bounds, to: settings).minX }
+            #expect(Set(titleX).count == 1, "detail lines start at \(titleX)")
+            // The group, drawn.
+            let union = frames.reduce(frames[0]) { $0.union($1) }.insetBy(dx: -16, dy: -16)
+            let rep = try render(settings)
+            let scale: CGFloat = 2
+            let top = settings.isFlipped ? union.minY : settings.bounds.height - union.maxY
+            let crop = try #require(rep.cgImage?.cropping(to: CGRect(x: union.minX * scale, y: top * scale, width: union.width * scale, height: union.height * scale)))
+            let name = "settings-video-\(dark ? "dark" : "light").png"
+            try #require(NSBitmapImageRep(cgImage: crop).representation(using: .png, properties: [:])).write(to: folder.appendingPathComponent(name))
+            print("MiniPlayerDockShots \(folder.appendingPathComponent(name).path)")
+        }
+    }
+
     private static func video(playing: Bool) -> PageVideo {
         PageVideo(index: 0, rect: CGRect(x: 0, y: 0, width: 640, height: 360), natural: CGSize(width: 1280, height: 720),
                   isPlaying: playing, time: 40, duration: 120)

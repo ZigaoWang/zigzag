@@ -1836,6 +1836,8 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var pipToggle = Toggle()
     private lazy var leavePipToggle = Toggle()
     private lazy var fullScreenFill = DropdownButton()
+    /// Floating or in the sidebar: the mini player's dock button, its row's and a drop choose the same (#711).
+    private lazy var miniPlayerPlace = DropdownButton()
     private lazy var suggestionsToggle = Toggle()
     private lazy var borderlessToggle = Toggle()
     private lazy var addressPlaceMenu = DropdownButton()
@@ -1848,10 +1850,12 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var bookmarksBarToggle = Toggle()
     #if DEBUG
     var debugBookmarksBarSwitch: Toggle { bookmarksBarToggle }
+    var debugMiniPlayerPlace: DropdownButton { miniPlayerPlace }
     #endif
     private lazy var pinnedTilesToggle = Toggle()
     private var sideToken: NSObjectProtocol?
     private var bookmarksBarToken: NSObjectProtocol?
+    private var miniPlayerPlaceToken: NSObjectProtocol?
     private lazy var largeNamesToggle = Toggle()
     private let quitToggle = Toggle()
     let syncRows = SyncSettingsRows()
@@ -1998,6 +2002,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     isolated deinit {
         sideToken.map(NotificationCenter.default.removeObserver)
         bookmarksBarToken.map(NotificationCenter.default.removeObserver)
+        miniPlayerPlaceToken.map(NotificationCenter.default.removeObserver)
     }
 
     override var isFlipped: Bool { true }
@@ -2467,6 +2472,20 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                control: leavePipToggle)
         leaveRow.keywords = String(localized: "mini player picture in picture pip floating video other app desktop space leave switch away background automatic", comment: "Words that find the Show a mini player when you leave Zigzag setting with Find a setting in Settings. Not shown.")
         videoGroup.add(leaveRow)
+        miniPlayerPlace.options = [
+            DropdownButton.Option(title: String(localized: "Floating", comment: "A choice for “Mini player” in Settings › Tabs: the mini player floats over the page.")),
+            DropdownButton.Option(title: String(localized: "In the Sidebar", comment: "A choice for “Mini player” in Settings › Tabs: the mini player sits in the sidebar, above its tab's now-playing row.")),
+        ]
+        miniPlayerPlace.onSelect = { index in MiniPlayer.docks = index == 1 }
+        let placeRow = FormRow(title: String(localized: "Mini player", comment: "A setting in Settings › Tabs: where the mini player shows. Followed by Floating or In the Sidebar."),
+                               detail: String(localized: "A video taken as you leave Zigzag always floats.", comment: "Explanation under “Mini player” in Settings › Tabs."),
+                               control: miniPlayerPlace)
+        placeRow.keywords = String(localized: "mini player dock sidebar floating picture in picture pip", comment: "Words that find the Mini player setting with Find a setting in Settings. Not shown.")
+        videoGroup.add(placeRow)
+        // The card's and the row's dock buttons, and a drop onto the sidebar, choose it too.
+        miniPlayerPlaceToken = NotificationCenter.default.addObserver(forName: MiniPlayer.docksChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.miniPlayerPlace.selectedIndex = MiniPlayer.docks ? 1 : 0 }
+        }
         fullScreenFill.options = PageFullScreen.Fill.allCases.map { fill in
             let title = switch fill {
             case .screen: String(localized: "The Whole Screen", comment: "A choice for “Full screen videos fill” in Settings › Tabs: a video in full screen covers the whole screen, as usual.")
@@ -5458,6 +5477,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         if isBuilt(.tabs) {
             pipToggle.isOn = PictureInPicture.followsTabs
             leavePipToggle.isOn = AutoPictureInPicture.isOn
+            miniPlayerPlace.selectedIndex = MiniPlayer.docks ? 1 : 0
             fullScreenFill.selectedIndex = PageFullScreen.Fill.allCases.firstIndex(of: PageFullScreen.fill) ?? 0
             newTabPlace.selectedIndex = TabManager.NewTabPlace.allCases.firstIndex(of: TabManager.newTabPlace) ?? 0
             controlTabOrder.selectedIndex = TabSwitcher.Order.allCases.firstIndex(of: TabSwitcher.order) ?? 0

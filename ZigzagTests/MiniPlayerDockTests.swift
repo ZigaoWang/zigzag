@@ -794,6 +794,35 @@ struct MiniPlayerDockTests {
         }
     }
 
+    // MARK: Settings
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func theSettingIsTheSameChoiceAsTheDockButton() async throws {
+        try await withPlayer(docked: false) { session, player, _ in
+            let settings = SettingsView(pane: .tabs)
+            settings.layoutSubtreeIfNeeded()
+            let place = settings.debugMiniPlayerPlace
+            #expect(place.selectedIndex == 0 && place.options.map(\.title) == ["Floating", "In the Sidebar"])
+            // In the Sidebar here: the video in the player moves there at once.
+            place.selectedIndex = 1
+            place.onSelect?(1)
+            try await wait("docked from Settings") { player.card?.isDocked == true }
+            #expect(MiniPlayer.docks)
+            // Floated from the card: Settings says so.
+            player.card?.debugPress("dock")
+            try await wait("floating from the card") { player.card?.isDocked == false && player.card?.isSettling == false }
+            #expect(!MiniPlayer.docks && place.selectedIndex == 0)
+            // Docked from its row: the same.
+            session.controller.sidebar.onNowPlayingDock?(session.tab)
+            try await wait("docked from the row") { player.card?.isDocked == true }
+            #expect(place.selectedIndex == 1)
+            // Floating here: it floats.
+            place.selectedIndex = 0
+            place.onSelect?(0)
+            try await wait("floating from Settings") { player.card?.isDocked == false }
+        }
+    }
+
     // MARK: Leaving the tab the first time
 
     /// A page whose player you press play on while it's small, which the page then lays out at full size with no

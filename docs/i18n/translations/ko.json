@@ -31,6 +31,12 @@
         "value": "브라우저의 책갈피 막대는 책갈피 막대로, 나머지는 기타 책갈피로 들어옵니다. 이미 있는 항목은 두 번 추가되지 않습니다."
       }
     },
+    "A video taken as you leave Zigzag always floats.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zigzag를 떠날 때 옮겨진 비디오는 항상 떠 있습니다."
+      }
+    },
     "Add Bookmark": {
       "stringUnit": {
         "state": "translated",
@@ -181,6 +187,12 @@
         "value": "파일을 선택하면 페이지의 세션을 사용해 Zigzag에서 먼저 다운로드를 저장한 후 저장된 파일을 전달합니다. 링크는 계속 주소를 전달합니다."
       }
     },
+    "Floating": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "띄우기"
+      }
+    },
     "GitHub usernames have only letters, numbers and single hyphens.": {
       "stringUnit": {
         "state": "translated",
@@ -209,6 +221,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "책갈피 가져오기…"
+      }
+    },
+    "In the Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "사이드바에"
+      }
+    },
+    "Mini player": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "미니 플레이어"
+      }
+    },
+    "mini player dock sidebar floating picture in picture pip": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "mini player dock sidebar floating 미니 플레이어 고정 사이드바 띄우기 PIP"
       }
     },
     "More Bookmarks": {

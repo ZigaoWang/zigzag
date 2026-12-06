@@ -31,6 +31,12 @@
         "value": "La barra de marcadores de un navegador va a tu Barra de marcadores y el resto a Otros marcadores. Lo que ya está aquí no se añade dos veces."
       }
     },
+    "A video taken as you leave Zigzag always floats.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Un vídeo que se lleva al salir de Zigzag siempre flota."
+      }
+    },
     "Add Bookmark": {
       "stringUnit": {
         "state": "translated",
@@ -187,6 +193,12 @@
         "value": "Archivo guarda primero la descarga en Zigzag, con la sesión de la página, y después envía el archivo guardado; los enlaces siguen enviando su dirección."
       }
     },
+    "Floating": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Flotante"
+      }
+    },
     "GitHub usernames have only letters, numbers and single hyphens.": {
       "stringUnit": {
         "state": "translated",
@@ -215,6 +227,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "Importar marcadores…"
+      }
+    },
+    "In the Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "En la barra lateral"
+      }
+    },
+    "Mini player": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Minirreproductor"
+      }
+    },
+    "mini player dock sidebar floating picture in picture pip": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "minirreproductor acoplar barra lateral flotante imagen en imagen pip"
       }
     },
     "More Bookmarks": {

@@ -31,6 +31,12 @@
         "value": "De bladwijzerbalk van een browser komt in je Bladwijzerbalk en de rest in Andere bladwijzers. Wat hier al staat, wordt niet dubbel toegevoegd."
       }
     },
+    "A video taken as you leave Zigzag always floats.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Een video die meegaat als je Zigzag verlaat, zweeft altijd."
+      }
+    },
     "Add Bookmark": {
       "stringUnit": {
         "state": "translated",
@@ -187,6 +193,12 @@
         "value": "Bij Bestand bewaart Zigzag de download eerst, met de sessie van de pagina, en geeft daarna het bewaarde bestand door; bij links wordt nog steeds het adres doorgegeven."
       }
     },
+    "Floating": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Zwevend"
+      }
+    },
     "GitHub usernames have only letters, numbers and single hyphens.": {
       "stringUnit": {
         "state": "translated",
@@ -215,6 +227,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "Importeer bladwijzers…"
+      }
+    },
+    "In the Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "In navigatiekolom"
+      }
+    },
+    "Mini player": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Minispeler"
+      }
+    },
+    "mini player dock sidebar floating picture in picture pip": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "minispeler vastzetten navigatiekolom zwevend beeld-in-beeld pip"
       }
     },
     "More Bookmarks": {

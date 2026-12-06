@@ -1098,6 +1098,12 @@
         "value": "La barre de signets d’un navigateur arrive dans votre Barre de signets, et le reste dans Autres signets. Rien de ce qui est déjà ici n’est ajouté deux fois."
       }
     },
+    "A video taken as you leave Zigzag always floats.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Une vidéo emportée quand vous quittez Zigzag flotte toujours."
+      }
+    },
     "Add Bookmark": {
       "stringUnit": {
         "state": "translated",
@@ -1210,6 +1216,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Exporter les signets…"
+      }
+    },
+    "Floating": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Flottant"
       }
     },
     "Get new features first and help catch bugs before everyone else. A beta can break.": {
@@ -5708,6 +5720,12 @@
         "value": "Dans la barre au-dessus d’une page en mode développeur : son adresse complète, la console, l’inspection d’un élément, l’apparence et la taille de la page, et plus encore. Si cette option est désactivée, ces outils se trouvent dans les Réglages du site."
       }
     },
+    "In the Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Dans la barre latérale"
+      }
+    },
     "Inspect": {
       "stringUnit": {
         "state": "translated",
@@ -6480,6 +6498,18 @@
       "stringUnit": {
         "state": "translated",
         "value": "Micro"
+      }
+    },
+    "Mini player": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Mini-lecteur"
+      }
+    },
+    "mini player dock sidebar floating picture in picture pip": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "mini-lecteur ancrer barre latérale flottant image dans l’image pip"
       }
     },
     "Mini player is off. Turn it on again in Settings › Tabs.": {

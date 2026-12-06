@@ -31,6 +31,12 @@
         "value": "La barra dei segnalibri di un browser arriva nella tua Barra dei segnalibri e il resto in Altri segnalibri. Ciò che è già qui non viene aggiunto due volte."
       }
     },
+    "A video taken as you leave Zigzag always floats.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Un video preso quando lasci Zigzag è sempre fluttuante."
+      }
+    },
     "Add Bookmark": {
       "stringUnit": {
         "state": "translated",
@@ -187,6 +193,12 @@
         "value": "File salva prima il download in Zigzag, usando la sessione della pagina, poi trasferisce il file salvato; i link trasferiscono comunque il proprio indirizzo."
       }
     },
+    "Floating": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Fluttuante"
+      }
+    },
     "GitHub usernames have only letters, numbers and single hyphens.": {
       "stringUnit": {
         "state": "translated",
@@ -215,6 +227,24 @@
       "stringUnit": {
         "state": "translated",
         "value": "Importa segnalibri…"
+      }
+    },
+    "In the Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Nella barra laterale"
+      }
+    },
+    "Posizione del mini player": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Posizione del mini player"
+      }
+    },
+    "mini player dock sidebar floating picture in picture pip": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "mini player aggancia barra laterale fluttuante picture in picture pip"
       }
     },
     "More Bookmarks": {

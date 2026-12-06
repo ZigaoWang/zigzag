@@ -1224,6 +1224,12 @@
         "value": "A barra de marcadores de um navegador vem para a sua Barra de marcadores e o resto para Outros marcadores. Nada que já esteja aqui é adicionado duas vezes."
       }
     },
+    "A video taken as you leave Zigzag always floats.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Um vídeo levado ao sair do Zigzag sempre flutua."
+      }
+    },
     "Add Bookmark": {
       "stringUnit": {
         "state": "translated",
@@ -1336,6 +1342,12 @@
       "stringUnit": {
         "state": "translated",
         "value": "Exportar marcadores…"
+      }
+    },
+    "Floating": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Flutuante"
       }
     },
     "Get new features first and help catch bugs before everyone else. A beta can break.": {
@@ -5924,6 +5936,12 @@
         "value": "Na barra acima de uma página no Modo de desenvolvedor: o endereço completo, o console, a inspeção de um elemento, o visual e o tamanho da página e mais. Com isto desativado, ficam em Ajustes do site."
       }
     },
+    "In the Sidebar": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Na barra lateral"
+      }
+    },
     "Inspect": {
       "stringUnit": {
         "state": "translated",
@@ -6702,6 +6720,18 @@
       "stringUnit": {
         "state": "translated",
         "value": "Microfone"
+      }
+    },
+    "Posição do mini player": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Posição do mini player"
+      }
+    },
+    "mini player dock sidebar floating picture in picture pip": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "mini player encaixar barra lateral flutuante picture in picture pip"
       }
     },
     "Mini player is off. Turn it on again in Settings › Tabs.": {

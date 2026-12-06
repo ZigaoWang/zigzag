@@ -117,6 +117,10 @@
 - A trackpad or Magic Mouse → scrolls, swipes and pinches as before, on or off; the sidebar's own scrolling and its sideways switch between spaces are left alone.
   Test: WheelGlideTests.aTrackpadIsLeftAlone
 
+## Mini player
+- Settings › Tabs › Mini player → Floating or In the Sidebar, the same choice as the mini player's dock button, its now-playing row's and a drop onto the sidebar; Floating until you choose. Chosen here with a video in the mini player → it moves there at once; chosen on the player or its row → Settings shows it.
+  Test: MiniPlayerDockTests.theSettingIsTheSameChoiceAsTheDockButton
+
 ## Installed Apps
 - An installed app on a disk that isn't connected → it stays in Settings › General › Installed Apps and in what's saved, marked On a disk that isn't connected, with Open and Show in Finder off until the disk is back.
   Test: WebAppTests.anAppOnADiskThatIsntConnectedStaysListed
