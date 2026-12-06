@@ -1,0 +1,410 @@
+import AppKit
+import Testing
+import WebKit
+@testable import Zigzag
+
+/// The mini player docked in the sidebar (#711): the same card above its tab's now-playing row, floating again
+/// whenever there's no sidebar to sit in. The video in these is a muted canvas stream.
+@MainActor
+@Suite(.serialized)
+struct MiniPlayerDockTests {
+    typealias Session = LongVideoSessionTests.Session
+
+    private func wait(_ what: String, seconds: Double = 4, until done: () -> Bool) async throws {
+        let start = Date()
+        while !done() {
+            if Date().timeIntervalSince(start) > seconds { Issue.record("timed out: \(what)"); return }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
+    /// A window whose mini player holds a playing video, its tab left for another; the player's choices are put back after.
+    private func withPlayer(docked: Bool, _ body: (Session, MiniPlayer, Tab) async throws -> Void) async throws {
+        let defaults = UserDefaults.standard
+        let keys = ["MiniPlayerDocked", "MiniPlayerPlace", "MiniPlayerSize", "MiniPlayerScreen"]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        let onRight = BrowserRootView.sidebarOnRight
+        defer {
+            for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) }
+            if BrowserRootView.sidebarOnRight != onRight { BrowserRootView.sidebarOnRight = onRight }
+        }
+        keys.forEach(defaults.removeObject)
+        if onRight { BrowserRootView.sidebarOnRight = false }
+        MiniPlayer.docks = docked
+        Tokens.Motion.debugReduceMotion = true
+        defer { Tokens.Motion.debugReduceMotion = false }
+        setenv("ZIGZAG_MINI_ANY", "1", 1)
+        defer { unsetenv("ZIGZAG_MINI_ANY") }
+        let session = try await Session()
+        defer { session.close() }
+        let other = session.manager.newTab(url: URL(string: "about:blank")!, spaceID: Library.shared.spaces[0].id, select: false)
+        session.manager.select(session.tab)
+        try await Task.sleep(for: .milliseconds(500))
+        session.manager.select(other)
+        try await wait("the mini player takes the video") { session.controller.miniPlayer.holds(session.tab) }
+        try await body(session, session.controller.miniPlayer, other)
+    }
+
+    private func row(for tab: Tab, in sidebar: SidebarView) -> NowPlayingView? {
+        sidebar.nowPlayingCards.first { $0.tab === tab && !$0.isLeaving }
+    }
+
+    /// The sidebar's place on screen, as the card's own places are told.
+    private func place(of sidebar: SidebarView) throws -> NSRect {
+        let window = try #require(sidebar.window)
+        return MiniPlayer.global(window.convertToScreen(sidebar.convert(sidebar.bounds, to: nil)))
+    }
+
+    // MARK: Arithmetic
+
+    @Test func itDocksOnlyInASidebarShownInItsWindow() {
+        #expect(MiniPlayerLayout.docks(chosen: true, sidebarShown: true, windowShowing: true, tabOnScreen: false))
+        // Floating is the choice.
+        #expect(!MiniPlayerLayout.docks(chosen: false, sidebarShown: true, windowShowing: true, tabOnScreen: false))
+        // The sidebar hidden, or out over the page while hidden.
+        #expect(!MiniPlayerLayout.docks(chosen: true, sidebarShown: false, windowShowing: true, tabOnScreen: false))
+        // The window in the Dock or on another desktop.
+        #expect(!MiniPlayerLayout.docks(chosen: true, sidebarShown: true, windowShowing: false, tabOnScreen: false))
+        // Taken as you left Zigzag, its tab still on screen.
+        #expect(!MiniPlayerLayout.docks(chosen: true, sidebarShown: true, windowShowing: true, tabOnScreen: true))
+        #expect(MiniPlayerLayout.dockControl(docked: false, folded: false) == .dock)
+        #expect(MiniPlayerLayout.dockControl(docked: true, folded: false) == .undock)
+        #expect(MiniPlayerLayout.dockControl(docked: true, folded: true) == .show)
+    }
+
+    @Test func aVideoOfAnotherShapeShowsWhole() {
+        let slot = MiniPlayerLayout.dockSize(width: 228)
+        #expect(slot == CGSize(width: 228, height: 128))
+        // 16:9 fills it.
+        #expect(MiniPlayerLayout.dockedCard(aspect: 16 / 9, in: slot) == CGRect(origin: .zero, size: slot))
+        // An upright one is as tall as the slot, in its middle.
+        let upright = MiniPlayerLayout.dockedCard(aspect: 9.0 / 16, in: slot)
+        #expect(upright.height == slot.height && upright.width == 72 && upright.midX == slot.width / 2)
+        // A wide one is as wide as the slot, in its middle.
+        let wide = MiniPlayerLayout.dockedCard(aspect: 2.4, in: slot)
+        #expect(wide.width == slot.width && wide.height == 95 && abs(wide.midY - slot.height / 2) <= 0.5)
+        // 4:3 keeps its shape.
+        let classic = MiniPlayerLayout.dockedCard(aspect: 4.0 / 3, in: slot)
+        #expect(classic.height == slot.height && abs(classic.width / classic.height - 4.0 / 3) < 0.01)
+        // Dragged out, the floating card stays under the pointer where it was gripped.
+        let area = CGRect(x: 0, y: 0, width: 1440, height: 900)
+        let lifted = MiniPlayerLayout.lifted(size: CGSize(width: 320, height: 180), grip: CGPoint(x: 0.25, y: 0.5), pointer: CGPoint(x: 500, y: 400), in: area)
+        #expect(lifted == CGRect(x: 420, y: 310, width: 320, height: 180))
+        #expect(area.contains(MiniPlayerLayout.lifted(size: CGSize(width: 320, height: 180), grip: CGPoint(x: 0.9, y: 0.9), pointer: CGPoint(x: 10, y: 10), in: area)))
+    }
+
+    // MARK: In the sidebar
+
+    /// A window with a bare card docked above a tab's now-playing row: no page, nothing playing.
+    private func docked(height: CGFloat, width: CGFloat? = nil, onRight: Bool = false, aspect: CGFloat = 16 / 9,
+                        _ body: (BrowserWindowController, MiniPlayerView, NowPlayingView) throws -> Void) throws {
+        let side = BrowserRootView.sidebarOnRight
+        defer { if BrowserRootView.sidebarOnRight != side { BrowserRootView.sidebarOnRight = side } }
+        if side != onRight { BrowserRootView.sidebarOnRight = onRight }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let first = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Notes")
+        let playing = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "A video")
+        manager.select(first)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: height), sidebarWidth: width)
+        defer { controller.window?.close() }
+        controller.root.frame = NSRect(x: 0, y: 0, width: 1100, height: height)
+        controller.root.layoutSubtreeIfNeeded()
+        let sidebar = controller.sidebar
+        sidebar.setNowPlaying([(tab: playing, paused: false)], dock: (tab: playing, control: .undock))
+        let card = MiniPlayerView()
+        sidebar.playerDock.tab = playing
+        sidebar.playerDock.aspect = aspect
+        sidebar.playerDock.adopt(card)
+        sidebar.dockChanged(animated: false)
+        sidebar.layoutSubtreeIfNeeded()
+        try body(controller, card, try #require(row(for: playing, in: sidebar)))
+    }
+
+    @Test func theVideoFollowsTheSidebarsWidthOnEitherSide() throws {
+        for onRight in [false, true] {
+            for width: CGFloat in [240, 320] {
+                try docked(height: 760, width: width, onRight: onRight) { controller, card, row in
+                    let sidebar = controller.sidebar, dock = sidebar.playerDock
+                    #expect(controller.root.sidebarOnRight == onRight)
+                    #expect(sidebar.dockShows && !dock.isHidden && dock.alphaValue == 1)
+                    // As wide as its row, 16:9, right above it.
+                    #expect(dock.frame.minX == row.frame.minX && dock.frame.width == row.frame.width, "\(dock.frame) over \(row.frame)")
+                    #expect(dock.frame.width == sidebar.bounds.width - Tokens.Sidebar.edge * 2 && abs(sidebar.bounds.width - width) <= 16)
+                    #expect(dock.frame.height == round(dock.frame.width * 9 / 16))
+                    #expect(row.frame.minY - dock.frame.maxY == Tokens.Space.x1)
+                    // The card fills the slot, with the rows' corners.
+                    #expect(card.isDocked && card.frame == dock.bounds)
+                    #expect(dock.layer?.cornerRadius == Tokens.Sidebar.rowRadius && row.layer?.cornerRadius == Tokens.Sidebar.rowRadius)
+                    // The tab list ends above it.
+                    let list = try #require(sidebar.list.enclosingScrollView)
+                    #expect(list.frame.maxY <= dock.frame.minY)
+                    // All of it is inside the sidebar, on its side of the window.
+                    let inRoot = controller.root.convert(dock.bounds, from: dock)
+                    let page = controller.root.cardFrame
+                    #expect(onRight ? inRoot.minX >= page.maxX : inRoot.maxX <= page.minX, "\(inRoot) beside \(page)")
+                }
+            }
+        }
+        // Made wider with the video in it: the video follows.
+        try docked(height: 760, width: 240) { controller, card, row in
+            controller.root.sidebarWidth = 300
+            controller.root.needsLayout = true
+            controller.root.layoutSubtreeIfNeeded()
+            controller.sidebar.layoutSubtreeIfNeeded()
+            let dock = controller.sidebar.playerDock
+            #expect(abs(controller.sidebar.bounds.width - 300) <= 16)
+            #expect(dock.frame.width == controller.sidebar.bounds.width - Tokens.Sidebar.edge * 2 && dock.frame.height == round(dock.frame.width * 9 / 16))
+            #expect(card.frame == dock.bounds && dock.frame.width == row.frame.width)
+        }
+        // An upright video is whole in the middle of the slot.
+        try docked(height: 760, width: 240, aspect: 9.0 / 16) { controller, card, _ in
+            let dock = controller.sidebar.playerDock
+            #expect(dock.frame.height == round(dock.frame.width * 9 / 16))
+            #expect(card.frame.height == dock.bounds.height && card.frame.midX == dock.bounds.midX && card.frame.width < dock.bounds.width / 2)
+        }
+    }
+
+    @Test func aShortWindowKeepsTheVideoFolded() throws {
+        let rows = Tokens.Sidebar.rowHeight * 6 + Tokens.Sidebar.rowGap * 5
+        #expect(MiniPlayerLayout.dockShows(folded: false, room: rows + 132, slot: 132, least: rows))
+        #expect(!MiniPlayerLayout.dockShows(folded: false, room: rows + 131, slot: 132, least: rows))
+        #expect(!MiniPlayerLayout.dockShows(folded: true, room: 2000, slot: 132, least: rows))
+        try docked(height: 380) { controller, card, row in
+            let sidebar = controller.sidebar, dock = sidebar.playerDock
+            let list = try #require(sidebar.list.enclosingScrollView)
+            // Folded: still in the window, out of sight, and the list keeps its room down to the row.
+            #expect(!sidebar.dockShows && card.isDocked && card.window === controller.window)
+            #expect(dock.alphaValue == 0 && dock.frame.height <= 1 && !dock.isHidden)
+            #expect(dock.hitTest(NSPoint(x: dock.frame.midX, y: dock.frame.midY)) == nil)
+            #expect(row.frame.minY - list.frame.maxY == Tokens.Space.x1)
+            // Room again: it shows.
+            controller.root.frame = NSRect(x: 0, y: 0, width: 1100, height: 760)
+            controller.root.layoutSubtreeIfNeeded()
+            sidebar.layoutSubtreeIfNeeded()
+            #expect(sidebar.dockShows && dock.alphaValue == 1 && dock.frame.height == round(dock.frame.width * 9 / 16))
+            #expect(list.frame.height >= rows)
+            // And short again: folded.
+            controller.root.frame = NSRect(x: 0, y: 0, width: 1100, height: 380)
+            controller.root.layoutSubtreeIfNeeded()
+            sidebar.layoutSubtreeIfNeeded()
+            #expect(!sidebar.dockShows && dock.frame.height <= 1)
+        }
+    }
+
+    @Test func theDockedVideosRowAlwaysShows() throws {
+        let ids = (0..<5).map { _ in UUID() }
+        func tab(_ id: UUID, selected: Bool = false) -> NowPlayingChoice.Candidate {
+            .init(id: id, page: "https://video.example/watch", sounding: !selected, isSelected: selected)
+        }
+        var choice = NowPlayingChoice()
+        let all = [tab(ids[4], selected: true)] + ids.prefix(4).reversed().map { tab($0) }
+        // Four play, the first of them the oldest: past the three newest.
+        #expect(choice.pick(from: all) == [ids[3], ids[2], ids[1]])
+        // Its video docked, its row takes the oldest shown one's place.
+        #expect(choice.pick(from: all, keeping: ids[0]) == [ids[3], ids[2], ids[0]])
+        // Hidden earlier, it shows while docked, and stays once it floats.
+        choice.hide(ids[3], page: "https://video.example/watch")
+        #expect(choice.pick(from: all) == [ids[2], ids[1], ids[0]])
+        #expect(choice.pick(from: all, keeping: ids[3]) == [ids[3], ids[2], ids[1]])
+        #expect(choice.pick(from: all) == [ids[3], ids[2], ids[1]])
+        // The tab on screen has no row, docked or not.
+        #expect(choice.pick(from: all, keeping: ids[4]) == [ids[3], ids[2], ids[1]])
+    }
+
+    // MARK: With a video
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func dockingMovesTheSamePlayerIntoTheSidebar() async throws {
+        try await withPlayer(docked: false) { session, player, _ in
+            let sidebar = session.controller.sidebar, tab = session.tab
+            let card = try #require(player.card)
+            let webView = try #require(tab.webView)
+            #expect(!player.isDocked && !card.isDocked && card.window is MiniPlayerPanel)
+            try await wait("the row shows its dock button") { row(for: tab, in: sidebar)?.dockControl == .dock }
+            let button = try #require(row(for: tab, in: sidebar)?.dockButton)
+            #expect(!button.isHidden && button.toolTip == "Dock in Sidebar")
+            try await wait("the video plays in the card") { player.isPlaying(tab) }
+
+            let pageSize = webView.frame.size
+            sidebar.onNowPlayingDock?(tab)
+            try await wait("the card is in the sidebar") { card.isDocked }
+            sidebar.layoutSubtreeIfNeeded()
+            let dock = sidebar.playerDock
+            // The same player, card and page, still playing.
+            #expect(player.card === card && player.holds(tab) && player.isDocked && player.isPlaying(tab))
+            #expect(webView.isDescendant(of: card) && card.superview === dock && card.window === session.controller.window)
+            #expect(tab.isInMiniPlayer && MiniPlayer.docks)
+            // The page keeps its own size in the slot: it's scaled, never laid out again.
+            #expect(webView.frame.size == pageSize, "\(webView.frame.size) was \(pageSize)")
+            // Above its row, as wide, 16:9, and off the page.
+            let playing = try #require(row(for: tab, in: sidebar))
+            #expect(sidebar.dockShows && dock.frame.width == playing.frame.width && dock.frame.height == round(dock.frame.width * 9 / 16))
+            #expect(playing.frame.minY - dock.frame.maxY == Tokens.Space.x1)
+            #expect(!session.controller.root.cardFrame.intersects(session.controller.root.convert(dock.bounds, from: dock)))
+            #expect(playing.dockControl == .undock && playing.dockButton.toolTip == "Undock from Sidebar")
+            // Its panel is put away, and the page keeps the keyboard.
+            #expect(NSApp.windows.filter { $0 is MiniPlayerPanel && $0.isVisible }.isEmpty)
+            #expect(!card.acceptsFirstResponder)
+
+            // Its controls are the floating card's: pause from it, then close.
+            card.debugPress("play")
+            try await wait("its play button pauses") { !player.isPlaying(tab) }
+            #expect(playing.isPaused || !player.isPlaying(tab))
+            card.debugPress("close")
+            #expect(!player.isShowing && !player.isDocked && player.card == nil)
+            try await wait("the dock is emptied") { dock.card == nil }
+            sidebar.layoutSubtreeIfNeeded()
+            #expect(!sidebar.dockShows && dock.isHidden)
+            #expect(!tab.isInMiniPlayer)
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func undockingFloatsTheSamePlayerAgain() async throws {
+        try await withPlayer(docked: false) { session, player, _ in
+            let sidebar = session.controller.sidebar, tab = session.tab
+            let card = try #require(player.card)
+            try await wait("the card rests") { !card.isGrowing && !card.isSettling }
+            let floating = card.globalFrame
+            sidebar.onNowPlayingDock?(tab)
+            try await wait("the card is in the sidebar") { card.isDocked }
+            #expect(player.dockControl(for: tab) == .undock)
+
+            sidebar.onNowPlayingDock?(tab)
+            try await wait("the card floats") { !card.isDocked && !card.isSettling }
+            #expect(player.card === card && player.holds(tab) && !player.isDocked && !MiniPlayer.docks)
+            #expect(card.window is MiniPlayerPanel && card.window?.isVisible == true)
+            #expect(tab.webView?.isDescendant(of: card) == true)
+            // Where and as big as it last floated.
+            #expect(card.globalFrame == floating, "\(card.globalFrame) was \(floating)")
+            sidebar.layoutSubtreeIfNeeded()
+            #expect(!sidebar.dockShows && sidebar.playerDock.card == nil && sidebar.playerDock.isHidden)
+            try await wait("the row offers the dock again") { row(for: tab, in: sidebar)?.dockControl == .dock }
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aDropOverTheSidebarDocksAndOneElsewhereFloats() async throws {
+        try await withPlayer(docked: false) { session, player, _ in
+            let sidebar = session.controller.sidebar, tab = session.tab
+            let card = try #require(player.card)
+            try await wait("the card rests") { !card.isGrowing && !card.isSettling }
+            let over = try place(of: sidebar)
+            // Let go over the page: it stays floating.
+            card.debugDrop(at: NSPoint(x: over.maxX + 400, y: over.midY))
+            #expect(!player.isDocked && !MiniPlayer.docks)
+            try await wait("the card rests") { !card.isSettling }
+            // Let go over the sidebar: it docks.
+            card.debugDrop(at: NSPoint(x: over.midX, y: over.midY))
+            try await wait("the card is in the sidebar") { card.isDocked }
+            #expect(player.isDocked && MiniPlayer.docks && player.card === card && player.holds(tab))
+            #expect(!sidebar.playerDock.isTarget)
+            // Dragged out and let go over the page: it floats, and floating is the choice.
+            card.debugDrop(at: NSPoint(x: over.maxX + 400, y: over.midY))
+            #expect(!card.isDocked && !player.isDocked && !MiniPlayer.docks && player.card === card && player.holds(tab))
+            #expect(card.window is MiniPlayerPanel && !card.isDragging)
+            try await wait("the dock is emptied") { sidebar.playerDock.card == nil }
+            // Dragged out and let go over the sidebar again: back above its row.
+            card.debugDrop(at: NSPoint(x: over.midX, y: over.midY))
+            try await wait("the card is in the sidebar") { card.isDocked }
+            card.debugDrop(at: NSPoint(x: over.midX, y: over.midY + 40))
+            try await wait("the card is back in the sidebar") { card.isDocked }
+            #expect(MiniPlayer.docks && player.isDocked)
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func theChoiceIsKept() async throws {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: "MiniPlayerDocked")
+        defer { defaults.set(saved, forKey: "MiniPlayerDocked") }
+        defaults.removeObject(forKey: "MiniPlayerDocked")
+        // It starts floating.
+        #expect(!MiniPlayer.docks)
+        MiniPlayer.docks = true
+        #expect(defaults.bool(forKey: "MiniPlayerDocked") && MiniPlayer.docks)
+        // The next video goes straight into the sidebar, its panel never shown.
+        try await withPlayer(docked: true) { session, player, other in
+            let card = try #require(player.card)
+            #expect(player.isDocked && card.isDocked && card.superview === session.controller.sidebar.playerDock)
+            #expect(NSApp.windows.filter { $0 is MiniPlayerPanel && $0.isVisible }.isEmpty)
+            // Back on its tab the page takes the video back; left again, it docks again.
+            session.manager.select(session.tab)
+            #expect(!player.isShowing && !player.isDocked && session.controller.sidebar.playerDock.card == nil)
+            #expect(session.tab.webView?.isDescendant(of: session.controller.root) == true)
+            try await Task.sleep(for: .milliseconds(800))
+            session.manager.select(other)
+            try await wait("the mini player takes the video again") { player.holds(session.tab) }
+            #expect(player.isDocked && player.card?.isDocked == true && MiniPlayer.docks)
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func itFloatsWhileTheSidebarIsHiddenAndComesBack() async throws {
+        try await withPlayer(docked: true) { session, player, _ in
+            let controller = session.controller, sidebar = controller.sidebar, tab = session.tab
+            let card = try #require(player.card)
+            #expect(card.isDocked)
+            // Hidden: the same card floats, and docked stays the choice.
+            controller.toggleBrowserSidebar(nil)
+            controller.root.layoutSubtreeIfNeeded()
+            try await wait("the card floats") { !card.isDocked }
+            #expect(!controller.root.chromeSidebarShown)
+            #expect(player.card === card && player.holds(tab) && !player.isDocked && MiniPlayer.docks)
+            #expect(card.window is MiniPlayerPanel && tab.webView?.isDescendant(of: card) == true)
+            #expect(player.dockControl(for: tab) == nil)
+            // Out over the page while hidden: still floating, and its row has no dock button.
+            controller.root.holdReveal = true
+            controller.root.reveal(true)
+            controller.root.layoutSubtreeIfNeeded()
+            player.place()
+            #expect(controller.root.isSidebarFloatingVisible && !card.isDocked && !player.isDocked)
+            #expect(row(for: tab, in: sidebar)?.dockControl == nil)
+            controller.root.holdReveal = false
+            controller.root.reveal(false)
+            // Shown again: back above its row.
+            controller.toggleBrowserSidebar(nil)
+            controller.root.layoutSubtreeIfNeeded()
+            try await wait("the card is back in the sidebar") { card.isDocked }
+            #expect(controller.root.chromeSidebarShown && player.isDocked && player.card === card && player.holds(tab))
+            sidebar.layoutSubtreeIfNeeded()
+            #expect(sidebar.dockShows && row(for: tab, in: sidebar)?.dockControl == .undock)
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func minimizeFoldsTheDockedVideoIntoItsRow() async throws {
+        try await withPlayer(docked: true) { session, player, _ in
+            let controller = session.controller, sidebar = controller.sidebar, tab = session.tab
+            let card = try #require(player.card)
+            let webView = try #require(tab.webView)
+            sidebar.layoutSubtreeIfNeeded()
+            #expect(card.isDocked && sidebar.dockShows)
+            try await wait("the video plays in the card") { player.isPlaying(tab) }
+
+            card.debugPress("minimize")
+            sidebar.layoutSubtreeIfNeeded()
+            // Still the player's, still in the window and playing; only out of sight.
+            #expect(player.isFolded && player.isDocked && player.holds(tab) && player.card === card)
+            #expect(!sidebar.dockShows && sidebar.playerDock.alphaValue == 0 && sidebar.playerDock.frame.height <= 1)
+            #expect(webView.isDescendant(of: card) && webView.window === controller.window && tab.isInMiniPlayer)
+            #expect(row(for: tab, in: sidebar)?.dockControl == .show)
+            #expect(row(for: tab, in: sidebar)?.dockButton.toolTip == "Show Video")
+            try await Task.sleep(for: .milliseconds(600))
+            #expect(player.isPlaying(tab) && player.holds(tab))
+
+            sidebar.onNowPlayingDock?(tab)
+            sidebar.layoutSubtreeIfNeeded()
+            #expect(!player.isFolded && sidebar.dockShows && sidebar.playerDock.alphaValue == 1)
+            #expect(row(for: tab, in: sidebar)?.dockControl == .undock)
+
+            // The row's × takes the video away with the row; it plays on in its tab, out of sight.
+            controller.hideNowPlaying(tab)
+            #expect(!player.isShowing && !player.isDocked && player.card == nil)
+            #expect(tab.isInMiniPlayer && webView.window === controller.window)
+            try await wait("the row and the dock go") { row(for: tab, in: sidebar) == nil && sidebar.playerDock.card == nil }
+        }
+    }
+}
