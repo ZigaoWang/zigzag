@@ -898,6 +898,82 @@ struct TabSwitchStallTests {
         }
     }
 
+    /// Most main-thread ms any one step of a switch between open pages may take, of 35 tabs (the largest is about 3).
+    static let stepBudget = 8.0
+
+    /// 35 tabs, six of them open busy pages and the rest not loaded, in a window 1288 points wide with its sidebar:
+    /// no one step of a switch between open pages takes `stepBudget`, and waking a tab or opening one is timed too.
+    @Test func noStepOfASwitchAmongManyTabsIsSlow() async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let colors = ["d0e8ff", "ffe0c0", "e0ffd0", "f0d0ff", "fff0b0", "c0f0f0"]
+        let (manager, controller, tabs, close) = try await window(of: colors.map { "\($0)/busy" }, from: address, width: 1288)
+        defer { close() }
+        let space = manager.currentSpaceID
+        let asleep = (0..<29).map { Tab(url: address.appendingPathComponent(String(format: "%06x", 0xa0a0a0 + $0 * 0x020304)), title: "Asleep \($0)", spaceID: space) }
+        manager.adopt(asleep, in: space)
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(manager.currentTabs.count == 35)
+        #expect(controller.root.chromeSidebarShown)
+
+        let time = MainThreadTime()
+        defer { time.stop() }
+        /// One switch, its steps' main-thread CPU ms; "all" is the whole of it with any wait, "page into window" WebKit's move.
+        func steps(_ go: () -> Void) -> [String: Double] {
+            SwitchSteps.debugTimes = [:]
+            let start = time.now
+            go()
+            let selected = time.now
+            controller.window?.contentView?.layoutSubtreeIfNeeded()
+            let laidOut = time.now
+            controller.window?.displayIfNeeded()
+            CATransaction.flush()
+            let drawn = time.now
+            var steps = SwitchSteps.debugTimes.mapValues(\.cpu)
+            steps["layout"] = (laidOut - selected) * 1000
+            steps["first frame"] = (drawn - laidOut) * 1000
+            steps["all"] = (drawn - start) * 1000
+            return steps
+        }
+        func report(_ name: String, _ runs: [[String: Double]]) -> [String: Double] {
+            let names = Set(runs.flatMap(\.keys))
+            let medians = Dictionary(uniqueKeysWithValues: names.map { step in (step, PerformanceBudgetTests.median(runs.map { $0[step] ?? 0 })) })
+            let listed = medians.sorted { $0.value > $1.value }.map { String(format: "%@ %.1f", $0.key, $0.value) }.joined(separator: ", ")
+            print("PERF BUDGET tab switch steps, \(name): \(listed)")
+            return medians
+        }
+        var live: [[String: Double]] = []
+        for round in 0..<18 {
+            let tab = tabs[round % tabs.count]
+            live.append(steps { manager.select(tab) })
+            #expect(tab.pageHolder?.coverView != nil, "\(colors[round % tabs.count]) came covered")
+            try await Task.sleep(for: .milliseconds(350))
+        }
+        let medians = report("between open pages", live)
+        // "shown tab" holds the steps inside it; laying out and drawing the whole window get a frame each.
+        for (step, ms) in medians where !["all", "shown tab"].contains(step) {
+            let budget = ["layout", "first frame"].contains(step) ? Self.ownWorkBudget : Self.stepBudget
+            #expect(ms < budget, "\(step) took \(String(format: "%.1f", ms)) ms of a switch")
+        }
+        var woken: [[String: Double]] = []
+        for tab in asleep.prefix(5) {
+            woken.append(steps { manager.select(tab) })
+            try await waitUntilLoaded(tab)
+            try await Task.sleep(for: .milliseconds(350))
+        }
+        _ = report("waking a tab", woken)
+        var opened: [[String: Double]] = []
+        for i in 0..<5 {
+            var tab: Tab?
+            opened.append(steps { tab = manager.newTab(url: address.appendingPathComponent(String(format: "%06x", 0x405060 + i)), select: true) })
+            if let tab { try await waitUntilLoaded(tab) }
+            try await Task.sleep(for: .milliseconds(350))
+        }
+        _ = report("a new tab", opened)
+    }
+
     private func waitUntilLoaded(_ tab: Tab, seconds: Double = 15) async throws {
         let start = Date()
         try await Task.sleep(for: .milliseconds(50))

@@ -208,6 +208,8 @@
 - A page in full screen, in the mini player, playing sound, in Reader, a PDF, Settings, or shown at a size of its own → it comes as before, once it has drawn, with nothing over it.
   Test: TabSwitchStallTests.aWaitForAPageToDrawIsNamed
   Test: TabSwitchStallTests.pagesThatComeAsBeforeGetNoCover
+- No step of a switch between open pages holds the main thread half a frame, with 35 tabs in the sidebar.
+  Test: TabSwitchStallTests.noStepOfASwitchAmongManyTabsIsSlow
 - A click, scroll or typing while the picture shows → goes to the page under it, never the picture.
   Test: TabSwitchStallTests.heavyTabsSwitchWithoutWaitingForThePage
 
