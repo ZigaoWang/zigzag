@@ -871,7 +871,7 @@ struct PanelPolishShots {
                 let panelInHost = panel.convert(panel.bounds, to: host)
                 let origin = NSPoint(x: panelInHost.minX, y: host.isFlipped ? panelInHost.minY : host.bounds.height - panelInHost.maxY)
                 let ground = try #require(rep.colorAt(x: Int((origin.x + 8) * 2), y: Int((origin.y + H / 2) * 2))?.usingColorSpace(.deviceRGB))
-                func box(_ rect: NSRect, _ threshold: CGFloat) throws -> NSRect {
+                func scan(_ rect: NSRect, _ threshold: CGFloat) -> NSRect? {
                     let x0 = Int((origin.x + rect.minX) * 2), x1 = Int((origin.x + rect.maxX) * 2)
                     let y0 = Int((origin.y + rect.minY) * 2), y1 = Int((origin.y + rect.maxY) * 2)
                     var found: (Int, Int, Int, Int)?
@@ -881,12 +881,29 @@ struct PanelPolishShots {
                         guard d > threshold else { continue }
                         if let f = found { found = (min(f.0, x), max(f.1, x), min(f.2, y), max(f.3, y)) } else { found = (x, x, y, y) }
                     } }
-                    let f = try #require(found, "\(name) nothing drawn in \(rect)")
+                    guard let f = found else { return nil }
                     return NSRect(x: CGFloat(f.0) / 2 - origin.x, y: CGFloat(f.2) / 2 - origin.y, width: CGFloat(f.1 - f.0 + 1) / 2, height: CGFloat(f.3 - f.2 + 1) / 2)
                 }
-                let art = try box(icon.convert(icon.bounds, to: panel), 0.3)
-                let words = try box(title.convert(title.bounds, to: panel), 0.3)
-                let lines = try box(message.convert(message.bounds, to: panel), 0.25)
+                func box(_ rect: NSRect, _ threshold: CGFloat) throws -> NSRect { try #require(scan(rect, threshold), "\(name) nothing drawn in \(rect)") }
+                // The icon's art from its top edge down by the art's share of its frame: the shadow baked under it shows on
+                // a light card and not on a dark one, so its foot can't be read off the picture.
+                let seen = try box(icon.convert(icon.bounds, to: panel), 0.3)
+                let side = icon.bounds.width * Tokens.Dialog.appIconInk
+                let art = NSRect(x: seen.midX - side / 2, y: seen.minY, width: side, height: side)
+                // The title and message frames overlap, so the text is read as rows: the first run of inked rows is the
+                // title, the rest the message.
+                let text = title.convert(title.bounds, to: panel).union(message.convert(message.bounds, to: panel))
+                var runs: [NSRect] = []
+                var y = text.minY
+                while y < text.maxY {
+                    if let row = scan(NSRect(x: text.minX, y: y, width: text.width, height: 0.5), 0.25) {
+                        if let last = runs.last, abs(last.maxY - row.minY) < 0.01 { runs[runs.count - 1] = last.union(row) } else { runs.append(row) }
+                    }
+                    y += 0.5
+                }
+                let words = try #require(runs.first, "\(name) no title")
+                let rest = Array(runs.dropFirst())
+                let lines = try #require(rest.first.map { first in rest.reduce(first) { $0.union($1) } }, "\(name) no message")
                 let cancelBox = try box(try #require(buttons.first).1.insetBy(dx: -2, dy: -2), 0.06)
                 let quitBox = try box(try #require(buttons.last).1.insetBy(dx: -2, dy: -2), 0.3)
                 // One margin all round: the icon's art to the top, the buttons to the sides and the foot.
@@ -901,8 +918,11 @@ struct PanelPolishShots {
                 // The gaps inside, each smaller than the margin.
                 let gaps = ["art to title": words.minY - art.maxY, "title to message": lines.minY - words.maxY,
                             "message to buttons": min(cancelBox.minY, quitBox.minY) - lines.maxY]
-                for (gap, g) in gaps { #expect(g < inset, "\(name) \(gap) \(g)") }
-                #expect(abs(gaps["message to buttons", default: 0] - Tokens.Space.x4) <= 0.5, "\(name) \(gaps)")
+                for (gap, g) in gaps { #expect(g <= inset + 0.5, "\(name) \(gap) \(g)") }
+                // Two levels: within the text tight steps, then the margin's own 20 before the buttons.
+                #expect(abs(gaps["art to title", default: 0] - Tokens.Space.x3) <= 0.5, "\(name) \(gaps)")
+                #expect(abs(gaps["title to message", default: 0] - Tokens.Space.x1) <= 0.5, "\(name) \(gaps)")
+                #expect(abs(gaps["message to buttons", default: 0] - inset) <= 0.5, "\(name) \(gaps)")
                 // Two lines near-equal, neither a lone word.
                 let written = message.stringValue.components(separatedBy: "\n")
                 #expect(written.count == 2 && written.allSatisfy { $0.split(separator: " ").count > 1 }, "\(name) \(written)")
