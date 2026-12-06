@@ -5,6 +5,11 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Fixed
+
+### New
+- Rest the pointer on a collapsed folder in the sidebar and a panel beside it lists the folder's tabs. Click one to open it, and the folder stays collapsed. A folder with more than 8 tabs has a filter at the top: move the pointer onto the panel and type to narrow the list by name or address, then pick with the arrow keys and Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.

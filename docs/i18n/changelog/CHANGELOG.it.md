@@ -4,6 +4,11 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Correzioni
+
+### Novità
+- Lascia il puntatore su una cartella compressa nella barra laterale e un riquadro accanto elenca i pannelli della cartella. Fai clic su uno per aprirlo; la cartella resta compressa. Una cartella con più di 8 pannelli ha un filtro in alto: porta il puntatore sul riquadro e scrivi per restringere l’elenco per nome o indirizzo, poi scegli con i tasti freccia e Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
+
 ## [1.0.0] - 2026-11-30
 
 I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e Pages; le passkey compaiono sotto i campi di accesso; e le app di IA possono ricevere solo i pannelli che dai loro. Lo scorrimento, i controlli del sito, la barra laterale e i pannelli di Zigzag sono più calmi e allineati ovunque.

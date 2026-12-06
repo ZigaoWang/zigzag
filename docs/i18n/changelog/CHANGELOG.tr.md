@@ -4,6 +4,11 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Düzeltmeler
+
+### Yeni Özellikler
+- Kenar çubuğunda daraltılmış bir klasörün üzerinde işaretçiyi bekletin; yanındaki panel klasörün sekmelerini listeler. Açmak için birine tıklayın; klasör daraltılmış kalır. 8’den fazla sekmesi olan bir klasörün üstünde bir filtre bulunur: işaretçiyi panele getirip yazarak listeyi ada veya adrese göre daraltın, ardından ok tuşları ve Return ile seçin. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.
