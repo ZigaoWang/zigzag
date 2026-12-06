@@ -36,11 +36,15 @@ struct MiniPlayerDockShots {
     /// What stands in for the page's video: a still gradient, under the card's controls.
     private final class Picture: NSView {
         private let gradient = CAGradientLayer()
-        override init(frame: NSRect) {
+        static let mid = [NSColor(calibratedRed: 0.16, green: 0.42, blue: 0.62, alpha: 1), NSColor(calibratedRed: 0.86, green: 0.55, blue: 0.36, alpha: 1)]
+        /// A snowy, sunlit frame, where white glyphs are hardest to read.
+        static let bright = [NSColor(calibratedRed: 0.97, green: 0.97, blue: 0.95, alpha: 1), NSColor(calibratedRed: 0.99, green: 0.9, blue: 0.62, alpha: 1)]
+        /// A night scene.
+        static let dark = [NSColor(calibratedRed: 0.03, green: 0.04, blue: 0.08, alpha: 1), NSColor(calibratedRed: 0.1, green: 0.12, blue: 0.2, alpha: 1)]
+        init(frame: NSRect, colors: [NSColor] = Picture.mid) {
             super.init(frame: frame)
             wantsLayer = true
-            gradient.colors = [NSColor(calibratedRed: 0.16, green: 0.42, blue: 0.62, alpha: 1).cgColor,
-                               NSColor(calibratedRed: 0.86, green: 0.55, blue: 0.36, alpha: 1).cgColor]
+            gradient.colors = colors.map(\.cgColor)
             gradient.startPoint = CGPoint(x: 0, y: 0)
             gradient.endPoint = CGPoint(x: 1, y: 1)
             layer?.addSublayer(gradient)
@@ -59,8 +63,9 @@ struct MiniPlayerDockShots {
         defer { if BrowserRootView.sidebarOnRight != onRight { BrowserRootView.sidebarOnRight = onRight } }
         try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
         let variants: [(String, Bool, CGFloat, CGFloat?)] = [
-            ("left", false, 16.0 / 9, nil), ("right", true, 16.0 / 9, nil), ("upright", false, 9.0 / 16, nil),
+            ("left", false, 16.0 / 9, nil), ("right", true, 16.0 / 9, nil), ("upright", true, 9.0 / 16, nil),
             ("upright-narrowest", true, 9.0 / 16, Tokens.Metric.sidebarMinWidth), ("folded", false, 16.0 / 9, nil),
+            ("narrowest", true, 16.0 / 9, Tokens.Metric.sidebarMinWidth), ("widest", true, 16.0 / 9, Tokens.Metric.sidebarMaxWidth),
         ]
         for (side, controls, aspect, width) in variants {
             if BrowserRootView.sidebarOnRight != (side == "right") { BrowserRootView.sidebarOnRight = side == "right" }
@@ -82,8 +87,11 @@ struct MiniPlayerDockShots {
                 sidebar.setNowPlaying([(tab: playing, paused: false)], dock: (tab: playing, control: folded ? .show : .undock))
                 let card = MiniPlayerView()
                 card.siteName = "videos.example"
+                card.dockControl = folded ? nil : .undock
+                card.update(Self.video(playing: true))
                 let picture = Picture(frame: card.bounds)
-                card.addSubview(picture, positioned: .above, relativeTo: card.subviews.first)
+                // In the card's rounded clip, where the page sits.
+                card.subviews.first?.addSubview(picture)
                 dock.tab = playing
                 dock.aspect = aspect
                 dock.isFolded = folded
@@ -110,7 +118,8 @@ struct MiniPlayerDockShots {
                 #expect(sidebar.dockShows == !folded)
                 guard !folded else { continue }
                 #expect(dock.frame.minX == row.frame.minX && dock.frame.maxX == row.frame.maxX)
-                #expect(row.frame.minY - dock.frame.maxY == Tokens.Space.x1)
+                #expect(row.frame.minY - dock.frame.maxY == Tokens.Sidebar.rowGap)
+                try measureControls(of: card, docked: true, name: name)
                 #expect(dock.frame.height == round(dock.frame.width * 9 / 16))
                 #expect(dock.layer?.cornerRadius == row.layer?.cornerRadius)
                 // The picture reaches the slot's edges for 16:9, and sits in its middle upright.
@@ -120,14 +129,76 @@ struct MiniPlayerDockShots {
                 let edge = rep.colorAt(x: Int((inContent.minX + 12) * 2), y: Int((top + inContent.height / 2) * 2))?.usingColorSpace(.deviceRGB)
                 #expect((middle?.blueComponent ?? 0) > 0.2, "\(name): the picture shows in the slot's middle")
                 if side.hasPrefix("upright") {
-                    // Wide enough for its buttons, whatever the picture's width.
-                    #expect(card.frame.width == min(MiniPlayerLayout.smallestCard.width, dock.bounds.width), "\(name): the card is \(card.frame.width) wide")
-                    #expect(card.frame.midX == dock.bounds.midX)
+                    // The whole slot, its buttons where a 16:9 card's are, whatever the picture's width.
+                    #expect(card.frame == dock.bounds, "\(name): the card is \(card.frame)")
                 }
                 if side == "upright" {
                     #expect((edge?.redComponent ?? 1) < 0.05 && (edge?.blueComponent ?? 1) < 0.05, "\(name): black beside an upright picture")
                 }
             }
+        }
+    }
+
+    private static func video(playing: Bool) -> PageVideo {
+        PageVideo(index: 0, rect: CGRect(x: 0, y: 0, width: 640, height: 360), natural: CGSize(width: 1280, height: 720),
+                  isPlaying: playing, time: 40, duration: 120)
+    }
+
+    /// The floating card on a page, light and dark, over a bright and a dark frame: idle (paused, its play button
+    /// alone) and with the pointer on it (minimize hovered).
+    @Test func floatingIdleAndHovered() throws {
+        try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
+        for dark in [false, true] {
+            for (frameName, colors) in [("bright", Picture.bright), ("dark", Picture.dark)] {
+                for hovered in [false, true] {
+                    let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 380, height: 240), styleMask: [.borderless], backing: .buffered, defer: false)
+                    defer { window.close() }
+                    window.isReleasedWhenClosed = false
+                    window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                    let content = NSView(frame: NSRect(x: 0, y: 0, width: 380, height: 240))
+                    content.wantsLayer = true
+                    content.layer?.backgroundColor = (dark ? NSColor(white: 0.12, alpha: 1) : NSColor.white).cgColor
+                    window.contentView = content
+                    let card = MiniPlayerView(frame: NSRect(x: 30, y: 30, width: 320, height: 180))
+                    card.autoresizingMask = []
+                    content.addSubview(card)
+                    card.siteName = "youtube.com"
+                    card.dockControl = .dock
+                    let picture = Picture(frame: card.bounds, colors: colors)
+                    card.subviews.first?.addSubview(picture)
+                    card.update(Self.video(playing: hovered))
+                    card.debugHover(hovered)
+                    if hovered { card.debugButton("minimize", "hover") }
+                    pump(0.3)
+                    let rep = try render(content)
+                    let name = "mini-float-\(frameName)-\(hovered ? "hover" : "idle")-\(dark ? "dark" : "light").png"
+                    let png = try #require(rep.representation(using: .png, properties: [:]))
+                    try png.write(to: Self.shots.appendingPathComponent(name))
+                    print("MiniPlayerDockShots \(Self.shots.appendingPathComponent(name).path)")
+                    if hovered { try measureControls(of: card, docked: false, name: name) }
+                }
+            }
+        }
+    }
+
+    /// The controls' places, measured: the same margin at every edge, nothing touching.
+    private func measureControls(of card: MiniPlayerView, docked: Bool, name: String) throws {
+        card.layoutSubtreeIfNeeded()
+        let frames = card.debugControlFrames
+        print("MiniPlayerDockShots \(name) card \(card.bounds.size) " + frames.sorted { $0.key < $1.key }.map { "\($0.key) \(NSStringFromRect($0.value))" }.joined(separator: ", "))
+        let sizes: MiniPlayerView.Sizes = docked ? .docked : .floating
+        let w = card.bounds.width, h = card.bounds.height, pad = sizes.inset
+        let site = try #require(frames["site"]), close = try #require(frames["close"]), time = try #require(frames["time"])
+        // The top row's corners as far from the card's as the time line is from its bottom and sides.
+        #expect(site.minX == pad && site.minY == pad && close.maxX == w - pad && close.minY == pad, "\(name)")
+        #expect(time.minX == pad && time.maxX == w - pad && time.midY + sizes.line / 2 == h - pad, "\(name)")
+        // Nothing touching: at least the row's gap between any two.
+        let shown = frames.filter { $0.key != "time" }
+        for (a, one) in shown {
+            for (b, other) in shown where a < b {
+                #expect(!one.insetBy(dx: -sizes.gap / 2 + 0.5, dy: -sizes.gap / 2 + 0.5).intersects(other), "\(name): \(a) and \(b) touch")
+            }
+            #expect(one.minX >= pad && one.maxX <= w - pad && one.minY >= pad && one.maxY <= time.minY, "\(name): \(a) out of its room")
         }
     }
 }

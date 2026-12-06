@@ -79,33 +79,28 @@ struct MiniPlayerDockTests {
         #expect(slot == CGSize(width: 228, height: 128))
         // 16:9 fills it.
         #expect(MiniPlayerLayout.dockedCard(aspect: 16 / 9, in: slot) == CGRect(origin: .zero, size: slot))
-        // An upright one is as tall as the slot, in its middle, and wide enough for its buttons; the picture is whole in it.
-        let upright = MiniPlayerLayout.dockedCard(aspect: 9.0 / 16, in: slot)
-        #expect(upright.height == slot.height && upright.width == MiniPlayerLayout.smallestCard.width && upright.midX == slot.width / 2)
-        let fitted = MiniPlayerLayout.placement(fitting: CGRect(x: 100, y: 50, width: 360, height: 640), in: upright.size)
+        // So does the card of any other shape, its buttons where they always are; the picture is whole in its middle.
+        for aspect in [9.0 / 16, 4.0 / 3, 2.4] {
+            #expect(MiniPlayerLayout.dockedCard(aspect: aspect, in: slot) == CGRect(origin: .zero, size: slot))
+        }
+        let fitted = MiniPlayerLayout.placement(fitting: CGRect(x: 100, y: 50, width: 360, height: 640), in: CGSize(width: 200, height: 128))
         #expect(fitted.scale == 0.2)
-        let seen = fitted.visible(in: upright.size)
+        let seen = fitted.visible(in: CGSize(width: 200, height: 128))
         #expect(seen.minY == 50 && seen.height == 640 && seen.midX == 280 && seen.width == 1000)
+        let letterbox = MiniPlayerLayout.placement(fitting: CGRect(x: 0, y: 0, width: 480, height: 200), in: slot)
+        #expect(letterbox.scale == 0.475 && letterbox.visible(in: slot).midY == 100)
         // 16:9 in a 16:9 card: fitting it is filling it.
         let whole = CGRect(x: 8, y: 8, width: 640, height: 360)
         #expect(MiniPlayerLayout.placement(fitting: whole, in: CGSize(width: 320, height: 180)) == MiniPlayerLayout.placement(showing: whole, in: CGSize(width: 320, height: 180)))
-        // The narrowest sidebar: never wider than the slot.
+        // The narrowest sidebar: still wider than its buttons need.
         let narrow = MiniPlayerLayout.dockSize(width: Tokens.Metric.sidebarMinWidth - Tokens.Sidebar.edge * 2)
-        #expect(MiniPlayerLayout.dockedCard(aspect: 9.0 / 16, in: narrow).width == 200 && narrow.width == 204)
-        #expect(MiniPlayerLayout.dockedCard(aspect: 9.0 / 16, in: CGSize(width: 180, height: 101)).width == 180)
+        #expect(narrow.width == 204 && narrow.width >= MiniPlayerLayout.smallestCard.width)
         // Its five buttons' middle row fits a card that wide.
-        let side = MiniPlayerView.centerSide
-        let row = MiniPlayerLayout.centerRow(width: 200, side: side, least: side + Tokens.Space.x2, inset: MiniPlayerView.controlsInset, seekable: true, tracks: false)
-        #expect(row.gap * 2 + side <= 200 - MiniPlayerView.controlsInset * 2)
-        // A wide one is as wide as the slot, in its middle.
-        let wide = MiniPlayerLayout.dockedCard(aspect: 2.4, in: slot)
-        #expect(wide.width == slot.width && wide.height == 95 && abs(wide.midY - slot.height / 2) <= 0.5)
-        // 4:3 is narrower than the buttons need too: the same card, the picture whole in it.
-        let classic = MiniPlayerLayout.dockedCard(aspect: 4.0 / 3, in: slot)
-        #expect(classic.height == slot.height && classic.width == 200)
-        // In a wide sidebar it keeps its own shape.
-        let roomy = MiniPlayerLayout.dockedCard(aspect: 4.0 / 3, in: MiniPlayerLayout.dockSize(width: 388))
-        #expect(roomy.height == 218 && abs(roomy.width / roomy.height - 4.0 / 3) < 0.01)
+        for sizes in [MiniPlayerView.Sizes.floating, .docked] {
+            let side = sizes.center
+            let row = MiniPlayerLayout.centerRow(width: 200, side: side, least: side + Tokens.Space.x2, inset: sizes.inset, seekable: true, tracks: false)
+            #expect(row.gap * 2 + side <= 200 - sizes.inset * 2)
+        }
         // Dragged out, the floating card stays under the pointer where it was gripped.
         let area = CGRect(x: 0, y: 0, width: 1440, height: 900)
         let lifted = MiniPlayerLayout.lifted(size: CGSize(width: 320, height: 180), grip: CGPoint(x: 0.25, y: 0.5), pointer: CGPoint(x: 500, y: 400), in: area)
@@ -153,7 +148,7 @@ struct MiniPlayerDockTests {
                     #expect(dock.frame.minX == row.frame.minX && dock.frame.width == row.frame.width, "\(dock.frame) over \(row.frame)")
                     #expect(dock.frame.width == sidebar.bounds.width - Tokens.Sidebar.edge * 2 && abs(sidebar.bounds.width - width) <= 16)
                     #expect(dock.frame.height == round(dock.frame.width * 9 / 16))
-                    #expect(row.frame.minY - dock.frame.maxY == Tokens.Space.x1)
+                    #expect(row.frame.minY - dock.frame.maxY == Tokens.Sidebar.rowGap)
                     // The card fills the slot, with the rows' corners.
                     #expect(card.isDocked && card.frame == dock.bounds)
                     #expect(dock.layer?.cornerRadius == Tokens.Sidebar.rowRadius && row.layer?.cornerRadius == Tokens.Sidebar.rowRadius)
@@ -182,7 +177,7 @@ struct MiniPlayerDockTests {
         try docked(height: 760, width: 240, aspect: 9.0 / 16) { controller, card, _ in
             let dock = controller.sidebar.playerDock
             #expect(dock.frame.height == round(dock.frame.width * 9 / 16))
-            #expect(card.frame.height == dock.bounds.height && card.frame.midX == dock.bounds.midX && card.frame.width == MiniPlayerLayout.smallestCard.width)
+            #expect(card.frame == dock.bounds)
         }
     }
 
@@ -226,7 +221,7 @@ struct MiniPlayerDockTests {
             #expect(dock.card === next && next.superview === dock && next.isDocked && closing.superview == nil)
             #expect(dock.tab === tab && dock.isWanted)
             controller.sidebar.layoutSubtreeIfNeeded()
-            #expect(controller.sidebar.dockShows && next.frame == dock.bounds && row.frame.minY - dock.frame.maxY == Tokens.Space.x1)
+            #expect(controller.sidebar.dockShows && next.frame == dock.bounds && row.frame.minY - dock.frame.maxY == Tokens.Sidebar.rowGap)
             // Its own going empties the slot.
             next.dismiss()
             #expect(dock.card == nil && !dock.isWanted)
@@ -306,7 +301,7 @@ struct MiniPlayerDockTests {
             // Above its row, as wide, 16:9, and off the page.
             let playing = try #require(row(for: tab, in: sidebar))
             #expect(sidebar.dockShows && dock.frame.width == playing.frame.width && dock.frame.height == round(dock.frame.width * 9 / 16))
-            #expect(playing.frame.minY - dock.frame.maxY == Tokens.Space.x1)
+            #expect(playing.frame.minY - dock.frame.maxY == Tokens.Sidebar.rowGap)
             #expect(!session.controller.root.cardFrame.intersects(session.controller.root.convert(dock.bounds, from: dock)))
             #expect(playing.dockControl == .undock && playing.dockButton.toolTip == "Undock from Sidebar")
             // Its panel is put away, and the page keeps the keyboard.
