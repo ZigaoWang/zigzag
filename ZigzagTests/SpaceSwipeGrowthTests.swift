@@ -430,4 +430,59 @@ struct SpaceSwipeGrowthTests {
         #expect(inked > 0)
         try await Task.sleep(for: .milliseconds(800))
     }
+
+    /// Landing early on a split, the page left stays out of sight under the split's picture until the switch, so it
+    /// never shows between the panes; and nothing leaves a live page out of sight after: the switch, a new swipe, or
+    /// a landing that runs out without one.
+    @Test func thePageLeftNeverShowsBetweenASplitsPanes() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let busy = try Busy()
+        defer { busy.close() }
+        let sidebar = busy.controller.sidebar, root = busy.controller.root
+        func flick(_ direction: Double) async throws {
+            try await Task.sleep(for: .seconds(1.5))
+            _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+            let width = Double(sidebar.bounds.width)
+            for _ in 1...6 {
+                try await Task.sleep(for: .milliseconds(8))
+                _ = sidebar.handleSwipe(try #require(scroll(-0.5 * width / 6 * direction, phase: 2)))
+            }
+            try await Task.sleep(for: .milliseconds(8))
+            _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        }
+        try await flick(1)
+        #expect(busy.manager.currentSpaceID == busy.spaces[1])
+        try await Task.sleep(for: .milliseconds(800))
+        var held: Float?
+        busy.controller.debugBeforeSpaceFlush = { if held == nil { held = root.debugLiveOpacity } }
+        try await flick(-1)
+        busy.controller.debugBeforeSpaceFlush = nil
+        #expect(busy.manager.currentSpaceID == busy.spaces[0])
+        #expect(held == 0, "the page left showed under the split's picture: \(String(describing: held))")
+        #expect(root.debugLiveOpacity == 1)
+        try await Task.sleep(for: .milliseconds(800))
+
+        // Straight on the window: from Home, a lift toward the split before the switch, then what comes next.
+        let work = try #require(Library.shared.space(busy.spaces[0])), home = try #require(Library.shared.space(busy.spaces[1]))
+        busy.manager.switchToSpace(home.id)
+        busy.window.contentView?.layoutSubtreeIfNeeded()
+        let incoming = try #require(busy.manager.selectedTab(in: work.id)), pair = try #require(busy.manager.split(for: incoming))
+        let split = (panes: pair.ids.compactMap { busy.manager.tab(with: $0) }, shape: pair.shape)
+        func lift() {
+            root.slidePages(share: 0.5, side: -1, incoming: incoming, split: split, of: work)
+            root.landPages(side: -1, leaving: busy.manager.selectedTab, of: home, like: nil, arrived: incoming, early: true, arrivingEmpty: false)
+        }
+        // A new swipe over the landing.
+        lift()
+        #expect(root.debugLiveOpacity == 0)
+        root.slidePages(share: 0.2, side: 1, incoming: nil, of: home)
+        #expect(root.debugLiveOpacity == 1)
+        root.restPages()
+        try await Task.sleep(for: .milliseconds(800))
+        // A landing that runs out with no switch.
+        lift()
+        #expect(root.debugLiveOpacity == 0)
+        try await Task.sleep(for: .seconds(1.5))
+        #expect(root.debugLiveOpacity == 1)
+    }
 }
