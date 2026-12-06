@@ -1,0 +1,311 @@
+import AppKit
+import Testing
+@testable import Zigzag
+
+/// Many space swipes in a row in a busy window: what the window holds stays flat, and the last swipes cost no more
+/// than the first.
+@MainActor
+@Suite(.serialized)
+struct SpaceSwipeGrowthTests {
+    /// What the window holds after a swipe has landed and settled.
+    struct Census: CustomStringConvertible {
+        var views = 0, hiddenViews = 0, layers = 0, animations = 0, pictures = 0, pictureBytes = 0
+        var lists = 0, listRows = 0, hiddenRows = 0, windows = 0, timers = 0, observers = 0, notes = 0, footprint = 0
+        var description: String {
+            "views \(views) hidden \(hiddenViews) layers \(layers) anims \(animations) pics \(pictures)/\(pictureBytes / 1024)K lists \(lists) rows \(listRows) hiddenRows \(hiddenRows) windows \(windows) timers \(timers) rlObservers \(observers) notes \(notes) footprint \(footprint / 1_048_576)M"
+        }
+    }
+
+    static func census(_ window: NSWindow) -> Census {
+        var c = Census()
+        var seenImages = Set<ObjectIdentifier>()
+        func walk(_ layer: CALayer) {
+            c.layers += 1
+            c.animations += layer.animationKeys()?.count ?? 0
+            if let contents = layer.contents, CFGetTypeID(contents as CFTypeRef) == CGImage.typeID {
+                let image = contents as! CGImage
+                if seenImages.insert(ObjectIdentifier(image)).inserted {
+                    c.pictures += 1
+                    c.pictureBytes += image.bytesPerRow * image.height
+                }
+            }
+            layer.sublayers?.forEach(walk)
+        }
+        func walk(_ view: NSView) {
+            c.views += 1
+            if view.isHidden { c.hiddenViews += 1 }
+            if view is SidebarListView {
+                c.lists += 1
+                c.listRows += view.subviews.count
+                c.hiddenRows += view.subviews.filter(\.isHidden).count
+            }
+            view.subviews.forEach(walk)
+        }
+        if let frame = window.contentView?.superview {
+            walk(frame)
+            if let layer = frame.layer { walk(layer) }
+        }
+        c.windows = NSApp.windows.count
+        let loop = CFCopyDescription(CFRunLoopGetMain()) as String
+        c.timers = loop.components(separatedBy: "<CFRunLoopTimer").count - 1
+        c.observers = loop.components(separatedBy: "<CFRunLoopObserver").count - 1
+        c.notes = NotificationCenter.default.debugDescription.split(separator: "\n").count
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        _ = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
+        }
+        c.footprint = Int(info.phys_footprint)
+        return c
+    }
+
+    private func scroll(_ dx: Double, phase: Int64) -> NSEvent? {
+        guard let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: Int32(dx), wheel3: 0) else { return nil }
+        cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+        cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+        cg.setDoubleValueField(.scrollWheelEventPointDeltaAxis2, value: dx)
+        cg.timestamp = CGEventTimestamp(DispatchTime.now().uptimeNanoseconds)
+        return NSEvent(cgEvent: cg)
+    }
+
+    /// Three spaces, one with 25 tabs and a split, two with pinned tiles, in a window on screen.
+    final class Busy {
+        let spaces: [UUID]
+        let manager: TabManager
+        let controller: BrowserWindowController
+        let window: NSWindow
+        private let tiles = SidebarView.pinnedTabsAsTiles
+
+        init() throws {
+            SidebarView.pinnedTabsAsTiles = true
+            spaces = [("Work", SpaceColor.sky, 25, 4), ("Home", SpaceColor.ink, 10, 4), ("Read", SpaceColor.sage, 3, 0)].map { name, color, tabs, pins in
+                let id = Library.shared.addSpace(name: name, color: color).id
+                for p in 0..<pins { _ = Library.shared.addBookmark(url: URL(string: "http://127.0.0.1:9/pin\(p)")!, title: "Pin \(p)", to: id) }
+                return id
+            }
+            manager = TabManager(spaceID: spaces[0])
+            for (id, count) in zip(spaces, [25, 10, 3]) {
+                let tabs = (0..<count).map { Tab(url: URL(string: "https://page-\($0).invalid/"), title: "Page \($0)", spaceID: id) }
+                manager.adopt(tabs, in: id)
+                manager.select(tabs[0])
+                if id == spaces[0] { manager.makeSplit(tabs[0], with: tabs[1]) }
+            }
+            manager.switchToSpace(spaces[0])
+            controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 80, y: 120, width: 1200, height: 800))
+            window = try #require(controller.window)
+            window.orderFront(nil)
+            window.contentView?.layoutSubtreeIfNeeded()
+            let size = controller.root.card.frame.size
+            for id in spaces { for tab in manager.tabs(in: id) { tab.debugUseSnapshot(SpaceSwipeShots.pagePicture(size)) } }
+        }
+
+        func close() {
+            window.close()
+            manager.invalidate()
+            for id in spaces { Library.shared.removeSpace(id) }
+            HoverHold.release()
+            SidebarView.pinnedTabsAsTiles = tiles
+        }
+    }
+
+    /// Fifty swipes across three spaces, one with 25 tabs and a split, two with pinned tiles.
+    @Test func manySwipesHoldNothingMore() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let busy = try Busy()
+        defer { busy.close() }
+        let spaces = busy.spaces.map { ($0, 0, 0) }
+        let manager = busy.manager, window = busy.window
+        let sidebar = busy.controller.sidebar
+        try await Task.sleep(for: .seconds(1.5))
+        let clock = MainThreadTime()
+        defer { clock.stop() }
+
+        func swipe(_ direction: Double) async throws -> (p95: Double, most: Double, release: Double) {
+            var costs: [Double] = []
+            func send(_ dx: Double, phase: Int64) throws {
+                let event = try #require(scroll(dx, phase: phase))
+                let start = clock.now
+                _ = sidebar.handleSwipe(event)
+                window.contentView?.layoutSubtreeIfNeeded()
+                CATransaction.flush()
+                costs.append((clock.now - start) * 1000)
+            }
+            let begun = CACurrentMediaTime()
+            try send(0, phase: 1)
+            let width = Double(sidebar.bounds.width)
+            var last = 0.0
+            for i in 1...60 {
+                let to = 0.7 * Double(i) / 60 * width * direction
+                try send(-(to - last), phase: 2)
+                last = to
+                SpaceSwipeShots.spin(until: begun + Double(i) / 120)
+            }
+            try send(0, phase: 4)
+            try await Task.sleep(for: .milliseconds(900))
+            let moves = costs.dropFirst(4).dropLast().sorted()
+            return (moves[Int(Double(moves.count) * 0.95)], moves.last ?? 0, costs.last ?? 0)
+        }
+
+        var lines: [String] = []
+        var censuses: [Census] = []
+        var costs: [(p95: Double, most: Double, release: Double)] = []
+        let start = Self.census(window)
+        lines.append("start: \(start)")
+        let order = [1.0, 1, -1, -1]
+        var at = 0
+        for n in 0..<50 {
+            let direction = order[n % 4]
+            let cost = try await swipe(direction)
+            at += Int(direction)
+            #expect(manager.currentSpaceID == spaces[at].0, "swipe \(n) landed")
+            // Every fifth, a switch by key there and back too.
+            if n % 5 == 4 {
+                manager.switchSpace(by: at == 2 ? -1 : 1)
+                try await Task.sleep(for: .milliseconds(700))
+                manager.switchSpace(by: at == 2 ? 1 : -1)
+                try await Task.sleep(for: .milliseconds(700))
+            }
+            let c = Self.census(window)
+            censuses.append(c)
+            costs.append(cost)
+            lines.append(String(format: "swipe %2d: p95 %.2f most %.1f release %.1f ms; ", n, cost.p95, cost.most, cost.release) + c.description)
+        }
+        let log = lines.joined(separator: "\n")
+        print("SWIPE GROWTH\n" + log)
+        let logs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs")
+        try? log.write(to: logs.appendingPathComponent("swipe-growth.txt"), atomically: true, encoding: .utf8)
+        // Same direction pattern, so compare swipe 10 with swipe 46 (both land on the same space).
+        let early = censuses[10], late = censuses[46]
+        #expect(late.views <= early.views + 4, "views \(early.views) → \(late.views)")
+        #expect(late.layers <= early.layers + 8, "layers \(early.layers) → \(late.layers)")
+        #expect(late.listRows <= early.listRows + 4, "rows \(early.listRows) → \(late.listRows)")
+        #expect(late.pictures <= early.pictures + 1, "pictures \(early.pictures) → \(late.pictures)")
+        #expect(late.timers <= early.timers + 2, "timers \(early.timers) → \(late.timers)")
+        #expect(late.observers <= early.observers + 2, "run loop observers \(early.observers) → \(late.observers)")
+        #expect(late.notes <= early.notes + 4, "notification observers \(early.notes) → \(late.notes)")
+        #expect(late.animations <= early.animations + 4, "animations \(early.animations) → \(late.animations)")
+        let earlyCost = costs[4..<14].map(\.p95).sorted()[5], lateCost = costs[40..<50].map(\.p95).sorted()[5]
+        #expect(lateCost < max(4, earlyCost * 1.5), "per move p95 \(earlyCost) → \(lateCost)")
+    }
+
+    /// Quick flicks in a fresh window, as fast fingers make them: every event's main-thread work and every frame the
+    /// display link sees, from the fingers touching down through the settle.
+    @Test func aQuickFlickKeepsEveryFrame() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let busy = try Busy()
+        defer { busy.close() }
+        let window = busy.window, sidebar = busy.controller.sidebar
+        let logs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("build/test-logs")
+        let ticks = SpaceSwipeShots.Ticks()
+        let link = try #require(window.contentView).displayLink(target: ticks, selector: #selector(SpaceSwipeShots.Ticks.tick(_:)))
+        link.add(to: .main, forMode: .common)
+        defer { link.invalidate() }
+        let clock = MainThreadTime()
+        defer { clock.stop() }
+        // A profile of this test process through one flick (ZZ_SAMPLE: its number), for what runs in the slow frames.
+        let sampled = ProcessInfo.processInfo.environment["ZZ_SAMPLE"].flatMap(Int.init)
+        var flicks = 0
+        var lines: [String] = []
+        // Moves of `share` of the sidebar in `events` events 8 ms apart, then the fingers lift; `rest` before it.
+        func flick(_ name: String, direction: Double, share: Double = 0.5, events: Int = 6, rest: Double) async throws {
+            if flicks == sampled {
+                let sample = Process()
+                sample.executableURL = URL(fileURLWithPath: "/usr/bin/sample")
+                sample.arguments = ["\(getpid())", "\(rest + 1.2)", "1", "-mayDie", "-file", logs.appendingPathComponent("flick-sample.txt").path]
+                try? sample.run()
+            }
+            flicks += 1
+            try await Task.sleep(for: .seconds(rest))
+            var costs: [Double] = []
+            func send(_ dx: Double, phase: Int64) throws {
+                let event = try #require(scroll(dx, phase: phase))
+                let start = clock.now
+                _ = sidebar.handleSwipe(event)
+                costs.append((clock.now - start) * 1000)
+            }
+            let began = CACurrentMediaTime()
+            try send(0, phase: 1)
+            let width = Double(sidebar.bounds.width)
+            var last = 0.0
+            for i in 1...events {
+                try await Task.sleep(for: .milliseconds(8))
+                let to = share * Double(i) / Double(events) * width * direction
+                try send(-(to - last), phase: 2)
+                last = to
+            }
+            try await Task.sleep(for: .milliseconds(8))
+            let lifted = CACurrentMediaTime()
+            try send(0, phase: 4)
+            try await Task.sleep(for: .milliseconds(800))
+            let ended = CACurrentMediaTime()
+            func frames(_ from: CFTimeInterval, _ to: CFTimeInterval) -> String {
+                // From the last frame before, so a frame held across the lift counts.
+                let times = (ticks.times.last { $0 < from }.map { [$0] } ?? []) + ticks.times.filter { $0 >= from && $0 <= to }
+                let gaps = zip(times, times.dropFirst()).map { (($1 - $0) * 1000, ($0 - began) * 1000) }
+                let late = gaps.filter { $0.0 > ticks.frame * 1000 * 1.5 }
+                return "\(gaps.count) frames, late " + late.map { String(format: "%.0f@%.0f", $0.0, $0.1) }.joined(separator: " ")
+            }
+            lines.append("\(name): events " + costs.map { String(format: "%.1f", $0) }.joined(separator: " ")
+                         + " | moving " + frames(began, lifted) + " | landing " + frames(lifted, ended))
+        }
+        try await flick("cold", direction: 1, rest: 0.05)
+        try await flick("rested", direction: -1, rest: 1.5)
+        try await flick("rested", direction: 1, rest: 1.5)
+        try await flick("in a row", direction: 1, rest: 0)
+        try await flick("rested back", direction: -1, rest: 1.5)
+        try await flick("slow then fast", direction: 1, share: 0.8, events: 12, rest: 1.5)
+        // A tab opened a while before, as live pages open and close them: the list beside is out of date.
+        for n in 0..<3 {
+            let tab = Tab(url: URL(string: "https://opened-\(n).invalid/"), title: "Opened \(n)", spaceID: try #require(busy.manager.currentSpaceID))
+            busy.manager.adopt([tab], in: tab.spaceID)
+            try await Task.sleep(for: .seconds(1.5))
+            try await flick("after a tab opened", direction: n % 2 == 0 ? -1 : 1, rest: 0)
+        }
+        let log = lines.joined(separator: "\n")
+        print("FLICK\n" + log)
+        try? log.write(to: logs.appendingPathComponent("swipe-flick.txt"), atomically: true, encoding: .utf8)
+    }
+
+    /// Back to a space with a split after a swipe away: both its pages were told they're coming back, so the lift's
+    /// work doesn't wait a quarter second on the one beside the selected tab.
+    @Test func backToASplitDoesNotWaitOnItsPages() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let busy = try Busy()
+        defer { busy.close() }
+        let sidebar = busy.controller.sidebar
+        let clock = MainThreadTime()
+        defer { clock.stop() }
+        var marks: [Double] = []
+        busy.controller.debugBeforeSpaceFlush = { marks.append(clock.now) }
+        var lines: [String] = []
+        var lifts: [Double] = []
+        func flick(_ direction: Double) async throws {
+            try await Task.sleep(for: .seconds(1.5))
+            _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+            let width = Double(sidebar.bounds.width)
+            var last = 0.0
+            for i in 1...6 {
+                try await Task.sleep(for: .milliseconds(8))
+                let to = 0.5 * Double(i) / 6 * width * direction
+                _ = sidebar.handleSwipe(try #require(scroll(-(to - last), phase: 2)))
+                last = to
+            }
+            try await Task.sleep(for: .milliseconds(8))
+            marks = []
+            let start = clock.now
+            _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+            let end = clock.now
+            lifts.append((end - start) * 1000)
+            let parts = [start] + marks + [end]
+            lines.append(String(format: "lift %.1f ms, parts ", (end - start) * 1000)
+                         + zip(parts, parts.dropFirst()).map { String(format: "%.1f", ($1 - $0) * 1000) }.joined(separator: " "))
+            try await Task.sleep(for: .milliseconds(800))
+        }
+        for direction in [1.0, -1, 1, -1] { try await flick(direction) }
+        let log = lines.joined(separator: "; ")
+        print("SPLIT " + log)
+        #expect(busy.manager.currentSpaceID == busy.spaces[0])
+        // Each return to the split, a quarter second or more while its second page was moved in unannounced.
+        #expect(lifts[1] < 150 && lifts[3] < 150, "\(log)")
+    }
+}
