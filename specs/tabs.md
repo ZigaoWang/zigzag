@@ -355,6 +355,27 @@
 - A card too narrow for five buttons → the 15-second skips give way to Previous and Next; play stays in the middle.
   Test: MiniPlayerTests.thePagesPreviousAndNextSitOutsideTheSkipsWhileTheyFit
 
+## Mini player in the sidebar
+- Click Dock in Sidebar on the now-playing row of the video in the mini player, or let go of the mini player with the pointer over the sidebar → the same mini player sits in the sidebar right above that row, as wide as the rows and 16:9, covering none of the page; its buttons, its menu and its close do what they do floating.
+  Test: MiniPlayerDockTests.dockingMovesTheSamePlayerIntoTheSidebar
+- Docked, click that button again (Undock from Sidebar), or drag the video out of the sidebar → it floats again, where and as big as it last floated; let go over the sidebar, it goes back above its row.
+  Test: MiniPlayerDockTests.undockingFloatsTheSamePlayerAgain
+  Test: MiniPlayerDockTests.aDropOverTheSidebarDocksAndOneElsewhereFloats
+- Docked or floating → the choice is kept for the next video and the next launch; it starts floating.
+  Test: MiniPlayerDockTests.theChoiceIsKept
+- Docked, with the sidebar hidden, out over the page while hidden, or its window out of sight → the mini player floats; the sidebar shown again, it goes back above its row. A video taken as you leave Zigzag floats, whatever the choice.
+  Test: MiniPlayerDockTests.itDocksOnlyInASidebarShownInItsWindow
+  Test: MiniPlayerDockTests.itFloatsWhileTheSidebarIsHiddenAndComesBack
+- Docked, its minimize button → the video folds into its now-playing row and plays on; the row's button (Show Video) brings it back.
+  Test: MiniPlayerDockTests.minimizeFoldsTheDockedVideoIntoItsRow
+- A window too short to leave the tab list six rows under the docked video → the video stays folded into its row, and shows once there's room.
+  Test: MiniPlayerDockTests.aShortWindowKeepsTheVideoFolded
+- The sidebar on the right, or made wider or narrower → the docked video is as wide as the rows there and keeps 16:9; a video of another shape shows whole in the middle of it.
+  Test: MiniPlayerDockTests.theVideoFollowsTheSidebarsWidthOnEitherSide
+  Test: MiniPlayerDockTests.aVideoOfAnotherShapeShowsWhole
+- Docked → its now-playing row shows, even one hidden earlier or past the three newest; that row's × folds the video away with the row, and it plays on in its tab.
+  Test: MiniPlayerDockTests.theDockedVideosRowAlwaysShows
+
 ## Picked rows
 - ⌫, ⌦ or ⌘⌫ with two or more rows picked → picked tabs close and picked pinned pages are removed, once per press.
   Test: SidebarDeleteKeyTests.deleteClosesPickedRowsOnceAndOnlyWhilePicked
