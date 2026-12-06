@@ -9,6 +9,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Correzioni
 - Scorrendo tra spazi verso una vista divisa o fuori da essa, ogni pagina tiene la sua barra sopra di sé per tutto il tempo, o resta senza se hai disattivato le barre, invece di vedere le barre comparire e le pagine saltare in basso quando lasci. Anche lo spazio tra le pagine resta, invece di chiudersi per un attimo quando lasci. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Scorrendo tra spazi verso una vista divisa o fuori da essa, ogni pagina tiene la sua barra sopra di sé per tutto il tempo, o resta senza se hai disattivato le barre, invece di vedere le barre comparire e le pagine saltare in basso quando lasci. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Anche passare a una scheda che non può essere mostrata com’era quando l’hai lasciata (lasciata da più di 10 minuti, ridimensionata nel frattempo, ormai a un altro indirizzo o aperta in background) non aspetta più che la pagina venga disegnata: per un momento appare il colore della pagina e la pagina subentra appena è pronta. Anche le pagine più larghe di 1280 punti ora appaiono com’erano quando le hai lasciate.
 
 ## [1.0.0] - 2026-11-30
 

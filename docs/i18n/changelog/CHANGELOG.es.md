@@ -9,6 +9,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Correcciones
 - Al deslizar entre espacios hacia una vista dividida o desde ella, cada página conserva su barra encima todo el tiempo, o sigue sin ella si desactivaste las barras, en lugar de que las barras aparezcan y las páginas salten hacia abajo al soltar. El hueco entre las páginas también se mantiene, en lugar de cerrarse un instante al soltar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Al deslizar entre espacios hacia una vista dividida o desde ella, cada página conserva su barra encima todo el tiempo, o sigue sin ella si desactivaste las barras, en lugar de que las barras aparezcan y las páginas salten hacia abajo al soltar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Cambiar a una pestaña que no se puede mostrar tal como la dejaste (la dejaste hace más de 10 minutos, cambió de tamaño desde entonces, ya está en otra dirección o se abrió en segundo plano) tampoco espera ya a que la página se dibuje: el color de la página aparece un momento y la página toma el relevo en cuanto está lista. Las páginas de más de 1280 puntos de ancho ahora también aparecen tal como las dejaste.
 
 ## [1.0.0] - 2026-11-30
 
