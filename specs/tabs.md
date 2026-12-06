@@ -311,9 +311,18 @@
   Test: FramePacingTests.aPageSlowerHeldGoesBackToTheFullRate
 
 ## Mini player
-- Leave a tab while a video you pressed play on (or turned the sound of up) plays with its sound on, at least 320 by 180 and half of it in view → it follows you into the mini player.
+- Leave a tab while a video plays with its sound on (not muted, its volume above zero), at least 320 by 180 and half of it in view → it follows you into the mini player, the first time you leave: however it started (you pressed play, it opened from a link or a thumbnail, the page played it next), however long it has played and however short it is.
   Test: MiniPlayerTests.aVideoYouStartedFollows
   Test: MiniPlayerPageTests.aVideoYouStartedFollows
+  Test: MiniPlayerTests.aVideoThePageStartedFollows
+  Test: MiniPlayerDockTests.aVideoThatStartedByItselfFollowsTheFirstTime
+  Test: MiniPlayerDockTests.aVideoHeardAWhileFollows
+  Test: MiniPlayerDockTests.aVideoOpenedFromAThumbnailFollowsTheFirstTime
+  Test: MiniPlayerDockTests.aVideoYouPressedPlayOnFollowsTheFirstTime
+  Test: MiniPlayerDockTests.aShortVideoFollowsTheFirstTime
+- The same with the video paused, muted or its volume all the way down, in a tab you muted, or with Show a mini player when you switch tabs off → it stays in its page.
+  Test: MiniPlayerTests.aVideoThePageStartedFollows
+  Test: MiniPlayerDockTests.aMutedTabOrTheSettingOffKeepsItsVideo
 - The same, the first time you leave the tab, also with the player laid out again since you pressed play, right after the page moved to another address of its own, or with the mini player docked → it follows.
   Test: MiniPlayerDockTests.theFirstLeaveTakesAVideoYouStarted
   Test: MiniPlayerDockTests.leavingRightAfterPressingPlayTakesTheVideo
@@ -324,12 +333,10 @@
   Test: MiniPlayerDockTests.aClosedTabLeavesNoShowVideoBehind
 - Show a mini player when you switch tabs off → Show Video still puts the row's video in the mini player, and the setting stays off; the setting only decides whether videos follow you by themselves.
   Test: MiniPlayerDockTests.showVideoWorksWithTheSettingOff
-- A video the page started itself with its sound on (one opened from a thumbnail) → it follows once heard for 10 seconds, if it's at least a minute long or live.
-  Test: MiniPlayerTests.aLongVideoHeardAWhileFollows
 - A feed's muted autoplay, even one you pressed → it never follows.
   Test: MiniPlayerTests.aMutedAutoplayFeedNeverFollows
   Test: MiniPlayerPageTests.aMutedAutoplayFeedNeverFollows
-- A shop's small product video, or a short one that played by itself → it never follows.
+- A shop's small product video, smaller than 320 by 180, even one you pressed → it never follows.
   Test: MiniPlayerTests.aSmallProductVideoNeverFollows
   Test: MiniPlayerPageTests.aSmallProductVideoNeverFollows
 - A card's preview inside a link → it never follows.
@@ -354,8 +361,9 @@
   Test: AutoPictureInPictureTests.aVideoScrolledBackWhileAwayIsSeenAgain
 - The same, switching to the menu bar, the Dock, Spotlight, Notification Center or a system prompt → no regular app is in front, so the video stays in its page.
   Test: AutoPictureInPictureTests.onlyARealSwitchCounts
-- The same, with a video you're not watching (muted, small, or started by the page a moment ago) → it stays in its page.
+- The same, with a video you're not watching (muted, small, or one the page started that has played for under 10 seconds or is under a minute long) → it stays in its page.
   Test: AutoPictureInPictureTests.leavesVideosYoureNotWatching
+  Test: MiniPlayerTests.leavingZigzagTakesOnlyAWatchedVideo
 - The same, then the window is un-occluded or clicked elsewhere in Zigzag, visible on this desktop but not focused → the video, and the whole page, come back in the tab.
   Test: AutoPictureInPictureTests.aVisibleWindowGivesTheVideoBackWithoutBeingKey
 - The same, with the window still on another desktop, minimized or hidden → the video stays in the mini player.

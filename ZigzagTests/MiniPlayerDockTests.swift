@@ -976,6 +976,204 @@ struct MiniPlayerDockTests {
         }
     }
 
+    // MARK: Leaving, however the video started
+
+    private static let canvasStream = """
+    const c = document.createElement('canvas'); c.width = 640; c.height = 360;
+    const g = c.getContext('2d'); let f = 0;
+    setInterval(() => { g.fillStyle = `hsl(${f++ % 360},60%,50%)`; g.fillRect(0, 0, 640, 360); }, 33);
+    """
+    private static let playerStyle = "<style>body{margin:0} video,#thumb{display:block;width:640px;height:360px;object-fit:cover}</style>"
+
+    /// A watch page whose video plays by itself with its sound on, as one opened from a link does.
+    private static let autoplayingPlayer = """
+    <!doctype html><title>Plays - Tube</title>\(playerStyle)<video id='v' playsinline></video>
+    <script>\(canvasStream)
+    const v = document.getElementById('v'); v.srcObject = c.captureStream(30); v.play();
+    </script>
+    """
+
+    /// A home page whose thumbnail, a link, puts the player in its place at another address of the page's own.
+    private static let thumbnailPage = """
+    <!doctype html><title>Home - Tube</title>\(playerStyle)<a id='thumb' href='/watch?v=1' style='background:#345'></a>
+    <script>\(canvasStream)
+    const thumb = document.getElementById('thumb');
+    thumb.addEventListener('click', (e) => {
+      e.preventDefault(); history.pushState({}, '', '/watch?v=1');
+      const v = document.createElement('video'); v.playsInline = true; thumb.replaceWith(v);
+      v.srcObject = c.captureStream(30); v.play();
+    });
+    </script>
+    """
+
+    /// Thirty seconds of one color, with no sound track.
+    private static let shortClip = "AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAQsbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAdTAAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAA1d0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAdTAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAIAAAABIAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAHUwAACAAAABAAAAAALPbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAHgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAACem1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAjpzdGJsAAAAwnN0c2QAAAAAAAAAAQAAALJhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAIAASABIAAAASAAAAAAAAAABFExhdmM2My4xLjEwMiBsaWJ4MjY0AAAAAAAAAAAAAAAAGP//AAAAOGF2Y0MBZAAL/+EAG2dkAAuscgRCC/lwEQAAAwABAAADAAIPFCmEYAEABmjoQ48si/34+AAAAAAQcGFzcAAAAAEAAAABAAAAFGJ0cnQAAAAAAAABPAAAAAAAAAAYc3R0cwAAAAAAAAABAAAAHgAAQAAAAAAUc3RzcwAAAAAAAAABAAAAAQAAAIhjdHRzAAAAAAAAAA8AAAABAACAAAAAAAEAAoAAAAAAAQABAAAAAAADAAAAAAAAAAQAAEAAAAAAAQACgAAAAAABAAEAAAAAAAMAAAAAAAAABAAAQAAAAAABAAKAAAAAAAEAAQAAAAAAAwAAAAAAAAAEAABAAAAAAAEAAMAAAAAAAQAAQAAAAAAcc3RzYwAAAAAAAAABAAAAAQAAAB4AAAABAAAAjHN0c3oAAAAAAAAAAAAAAB4AAALqAAAAEQAAAA4AAAAOAAAADgAAAA4AAAAOAAAADgAAAA4AAAAOAAAAFwAAAA4AAAAOAAAADgAAAA4AAAAOAAAADgAAAA4AAAAOAAAAGAAAAA4AAAAOAAAADgAAAA4AAAAOAAAADgAAAA4AAAAOAAAAGgAAAA4AAAAUc3RjbwAAAAAAAAABAAAEXAAAAGF1ZHRhAAAAWW1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALGlsc3QAAAAkqXRvbwAAABxkYXRhAAAAAQAAAABMYXZmNjMuMS4xMDIAAAAIZnJlZQAABKptZGF0AAACrwYF//+r3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NSByMzIyMiBiMzU2MDVhIC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyNSAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTEgcmVmPTE2IGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDM6MHgxMzMgbWU9dW1oIHN1Ym1lPTEwIHBzeT0xIHBzeV9yZD0xLjAwOjAuMDAgbWl4ZWRfcmVmPTEgbWVfcmFuZ2U9MjQgY2hyb21hX21lPTEgdHJlbGxpcz0yIDh4OGRjdD0xIGNxbT0wIGRlYWR6b25lPTIxLDExIGZhc3RfcHNraXA9MSBjaHJvbWFfcXBfb2Zmc2V0PS0yIHRocmVhZHM9MiBsb29rYWhlYWRfdGhyZWFkcz0xIHNsaWNlZF90aHJlYWRzPTAgbnI9MCBkZWNpbWF0ZT0xIGludGVybGFjZWQ9MCBibHVyYXlfY29tcGF0PTAgY29uc3RyYWluZWRfaW50cmE9MCBiZnJhbWVzPTggYl9weXJhbWlkPTIgYl9hZGFwdD0yIGJfYmlhcz0wIGRpcmVjdD0zIHdlaWdodGI9MSBvcGVuX2dvcD0wIHdlaWdodHA9MiBrZXlpbnQ9MjUwIGtleWludF9taW49MSBzY2VuZWN1dD00MCBpbnRyYV9yZWZyZXNoPTAgcmNfbG9va2FoZWFkPTYwIHJjPWNyZiBtYnRyZWU9MSBjcmY9MjMuMCBxY29tcD0wLjYwIHFwbWluPTAgcXBtYXg9NjkgcXBzdGVwPTQgaXBfcmF0aW89MS40MCBhcT0xOjEuMDAAgAAAADNliIEAAv/+7oK+BTYSyvwbGfr4Szc+OqC9NDfFdX+m/NPq3cH6dECBqIb3JyWgADwAqIEAAAANQZoJLYgv//7aplgVMAAAAApBnhCHEF//AAGLAAAACgGeGCaIK/8ABWQAAAAKAZ4YRogr/wAFZQAAAAoBnhhmiCv/AAVlAAAACgGeGK1IK/8ABWUAAAAKAZ4YzUgr/wAFZQAAAAoBnhjtSCv/AAVkAAAACgGeGQ1IK/8ABWQAAAATQZoaSTUCAtEymBBf//7aplgVMQAAAApBniGlxBf/AAGLAAAACgGeKUWiCv8ABWQAAAAKAZ4pZaIK/wAFZQAAAAoBnimFogr/AAVlAAAACgGeKcySCv8ABWUAAAAKAZ4p7JIK/wAFZAAAAAoBnioMkgr/AAVkAAAACgGeKiySCv8ABWUAAAAUQZorabUCAtrRMpgBBf/+2qZYFTAAAAAKQZ4yxLEF/wABiwAAAAoBnjpkqIK/AAVlAAAACgGeOoSogr8ABWQAAAAKAZ46pKiCvwAFZQAAAAoBnjrs0gr/AAVlAAAACgGeOwzSCv8ABWQAAAAKAZ47LNIK/wAFZQAAAAoBnjtM0gr/AAVkAAAAFkGaO6iNQIC2trRMpgAEFf/+1qVQFTEAAAAKAZ5DhPIK/wAFZQ=="
+    /// A watch page playing that clip by itself.
+    private static let shortPlayer = """
+    <!doctype html><title>Short - Tube</title>\(playerStyle)<video id='v' playsinline></video>
+    <script>
+    const bytes = Uint8Array.from(atob('\(shortClip)'), (ch) => ch.charCodeAt(0));
+    const v = document.getElementById('v'); v.src = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' })); v.play();
+    </script>
+    """
+
+    private enum Start { case byItself, pressed }
+
+    /// Loads `html` afresh `times` times, floating and docked in turn, leaves its tab `after` the page says its video
+    /// plays, and expects the video in the player each time. `oldRule`: whether the rule before #711 took it.
+    private func firstLeaves(_ name: String, _ html: String, start: Start, after: Duration = .milliseconds(300), times: Int = 20, oldRule: Bool,
+                             _ check: (PageVideo) -> Bool = { _ in true }) async throws {
+        let defaults = UserDefaults.standard
+        let keys = ["MiniPlayerDocked", "MiniPlayerPlace", "MiniPlayerSize", "MiniPlayerScreen"]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        let follows = PictureInPicture.followsTabs
+        defer {
+            for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) }
+            PictureInPicture.followsTabs = follows
+        }
+        keys.forEach(defaults.removeObject)
+        PictureInPicture.followsTabs = true
+        Tokens.Motion.debugReduceMotion = true
+        defer { Tokens.Motion.debugReduceMotion = false }
+        let server = try LocalPageServer { _, _ in .html(html) }
+        let address = try await server.start()
+        defer { server.stop() }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = manager.newTab(url: URL(string: "about:blank")!, spaceID: space, select: true)
+        let other = manager.newTab(url: URL(string: "about:blank")!, spaceID: space, select: false)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 760))
+        defer { controller.miniPlayer.close(); controller.window?.close() }
+        controller.window?.orderBack(nil)
+        let player = controller.miniPlayer
+        player.debugSidebarCovered = false
+        try await Session.waitUntilLoaded(tab)
+        let window = try #require(controller.window)
+        var slowest = 0.0
+        for round in 0..<times {
+            let docked = round.isMultiple(of: 2)
+            let what = "\(name) \(round) \(docked ? "docked" : "floating")"
+            MiniPlayer.docks = docked
+            tab.load(address.appendingPathComponent("page\(round)"))
+            try await Session.waitUntilLoaded(tab)
+            let webView = try #require(tab.webView)
+            func said() -> PageVideo? { PageVideos.shared.frames(in: webView).first(where: \.isMain)?.videos.first }
+            if start == .pressed {
+                try await Task.sleep(for: .milliseconds(300))
+                let point = webView.convert(NSPoint(x: 150, y: webView.isFlipped ? 85 : webView.bounds.height - 85), to: nil)
+                for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                    guard let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                         windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { continue }
+                    if type == .leftMouseDown { webView.mouseDown(with: event) } else { webView.mouseUp(with: event) }
+                }
+            }
+            try await wait("\(what): the page says it plays", seconds: 8) { said().map { $0.isPlaying && !$0.isMuted && check($0) } == true }
+            try await Task.sleep(for: after)
+            let video = try #require(said(), "\(what)")
+            #expect(video.isWatched() == oldRule, "\(what): \(video)")
+            let left = Date()
+            manager.select(other)
+            try await wait("\(what): the first leave takes the video", seconds: 1) { player.holds(tab) }
+            if docked { try await wait("\(what): docked and showing", seconds: 1) { player.card?.isDocked == true && !player.debugCardHidden } }
+            slowest = max(slowest, Date().timeIntervalSince(left))
+            #expect(player.holds(tab) && manager.selectedTab === other, "\(what)")
+            // Back on its tab, the video is in its page again.
+            manager.select(tab)
+            try await wait("\(what): back in its page") { !player.holds(tab) && !player.isShowing }
+        }
+        print("MiniPlayerDockTests first leave \(name): slowest \(slowest)")
+    }
+
+    /// (a) A watch page opened from a link plays by itself; you leave a moment later.
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aVideoThatStartedByItselfFollowsTheFirstTime() async throws {
+        try await firstLeaves("by itself", Self.autoplayingPlayer, start: .byItself, oldRule: false) { !$0.isStartedByUser }
+    }
+
+    /// (b) The same, heard for more than ten seconds first.
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aVideoHeardAWhileFollows() async throws {
+        try await firstLeaves("heard a while", Self.autoplayingPlayer, start: .byItself, after: .seconds(MiniPlayerLayout.heardLong + 1), times: 1, oldRule: true) { !$0.isStartedByUser }
+    }
+
+    /// (c) A thumbnail pressed on a home page: the page puts its player there itself.
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aVideoOpenedFromAThumbnailFollowsTheFirstTime() async throws {
+        try await firstLeaves("thumbnail", Self.thumbnailPage, start: .pressed, oldRule: false) { !$0.isStartedByUser }
+    }
+
+    /// (d) Play pressed on a paused video.
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aVideoYouPressedPlayOnFollowsTheFirstTime() async throws {
+        try await firstLeaves("pressed", Self.fullPlayer, start: .pressed, oldRule: true) { $0.isStartedByUser }
+    }
+
+    /// (e) A thirty-second video playing by itself.
+    @Test func aShortVideoFollowsTheFirstTime() async throws {
+        try await firstLeaves("short", Self.shortPlayer, start: .byItself, oldRule: false) { !$0.isStartedByUser && $0.duration == 30 }
+    }
+
+    /// A window on the page that plays by itself, with another tab to leave for.
+    private func autoplaying(_ body: (BrowserWindowController, TabManager, Tab, Tab) async throws -> Void) async throws {
+        let defaults = UserDefaults.standard
+        let keys = ["MiniPlayerDocked", "MiniPlayerPlace", "MiniPlayerSize", "MiniPlayerScreen"]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        let follows = PictureInPicture.followsTabs
+        defer {
+            for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) }
+            PictureInPicture.followsTabs = follows
+        }
+        keys.forEach(defaults.removeObject)
+        PictureInPicture.followsTabs = true
+        Tokens.Motion.debugReduceMotion = true
+        defer { Tokens.Motion.debugReduceMotion = false }
+        let html = Self.autoplayingPlayer
+        let server = try LocalPageServer { _, _ in .html(html) }
+        let address = try await server.start()
+        defer { server.stop() }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = manager.newTab(url: URL(string: "about:blank")!, spaceID: space, select: true)
+        let other = manager.newTab(url: URL(string: "about:blank")!, spaceID: space, select: false)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 760))
+        defer { controller.miniPlayer.close(); controller.window?.close() }
+        controller.window?.orderBack(nil)
+        controller.miniPlayer.debugSidebarCovered = false
+        try await Session.waitUntilLoaded(tab)
+        tab.load(address.appendingPathComponent("watch"))
+        try await Session.waitUntilLoaded(tab)
+        try await wait("the page says it plays", seconds: 8) {
+            tab.webView.flatMap { PageVideos.shared.frames(in: $0).first(where: \.isMain)?.videos.first }.map { $0.isPlaying && !$0.isMuted } == true
+        }
+        try await body(controller, manager, tab, other)
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aMutedTabOrTheSettingOffKeepsItsVideo() async throws {
+        try await autoplaying { controller, manager, tab, other in
+            let player = controller.miniPlayer
+            tab.setMuted(true)
+            #expect(tab.isMuted)
+            manager.select(other)
+            try await Task.sleep(for: .milliseconds(1400))
+            #expect(!player.isShowing)
+            // Unmuted, it follows the next time.
+            manager.select(tab)
+            tab.setMuted(false)
+            try await Task.sleep(for: .milliseconds(300))
+            manager.select(other)
+            try await wait("unmuted, it follows") { player.holds(tab) }
+            manager.select(tab)
+            try await wait("back in its page") { !player.isShowing }
+            PictureInPicture.followsTabs = false
+            manager.select(other)
+            try await Task.sleep(for: .milliseconds(1400))
+            #expect(!player.isShowing)
+        }
+    }
+
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
     func aPageAnsweringLateTakesNothing() async throws {
         try await pressedPlayer(Self.growingPlayer, docked: false) { controller, manager, tab, webView in

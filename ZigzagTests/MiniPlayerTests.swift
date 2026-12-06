@@ -93,10 +93,10 @@ struct MiniPlayerTests {
         var pressed = product
         pressed.isStartedByUser = true
         #expect(follows(pressed, now: now) == nil)
-        // Bigger, but short and never started by you: a product video, however long it's been heard.
+        // As big as a player, it's one: it follows.
         var big = product
         big.rect = CGRect(x: 120, y: 160, width: 420, height: 420)
-        #expect(follows(big, now: now) == nil)
+        #expect(follows(big, now: now) == 0)
     }
 
     /// A video you started, with its sound on, big enough and in view: it follows at once.
@@ -114,22 +114,53 @@ struct MiniPlayerTests {
         #expect(follows(half) == 0)
     }
 
-    /// One the page started with its sound on (YouTube after a click on a thumbnail, Bilibili): a long or live video
-    /// follows once it has been heard a while.
-    @Test func aLongVideoHeardAWhileFollows() {
+    /// One the page started with its sound on (YouTube from a link, a thumbnail or the video before it, Bilibili): it
+    /// follows the first time you leave, just started or not, short, long or live (#711).
+    @Test func aVideoThePageStartedFollows() {
         let now = Date()
         var watch = video(0, CGRect(x: 0, y: 0, width: 854, height: 480), user: false)
         watch.duration = 600
         watch.heardSince = now.addingTimeInterval(-3)
-        #expect(follows(watch, now: now) == nil)
-        watch.heardSince = now.addingTimeInterval(-MiniPlayerLayout.heardLong)
         #expect(follows(watch, now: now) == 0)
-        // Live, the same.
+        watch.heardSince = now.addingTimeInterval(-15)
+        #expect(follows(watch, now: now) == 0)
+        // Thirty seconds long.
+        watch.duration = 30
+        #expect(follows(watch, now: now) == 0)
+        // Live.
         watch.duration = nil
         #expect(follows(watch, now: now) == 0)
-        // Never heard: a silent start isn't watching.
+        // Said to play before it was said to be heard.
         watch.heardSince = nil
-        #expect(follows(watch, now: now) == nil)
+        #expect(follows(watch, now: now) == 0)
+        // Paused, muted, or scrolled more than half out of view: it stays.
+        var paused = watch
+        paused.isPlaying = false
+        #expect(follows(paused, now: now) == nil)
+        var muted = watch
+        muted.isMuted = true
+        #expect(follows(muted, now: now) == nil)
+        var below = watch
+        below.rect.origin.y = -300
+        #expect(follows(below, now: now) == nil)
+    }
+
+    /// Leaving Zigzag keeps its own rule: one you started, or a long or live one heard a while.
+    @Test func leavingZigzagTakesOnlyAWatchedVideo() {
+        let now = Date()
+        func leaves(_ video: PageVideo) -> Bool {
+            MiniPlayerLayout.followed(in: [(viewport, [video])], leavingPage: false, presentingItself: false, anywhere: true, now: now) != nil
+        }
+        var watch = video(0, CGRect(x: 0, y: 0, width: 854, height: 480), user: false)
+        watch.duration = 600
+        watch.heardSince = now.addingTimeInterval(-3)
+        #expect(!leaves(watch))
+        watch.heardSince = now.addingTimeInterval(-MiniPlayerLayout.heardLong)
+        #expect(leaves(watch))
+        watch.duration = 30
+        #expect(!leaves(watch))
+        watch.isStartedByUser = true
+        #expect(leaves(watch))
     }
 
     @Test func aHomepagesHoverPreviewNeverFollows() {

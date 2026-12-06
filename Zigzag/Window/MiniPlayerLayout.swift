@@ -67,12 +67,16 @@ nonisolated struct PageVideo: Equatable, Sendable {
                   heardSince: heard > 0 ? Date(timeIntervalSince1970: heard / 1000) : nil, isProtected: flag("drm"), fit: o["fit"] as? String ?? "contain", time: number("t"), duration: duration > 0 ? duration : nil)
     }
 
+    /// Its sound is on, at the size of a real player (`MiniPlayerLayout.isWatchedSize`), and it's not a link's preview:
+    /// what follows you out of its tab while it plays, however it started and however long it is (#711).
+    var isHeard: Bool { !isMuted && !isInLink && MiniPlayerLayout.isWatchedSize(rect.size) }
+
     /// One you're watching, as Chrome's and Arc's automatic picture in picture have it (#582): playing with its sound
     /// on, the size of a real player (`MiniPlayerLayout.isWatchedSize`), not a link's preview, and either started or
     /// turned up by you, or a long or live video heard for `MiniPlayerLayout.heardLong`. A muted autoplay feed, a
     /// shop's short product video, a page's moving background and a card's preview are not.
     func isWatched(now: Date = Date()) -> Bool {
-        guard !isMuted, !isInLink, MiniPlayerLayout.isWatchedSize(rect.size) else { return false }
+        guard isHeard else { return false }
         if isStartedByUser { return true }
         guard let heardSince, now.timeIntervalSince(heardSince) >= MiniPlayerLayout.heardLong else { return false }
         return duration.map { $0 >= MiniPlayerLayout.longVideo } ?? true
@@ -91,7 +95,7 @@ nonisolated enum MiniPlayerLayout {
     /// `watchedSide`): a product shot, a preview or a small clip in a feed never follows you out.
     static let watchedSize = CGSize(width: 320, height: 180)
     static let watchedSide: CGFloat = 150
-    /// A video no one started follows once heard this long, if it's at least `longVideo` long or live.
+    /// Leaving Zigzag, a video no one started moves once heard this long, if it's at least `longVideo` long or live.
     static let heardLong: TimeInterval = 10
     static let longVideo: TimeInterval = 60
     /// At least this share of it is in view.
@@ -148,10 +152,12 @@ nonisolated enum MiniPlayerLayout {
             && video.rect.width >= smallestVideo.width && video.rect.height >= smallestVideo.height
     }
 
-    /// Whether it would follow you out of its tab: playing, one you're watching (`PageVideo.isWatched`), and at
-    /// least half of it in view. `anywhere`: wherever it is on the page, for leaving Zigzag (#691).
+    /// Whether it would follow you out of its tab: playing with its sound on (`PageVideo.isHeard`) and at least half
+    /// of it in view. `anywhere`: leaving Zigzag, one you're watching (`PageVideo.isWatched`) wherever it is on the
+    /// page (#691).
     static func follows(_ video: PageVideo, in viewport: CGSize, anywhere: Bool = false, now: Date = Date()) -> Bool {
-        plays(video) && video.isWatched(now: now) && (anywhere || isInView(video.rect, viewport: viewport))
+        guard plays(video) else { return false }
+        return anywhere ? video.isWatched(now: now) : video.isHeard && isInView(video.rect, viewport: viewport)
     }
 
     /// Whether the card, once showing, takes it: the next clip of a feed it's following.

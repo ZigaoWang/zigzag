@@ -504,7 +504,7 @@ struct MiniPlayerPageTests {
     }
 
     /// A shop's product video beside its pictures, playing with its sound on by itself (Taobao): it's heard, but it's
-    /// small and no one started it, so it never follows.
+    /// small, so it never follows.
     @Test(.enabled("Needs a page canvas that draws") { await canvasDraws() })
     func aSmallProductVideoNeverFollows() async throws {
         let (webView, window) = await open(Self.playing("""

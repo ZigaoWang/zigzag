@@ -209,7 +209,7 @@ final class MiniPlayer {
                 #if DEBUG
                 if Self.debugSecondLookDelay > 0 { try? await Task.sleep(for: .seconds(Self.debugSecondLookDelay)) }
                 #endif
-                guard let self, let tab, let controller = self.controller, !tab.isClosed, tab.webView === webView, self.model.tab == taken,
+                guard let self, let tab, let controller = self.controller, !tab.isClosed, !Self.isSilenced(tab), tab.webView === webView, self.model.tab == taken,
                       PictureInPicture.followsTabs, !self.isOnScreen(tab), controller.tabManager.tab(with: tab.id) === tab,
                       Date().timeIntervalSince(leftAt) <= Self.secondLookLimit else { return }
                 if let front = controller.tabManager.selectedTab, PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage) != nil {
@@ -279,12 +279,21 @@ final class MiniPlayer {
         return manager.panes(of: front).contains { $0 === tab }
     }
 
-    /// Whether this tab's video would follow you out of it: its page is on screen, and plays a video you were
-    /// watching (`MiniPlayerLayout.followed`), not one it's leaving behind for a page on its way in.
+    /// Whether this tab's video would follow you out of it: its page is on screen, its tab isn't muted, and it plays
+    /// a video with its sound on (`MiniPlayerLayout.followed`), not one it's leaving behind for a page on its way in.
     /// `anywhere`: scrolled out of view too, for leaving Zigzag (#691).
     private func follows(_ tab: Tab, anywhere: Bool = false) -> Bool {
-        guard !tab.isOutsideTabList, !tab.isClosed, let webView = tab.webView, webView.window != nil, Self.isInPageCard(tab.pageHolder) else { return false }
+        guard !tab.isOutsideTabList, !tab.isClosed, !Self.isSilenced(tab), let webView = tab.webView, webView.window != nil, Self.isInPageCard(tab.pageHolder) else { return false }
         return PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage, anywhere: anywhere) != nil
+    }
+
+    /// A tab you muted: its video stays in its page.
+    private static func isSilenced(_ tab: Tab) -> Bool {
+        #if DEBUG
+        // A test copy muted throughout still shows the card.
+        if DebugBridge.mutesEverything { return false }
+        #endif
+        return tab.isMuted
     }
 
     /// Whether the page is shown in one of the window's page cards (not the mini player's), however
