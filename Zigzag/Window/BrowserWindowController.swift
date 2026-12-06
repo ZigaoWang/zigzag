@@ -1832,11 +1832,23 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                              inSplit: tab.flatMap { tabManager.split(for: $0) } != nil)
     }
 
+    /// A bar that comes or goes with the tab is laid out after the leaving pages are off and before the new ones are sized.
+    private func settleBarBeforePages() {
+        let tab = tabManager.selectedTab
+        guard showsDeveloperBarTools(for: tab) != (root.topBar.accessory != nil) else { return }
+        let staying = Set((tab.map { tabManager.panes(of: $0) } ?? []).compactMap { $0.webView.map(ObjectIdentifier.init) })
+        for card in root.paneCards {
+            if let page = card.webView, !staying.contains(ObjectIdentifier(page)) { card.show(nil) }
+        }
+        showDeveloperBarTools()
+    }
+
     /// Puts the selected tab in the page card, or the pages of its split or tile group side by side, each in a card.
     private func showPages() {
         // Before the page goes on its card, so it never takes the size of the page that was there.
         showPageSize()
         defer { showDeveloperBarTools() }
+        settleBarBeforePages()
         // A link address belongs to the page it was pointed at in: a different page, a different space, it goes.
         linkStatus.show(nil, in: root.cardFrame)
         let tab = tabManager.selectedTab
