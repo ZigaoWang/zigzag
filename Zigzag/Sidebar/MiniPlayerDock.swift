@@ -42,7 +42,7 @@ final class MiniPlayerDock: NSView {
     override var isFlipped: Bool { true }
 
     // Folded, nothing of it is there to press.
-    override func hitTest(_ point: NSPoint) -> NSView? { alphaValue == 0 ? nil : super.hitTest(point) }
+    override func hitTest(_ point: NSPoint) -> NSView? { isShown || isTarget ? super.hitTest(point) : nil }
 
     /// Takes the card in, at its place in the slot.
     func adopt(_ card: MiniPlayerView) {
@@ -53,6 +53,19 @@ final class MiniPlayerDock: NSView {
         refresh()
         needsLayout = true
         layoutSubtreeIfNeeded()
+    }
+
+    /// The slot shows: not folded, and the tab list keeps its rows (`SidebarView.dockShows`). Otherwise nothing of
+    /// the card is there to point at or press.
+    var isShown = false
+
+    /// A card on its way out lets go only of itself: the dock may hold the next one by then.
+    func release(_ leaving: MiniPlayerView) {
+        guard card === leaving else {
+            if leaving.superview === self { leaving.removeFromSuperview() }
+            return
+        }
+        release()
     }
 
     /// Lets the card go, unless something else has taken it already, and gives its room back.

@@ -1464,6 +1464,7 @@ final class SidebarView: NSView {
         playerDock.frame = frames.dock
         // Folded, the card plays on in the window, out of sight.
         playerDock.alphaValue = dockShows ? 1 : 0
+        playerDock.isShown = dockShows
         updateCard.frame = frames.update
         let listBottom = frames.listBottom
         scrollView.frame = NSRect(x: pad, y: listTop, width: width - pad * 2, height: listBottom - listTop)

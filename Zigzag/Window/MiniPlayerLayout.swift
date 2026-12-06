@@ -249,6 +249,15 @@ nonisolated enum MiniPlayerLayout {
         return Placement(scale: scale, origin: CGPoint(x: picture.midX - seen.width / 2, y: picture.midY - seen.height / 2))
     }
 
+    /// The whole picture in the card, in its middle, the page around it showing beside it: black, while only the
+    /// video shows in its page. For a docked card wider than an upright picture.
+    static func placement(fitting picture: CGRect, in card: CGSize) -> Placement {
+        guard picture.width > 0, picture.height > 0, card.width > 0, card.height > 0 else { return Placement(scale: 1, origin: picture.origin) }
+        let scale = min(card.width / picture.width, card.height / picture.height)
+        let seen = CGSize(width: card.width / scale, height: card.height / scale)
+        return Placement(scale: scale, origin: CGPoint(x: picture.midX - seen.width / 2, y: picture.midY - seen.height / 2))
+    }
+
     /// A frame's videos are placed in its own viewport: the frame's place in the page, found by its size, and when
     /// several frames are that size, by its address (a page of video solutions, each its own player from one site,
     /// #582), then its site. `frames` are the page's frames as the page lays them out.
@@ -528,13 +537,22 @@ nonisolated enum MiniPlayerLayout {
         !folded && room - slot >= least
     }
 
-    /// The card in its slot: the picture's shape, whole, in the middle.
+    /// The card in its slot, in the middle: the picture's shape, but never narrower than its controls need
+    /// (`smallestCard`, or the slot if that's narrower). An upright picture shows whole on black inside it
+    /// (`placement(fitting:in:)`).
     static func dockedCard(aspect: CGFloat, in slot: CGSize) -> CGRect {
         let ratio = clampedAspect(aspect)
         guard slot.width > 0, slot.height > 0 else { return CGRect(origin: .zero, size: slot) }
-        let width = min(slot.width, round(slot.height * ratio))
-        let height = min(slot.height, round(width / ratio))
+        let fitted = min(slot.width, round(slot.height * ratio))
+        let height = min(slot.height, round(fitted / ratio))
+        let width = max(fitted, min(smallestCard.width, slot.width))
         return CGRect(x: round((slot.width - width) / 2), y: round((slot.height - height) / 2), width: width, height: height)
+    }
+
+    /// Whether letting go of the floating card docks it: only over a slot that shows there (`target`: held over
+    /// this window's sidebar with nothing covering it; `slotShows`: the tab list keeps its rows under it).
+    static func dropDocks(target: Bool, slotShows: Bool) -> Bool {
+        target && slotShows
     }
 
     /// What the now-playing row's button does for the video in the mini player.

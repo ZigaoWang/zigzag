@@ -99,6 +99,8 @@ final class MiniPlayer {
     /// under it, which you're not pointing at.
     var isUnderPointer: Bool {
         guard let card, let window = card.window, card.superview != nil, !card.isHiddenOrHasHiddenAncestor else { return false }
+        // Docked and folded, or with no room to show: nothing of it is under anything.
+        if let dock = card.superview as? MiniPlayerDock, !dock.isShown { return false }
         #if DEBUG
         if debugPointerOnCard { return true }
         #endif
@@ -812,7 +814,10 @@ final class MiniPlayer {
     func place() {
         guard let controller, let card, let webView else { return }
         // The sidebar came or went, or the choice changed: into the dock, or out of it.
-        if !card.isDragging, !isDocking, shouldDock != isDocked {
+        // Folded into its row, it stays folded with no sidebar to show in (hidden, or its window out of sight): in
+        // the window out of sight, still playing, and still folded when the sidebar is back.
+        let staysFolded = isDocked && isFolded && Self.docks
+        if !card.isDragging, !isDocking, !staysFolded, shouldDock != isDocked {
             if shouldDock { dock(animated: true) } else { undock(animated: true) }
         }
         // A sidebar to dock in came or went: the now-playing row's dock button with it.
@@ -829,7 +834,8 @@ final class MiniPlayer {
                 dock.aspect = aspect
                 controller.sidebar.dockChanged(animated: false)
             }
-            card.show(MiniPlayerLayout.placement(showing: card.shown(picture, of: webView), in: card.bounds.size), in: card.bounds.size)
+            // Whole in the card, which is wider than an upright picture.
+            card.show(MiniPlayerLayout.placement(fitting: card.shown(picture, of: webView), in: card.bounds.size), in: card.bounds.size)
             return
         }
         let target = floatingFrame
@@ -903,10 +909,21 @@ final class MiniPlayer {
         controller.sidebar.dockChanged(animated: true)
     }
 
+    /// Whether a point on screen (as `globalFrame` has it) is on this window's sidebar, with no other window over
+    /// it there: the card's own panel aside, the window under the point is this one.
     private func isOverSidebar(_ point: NSPoint) -> Bool {
-        guard let sidebar = controller?.sidebar, let window = sidebar.window else { return false }
-        return Self.global(window.convertToScreen(sidebar.convert(sidebar.bounds, to: nil))).contains(point)
+        guard let sidebar = controller?.sidebar, let window = sidebar.window,
+              Self.global(window.convertToScreen(sidebar.convert(sidebar.bounds, to: nil))).contains(point) else { return false }
+        #if DEBUG
+        if let debugSidebarCovered { return !debugSidebarCovered }
+        #endif
+        let onScreen = Self.global(NSRect(origin: point, size: .zero)).origin
+        return NSWindow.windowNumber(at: onScreen, belowWindowWithWindowNumber: panel?.windowNumber ?? 0) == window.windowNumber
     }
+    #if DEBUG
+    /// Scripted checks: whether another window covers the sidebar under the pointer; nil asks the window server.
+    var debugSidebarCovered: Bool?
+    #endif
 
     /// Into the sidebar, above its tab's now-playing row: the rows make room and the card glides from its panel to
     /// the slot, then sits in it. At once when it isn't showing yet, with Reduce Motion, or where the slot is folded.
@@ -1017,9 +1034,12 @@ final class MiniPlayer {
         guard let card else { return }
         let point = card.dropPoint
         card.dropPoint = nil
-        // Over the sidebar it docks; anywhere else with a sidebar to dock in, floating is the choice.
-        if canDock {
-            Self.docks = point.map(isOverSidebar) ?? false
+        // Over the slot showing in the sidebar it docks; anywhere else with a sidebar to dock in, floating is the
+        // choice, and it rests where it was let go.
+        if canDock, let sidebar = controller?.sidebar {
+            sidebar.layoutSubtreeIfNeeded()
+            let target = sidebar.playerDock.isTarget && (point.map(isOverSidebar) ?? false)
+            Self.docks = MiniPlayerLayout.dropDocks(target: target, slotShows: sidebar.dockShows)
             if Self.docks {
                 place()
                 return
@@ -1577,7 +1597,7 @@ final class MiniPlayerView: NSView {
     func dismiss() {
         let panel = self.panel
         endDragWatch()
-        (superview as? MiniPlayerDock)?.release()
+        (superview as? MiniPlayerDock)?.release(self)
         removeFromSuperview()
         panel?.orderOut(nil)
     }
@@ -1589,6 +1609,7 @@ final class MiniPlayerView: NSView {
     /// inside never gets the pointer, so it can't be clicked or scrolled from here.
     override func hitTest(_ point: NSPoint) -> NSView? {
         guard !isGoing, !isHidden, frame.contains(point) else { return nil }
+        if let dock = superview as? MiniPlayerDock, !dock.isShown { return nil }
         let local = convert(point, from: superview)
         // A button wins over the edge it sits near, so a press on close or the site's corner is never a resize; the
         // edges resize everywhere else, the time line's bottom included, which the time line has the rest of.
