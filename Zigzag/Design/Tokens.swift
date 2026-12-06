@@ -498,6 +498,8 @@ enum Tokens {
         static let compactWidth: CGFloat = 288
         /// From the compact card's edge to the icon's ink, the title's caps and the buttons.
         static let compactInset: CGFloat = Space.x4
+        /// From the icon's ink to the title's caps on the compact card.
+        static let compactIconGap: CGFloat = 10
         /// The app icon's frame on the compact card.
         static let appIconSide: CGFloat = 64
         /// The share of an app icon's frame its art fills (macOS draws it in 824 of 1024 points).
@@ -1502,6 +1504,9 @@ enum Tokens {
 
         /// The secondary button, a dropdown, a page's search field: white with a hairline and a faint shadow, a lighter
         /// step of the surface in dark mode. Hover is a hair grayer, pressed a step darker; never a scale.
+        /// A soft button with no ring: the compact card's Cancel.
+        static let softControlFill = dynamic(light: hex(0x000000, alpha: 0.07), dark: hex(0xFFFFFF, alpha: 0.10),
+            highLight: hex(0x000000, alpha: 0.12), highDark: hex(0xFFFFFF, alpha: 0.16))
         static let controlFill = dynamic(light: hex(0xFFFFFF), dark: hex(0xFFFFFF, alpha: 0.09))
         static let controlHover = dynamic(light: hex(0xF6F6F7), dark: hex(0xFFFFFF, alpha: 0.13))
         static let controlPressed = dynamic(light: hex(0xECECEE), dark: hex(0xFFFFFF, alpha: 0.06))
