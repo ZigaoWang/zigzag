@@ -402,7 +402,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             : String(localized: "\(downloading) downloads are still in progress. They pause, and you can resume them from Downloads when you open Zigzag again.",
                      comment: "Message of the sheet that asks before quitting while files download.")
         ConfirmSheet.show(in: host, title: String(localized: "Quit Zigzag?", comment: "Title of the sheet that asks before quitting."), message: message,
-                          confirmTitle: String(localized: "Quit", comment: "Button of the sheet that asks before quitting.")) { completion($0) }
+                          confirmTitle: String(localized: "Quit", comment: "Button of the sheet that asks before quitting."),
+                          picture: NSApp.applicationIconImage) { completion($0) }
     }
 
     /// Pauses downloads and clears the cookies chosen to go at quit (#334), then saves session cookies, and saves tabs'
