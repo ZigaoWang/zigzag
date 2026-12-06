@@ -372,6 +372,7 @@ final class MiniPlayer {
         card.onBack = { [weak self] in self?.returnToTab() }
         card.onClose = { [weak self] in self?.close() }
         card.onMinimize = { [weak self] in self?.minimizePressed() }
+        card.onDock = { [weak self] in self?.pressCardDock() }
         card.onToggle = { [weak self] in self?.command("toggle") }
         card.onSeek = { [weak self] by in self?.command("seek", [("by", by)]) }
         card.onSeekTo = { [weak self] fraction in self?.command("seekTo", [("f", fraction)]) }
@@ -813,6 +814,10 @@ final class MiniPlayer {
     /// Sizes the card for the video, where you left it (or where it's being dragged).
     func place() {
         guard let controller, let card, let webView else { return }
+        defer {
+            card.dockOnRight = BrowserRootView.sidebarOnRight
+            card.dockControl = cardDockControl
+        }
         // The sidebar came or went, or the choice changed: into the dock, or out of it.
         // Folded into its row, it stays folded with no sidebar to show in (hidden, or its window out of sight): in
         // the window out of sight, still playing, and still folded when the sidebar is back.
@@ -900,9 +905,22 @@ final class MiniPlayer {
         if isDocked, !isDocking { setFolded(true) } else { minimize() }
     }
 
+    /// The card's own dock button: floating, it docks where the docked video would show; docked, it floats again.
+    private var cardDockControl: MiniPlayerLayout.DockControl? {
+        guard let controller, canDock else { return nil }
+        if isDocked { return isFolded ? nil : .undock }
+        return controller.sidebar.dockFits ? .dock : nil
+    }
+
+    private func pressCardDock() {
+        guard let tab, cardDockControl != nil else { return }
+        pressDockControl(for: tab)
+    }
+
     private func setFolded(_ folded: Bool) {
         guard isDocked, folded != isFolded, let controller else { return }
         isFolded = folded
+        card?.dockControl = cardDockControl
         controller.sidebar.playerDock.isFolded = folded
         if folded { card?.setControls(false, animated: false) }
         controller.miniPlayerChanged()
@@ -1159,6 +1177,9 @@ final class MiniPlayerView: NSView {
         tip: String(localized: "Minimize", comment: "Tooltip of the mini player's button that hides it; the video keeps playing in its tab."))
     private let closeButton = MiniPlayerView.overlayButton("xmark", side: MiniPlayerView.topSide, glyph: MiniPlayerView.topGlyph,
         tip: String(localized: "Close", comment: "Tooltip of the mini player's close button: stops the video and closes the player."))
+    /// Left of minimize: docks the floating card in the sidebar, or floats the docked one again (#711).
+    private let dockButton = MiniPlayerView.overlayButton(NowPlayingView.dockSymbol(.dock), side: MiniPlayerView.topSide, glyph: MiniPlayerView.topGlyph,
+        tip: NowPlayingView.dockTitle(.dock))
     private let rewindButton = MiniPlayerView.overlayButton("gobackward.15", side: MiniPlayerView.centerSide, glyph: MiniPlayerView.skipGlyph,
         tip: String(localized: "Back 15 Seconds", comment: "Tooltip of the mini player's button that skips the video back 15 seconds."))
     private let playButton = MiniPlayerView.overlayButton("pause.fill", side: MiniPlayerView.centerSide, glyph: MiniPlayerView.playGlyph,
@@ -1178,6 +1199,7 @@ final class MiniPlayerView: NSView {
     var onBack: (() -> Void)?
     var onClose: (() -> Void)?
     var onMinimize: (() -> Void)?
+    var onDock: (() -> Void)?
     var onToggle: (() -> Void)?
     var onSeek: ((Double) -> Void)?
     var onSeekTo: ((Double) -> Void)?
@@ -1290,11 +1312,12 @@ final class MiniPlayerView: NSView {
         controls.layer?.cornerCurve = .continuous
         controls.alphaValue = 0
         controls.addSubview(scrim)
-        for view in [backButton, minimizeButton, closeButton, previousButton, rewindButton, playButton, forwardButton, nextButton, progress] as [NSView] {
+        for view in [backButton, dockButton, minimizeButton, closeButton, previousButton, rewindButton, playButton, forwardButton, nextButton, progress] as [NSView] {
             controls.addSubview(view)
         }
         previousButton.isHidden = true
         nextButton.isHidden = true
+        dockButton.isHidden = true
         addSubview(controls)
         showControls(animated: false)
 
@@ -1303,6 +1326,7 @@ final class MiniPlayerView: NSView {
 
         backButton.onClick = { [weak self] _ in self?.onBack?() }
         minimizeButton.onClick = { [weak self] _ in self?.onMinimize?() }
+        dockButton.onClick = { [weak self] _ in self?.onDock?() }
         closeButton.onClick = { [weak self] _ in self?.onClose?() }
         rewindButton.onClick = { [weak self] _ in self?.onSeek?(-15) }
         forwardButton.onClick = { [weak self] _ in self?.onSeek?(15) }
@@ -1429,7 +1453,16 @@ final class MiniPlayerView: NSView {
         // the same distance in, so the arrow and the close sit as far from their corners.
         closeButton.frame = NSRect(x: bounds.width - pad - top, y: pad, width: top, height: top)
         minimizeButton.frame = NSRect(x: closeButton.frame.minX - Tokens.Space.x1 - top, y: pad, width: top, height: top)
-        let room = max(top, minimizeButton.frame.minX - Tokens.Space.x2 - pad)
+        dockButton.frame = NSRect(x: minimizeButton.frame.minX - Tokens.Space.x1 - top, y: pad, width: top, height: top)
+        if let dockControl {
+            let symbol = NowPlayingView.dockSymbol(dockControl, onRight: dockOnRight)
+            if dockButton.symbol != symbol {
+                dockButton.symbol = symbol
+                Self.setGlyph(symbol, size: Self.topGlyph, on: dockButton)
+            }
+        }
+        let first = dockButton.isHidden ? minimizeButton.frame : dockButton.frame
+        let room = max(top, first.minX - Tokens.Space.x2 - pad)
         backButton.frame = NSRect(x: pad, y: pad, width: min(backButton.fittingWidth, room), height: top)
         // The time line: as far in from the sides and the bottom as the top row is from the top and sides.
         let line = MiniPlayerProgress.line
@@ -1462,6 +1495,20 @@ final class MiniPlayerView: NSView {
     }
 
     // MARK: State
+
+    /// What the dock button does; nil hides it (no sidebar here that can take the video).
+    var dockControl: MiniPlayerLayout.DockControl? {
+        didSet {
+            guard dockControl != oldValue else { return }
+            dockButton.isHidden = dockControl == nil
+            if let dockControl { dockButton.toolTip = NowPlayingView.dockTitle(dockControl) }
+            needsLayout = true
+        }
+    }
+    /// The sidebar's side, which the dock glyph shows.
+    var dockOnRight = false {
+        didSet { if dockOnRight != oldValue { needsLayout = true } }
+    }
 
     /// False while its picture can't show here: the placeholder covers the page, which plays on under it.
     var showsPicture = true {
@@ -1767,14 +1814,14 @@ final class MiniPlayerView: NSView {
         showsControls = on
         if on { shownAt = ProcessInfo.processInfo.systemUptime }
         showControls(animated: animated)
-        if !on { [backButton, minimizeButton, closeButton, previousButton, rewindButton, playButton, forwardButton, nextButton].forEach { $0.isHovered = false } }
+        if !on { [backButton, dockButton, minimizeButton, closeButton, previousButton, rewindButton, playButton, forwardButton, nextButton].forEach { $0.isHovered = false } }
     }
 
     /// When paused, the play button stays visible without hover; other controls show only on hover.
     private func showControls(animated: Bool) {
         let all: CGFloat = showsControls ? 1 : 0
         let play: CGFloat = showsControls || !isPlaying ? 1 : 0
-        let rest: [NSView] = [scrim, backButton, minimizeButton, closeButton, previousButton, rewindButton, forwardButton, nextButton, progress]
+        let rest: [NSView] = [scrim, backButton, dockButton, minimizeButton, closeButton, previousButton, rewindButton, forwardButton, nextButton, progress]
         let apply = {
             self.controls.animator().alphaValue = play
             rest.forEach { $0.animator().alphaValue = all }
@@ -1972,18 +2019,20 @@ final class MiniPlayerView: NSView {
     }
     /// One control as if the pointer were on it (`hover`), pressing it (`press`), or neither (`off`).
     func debugButton(_ name: String, _ state: String) {
-        let all: [String: InteractiveView] = ["site": backButton, "minimize": minimizeButton, "close": closeButton,
+        let all: [String: InteractiveView] = ["site": backButton, "dock": dockButton, "minimize": minimizeButton, "close": closeButton,
                                               "rewind": rewindButton, "play": playButton, "forward": forwardButton,
                                               "previous": previousButton, "next": nextButton]
         guard let button = all[name] else { return }
         button.isHovered = state != "off"
         button.isPressed = state == "press"
     }
+    var debugDockButton: IconButton { dockButton }
     func debugPress(_ name: String) {
         switch name {
         case "back", "site": onBack?()
         case "close": onClose?()
         case "minimize": onMinimize?()
+        case "dock": if dockControl != nil { onDock?() }
         case "play": onToggle?()
         case "rewind": onSeek?(-15)
         case "forward": onSeek?(15)
