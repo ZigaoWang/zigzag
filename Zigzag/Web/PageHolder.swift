@@ -497,6 +497,8 @@ final class PageHolder: NSView {
     static let pictureLimit: TimeInterval = 1
     /// Longest since a picture was taken for it to stand in for its page.
     static let pictureAge: TimeInterval = 600
+    /// The widest a tab's picture is taken, in points (`Tab.captureSnapshot`).
+    static let pictureWidth: CGFloat = 1280
     private static let skipWait = NSSelectorFromString("_doAfterNextPresentationUpdateWithoutWaitingForPainting:")
     private static let afterDrawn = NSSelectorFromString("_doAfterNextPresentationUpdate:")
 
@@ -596,9 +598,14 @@ final class PageHolder: NSView {
         coverView.removeFromSuperview()
     }
 
-    /// Whether a picture is the page as it shows: its exact size at `scale`, of the same address, and recent.
+    /// Whether a picture is the page as it shows: of the same address, recent, and its exact size at `scale`, or
+    /// that size brought down to `pictureWidth` for a wider page.
     nonisolated static func pictureFits(pixels: CGSize, scale: CGFloat, page: CGSize, takenAt: URL?, shownAt: URL?, age: TimeInterval) -> Bool {
         guard let takenAt, takenAt == shownAt, age >= 0, age < pictureAge, page.width > 0, page.height > 0 else { return false }
+        if page.width > pictureWidth {
+            let height = page.height * pictureWidth / page.width
+            return abs(pixels.width - pictureWidth * scale) < 0.5 && abs(pixels.height - height * scale) < 1.5
+        }
         return abs(pixels.width - page.width * scale) < 0.5 && abs(pixels.height - page.height * scale) < 0.5
     }
 }

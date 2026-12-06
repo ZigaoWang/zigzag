@@ -845,6 +845,35 @@ struct TabSwitchStallTests {
         try await coverGoes(from: tab, "a new page arrived out of sight")
     }
 
+    /// A page wider than a picture is taken: its picture stands in brought up to the page's size.
+    @Test func aWidePagesPictureStandsInAtThePagesSize() async throws {
+        let url = URL(string: "https://example.com/a")
+        let wide = CGSize(width: 1600, height: 900)
+        #expect(PageHolder.pictureFits(pixels: CGSize(width: 2560, height: 1440), scale: 2, page: wide, takenAt: url, shownAt: url, age: 5))
+        #expect(!PageHolder.pictureFits(pixels: CGSize(width: 2560, height: 1500), scale: 2, page: wide, takenAt: url, shownAt: url, age: 5))
+        #expect(!PageHolder.pictureFits(pixels: CGSize(width: 2400, height: 1350), scale: 2, page: wide, takenAt: url, shownAt: url, age: 5))
+        #expect(!PageHolder.pictureFits(pixels: CGSize(width: 2560, height: 1440), scale: 2, page: CGSize(width: 1280, height: 720.5), takenAt: url, shownAt: url, age: 5))
+
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let (manager, controller, tabs, close) = try await window(of: ["d0e8ff/busy", "ffe0c0/busy"], from: address, width: 1900)
+        defer { close() }
+        let time = MainThreadTime()
+        defer { time.stop() }
+        for round in 0..<4 {
+            let tab = tabs[round % 2]
+            let webView = try #require(tab.webView), holder = try #require(tab.pageHolder)
+            #expect(webView.frame.width > PageHolder.pictureWidth)
+            let cost = timedSwitch(to: tab, manager, controller, time)
+            #expect(PageHolder.debugLastDecline == nil, "declined as \(PageHolder.debugLastDecline?.rawValue ?? "")")
+            #expect(holder.picture?.frame == webView.frame)
+            #expect(cost.move <= Self.pictureMoveBudget, "WebKit held the page's move \(Int(cost.move)) ms")
+            try await coverGoes(from: tab, "a wide page")
+            try await Task.sleep(for: .milliseconds(400))
+        }
+    }
+
     /// A private window's pages get their pictures in their own window, and none is kept on disk.
     @Test func aPrivatePagesPictureStandsInOnlyInItsWindow() async throws {
         let server = try ColorPageServer()

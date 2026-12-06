@@ -197,6 +197,8 @@
 - Go to a tab whose picture is of its page as it shows (the same size and address, the same light or dark, taken in the last 10 minutes) → the picture is in the page's place at once, exactly where the page is, and the page takes over the moment it has drawn; the switch never waits on the page.
   Test: TabSwitchStallTests.heavyTabsSwitchWithoutWaitingForThePage
   Test: TabSwitchStallTests.aPictureStandsInOnlyForThePageAsItShows
+- Go to a tab whose page is wider than a picture is taken (1280 points) → its picture stands in the same way, brought up to the page's size.
+  Test: TabSwitchStallTests.aWidePagesPictureStandsInAtThePagesSize
 - No such picture (none yet, one still being taken, an older one, one of another size, address or light or dark, one from before the page was last shown, or a page not drawn yet) → the page's own color is in the page's place at once instead, and the page takes over the moment it has drawn, at most a second later; the switch never waits on the page.
   Test: TabSwitchStallTests.aPageWithNoFittingPictureComesUnderItsColorWithoutAWait
 - A page that arrived or finished loading while out of sight → the picture taken as it was left never stands in for it, even at the same address; its color does.
