@@ -8,7 +8,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Fixed
 
 ### New
-- Rest the pointer on a collapsed folder in the sidebar and a panel beside it lists the folder's tabs. Click one to open it, and the folder stays collapsed. A folder with more than 8 tabs has a filter at the top: move the pointer onto the panel and type to narrow the list by name or address, then pick with the arrow keys and Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
+- Rest the pointer on a collapsed folder in the sidebar and a panel beside it lists the folder's tabs. Click one to open it, and the folder stays collapsed. A folder with more than 8 tabs has a filter at the top: click it and type to narrow the list by name or address, then pick with the arrow keys and Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
 
 ### Fixed
 

@@ -7,7 +7,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Correzioni
 
 ### Novità
-- Lascia il puntatore su una cartella compressa nella barra laterale e un riquadro accanto elenca i pannelli della cartella. Fai clic su uno per aprirlo; la cartella resta compressa. Una cartella con più di 8 pannelli ha un filtro in alto: porta il puntatore sul riquadro e scrivi per restringere l’elenco per nome o indirizzo, poi scegli con i tasti freccia e Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
+- Lascia il puntatore su una cartella compressa nella barra laterale e un riquadro accanto elenca i pannelli della cartella. Fai clic su uno per aprirlo; la cartella resta compressa. Una cartella con più di 8 pannelli ha un filtro in alto: fai clic sul filtro e scrivi per restringere l’elenco per nome o indirizzo, poi scegli con i tasti freccia e Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
 
 ### Correzioni
 

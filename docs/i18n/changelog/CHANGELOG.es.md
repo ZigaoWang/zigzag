@@ -7,7 +7,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Correcciones
 
 ### Nuevo
-- Deja el puntero sobre una carpeta contraída de la barra lateral y un panel a su lado muestra las pestañas de la carpeta. Haz clic en una para abrirla; la carpeta sigue contraída. Una carpeta con más de 8 pestañas tiene un filtro arriba: lleva el puntero al panel y escribe para acotar la lista por nombre o dirección, y elige con las teclas de flecha y Retorno. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
+- Deja el puntero sobre una carpeta contraída de la barra lateral y un panel a su lado muestra las pestañas de la carpeta. Haz clic en una para abrirla; la carpeta sigue contraída. Una carpeta con más de 8 pestañas tiene un filtro arriba: haz clic en él y escribe para acotar la lista por nombre o dirección, y elige con las teclas de flecha y Retorno. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
 
 ### Correcciones
 

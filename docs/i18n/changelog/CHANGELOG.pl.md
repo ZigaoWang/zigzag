@@ -7,7 +7,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Naprawiono
 
 ### Nowe
-- Zatrzymaj wskaźnik na zwiniętym folderze w pasku bocznym, a panel obok pokaże karty z tego folderu. Kliknij kartę, aby ją otworzyć; folder pozostaje zwinięty. Folder z więcej niż 8 kartami ma u góry filtr: przesuń wskaźnik na panel i wpisz tekst, aby zawęzić listę po nazwie lub adresie, a potem wybierz kartę strzałkami i klawiszem Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
+- Zatrzymaj wskaźnik na zwiniętym folderze w pasku bocznym, a panel obok pokaże karty z tego folderu. Kliknij kartę, aby ją otworzyć; folder pozostaje zwinięty. Folder z więcej niż 8 kartami ma u góry filtr: kliknij go i wpisz tekst, aby zawęzić listę po nazwie lub adresie, a potem wybierz kartę strzałkami i klawiszem Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
 
 ### Naprawiono
 
