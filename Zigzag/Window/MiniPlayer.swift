@@ -67,7 +67,8 @@ final class MiniPlayer {
     private var choiceWatch: NSObjectProtocol?
 
     private func followChoice() {
-        guard card != nil, !isDocking, card?.isDragging != true else { return }
+        // Folded into its row, it keeps out of sight; it takes the choice when it's shown again.
+        guard card != nil, !isDocking, card?.isDragging != true, !(isDocked && isFolded) else { return }
         place()
         controller?.miniPlayerChanged()
     }
@@ -987,7 +988,8 @@ final class MiniPlayer {
         // The sidebar came or went, or the choice changed: into the dock, or out of it.
         // Folded into its row, it stays folded with no sidebar to show in (hidden, or its window out of sight): in
         // the window out of sight, still playing, and still folded when the sidebar is back.
-        let staysFolded = isDocked && isFolded && Self.docks
+        // Floating chosen meanwhile (another window, Settings), it stays folded too, until it's shown again.
+        let staysFolded = isDocked && isFolded
         if !card.isDragging, !isDocking, !staysFolded, shouldDock != isDocked {
             if shouldDock { dock(animated: true) } else { undock(animated: true) }
         }
@@ -1102,6 +1104,12 @@ final class MiniPlayer {
     private func setFolded(_ folded: Bool) {
         guard isDocked, folded != isFolded, let controller else { return }
         isFolded = folded
+        // Shown again with Floating chosen meanwhile (another window, Settings): it floats, its slot never opening.
+        if !folded, !Self.docks {
+            place()
+            controller.miniPlayerChanged()
+            return
+        }
         card?.dockControl = cardDockControl
         controller.sidebar.playerDock.isFolded = folded
         if folded { card?.setControls(false, animated: false) }

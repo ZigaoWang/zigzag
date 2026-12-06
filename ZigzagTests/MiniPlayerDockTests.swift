@@ -1050,6 +1050,37 @@ struct MiniPlayerDockTests {
     }
 
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aFoldedVideoStaysFoldedWhenFloatingIsChosenInAnotherWindow() async throws {
+        let docks = MiniPlayer.docks
+        defer { MiniPlayer.docks = docks }
+        try await withPlayer(docked: true) { session, player, _ in
+            let sidebar = session.controller.sidebar, tab = session.tab
+            let card = try #require(player.card)
+            card.debugPress("minimize")
+            #expect(player.isFolded && player.isDocked)
+            // Another window, and Floating chosen in Settings there.
+            let space = Library.shared.spaces[0].id
+            let manager = TabManager(spaceID: space)
+            defer { manager.invalidate() }
+            _ = manager.newTab(url: URL(string: "about:blank")!, spaceID: space, select: true)
+            let elsewhere = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 1000, width: 900, height: 600))
+            defer { elsewhere.window?.close() }
+            let settings = SettingsView(pane: .tabs)
+            settings.layoutSubtreeIfNeeded()
+            settings.debugMiniPlayerPlace.onSelect?(0)
+            try await Task.sleep(for: .milliseconds(500))
+            player.place()
+            // This window's folded video stays out of sight.
+            #expect(player.isFolded && player.isDocked && card.isDocked)
+            #expect(NSApp.windows.filter { $0 is MiniPlayerPanel && $0.isVisible }.isEmpty)
+            // Shown again: it takes the choice and floats.
+            sidebar.onNowPlayingDock?(tab)
+            try await wait("it floats") { !card.isDocked && card.window is MiniPlayerPanel }
+            #expect(!player.isFolded && !player.isDocked && player.holds(tab))
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
     func aRowWhoseVideoIsntShownOffersShowVideo() async throws {
         try await withPlayer(docked: false) { session, player, _ in
             let sidebar = session.controller.sidebar, tab = session.tab
