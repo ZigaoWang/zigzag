@@ -1173,23 +1173,23 @@ final class MiniPlayerView: NSView {
     /// sit, so white reads on any video, words in it included.
     private let scrim = MiniPlayerScrim()
     private let backButton = MiniPlayerSiteButton()
-    private let minimizeButton = MiniPlayerView.overlayButton("minus", side: MiniPlayerView.topSide, glyph: MiniPlayerView.topGlyph,
+    private let minimizeButton = MiniPlayerView.overlayButton("minus", side: MiniPlayerView.Sizes.floating.top, glyph: MiniPlayerView.Sizes.floating.topGlyph,
         tip: String(localized: "Minimize", comment: "Tooltip of the mini player's button that hides it; the video keeps playing in its tab."))
-    private let closeButton = MiniPlayerView.overlayButton("xmark", side: MiniPlayerView.topSide, glyph: MiniPlayerView.topGlyph,
+    private let closeButton = MiniPlayerView.overlayButton("xmark", side: MiniPlayerView.Sizes.floating.top, glyph: MiniPlayerView.Sizes.floating.topGlyph,
         tip: String(localized: "Close", comment: "Tooltip of the mini player's close button: stops the video and closes the player."))
     /// Left of minimize: docks the floating card in the sidebar, or floats the docked one again (#711).
-    private let dockButton = MiniPlayerView.overlayButton(NowPlayingView.dockSymbol(.dock), side: MiniPlayerView.topSide, glyph: MiniPlayerView.topGlyph,
+    private let dockButton = MiniPlayerView.overlayButton(NowPlayingView.dockSymbol(.dock), side: MiniPlayerView.Sizes.floating.top, glyph: MiniPlayerView.Sizes.floating.topGlyph,
         tip: NowPlayingView.dockTitle(.dock))
-    private let rewindButton = MiniPlayerView.overlayButton("gobackward.15", side: MiniPlayerView.centerSide, glyph: MiniPlayerView.skipGlyph,
+    private let rewindButton = MiniPlayerView.overlayButton("gobackward.15", side: MiniPlayerView.Sizes.floating.center, glyph: MiniPlayerView.Sizes.floating.skipGlyph,
         tip: String(localized: "Back 15 Seconds", comment: "Tooltip of the mini player's button that skips the video back 15 seconds."))
-    private let playButton = MiniPlayerView.overlayButton("pause.fill", side: MiniPlayerView.centerSide, glyph: MiniPlayerView.playGlyph,
+    private let playButton = MiniPlayerView.overlayButton("pause.fill", side: MiniPlayerView.Sizes.floating.center, glyph: MiniPlayerView.Sizes.floating.playGlyph,
         tip: String(localized: "Pause", comment: "Tooltip of the mini player's play button while the video plays."))
-    private let forwardButton = MiniPlayerView.overlayButton("goforward.15", side: MiniPlayerView.centerSide, glyph: MiniPlayerView.skipGlyph,
+    private let forwardButton = MiniPlayerView.overlayButton("goforward.15", side: MiniPlayerView.Sizes.floating.center, glyph: MiniPlayerView.Sizes.floating.skipGlyph,
         tip: String(localized: "Forward 15 Seconds", comment: "Tooltip of the mini player's button that skips the video ahead 15 seconds."))
     /// The page's own previous and next (`MediaSessionActions`), only while it has set them.
-    private let previousButton = MiniPlayerView.overlayButton("backward.end.fill", side: MiniPlayerView.centerSide, glyph: MiniPlayerView.trackGlyph,
+    private let previousButton = MiniPlayerView.overlayButton("backward.end.fill", side: MiniPlayerView.Sizes.floating.center, glyph: MiniPlayerView.Sizes.floating.trackGlyph,
         tip: String(localized: "Previous Video", comment: "Tooltip, VoiceOver name and menu item of the mini player's button that goes to the page's previous video, shown when the site offers one."))
-    private let nextButton = MiniPlayerView.overlayButton("forward.end.fill", side: MiniPlayerView.centerSide, glyph: MiniPlayerView.trackGlyph,
+    private let nextButton = MiniPlayerView.overlayButton("forward.end.fill", side: MiniPlayerView.Sizes.floating.center, glyph: MiniPlayerView.Sizes.floating.trackGlyph,
         tip: String(localized: "Next Video", comment: "Tooltip, VoiceOver name and menu item of the mini player's button that goes to the page's next video, shown when the site offers one."))
     private let progress = MiniPlayerProgress()
     /// Over the page when its picture can't show here: the site's name on a dark card.
@@ -1253,22 +1253,43 @@ final class MiniPlayerView: NSView {
         }
     }
 
-    /// The buttons along the top: 28pt circles (the site's name a pill as tall), one 13pt glyph size for all three.
-    static let topSide: CGFloat = 28
-    static let topGlyph: CGFloat = 13
-    /// The three in the middle: 44pt circles, the skips' glyphs a step under play and pause, so the filled one doesn't
-    /// outweigh the outlined two.
-    static let centerSide: CGFloat = 44
-    static let skipGlyph: CGFloat = 22
-    static let playGlyph: CGFloat = 26
-    /// Previous and next, filled as play is, a step under the skips so the row's ends stay lighter than its middle.
-    static let trackGlyph: CGFloat = 18
-    /// The room around the controls, the same at every edge: the top row's circles, and the time line, this far in.
-    static let controlsInset: CGFloat = Tokens.Space.x2
+    /// The controls' sizes: one design at two sizes, floating and docked in the sidebar's narrower card (#711).
+    struct Sizes: Equatable {
+        /// From the card's edges to the top row and to the time line, the same at every edge.
+        var inset: CGFloat
+        /// The top row: its buttons and the site's name this tall, `gap` apart; the washes they take on hover have
+        /// corners concentric with the card's. `topGlyph` is close's size, the others matched to it by eye.
+        var top: CGFloat
+        var topGlyph: CGFloat
+        var radius: CGFloat
+        var gap: CGFloat
+        /// The middle row's circles. The skips' glyphs a step under play and pause, so the filled one doesn't outweigh
+        /// the outlined two; previous and next a step under the skips, so the row's ends stay lighter than its middle.
+        var center: CGFloat
+        var playGlyph: CGFloat
+        var skipGlyph: CGFloat
+        var trackGlyph: CGFloat
+        /// The time line's thickness.
+        var line: CGFloat
+
+        /// In its panel, `Radius.panel`: the top row a panel's corner button's inset in, concentric at `Radius.control`.
+        static let floating = Sizes(inset: Tokens.Metric.panelButtonInset, top: 28, topGlyph: 12, radius: Tokens.Radius.control,
+                                    gap: Tokens.Space.x1, center: 40, playGlyph: 22, skipGlyph: 18, trackGlyph: 14, line: 4)
+        /// Docked, `Sidebar.rowRadius`: the top row is its now-playing row's buttons, so close, minimize and dock sit
+        /// right above hide, mute and play.
+        static var docked: Sizes {
+            Sizes(inset: SidebarRowView.buttonEdge, top: Tokens.Sidebar.rowButton, topGlyph: 10, radius: Tokens.Radius.small,
+                  gap: NowPlayingView.buttonGap, center: 32, playGlyph: 18, skipGlyph: 15, trackGlyph: 12, line: 3)
+        }
+    }
+    /// Every glyph on the picture in one weight, as the Mac's own Picture in Picture has them.
+    static let weight: NSFont.Weight = .medium
+    private var sizes: Sizes { isDocked ? .docked : .floating }
+    private var appliedSizes: Sizes?
     /// The controls go this long after the pointer stops moving over the video.
     private static let idleHide: TimeInterval = 2.5
 
-    /// A white glyph on the picture, a step bolder than the window's own, on a soft shadow so it reads on white too.
+    /// A white glyph on the picture, on a soft shadow so it reads on white too.
     static func overlayButton(_ symbol: String, side: CGFloat, glyph: CGFloat, tip: String) -> IconButton {
         let button = IconButton(symbol: symbol, size: side, symbolSize: glyph, toolTip: tip)
         button.isOverMedia = true
@@ -1276,16 +1297,54 @@ final class MiniPlayerView: NSView {
         return button
     }
 
-    /// The button's glyph, its ink in the middle of its circle.
-    private static func setGlyph(_ symbol: String, size: CGFloat, on button: IconButton) {
+    /// The button's glyph, its ink in the middle of its shape: by its box along the top, by its weight in the middle
+    /// (`byWeight`), so a skip's circle under its arrow lines up with pause, and play's triangle looks centered.
+    private static func setGlyph(_ symbol: String, size: CGFloat, byWeight: Bool = false, on button: IconButton) {
         let image = overlayGlyph(symbol, size: size)
+        let key = "overlay \(symbol) \(size) \(weight.rawValue)"
         button.glyph = image
-        button.glyphInk = Tokens.Symbol.inkOffset(of: image, key: "overlay \(symbol) \(size)")
+        button.glyphInk = byWeight ? Tokens.Symbol.inkWeightOffset(of: image, key: key) : Tokens.Symbol.inkOffset(of: image, key: key)
     }
 
     static func overlayGlyph(_ symbol: String, size: CGFloat) -> NSImage {
         NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
-            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: size, weight: .semibold)) ?? NSImage()
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: size, weight: weight)) ?? NSImage()
+    }
+
+    /// The size that makes `symbol` look as big as close's × at `size`: a flat glyph (minimize's) as wide, any other
+    /// (the sidebar's, Picture in Picture's, the arrow) as tall.
+    static func matchedSize(_ symbol: String, to size: CGFloat) -> CGFloat {
+        func ink(_ name: String) -> CGSize {
+            Tokens.Symbol.inkSize(of: overlayGlyph(name, size: size), key: "overlay \(name) \(size) \(weight.rawValue)")
+        }
+        let own = ink(symbol), close = ink("xmark")
+        guard own.width > 0, own.height > 0, close.width > 0 else { return size }
+        let ratio = own.height < own.width / 3 ? close.width / own.width : close.height / own.height
+        return (size * ratio * 2).rounded() / 2
+    }
+
+    private static func setTopGlyph(_ symbol: String, size: CGFloat, on button: IconButton) {
+        setGlyph(symbol, size: matchedSize(symbol, to: size), on: button)
+    }
+
+    /// The controls at the card's size: glyphs, corners and the time line's thickness.
+    private func applySizes() {
+        let s = sizes
+        guard s != appliedSizes else { return }
+        appliedSizes = s
+        for button in [dockButton, minimizeButton, closeButton] {
+            Self.setTopGlyph(button.symbol, size: s.topGlyph, on: button)
+            button.radius = s.radius
+        }
+        for (button, glyph) in [(rewindButton, s.skipGlyph), (playButton, s.playGlyph), (forwardButton, s.skipGlyph),
+                                (previousButton, s.trackGlyph), (nextButton, s.trackGlyph)] {
+            Self.setGlyph(button.symbol, size: glyph, byWeight: true, on: button)
+            button.radius = s.center / 2
+            // A true circle: a continuous curve at half the side flattens its sides.
+            button.layer?.cornerCurve = .circular
+        }
+        backButton.sizes = s
+        progress.line = s.line
     }
 
     override init(frame: NSRect) {
@@ -1318,6 +1377,7 @@ final class MiniPlayerView: NSView {
         previousButton.isHidden = true
         nextButton.isHidden = true
         dockButton.isHidden = true
+        applySizes()
         addSubview(controls)
         showControls(animated: false)
 
@@ -1445,31 +1505,45 @@ final class MiniPlayerView: NSView {
         needsLayout = true
     }
 
+    /// How far the top row's corner glyphs' ink is from the card's edges: close's × centered in its button.
+    private var visibleMargin: CGFloat {
+        let s = sizes
+        let ink = Tokens.Symbol.inkSize(of: Self.overlayGlyph("xmark", size: s.topGlyph), key: "overlay xmark \(s.topGlyph) \(Self.weight.rawValue)")
+        return round(s.inset + (s.top - ink.width) / 2)
+    }
+
     private func layoutControls() {
+        applySizes()
         controls.frame = bounds
         scrim.frame = bounds
-        let pad = Self.controlsInset, top = Self.topSide
-        // The top row: the site's pill from the left edge, minimize and close from the right, all the same height and
-        // the same distance in, so the arrow and the close sit as far from their corners.
+        // Docked, the sidebar's rows have no outline either.
+        edge.isHidden = isDocked
+        let s = sizes, pad = s.inset, top = s.top
+        // The top row: the site's pill from the left edge, the buttons from the right, all the same height and the
+        // same distance in, so the arrow and the close sit as far from their corners.
         closeButton.frame = NSRect(x: bounds.width - pad - top, y: pad, width: top, height: top)
-        minimizeButton.frame = NSRect(x: closeButton.frame.minX - Tokens.Space.x1 - top, y: pad, width: top, height: top)
-        dockButton.frame = NSRect(x: minimizeButton.frame.minX - Tokens.Space.x1 - top, y: pad, width: top, height: top)
+        minimizeButton.frame = NSRect(x: closeButton.frame.minX - s.gap - top, y: pad, width: top, height: top)
+        dockButton.frame = NSRect(x: minimizeButton.frame.minX - s.gap - top, y: pad, width: top, height: top)
         if let dockControl {
             let symbol = NowPlayingView.dockSymbol(dockControl, onRight: dockOnRight)
             if dockButton.symbol != symbol {
                 dockButton.symbol = symbol
-                Self.setGlyph(symbol, size: Self.topGlyph, on: dockButton)
+                Self.setTopGlyph(symbol, size: s.topGlyph, on: dockButton)
             }
         }
         let first = dockButton.isHidden ? minimizeButton.frame : dockButton.frame
-        let room = max(top, first.minX - Tokens.Space.x2 - pad)
-        backButton.frame = NSRect(x: pad, y: pad, width: min(backButton.fittingWidth, room), height: top)
-        // The time line: as far in from the sides and the bottom as the top row is from the top and sides.
-        let line = MiniPlayerProgress.line
-        progress.frame = NSRect(x: pad, y: bounds.height - pad - line / 2 - MiniPlayerProgress.height / 2,
-                                width: max(0, bounds.width - pad * 2), height: MiniPlayerProgress.height)
+        // Docked, its row below names the site and goes to its tab: the card keeps only the video's own controls.
+        backButton.isHidden = isDocked
+        // The site's name only where it fits whole; otherwise the arrow alone.
+        let room = first.minX - Tokens.Space.x2 - pad
+        backButton.showsName = backButton.fittingWidth <= room
+        backButton.frame = NSRect(x: pad, y: pad, width: backButton.showsName ? backButton.fittingWidth : top, height: top)
+        // The time line: as far in from the sides and the bottom as the corner glyphs' ink is from the top and sides.
+        let margin = visibleMargin
+        let height = MiniPlayerProgress.height
+        progress.frame = NSRect(x: margin, y: bounds.height - margin - s.line / 2 - height / 2, width: max(0, bounds.width - margin * 2), height: height)
         // The ones in the middle, on the card's own middle, the same distance apart, as a player's controls sit.
-        let side = Self.centerSide
+        let side = s.center
         let middle = NSPoint(x: bounds.midX, y: round(bounds.midY))
         let row = MiniPlayerLayout.centerRow(width: bounds.width, side: side, least: side + Tokens.Space.x2, inset: pad,
                                              seekable: isSeekable, tracks: !tracks.isEmpty)
@@ -1526,7 +1600,7 @@ final class MiniPlayerView: NSView {
             let tip = playing ? String(localized: "Pause", comment: "Tooltip of the mini player's play button while the video plays.")
                 : String(localized: "Play", comment: "Tooltip of the mini player's play button while the video is paused.")
             playButton.symbol = symbol
-            Self.setGlyph(symbol, size: Self.playGlyph, on: playButton)
+            Self.setGlyph(symbol, size: sizes.playGlyph, byWeight: true, on: playButton)
             playButton.toolTip = tip
         }
         let seekable = video.duration != nil
@@ -2027,6 +2101,13 @@ final class MiniPlayerView: NSView {
         button.isPressed = state == "press"
     }
     var debugDockButton: IconButton { dockButton }
+    /// The shown controls' frames in the card, by name, for measuring.
+    var debugControlFrames: [String: NSRect] {
+        let all: [String: NSView] = ["site": backButton, "dock": dockButton, "minimize": minimizeButton, "close": closeButton,
+                                     "rewind": rewindButton, "play": playButton, "forward": forwardButton, "previous": previousButton,
+                                     "next": nextButton, "time": progress]
+        return all.filter { !$0.value.isHidden }.mapValues { convert($0.frame, from: $0.superview) }
+    }
     func debugPress(_ name: String) {
         switch name {
         case "back", "site": onBack?()
@@ -2078,9 +2159,10 @@ final class MiniPlayerView: NSView {
 }
 
 /// The site's name with the arrow back to its tab, in the card's top left: one button, the name as much as the arrow.
+/// White on a soft shadow, as the buttons are; where the name doesn't fit whole, the arrow alone.
 final class MiniPlayerSiteButton: InteractiveView {
     private let arrow = NSImageView()
-    private let label = Label("", font: Tokens.Font.small(.semibold), color: .white)
+    private let label = Label("", font: Tokens.Font.small(MiniPlayerView.weight), color: .white)
     var title = "" {
         didSet {
             label.stringValue = title
@@ -2088,20 +2170,24 @@ final class MiniPlayerSiteButton: InteractiveView {
             needsLayout = true
         }
     }
-    /// The arrow in a circle of the top row's size at the pill's left end, as the close's at the right; the name
-    /// after it, and the pill's round end after the name.
-    private static var side: CGFloat { MiniPlayerView.topSide }
-    private static let trail: CGFloat = 12
+    var sizes = MiniPlayerView.Sizes.floating {
+        didSet { if sizes != oldValue { applySizes() } }
+    }
+    var showsName = true {
+        didSet {
+            label.isHidden = !showsName
+            needsLayout = true
+        }
+    }
     private var arrowInk: CGSize = .zero
+    private var arrowWidth: CGFloat = 0
+    /// From the pill's left edge to the arrow's ink, from the arrow to the name, and from the name to the right edge.
+    private var margin: CGFloat { round((sizes.top - arrowWidth) / 2) }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
         pressScales = true
-        layer?.cornerRadius = MiniPlayerView.topSideRadius
         layer?.cornerCurve = .continuous
-        let image = MiniPlayerView.overlayGlyph("arrow.up.left", size: MiniPlayerView.topGlyph)
-        arrow.image = image
-        arrowInk = Tokens.Symbol.inkOffset(of: image, key: "overlay arrow.up.left \(MiniPlayerView.topGlyph)")
         arrow.imageScaling = .scaleNone
         arrow.contentTintColor = .white
         label.lineBreakMode = .byTruncatingTail
@@ -2109,10 +2195,10 @@ final class MiniPlayerSiteButton: InteractiveView {
             addSubview(view)
             view.wantsLayer = true
             view.layer?.shadowColor = .black
-            view.layer?.shadowOpacity = 0.5
-            view.layer?.shadowRadius = 3
+            view.layer?.shadowRadius = 4
             view.layer?.shadowOffset = .zero
         }
+        applySizes()
         setAccessibilityRole(.button)
     }
 
@@ -2120,34 +2206,47 @@ final class MiniPlayerSiteButton: InteractiveView {
 
     override var toolTip: String? { didSet { setAccessibilityLabel(toolTip) } }
 
+    private func applySizes() {
+        layer?.cornerRadius = sizes.radius
+        let size = MiniPlayerView.matchedSize("arrow.up.left", to: sizes.topGlyph)
+        let image = MiniPlayerView.overlayGlyph("arrow.up.left", size: size)
+        let key = "overlay arrow.up.left \(size) \(MiniPlayerView.weight.rawValue)"
+        arrow.image = image
+        arrowInk = Tokens.Symbol.inkOffset(of: image, key: key)
+        arrowWidth = Tokens.Symbol.inkSize(of: image, key: key).width
+        stateDidChange(animated: false)
+        needsLayout = true
+    }
+
     /// Wide enough for the whole name.
-    var fittingWidth: CGFloat { ceil(Self.side - Label.inset + ceil((title as NSString).size(withAttributes: [.font: label.font ?? Tokens.Font.small(.semibold)]).width) + Label.inset * 2 + Self.trail) }
+    var fittingWidth: CGFloat {
+        let text = ceil((title as NSString).size(withAttributes: [.font: label.font ?? Tokens.Font.small(MiniPlayerView.weight)]).width)
+        return sizes.top + text + margin
+    }
 
     override func layout() {
         super.layout()
-        // The arrow's ink in the middle of the left circle, as a glyph is in the close's.
-        let side = Self.side
+        // The arrow's ink in the middle of a square as tall as the pill, as a glyph is in the close's.
+        let side = sizes.top
         arrow.frame = NSRect(x: 0, y: 0, width: side, height: side).offsetBy(dx: -arrowInk.width, dy: arrowInk.height)
-        // The name's letters centered on the glyphs: the middle of its capitals on the pill's middle line.
-        let font = label.font ?? Tokens.Font.small(.semibold)
-        let h = ceil(label.intrinsicContentSize.height)
-        let baseline = bounds.height / 2 + font.capHeight / 2
+        // The name's capitals on the pill's middle line, `margin` after the arrow's ink and before the pill's end.
         let x = side - Label.inset
-        label.frame = NSRect(x: x, y: round(baseline - font.ascender), width: max(0, bounds.width - x - Self.trail), height: h)
+        label.frame = NSRect(x: x, y: label.centeredY(in: bounds.height), width: max(0, bounds.width - margin - x + Label.inset),
+                             height: ceil(label.intrinsicContentSize.height))
     }
 
     override func stateDidChange(animated: Bool) {
-        // The card's other buttons' washes (`IconButton.isOverMedia`).
+        // The card's other buttons' washes (`IconButton.isOverMedia`), the shadow going while one is under it.
         let fill: NSColor? = isPressed ? Tokens.Color.mediaPressed : isHovered ? Tokens.Color.mediaHover : nil
         layer?.set(backgroundColor: fill?.cgColor, animated: animated && !isHovered)
+        Tokens.Motion.withoutAnimation {
+            for view in [arrow, label] as [NSView] { view.layer?.shadowOpacity = fill == nil ? 0.6 : 0 }
+        }
     }
 }
 
-extension MiniPlayerView {
-    static var topSideRadius: CGFloat { topSide / 2 }
-}
-
-/// The dim under the card's controls: even over the whole picture, deeper toward the top and bottom edges.
+/// The dim under the card's controls: a light one over the whole picture, for the glyphs in the middle, and gentle
+/// shades toward the top and bottom edges, where the top row and the time line sit, as Picture in Picture's.
 private final class MiniPlayerScrim: NSView {
     private let dim = CALayer()
     private let top = CAGradientLayer()
@@ -2156,10 +2255,10 @@ private final class MiniPlayerScrim: NSView {
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
-        dim.backgroundColor = NSColor.black.withAlphaComponent(0.28).cgColor
+        dim.backgroundColor = NSColor.black.withAlphaComponent(0.14).cgColor
         layer?.addSublayer(dim)
         for shade in [top, bottom] {
-            shade.colors = [NSColor.black.withAlphaComponent(0.45).cgColor, NSColor.black.withAlphaComponent(0).cgColor]
+            shade.colors = [NSColor.black.withAlphaComponent(0.5).cgColor, NSColor.black.withAlphaComponent(0).cgColor]
             layer?.addSublayer(shade)
         }
     }
@@ -2254,7 +2353,10 @@ private final class MiniPlayerPage: NSView {
 /// The video's time as a thin line along the card's bottom; press or drag on it to go to a point.
 final class MiniPlayerProgress: NSView {
     static let height: CGFloat = 16
-    static let line: CGFloat = 3
+    /// The line's thickness (`MiniPlayerView.Sizes.line`).
+    var line: CGFloat = 4 {
+        didSet { if line != oldValue { needsLayout = true } }
+    }
     private let track = CALayer()
     private let fill = CALayer()
     private var fraction: Double = 0
@@ -2269,10 +2371,7 @@ final class MiniPlayerProgress: NSView {
         wantsLayer = true
         track.backgroundColor = NSColor.white.withAlphaComponent(0.3).cgColor
         fill.backgroundColor = NSColor.white.cgColor
-        for line in [track, fill] {
-            line.cornerRadius = Self.line / 2
-            layer?.addSublayer(line)
-        }
+        for line in [track, fill] { layer?.addSublayer(line) }
         setAccessibilityElement(true)
         setAccessibilityRole(.slider)
         setAccessibilityLabel(String(localized: "Time", comment: "VoiceOver's name for the mini player's progress bar."))
@@ -2289,9 +2388,10 @@ final class MiniPlayerProgress: NSView {
     override func layout() {
         super.layout()
         Tokens.Motion.withoutAnimation {
-            let y = (bounds.height - Self.line) / 2
-            track.frame = CGRect(x: 0, y: y, width: bounds.width, height: Self.line)
-            fill.frame = CGRect(x: 0, y: y, width: bounds.width * fraction, height: Self.line)
+            let y = (bounds.height - line) / 2
+            track.frame = CGRect(x: 0, y: y, width: bounds.width, height: line)
+            fill.frame = CGRect(x: 0, y: y, width: bounds.width * fraction, height: line)
+            for bar in [track, fill] { bar.cornerRadius = line / 2 }
         }
         setAccessibilityValue(fraction)
     }

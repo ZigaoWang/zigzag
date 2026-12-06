@@ -687,6 +687,14 @@ enum Tokens {
             return CGSize(width: box.midX, height: box.midY)
         }
 
+        /// How far an image's ink weight center sits from its middle (x right, y up): a play triangle or a skip's
+        /// circle under its arrow looks centered by its weight, not its box.
+        @MainActor static func inkWeightOffset(of image: NSImage, key: String, scale: CGFloat = 4) -> CGSize {
+            let box = inkBox(of: image, key: key, scale: scale)
+            let known = boxKey(key, scale: scale, asDrawn: false)
+            return CGSize(width: inkWeightX[known] ?? box.midX, height: inkWeightY[known] ?? box.midY)
+        }
+
         /// The size of an image's ink; `key` names it for the cache.
         @MainActor static func inkSize(of image: NSImage, key: String, scale: CGFloat = 4) -> CGSize { inkBox(of: image, key: key, scale: scale).size }
 
@@ -709,18 +717,22 @@ enum Tokens {
                 image.draw(in: asDrawn ? NSRect(origin: .zero, size: image.size) : NSRect(x: 0, y: 0, width: w, height: h))
                 NSGraphicsContext.restoreGraphicsState()
                 var minX = w, maxX = -1, minY = h, maxY = -1
-                var weight = 0.0, weightedY = 0.0
+                var weight = 0.0, weightedX = 0.0, weightedY = 0.0
                 if let data = rep.bitmapData {
                     for y in 0..<h {
                         for x in 0..<w {
                             let alpha = data[y * rep.bytesPerRow + x * 4 + 3]
                             weight += Double(alpha); weightedY += Double(alpha) * (Double(y) + 0.5)
+                            weightedX += Double(alpha) * (Double(x) + 0.5)
                             guard alpha > 50 else { continue }
                             minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
                         }
                     }
                 }
-                if weight > 0 { inkWeightY[key] = (CGFloat(h) / 2 - CGFloat(weightedY / weight)) / scale }
+                if weight > 0 {
+                    inkWeightY[key] = (CGFloat(h) / 2 - CGFloat(weightedY / weight)) / scale
+                    inkWeightX[key] = (CGFloat(weightedX / weight) - CGFloat(w) / 2) / scale
+                }
                 if maxX >= minX {
                     // Bitmap rows run top down.
                     box = CGRect(x: (CGFloat(minX) - CGFloat(w) / 2) / scale, y: (CGFloat(h) / 2 - CGFloat(maxY + 1)) / scale,
@@ -733,6 +745,7 @@ enum Tokens {
         @MainActor private static var inkBoxes: [String: CGRect] = [:]
         /// Each measured image's ink weight center from its middle (y up), by the same key.
         @MainActor private static var inkWeightY: [String: CGFloat] = [:]
+        @MainActor private static var inkWeightX: [String: CGFloat] = [:]
 
         /// Offsets (as `inkOffset`) for symbols that take turns in one place (a speaker playing and muted): each is
         /// drawn with its alignment rect's origin, its baseline's start, where the others' is, so what they share (the
