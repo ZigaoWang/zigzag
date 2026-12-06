@@ -8,6 +8,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Koyu sayfalar açıkken, koyu temalarıyla YouTube ve Twitch gibi zaten koyu olan siteler yeniden koyulaştırılmak yerine olduğu gibi bırakılıyor; bu, panellerinin ve videolarının üzerine gri kutular çiziyordu. Sorunun nedenini bulduğu için teşekkürler: [miateo](https://github.com/miateo). ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Hiç pencere açık değilken yüklü bir web uygulamasından, Zigzag Mini’den, AppleScript’ten ya da bir yapay zekâ uygulamasından bir bağlantıyı yeni pencerede açmak, artık Zigzag’in bir sonraki sefer için sakladığı sekmelerin yerini almıyor. Hiç pencere açık değilken bunlar artık ⌘N gibi önce kaydedilmiş pencerelerinizi geri getiriyor.
 - Kaydırırken bir tıklama ya da kısayolla Space değiştirmek artık sayfanın üzerinde bir Space’in resmini bırakmıyor. ([#713](https://github.com/ZigaoWang/zigzag/issues/713))
+- ⌘Z, sabitlenmiş bir sekme ya da bir favori içeren Bölünmüş Görünümde de bir sekmedeki gibi çalışıyor: o sayfayı kapatmak ya da bellekten çıkarmak onu diğerinin yanına geri getiriyor, “Bölünmüş Görünümde Aç” da sayfayı açık bırakmadan geri alınıyor.
 
 ## [0.10.3] - 2026-12-03
 

@@ -8,6 +8,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Con Pagine scure attive, i siti già scuri, come YouTube e Twitch con il loro tema scuro, restano come sono invece di essere scuriti una seconda volta, cosa che disegnava riquadri grigi sopra le loro sezioni e i loro video. Grazie a [miateo](https://github.com/miateo) per la diagnosi. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Aprire un link in una nuova finestra quando non c’è nessuna finestra aperta, da un’app web installata, da Zigzag Mini, da AppleScript o da un’app IA, non sostituisce più i pannelli che Zigzag teneva da parte per la volta successiva. Senza finestre aperte, ora riaprono prima le tue finestre salvate, come fa ⌘N.
 - Cambiare spazio con un clic o una scorciatoia mentre scorri non lascia più l’immagine di uno spazio sopra la pagina. ([#713](https://github.com/ZigaoWang/zigzag/issues/713))
+- ⌘Z funziona in una vista divisa con un pannello fissato o un preferito come con un pannello: chiudere o liberare quella pagina la riporta accanto all’altra, e Apri in vista divisa viene annullato senza lasciare la pagina aperta.
 
 ## [0.10.3] - 2026-12-03
 

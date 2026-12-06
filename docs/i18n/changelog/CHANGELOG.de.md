@@ -8,6 +8,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Mit „Dunkle Seiten“ bleiben Websites, die schon dunkel sind, etwa YouTube und Twitch in ihrem dunklen Design, wie sie sind, statt noch einmal abgedunkelt zu werden, was graue Kästen über ihre Bereiche und Videos legte. Danke an [miateo](https://github.com/miateo) für die Diagnose. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Öffnest du einen Link in einem neuen Fenster, während kein Fenster offen ist, aus einer installierten Web-App, aus Zigzag Mini, per AppleScript oder aus einer KI-App, ersetzt das nicht mehr die Tabs, die Zigzag fürs nächste Mal aufbewahrt hat. Ist kein Fenster offen, holen sie jetzt zuerst deine gespeicherten Fenster zurück, wie ⌘N.
 - Wenn du während des Wischens per Klick oder Kurzbefehl den Space wechselst, bleibt kein Bild eines Space mehr über der Seite liegen. ([#713](https://github.com/ZigaoWang/zigzag/issues/713))
+- ⌘Z funktioniert in einer Split View mit einem fixierten Tab oder einem Favoriten genauso wie mit einem Tab: Schließt oder entlädst du diese Seite, kommt sie wieder neben die andere, und „In Split View öffnen“ wird zurückgenommen, ohne dass die Seite offen bleibt.
 
 ## [0.10.3] - 2026-12-03
 

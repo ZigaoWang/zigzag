@@ -8,6 +8,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy Ciemne strony są włączone, witryny, które już są ciemne, jak YouTube i Twitch w ciemnych motywach, zostają bez zmian, zamiast być przyciemniane drugi raz, przez co na ich panelach i filmach pojawiały się szare prostokąty. Podziękowania dla [miateo](https://github.com/miateo) za diagnozę. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Otwarcie linku w nowym oknie, gdy żadne okno nie jest otwarte, z zainstalowanej aplikacji internetowej, Zigzag Mini, skryptu AppleScript lub aplikacji AI, nie zastępuje już kart, które Zigzag zachowywał na następny raz. Gdy żadne okno nie jest otwarte, przywracają teraz najpierw zapisane okna, tak jak ⌘N.
 - Zmiana przestrzeni kliknięciem lub skrótem w trakcie przesuwania nie zostawia już obrazu przestrzeni nad stroną. ([#713](https://github.com/ZigaoWang/zigzag/issues/713))
+- ⌘Z działa w Split View z przypiętą kartą lub ulubioną stroną tak samo jak z kartą: zamknięcie lub zwolnienie tej strony przywraca ją obok drugiej, a „Otwórz w Split View” zostaje cofnięte bez zostawiania otwartej strony.
 
 ## [0.10.3] - 2026-12-03
 

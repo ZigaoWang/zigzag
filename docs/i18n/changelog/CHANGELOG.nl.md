@@ -8,6 +8,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Met Donkere pagina’s aan worden websites die al donker zijn, zoals YouTube en Twitch in hun donkere thema, met rust gelaten in plaats van nog eens donkerder gemaakt, wat grijze vakken over hun panelen en video’s tekende. Met dank aan [miateo](https://github.com/miateo) voor de diagnose. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Een link openen in een nieuw venster terwijl er geen venster open is, vanuit een geïnstalleerde webapp, Zigzag Mini, AppleScript of een AI-app, vervangt niet meer de tabbladen die Zigzag voor de volgende keer bewaarde. Is er geen venster open, dan halen ze nu eerst je bewaarde vensters terug, zoals ⌘N.
 - Als je tijdens het vegen met een klik of sneltoets van space wisselt, blijft er geen afbeelding van een space meer over de pagina liggen. ([#713](https://github.com/ZigaoWang/zigzag/issues/713))
+- ⌘Z werkt in een Split View met een vastgezet tabblad of een favoriet net zo als met een tabblad: sluit je die pagina of haal je hem uit het geheugen, dan komt hij terug naast de andere, en Open in Split View wordt teruggedraaid zonder dat de pagina open blijft.
 
 ## [0.10.3] - 2026-12-03
 

@@ -8,6 +8,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Con Páginas oscuras activadas, los sitios que ya son oscuros, como YouTube y Twitch con sus temas oscuros, se quedan como están en lugar de oscurecerse otra vez, lo que dibujaba recuadros grises sobre sus paneles y sus vídeos. Gracias a [miateo](https://github.com/miateo) por el diagnóstico. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Abrir un enlace en una ventana nueva cuando no hay ninguna ventana abierta, desde una app web instalada, Zigzag Mini, AppleScript o una app de IA, ya no reemplaza las pestañas que Zigzag guardaba para la próxima vez. Sin ninguna ventana abierta, ahora recuperan primero tus ventanas guardadas, como ⌘N.
 - Cambiar de espacio con un clic o un atajo mientras deslizas ya no deja la imagen de un espacio sobre la página. ([#713](https://github.com/ZigaoWang/zigzag/issues/713))
+- ⌘Z funciona igual en una Split View con una pestaña fijada o un favorito que con una pestaña: cerrar o liberar esa página la devuelve junto a la otra, y Abrir en Split View se deshace sin dejar la página abierta.
 
 ## [0.10.3] - 2026-12-03
 

@@ -9,6 +9,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - With Dark pages on, sites that are already dark, like YouTube and Twitch in their dark themes, are left as they are instead of being darkened again, which drew gray boxes over their panels and video. Thanks to [miateo](https://github.com/miateo) for the diagnosis. ([#712](https://github.com/ZigaoWang/zigzag/issues/712))
 - Opening a link in a new window while no window is open, from an installed web app, Zigzag Mini, AppleScript or an AI app, no longer replaces the tabs Zigzag was keeping for next time. With no window open, those now bring back your saved windows first, as ⌘N does.
 - Switching spaces with a click or a shortcut while swiping no longer leaves a picture of a space over the page. ([#713](https://github.com/ZigaoWang/zigzag/issues/713))
+- ⌘Z works the same in a split view with a pinned tab or a favorite as with a tab: closing or unloading that page brings it back beside the other one, and Open in Split View is taken back without leaving the page open.
 
 ## [0.10.3] - 2026-12-03
 
