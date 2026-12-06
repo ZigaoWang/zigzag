@@ -361,6 +361,10 @@
 - Docked, click that button again (Undock from Sidebar), or drag the video out of the sidebar → it floats again, where and as big as it last floated; let go over the sidebar, it goes back above its row.
   Test: MiniPlayerDockTests.undockingFloatsTheSamePlayerAgain
   Test: MiniPlayerDockTests.aDropOverTheSidebarDocksAndOneElsewhereFloats
+- Click Dock in Sidebar on the floating mini player itself, left of its minimize → it docks above its now-playing row, as from the row; docked, the same button (Undock from Sidebar) floats it again.
+  Test: MiniPlayerDockTests.theCardsOwnButtonDocksAndFloatsIt
+- The floating mini player over a window whose sidebar is hidden, or too short to show the docked video → it has no dock button.
+  Test: MiniPlayerDockTests.theCardsOwnButtonDocksAndFloatsIt
 - Let go of the mini player over the sidebar where the docked video couldn't show (a window too short for it), or where another window covers the sidebar → it stays floating where it was let go.
   Test: MiniPlayerDockTests.aDropDocksOnlyWhereTheSlotShows
 - Docked or floating → the choice is kept for the next video and the next launch; it starts floating.
