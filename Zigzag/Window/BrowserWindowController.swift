@@ -4281,7 +4281,7 @@ extension BrowserWindowController: SidebarDelegate {
         guard row == nil || row?.window === window else { return }
         folderPeek.hover(id, row: row)
     }
-    func listFolderClicked(_ id: UUID) { folderPeek.clicked(id) }
+    func listFolderClicked(_ id: UUID, byMouse: Bool) { folderPeek.clicked(id, byMouse: byMouse) }
     func listDragHoverSpace(at windowPoint: NSPoint) -> UUID? { sidebar.spaceDot(at: windowPoint) }
     func listDragEnded() {
         sidebar.clearDropTargets()

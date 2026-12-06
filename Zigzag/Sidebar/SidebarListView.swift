@@ -31,8 +31,8 @@ protocol SidebarListDelegate: AnyObject {
     func listHover(_ tab: Tab?, row: NSView?, bookmark: Bookmark?)
     /// The pointer came onto a shut folder's row, or left a folder's row (nil). With no row, a drag began.
     func listHoverFolder(_ id: UUID?, row: NSView?)
-    /// A folder's row was clicked, which opens or shuts it.
-    func listFolderClicked(_ id: UUID)
+    /// A folder's row was clicked, which opens or shuts it: with the mouse, or from the keyboard or VoiceOver.
+    func listFolderClicked(_ id: UUID, byMouse: Bool)
     func listMenu(for item: SidebarItem) -> NSMenu?
     /// The menu for a row of several pages, `page` being the one under the pointer.
     func listMenu(for item: SidebarItem, page: Tab?) -> NSMenu?
@@ -95,7 +95,7 @@ extension SidebarListDelegate {
     func listMenu(for item: SidebarItem, page: Tab?) -> NSMenu? { listMenu(for: item) }
     func listShowProfiles() {}
     func listHoverFolder(_ id: UUID?, row: NSView?) {}
-    func listFolderClicked(_ id: UUID) {}
+    func listFolderClicked(_ id: UUID, byMouse: Bool) {}
 }
 
 /// A row's identity, shared by the drag resolver, which is nonisolated: only `height` needs the main actor.
@@ -1186,9 +1186,9 @@ final class SidebarListView: NSView {
         switch item {
         case .folder(let id):
             guard let row = view as? FolderRowView else { return }
-            row.onClick = { [weak self] _ in
+            row.onClick = { [weak self, weak row] _ in
                 guard let self, let open = Library.shared.folder(id)?.isOpen else { return }
-                self.delegate?.listFolderClicked(id)
+                self.delegate?.listFolderClicked(id, byMouse: row?.currentPress != nil)
                 // In a folded section, it unfolds the section.
                 if let space = self.shownSpaceID, Self.isCollapsed(space) { self.toggleCollapsed(); return }
                 self.delegate?.listSetFolderOpen(id, !open)

@@ -349,6 +349,7 @@ final class FolderPeekController {
         guard folder != folderID else { return }
         showWork?.cancel()
         showWork = nil
+        if folder != justClicked { justClicked = nil }
         // With a panel open, another shut folder's row switches to that folder's at once, as tab previews do.
         if panel != nil {
             rested(on: folder, row: row)
@@ -364,10 +365,10 @@ final class FolderPeekController {
         DispatchQueue.main.asyncAfter(deadline: .now() + Tokens.Motion.previewDelay, execute: work)
     }
 
-    /// The folder's row was clicked, which opens or shuts it.
-    func clicked(_ folder: UUID) {
+    /// The folder's row was clicked, which opens or shuts it; only a mouse click holds the panel back.
+    func clicked(_ folder: UUID, byMouse: Bool) {
         hide()
-        justClicked = folder
+        justClicked = byMouse ? folder : nil
     }
 
     /// The pointer has stayed on the row for the delay: the panel opens if nothing stands in its way.

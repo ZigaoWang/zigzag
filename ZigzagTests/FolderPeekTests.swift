@@ -34,6 +34,16 @@ struct FolderPeekTests {
         return try #require(controller.sidebar.list.row(forFolder: folder) as? FolderRowView)
     }
 
+    /// A press and release of the mouse in the middle of `row`.
+    private func click(_ row: NSView) throws {
+        let window = try #require(row.window)
+        let point = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            if type == .leftMouseDown { row.mouseDown(with: event) } else { row.mouseUp(with: event) }
+        }
+    }
 
     private func keys(_ panel: FolderPeekPanel, _ selector: Selector) throws {
         let field = try #require(panel.filter?.field)
@@ -144,11 +154,11 @@ struct FolderPeekTests {
             // Clicked open, then shut: the click takes an open panel away, and resting on after it shows none.
             peek.rested(on: folder.id, row: row)
             #expect(peek.isOpen)
-            row.onClick?(down)
+            try click(row)
             #expect(Library.shared.folder(folder.id)?.isOpen == true)
             #expect(!peek.isOpen)
             row = try self.row(controller, folder.id)
-            row.onClick?(down)
+            try click(row)
             #expect(Library.shared.folder(folder.id)?.isOpen == false)
             row = try self.row(controller, folder.id)
             peek.rested(on: folder.id, row: row)
@@ -229,6 +239,32 @@ struct FolderPeekTests {
             #expect(peek.panel?.filter?.field.currentEditor() == nil)
             peek.hide()
             #expect(field.currentEditor() != nil)
+        }
+    }
+
+    @Test func openedAndShutFromTheKeyboardItStillShowsOnRest() async throws {
+        try await inWindow { controller, folder, _ in
+            let peek = controller.folderPeek
+            var row = try row(controller, folder.id)
+            #expect(row.accessibilityPerformPress())
+            #expect(Library.shared.folder(folder.id)?.isOpen == true)
+            row = try self.row(controller, folder.id)
+            #expect(row.accessibilityPerformPress())
+            #expect(Library.shared.folder(folder.id)?.isOpen == false)
+            row = try self.row(controller, folder.id)
+            peek.rested(on: folder.id, row: row)
+            #expect(peek.isOpen)
+            // After a mouse click, the pointer coming onto another folder's row lets go of the hold.
+            peek.hide()
+            try click(row)
+            try click(try self.row(controller, folder.id))
+            row = try self.row(controller, folder.id)
+            peek.rested(on: folder.id, row: row)
+            #expect(!peek.isOpen)
+            let other = try #require(Library.shared.addFolder(named: "Other", with: [], in: space))
+            peek.hover(other.id, row: try self.row(controller, other.id))
+            peek.rested(on: folder.id, row: try self.row(controller, folder.id))
+            #expect(peek.isOpen)
         }
     }
 
