@@ -805,6 +805,11 @@ struct PanelPolishShots {
                     #expect(abs(first.minX - inset) < 0.5 && abs(panel.bounds.width - last.maxX - inset) < 0.5, "\(name) \(first) \(last)")
                     #expect(abs(panel.bounds.height - last.maxY - inset) < 0.5, "\(name) \(last)")
                 }
+                // No ring on either; the default in the deep accent with white words, light or dark.
+                for (button, _) in buttons { #expect(button.layer?.borderWidth == 0, "\(name) \(button.title) ring") }
+                if let quit = buttons.last?.0, let ink = quit.debugInk?.usingColorSpace(.sRGB) {
+                    #expect(ink.redComponent > 0.95 && ink.greenComponent > 0.95 && ink.blueComponent > 0.95, "\(name) Quit ink \(ink)")
+                }
                 // Each button's words centered by their caps.
                 for (button, _) in buttons {
                     for label in Self.all(button).compactMap({ $0 as? Label }) where !label.isHidden {
@@ -836,11 +841,17 @@ struct PanelPolishShots {
                 let font = try #require(title.font)
                 let titleFrame = title.convert(title.bounds, to: panel), messageFrame = message.convert(message.bounds, to: panel)
                 let capsTop = titleFrame.minY + font.ascender - font.capHeight
-                #expect(abs(capsTop - inkBottom - Tokens.Space.x3) <= 1, "\(name) caps at \(capsTop), ink ends \(inkBottom)")
+                #expect(abs(capsTop - inkBottom - Tokens.Dialog.compactIconGap) <= 1, "\(name) caps at \(capsTop), ink ends \(inkBottom)")
                 for frame in [titleFrame, messageFrame] { #expect(abs(frame.midX - panel.bounds.width / 2) <= 0.5, "\(name) \(frame)") }
                 let lines = (messageFrame.height / ceil(NSLayoutManager().defaultLineHeight(for: try #require(message.font)))).rounded(.down)
                 #expect(lines <= 2, "\(name) message in \(lines) lines")
-                print("PanelPolishShots quit \(name) panel=\(panel.frame) radius=\(card.radius) ink=\(inkTop)...\(inkBottom) mid=\(inkMid) caps=\(capsTop) title=\(titleFrame) message=\(messageFrame) buttons=\(buttons.map(\.1))")
+                // Two lines near-equal, neither a lone word.
+                let written = message.stringValue.components(separatedBy: "\n")
+                #expect(written.count == 2 && written.allSatisfy { $0.split(separator: " ").count > 1 }, "\(name) \(written)")
+                let messageFont = try #require(message.font)
+                let widths = written.map { ($0 as NSString).size(withAttributes: [.font: messageFont]).width }
+                #expect((widths.max() ?? 0) - (widths.min() ?? 0) < 40, "\(name) line widths \(widths)")
+                print("PanelPolishShots quit \(name) panel=\(panel.frame) radius=\(card.radius) lines=\(written) ink=\(inkTop)...\(inkBottom) mid=\(inkMid) caps=\(capsTop) title=\(titleFrame) message=\(messageFrame) buttons=\(buttons.map(\.1))")
                 sheet.debugCancel()
                 Self.pump(0.4)
             }
