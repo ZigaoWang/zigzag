@@ -564,8 +564,9 @@ final class WindowManager {
         let toWrite = writes, kept = keep, tabsChanged = !writes.isEmpty || keep != lastKept
         lastKept = keep
         let work: @Sendable () -> Void = {
+            // A synchronous save may be the last before Zigzag ends: a failed list is tried again at once.
             let failed = Self.persist(state, with: writer, to: session, earlier: earlier, tabStates: toWrite,
-                                      keeping: tabsChanged ? kept : nil, in: directory)
+                                      keeping: tabsChanged ? kept : nil, in: directory, attempts: synchronously ? 3 : 1)
             guard !failed.isEmpty else { return }
             // Encoded and written again at the next save.
             DispatchQueue.main.async { MainActor.assumeIsolated { WindowManager.shared.tabStates.forget(failed) } }
@@ -584,27 +585,34 @@ final class WindowManager {
     private let sessionWriter = SessionFileWriter()
 
     /// Runs on the writer's queue: the session, then the back/forward lists when `keep` is given. The earlier copy's
-    /// lists stay with it. Returns the tabs whose list couldn't be written.
+    /// lists stay with it. Returns the tabs whose list couldn't be written. `attempts` above 1: a failed list is
+    /// written again, 50 ms apart.
     @discardableResult
     nonisolated static func persist(_ state: SessionState, with writer: SessionFileWriter, to session: URL, earlier: URL,
-                                    tabStates writes: [(URL, Data)], keeping keep: Set<UUID>?, in directory: URL) -> [UUID] {
+                                    tabStates writes: [(URL, Data)], keeping keep: Set<UUID>?, in directory: URL,
+                                    attempts: Int = 1,
+                                    write: (URL, Data) throws -> Void = { try $1.write(to: $0, options: .atomic) }) -> [UUID] {
         writer.write(state, to: session, earlier: earlier)
         guard let keep else { return [] }
-        return writeTabStates(writes, keeping: keep.union(writer.earlierTabIDs), in: directory)
+        return writeTabStates(writes, keeping: keep.union(writer.earlierTabIDs), in: directory, attempts: attempts, write: write)
     }
 
     /// Runs off the main thread: writes changed back/forward lists and removes ones for closed tabs. Returns the tabs
     /// whose list couldn't be written.
-    nonisolated private static func writeTabStates(_ writes: [(URL, Data)], keeping keep: Set<UUID>, in directory: URL) -> [UUID] {
-        var failed: [UUID] = []
-        for (url, data) in writes {
-            // Owner-only folder and file: back and forward lists are history.
-            guard (try? data.write(to: url, options: .atomic)) != nil else {
-                if let id = UUID(uuidString: url.lastPathComponent) { failed.append(id) }
-                continue
+    nonisolated private static func writeTabStates(_ writes: [(URL, Data)], keeping keep: Set<UUID>, in directory: URL,
+                                                   attempts: Int, write: (URL, Data) throws -> Void) -> [UUID] {
+        var pending = writes
+        for attempt in 0..<max(attempts, 1) {
+            if attempt > 0 { usleep(50_000) }
+            pending = pending.filter { url, data in
+                // Owner-only folder and file: back and forward lists are history.
+                guard (try? write(url, data)) != nil else { return true }
+                Paths.makePrivate(url)
+                return false
             }
-            Paths.makePrivate(url)
+            if pending.isEmpty { break }
         }
+        let failed = pending.compactMap { UUID(uuidString: $0.0.lastPathComponent) }
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         for file in files where UUID(uuidString: file.lastPathComponent).map({ !keep.contains($0) }) ?? true {
             try? FileManager.default.removeItem(at: file)

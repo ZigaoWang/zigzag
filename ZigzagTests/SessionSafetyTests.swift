@@ -290,4 +290,42 @@ import Testing
         #expect(back.allSatisfy { $0.spaceID == first })
         #expect(manager.tabs(in: first).prefix(urls.count).map(\.url) == order)
     }
+
+    /// tabs.md: "The same at quit, with no next save to come → written again at once, up to twice, 50 ms apart".
+    @Test func aBackAndForwardWriteThatFailsAtQuitIsWrittenAgainAtOnce() throws {
+        let files = Files(dir: try folder())
+        defer { try? FileManager.default.removeItem(at: files.dir) }
+        try FileManager.default.createDirectory(at: files.tabStates, withIntermediateDirectories: true)
+        let id = UUID(), list = Data("back and forward".utf8), writer = SessionFileWriter(), state = session([id])
+        func failure() -> Error { CocoaError(.fileWriteOutOfSpace) }
+        // Failing once, then written: nothing left over, in about one wait.
+        var tries = 0
+        let started = Date()
+        let failed = WindowManager.persist(state, with: writer, to: files.session, earlier: files.earlier,
+                                           tabStates: [(files.history(id), list)], keeping: [id], in: files.tabStates,
+                                           attempts: 3) { url, data in
+            tries += 1
+            if tries == 1 { throw failure() }
+            try data.write(to: url, options: .atomic)
+        }
+        #expect(failed.isEmpty)
+        #expect(tries == 2)
+        #expect(try Data(contentsOf: files.history(id)) == list)
+        #expect(Date().timeIntervalSince(started) < 0.15)
+        // Still failing: three tries, then left for the next save.
+        tries = 0
+        let still = WindowManager.persist(state, with: writer, to: files.session, earlier: files.earlier,
+                                          tabStates: [(files.history(id), list)], keeping: [id], in: files.tabStates,
+                                          attempts: 3) { _, _ in tries += 1; throw failure() }
+        #expect(still == [id])
+        #expect(tries == 3)
+        // An everyday save tries once: the next save writes it.
+        tries = 0
+        _ = WindowManager.persist(state, with: writer, to: files.session, earlier: files.earlier,
+                                  tabStates: [(files.history(id), list)], keeping: [id], in: files.tabStates) { _, _ in
+            tries += 1
+            throw failure()
+        }
+        #expect(tries == 1)
+    }
 }
