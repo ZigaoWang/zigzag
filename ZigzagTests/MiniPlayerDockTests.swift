@@ -1008,6 +1008,18 @@ struct MiniPlayerDockTests {
         }
     }
 
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aClosedTabLeavesNoShowVideoBehind() async throws {
+        try await withPlayer(docked: false) { session, player, _ in
+            let tab = session.tab
+            player.minimize()
+            player.debugShowableChanged(tab)
+            #expect(player.debugShowable.contains(tab.id))
+            session.manager.close(tab)
+            try await wait("its id goes") { !player.debugShowable.contains(tab.id) }
+        }
+    }
+
     // MARK: Before the docked card shows
 
     /// Docked straight in as you leave, held before it shows.

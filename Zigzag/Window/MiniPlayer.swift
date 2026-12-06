@@ -260,6 +260,10 @@ final class MiniPlayer {
     }
     /// The tab whose video you asked for with Show Video, while it starts.
     private var chosen: UUID?
+    #if DEBUG
+    var debugShowable: Set<UUID> { showable }
+    func debugShowableChanged(_ tab: Tab) { if let webView = tab.webView { showableChanged(in: webView) } }
+    #endif
 
     /// Keeps a page that's leaving the screen in the window, out of sight, until it stops playing (`park`).
     private func keepInWindow(_ webView: BrowserWebView, of tab: Tab) {
@@ -297,6 +301,7 @@ final class MiniPlayer {
 
     /// Tabs came or went: one closed, or moved to another window, takes the player with it.
     func tabsChanged() {
+        showable = showable.filter { id in controller?.tabManager.tab(with: id).map { !$0.isClosed } ?? false }
         unpark { entry in
             guard let tab = entry.tab, let webView = entry.webView else { return true }
             // Or that another sharing window has since shown (#162).
