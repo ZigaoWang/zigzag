@@ -499,6 +499,60 @@ nonisolated enum MiniPlayerLayout {
         return clamp(rect, in: area)
     }
 
+    // MARK: Docked in the sidebar
+
+    /// The docked slot's shape, whatever the picture's.
+    static let dockAspect: CGFloat = 16 / 9
+    /// Rows the tab list keeps under a docked video.
+    static let dockListRows: CGFloat = 6
+
+    /// Whether the card sits in the sidebar (#711): docked is the choice, the sidebar is shown docked in a window in
+    /// sight, and the video's tab isn't on screen (one taken as you leave Zigzag floats over the other app).
+    static func docks(chosen: Bool, sidebarShown: Bool, windowShowing: Bool, tabOnScreen: Bool) -> Bool {
+        chosen && canDock(sidebarShown: sidebarShown, windowShowing: windowShowing, tabOnScreen: tabOnScreen)
+    }
+
+    /// Whether there's a sidebar to dock in right now.
+    static func canDock(sidebarShown: Bool, windowShowing: Bool, tabOnScreen: Bool) -> Bool {
+        sidebarShown && windowShowing && !tabOnScreen
+    }
+
+    /// The docked slot above a row this wide.
+    static func dockSize(width: CGFloat) -> CGSize {
+        CGSize(width: max(0, width), height: round(max(0, width) / dockAspect))
+    }
+
+    /// Whether the docked video shows: not folded into its row, and the tab list (`room` high without it) keeps
+    /// `least` once the video takes `slot`.
+    static func dockShows(folded: Bool, room: CGFloat, slot: CGFloat, least: CGFloat) -> Bool {
+        !folded && room - slot >= least
+    }
+
+    /// The card in its slot: the picture's shape, whole, in the middle.
+    static func dockedCard(aspect: CGFloat, in slot: CGSize) -> CGRect {
+        let ratio = clampedAspect(aspect)
+        guard slot.width > 0, slot.height > 0 else { return CGRect(origin: .zero, size: slot) }
+        let width = min(slot.width, round(slot.height * ratio))
+        let height = min(slot.height, round(width / ratio))
+        return CGRect(x: round((slot.width - width) / 2), y: round((slot.height - height) / 2), width: width, height: height)
+    }
+
+    /// What the now-playing row's button does for the video in the mini player.
+    enum DockControl: Equatable, Sendable {
+        case dock, undock, show
+    }
+
+    /// Floating, it docks; docked, it floats again; folded into its row by minimize, it shows the video.
+    static func dockControl(docked: Bool, folded: Bool) -> DockControl {
+        docked ? (folded ? .show : .undock) : .dock
+    }
+
+    /// A floating card this big whose grip was `grip` of the way across and down a docked one (0 to 1), under the
+    /// pointer as it's dragged out of the sidebar, kept inside `area`.
+    static func lifted(size: CGSize, grip: CGPoint, pointer: CGPoint, in area: CGRect) -> CGRect {
+        clamp(CGRect(x: pointer.x - size.width * grip.x, y: pointer.y - size.height * grip.y, width: size.width, height: size.height), in: area)
+    }
+
     /// The corner nearest a point.
     static func nearestCorner(to point: CGPoint, in area: CGRect) -> Corner {
         let left = point.x < area.midX, top = point.y < area.midY
