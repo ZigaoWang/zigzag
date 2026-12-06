@@ -553,6 +553,17 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   `panelBackground`: the video live in a 54 by 32 thumbnail, the tab's title, play or pause, and expand; a click
   brings the card back there. The video plays on all the while. (Not the sidebar's Now Playing row: that shows only
   for a tab you can hear, and a silent video plays on too.)
+- **Mini player, docked** (`MiniPlayerDock`, #711): the same card, out of its panel and in the sidebar, in a 16:9
+  slot right above its tab's Now Playing row: the rows' width and `Sidebar.rowRadius`, `Space.x1` above the row,
+  black behind a picture of another shape, which sits whole in the middle. The row's dock button (a row button
+  before play: `dock.arrow.down.rectangle` docks, `dock.arrow.up.rectangle` floats it again, `chevron.up` shows a
+  folded video) or its menu docks it, as does letting go of the floating card with the pointer over the sidebar,
+  where the slot shows as a drop target while it's held there. The card glides between its two places as it settles
+  after a drag (`Motion.snappy`) while the rows make room, and simply lands with Reduce Motion. Docked, it neither
+  resizes nor takes the keyboard; dragged, it lifts out at its floating size under the pointer. Its minimize button
+  folds it into the row, where it plays on in the window out of sight, and it stays folded where the tab list
+  would keep fewer than six rows. It floats whenever the sidebar is hidden or out over the page, its window is out
+  of sight, or it was taken as you left Zigzag, and docked stays the choice (`MiniPlayer.docks`).
 - **Mini player when you leave** (`AutoPictureInPicture`, #238): off unless Settings › Tabs › Show a mini player when
   you leave Zigzag is on. Leave Zigzag for another app or desktop while the tab you're on (the focused half of a split,
   a private window's) plays a video you were watching, with sound and in view, and the video moves into the window's
