@@ -334,8 +334,9 @@
 - A now-playing row whose page plays a video the mini player isn't showing (one that didn't follow you, or minimized) → the row has Show Video, which puts that video in the mini player.
   Test: MiniPlayerDockTests.aRowWhoseVideoIsntShownOffersShowVideo
   Test: MiniPlayerDockTests.aClosedTabLeavesNoShowVideoBehind
-- Show Video → its glyph is the sidebar's when the video goes into the sidebar and picture in picture's when it floats; a click on it shows the video and leaves you on the tab you're on, and so does a double-click or another click right after where the button was.
+- Show Video → its glyph is the sidebar's when the video goes into the sidebar and picture in picture's when it floats; a click on it shows the video and leaves you on the tab you're on, and so does a double-click, or another click within half a second where the button was. A click elsewhere on the row goes to its tab, and a third quick click presses the button again.
   Test: MiniPlayerDockTests.aClickOnShowVideoShowsItAndStaysOnYourTab
+  Test: MiniPlayerDockTests.aClickElsewhereOnTheRowStillGoesToItsTab
 - The sidebar hidden or shown, moved to the other side, or Floating or In the Sidebar chosen, with no video in the mini player → Show Video's glyph follows at once.
   Test: MiniPlayerDockTests.showVideosGlyphFollowsTheSidebarAndItsSide
 - The same row in the screen edge's sidebar → it has Show Video too.

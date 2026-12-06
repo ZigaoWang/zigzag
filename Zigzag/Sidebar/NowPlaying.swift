@@ -27,19 +27,23 @@ final class NowPlayingView: InteractiveView {
     private func dockSymbol(_ control: MiniPlayerLayout.DockControl) -> String {
         Self.dockSymbol(control, docks: showDocks)
     }
-    /// When its dock button was last pressed, in seconds since the Mac started.
-    private var dockPressedAt: TimeInterval?
-    /// A click on the row that isn't one to go to its tab: the second of a double-click, or one right after Show
-    /// Video, whose button goes from under the pointer once the row is its video's caption.
+    /// Its dock button's last press: when, in seconds since the Mac started, and where the button was in the row.
+    private var dockPress: (at: TimeInterval, frame: NSRect)?
+    /// How long after that press a click in the same place still belongs to it, whatever the Mac's double-click speed.
+    static let strayTime: TimeInterval = 0.5
+    private func isMouse(_ event: NSEvent) -> Bool { [.leftMouseDown, .leftMouseUp].contains(event.type) }
+    private var dockJustPressed: Bool {
+        dockPress.map { ProcessInfo.processInfo.systemUptime - $0.at < Self.strayTime } ?? false
+    }
+    /// A click on the row right after Show Video, where its button was: the button goes from under the pointer once
+    /// the row is its video's caption, and that click isn't one to go to the tab.
     func isStray(_ event: NSEvent) -> Bool {
-        if Self.isSecondClick(event) { return true }
-        return dockPressedAt.map { ProcessInfo.processInfo.systemUptime - $0 < NSEvent.doubleClickInterval } ?? false
+        guard dockJustPressed, isMouse(event), let dockPress else { return false }
+        return dockPress.frame.contains(convert(event.locationInWindow, from: nil))
     }
-    /// The second click of a double-click.
-    static func isSecondClick(_ event: NSEvent) -> Bool {
-        [.leftMouseDown, .leftMouseUp].contains(event.type) && event.clickCount > 1
-    }
-    func dockPressed() { dockPressedAt = ProcessInfo.processInfo.systemUptime }
+    /// The second click of a double-click on the dock button: it would dock or float the video just shown.
+    func isSecondDockClick(_ event: NSEvent) -> Bool { dockJustPressed && isMouse(event) && event.clickCount == 2 }
+    func dockPressed() { dockPress = (ProcessInfo.processInfo.systemUptime, dockButton.frame) }
 
     /// Under its video docked in the sidebar (#711): the card's caption, its site and title and the volume only;
     /// play, undock and close are the card's.

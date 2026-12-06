@@ -2004,7 +2004,7 @@ final class SidebarView: NSView {
     private func makeNowPlayingCard() -> NowPlayingView {
         let card = NowPlayingView()
         card.onClick = { [weak self, weak card] event in
-            // A second click meant for a button never goes to the tab.
+            // A click where Show Video just was never goes to the tab.
             if let card, !card.isStray(event), let tab = card.tab { self?.onNowPlayingShow?(tab) }
         }
         card.playButton.onClick = { [weak self, weak card] _ in
@@ -2017,8 +2017,8 @@ final class SidebarView: NSView {
             if let tab = card?.tab { self?.onNowPlayingHide?(tab) }
         }
         card.dockButton.onClick = { [weak self, weak card] event in
-            // A double-click presses it once: its second click would dock or float the video just shown.
-            if NowPlayingView.isSecondClick(event) { return }
+            // A double-click presses it once.
+            if card?.isSecondDockClick(event) == true { return }
             card?.dockPressed()
             if let tab = card?.tab { self?.onNowPlayingDock?(tab) }
         }

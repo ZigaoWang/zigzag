@@ -1398,16 +1398,40 @@ struct MiniPlayerDockTests {
                 // A double-click's second click changes nothing, nor does one more where the button no longer is.
                 try click(at: point, in: window, count: 2)
                 if docked { try click(at: point, in: window) }
-                try await Task.sleep(for: .milliseconds(400))
+                try await Task.sleep(for: .milliseconds(200))
                 #expect(manager.selectedTab === other && player.holds(tab), "\(docked)")
                 #expect(MiniPlayer.docks == docked && player.card?.isDocked == docked, "\(docked)")
-                // Later, the caption goes to its tab as it did.
                 if docked {
-                    try await Task.sleep(for: .seconds(NSEvent.doubleClickInterval))
+                    // Half a second on, whatever the Mac's double-click speed, the caption goes to its tab as it did.
+                    try await Task.sleep(for: .seconds(NowPlayingView.strayTime))
                     try click(at: point, in: window)
                     #expect(manager.selectedTab === tab)
+                } else {
+                    // A third quick click is a press of its own: the button says Dock in Sidebar now, and docks.
+                    try click(at: point, in: window, count: 3)
+                    try await wait("the third click docks") { MiniPlayer.docks && player.card?.isDocked == true }
                 }
             }
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aClickElsewhereOnTheRowStillGoesToItsTab() async throws {
+        try await autoplaying { controller, manager, tab, other in
+            let player = controller.miniPlayer, sidebar = controller.sidebar
+            MiniPlayer.docks = true
+            PictureInPicture.followsTabs = false
+            tab.debugShowSound(playing: true, muted: false)
+            manager.select(other)
+            try await wait("its row offers Show Video") { row(for: tab, in: sidebar)?.dockControl == .show }
+            sidebar.layoutSubtreeIfNeeded()
+            let shown = try #require(row(for: tab, in: sidebar))
+            let window = try #require(shown.window)
+            try click(at: shown.dockButton.convert(NSPoint(x: shown.dockButton.bounds.midX, y: shown.dockButton.bounds.midY), to: nil), in: window)
+            try await wait("the video is in the player") { player.holds(tab) }
+            // Right after, on its title: that's a click on the row, and goes to the tab.
+            try click(at: shown.convert(NSPoint(x: 40, y: shown.bounds.midY), to: nil), in: window)
+            #expect(manager.selectedTab === tab)
         }
     }
 
