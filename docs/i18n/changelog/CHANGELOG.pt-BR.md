@@ -4,12 +4,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Corrigido
-
 ### Novo
 - Deixe o ponteiro sobre uma pasta recolhida na barra lateral e um painel ao lado lista as abas da pasta. Clique em uma para abri-la; a pasta continua recolhida. Uma pasta com mais de 8 abas tem um filtro no topo: clique nele e digite para filtrar a lista por nome ou endereço, depois escolha com as setas e Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
-
-### Corrigido
 
 ## [1.0.0] - 2026-11-30
 

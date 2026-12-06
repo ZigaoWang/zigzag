@@ -4,12 +4,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Opgelost
-
 ### Nieuw
 - Laat de aanwijzer rusten op een ingeklapte map in de navigatiekolom en een paneel ernaast toont de tabbladen van de map. Klik op een tabblad om het te openen; de map blijft ingeklapt. Een map met meer dan 8 tabbladen heeft bovenaan een filter: klik erop en typ om de lijst op naam of adres te filteren, en kies met de pijltoetsen en Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
-
-### Opgelost
 
 ## [1.0.0] - 2026-11-30
 
