@@ -928,7 +928,7 @@ struct PanelPolishShots {
                             "message to buttons": min(cancelBox.minY, quitBox.minY) - lines.maxY]
                 for (gap, g) in gaps { #expect(g <= inset + 0.5, "\(name) \(gap) \(g)") }
                 // Two levels: within the text tight steps, then the margin's own 20 before the buttons.
-                #expect(abs(gaps["art to title", default: 0] - Tokens.Space.x4) <= 0.5, "\(name) \(gaps)")
+                #expect(abs(gaps["art to title", default: 0] - inset) <= 0.5, "\(name) \(gaps)")
                 #expect(abs(gaps["title to message", default: 0] - Tokens.Space.x1) <= 0.5, "\(name) \(gaps)")
                 #expect(abs(gaps["message to buttons", default: 0] - inset) <= 0.5, "\(name) \(gaps)")
                 // Two lines near-equal, neither a lone word.
