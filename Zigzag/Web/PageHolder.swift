@@ -494,8 +494,8 @@ final class PageHolder: NSView {
         guard asIs, fits else { return false }
         let view = PagePictureView(image: image, scale: window.backingScaleFactor)
         view.frame = page.frame
-        addSubview(view, positioned: .above, relativeTo: page)
         picture = view
+        addSubview(view, positioned: .above, relativeTo: page)
         pictureTurn += 1
         let skipped: @convention(block) () -> Void = {}
         page.perform(Self.skipWait, with: skipped)
