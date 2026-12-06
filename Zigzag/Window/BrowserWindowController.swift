@@ -2172,7 +2172,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         let showable = Set(shown.filter { !miniPlayer.holds($0) && miniPlayer.dockControl(for: $0) == .show }.map(\.id))
         bothSidebars { side in
             side.setNowPlaying(shown.map { (tab: $0, paused: isPausedForNowPlaying($0)) }, dock: side === sidebar ? dock : nil,
-                               showable: side === sidebar ? showable : [], showDocks: miniPlayer.showDocks, hiding: hiding)
+                               showable: showable, showDocks: miniPlayer.showDocks, hiding: hiding)
         }
     }
 
@@ -5072,6 +5072,10 @@ extension BrowserWindowController {
         mirror.onNowPlayingToggle = { [weak self] tab in self?.toggleNowPlaying(tab) }
         mirror.onNowPlayingHide = { [weak self] tab in self?.hideNowPlaying(tab) }
         mirror.onNowPlayingMenu = { [weak self] tab in self?.nowPlayingMenu(for: tab) }
+        // Only Show Video is offered there: the edge's sidebar has no dock.
+        mirror.onNowPlayingDock = { [weak self] tab in
+            if self?.miniPlayer.dockControl(for: tab) == .show { self?.miniPlayer.pressDockControl(for: tab) }
+        }
         mirror.updateCard.onRestart = { Updater.shared.restartToUpdate() }
         mirror.updateCard.onHide = { Updater.shared.dismissCard() }
         mirror.updateCard.onUpdate = { Updater.shared.getUpdate() }

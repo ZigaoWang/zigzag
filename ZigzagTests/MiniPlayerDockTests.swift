@@ -1408,6 +1408,27 @@ struct MiniPlayerDockTests {
         }
     }
 
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func theEdgeSidebarsRowShowsTheVideoToo() async throws {
+        try await autoplaying { controller, manager, tab, other in
+            let player = controller.miniPlayer
+            PictureInPicture.followsTabs = false
+            tab.debugShowSound(playing: true, muted: false)
+            manager.select(other)
+            try await wait("its row offers Show Video") { row(for: tab, in: controller.sidebar)?.dockControl == .show }
+            _ = controller.prepareEdgeSidebar()
+            defer { controller.discardEdgeSidebar() }
+            let mirror = try #require(controller.edgeSidebar)
+            let shown = try #require(row(for: tab, in: mirror))
+            #expect(shown.dockControl == .show && !shown.dockButton.isHidden && shown.dockButton.toolTip == "Show Video")
+            #expect(shown.dockButton.accessibilityPerformPress())
+            try await wait("the video is in the player") { player.holds(tab) }
+            #expect(manager.selectedTab === other)
+            // In the player, the edge's row has no button: docking is the window's sidebar's.
+            #expect(row(for: tab, in: mirror)?.dockControl == nil)
+        }
+    }
+
     // MARK: Docking, frame by frame
 
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
