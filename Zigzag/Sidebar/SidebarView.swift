@@ -1036,12 +1036,9 @@ final class SidebarView: NSView {
     let playerDock = MiniPlayerDock()
     /// Whether the docked video shows: not folded, and the tab list keeps its room (`layout`).
     private(set) var dockShows = false
-    /// Whether a video docked now would show: the tab list keeps its room under it.
-    var dockFits: Bool {
-        layoutSubtreeIfNeeded()
-        return dockRoom
-    }
-    private var dockRoom = false
+    /// Whether a video docked now would show: the tab list keeps its room under it, as last laid out. Never lays the
+    /// sidebar out itself: it's asked from the docked card's own layout.
+    private(set) var dockFits = false
     /// Ready update above the dots; Restart installs it.
     let updateCard = UpdateCard()
 
@@ -1448,10 +1445,10 @@ final class SidebarView: NSView {
         let plain = bottomFrames(dock: false)
         let plainList = plain.listBottom - listStart(min(gridHeight, Self.favoritesCap(room: plain.listBottom - topEdge)))
         let listRows = MiniPlayerLayout.dockListRows
-        dockRoom = MiniPlayerLayout.dockShows(
+        dockFits = MiniPlayerLayout.dockShows(
             folded: false, room: plainList, slot: playerDock.slot.height + Tokens.Sidebar.rowGap,
             least: Tokens.Sidebar.rowHeight * listRows + Tokens.Sidebar.rowGap * (listRows - 1))
-        dockShows = playerDock.isWanted && !playerDock.isFolded && dockRoom
+        dockShows = playerDock.isWanted && !playerDock.isFolded && dockFits
         let frames = bottomFrames(dock: dockShows)
         let favoritesHeight = min(gridHeight, Self.favoritesCap(room: frames.listBottom - topEdge))
         favorites.isHidden = gridHeight == 0

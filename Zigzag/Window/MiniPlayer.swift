@@ -910,7 +910,8 @@ final class MiniPlayer {
     /// The card's own dock button: floating, it docks where the docked video would show; docked, it floats again.
     private var cardDockControl: MiniPlayerLayout.DockControl? {
         guard let controller, canDock else { return nil }
-        if isDocked { return isFolded ? nil : .undock }
+        // In the sidebar, or on its way there or out: never asks the sidebar, which may be laying it out.
+        if isDocked || card?.isDocked == true { return isDocked && !isFolded ? .undock : nil }
         return controller.sidebar.dockFits ? .dock : nil
     }
 
