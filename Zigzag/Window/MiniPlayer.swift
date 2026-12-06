@@ -2383,6 +2383,17 @@ private final class MiniPlayerPage: NSView {
     override var isFlipped: Bool { true }
     // The page inside never takes the pointer.
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    // The page keeps its size while in here: a docked card's layout resized it with its holder by a fraction.
+    override func didAddSubview(_ subview: NSView) {
+        super.didAddSubview(subview)
+        if let page = (subview as? PageHolder)?.page, page.superview === subview { page.autoresizingMask = [] }
+    }
+
+    override func willRemoveSubview(_ subview: NSView) {
+        super.willRemoveSubview(subview)
+        if let page = (subview as? PageHolder)?.page, page.superview === subview { page.autoresizingMask = [.width, .height] }
+    }
 }
 
 /// The video's time as a thin line along the card's bottom; press or drag on it to go to a point.
