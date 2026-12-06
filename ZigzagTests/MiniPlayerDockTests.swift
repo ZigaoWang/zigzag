@@ -287,13 +287,13 @@ struct MiniPlayerDockTests {
         #expect(choice.pick(from: all) == [ids[3], ids[2], ids[1]])
         // Its video docked, its row takes the oldest shown one's place.
         #expect(choice.pick(from: all, keeping: ids[0]) == [ids[3], ids[2], ids[0]])
-        // Hidden earlier, it shows while docked, and stays once it floats.
+        // Hidden earlier, it shows while docked, and is hidden again once it floats.
         choice.hide(ids[3], page: "https://video.example/watch")
         #expect(choice.pick(from: all) == [ids[2], ids[1], ids[0]])
         #expect(choice.pick(from: all, keeping: ids[3]) == [ids[3], ids[2], ids[1]])
-        #expect(choice.pick(from: all) == [ids[3], ids[2], ids[1]])
+        #expect(choice.pick(from: all) == [ids[2], ids[1], ids[0]])
         // The tab on screen has no row, docked or not.
-        #expect(choice.pick(from: all, keeping: ids[4]) == [ids[3], ids[2], ids[1]])
+        #expect(choice.pick(from: all, keeping: ids[4]) == [ids[2], ids[1], ids[0]])
     }
 
     // MARK: With a video

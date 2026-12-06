@@ -214,14 +214,15 @@ struct NowPlayingChoice {
     /// `keeping`: the tab whose video is docked above its card (#711), shown even if hidden earlier or past the limit.
     mutating func pick(from candidates: [Candidate], keeping docked: UUID? = nil) -> [UUID] {
         let byID = Dictionary(candidates.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        hidden = hidden.filter { id, page in byID[id]?.page == page && id != docked }
+        hidden = hidden.filter { id, page in byID[id]?.page == page }
         order.removeAll { byID[$0]?.sounding != true }
         // Several starting together: the last used counts as newest.
         var known = Set(order)
         for candidate in candidates.reversed() where candidate.sounding && known.insert(candidate.id).inserted {
             order.append(candidate.id)
         }
-        let shown = order.filter { byID[$0]?.isSelected == false && hidden[$0] == nil }
+        // Hidden earlier, the docked one shows while it's docked, and is hidden again once it isn't.
+        let shown = order.filter { byID[$0]?.isSelected == false && (hidden[$0] == nil || $0 == docked) }
         var picked = Array(shown.suffix(Self.limit))
         // Older than the newest three: it takes the oldest one's place.
         if let docked, shown.contains(docked), !picked.contains(docked) { picked[0] = docked }
