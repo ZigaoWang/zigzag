@@ -711,6 +711,9 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
 - **Dialog** (`Tokens.Dialog`): `DialogHeader` (a picture, the question in the heading's weight, a quiet line under
   it), the explaining text, then `DialogButtons` (the answers at the trailing end, the main one last and filled; a
   quiet choice alone at the leading end). Confirmations, page dialogs, extension and save-password prompts use it.
+  The one about quitting is the compact card (`Dialog.compactWidth`): the app icon centered on top, its ink
+  `compactInset` from the edge, the title and message centered and evenly wrapped, and the two answers sharing the row,
+  the card's corners concentric with their ends.
   A form (`FormSheet`) is the same dialog with rows between the text and the buttons: a field, or a control after
   its label, the labels sharing a column. For what needs more than yes or no: a profile's name and color (the
   space editor's `LookSwatch`), or its name typed to remove it. Return confirms once it can be, never what's

@@ -3,6 +3,7 @@ import AppKit
 /// A confirmation drawn over a window's content: a dimmed backdrop and a small panel with what will happen and
 /// two buttons. Return confirms, Escape cancels. Used where a choice needs a pause, like exporting passwords.
 /// It can offer a second way forward too (`choose`), drawn as a quiet button beside the main one.
+/// With an app icon (quitting), it's the compact card: the icon on top, the words centered, the two answers sharing the row.
 /// A destructive one (deleting, clearing) never goes ahead on Return: it takes a click, or Tab to the button and
 /// Space, so a Return meant for something else can't throw anything away. While it's up it has the keyboard: typing
 /// and shortcuts like ⌘W don't reach the page or window behind it.
@@ -12,6 +13,10 @@ final class ConfirmSheet: NSView {
     private let panel = FloatingPanelView()
     private let header: DialogHeader
     private let body: NSTextField
+    /// The compact card's icon, centered on top; nil for the usual dialog.
+    private let icon: NSImageView?
+    /// The compact card's title, centered under the icon.
+    private let compactTitle: NSTextField
     private let buttons = DialogButtons()
     private let confirm: PillButton
     private let cancel = PillButton(title: String(localized: "Cancel", comment: "Button in a sheet that asks before doing something."), style: .plain)
@@ -22,9 +27,19 @@ final class ConfirmSheet: NSView {
     private weak var previousResponder: NSResponder?
     private var completion: (Choice) -> Void
 
-    private init(title: String, message: String, confirmTitle: String, alternateTitle: String? = nil, destructive: Bool, completion: @escaping (Choice) -> Void) {
+    private init(title: String, message: String, confirmTitle: String, alternateTitle: String? = nil, picture: NSImage? = nil, destructive: Bool,
+                 completion: @escaping (Choice) -> Void) {
         header = DialogHeader(title: title)
         body = .dialogText(message)
+        icon = picture.map { NSImageView(image: $0) }
+        compactTitle = .dialogText(title, font: Tokens.Font.body(.semibold))
+        compactTitle.textColor = Tokens.Color.textPrimary
+        compactTitle.maximumNumberOfLines = 2
+        if let icon {
+            icon.imageScaling = .scaleProportionallyUpOrDown
+            body.font = Tokens.Font.detail()
+            for field in [compactTitle, body] { field.alignment = .center }
+        }
         confirm = PillButton(title: confirmTitle, style: .prominent)
         confirm.isDestructive = destructive
         isDestructive = destructive
@@ -34,6 +49,12 @@ final class ConfirmSheet: NSView {
         wantsLayer = true
         addSubview(panel)
         [header, body, buttons].forEach { panel.addSubview($0) }
+        if let icon {
+            [icon, compactTitle].forEach { panel.addSubview($0) }
+            header.isHidden = true
+            buttons.fillsRow = true
+            panel.radius = Self.compactRadius
+        }
         buttons.trailing = [cancel, alternate, confirm].compactMap { $0 }
         confirm.onClick = { [weak self] _ in self?.finish(.confirm) }
         alternate?.onClick = { [weak self] _ in self?.finish(.alternate) }
@@ -49,8 +70,9 @@ final class ConfirmSheet: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? { isLeaving ? nil : super.hitTest(point) }
     override var isFlipped: Bool { true }
 
-    static func show(in host: NSView, title: String, message: String, confirmTitle: String, destructive: Bool = false, completion: @escaping (Bool) -> Void) {
-        present(ConfirmSheet(title: title, message: message, confirmTitle: confirmTitle, destructive: destructive) { completion($0 == .confirm) }, in: host)
+    static func show(in host: NSView, title: String, message: String, confirmTitle: String, picture: NSImage? = nil, destructive: Bool = false,
+                     completion: @escaping (Bool) -> Void) {
+        present(ConfirmSheet(title: title, message: message, confirmTitle: confirmTitle, picture: picture, destructive: destructive) { completion($0 == .confirm) }, in: host)
     }
 
     /// Two ways forward and Cancel: Return picks `confirmTitle`, Escape cancels.
@@ -184,6 +206,8 @@ final class ConfirmSheet: NSView {
     func debugCancel() { finish(.cancel) }
     func debugConfirm() { finish(.confirm) }
     func debugAlternate() { finish(.alternate) }
+    /// The compact card's icon, title and message.
+    var debugCompact: (icon: NSImageView, title: NSTextField, message: NSTextField)? { icon.map { ($0, compactTitle, body) } }
     #endif
 
     private func finish(_ choice: Choice) {
@@ -234,13 +258,49 @@ final class ConfirmSheet: NSView {
         updateBackdrop()
     }
 
-    /// The dialog's width: the shared one, narrower only in a small window.
-    private var width: CGFloat { min(Tokens.Dialog.width, bounds.width - Tokens.Space.x6 * 2) }
+    /// The dialog's width: the shared one (the compact card's), narrower only in a small window.
+    private var width: CGFloat { min(icon == nil ? Tokens.Dialog.width : Tokens.Dialog.compactWidth, bounds.width - Tokens.Space.x6 * 2) }
+
+    /// The compact card's corners: concentric with its buttons' ends, `compactInset` in from them.
+    static var compactRadius: CGFloat { Tokens.Dialog.compactInset + DialogButtons.height / 2 }
 
     private func height(for width: CGFloat) -> CGFloat {
+        if icon != nil { return compactFrames(width: width).height }
         let pad = Tokens.Dialog.padding, inner = width - pad * 2
         return pad - header.topSlack(for: inner) + header.height(for: inner) + Tokens.Space.x2 + body.wrappedHeight(inner + Label.inset * 2) + Tokens.Dialog.gap + Tokens.Space.x1
             + DialogButtons.height + pad
+    }
+
+    /// The narrowest width at most `width` that wraps `field` to as few lines as `width` does, so its lines come out even.
+    private static func balancedWidth(_ field: NSTextField, _ width: CGFloat) -> CGFloat {
+        let height = field.wrappedHeight(width)
+        var low = width / 2, high = width
+        while high - low > 1 {
+            let mid = (low + high) / 2
+            if field.wrappedHeight(mid) > height { low = mid } else { high = mid }
+        }
+        return ceil(high)
+    }
+
+    /// Where the compact card's parts go, and its height: the icon's ink, the title's caps and the buttons' edges all
+    /// `compactInset` from the card's.
+    private func compactFrames(width: CGFloat) -> (icon: NSRect, title: NSRect, message: NSRect, buttons: NSRect, height: CGFloat) {
+        let inset = Tokens.Dialog.compactInset, side = Tokens.Dialog.appIconSide
+        // An app icon's own art sits inside a clear margin; its ink, not its frame, keeps the inset.
+        let clear = (side * (1 - Tokens.Dialog.appIconInk) / 2).rounded()
+        let iconFrame = NSRect(x: round((width - side) / 2), y: inset - clear, width: side, height: side)
+        let room = width - inset * 2 + Label.inset * 2
+        func centered(_ field: NSTextField, at y: CGFloat) -> NSRect {
+            let w = Self.balancedWidth(field, room)
+            return NSRect(x: round((width - w) / 2), y: y, width: w, height: field.wrappedHeight(w))
+        }
+        let font = compactTitle.font ?? Tokens.Font.body(.semibold)
+        let capsTop = iconFrame.maxY - clear + Tokens.Space.x3
+        let title = centered(compactTitle, at: capsTop - (font.ascender - font.capHeight).rounded())
+        let message = centered(body, at: title.maxY + Tokens.Space.x1)
+        let buttonsY = message.maxY + Tokens.Space.x4
+        let buttons = NSRect(x: inset, y: buttonsY, width: width - inset * 2, height: DialogButtons.height)
+        return (iconFrame, title, message, buttons, buttons.maxY + inset)
     }
 
     override func layout() {
@@ -250,6 +310,14 @@ final class ConfirmSheet: NSView {
     }
 
     private func layoutPanel() {
+        if let icon {
+            let frames = compactFrames(width: panel.bounds.width)
+            icon.frame = frames.icon
+            compactTitle.frame = frames.title
+            body.frame = frames.message
+            buttons.frame = frames.buttons
+            return
+        }
         let pad = Tokens.Dialog.padding
         let inner = panel.bounds.width - pad * 2
         // The title's caps, not its line, as far from the top as the buttons are from the foot.

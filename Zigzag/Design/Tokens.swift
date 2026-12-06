@@ -494,6 +494,14 @@ enum Tokens {
         static let buttonGap: CGFloat = Space.x2
         /// The narrowest a button in the row gets, so a short "OK" still reads as a button.
         static let minButtonWidth: CGFloat = Space.x16 + Space.x4
+        /// The compact card about Zigzag itself (quitting): narrower, its app icon centered on top.
+        static let compactWidth: CGFloat = 288
+        /// From the compact card's edge to the icon's ink, the title's caps and the buttons.
+        static let compactInset: CGFloat = Space.x4
+        /// The app icon's frame on the compact card.
+        static let appIconSide: CGFloat = 64
+        /// The share of an app icon's frame its art fills (macOS draws it in 824 of 1024 points).
+        static let appIconInk: CGFloat = 824.0 / 1024
     }
 
     // MARK: - Brand moments
