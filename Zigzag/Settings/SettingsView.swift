@@ -5270,8 +5270,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         let previewFile = linkMatch == nil && rule.handoffType == .file
             ? DownloadManager.folder.appendingPathComponent(filename)
             : nil
-        let values = HandoffValues(link: url, file: previewFile, filename: filename, space: "")
-        let preview = rule.action.textFields.first.map { DownloadTokens.expand($0, with: values) } ?? ""
+        let preview = DownloadHandoff.preview(of: rule, testing: url, file: previewFile)
         let detail = preview.isEmpty ? rule.summarySentence : "\(rule.summarySentence)\n\(preview)"
         // A downloads-only rule catches it as a file, not as a link.
         row.detailText = linkMatch == nil

@@ -694,6 +694,20 @@ enum DownloadHandoff {
         return node
     }
 
+    /// What a rule would send for a typed test address, whose name is only a guess: a service's parameters as built.
+    static func preview(of rule: DownloadRule, testing url: URL, file: URL? = nil) -> String {
+        guard let template = rule.action.textFields.first else { return "" }
+        let values = HandoffValues(link: url, file: file, filename: DownloadTokens.filename(for: url, suggested: ""),
+                                   filenameIsKnown: false, space: "")
+        // An empty `FileRaw`, so a preview never reads a file.
+        if rule.action.kind == .jsonRPC,
+           let sent = parameters(template, values: values, secret: "", fileRaw: FileRaw(nil)),
+           let data = try? JSONSerialization.data(withJSONObject: jsonReady(sent), options: [.sortedKeys, .withoutEscapingSlashes]) {
+            return String(decoding: data, as: UTF8.self)
+        }
+        return DownloadTokens.expand(template, with: values)
+    }
+
     /// aria2 and rTorrent want the token first; added only when a secret is kept and the template hasn't placed it.
 
     static func jsonParameters(_ parameters: [Any], method: String, secret: String) -> [Any] {

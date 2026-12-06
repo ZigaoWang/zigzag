@@ -560,6 +560,28 @@ struct DownloadRuleTests {
         #expect(DownloadManager.handoffRecordName(request) == "Sdd4ff88a49a64c1eb11a8bf1b460ae05A.pdf")
     }
 
+    /// The test address in Settings shows what the handoff would send: a typed address has only a guessed name.
+    @MainActor @Test func theTestAddressPreviewIsWhatTheHandoffBuilds() throws {
+        let rule = DownloadPreset.aria2.rule
+        let preview = DownloadHandoff.preview(of: rule, testing: unnamed)
+        let shown = try #require(try JSONSerialization.jsonObject(with: Data(preview.utf8)) as? NSArray)
+        let guessed = HandoffValues(link: unnamed, filenameIsKnown: false)
+        let built = try #require(DownloadHandoff.parameters(rule.action.rpcParameters, values: guessed, secret: ""))
+        #expect(shown == built as NSArray)
+        #expect(!preview.contains("out"), "\(preview)")
+        #expect(preview.contains(#"[["https://files.example.com/get/"#))
+        // A File rule's saved file has a name, so it is sent.
+        let saved = URL(fileURLWithPath: "/tmp/zigzag-preview/report.pdf")
+        let asFile = DownloadHandoff.preview(of: rule, testing: file, file: saved)
+        let sent = try #require(DownloadHandoff.parameters(rule.action.rpcParameters, values: HandoffValues(link: file, file: saved), secret: ""))
+        #expect(try JSONSerialization.jsonObject(with: Data(asFile.utf8)) as? NSArray == sent as NSArray)
+        #expect(asFile.contains(#""out":"report.pdf""#))
+        // The file's bytes are never read for a preview, and other kinds show their first field filled in.
+        #expect(DownloadHandoff.preview(of: DownloadPreset.rTorrent.rule, testing: file, file: saved) == #"["",""]"#)
+        #expect(DownloadHandoff.preview(of: DownloadPreset.mpv.rule, testing: video) == "mpv://" + DownloadTokens.encoded(video))
+        #expect(DownloadHandoff.preview(of: DownloadPreset.ytdlp.rule, testing: video) == "yt-dlp")
+    }
+
     /// A download clicked again while its handoff is still asked or sent is handed off once, and both clicks get its
     /// answer; another address, the same one as a link, and a click after it is done are handoffs of their own.
     @MainActor @Test func aSecondClickWhileHandingOffIsNotHandedOffAgain() async {
