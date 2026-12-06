@@ -817,7 +817,8 @@ import WebKit
     }
 
     /// Picks up `tab`'s row and lets go at `target` (window points) as a finger does, through the list's own drag.
-    private func drag(_ tab: Tab, to target: NSPoint, in controller: BrowserWindowController) async throws {
+    /// `hold`: rests there first, as a drop on a row's middle or on the page needs.
+    private func drag(_ tab: Tab, to target: NSPoint, in controller: BrowserWindowController, hold: Bool = false) async throws {
         let row = try shownRow(tab, in: controller)
         let window = try #require(controller.window)
         let start = row.convert(NSPoint(x: row.bounds.midX, y: row.bounds.midY), to: nil)
@@ -830,6 +831,10 @@ import WebKit
             finger.move(to: NSPoint(x: start.x, y: start.y + (target.y - start.y) * CGFloat(step) / 4))
         }
         finger.move(to: target)
+        if hold {
+            try? await Task.sleep(for: .milliseconds(300))
+            finger.move(to: target)
+        }
         finger.release(at: target)
         await settle()
     }
@@ -878,6 +883,140 @@ import WebKit
                 #expect(list.debugStrayRows.isEmpty, "ontoSplit \(ontoSplit) after the slide: \(list.debugStrayRows.map { ($0.title.stringValue, $0.frame) })")
                 #expect(list.row(for: pdf).map { !$0.isHidden } == true, "ontoSplit \(ontoSplit): the dropped page keeps a row that shows")
             }
+        }
+    }
+
+    /// What a drop or a move can leave drawn in the list: a row no item owns, an item's row hidden or still faint, two
+    /// rows on one spot, the sliding selection card or the page's drop hint. Looked at now and once the slides are done.
+    private func expectNothingLeftOver(_ controller: BrowserWindowController, _ label: String, sourceLocation: SourceLocation = #_sourceLocation) async {
+        let list = controller.sidebar.list
+        for when in ["now", "after the slides"] {
+            if when != "now" { _ = await until(2) { false } }
+            await settle()
+            list.layoutSubtreeIfNeeded()
+            #expect(list.debugStrayRows.isEmpty, "\(label) \(when): strays \(list.debugStrayRows.map { ($0.frame, ($0 as? TabRowView)?.tab?.displayTitle ?? "") })", sourceLocation: sourceLocation)
+            for item in list.debugItems {
+                let view: NSView?
+                switch item {
+                case .tab(let id): view = controller.tabManager.tab(with: id).flatMap(list.row(for:))
+                case .bookmark(let id): view = list.row(forBookmark: id)
+                case .folder(let id): view = list.row(forFolder: id)
+                default: continue
+                }
+                // Right after the drop the landing row waits, clear, for the carried copy.
+                #expect(view.map { !$0.isHiddenOrHasHiddenAncestor && (when == "now" || $0.alphaValue == 1) } == true, "\(label) \(when): \(item) shows", sourceLocation: sourceLocation)
+            }
+            let drawn = list.subviews.compactMap { $0 as? SidebarRowView }.filter { !$0.isHidden && !$0.isLeaving }
+            for (i, a) in drawn.enumerated() {
+                for b in drawn[(i + 1)...] where a.frame.insetBy(dx: 0, dy: 2).intersects(b.frame.insetBy(dx: 0, dy: 2)) {
+                    Issue.record("\(label) \(when): rows on one spot \(a.frame) \(b.frame)", sourceLocation: sourceLocation)
+                }
+            }
+            if when != "now" {
+                #expect(!list.subviews.contains { $0 is SelectionCardView && !$0.isHidden }, "\(label): the sliding card is put away", sourceLocation: sourceLocation)
+            }
+            #expect(!controller.root.splitDropHint.isShowing, "\(label) \(when): no drop hint", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// A pinned Drive, loaded and on show, last of the pinned pages under PDF, with tabs Doc and Other: the owner's
+    /// sidebar where a Drive row was left over the Tabs line.
+    private func withPinnedDrive(_ body: (BrowserWindowController, _ drive: Tab, _ doc: Tab, _ other: Tab) async throws -> Void) async throws {
+        try await inWindow(["Doc", "Other"], addressed: [0, 1]) { controller, tabs in
+            controller.window?.orderBack(nil)
+            controller.window?.layoutIfNeeded()
+            _ = try pin("PDF")
+            let mark = try pin("Drive")
+            controller.listOpenBookmark(mark)
+            let drive = try #require(controller.tabManager.bookmarkTab(for: mark.id))
+            await expectRows(controller, ["~PDF", "*Drive", tabs[0].displayTitle, tabs[1].displayTitle])
+            try await body(controller, drive, tabs[0], tabs[1])
+        }
+    }
+
+    /// A window point on `view`'s middle band, `share` of the way across.
+    private func middleOf(_ view: NSView, across share: CGFloat) -> NSPoint {
+        let frame = view.convert(view.bounds, to: nil)
+        return NSPoint(x: frame.minX + frame.width * share, y: frame.midY)
+    }
+
+    /// splits.md: a pinned row dropped on a tab's middle, on its left half → the two side by side among the tabs, the
+    /// pinned page on the left and on show; its pinned row leaves nothing behind.
+    @Test func aPinnedPageDroppedOnATabsLeftHalfLeavesNoRowBehind() async throws {
+        try await withPinnedDrive { controller, drive, doc, other in
+            try await drag(drive, to: middleOf(try shownRow(doc, in: controller), across: 0.25), in: controller, hold: true)
+            #expect(drive.bookmarkID == nil)
+            #expect(controller.tabManager.split(for: drive)?.left == drive.id)
+            await expectRows(controller, ["~PDF", "*\(drive.displayTitle)|\(doc.displayTitle)", other.displayTitle])
+            await expectNothingLeftOver(controller, "onto Doc's left half")
+        }
+    }
+
+    /// splits.md: Open in Split View on a tab while on a pinned page → the pinned row carries the two; dragged into
+    /// the tabs, or unpinned with ⌘D or the menu, the split goes down among the tabs with the pinned page on the left.
+    @Test(arguments: ["drag", "commandD", "menu"])
+    func aPinnedPageSplitWithATabMovesIntoTheTabsLeavingNoRow(way: String) async throws {
+        try await withPinnedDrive { controller, drive, doc, other in
+            controller.splitWithUndo(drive, with: doc)
+            controller.listSelect(drive)
+            // The pinned row carries the tab beside it.
+            await expectRows(controller, ["~PDF", "*Drive", other.displayTitle])
+            await expectNothingLeftOver(controller, "\(way): split among the pins")
+            switch way {
+            case "drag": try await drag(drive, to: topOf(try shownRow(other, in: controller)), in: controller)
+            case "commandD": controller.toggleBookmark(nil)
+            default: controller.unbookmarkWithUndo(try #require(drive.bookmarkID), to: 0)
+            }
+            #expect(drive.bookmarkID == nil, "\(way)")
+            #expect(controller.tabManager.split(for: drive)?.left == drive.id, "\(way)")
+            await expectRows(controller, ["~PDF", "*\(drive.displayTitle)|\(doc.displayTitle)", other.displayTitle])
+            await expectNothingLeftOver(controller, way)
+        }
+    }
+
+    /// splits.md: a tab dropped on a pinned page's right half → a pinned split; that row dragged into the tabs → a
+    /// split of tabs, the pinned page still on the left, and nothing left among the pins.
+    @Test func aPinnedSplitDraggedIntoTheTabsLeavesNoRowBehind() async throws {
+        try await withPinnedDrive { controller, drive, doc, other in
+            try await drag(doc, to: middleOf(try shownRow(drive, in: controller), across: 0.75), in: controller, hold: true)
+            #expect(drive.bookmarkID.flatMap(Library.shared.pinnedSplit(containing:)) != nil)
+            await expectNothingLeftOver(controller, "pinned split made")
+            controller.listSelect(drive)
+            try await drag(drive, to: topOf(try shownRow(other, in: controller)), in: controller)
+            #expect(drive.bookmarkID == nil)
+            #expect(controller.tabManager.split(for: drive)?.left == drive.id)
+            await expectRows(controller, ["~PDF", "*\(drive.displayTitle)|\(doc.displayTitle)", other.displayTitle])
+            await expectNothingLeftOver(controller, "pinned split into the tabs")
+        }
+    }
+
+    /// splits.md: a pinned row dragged onto the page's left half → it opens there beside the tab on show, carried in
+    /// the pinned row; the tab's own row leaves nothing behind.
+    @Test func aPinnedPageDroppedOnThePageLeavesNoRowBehind() async throws {
+        try await withPinnedDrive { controller, drive, doc, other in
+            controller.listSelect(doc)
+            await expectRows(controller, ["~PDF", "Drive", "*" + doc.displayTitle, other.displayTitle])
+            let card = controller.root.card.convert(controller.root.card.bounds, to: nil)
+            try await drag(drive, to: NSPoint(x: card.minX + card.width * 0.2, y: card.midY), in: controller, hold: true)
+            #expect(controller.tabManager.split(for: drive)?.left == drive.id)
+            await expectRows(controller, ["~PDF", "*Drive", other.displayTitle])
+            await expectNothingLeftOver(controller, "onto the page")
+        }
+    }
+
+    /// The owner's flow: Drive split with a Doc among the pins, on show, and a pinned PDF dragged into the tabs.
+    @Test func aPinnedPdfDraggedIntoTheTabsBesideAPinnedSplitLeavesNoRow() async throws {
+        try await withPinnedDrive { controller, drive, doc, other in
+            controller.splitWithUndo(drive, with: doc)
+            let pdfMark = try #require(Library.shared.bookmarks(in: space).first { $0.title == "PDF" })
+            controller.listOpenBookmark(pdfMark)
+            let pdf = try #require(controller.tabManager.bookmarkTab(for: pdfMark.id))
+            controller.listSelect(drive)
+            await expectRows(controller, ["PDF", "*Drive", other.displayTitle])
+            try await drag(pdf, to: topOf(try shownRow(other, in: controller)), in: controller)
+            #expect(pdf.bookmarkID == nil)
+            await expectRows(controller, ["*Drive", pdf.displayTitle, other.displayTitle])
+            await expectNothingLeftOver(controller, "PDF into the tabs")
         }
     }
 
