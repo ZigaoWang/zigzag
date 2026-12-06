@@ -162,6 +162,41 @@ struct SitePanelShots {
         try data.write(to: Self.shots.appendingPathComponent("sitepanel-cases.json"))
     }
 
+    /// More for This Site on Slack with an older Safari: User agent says Safari 26, with its line under the name (#715).
+    @Test func userAgentOnSlack() throws {
+        let suite = "zigzag-site-panel-ua-shots-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let before = (SiteUserAgents.defaults, SiteUserAgents.installedSafari)
+        SiteUserAgents.defaults = defaults
+        SiteUserAgents.installedSafari = "18.6"
+        defer {
+            (SiteUserAgents.defaults, SiteUserAgents.installedSafari) = before
+            defaults.removeScratchSuite(suite)
+        }
+        let tab = Tab(url: try #require(URL(string: "about:blank")), title: "Slack", spaceID: Library.shared.spaces[0].id)
+        tab.ensureWebView()
+        tab.debugShow(try #require(URL(string: "https://app.slack.com/client")))
+        for dark in [false, true] {
+            let window = host(dark)
+            defer { window.close() }
+            let panel = try #require(SitePanel.forTesting(tab: tab))
+            defer { panel.close() }
+            window.contentView?.addSubview(panel)
+            panel.frame.origin = NSPoint(x: 40, y: 20)
+            panel.debugPage("morepage")
+            panel.layoutSubtreeIfNeeded()
+            pump()
+            panel.debugHover("none")
+            try save(panel, "sitepanel-useragent-slack-\(dark ? "dark" : "light")")
+            panel.debugRowMenu(SiteUserAgents.title)
+            pump()
+            if let menu = MenuPanel.current {
+                try save(menu, "sitepanel-useragent-slack-menu-\(dark ? "dark" : "light")")
+                menu.close(animated: false)
+            }
+        }
+    }
+
     private func checkSiteControls(_ panel: SitePanel) throws {
         let g = panel.debugGeometry
         let bounds = try #require(g["panel"] as? NSRect)
