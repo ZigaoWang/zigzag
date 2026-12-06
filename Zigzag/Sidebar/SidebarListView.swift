@@ -1707,6 +1707,11 @@ final class SidebarListView: NSView {
     private(set) var debugReloads = 0
     /// Rows that have a view now.
     var debugRowViews: Int { rows.count }
+    /// Row views drawn in the list that no row owns and that aren't folding away.
+    var debugStrayRows: [SidebarRowView] {
+        let owned = Set(rows.values.map(ObjectIdentifier.init))
+        return subviews.compactMap { $0 as? SidebarRowView }.filter { !$0.isHidden && !$0.isLeaving && !owned.contains(ObjectIdentifier($0)) }
+    }
 
     /// Folds or opens the pinned section, as its header does.
     func debugToggleFold() { toggleCollapsed() }
@@ -2635,7 +2640,8 @@ final class SidebarListView: NSView {
         }
         delegate?.listDropFinished()
         reload(animated: true)
-        drag.view.isHidden = false
+        // Only while it's still a row: one set aside by the reload stays hidden.
+        if rows.values.contains(where: { $0 === drag.view }) { drag.view.isHidden = false }
         for item in drag.faint { rows[item]?.alphaValue = 1 }
         layoutSubtreeIfNeeded()
         drag.copy.land(on: landing)

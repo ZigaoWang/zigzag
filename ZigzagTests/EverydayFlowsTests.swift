@@ -854,6 +854,32 @@ import WebKit
         }
     }
 
+    /// tabs.md: a pinned page dragged into the tabs becomes a tab there, beside a split or onto it; its old pinned
+    /// row leaves the list and draws nowhere.
+    @Test func aPinnedPageDraggedIntoTheTabsLeavesNoRowBehind() async throws {
+        for ontoSplit in [false, true] {
+            try await inWindow(["Drive", "Doc", "Other"]) { controller, tabs in
+                controller.window?.orderBack(nil)
+                controller.window?.layoutIfNeeded()
+                let manager = controller.tabManager, list = controller.sidebar.list
+                manager.makeSplit(tabs[0], with: tabs[1])
+                let mark = try pin("PDF")
+                controller.listOpenBookmark(mark)
+                let pdf = try #require(manager.bookmarkTab(for: mark.id))
+                await expectRows(controller, ["*PDF", "Drive|Doc", "Other"])
+                let split = try shownRow(tabs[0], in: controller)
+                let frame = split.convert(split.bounds, to: nil)
+                let target = ontoSplit ? NSPoint(x: frame.midX, y: frame.midY) : topOf(split)
+                try await drag(pdf, to: target, in: controller)
+                #expect(pdf.bookmarkID == nil, "ontoSplit \(ontoSplit)")
+                #expect(!list.debugItems.contains { if case .bookmark = $0 { true } else { false } }, "ontoSplit \(ontoSplit)")
+                #expect(list.debugStrayRows.isEmpty, "ontoSplit \(ontoSplit): \(list.debugStrayRows.map { ($0.title.stringValue, $0.frame) })")
+                _ = await until(2) { false }
+                #expect(list.debugStrayRows.isEmpty, "ontoSplit \(ontoSplit) after the slide: \(list.debugStrayRows.map { ($0.title.stringValue, $0.frame) })")
+            }
+        }
+    }
+
     /// pinning.md: "New Folder … → a folder named New Folder, ready to rename"; shut, its pages go from the list and
     /// opened they're back; tabs.md: a row dragged "into a folder" is pinned there.
     @Test func aFolderIsMadeOpenedShutAndTakesADraggedTab() async throws {
