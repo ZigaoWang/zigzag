@@ -682,6 +682,12 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   leave Esc and that click to it (`MenuPanel.current`). The HTML pages' `.menu` matches it. A help button's few
   lines (a space rule's match types) open the same way as a `.note`, read by VoiceOver as a popover; Zigzag shows
   no system popover of its own.
+- **A shut folder's panel** (`FolderPeekPanel`, #671): the folder's pages as a menu's items beside the sidebar,
+  `Metric.folderPeekWidth` wide, `Space.x2` from it on its page side, its first line centered on the folder's row,
+  out of the row's side as a tab's preview. A page's icon and name at the sidebar's sizes, a folder inside as a
+  quiet line over its pages, set in; twelve lines at most, then it scrolls. Over 8 pages a search field tops it,
+  its corners running with the panel's, its glass over the icons and its text where the names start; the panel
+  keeps its height while you type. It opens after `Motion.previewDelay` and stays through `leaveGrace` off both.
 - **A row's right-click menu** (`SidebarMenus`, #327): first what only this row has (Back to Pinned Page and Set
   Current Page as Pinned while a pinned page or favorite is off its address; Separate Tabs, and Remove from
   Split View for one page of three or four; Mute Tab while it plays), then the page (Reload Page, Suspend Page while a
