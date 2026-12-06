@@ -104,12 +104,13 @@ final class NowPlayingView: InteractiveView {
         if let dockControl, dockButton.symbol != Self.dockSymbol(dockControl) { dockButton.symbol = Self.dockSymbol(dockControl) }
         let x = icon.frame.maxX + SidebarRowView.titleOffset
         let h = ceil(title.intrinsicContentSize.height)
-        let titleFrame = NSRect(x: x, y: title.centeredY(in: bounds.height), width: max(0, first.minX - x - SidebarRowView.buttonEdge), height: h)
+        // Up to the first button, fading out just before it, as a tab row's title does before its close.
+        let titleFrame = NSRect(x: x, y: title.centeredY(in: bounds.height), width: max(0, first.minX - x), height: h)
         dockButton.frame = dock
         muteButton.frame = mute
         playButton.frame = play
         title.frame = titleFrame
-        title.fadeTail()
+        title.fadeTail(endingAt: max(0, first.minX - Self.buttonGap - x))
         hideButton.frame = hide
         // A title cut short reads whole in its tooltip.
         toolTip = title.intrinsicContentSize.width > titleFrame.width ? title.stringValue : nil
