@@ -205,6 +205,8 @@
   Test: TabSwitchStallTests.aPictureFromBeforeANavigationNeverStandsIn
 - A private window's page → its picture stands in only over that page in its own window, and is never kept on disk.
   Test: TabSwitchStallTests.aPrivatePagesPictureStandsInOnlyInItsWindow
+- Memory short, or Zigzag in the background for 10 minutes → each open tab still has its own picture, which stands in as before.
+  Test: TabSwitchStallTests.aTabsPictureStandsInAfterThePicturesInMemoryAreTrimmed
 - A page in full screen, in the mini player, playing sound, in Reader, a PDF, Settings, or shown at a size of its own → it comes as before, once it has drawn, with nothing over it.
   Test: TabSwitchStallTests.aWaitForAPageToDrawIsNamed
   Test: TabSwitchStallTests.pagesThatComeAsBeforeGetNoCover

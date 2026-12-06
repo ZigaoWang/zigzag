@@ -898,6 +898,27 @@ struct TabSwitchStallTests {
         }
     }
 
+    /// Memory short, or Zigzag long in the background: the pictures the store keeps go, each open tab keeps its own,
+    /// and it still stands in.
+    @Test func aTabsPictureStandsInAfterThePicturesInMemoryAreTrimmed() async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let (manager, controller, tabs, close) = try await window(of: ["d0e8ff/busy", "ffe0c0/busy"], from: address)
+        defer { close() }
+        let time = MainThreadTime()
+        defer { time.stop() }
+        MemoryPressure.trimPictures()
+        #expect(SnapshotStore.debugMemoryCount == 0)
+        let tab = tabs[0]
+        #expect(tab.readySnapshot != nil && tab.pictured != nil)
+        let cost = timedSwitch(to: tab, manager, controller, time)
+        #expect(PageHolder.debugLastDecline == nil, "declined as \(PageHolder.debugLastDecline?.rawValue ?? "")")
+        #expect(tab.pageHolder?.picture != nil)
+        #expect(cost.move <= Self.pictureMoveBudget, "WebKit held the page's move \(Int(cost.move)) ms")
+        try await coverGoes(from: tab, "after a trim")
+    }
+
     /// Most main-thread ms any one step of a switch between open pages may take, of 35 tabs (the largest is about 3).
     static let stepBudget = 8.0
 
