@@ -9,6 +9,12 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Kommt ein Video in den Mini-Player, der in der Seitenleiste angedockt ist, ändert sich die Größe seiner Seite beim Andocken nicht mehr um einen Bruchteil. So bleibt ein Feed wie YouTube Shorts bei dem Clip, den du verlassen hast. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Ein Feed wie YouTube Shorts bleibt bei dem Clip, den du verlassen hast, wenn sein Video in den Mini-Player kommt, schwebend oder angedockt: Die Seite wird nicht mehr gescrollt, um ein Video zu zeigen, das größer als das Fenster ist oder in einem Feed liegt, der von Clip zu Clip einrastet, und beim Andocken ändert sich die Größe der Seite nicht mehr um einen Bruchteil. Kehrst du von einem Tab ohne die Leiste über der Seite zu einer Seite zurück, wird sie nicht mehr in zwei Höhen angeordnet. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
+### Geändert
+- Der in der Seitenleiste angedockte Mini-Player nimmt die Form des Videos an, von 16:9 bis quadratisch, sodass ein Hochkantvideo nicht mehr in einem breiten schwarzen Kasten sitzt. Die Zeile „Jetzt läuft“ darunter wird zu seiner Beschriftung mit Website, Titel und Lautstärke; Pause, „Aus Seitenleiste lösen“ und Schließen gibt es nur im Player. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
+- Ein Video, das du gestartet hast, folgt dir jetzt schon beim ersten Verlassen seines Tabs in den Mini-Player, nicht erst beim zweiten. Eine Zeile „Jetzt läuft“, deren Video nicht im Mini-Player ist, hat „Video einblenden“, um es dorthin zu holen. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Ein Video, das in die Seitenleiste geht, kommt in einer ruhigen Bewegung an: Die Zeilen machen einmal Platz und die Karte blendet an ihrem Ort ein, ohne dass vorher der schwebende Player oder die Tasten der Zeile aufblitzen. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.

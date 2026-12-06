@@ -9,6 +9,12 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een video die naar de minispeler in de zijbalk gaat, verandert de grootte van zijn pagina niet meer een fractie bij het vastzetten, zodat een feed als YouTube Shorts op de clip blijft waar je wegging. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Een feed als YouTube Shorts blijft op de clip waar je wegging als de video naar de minispeler gaat, zwevend of vastgezet: de pagina scrolt niet meer om een video te tonen die groter is dan het venster of in een feed staat die van clip naar clip klikt, en vastzetten verandert de grootte van de pagina niet meer een fractie. Een pagina waar je naar terugkeert vanuit een tabblad zonder de balk boven de pagina wordt niet meer op twee hoogtes opgemaakt. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
+### Gewijzigd
+- De minispeler die in de navigatiekolom is vastgezet, neemt de vorm van de video aan, van 16:9 tot vierkant, zodat een staande video niet meer in een breed zwart vak staat. De rij ‘Speelt nu af’ eronder wordt zijn onderschrift, met de website, de titel en het volume; pauzeren, ‘Maak los van navigatiekolom’ en sluiten zitten alleen nog op de speler. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
+- Een video die je zelf hebt gestart, volgt je nu al de eerste keer dat je zijn tabblad verlaat naar de minispeler, niet pas de tweede keer. Een rij ‘Speelt nu af’ waarvan de video niet in de minispeler staat, heeft ‘Toon video’ om hem daar te zetten. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Een video die naar de navigatiekolom gaat, komt er in één vloeiende beweging: de rijen maken één keer ruimte en de kaart vervaagt op haar plek in beeld, zonder dat eerst de zwevende speler of de knoppen van de rij oplichten. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

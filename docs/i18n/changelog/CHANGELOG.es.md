@@ -9,6 +9,12 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Un vídeo que pasa al minirreproductor acoplado en la barra lateral ya no cambia el tamaño de su página en una fracción al acoplarse, así que un feed como YouTube Shorts se queda en el clip que dejaste. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Un feed como YouTube Shorts se queda en el clip que dejaste cuando su vídeo pasa al minirreproductor, flotante o acoplado: la página ya no se desplaza para mostrar un vídeo más grande que la ventana o dentro de un feed que salta de clip en clip, y al acoplarse ya no cambia el tamaño de la página en una fracción. Una página a la que vuelves desde una pestaña sin la barra sobre la página ya no se dibuja con dos alturas. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
+### Cambios
+- El minirreproductor acoplado en la barra lateral toma la forma del vídeo, de 16:9 a cuadrado, así que un vídeo vertical ya no queda en una caja negra ancha. La fila En reproducción de debajo pasa a ser su pie, con el sitio, el título y el volumen; pausar, Desacoplar de la barra lateral y cerrar están solo en el reproductor. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
+- Un vídeo que iniciaste ahora te sigue al minirreproductor la primera vez que sales de su pestaña, no solo la segunda, y una fila En reproducción cuyo vídeo no está en el minirreproductor tiene Mostrar vídeo para llevarlo allí. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Un vídeo que va a la barra lateral llega en un solo movimiento suave: las filas dejan sitio una vez y la tarjeta aparece en su lugar, sin que antes destellen el reproductor flotante ni los botones de la fila. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.

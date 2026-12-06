@@ -9,6 +9,12 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Kenar çubuğuna sabitlenmiş mini oynatıcıya geçen bir video, sabitlenirken sayfasının boyutunu artık küçük bir miktar değiştirmiyor; böylece YouTube Shorts gibi bir akış, ayrıldığın klipte kalıyor. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - YouTube Shorts gibi bir akış, videosu yüzen ya da sabitlenmiş mini oynatıcıya geçtiğinde ayrıldığın klipte kalıyor: Sayfa artık pencereden büyük bir videoyu ya da klipten klibe oturan bir akıştaki videoyu göstermek için kaydırılmıyor ve sabitleme sayfanın boyutunu artık küçük bir miktar değiştirmiyor. Sayfanın üstündeki çubuk olmayan bir sekmeden döndüğün sayfa artık iki yükseklikte yerleştirilmiyor. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
+### Değişiklikler
+- Kenar çubuğuna yerleştirilen mini oynatıcı, videonun biçimini 16:9’dan kareye kadar alır; böylece dikey bir video artık geniş siyah bir kutuda durmaz. Altındaki Şu an çalıyor satırı onun başlığı olur ve siteyi, başlığı ve sesi gösterir; duraklatma, Kenar Çubuğundan Ayır ve kapatma yalnızca oynatıcıdadır. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
+- Başlattığınız bir video artık yalnızca ikincide değil, sekmesinden ilk ayrıldığınızda da mini oynatıcıya sizinle gelir. Videosu mini oynatıcıda olmayan bir Şu an çalıyor satırında, onu oraya koymak için Videoyu Göster vardır. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Kenar çubuğuna giden bir video tek ve yumuşak bir hareketle yerleşir: satırlar bir kez yer açar ve kart yerinde belirir; önce kayan oynatıcı ya da satırın düğmeleri yanıp sönmez. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.

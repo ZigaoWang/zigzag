@@ -10,6 +10,12 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A video going into the mini player docked in the sidebar no longer changes its page's size by a fraction as it docks, so a feed like YouTube Shorts stays on the clip you left. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - A feed like YouTube Shorts stays on the clip you left when its video goes into the mini player, floating or docked: the page is no longer scrolled to show a video that's bigger than the window or in a feed that snaps from clip to clip, and docking no longer changes the page's size by a fraction. A page you come back to from a tab without the bar above the page is no longer laid out at two heights. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
+### Changed
+- The mini player docked in the sidebar takes the video's shape, from 16:9 to square, so an upright video no longer sits in a wide black box. The now-playing row under it becomes its caption, with the site, the title and the volume; pause, Undock from Sidebar and close are only on the player. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
+- A video you started now follows you into the mini player the first time you leave its tab, not only the second, and a now-playing row whose video isn't in the mini player has Show Video to put it there. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- A video going into the sidebar settles in one smooth move: the rows make room once and the card fades in at its place, without the floating player or the row's buttons flashing first. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.

@@ -9,6 +9,12 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Une vidéo qui passe dans le mini-lecteur ancré dans la barre latérale ne change plus la taille de sa page d'une fraction en s'ancrant : un flux comme YouTube Shorts reste sur le clip que vous avez quitté. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Un flux comme YouTube Shorts reste sur le clip que vous avez quitté quand sa vidéo passe dans le mini-lecteur, flottant ou ancré : la page ne défile plus pour montrer une vidéo plus grande que la fenêtre ou placée dans un flux qui s'aimante de clip en clip, et l'ancrage ne change plus la taille de la page d'une fraction. Une page retrouvée depuis un onglet sans la barre au-dessus de la page n'est plus mise en page à deux hauteurs. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
+### Modifications
+- Le mini-lecteur ancré dans la barre latérale prend la forme de la vidéo, du 16:9 au carré : une vidéo verticale n’est plus perdue dans un large cadre noir. La ligne En cours de lecture en dessous devient sa légende, avec le site, le titre et le volume ; pause, Détacher de la barre latérale et fermer ne sont plus que sur le lecteur. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
+- Une vidéo que vous avez lancée vous suit désormais dans le mini-lecteur dès la première fois que vous quittez son onglet, et non plus seulement la deuxième. Une ligne En cours de lecture dont la vidéo n’est pas dans le mini-lecteur propose Afficher la vidéo pour l’y mettre. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Une vidéo qui rejoint la barre latérale s’y installe en un seul mouvement fluide : les lignes font de la place une fois et la carte apparaît en fondu à sa place, sans que le lecteur flottant ni les boutons de la ligne ne clignotent d’abord. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.

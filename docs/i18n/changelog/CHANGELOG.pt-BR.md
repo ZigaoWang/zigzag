@@ -9,6 +9,12 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Um vídeo que vai para o mini player fixado na barra lateral não muda mais o tamanho da página em uma fração ao se fixar, então um feed como o YouTube Shorts fica no clipe que você deixou. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Um feed como o YouTube Shorts fica no clipe que você deixou quando o vídeo vai para o mini player, flutuante ou fixado: a página não rola mais para mostrar um vídeo maior que a janela ou dentro de um feed que se encaixa de clipe em clipe, e fixar não muda mais o tamanho da página em uma fração. Uma página à qual você volta a partir de uma aba sem a barra acima da página não é mais disposta em duas alturas. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
+### Alterado
+- O mini player encaixado na barra lateral toma o formato do vídeo, de 16:9 a quadrado, então um vídeo vertical não fica mais numa caixa preta larga. A linha Em reprodução abaixo dele vira a legenda dele, com o site, o título e o volume; pausar, Desencaixar da barra lateral e fechar ficam só no player. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
+- Um vídeo que você iniciou agora segue você para o mini player na primeira vez que você sai da aba dele, não só na segunda, e uma linha Em reprodução cujo vídeo não está no mini player tem Mostrar vídeo para colocá-lo lá. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Um vídeo indo para a barra lateral se acomoda em um só movimento suave: as linhas abrem espaço uma vez e o cartão aparece no lugar dele, sem o player flutuante ou os botões da linha piscarem antes. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.

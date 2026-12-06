@@ -9,6 +9,12 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Wideo przechodzące do miniodtwarzacza przypiętego w pasku bocznym nie zmienia już przy przypinaniu rozmiaru strony o ułamek, więc kanał taki jak YouTube Shorts zostaje przy klipie, który opuszczasz. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Kanał taki jak YouTube Shorts zostaje przy klipie, który opuszczasz, gdy jego wideo trafia do miniodtwarzacza, pływającego lub przypiętego: strona nie jest już przewijana, by pokazać wideo większe od okna albo leżące w kanale przeskakującym od klipu do klipu, a przypinanie nie zmienia już rozmiaru strony o ułamek. Strona, do której wracasz z karty bez paska nad stroną, nie jest już układana na dwóch wysokościach. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
+### Zmieniono
+- Miniodtwarzacz zadokowany na pasku bocznym przyjmuje kształt wideo, od 16:9 do kwadratu, więc pionowe wideo nie siedzi już w szerokiej czarnej ramce. Wiersz „Teraz odtwarzane” pod nim staje się jego podpisem, z witryną, tytułem i głośnością; pauza, „Oddokuj od paska bocznego” i zamknięcie są tylko w odtwarzaczu. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
+- Wideo, które uruchomiłeś, idzie teraz za tobą do miniodtwarzacza już przy pierwszym opuszczeniu jego karty, a nie dopiero przy drugim. Wiersz „Teraz odtwarzane”, którego wideo nie ma w miniodtwarzaczu, ma „Pokaż wideo”, by je tam przenieść. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Wideo przechodzące na pasek boczny układa się jednym płynnym ruchem: wiersze robią miejsce raz, a karta pojawia się na swoim miejscu, bez wcześniejszego mignięcia pływającego odtwarzacza ani przycisków wiersza. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.

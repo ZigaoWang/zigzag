@@ -9,6 +9,12 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un video che passa nel mini player agganciato alla barra laterale non cambia più di una frazione le dimensioni della sua pagina mentre si aggancia, così un feed come YouTube Shorts resta sul clip che hai lasciato. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Un feed come YouTube Shorts resta sul clip che hai lasciato quando il suo video passa nel mini player, fluttuante o agganciato: la pagina non viene più fatta scorrere per mostrare un video più grande della finestra o in un feed che scatta da un clip all'altro, e l'aggancio non cambia più di una frazione le dimensioni della pagina. Una pagina a cui torni da un pannello senza la barra sopra la pagina non viene più impaginata a due altezze. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
+### Modifiche
+- Il mini player agganciato alla barra laterale prende la forma del video, da 16:9 a quadrato, così un video verticale non sta più in un largo riquadro nero. La riga In riproduzione sotto diventa la sua didascalia, con il sito, il titolo e il volume; pausa, Sgancia dalla barra laterale e chiudi sono solo sul player. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
+- Un video che hai avviato ora ti segue nel mini player la prima volta che lasci il suo pannello, non solo la seconda, e una riga In riproduzione il cui video non è nel mini player ha Mostra video per metterlo lì. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Un video che va nella barra laterale arriva con un solo movimento fluido: le righe fanno spazio una volta e la scheda compare al suo posto, senza che prima lampeggino il player fluttuante o i pulsanti della riga. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
 ## [1.0.0] - 2026-11-30
 
 I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e Pages; le passkey compaiono sotto i campi di accesso; e le app di IA possono ricevere solo i pannelli che dai loro. Lo scorrimento, i controlli del sito, la barra laterale e i pannelli di Zigzag sono più calmi e allineati ovunque.
