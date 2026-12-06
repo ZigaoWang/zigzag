@@ -2304,3 +2304,200 @@ nonisolated final class DrawnRep: NSImageRep, @unchecked Sendable {
         return true
     }
 }
+
+// MARK: Split undo for every kind (specs/splits.md)
+
+extension EverydayFlowsTests {
+    /// What sits beside an ordinary tab: another tab, a pinned page, one in a folder or a favorite; or a split of two
+    /// saved pages: two pinned pages, or two favorites.
+    enum PaneKind: String, CaseIterable { case tab, pinned, pinnedInFolder, favorite, pinnedPair, favoritePair }
+
+    /// Open in Split View from the row's menu, a row dropped on the page, a row dropped on a tab's row or a tab on the
+    /// saved row, Separate Tabs, closing the saved page, closing the other one.
+    enum SplitAction: String, CaseIterable { case menu, dropOnPage, rowDropOntoTab, rowDropOntoPage, separate, closePage, closeOther }
+
+    /// A page's name in these tests: the last part of its address, which a failed load doesn't change.
+    private func pageName(_ tab: Tab) -> String {
+        (tab.bookmarkID.flatMap { Library.shared.bookmark($0)?.url } ?? tab.url)?.lastPathComponent ?? "?"
+    }
+
+    /// The window's tabs, the saved pages loaded, the splits on screen and, with `selection`, the page you're on.
+    private func splitState(_ controller: BrowserWindowController, selection: Bool = true) -> String {
+        let manager = controller.tabManager
+        let marks = Library.shared.bookmarks(in: space) + Library.shared.favorites(in: Library.shared.profileID(ofSpace: space))
+        let loaded = marks.filter { manager.bookmarkTab(for: $0.id) != nil }.map(\.url.lastPathComponent).sorted()
+        let splits = Set(manager.allTabs.compactMap { manager.split(for: $0) }.map { $0.ids.map { id in manager.tab(with: id).map(pageName) ?? "?" }.joined(separator: "|") })
+        let on = selection ? " on \(manager.selectedTab.map(pageName) ?? "none")" : ""
+        return "tabs \(manager.tabs(in: space).map(pageName)) loaded \(loaded) splits \(splits.sorted())\(on)"
+    }
+
+    /// The pinned pages, folders, pinned splits and favorites by their pages' addresses, whatever ids they got.
+    private func savedState() -> String {
+        func name(_ id: UUID) -> String { Library.shared.bookmark(id)?.url.lastPathComponent ?? "?" }
+        let profile = Library.shared.profileID(ofSpace: space)
+        let pins = Library.shared.bookmarks(in: space).map(\.url.lastPathComponent)
+        let folders = Library.shared.folders(in: space).map { "\($0.name)\($0.bookmarkIDs.map(name))" }
+        let pinnedSplits = Library.shared.pinnedSplits(in: space).map { $0.ids.map(name).joined(separator: "|") }
+        let favorites = Library.shared.favoriteTiles(in: profile).map { ([$0.0] + $0.partners).map(\.url.lastPathComponent).joined(separator: "|") }
+        return "pins \(pins) folders \(folders) pinned splits \(pinnedSplits) favorites \(favorites)"
+    }
+
+    /// splits.md: every split action ⌘Z takes back with tabs, it takes back the same way with a pinned page, one in a
+    /// folder or a favorite as one page or both: the saved page back where it was, loaded or not as it was, the
+    /// selection as before; ⇧⌘Z does it again, and nothing saved is lost or doubled.
+    @Test(arguments: PaneKind.allCases, SplitAction.allCases)
+    func everySplitActionUndoesAndRedoesForEachKind(kind: PaneKind, action: SplitAction) async throws {
+        try await inWindow(["A", "B", "C"], addressed: [0, 1, 2]) { controller, tabs in
+            let manager = controller.tabManager
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            defer { undo.groupsByEvent = true }
+            // One event's worth of change, one ⌘Z, as clicks and drops are.
+            func step(_ body: () throws -> Void) rethrows { undo.beginUndoGrouping(); defer { undo.endUndoGrouping() }; try body() }
+            let mark: Bookmark?, partner: Bookmark?
+            switch kind {
+            case .tab: (mark, partner) = (nil, nil)
+            case .pinned, .pinnedInFolder: (mark, partner) = (try pin("P"), nil)
+            case .favorite: (mark, partner) = (favorite("F"), nil)
+            case .pinnedPair: (mark, partner) = (try pin("P"), try pin("Q"))
+            case .favoritePair: (mark, partner) = (favorite("F"), favorite("G"))
+            }
+            if kind == .pinnedInFolder, let mark {
+                let folder = try #require(Library.shared.addFolder(named: "Folder", with: [mark.id], in: space))
+                Library.shared.setFolderOpen(folder.id, true)
+            }
+            controller.sidebar.list.reload(animated: false)
+            controller.listSelect(tabs[0])
+            await settle()
+            let pair = kind == .pinnedPair || kind == .favoritePair
+            let item: SidebarItem = mark.map { .bookmark($0.id) } ?? .tab(tabs[1].id)
+            /// The saved page's tab (the other tab's for `.tab`), and the page beside it.
+            let page = { mark.flatMap { manager.bookmarkTab(for: $0.id) } ?? (mark == nil ? tabs[1] : nil) }
+            let besidePage = { partner.flatMap { manager.bookmarkTab(for: $0.id) } ?? page().flatMap { manager.partners(of: $0).first } }
+            @MainActor func split() throws {
+                switch kind {
+                case .favorite: controller.joinFavoriteWithUndo(tabs[0], onto: mark!.id, onRight: false)
+                case .pinnedPair: controller.listJoinPinned(partner!.id, onto: mark!.id, onRight: true)
+                case .favoritePair: controller.sidebar.favorites.onJoin?(partner!, mark!.id, true)
+                default:
+                    let menu = mark.map { SidebarMenus.bookmarkMenu(for: $0, controller: controller) } ?? SidebarMenus.tabMenu(for: tabs[1], controller: controller)
+                    let open = try #require(menuItem("Open in Split View", in: menu), "\(kind) offers Open in Split View")
+                    NSApp.sendAction(try #require(open.action), to: open.target, from: open)
+                }
+            }
+            if [.separate, .closePage, .closeOther].contains(action) {
+                try step { try split() }
+                await settle()
+                #expect(page().map { manager.split(for: $0) != nil } == true, "\(kind) split")
+            }
+            let before = splitState(controller), beforeLibrary = Library.shared.snapshot
+            var closed: Tab?
+            try step {
+                switch action {
+                case .menu:
+                    // A favorite belongs to every space, two saved pages to rows of their own: no tab beside them.
+                    guard !pair, kind != .favorite else { return }
+                    try split()
+                case .dropOnPage:
+                    guard !pair, kind != .favorite else { return }
+                    let card = controller.root.card
+                    card.layoutSubtreeIfNeeded()
+                    controller.listDragOverPage(at: card.convert(NSPoint(x: card.bounds.maxX - 40, y: card.bounds.midY), to: nil), item: item)
+                    #expect(controller.listDropOnPage(item))
+                case .rowDropOntoTab:
+                    // Dropped on a tab's row, a pinned page comes down among the tabs; a favorite never does.
+                    switch kind {
+                    case .tab: controller.listSplit(tabs[0], with: tabs[1], otherOnRight: true)
+                    case .pinned, .pinnedInFolder: controller.listUnpinSplit(mark!.id, onto: tabs[0], pinnedOnRight: true)
+                    default: return
+                    }
+                case .rowDropOntoPage:
+                    // Onto the saved row, the tab joins it: pinned there, or a favorite with it.
+                    switch kind {
+                    case .tab: controller.listSplit(tabs[1], with: tabs[0], otherOnRight: false)
+                    case .pinned, .pinnedInFolder: controller.listPinSplit(tabs[0], onto: mark!.id, tabOnRight: false)
+                    case .favorite: controller.joinFavoriteWithUndo(tabs[0], onto: mark!.id, onRight: false)
+                    case .pinnedPair, .favoritePair: try split()
+                    }
+                case .separate:
+                    switch kind {
+                    case .favorite, .favoritePair: controller.separateFavoriteSplitWithUndo(mark!.id)
+                    default: controller.unsplitWithUndo(try #require(page()))
+                    }
+                case .closePage:
+                    closed = try #require(page(), "\(kind) loaded")
+                    controller.listClose(closed!)
+                case .closeOther:
+                    closed = try #require(besidePage(), "\(kind) beside")
+                    controller.listClose(closed!)
+                }
+            }
+            await settle()
+            let after = splitState(controller), afterSaved = savedState()
+            guard after != before || Library.shared.snapshot != beforeLibrary else {
+                // Not offered for this kind (specs/splits.md, specs/pinning.md): nothing changed, nothing to undo.
+                #expect([.menu, .dropOnPage, .rowDropOntoTab].contains(action) && (pair || kind == .favorite), "\(kind) \(action) changed nothing")
+                return
+            }
+            // Closed and brought back, a page comes back as the one you're on, as a tab does.
+            let selection = closed == nil
+            let closedName = closed.map(pageName)
+            let expected = selection ? before : before.components(separatedBy: " on ").first!
+            #expect(controller.handleUndoKey(redo: false), "\(kind) \(action) ⌘Z")
+            await settle()
+            #expect(splitState(controller, selection: selection) == expected, "\(kind) \(action) ⌘Z")
+            #expect(Library.shared.snapshot == beforeLibrary, "\(kind) \(action) ⌘Z puts back the library as it was")
+            if let closedName { #expect(manager.selectedTab.map(pageName) == closedName, "\(kind) \(action) ⌘Z shows the page closed") }
+            #expect(controller.handleUndoKey(redo: true), "\(kind) \(action) ⇧⌘Z")
+            await settle()
+            #expect(splitState(controller) == after, "\(kind) \(action) ⇧⌘Z")
+            #expect(savedState() == afterSaved, "\(kind) \(action) ⇧⌘Z saves the same pages")
+            #expect(controller.handleUndoKey(redo: false), "\(kind) \(action) ⌘Z again")
+            await settle()
+            #expect(splitState(controller, selection: selection) == expected, "\(kind) \(action) ⌘Z again")
+        }
+    }
+
+    /// splits.md: "Close Split View in the row's menu → closes every page; one ⌘Z brings them all back", with a
+    /// pinned page as one of them.
+    @Test func closingASplitWithAPinnedPageBringsBothBack() async throws {
+        try await inWindow(["A", "B"], addressed: [0, 1]) { controller, tabs in
+            let manager = controller.tabManager
+            let mark = try pin("P")
+            controller.sidebar.list.reload(animated: false)
+            controller.listSelect(tabs[0])
+            let undo = controller.sidebarUndo
+            undo.groupsByEvent = false
+            defer { undo.groupsByEvent = true }
+            func step(_ body: () throws -> Void) rethrows { undo.beginUndoGrouping(); defer { undo.endUndoGrouping() }; try body() }
+            step { controller.splitWithUndo(tabs[0], withBookmark: mark) }
+            let pinned = try #require(manager.bookmarkTab(for: mark.id))
+            await settle()
+            let before = splitState(controller, selection: false)
+            #expect(before.contains("splits [\"0|P\"]"), "\(before)")
+            let close = try #require(menuItem("Close Split View", in: SidebarMenus.tabMenu(for: tabs[0], controller: controller)))
+            try step { NSApp.sendAction(try #require(close.action), to: close.target, from: close) }
+            #expect(manager.bookmarkTab(for: mark.id) == nil && pinned.isClosed && tabs[0].isClosed)
+            controller.sidebarUndo.undo()
+            await settle()
+            #expect(splitState(controller, selection: false) == before)
+        }
+    }
+
+    /// bookmarks.md: Open in Split View on a bookmark opens it beside the page; ⌘Z closes it again.
+    @Test func aBookmarkOpenedInSplitViewUndoesWithItsTab() async throws {
+        try await inWindow(["A", "B"], addressed: [0, 1]) { controller, tabs in
+            controller.listSelect(tabs[0])
+            let before = splitState(controller)
+            controller.openBookmarkInSplit(try #require(URL(string: "http://127.0.0.1:9/everyday/bar")))
+            await settle()
+            #expect(splitState(controller).contains("splits [\"0|bar\"]"))
+            controller.sidebarUndo.undo()
+            await settle()
+            #expect(splitState(controller) == before)
+            controller.sidebarUndo.redo()
+            await settle()
+            #expect(splitState(controller).contains("splits [\"0|bar\"]"))
+        }
+    }
+}
