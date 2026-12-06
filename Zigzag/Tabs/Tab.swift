@@ -1834,6 +1834,7 @@ final class Tab: NSObject {
         // The last picture no longer shows the page as it is until this one is done.
         pictured = nil
         picturesAsked += 1
+        let commits = pageCommits
         shown.takeSnapshot(with: config) { [weak self, weak shown] image, _ in
             guard let self else { completion?(); return }
             guard let image else { self.picturesAsked -= 1; completion?(); return }
@@ -1842,7 +1843,8 @@ final class Tab: NSObject {
                 self.picturesAsked -= 1
                 self.snapshot = picture.image
                 self.readySnapshot = picture.ready
-                if let address { self.pictured = (address, taken) }
+                // A page that arrived or finished loading out of sight meanwhile isn't the one pictured.
+                if let address, commits == self.pageCommits { self.pictured = (address, taken) }
                 if keep, !self.isPrivate { SnapshotStore.save(picture.image, for: self.id) }
                 self.changed.send(.snapshot)
                 completion?()
@@ -1859,6 +1861,15 @@ final class Tab: NSObject {
             guard let self, self.pictureTurn == turn, let picture, let ready else { dropped(); return }
             use((picture, ready))
         }
+    }
+
+    /// Counts pages arriving, so a picture asked for before one isn't taken as the new page's.
+    private var pageCommits = 0
+
+    /// The picture no longer shows the page as it is: a tab switch won't put it over the page.
+    private func forgetPictured() {
+        pageCommits += 1
+        pictured = nil
     }
 
     /// Makes `readySnapshot` in the background if it isn't ready (a picture read from disk, or of a PDF or Settings).
@@ -2983,6 +2994,8 @@ extension Tab: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         Freezes.mark("page start")
         if webView === self.webView { pageArrived = true }
+        // The picture taken for a tab switch is of the page before.
+        if webView === self.webView { forgetPictured() }
         loadTimings.committed(navigation)
         isLeavingPage = false
         leftTitle = nil
@@ -3090,6 +3103,8 @@ extension Tab: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         Freezes.mark("page loaded")
+        // Finished out of sight: the picture taken as it was left is of a page half here.
+        if webView === self.webView, webView.window == nil { forgetPictured() }
         loadTimings.finished(navigation)
         // Pictured as it now is: a page that changes its own address is left before it can be pictured.
         refreshPictureForSwipes(after: 0.3)

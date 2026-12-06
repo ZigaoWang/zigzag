@@ -802,6 +802,49 @@ struct TabSwitchStallTests {
         #expect(settings.pageHolder?.coverView == nil)
     }
 
+    /// A page that arrived or finished loading out of sight isn't the one pictured as it was left: its picture never
+    /// stands in, though the address is the same.
+    @Test func aPictureFromBeforeANavigationNeverStandsIn() async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let (manager, controller, tabs, close) = try await window(of: ["d0e8ff/busy", "ffe0c0/busy"], from: address)
+        defer { close() }
+        let tab = tabs[0], other = tabs[1]
+        let time = MainThreadTime()
+        defer { time.stop() }
+        manager.select(tab)
+        try await Task.sleep(for: .milliseconds(500))
+        manager.select(other)
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(tab.pictured != nil)
+        // The same address loads again behind the others.
+        let shownAt = tab.webView?.url
+        tab.webView?.reload()
+        try await Task.sleep(for: .milliseconds(100))
+        try await waitUntilLoaded(tab)
+        #expect(tab.webView?.url == shownAt)
+        #expect(tab.pictured == nil, "the picture of the page before still counts as this one's")
+        let cost = timedSwitch(to: tab, manager, controller, time)
+        let holder = try #require(tab.pageHolder)
+        #expect(holder.picture == nil, "a picture from before the page loaded again stood in")
+        #expect(holder.covering == .plain)
+        #expect(cost.move <= Self.pictureMoveBudget, "WebKit held the page's move \(Int(cost.move)) ms")
+        try await coverGoes(from: tab, "loaded again out of sight")
+        // Left while a new address is on its way: the picture is of the page before, so it isn't this address's.
+        manager.select(tab)
+        try await Task.sleep(for: .milliseconds(500))
+        tab.webView?.load(URLRequest(url: address.appendingPathComponent("e0ffd0/busy")))
+        manager.select(other)
+        try await Task.sleep(for: .milliseconds(100))
+        try await waitUntilLoaded(tab)
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(tab.pictured == nil, "the picture of the page left counts as the new page's")
+        _ = timedSwitch(to: tab, manager, controller, time)
+        #expect(holder.picture == nil, "the page before stood in for the new one")
+        try await coverGoes(from: tab, "a new page arrived out of sight")
+    }
+
     /// A private window's pages get their pictures in their own window, and none is kept on disk.
     @Test func aPrivatePagesPictureStandsInOnlyInItsWindow() async throws {
         let server = try ColorPageServer()
