@@ -712,8 +712,10 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   it), the explaining text, then `DialogButtons` (the answers at the trailing end, the main one last and filled; a
   quiet choice alone at the leading end). Confirmations, page dialogs, extension and save-password prompts use it.
   The one about quitting is the compact card (`Dialog.compactWidth`): the app icon centered on top, its ink
-  `compactInset` from the edge, the title and message centered and evenly wrapped, and the two answers sharing the row,
-  the card's corners concentric with their ends. Its edge is the quieter `cardEdge`, Cancel a soft fill with no ring
+  `compactInset` (20pt) from the edge, the words inside that margin, centered and evenly wrapped, and the two answers
+  sharing the row as rounded rectangles (`compactButtonRadius`, as a macOS alert's), 20pt from the sides and the foot,
+  the card's corners concentric with theirs. Inside, the gaps step down under the margin: 12pt from the icon to the
+  title, 4pt to the message, 16pt from its descenders to the buttons. Its edge is the quieter `cardEdge`, Cancel a soft fill with no ring
   (`softControlFill`), and Quit the deep accent with white words in dark mode too (`Theme.deepAccent`), as a tactile
   primary is; the message breaks into two near-even lines, the second the longer, never a lone word.
   A form (`FormSheet`) is the same dialog with rows between the text and the buttons: a field, or a control after

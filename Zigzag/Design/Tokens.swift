@@ -496,10 +496,15 @@ enum Tokens {
         static let minButtonWidth: CGFloat = Space.x16 + Space.x4
         /// The compact card about Zigzag itself (quitting): narrower, its app icon centered on top.
         static let compactWidth: CGFloat = 288
-        /// From the compact card's edge to the icon's ink, the title's caps and the buttons.
-        static let compactInset: CGFloat = Space.x4
+        /// From the compact card's edge to the icon's ink, the text's sides and the buttons.
+        static let compactInset: CGFloat = Space.x5
+        /// The compact card's buttons: rounded rectangles, as a macOS alert's are.
+        static let compactButtonRadius: CGFloat = Radius.field
+        /// From the message's descender line to the buttons on the compact card; drawn descenders end about a point
+        /// above it, so the gap reads as 16.
+        static let compactTextGap: CGFloat = Space.x4 - 1
         /// From the icon's ink to the title's caps on the compact card.
-        static let compactIconGap: CGFloat = 10
+        static let compactIconGap: CGFloat = Space.x3
         /// The app icon's frame on the compact card.
         static let appIconSide: CGFloat = 64
         /// The share of an app icon's frame its art fills (macOS draws it in 824 of 1024 points).

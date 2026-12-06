@@ -61,6 +61,7 @@ final class ConfirmSheet: NSView {
             panel.edgeWidth = Tokens.Metric.hairline
             // Cancel is a soft fill with no ring; the default is set in the deep accent once the sheet has a window.
             cancel.customFill = Tokens.Color.softControlFill
+            [cancel, confirm].forEach { $0.cornerRadius = Tokens.Dialog.compactButtonRadius }
         }
         buttons.trailing = [cancel, alternate, confirm].compactMap { $0 }
         confirm.onClick = { [weak self] _ in self?.finish(.confirm) }
@@ -270,8 +271,8 @@ final class ConfirmSheet: NSView {
     /// The dialog's width: the shared one (the compact card's), narrower only in a small window.
     private var width: CGFloat { min(icon == nil ? Tokens.Dialog.width : Tokens.Dialog.compactWidth, bounds.width - Tokens.Space.x6 * 2) }
 
-    /// The compact card's corners: concentric with its buttons' ends, `compactInset` in from them.
-    static var compactRadius: CGFloat { Tokens.Dialog.compactInset + DialogButtons.height / 2 }
+    /// The compact card's corners: concentric with its buttons' corners, `compactInset` in from them.
+    static var compactRadius: CGFloat { Tokens.Dialog.compactInset + Tokens.Dialog.compactButtonRadius }
 
     private func height(for width: CGFloat) -> CGFloat {
         if icon != nil { return compactFrames(width: width).height }
@@ -334,7 +335,10 @@ final class ConfirmSheet: NSView {
             while w < room, body.wrappedHeight(w) > twoLines { w += 1 }
             message = NSRect(x: round((width - w) / 2), y: message.minY, width: w, height: body.wrappedHeight(w))
         }
-        let buttonsY = message.maxY + Tokens.Space.x4
+        // Measured from the last line's descenders, not its line box, so the gap reads as set.
+        let messageFont = body.font ?? Tokens.Font.small()
+        let lastBaseline = message.maxY - (NSLayoutManager().defaultLineHeight(for: messageFont) - messageFont.ascender)
+        let buttonsY = (lastBaseline - messageFont.descender + Tokens.Dialog.compactTextGap).rounded()
         let buttons = NSRect(x: inset, y: buttonsY, width: width - inset * 2, height: DialogButtons.height)
         return (iconFrame, title, message, buttons, buttons.maxY + inset)
     }
