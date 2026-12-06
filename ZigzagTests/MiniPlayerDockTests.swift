@@ -1468,6 +1468,60 @@ struct MiniPlayerDockTests {
         }
     }
 
+    /// Whether a card shows anywhere: a floating panel on screen, or a card in the window that isn't see-through.
+    private func cardShows(_ player: MiniPlayer) -> Bool {
+        if NSApp.windows.contains(where: { $0 is MiniPlayerPanel && $0.isVisible && $0.alphaValue > 0 }) { return true }
+        guard let card = player.card, card.window != nil else { return false }
+        return (card.layer?.presentation()?.opacity ?? card.layer?.opacity ?? 0) > 0
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func leavingAndComingStraightBackShowsNothing() async throws {
+        for docked in [false, true] {
+            try await autoplaying { controller, manager, tab, other in
+                let player = controller.miniPlayer, sidebar = controller.sidebar
+                let webView = try #require(tab.webView)
+                MiniPlayer.docks = docked
+                // With motion, as you'd see it.
+                Tokens.Motion.debugReduceMotion = false
+                try await wait("its sound reaches the tab") { tab.isPlayingAudio }
+                @MainActor func page() async throws -> [Double] {
+                    let got = try await webView.callAsyncJavaScript(
+                        "const v = document.getElementById('v'); const r = v.getBoundingClientRect(); return [innerWidth, innerHeight, scrollX, scrollY, r.left, r.top, r.width, r.height, v.paused ? 1 : 0, document.querySelectorAll('[data-zigzag-mini]').length]",
+                        arguments: [:], in: nil, contentWorld: .page)
+                    return (got as? [NSNumber])?.map(\.doubleValue) ?? []
+                }
+                let before = try await page()
+                let slot = sidebar.playerDock.isWanted
+                var frames = 0, shown = 0, took = false, slotOpened = false
+                @MainActor func look() {
+                    frames += 1
+                    if cardShows(player) { shown += 1 }
+                    if player.isShowing || player.holds(tab) { took = true }
+                    if sidebar.playerDock.isWanted != slot { slotOpened = true }
+                }
+                for round in 0..<5 {
+                    // ⌘T then ⌘W: away for 150 ms, then back, looked at every frame for half a second after.
+                    let left = Date()
+                    manager.select(other)
+                    while Date().timeIntervalSince(left) < 0.15 { look(); try await Task.sleep(for: .milliseconds(8)) }
+                    manager.select(tab)
+                    while Date().timeIntervalSince(left) < 0.65 { look(); try await Task.sleep(for: .milliseconds(8)) }
+                    #expect(manager.selectedTab === tab, "\(docked) \(round)")
+                }
+                print("MiniPlayerDockTests out and back \(docked ? "docked" : "floating"): \(frames) frames, a card on \(shown)")
+                #expect(frames > 100 && shown == 0 && !took && !slotOpened, "\(docked): frames \(frames) shown \(shown) took \(took) slot \(slotOpened)")
+                // The video is still in its page, playing, the page as it was and nothing marked in it.
+                let after = try await page()
+                #expect(after == before && after.count == 10 && after[8] == 0 && after[9] == 0, "\(docked): \(before) → \(after)")
+                #expect(webView.isDescendant(of: controller.root) && player.card == nil)
+                // Away for good, it follows.
+                manager.select(other)
+                try await wait("it follows once you stay away", seconds: 1) { player.holds(tab) }
+            }
+        }
+    }
+
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
     func theEdgeSidebarsRowShowsTheVideoToo() async throws {
         try await autoplaying { controller, manager, tab, other in

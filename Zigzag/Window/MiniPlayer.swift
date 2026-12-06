@@ -152,12 +152,13 @@ final class MiniPlayer {
         let shown = Set(after.map(\.id))
         // A minimized video's tab coming back: its page goes into the page card, as from the card.
         unpark { $0.tab.map { shown.contains($0.id) } ?? true }
-        let playing = PictureInPicture.followsTabs ? before.first { !shown.contains($0.id) && $0.id != model.tab && follows($0) } : nil
-        apply(model.switched(shown: shown, playing: playing?.id))
-        // What the page last said may be behind it (a press just now, a player laid out again since): a page still
-        // playing a video is asked afresh, and its video follows if it would have.
-        if PictureInPicture.followsTabs, playing == nil {
-            for tab in before where !shown.contains(tab.id) && tab.id != model.tab { askAgainOnLeaving(tab) }
+        // Back on the card's tab, its video is in its page again at once.
+        apply(model.switched(shown: shown, playing: nil))
+        // A video follows a moment after you leave (`takeDelay`), so a tab left and come straight back to (⌘T, then
+        // ⌘W) never shows a card or has its page touched. The page is asked afresh then: what it last said may be
+        // behind it (a press just now, a player laid out again since).
+        if PictureInPicture.followsTabs {
+            for tab in before where !shown.contains(tab.id) && tab.id != model.tab { takeAfterLeaving(tab) }
         }
         // Any other page you leave playing sound stays in the window, out of sight: out of it, WebKit counts it as
         // hidden and won't load or start its next song, so music stopped at the end of each one (#199).
@@ -182,12 +183,17 @@ final class MiniPlayer {
         }
     }
 
-    /// The page you just left may have more to say than it has: it plays a video, you can hear it, or you pressed in it
-    /// since it last spoke. Asked again for up to `secondLookLimit` after you left, the video follows by the same rule
-    /// once what it says qualifies, unless you've come back to the tab or the player has taken another video meanwhile.
+    /// The page you just left plays a video, you can hear it, or you pressed in it since it last spoke: `takeDelay`
+    /// after you left, and asked again until `secondLookLimit`, its video follows once what the page says qualifies,
+    /// unless you've come back to the tab, left it again since, or the player has taken another video meanwhile.
     /// An answer later than that changes nothing: a video never turns up long after you left.
-    private func askAgainOnLeaving(_ tab: Tab) {
+    private func takeAfterLeaving(_ tab: Tab) {
         guard let webView = tab.webView as? BrowserWebView else { return }
+        // Where its video is on screen now, for the card to grow out of.
+        let from: NSRect? = follows(tab) ? PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage).flatMap { found in
+            guard found.frame.isMain, let root = controller?.root else { return nil }
+            return webView.convert(Self.pictureRect(of: found.video, origin: .zero, in: webView), to: root)
+        } : nil
         let frames = PageVideos.shared.frames(in: webView)
         let said = PageVideos.shared.reportedAt(in: webView)
         // Pressed in since it last spoke, a page with a video may be starting one.
@@ -197,13 +203,18 @@ final class MiniPlayer {
         let kept = !tab.isPlayingAudio && webView.window != nil && Self.isInPageCard(tab.pageHolder)
         if kept { keepInWindow(webView, of: tab) }
         let taken = model.tab, leftAt = Date()
+        lastLeft[tab.id] = leftAt
         Task { [weak self, weak tab] in
             var took = false
             defer {
+                if let self, let tab, self.lastLeft[tab.id] == leftAt { self.lastLeft[tab.id] = nil }
                 // Nothing followed: a page you can't hear goes out of the window, as it would have.
                 if kept, !took, let self, tab?.isPlayingAudio != true, !(tab.map(self.isOnScreen) ?? false) { self.unpark { $0.webView === webView } }
             }
+            try? await Task.sleep(for: .seconds(Self.takeDelay))
             while Date().timeIntervalSince(leftAt) < Self.secondLookLimit {
+                // Back on it, or left again since: that leave has its own turn.
+                guard let self, let tab, !self.isOnScreen(tab), self.lastLeft[tab.id] == leftAt else { return }
                 let frames = PageVideos.shared.frames(in: webView)
                 if frames.isEmpty {
                     _ = await PageVideos.shared.run("report", in: nil, of: webView)
@@ -213,15 +224,16 @@ final class MiniPlayer {
                 #if DEBUG
                 if Self.debugSecondLookDelay > 0 { try? await Task.sleep(for: .seconds(Self.debugSecondLookDelay)) }
                 #endif
-                guard let self, let tab, let controller = self.controller, !tab.isClosed, tab.webView === webView, self.model.tab == taken,
-                      PictureInPicture.followsTabs, !self.isOnScreen(tab), controller.tabManager.tab(with: tab.id) === tab,
+                guard let controller = self.controller, !tab.isClosed, tab.webView === webView, self.model.tab == taken,
+                      PictureInPicture.followsTabs, !self.isOnScreen(tab), self.lastLeft[tab.id] == leftAt, controller.tabManager.tab(with: tab.id) === tab,
                       Date().timeIntervalSince(leftAt) <= Self.secondLookLimit else { return }
                 // Its sound may reach the tab a moment after the video starts.
                 if !Self.isSilenced(tab), let front = controller.tabManager.selectedTab, PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage) != nil {
                     #if DEBUG
-                    debugLog("miniplayer takes the video on a second look")
+                    debugLog("miniplayer takes the video \(Date().timeIntervalSince(leftAt)) s after leaving")
                     #endif
                     took = true
+                    self.growFrom = from.map { (tab.id, $0) }
                     self.unpark { $0.tab === tab }
                     self.apply(self.model.switched(shown: Set(controller.tabManager.panes(of: front).map(\.id)), playing: tab.id))
                     return
@@ -231,8 +243,14 @@ final class MiniPlayer {
             }
         }
     }
-    /// How long after you leave a tab its video may still follow on a second look.
+    /// How long after you leave a tab its video may still follow.
     static let secondLookLimit: TimeInterval = 1
+    /// How long after you leave a tab its video follows: back on the tab before that, nothing was ever taken.
+    static let takeDelay: TimeInterval = 0.2
+    /// When each tab waiting for its video to follow was last left.
+    private var lastLeft: [UUID: Date] = [:]
+    /// Where the video about to be taken was in the window as you left its tab (`start` grows the card out of it).
+    private var growFrom: (tab: UUID, rect: NSRect)?
     #if DEBUG
     /// Scripted checks: a page slow to answer.
     static var debugSecondLookDelay: TimeInterval = 0
@@ -514,7 +532,9 @@ final class MiniPlayer {
         frameOrigin = .zero
         frameFound = nil
         // Where the video was on screen, to grow the card out of; a frame's place in its page isn't known yet.
-        let source: NSRect? = frame.isMain ? webView.convert(pictureRect(in: webView), to: root) : nil
+        let left = growFrom?.tab == tab.id ? growFrom?.rect : nil
+        growFrom = nil
+        let source: NSRect? = left ?? (frame.isMain ? webView.convert(pictureRect(in: webView), to: root) : nil)
 
         let card = MiniPlayerView()
         card.siteName = Self.siteName(tab.url)
@@ -929,7 +949,11 @@ final class MiniPlayer {
     /// The video's picture in the page's own points.
     private func pictureRect(in webView: WKWebView) -> NSRect {
         guard let video else { return .zero }
-        let css = MiniPlayerLayout.pictureRect(of: video).offsetBy(dx: frameOrigin.x, dy: frameOrigin.y)
+        return Self.pictureRect(of: video, origin: frameOrigin, in: webView)
+    }
+
+    private static func pictureRect(of video: PageVideo, origin: CGPoint, in webView: WKWebView) -> NSRect {
+        let css = MiniPlayerLayout.pictureRect(of: video).offsetBy(dx: origin.x, dy: origin.y)
         let main = PageVideos.shared.frames(in: webView).first(where: \.isMain)?.viewport.width ?? 0
         let scale = main > 0 ? webView.bounds.width / main : webView.pageZoom * webView.magnification
         let rect = NSRect(x: css.minX * scale, y: css.minY * scale, width: css.width * scale, height: css.height * scale)
