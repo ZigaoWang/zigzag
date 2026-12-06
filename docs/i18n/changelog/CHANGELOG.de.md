@@ -10,6 +10,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Behoben
 - Wischst du zurück zu einem Space, der zwei Seiten nebeneinander zeigt, stockt das Ankommen nicht mehr kurz. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Lässt du beim Wischen zwischen Spaces los, bewegen sich die Seiten einer geteilten Ansicht und die Farben der Tasten, Space-Punkte und Favoriten in der Seitenleiste flüssig weiter, statt kurz anzuhalten. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

@@ -10,6 +10,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Corrigido
 - Deslizar de volta para um espaço que mostra duas páginas lado a lado não para mais por um instante ao chegar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Ao soltar um deslize entre espaços, as páginas de uma visualização dividida e as cores dos botões, dos pontos de espaço e dos favoritos da barra lateral continuam se movendo com suavidade em vez de parar por um instante. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

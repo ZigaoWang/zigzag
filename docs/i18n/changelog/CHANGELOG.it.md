@@ -10,6 +10,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Correzioni
 - Scorrere per tornare a uno spazio che mostra due pagine affiancate non si ferma più per un attimo all’arrivo. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Quando lasci uno scorrimento tra spazi, le pagine di una vista divisa e i colori dei pulsanti, dei punti degli spazi e dei preferiti nella barra laterale continuano a muoversi fluidi invece di fermarsi per un attimo. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

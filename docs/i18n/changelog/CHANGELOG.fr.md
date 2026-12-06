@@ -10,6 +10,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Corrections
 - Balayer pour revenir à un espace qui affiche deux pages côte à côte ne s’arrête plus un instant à l’arrivée. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Quand vous relâchez un balayage entre espaces, les pages d’une vue partagée et les couleurs des boutons, des points d’espace et des favoris de la barre latérale continuent de bouger en douceur au lieu de s’arrêter un instant. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

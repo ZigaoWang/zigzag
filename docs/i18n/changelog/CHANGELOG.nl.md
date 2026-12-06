@@ -10,6 +10,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Opgelost
 - Terugvegen naar een space die twee pagina’s naast elkaar toont, hapert niet meer even bij het aankomen. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Als je een veeg tussen spaces loslaat, blijven de pagina’s van een gesplitste weergave en de kleuren van de knoppen, space-stippen en favorieten in de navigatiekolom soepel bewegen in plaats van even stil te staan. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

@@ -10,6 +10,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Düzeltmeler
 - İki sayfayı yan yana gösteren bir Space’e kaydırarak dönmek artık varırken bir an durmuyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Space’ler arasında kaydırmayı bıraktığınızda bölünmüş görünümün sayfaları ve kenar çubuğundaki düğmelerin, Space noktalarının ve favorilerin renkleri bir an durmadan akıcı biçimde hareket etmeye devam ediyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

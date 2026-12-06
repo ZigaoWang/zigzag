@@ -10,6 +10,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Naprawiono
 - Przesunięcie z powrotem do przestrzeni, która pokazuje dwie strony obok siebie, nie zatrzymuje się już na chwilę przy dojściu. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Po puszczeniu przesunięcia między przestrzeniami strony widoku podzielonego oraz kolory przycisków, kropek przestrzeni i ulubionych na pasku bocznym poruszają się dalej płynnie, zamiast na chwilę stawać. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 
