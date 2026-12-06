@@ -13,6 +13,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Scorrere per tornare a uno spazio che mostra due pagine affiancate non si ferma più per un attimo all’arrivo. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Quando lasci uno scorrimento tra spazi, le pagine di una vista divisa e i colori dei pulsanti, dei punti degli spazi e dei preferiti nella barra laterale continuano a muoversi fluidi invece di fermarsi per un attimo. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Scorrendo verso o da uno spazio il cui pannello è in una vista divisa, le sue pagine restano affiancate per tutto il tempo, invece di una sola allungata sulla finestra. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- La scheda dei passi di Introduzione è più ordinata: un margine uniforme tutt’intorno, angoli che seguono i tasti e i pulsanti al suo interno e Salta come pulsante. La × accanto chiede prima di chiudere la guida: Continua torna al passo, Termina tour la chiude.
+- ⌘Z funziona in una vista divisa con un pannello fissato, un preferito o un segnalibro come con un pannello: chiudere o liberare quella pagina la riporta accanto all’altra, e Apri in vista divisa viene annullato senza lasciare la pagina aperta.
 
 ## [1.0.0] - 2026-11-30
 

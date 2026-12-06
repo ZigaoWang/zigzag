@@ -13,6 +13,8 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Balayer pour revenir à un espace qui affiche deux pages côte à côte ne s’arrête plus un instant à l’arrivée. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Quand vous relâchez un balayage entre espaces, les pages d’une vue partagée et les couleurs des boutons, des points d’espace et des favoris de la barre latérale continuent de bouger en douceur au lieu de s’arrêter un instant. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - En balayant vers ou depuis un espace dont l’onglet est dans une vue partagée, ses pages restent côte à côte tout du long, au lieu de l’une d’elles étirée sur la fenêtre. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- La carte des étapes de Prise en main est plus soignée : une marge égale tout autour, des coins qui épousent les touches et les boutons qu’elle contient, et Ignorer devient un bouton. Le × à côté demande avant de quitter le guide : Continuer revient à l’étape, Terminer la visite y met fin.
+- ⌘Z fonctionne dans une Split View avec un onglet épinglé, un favori ou un signet comme avec un onglet : fermer ou décharger cette page la remet à côté de l’autre, et Ouvrir dans Split View est annulé sans laisser la page ouverte.
 
 ## [1.0.0] - 2026-11-30
 

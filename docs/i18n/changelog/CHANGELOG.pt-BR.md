@@ -13,6 +13,8 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Deslizar de volta para um espaço que mostra duas páginas lado a lado não para mais por um instante ao chegar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Ao soltar um deslize entre espaços, as páginas de uma visualização dividida e as cores dos botões, dos pontos de espaço e dos favoritos da barra lateral continuam se movendo com suavidade em vez de parar por um instante. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Deslizar para ou de um espaço cuja aba está numa visualização dividida mostra as páginas lado a lado o tempo todo, em vez de uma delas esticada pela janela. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- O cartão dos passos de Primeiros passos está mais arrumado: a mesma margem dos quatro lados, cantos que acompanham as teclas e os botões de dentro, e Pular como botão. O × ao lado pergunta antes de encerrar o guia: Continuar volta ao passo e Encerrar tour encerra.
+- ⌘Z funciona numa Split View com uma aba fixada, um favorito ou um marcador do mesmo jeito que com uma aba: fechar ou descarregar essa página a traz de volta ao lado da outra, e Abrir em Split View é desfeito sem deixar a página aberta.
 
 ## [1.0.0] - 2026-11-30
 

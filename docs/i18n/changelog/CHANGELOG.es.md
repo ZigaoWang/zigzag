@@ -13,6 +13,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Deslizar de vuelta a un espacio que muestra dos páginas una al lado de la otra ya no se detiene un momento al llegar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Al soltar un deslizamiento entre espacios, las páginas de una vista dividida y los colores de los botones, los puntos de espacio y los favoritos de la barra lateral siguen moviéndose con fluidez en lugar de detenerse un momento. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Al deslizar hacia o desde un espacio cuya pestaña está en una vista dividida, sus páginas se ven una al lado de la otra todo el tiempo, en lugar de una de ellas estirada sobre la ventana. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- La tarjeta de los pasos de Primeros pasos está más ordenada: el mismo margen por todos lados, esquinas que siguen las teclas y los botones de dentro, y Omitir como botón. La × de al lado pregunta antes de terminar la guía: Continuar vuelve al paso y Terminar recorrido la termina.
+- ⌘Z funciona igual en Split View con una pestaña fijada, un favorito o un marcador que con una pestaña: cerrar o liberar esa página la devuelve junto a la otra, y Abrir en Split View se deshace sin dejar la página abierta.
 
 ## [1.0.0] - 2026-11-30
 

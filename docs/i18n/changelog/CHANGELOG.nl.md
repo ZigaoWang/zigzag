@@ -13,6 +13,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Terugvegen naar een space die twee pagina’s naast elkaar toont, hapert niet meer even bij het aankomen. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Als je een veeg tussen spaces loslaat, blijven de pagina’s van een gesplitste weergave en de kleuren van de knoppen, space-stippen en favorieten in de navigatiekolom soepel bewegen in plaats van even stil te staan. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Vegen naar of vanaf een space waarvan het tabblad in een gesplitste weergave staat, toont de pagina’s de hele tijd naast elkaar, in plaats van één ervan uitgerekt over het venster. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- De stapkaart van Aan de slag is netter: rondom één gelijke marge, hoeken die meelopen met de toetsen en knoppen erin, en Sla over als knop. De × ernaast vraagt het eerst voordat de gids stopt: Ga door brengt je terug naar de stap, Rondleiding beëindigen stopt hem.
+- ⌘Z werkt in een Split View met een vastgezet tabblad, een favoriet of een bladwijzer net zo als met een tabblad: sluit je die pagina of haal je hem uit het geheugen, dan komt hij terug naast de andere, en Open in Split View wordt teruggedraaid zonder dat de pagina open blijft.
 
 ## [1.0.0] - 2026-11-30
 
