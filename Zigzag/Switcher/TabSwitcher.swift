@@ -194,6 +194,8 @@ final class TabThumbnailView: InteractiveView {
     /// A page with no picture yet, or only a blank one (asleep, or caught before it drew): its site instead.
     private let siteName = Label("", font: Tokens.Font.small(.medium), color: Tokens.Color.textSecondary)
     static let titleHeight = Tokens.Space.x8
+    /// The ×'s disc from the picture's top and right edges, on the corner's diagonal.
+    static let closeInset = Tokens.Space.x1
     private(set) weak var tab: Tab?
     /// The pages beside it in split view or a tile group, in order.
     private var partnerRefs: [WeakTab] = []
@@ -410,9 +412,9 @@ final class TabThumbnailView: InteractiveView {
         let bottom = (imageClip.bounds.height - block) / 2
         placeholder.frame = NSRect(x: (imageClip.bounds.width - p) / 2, y: siteName.isHidden ? bottom : bottom + nameHeight + Tokens.Space.x2, width: p, height: p)
         siteName.frame = NSRect(x: Tokens.Space.x2, y: bottom, width: imageClip.bounds.width - Tokens.Space.x4, height: nameHeight)
-        // The disc `Space.x2` in from the picture's top and right edges, its target round it.
+        // The disc on the corner's diagonal, `closeInset` in from the top and right edges, its target round it.
         let cs = CardCloseButton.target, out = (CardCloseButton.target - CardCloseButton.disc) / 2
-        closeButton.frame = NSRect(x: imageClip.frame.maxX - Tokens.Space.x2 + out - cs, y: imageClip.frame.minY + Tokens.Space.x2 - out, width: cs, height: cs)
+        closeButton.frame = NSRect(x: imageClip.frame.maxX - Self.closeInset + out - cs, y: imageClip.frame.minY + Self.closeInset - out, width: cs, height: cs)
         icon.isHidden = !showsTitle
         title.isHidden = !showsTitle
         icon2.isHidden = !showsTitle || partner == nil
