@@ -953,6 +953,8 @@ final class Tab: NSObject {
     func darkPageChanged(_ state: DarkPages.State) {
         guard state != darkPage else { return }
         let wasDarkened = darkPage?.darkened ?? false
+        // Its look changed out of sight: the picture taken as it was left is of the look before.
+        if webView?.window == nil, state.darkened != darkPage?.darkened || state.native != darkPage?.native || state.color != darkPage?.color { forgetPictured() }
         darkPage = state
         changed.send(.darkPage)
         if state.darkened != wasDarkened { NotificationCenter.default.post(name: DarkPages.pageDarkenedNotification, object: self) }

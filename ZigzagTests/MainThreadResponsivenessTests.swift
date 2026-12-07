@@ -843,6 +843,18 @@ struct TabSwitchStallTests {
         _ = timedSwitch(to: tab, manager, controller, time)
         #expect(holder.picture == nil, "the page before stood in for the new one")
         try await coverGoes(from: tab, "a new page arrived out of sight")
+        // Darkened out of sight: the picture is of the page while it was light.
+        try await Task.sleep(for: .milliseconds(500))
+        manager.select(other)
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(tab.pictured != nil)
+        let dark = NSColor(srgbRed: 0.1, green: 0.1, blue: 0.12, alpha: 1)
+        tab.darkPageChanged(DarkPages.State(darkened: true, native: false, color: dark, site: "127.0.0.1"))
+        #expect(tab.pictured == nil, "the picture of the light page counts as the darkened page's")
+        _ = timedSwitch(to: tab, manager, controller, time)
+        #expect(holder.picture == nil, "the light page stood in for the darkened one")
+        #expect(Self.hex(holder.debugCoverColor.flatMap { NSColor(cgColor: $0) }) == Self.hex(dark))
+        try await coverGoes(from: tab, "darkened out of sight")
     }
 
     /// A page wider than a picture is taken: its picture stands in brought up to the page's size.

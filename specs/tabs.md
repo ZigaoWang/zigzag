@@ -201,7 +201,7 @@
   Test: TabSwitchStallTests.aWidePagesPictureStandsInAtThePagesSize
 - No such picture (none yet, one still being taken, an older one, one of another size, address or light or dark, one from before the page was last shown, or a page not drawn yet) → the page's own color is in the page's place at once instead, and the page takes over the moment it has drawn, at most a second later; the switch never waits on the page.
   Test: TabSwitchStallTests.aPageWithNoFittingPictureComesUnderItsColorWithoutAWait
-- A page that arrived or finished loading while out of sight → the picture taken as it was left never stands in for it, even at the same address; its color does.
+- A page that arrived, finished loading or was darkened (or no longer is) while out of sight → the picture taken as it was left never stands in for it, even at the same address; its color does.
   Test: TabSwitchStallTests.aPictureFromBeforeANavigationNeverStandsIn
 - A private window's page → its picture stands in only over that page in its own window, and is never kept on disk.
   Test: TabSwitchStallTests.aPrivatePagesPictureStandsInOnlyInItsWindow
