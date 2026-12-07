@@ -7,6 +7,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### New
 - With Settings › Tabs › Vim keys on, ⌃J and ⌃K also move through the command bar's list in Zigzag Mini, in the command bar ⌃⌘N opens, and in New Tab's command bar in the sidebar from the screen edge. Before, only a browser window's command bar took them. Thanks to [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
+- Safari (Latest) in the User agent menu of Site Controls and Settings › Privacy › Sites tells a site it's in the newest Safari, or the one on your Mac when that's newer, for sites that turn away older versions. What Zigzag tells Slack on a Mac with an older Safari now moves on with Safari's releases too. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
 
 ### Changed
 - The mini player shows the moment you leave a tab whose video is playing with sound, every time, with a picture of the video already in it, and always where Settings › Tabs › Mini player says: floating, or in the sidebar. Only that setting and the dock button on the player or its now-playing row change where it goes: dragging the player over the sidebar no longer docks it, and a docked video no longer drags out. With the sidebar hidden or too short for the video it floats instead of hiding in its row, and one you minimized or closed comes back the next time you leave its tab while it plays. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
