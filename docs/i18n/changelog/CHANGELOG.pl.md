@@ -7,6 +7,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Nowe
 - Zatrzymaj wskaźnik na zwiniętym folderze w pasku bocznym, a panel obok pokaże karty z tego folderu. Kliknij kartę, aby ją otworzyć; folder pozostaje zwinięty. Folder z więcej niż 8 kartami ma u góry filtr: kliknij go i wpisz tekst, aby zawęzić listę po nazwie lub adresie, a potem wybierz kartę strzałkami i klawiszem Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
 
+### Naprawiono
+- Przy przesuwaniu między przestrzeniami do widoku podzielonego lub z niego każda strona przez cały czas ma nad sobą swój pasek albo pozostaje bez niego, jeśli paski są wyłączone. Paski nie pojawiają się już dopiero po puszczeniu, a strony nie przeskakują w dół. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.

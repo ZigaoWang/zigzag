@@ -7,6 +7,9 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Novo
 - Deixe o ponteiro sobre uma pasta recolhida na barra lateral e um painel ao lado lista as abas da pasta. Clique em uma para abri-la; a pasta continua recolhida. Uma pasta com mais de 8 abas tem um filtro no topo: clique nele e digite para filtrar a lista por nome ou endereço, depois escolha com as setas e Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
 
+### Corrigido
+- Ao deslizar entre espaços para uma visualização dividida ou saindo dela, cada página mantém sua barra acima o tempo todo, ou continua sem ela se você desativou as barras, em vez de as barras aparecerem e as páginas pularem para baixo ao soltar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.

@@ -7,6 +7,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Nieuw
 - Laat de aanwijzer rusten op een ingeklapte map in de navigatiekolom en een paneel ernaast toont de tabbladen van de map. Klik op een tabblad om het te openen; de map blijft ingeklapt. Een map met meer dan 8 tabbladen heeft bovenaan een filter: klik erop en typ om de lijst op naam of adres te filteren, en kies met de pijltoetsen en Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
 
+### Opgelost
+- Als je tussen spaces veegt naar een gesplitste weergave of eruit, houdt elke pagina de hele tijd zijn balk erboven, of blijft zonder balk als je de balken hebt uitgezet, in plaats van dat de balken verschijnen en de pagina’s omlaag springen wanneer je loslaat. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.
