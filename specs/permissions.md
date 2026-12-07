@@ -158,7 +158,7 @@
 ## User agent
 - Nothing chosen for a site → its pages get Zigzag's own user agent, as before.
   Test: SiteUserAgentsTests.nothingChosenLeavesZigzagsOwn
-- User agent in Site Controls → Default, Safari, Chrome, Firefox, then Custom… to type one.
+- User agent in Site Controls → Default, Safari, Safari (Latest), Chrome, Firefox, then Custom… to type one.
   Test: SiteUserAgentsTests.theChoicesAreDefaultSafariChromeFirefox
 - A choice for a site → its pages are sent that from their first load, in new tabs, Zigzag Mini and installed apps too; the open tab reloads with it.
   Test: SiteUserAgentsTests.aKeptChoiceIsSentFromTheFirstLoad
@@ -180,12 +180,12 @@
   Test: SiteUserAgentsTests.privateWindowsFollowKeptChoicesWithoutTheRow
 - addons.mozilla.org → still asked for as Firefox, whatever is chosen.
   Test: SiteUserAgentsTests.theAddonsStoreIsStillAskedForAsFirefox
-- Slack, with Safari older than 26 installed and nothing chosen → its pages are told Safari 26; Site Controls' User agent says Safari 26 with a line saying why.
+- Slack, with the installed Safari more than one major behind the newest and nothing chosen → its pages are told the newest Safari; Site Controls' User agent names that version with a line saying why.
   Test: SiteUserAgentsTests.slackIsToldSafari26AtLeast
-- User agent in Site Controls there → Recommended for Slack, Zigzag's Own, Safari, Chrome, Firefox, then Custom…; each is what Slack is then sent, Recommended being Safari 26 again. Every other site's menu is as before.
+- User agent in Site Controls there → Recommended for Slack, Zigzag's Own, Safari, Safari (Latest), Chrome, Firefox, then Custom…; each is what Slack is then sent, Recommended being the newest Safari again. Every other site's menu is as before.
   Test: SiteUserAgentsTests.whatSlackIsSentIsShownAndReplaceable
   Test: SitePanelLayoutTests.theUserAgentRowSaysWhatSlackIsSent
-- Settings › Privacy › Site Permissions → lists Slack's the same way, with the line and no ×; its menu changes it. × on a kept choice, Forget or Reset All… → Slack is told Safari 26 again.
+- Settings › Privacy › Site Permissions → lists Slack's the same way, with the line and no ×; its menu changes it. × on a kept choice, Forget or Reset All… → Slack is told the newest Safari again.
   Test: SiteUserAgentsTests.settingsListsTheBuiltInAndChangesIt
 - Zigzag's Own → kept across launches; a kept value this build doesn't know is dropped, never read as another choice.
   Test: SiteUserAgentsTests.zigzagsOwnOnSlackSurvivesRelaunch
@@ -196,8 +196,6 @@
   Test: SiteUserAgentsTests.unknownStoredValuesAreDropped
   Test: SitePanelLayoutTests.theUserAgentRowSaysWhatSlackIsSent
   Test: SiteUserAgentsTests.settingsListsTheBuiltInAndChangesIt
-- Slack, with an installed Safari more than one major behind the newest → told the newest Safari, moving on with each release; Site Controls and Settings name that version.
-  Test: SiteUserAgentsTests.slackIsToldSafari26AtLeast
 
 ## Compatibility mode
 - Compatibility mode on for a site in Site Controls → extensions, ad blocking, cookie banners, zapped elements and custom style are all off there and on its subdomains; other sites keep theirs.
