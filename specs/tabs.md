@@ -203,6 +203,11 @@
   Test: TabSwitchStallTests.aPageWithNoFittingPictureComesUnderItsColorWithoutAWait
 - A page that arrived, finished loading or was darkened (or no longer is) while out of sight → the picture taken as it was left never stands in for it, even at the same address; its color does.
   Test: TabSwitchStallTests.aPictureFromBeforeANavigationNeverStandsIn
+- On every frame from the switch until the page has taken over → the page's place holds the chosen tab's page under its picture or under one plain color, which for a page that has loaded is exactly the color it then draws at its top left and middle; never another tab's page, and never a second color.
+  Test: TabSwitchStallTests.noFrameOfASwitchShowsAnotherColor
+  Test: TabSwitchStallTests.noFrameOfASwitchInAWideWindowShowsAPlainColor
+- A page nothing of which has arrived yet (opened behind the others and gone to at once) → the color under it stands in: the dark its site is known by, else WebKit's own blank; in a dark window with no color known, the window's own card ground, never white, until the page has drawn or a second has passed.
+  Test: TabSwitchStallTests.noFrameOfASwitchShowsAnotherColor
 - A private window's page → its picture stands in only over that page in its own window, and is never kept on disk.
   Test: TabSwitchStallTests.aPrivatePagesPictureStandsInOnlyInItsWindow
 - Memory short, or Zigzag in the background for 10 minutes → each open tab still has its own picture, which stands in as before.

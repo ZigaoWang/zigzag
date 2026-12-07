@@ -615,7 +615,7 @@ struct TabSwitchStallTests {
     }
 
     /// A window of pages from `address`, one per path, each shown once and left pictured; the last is showing.
-    private func window(of paths: [String], from address: URL, width: CGFloat = 1200, isPrivate: Bool = false) async throws
+    private func window(of paths: [String], from address: URL, width: CGFloat = 1200, isPrivate: Bool = false, dark: Bool? = nil) async throws
         -> (manager: TabManager, controller: BrowserWindowController, tabs: [Tab], close: () -> Void) {
         let before = Library.shared.snapshot
         let space = Library.shared.spaces[0].id
@@ -623,6 +623,7 @@ struct TabSwitchStallTests {
         let tabs = paths.map { manager.newTab(url: address.appendingPathComponent($0), select: false) }
         manager.select(tabs[0])
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: width, height: 800))
+        if let dark { controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua) }
         controller.window?.orderBack(nil)
         for tab in tabs + [tabs[0], tabs[tabs.count - 1]] {
             manager.select(tab)
@@ -1007,6 +1008,249 @@ struct TabSwitchStallTests {
         _ = report("a new tab", opened)
     }
 
+    // MARK: A switch, frame by frame
+
+    /// What is in the page's place on one screen frame after a switch.
+    struct SwitchFrame {
+        var ms: Double
+        var cover: PageHolder.Cover?
+        /// A plain cover's color, sRGB.
+        var color: [CGFloat]?
+        /// The cover lies exactly over the page.
+        var fits: Bool
+        /// The card holds the chosen tab's page, and no page left is still in the window.
+        var showsChosen: Bool
+        var drawn: Bool
+    }
+
+    final class FrameWatch: NSObject {
+        var look: () -> Void = {}
+        @objc func tick(_ link: CADisplayLink) { look() }
+    }
+
+    static func srgb(_ color: CGColor?) -> [CGFloat]? {
+        guard let parts = color?.converted(to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .defaultIntent, options: nil)?.components, parts.count >= 3 else { return nil }
+        return Array(parts.prefix(3))
+    }
+
+    /// The largest difference in any of red, green and blue, 0 to 1.
+    static func apart(_ a: [CGFloat], _ b: [CGFloat]) -> CGFloat {
+        a.count == 3 && b.count == 3 ? zip(a, b).map { abs($0 - $1) }.max() ?? 1 : 1
+    }
+
+    static func hexOf(_ parts: [CGFloat]?) -> String {
+        parts.map { $0.map { String(format: "%02x", Int(($0 * 255).rounded())) }.joined() } ?? "none"
+    }
+
+    /// Every screen frame of the page's place from `go` (a switch to `tab`) for `seconds`; the first is the switch's own.
+    private func frames(to tab: Tab, leaving left: [Tab], _ controller: BrowserWindowController, seconds: Double = 0.6, _ go: () -> Void) async throws -> [SwitchFrame] {
+        let window = try #require(controller.window), content = try #require(window.contentView)
+        var frames: [SwitchFrame] = []
+        var start: CFTimeInterval = 0
+        func look() {
+            guard start > 0, let holder = tab.pageHolder, let page = tab.webView else { return }
+            let chosen = controller.root.card.webView === page && holder.window === window
+                && !left.contains { $0 !== tab && $0.pageHolder?.window === window }
+            let fits = holder.coverView.map { cover in
+                cover.frame == page.frame && cover.superview === holder
+                    && (holder.subviews.firstIndex(of: cover) ?? 0) > (holder.subviews.firstIndex(of: page) ?? .max)
+            } ?? true
+            frames.append(SwitchFrame(ms: (CACurrentMediaTime() - start) * 1000, cover: holder.covering, color: Self.srgb(holder.debugCoverColor),
+                                      fits: fits, showsChosen: chosen, drawn: tab.hasDrawnPage))
+        }
+        let watch = FrameWatch()
+        watch.look = look
+        let link = content.displayLink(target: watch, selector: #selector(FrameWatch.tick(_:)))
+        link.add(to: .main, forMode: .common)
+        defer { link.invalidate() }
+        try await Task.sleep(for: .milliseconds(60))
+        start = CACurrentMediaTime()
+        go()
+        content.layoutSubtreeIfNeeded()
+        window.displayIfNeeded()
+        CATransaction.flush()
+        look()
+        try await Task.sleep(for: .seconds(seconds))
+        return frames
+    }
+
+    /// The page as WebKit draws it now: its color at its top left and at its middle, sRGB.
+    private func drawnColors(of tab: Tab) async throws -> (corner: [CGFloat], middle: [CGFloat]) {
+        let page = try #require(tab.webView)
+        let picture = try await page.takeSnapshot(configuration: WKSnapshotConfiguration())
+        let image = try #require(picture.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        bytes.withUnsafeMutableBytes { buffer in
+            let context = CGContext(data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            context?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        }
+        func at(_ x: Int, _ y: Int) -> [CGFloat] { (0..<3).map { CGFloat(bytes[(y * image.width + x) * 4 + $0]) / 255 } }
+        return (at(4, 4), at(image.width / 2, image.height / 2))
+    }
+
+    /// Most a plain cover's color may differ from the page's own drawn ground, in any of red, green and blue (measured 0).
+    static let coverColorSlack: CGFloat = 0.02
+    /// Longest, in ms, a plain cover may stay over a page that has loaded (measured 12 to 106 at 120 frames a second).
+    static let plainCoverBudget = 400.0
+    /// The lightest any of red, green and blue may be in a cover over a page in a dark window whose color isn't known.
+    static let darkCoverLimit: CGFloat = 0.25
+
+    /// One switch's frames, read: "a: 43 frames, picture 3 (25 ms), plain 0, ...".
+    private func read(_ frames: [SwitchFrame], page: (corner: [CGFloat], middle: [CGFloat]), _ label: String) -> (picture: Int, plain: Int, apart: CGFloat, line: String) {
+        let picture = frames.filter { $0.cover == .picture }, plain = frames.filter { $0.cover == .plain }
+        let colors = plain.compactMap(\.color)
+        let apart = colors.map { Self.apart($0, page.corner) }.max() ?? 0
+        let gone = frames.first { $0.cover == nil }?.ms
+        let line = String(format: "SWITCH FRAMES %@: %d frames at %.1f ms; picture %d, plain %d, cover gone at %@ ms; cover %@, page corner %@ middle %@, apart %.3f; first frame %@; drawn when it went %@",
+                          label, frames.count, frames.count > 1 ? (frames.last!.ms - frames[0].ms) / Double(frames.count - 1) : 0, picture.count, plain.count,
+                          gone.map { String(format: "%.0f", $0) } ?? "never", Self.hexOf(colors.first), Self.hexOf(page.corner), Self.hexOf(page.middle), apart,
+                          frames.first?.cover.map { "\($0)" } ?? "the page", frames.first { $0.cover == nil }.map { "\($0.drawn)" } ?? "-")
+        return (picture.count, plain.count, apart, line)
+    }
+
+    /// Light and dark pages, busy and plain, in a light and a dark window: on every screen frame after a switch the
+    /// page's place holds the chosen tab's page under its picture or its own color, never another page or color.
+    @Test(arguments: [false, true], [false, true])
+    func noFrameOfASwitchShowsAnotherColor(darkWindow: Bool, darkPages: Bool) async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        // Busy pages where the window and its pages match, plain ones where they don't.
+        let kind = darkWindow == darkPages ? "/busy" : ""
+        let colors = darkPages ? ["16181d", "0d1117", "1b1f27", "22180f"] : ["f4f1ea", "e8eef7", "fdf6e3", "eaf4ea"]
+        let label = "\(darkWindow ? "dark" : "light") window, \(darkPages ? "dark" : "light") \(kind.isEmpty ? "plain" : "busy") pages"
+        let (manager, controller, tabs, close) = try await window(of: [colors[0] + kind, colors[1] + kind], from: address, dark: darkWindow)
+        defer { close() }
+        let a = tabs[0], b = tabs[1]
+        let root = controller.root
+        var lines: [String] = []
+        func check(_ frames: [SwitchFrame], _ what: String) {
+            #expect(frames.count > 10, "\(label), \(what): only \(frames.count) frames")
+            #expect(frames.allSatisfy { $0.showsChosen }, "\(label), \(what): another tab's page was in the window after the switch")
+            #expect(frames.allSatisfy { $0.fits }, "\(label), \(what): a cover lay off its page")
+            #expect(frames.last?.cover == nil, "\(label), \(what): the cover stayed")
+            #expect((frames.first { $0.cover == nil }?.ms ?? .infinity) < PageHolder.pictureLimit * 1000, "\(label), \(what): the cover stayed past its limit")
+        }
+        /// A switch whose page comes under its own color: every frame of it is that color, then the page.
+        func plain(_ frames: [SwitchFrame], _ tab: Tab, _ what: String, reason: PageHolder.Decline) async throws {
+            #expect(PageHolder.debugLastDecline == reason, "\(label), \(what): declined as \(PageHolder.debugLastDecline?.rawValue ?? "nothing")")
+            let page = try await drawnColors(of: tab)
+            let seen = read(frames, page: page, "\(label), \(what)")
+            lines.append(seen.line)
+            check(frames, what)
+            #expect(frames.first?.cover == .plain, "\(label), \(what): the first frame had no cover")
+            #expect(seen.picture == 0)
+            #expect(seen.apart <= Self.coverColorSlack, "\(label), \(what): the cover was \(seen.apart) from the page's own color")
+            #expect(Self.apart(page.corner, page.middle) < 0.08)
+            let gone = frames.first { $0.cover == nil }?.ms ?? .infinity
+            #expect(gone <= Self.plainCoverBudget, "\(label), \(what): the plain color stayed \(Int(gone)) ms")
+        }
+        /// A switch whose page comes under its picture: no frame of plain color.
+        func pictured(_ frames: [SwitchFrame], _ tab: Tab, _ what: String) async throws {
+            #expect(PageHolder.debugLastDecline == nil, "\(label), \(what): declined as \(PageHolder.debugLastDecline?.rawValue ?? "")")
+            let seen = read(frames, page: try await drawnColors(of: tab), "\(label), \(what)")
+            lines.append(seen.line)
+            check(frames, what)
+            #expect(frames.first?.cover == .picture, "\(label), \(what): the first frame had no picture")
+            #expect(seen.plain == 0, "\(label), \(what): \(seen.plain) frames of plain color")
+        }
+
+        // (a) The common case: back to a page pictured as it was left.
+        try await Task.sleep(for: .milliseconds(500))
+        try await pictured(try await frames(to: a, leaving: [b], controller) { manager.select(a) }, a, "a picture fits")
+
+        // (b) A tab opened and loaded behind the others.
+        let behind = manager.newTab(url: address.appendingPathComponent(colors[2] + kind), select: false)
+        behind.ensureWebView()
+        try await waitUntilLoaded(behind)
+        try await Task.sleep(for: .milliseconds(400))
+        try await plain(try await frames(to: behind, leaving: [a, b], controller) { manager.select(behind) }, behind, "b opened behind", reason: .noPicture)
+        manager.select(b)
+        manager.close(behind)
+        try await Task.sleep(for: .milliseconds(500))
+
+        // (c) The sidebar hidden since the page was left: its picture is of another size.
+        root.setSidebarVisible(false, animated: false)
+        root.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(300))
+        try await plain(try await frames(to: a, leaving: [b], controller) { manager.select(a) }, a, "c sidebar toggled", reason: .otherSize)
+        manager.select(b)
+        try await Task.sleep(for: .milliseconds(300))
+        root.setSidebarVisible(true, animated: false)
+        root.layoutSubtreeIfNeeded()
+        manager.select(a)
+        try await Task.sleep(for: .milliseconds(600))
+
+        // (d) Away and straight back, before the picture taken on leaving is done.
+        let quick = try await frames(to: a, leaving: [b], controller) {
+            manager.select(b)
+            controller.window?.contentView?.layoutSubtreeIfNeeded()
+            manager.select(a)
+        }
+        try await plain(quick, a, "d away and straight back", reason: .pictureInFlight)
+        try await Task.sleep(for: .milliseconds(500))
+        manager.select(b)
+        try await Task.sleep(for: .milliseconds(500))
+
+        // (e) Opened behind the others and gone to before anything of it has arrived: from this site, whose dark is
+        // remembered, and from one never seen, whose color isn't known.
+        let fresh = try #require(URL(string: "http://localhost:\(address.port ?? 0)/"))
+        for (site, what) in [(address, "e nothing arrived, site seen"), (fresh, "e nothing arrived, site never seen")] {
+            let late = manager.newTab(url: site.appendingPathComponent(colors[3] + "/late"), select: false)
+            late.ensureWebView()
+            try await Task.sleep(for: .milliseconds(100))
+            let blank = Self.srgb(late.webView?.underPageBackgroundColor.cgColor), unknown = late.pageColorIsUnknown
+            let frames = try await frames(to: late, leaving: [a, b], controller, seconds: 1.6) { manager.select(late) }
+            #expect(PageHolder.debugLastDecline == .neverDrawn)
+            try await waitUntilLoaded(late)
+            try await Task.sleep(for: .milliseconds(300))
+            let seen = read(frames, page: try await drawnColors(of: late), "\(label), \(what) (color \(unknown ? "not known" : "known"), under the page \(Self.hexOf(blank)))")
+            lines.append(seen.line)
+            check(frames, what)
+            let covers = frames.compactMap(\.color)
+            #expect(frames.first?.cover == .plain && seen.picture == 0, "\(label), \(what): the first frame had no plain cover")
+            #expect(Set(covers.map(Self.hexOf)).count == 1, "\(label), \(what): the cover changed color")
+            let cover = covers.first ?? []
+            // Never light in a dark window, and never WebKit's white over a site known to be dark.
+            if darkWindow || (darkPages && !unknown) {
+                #expect((cover.max() ?? 1) <= Self.darkCoverLimit, "\(label), \(what): a light cover, \(Self.hexOf(cover))")
+            }
+            if unknown, darkWindow {
+                let ground = Self.srgb(NSColor(srgbRed: 0x1E / 255, green: 0x1E / 255, blue: 0x20 / 255, alpha: 1).cgColor) ?? []
+                #expect(Self.apart(cover, ground) < 0.01, "\(label), \(what): not the dark card's ground, \(Self.hexOf(cover))")
+                // It stays until the page has drawn: WebKit's white never shows under it.
+                #expect(frames.first { $0.cover == nil }?.drawn == true, "\(label), \(what): the cover went before the page had drawn")
+            } else {
+                #expect(Self.apart(cover, blank ?? []) < 0.01, "\(label), \(what): not what is under the page, \(Self.hexOf(cover))")
+            }
+            manager.select(b)
+            manager.close(late)
+            try await Task.sleep(for: .milliseconds(400))
+        }
+        for line in lines { print(line) }
+    }
+
+    /// A window wider than a picture is taken: the picture stands in at the page's size on every frame, with no plain color.
+    @Test(arguments: [false, true])
+    func noFrameOfASwitchInAWideWindowShowsAPlainColor(dark: Bool) async throws {
+        let server = try ColorPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let colors = dark ? ["16181d", "0d1117"] : ["f4f1ea", "e8eef7"]
+        let (manager, controller, tabs, close) = try await window(of: colors.map { $0 + "/busy" }, from: address, width: 1900, dark: dark)
+        defer { close() }
+        try await Task.sleep(for: .milliseconds(500))
+        let seen = try await frames(to: tabs[0], leaving: [tabs[1]], controller) { manager.select(tabs[0]) }
+        #expect(PageHolder.debugLastDecline == nil, "declined as \(PageHolder.debugLastDecline?.rawValue ?? "")")
+        #expect((tabs[0].webView?.frame.width ?? 0) > PageHolder.pictureWidth)
+        let line = read(seen, page: try await drawnColors(of: tabs[0]), "\(dark ? "dark" : "light") wide window, f a picture fits")
+        print(line.line)
+        #expect(seen.first?.cover == .picture && line.plain == 0)
+        #expect(seen.allSatisfy { $0.showsChosen && $0.fits })
+        #expect(seen.last?.cover == nil)
+    }
+
     private func waitUntilLoaded(_ tab: Tab, seconds: Double = 15) async throws {
         let start = Date()
         try await Task.sleep(for: .milliseconds(50))
@@ -1025,7 +1269,7 @@ struct TabSwitchStallTests {
 }
 
 /// "/d0e8ff": a long page in that color. "/d0e8ff/busy": the same, busy for a moment whenever it's shown.
-/// "/d0e8ff/slow": the same, answered 3 seconds late.
+/// "/d0e8ff/slow": the same, answered 3 seconds late; "/d0e8ff/late": 0.3 seconds late.
 nonisolated final class ColorPageServer: @unchecked Sendable {
     let listener: NWListener
     private let queue = DispatchQueue(label: "zigzag.tests.color-page-server")
@@ -1060,7 +1304,7 @@ nonisolated final class ColorPageServer: @unchecked Sendable {
                 let color = String(path.dropFirst().prefix(6))
                 let html = Self.html(color: color.count == 6 ? color : "ffffff", busy: path.hasSuffix("/busy"))
                 let reply = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(html.utf8.count)\r\nConnection: close\r\n\r\n\(html)"
-                queue.asyncAfter(deadline: .now() + (path.hasSuffix("/slow") ? 3 : 0)) {
+                queue.asyncAfter(deadline: .now() + (path.hasSuffix("/slow") ? 3 : path.hasSuffix("/late") ? 0.3 : 0)) {
                     connection.send(content: Data(reply.utf8), completion: .contentProcessed { _ in connection.cancel() })
                 }
             }
