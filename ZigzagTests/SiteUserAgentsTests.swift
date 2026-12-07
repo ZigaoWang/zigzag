@@ -23,12 +23,18 @@ struct SiteUserAgentsTests {
     private let chrome = DeveloperState.UserAgent.chrome.string
 
     @Test func theChoicesAreDefaultSafariChromeFirefox() {
-        #expect(SiteUserAgents.offered(with: nil) == [nil, .safari, .chrome, .firefox])
-        #expect(SiteUserAgents.offered(with: .chrome) == [nil, .safari, .chrome, .firefox])
-        #expect(SiteUserAgents.offered(with: .custom("Agent/1.0")) == [nil, .safari, .chrome, .firefox, .custom("Agent/1.0")])
-        #expect(SiteUserAgents.offered(with: nil).map { $0?.title ?? SiteUserAgents.defaultTitle } == [SiteUserAgents.defaultTitle, "Safari", "Chrome", "Firefox"])
+        #expect(SiteUserAgents.offered(with: nil) == [nil, .safari(nil), .chrome, .firefox])
+        #expect(SiteUserAgents.offered(with: .chrome) == [nil, .safari(nil), .chrome, .firefox])
+        #expect(SiteUserAgents.offered(with: .custom("Agent/1.0")) == [nil, .safari(nil), .chrome, .firefox, .custom("Agent/1.0")])
+        #expect(SiteUserAgents.offered(with: nil).map { $0?.title ?? SiteUserAgents.defaultTitle } == [SiteUserAgents.defaultTitle, SiteUserAgents.defaultTitle, "Chrome", "Firefox"])
+        // Safari (Latest) sits beside Safari only while this Safari is behind it, and names its version (#719).
+        #expect(SiteUserAgents.offered(with: nil, latest: "26.7") == [nil, .safari("26.7"), .chrome, .firefox])
+        // A kept Safari version stays in the menu even when it isn't the newest, so the row can say it.
+        #expect(SiteUserAgents.offered(with: .safari("26.7")).last == .safari("26.7"))
+        #expect(SiteUserAgents.offered(with: nil, latest: nil).contains { $0?.isAheadOfInstalled == true } == false)
         // Safari's is Zigzag's own; the others name their browser on a Mac.
-        #expect(SiteUserAgents.Choice.safari.string == WebKitSetup.userAgent)
+        #expect(SiteUserAgents.Choice.safari(nil).string == WebKitSetup.userAgent)
+        #expect(SiteUserAgents.Choice.safari("26.7").string.hasSuffix("Version/26.7 Safari/605.1.15"))
         #expect(SiteUserAgents.Choice.chrome.string.contains("Macintosh") && SiteUserAgents.Choice.chrome.string.contains("Chrome/"))
         #expect(SiteUserAgents.Choice.firefox.string.contains("Macintosh") && SiteUserAgents.Choice.firefox.string.contains("Firefox/"))
     }
@@ -68,7 +74,7 @@ struct SiteUserAgentsTests {
             #expect(SiteUserAgents.choice(for: URL(string: "https://example.org")) == nil)
             // Default under the parent's choice is Zigzag's own, kept as Safari.
             SiteUserAgents.choose(nil, for: URL(string: "https://shop.example.com/b"), in: nil)
-            #expect(SiteUserAgents.choice(forSite: "shop.example.com") == .safari)
+            #expect(SiteUserAgents.choice(forSite: "shop.example.com") == .safari(nil))
             #expect(SiteUserAgents.agent(for: URL(string: "https://shop.example.com/b")) == WebKitSetup.userAgent)
             // Only web pages.
             #expect(SiteUserAgents.choice(for: URL(string: "zigzag://settings")) == nil)
@@ -183,24 +189,6 @@ struct SiteUserAgentsTests {
         }
     }
 
-    @Test func slackIsToldSafari26AtLeast() throws {
-        let signIn = URL(string: "https://slack.com/signin")
-        let old = try #require(SiteUserAgents.builtIn(for: signIn, safari: "18.6")?.agent)
-        #expect(old.hasSuffix("Version/26.0 Safari/605.1.15") && old.hasPrefix("Mozilla/5.0 (Macintosh;"))
-        // Its workspaces too, but no other site and never a newer Safari.
-        #expect(SiteUserAgents.builtIn(for: URL(string: "https://acme.slack.com/"), safari: "18.6")?.agent == old)
-        #expect(SiteUserAgents.builtIn(for: URL(string: "https://notslack.com/"), safari: "18.6") == nil)
-        #expect(SiteUserAgents.builtIn(for: URL(string: "https://slack.com.example.org/"), safari: "18.6") == nil)
-        #expect(SiteUserAgents.builtIn(for: signIn, safari: "26.0") == nil)
-        #expect(SiteUserAgents.builtIn(for: signIn, safari: "27.2") == nil)
-        // A kept choice wins.
-        try withDefaults {
-            #expect(SiteUserAgents.agent(for: signIn, safari: "18.6") == old)
-            SiteUserAgents.set(.chrome, forSite: "slack.com")
-            #expect(SiteUserAgents.agent(for: signIn, safari: "18.6") == chrome)
-        }
-    }
-
     /// Runs with this Safari version taken as installed.
     private func withSafari(_ version: String, _ body: () throws -> Void) rethrows {
         let before = SiteUserAgents.installedSafari
@@ -209,92 +197,91 @@ struct SiteUserAgentsTests {
         try body()
     }
 
-    /// Whatever a site is sent, the row says it and each choice in its menu is what the site is then sent (#715).
-    @Test func whatSlackIsSentIsShownAndReplaceable() throws {
-        let url = URL(string: "https://app.slack.com/client")
-        for safari in ["18.6", "26.0"] {
-            try withSafari(safari) {
-                try withDefaults {
-                    let builtIn = SiteUserAgents.builtIn(for: url)
-                    #expect((builtIn != nil) == (safari == "18.6"))
-                    let choices = SiteUserAgents.offered(with: nil, builtIn: builtIn)
-                    let titles = choices.map { SiteUserAgents.option($0, builtIn: builtIn).title }
-                    if let builtIn {
-                        #expect(titles == ["Recommended for Slack", SiteUserAgents.ownTitle, "Safari", "Chrome", "Firefox"])
-                        #expect(SiteUserAgents.option(nil, builtIn: builtIn).closedTitle == "Safari 26")
-                        #expect(SiteUserAgents.sent(for: url) == .builtIn(builtIn))
-                        #expect(SiteUserAgents.agent(for: url) == builtIn.agent)
-                    } else {
-                        #expect(titles == [SiteUserAgents.defaultTitle, "Safari", "Chrome", "Firefox"])
-                        #expect(SiteUserAgents.sent(for: url) == .own)
-                        #expect(SiteUserAgents.agent(for: url) == nil)
-                    }
-                    for choice in choices {
-                        SiteUserAgents.choose(choice, for: url, in: nil)
-                        #expect(SiteUserAgents.choice(for: url) == choice)
-                        let expected: String? = switch choice {
-                        case nil: builtIn?.agent
-                        case .own?: nil
-                        case let chosen?: chosen.string
-                        }
-                        #expect(SiteUserAgents.agent(for: url) == expected, "\(safari) \(String(describing: choice))")
-                        // The panel's menu still holds what's chosen, so the row can say it.
-                        #expect(SiteUserAgents.offered(with: choice, builtIn: builtIn).contains(choice))
-                    }
-                    // A typed one is shown and sent too, and Recommended goes back to the built-in.
-                    SiteUserAgents.choose(.custom("Agent/1.0"), for: url, in: nil)
-                    #expect(SiteUserAgents.agent(for: url) == "Agent/1.0")
-                    #expect(SiteUserAgents.offered(with: .custom("Agent/1.0"), builtIn: builtIn).last == .custom("Agent/1.0"))
-                    SiteUserAgents.choose(nil, for: url, in: nil)
-                    #expect(SiteUserAgents.all.isEmpty)
-                    #expect(SiteUserAgents.agent(for: url) == builtIn?.agent)
-                }
+    /// The newest Safari is the newest macOS in Apple's public set, as Safari's version (#719).
+    @Test func theNewestSafariComesFromApplesPublicSet() throws {
+        let json = """
+        {"PublicAssetSets":{"macOS":[
+          {"ProductVersion":"27.2.1"},{"ProductVersion":"26.7.3"},
+          {"ProductVersion":"15.8.3"},{"ProductVersion":"14.8.9"}]},
+         "AssetSets":{"macOS":[{"ProductVersion":"99.0.1"}]}}
+        """
+        let data = try #require(json.data(using: .utf8))
+        // Only the public set, and the newest of it.
+        #expect(LatestSafari.safari(in: data) == "27.2")
+        // A minor carries into the version, and 26.10 is newer than 26.7.
+        #expect(LatestSafari.safariVersion(fromMacOS: "26.7.3") == "26.7")
+        #expect(LatestSafari.safariVersion(fromMacOS: "27") == "27.0")
+        #expect(LatestSafari.compare("26.10", "26.7") > 0)
+        #expect(LatestSafari.newest("26.7", "27.3") == "27.3")
+        // Nothing usable is nil, never a guess.
+        #expect(LatestSafari.safari(in: Data("not json".utf8)) == nil)
+        // With no list, the year in September's numbering: the major macOS ships with, never a typed number (#719).
+        func at(_ year: Int, _ month: Int) -> String {
+            LatestSafari.estimated(on: DateComponents(calendar: .current, year: year, month: month, day: 15).date!,
+                                   calendar: .current)
+        }
+        #expect(at(2026, 1) == "26.0")
+        #expect(at(2026, 9) == "27.0")
+        #expect(at(2027, 1) == "27.0")
+        #expect(at(2027, 10) == "28.0")
+        // The estimate never sends an older Safari than the Mac's.
+        #expect(LatestSafari.newest(LatestSafari.estimated(on: DateComponents(calendar: .current, year: 2026, month: 1, day: 1).date!, calendar: .current), "27.3") == "27.3")
+        #expect(LatestSafari.safari(in: try #require(#"{"PublicAssetSets":{"macOS":[]}}"#.data(using: .utf8))) == nil)
+    }
+
+    /// What Safari (Latest) sends, and that it never reports an older Safari than the Mac's (#719).
+    @Test func latestSafariNeverGoesBelowTheInstalledOne() throws {
+        try withSafari("18.6") {
+            try withDefaults {
+                #expect(SiteUserAgents.Choice.latest("26.7") == .safari("26.7"))
+                #expect(SiteUserAgents.Choice.latest("26.7").string.hasSuffix("Version/26.7 Safari/605.1.15"))
+                #expect(SiteUserAgents.Choice.latest("26.7").isAheadOfInstalled)
+                // A newer Mac keeps its own Safari rather than an older published one.
+                #expect(SiteUserAgents.Choice.latest("17.2") == .safari(nil))
+                #expect(!SiteUserAgents.Choice.safari(nil).isAheadOfInstalled)
+                // A typed version keeps its first two parts.
+                #expect(SiteUserAgents.Choice.latest("26.7.3") == .safari("26.7"))
+                for good in ["26.7", "27.0", "10.15"] { #expect(SiteUserAgents.isSafariVersion(good), "\(good)") }
+                for odd in ["", "26", "26.", ".7", "26.7.3", "v26.7", "-26.7"] { #expect(!SiteUserAgents.isSafariVersion(odd), "\(odd)") }
             }
         }
     }
 
-    @Test func zigzagsOwnOnSlackSurvivesRelaunch() throws {
-        try withSafari("18.6") {
-            try withDefaults {
-                let url = URL(string: "http://localhost:1/")
-                let slack = try #require(URL(string: "https://slack.com/"))
-                let tab = Tab(url: url, spaceID: UUID())
-                defer { tab.close() }
-                #expect(tab.userAgent(at: slack) == SiteUserAgents.builtIn(for: slack)?.agent)
-                SiteUserAgents.choose(.own, for: slack, in: nil)
-                #expect(tab.userAgent(at: slack) == nil)
-                let raw = SiteUserAgents.defaults.dictionary(forKey: "UserAgentSites") as? [String: String]
-                #expect(raw == ["slack.com": "own"])
-                // Read back as a fresh launch would.
-                #expect(SiteUserAgents.all == ["slack.com": .own])
-                #expect(SiteUserAgents.agent(for: slack) == nil)
-                #expect(SiteUserAgents.sent(for: slack) == .saved(.own))
-                // Settings' Forget All: back to the built-in.
-                SiteUserAgents.forgetAll()
-                #expect(SiteUserAgents.agent(for: slack) == SiteUserAgents.builtIn(for: slack)?.agent)
-                // Other hosts keep today's menu and Default.
-                #expect(SiteUserAgents.builtIn(for: url) == nil)
-                #expect(SiteUserAgents.offered(with: nil, builtIn: nil) == [nil, .safari, .chrome, .firefox])
-                #expect(SiteUserAgents.option(nil, builtIn: nil).closedTitle == SiteUserAgents.defaultTitle)
-            }
+    /// A choice set to Safari (Latest) is sent from the first load, and reads back as the same version.
+    @Test func aNewerSafariIsSentFromTheFirstLoad() throws {
+        try withDefaults {
+            SiteUserAgents.set(.safari("26.7"), for: URL(string: "http://localhost:1/"))
+            let tab = Tab(url: URL(string: "http://localhost:1/page"), spaceID: UUID())
+            let webView = tab.ensureWebView()
+            #expect(webView.customUserAgent?.hasSuffix("Version/26.7 Safari/605.1.15") == true)
+            #expect(SiteUserAgents.choice(forSite: "localhost") == .safari("26.7"))
+            tab.close()
+            // Reads back as a fresh launch would, and the menu keeps it while it has the site's choice.
+            #expect(SiteUserAgents.Choice(stored: "safari:26.7") == .safari("26.7"))
+            #expect(SiteUserAgents.offered(with: .safari("26.7")).contains(.safari("26.7")))
         }
     }
 
     /// A stored value a build doesn't know, from a newer one or synced, is dropped rather than read as another choice.
     @Test func unknownStoredValuesAreDropped() throws {
         try withDefaults {
-            #expect(SiteUserAgents.Choice(stored: "own") == .own)
-            for odd in ["Own", "own:", "owned", "custom", "builtin", ""] { #expect(SiteUserAgents.Choice(stored: odd) == nil, "\(odd)") }
+            // "own" was a build's opt-out of a built-in agent; with none left it is Safari's own, which is what it sent (#719).
+            #expect(SiteUserAgents.Choice(stored: "own") == .safari(nil))
+            for odd in ["Own", "own:", "owned", "custom", "builtin", "", "safari:26", "safari:x.y", "safari:26.7.3"] {
+                #expect(SiteUserAgents.Choice(stored: odd) == nil, "\(odd)")
+            }
+            #expect(SiteUserAgents.Choice(stored: "safari:26.7") == .safari("26.7"))
+            // Zigzag's Own was only a way out of a built-in agent, which no longer exists: it reads as Safari's own (#719).
             SiteUserAgents.defaults.set(["a.com": "own", "b.com": "later-kind", "c.com": "custom:Agent/1.0"], forKey: "UserAgentSites")
-            #expect(SiteUserAgents.all == ["a.com": .own, "c.com": .custom("Agent/1.0")])
+            #expect(SiteUserAgents.all == ["a.com": .safari(nil), "c.com": .custom("Agent/1.0")])
             // Not a dictionary of strings at all.
             SiteUserAgents.defaults.set(["a.com": 3], forKey: "UserAgentSites")
             #expect(SiteUserAgents.all.isEmpty)
         }
     }
 
-    /// Settings › Privacy › Sites lists what Slack is sent like a choice, and its menu changes it (#715).
-    @Test func settingsListsTheBuiltInAndChangesIt() throws {
+    /// Settings › Privacy › Sites lists a site told a newer Safari, with why, and its menu changes it (#719).
+    @Test func settingsListsANewerSafariAndChangesIt() throws {
         try withSafari("18.6") {
             try withDefaults {
                 @MainActor func privacy() -> SettingsView {
@@ -304,37 +291,24 @@ struct SiteUserAgentsTests {
                     return settings
                 }
                 let slack = try #require(URL(string: "https://slack.com/"))
-                var settings = privacy()
+                SiteUserAgents.set(.safari("26.7"), forSite: "slack.com")
+                #expect(SiteUserAgents.agent(for: slack)?.hasSuffix("Version/26.7 Safari/605.1.15") == true)
+                #expect(SiteUserAgents.sent(for: slack) == .saved(.safari("26.7")))
+                let settings = privacy()
                 #expect(settings.debugSiteRows.contains("slack.com"))
-                #expect(settings.debugSiteRows.contains("\(SiteUserAgents.title): Recommended for Slack"))
+                #expect(settings.debugSiteRows.contains("\(SiteUserAgents.title): \(SiteUserAgents.latestSafariTitle("26.7"))"))
                 let row = try #require(settings.debugSiteFormRows.first { $0.debugTitle == SiteUserAgents.title })
-                #expect(row.debugDetail.stringValue == SiteUserAgents.builtIn(for: slack)?.note)
+                #expect(row.debugDetail.stringValue == SiteUserAgents.newerSafariNote)
                 let stack = try #require(row.control as? NSStackView)
-                #expect((stack.arrangedSubviews.first as? DropdownButton)?.accessibilityValue() as? String == "Safari 26")
-                // No × while nothing is kept: the menu changes it.
-                #expect(stack.arrangedSubviews.last?.isHidden == true)
-                settings.debugChooseSitePermission(SiteUserAgents.title, SiteUserAgents.ownTitle)
-                #expect(SiteUserAgents.all == ["slack.com": .own])
-                #expect(SiteUserAgents.agent(for: slack) == nil)
-                settings = privacy()
-                #expect(settings.debugSiteRows.contains("\(SiteUserAgents.title): \(SiteUserAgents.ownTitle)"))
-                // × forgets it, which is the built-in again.
-                let kept = try #require(settings.debugSiteFormRows.first { $0.debugTitle == SiteUserAgents.title })
-                let x = try #require((kept.control as? NSStackView)?.arrangedSubviews.last as? IconButton)
+                #expect((stack.arrangedSubviews.first as? DropdownButton)?.accessibilityValue() as? String == "Safari 26.7")
+                // × forgets it, which is Default, so Zigzag's own.
+                let x = try #require(stack.arrangedSubviews.last as? IconButton)
                 #expect(!x.isHidden)
                 _ = x.accessibilityPerformPress()
                 #expect(SiteUserAgents.all.isEmpty)
-                #expect(SiteUserAgents.agent(for: slack) == SiteUserAgents.builtIn(for: slack)?.agent)
-            }
-        }
-        // With Safari 26 installed there's nothing to list.
-        try withSafari("26.0") {
-            try withDefaults {
-                let settings = SettingsView(pane: .privacy)
-                settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
-                settings.debugReadNow()
-                #expect(!settings.debugSiteRows.contains("slack.com"))
+                #expect(SiteUserAgents.agent(for: slack) == nil)
             }
         }
     }
+
 }

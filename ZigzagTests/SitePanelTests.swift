@@ -170,33 +170,31 @@ struct SitePanelLayoutTests {
         }
     }
 
-    /// On Slack with an older Safari, the row says what it's sent and why, and its menu replaces it (#715).
-    @Test func theUserAgentRowSaysWhatSlackIsSent() throws {
+    /// A site told a newer Safari says so under its row, and Safari (Latest)… is offered in its menu (#719).
+    @Test func theUserAgentRowSaysWhenANewerSafariIsSent() throws {
         try withStores {
-            let before = SiteUserAgents.installedSafari
+            let before = (SiteUserAgents.installedSafari, LatestSafari.cached)
             SiteUserAgents.installedSafari = "18.6"
-            defer { SiteUserAgents.installedSafari = before }
+            LatestSafari.cached = (version: "26.7", at: Date())
+            defer {
+                SiteUserAgents.installedSafari = before.0
+                LatestSafari.cached = before.1
+            }
             let slack = try #require(URL(string: "https://app.slack.com/client"))
-            let note = try #require(SiteUserAgents.builtIn(for: slack)?.status)
+            SiteUserAgents.set(.latest("26.7"), forSite: "slack.com")
             let tab = Tab(url: slack, title: "Slack", spaceID: UUID())
             let panel = try #require(SitePanel.forTesting(tab: tab))
             defer { panel.close() }
             panel.frame = NSRect(x: 0, y: 0, width: SitePanel.width, height: 900)
             panel.layoutSubtreeIfNeeded()
             @MainActor func row() -> String? { (panel.debugState["more"] as? [String] ?? []).first { $0.hasPrefix(SiteUserAgents.title + ": ") } }
-            #expect(row() == "\(SiteUserAgents.title): Safari 26 (\(note))")
-            panel.debugChooseRow("1 \(SiteUserAgents.title)")
-            #expect(SiteUserAgents.choice(for: slack) == .own)
-            #expect(row() == "\(SiteUserAgents.title): \(SiteUserAgents.ownTitle)")
-            panel.debugChooseRow("3 \(SiteUserAgents.title)")
-            #expect(SiteUserAgents.choice(for: slack) == .chrome)
+            #expect(SiteUserAgents.choice(for: slack) == .safari("26.7"))
+            #expect(row()?.hasPrefix("\(SiteUserAgents.title): Safari 26.7") == true)
+            #expect(row()?.contains(SiteUserAgents.title) == true)
+            // Default sends Zigzag's own again and the line goes back to Safari.
             panel.debugChooseRow("0 \(SiteUserAgents.title)")
             #expect(SiteUserAgents.choice(for: slack) == nil)
-            #expect(row() == "\(SiteUserAgents.title): Safari 26 (\(note))")
-            // Any other site keeps Default and no line.
-            let other = try self.panel()
-            defer { other.close() }
-            #expect((other.debugState["more"] as? [String] ?? []).contains("\(SiteUserAgents.title): \(SiteUserAgents.defaultTitle)"))
+            #expect(row() == "\(SiteUserAgents.title): \(SiteUserAgents.defaultTitle)")
         }
     }
 

@@ -1351,20 +1351,26 @@ final class SitePanel: FloatingPanelView {
     }
 
     /// The browser the site is told it's in (#392): Default, a preset, or one typed in Custom…; choosing reloads.
-    /// Where Zigzag sends one by itself (#715), the row shows it, with Zigzag's own as a choice.
+    /// The browser the site is told it's in (#392): Default, a preset, or one typed in Custom…; choosing reloads.
+    /// Safari (Latest)… looks the newest up and sends it, so this is async.
     private func userAgentRow() -> PanelRow {
         let tab = tab, url = url
         let now = SiteUserAgents.choice(for: url)
-        let builtIn = SiteUserAgents.builtIn(for: url)
-        let choices = SiteUserAgents.offered(with: now, builtIn: builtIn)
+        let latest = SiteUserAgents.newestSafari
+        let choices = SiteUserAgents.offered(with: now, latest: latest)
         let custom = DropdownButton.Action(title: now?.isCustom == true ? SiteUserAgents.editCustomAction : SiteUserAgents.customAction, symbol: nil) { [weak self] in
             guard let self, let host = (self.controller?.window ?? self.pageHost?.window)?.contentView else { return }
             self.close()
             SiteUserAgents.showCustomSheet(for: url, in: host, tab: tab)
         }
-        return PanelRow.choice(SiteUserAgents.title, options: choices.map { SiteUserAgents.option($0, builtIn: builtIn) },
-                               selected: choices.firstIndex(of: now) ?? 0, actions: [custom],
-                               status: builtIn.map { builtIn in { choices[$0] == nil ? builtIn.status : nil } }) { index in
+        let latestAction = DropdownButton.Action(title: SiteUserAgents.latestSafariAction, symbol: nil) { [weak self] in
+            guard let self, let host = (self.controller?.window ?? self.pageHost?.window)?.contentView else { return }
+            self.close()
+            Task { await SiteUserAgents.showLatestSheet(for: url, in: host, tab: tab) }
+        }
+        return PanelRow.choice(SiteUserAgents.title, options: choices.map { SiteUserAgents.option($0) },
+                               selected: choices.firstIndex(of: now) ?? 0, actions: [latestAction, custom],
+                               status: now?.isAheadOfInstalled == true ? { _ in String(localized: "Reports a newer Safari", comment: "Under User agent in the site panel, on a site set to Safari (Latest) or a typed newer Safari: the site is told a newer version than the Mac's.") } : nil) { index in
             SiteUserAgents.choose(choices[index], for: url, in: tab)
         }
     }

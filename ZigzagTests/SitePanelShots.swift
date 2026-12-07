@@ -169,8 +169,10 @@ struct SitePanelShots {
         let before = (SiteUserAgents.defaults, SiteUserAgents.installedSafari)
         SiteUserAgents.defaults = defaults
         SiteUserAgents.installedSafari = "18.6"
+        LatestSafari.cached = (version: "26.7", at: Date())
         defer {
             (SiteUserAgents.defaults, SiteUserAgents.installedSafari) = before
+            LatestSafari.cached = nil
             defaults.removeScratchSuite(suite)
         }
         let tab = Tab(url: try #require(URL(string: "about:blank")), title: "Slack", spaceID: Library.shared.spaces[0].id)

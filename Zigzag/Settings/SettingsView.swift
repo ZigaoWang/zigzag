@@ -5867,8 +5867,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             && PageFullScreen.pageSites.isEmpty && PageFullScreen.screenSites.isEmpty && CookieBanners.sitesHandled.isEmpty && CookieBanners.sitesLeft.isEmpty
             && SiteJavaScript.sitesOn.isEmpty && SiteJavaScript.sitesOff.isEmpty && ClientCertificates.sites.isEmpty && SiteBoosts.sites.isEmpty
             && SiteIcons.sites.isEmpty && SiteUserAgents.sites.isEmpty && kept.isEmpty
-        // A user agent Zigzag sends a site by itself lists like a choice, though Reset All has nothing to forget there.
-        let builtInAgentSites = Set(SiteUserAgents.builtIns().map(\.site))
+        // A user agent Zigzag sends a site by itself is a kept choice now (#719), so nothing lists here for it.
         let reset = PillButton(title: String(localized: "Reset All…", comment: "Button beside Sites in Settings › Privacy: forgets the choices made for single sites."))
         sitesReset = nothingChosen ? nil : reset
         reset.onClick = { [weak self] _ in
@@ -5896,7 +5895,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                 self?.layoutDocument()
             }
         }
-        if nothingChosen, builtInAgentSites.isEmpty {
+        if nothingChosen {
             sitesGroup.add(FormRow.empty(String(localized: "Choices you make for one site, like allowing ads, a camera or notifications, show up here.", comment: "Explanation under “None yet” in Settings › Privacy.")))
         }
 
@@ -5909,7 +5908,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             .union(DarkPages.sitesOn).union(DarkPages.sitesOff).union(DarkPages.sitesForced).union(KeepAwake.sites)
             .union(PageFullScreen.pageSites).union(PageFullScreen.screenSites).union(CookieBanners.sitesHandled).union(CookieBanners.sitesLeft)
             .union(SiteJavaScript.sitesOn).union(SiteJavaScript.sitesOff).union(ClientCertificates.sites).union(SiteBoosts.sites)
-            .union(SiteIcons.sites).union(SiteUserAgents.sites).union(builtInAgentSites).union(kept)
+            .union(SiteIcons.sites).union(SiteUserAgents.sites).union(kept)
         var listed = 0, more = 0
         // Each site's header and rows, boxed once it's known how many there are.
         var items: [(site: String, header: FormRow, contents: String, build: () -> [FoldRow])] = []
@@ -6159,25 +6158,23 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                     }]
                 }
             }
-            // A kept choice, or one Zigzag sends by itself (#715): what Site Controls shows, read the same way.
+            // A kept choice: what Site Controls shows, read the same way (#392, #719).
             let agent = SiteUserAgents.choice(forSite: site)
-            let builtIn = SiteUserAgents.builtIn(for: URL(string: "https://\(site)"))
-            if agent != nil || (builtIn?.site == site && SiteUserAgents.sent(for: URL(string: "https://\(site)")) == builtIn.map { .builtIn($0) }) {
-                let detail = agent == nil ? builtIn?.note : nil
-                add(SiteUserAgents.title, detail ?? "") { [weak self] in
-                    let choices: [SiteUserAgents.Choice?] = (builtIn == nil ? [] : [nil, .own]) + SiteUserAgents.Choice.presets
-                        + (agent?.isCustom == true || (agent == .own && builtIn == nil) ? [agent] : [])
+            if let agent {
+                let detail = agent.isAheadOfInstalled ? SiteUserAgents.newerSafariNote : ""
+                add(SiteUserAgents.title, detail) { [weak self] in
+                    var choices: [SiteUserAgents.Choice?] = [nil] + SiteUserAgents.Choice.presets + [agent]
+                    var seen: Set<String> = []
+                    choices = choices.filter { seen.insert($0?.stored ?? "").inserted }
                     let dropdown = DropdownButton()
-                    dropdown.options = choices.map { SiteUserAgents.option($0, builtIn: builtIn) }
+                    dropdown.options = choices.map { SiteUserAgents.option($0) }
                     dropdown.selectedIndex = choices.firstIndex(of: agent) ?? 0
                     dropdown.onSelect = { [weak self] index in
                         SiteUserAgents.set(choices[index], forSite: site)
                         self?.reloadPrivacy()
                         self?.layoutDocument()
                     }
-                    // Nothing kept to clear: the menu is the way to change it.
-                    guard agent == nil else { return [makeRow(SiteUserAgents.title, control: dropdown) { SiteUserAgents.forget(site: site) }] }
-                    return [makeRow(SiteUserAgents.title, detail: detail, control: dropdown, clear: nil)]
+                    return [makeRow(SiteUserAgents.title, detail: detail, control: dropdown) { SiteUserAgents.forget(site: site) }]
                 }
             }
             if SiteIcons.all[site] != nil {
