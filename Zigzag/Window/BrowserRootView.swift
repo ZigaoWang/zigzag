@@ -619,9 +619,11 @@ final class BrowserRootView: SpaceFrameView {
         return frames.indices.map { i in
             let up = lifted.contains(i), out = live ? autohideOffset(at: i) : 0
             let layout = Self.paneCardLayout(frames[i], lifted: up, barTop: splitWouldJoinBar ? topBarFrame.minY : nil, expansion: min(out, TopBarView.height))
-            let strip = up ? nil : PageCardView.Strip(offset: min(out, PaneHeaderView.height), floats: !PaneStrips.shown)
+            // A strip the pointer has brought over the live page is over it in the picture too.
+            let strip = up ? nil : PageCardView.Strip(offset: min(out, PaneHeaderView.height), floats: !PaneStrips.shown,
+                                                      revealed: live && paneCards[i].stripRevealed)
             return SwipePane(tab: split.panes[i], frame: layout.frame, band: layout.band, strip: strip, focused: split.panes[i] === focused,
-                             shape: split.shape, under: Self.fileBarRoom(of: split.panes[i]))
+                             shape: split.shape, under: Self.fileBarRoom(of: split.panes[i]), ground: SwipePageView.solid(split.panes[i].restingPageColor))
         }
     }
 
@@ -663,6 +665,14 @@ final class BrowserRootView: SpaceFrameView {
     func readySwipePanes(_ count: Int) {
         swipeIncoming.ready(panes: count)
         swipeLeaving.ready(panes: count)
+    }
+
+    /// Dresses the picture of the page on screen (`tab` of `space`, a split's pages) ahead of a swipe, out of sight:
+    /// the lift then only shows it.
+    func readyLeaving(_ tab: Tab?, split: (panes: [Tab], shape: TileShape)?, of space: SpaceInfo) {
+        guard swipeLeaving.isHidden, !pagesSlid, tab != nil else { return }
+        show(tab, panes: restingPanes(split, focused: tab), of: space, in: swipeLeaving)
+        swipeLeaving.wear(cardLook)
     }
 
     /// Every pane showing, together.
@@ -4294,16 +4304,29 @@ final class SwipePageView: NSView {
     }
     /// Each pane as drawn now, in the window: its card, its strip while one shows (and how strong) and its page's picture.
     var debugPaneParts: [(tab: UUID, card: NSRect, strip: NSRect?, stripAlpha: CGFloat, page: NSRect)] {
-        zip(paneViews, shownPanes).filter { !$0.0.isHidden }.map { view, pane in
-            (pane.tab.id, view.convert(view.bounds, to: nil), view.header.isHidden ? nil : view.header.convert(view.header.bounds, to: nil),
-             view.header.alphaValue, view.pageView.convert(view.pageView.bounds, to: nil))
+        zip(paneViews, shownPanes).filter { !$0.0.isHidden }.compactMap { view, pane in
+            guard let tab = pane.tab else { return nil }
+            return (tab.id, view.convert(view.bounds, to: nil), view.header.isHidden ? nil : view.header.convert(view.header.bounds, to: nil),
+                    view.header.alphaValue, view.pageView.convert(view.pageView.bounds, to: nil))
         }
     }
     /// Where one page's picture is drawn, in the window.
     var debugPage: NSRect { pageView.convert(pageView.bounds, to: nil) }
+    /// Each pane's card ground as drawn.
+    var debugGrounds: [CGColor?] { paneViews.filter { !$0.isHidden }.map { $0.layer?.backgroundColor } }
     /// The strip drawn for each pane, shown or not.
     var debugStrips: [PaneHeaderView] { paneViews.filter { !$0.isHidden }.map(\.header) }
     #endif
+
+    /// Hidden, it lets go of what it showed: the pictures, and each strip's watch on its page.
+    override var isHidden: Bool {
+        didSet {
+            guard isHidden, !oldValue else { return }
+            picture.contents = nil
+            fileBar.contents = nil
+            paneViews.forEach { $0.release() }
+        }
+    }
 
     /// Shows `tab` as its picture, or `space`'s empty page when there's no tab, in that space's light or dark; a split
     /// as its `panes`, each picture where its pane sits.
@@ -4320,7 +4343,7 @@ final class SwipePageView: NSView {
         if let tab {
             let image: Any? = split.isEmpty ? tab.readySnapshot ?? tab.snapshot : nil
             if (picture.contents as AnyObject?) !== (image as AnyObject?) { picture.contents = image }
-            let ground = split.isEmpty ? Self.ground(of: tab, in: look) : nil
+            let ground = split.isEmpty ? Self.ground(Self.solid(tab.restingPageColor), in: look) : nil
             if picture.backgroundColor != ground { picture.backgroundColor = ground }
             // The card's own ground behind the band and a file's bar.
             if surface.layer?.backgroundColor != ground { Tokens.Motion.withoutAnimation { surface.layer?.backgroundColor = ground } }
@@ -4347,9 +4370,16 @@ final class SwipePageView: NSView {
         if laidOut != bounds.size { needsLayout = true; layoutSubtreeIfNeeded() }
     }
 
-    private static func ground(of tab: Tab, in look: NSAppearance) -> CGColor {
+    /// A page's color, unless clear: a card is never a hole for what's behind it (`PageCardView`).
+    static func solid(_ color: NSColor?) -> NSColor? {
+        guard let color, color.alphaComponent > 0.01 else { return nil }
+        return color
+    }
+
+    /// A card's ground as drawn in `look`: its page's color, or the plain card's.
+    static func ground(_ color: NSColor?, in look: NSAppearance) -> CGColor {
         var ground = NSColor.white.cgColor
-        look.performAsCurrentDrawingAppearance { ground = (tab.pageColor ?? Tokens.Color.cardBackground).cgColor }
+        look.performAsCurrentDrawingAppearance { ground = (color ?? Tokens.Color.cardBackground).cgColor }
         return ground
     }
 
@@ -4370,18 +4400,18 @@ final class SwipePageView: NSView {
         ready(panes: panes.count)
         Tokens.Motion.withoutAnimation {
             for (i, view) in paneViews.enumerated() {
-                guard panes.indices.contains(i) else {
-                    if !view.isHidden { view.isHidden = true; view.page.contents = nil }
+                guard panes.indices.contains(i), let tab = panes[i].tab else {
+                    if !view.isHidden { view.isHidden = true; view.release() }
                     continue
                 }
-                let tab = panes[i].tab
                 let image: Any? = tab.readySnapshot ?? tab.snapshot
                 if (view.page.contents as AnyObject?) !== (image as AnyObject?) { view.page.contents = image }
                 let bar: CGImage? = panes[i].under > 0 ? tab.fileBarPicture : nil
                 if view.fileBar.contents as AnyObject? !== bar { view.fileBar.contents = bar }
-                let ground = Self.ground(of: tab, in: look)
-                if view.layer?.backgroundColor != ground { view.layer?.backgroundColor = ground }
-                if !shownPanes.indices.contains(i) || shownPanes[i] != panes[i] { view.show(panes[i]) }
+                // Its frame first: the strip and the page are placed from it, and laid out now, before the frame
+                // goes to the screen (a lift flushes at once).
+                if view.frame != panes[i].frame { view.frame = panes[i].frame }
+                view.show(panes[i], in: look)
                 if view.isHidden { view.isHidden = false }
             }
         }
@@ -4396,7 +4426,8 @@ final class SwipePageView: NSView {
 
 /// One page of a split as a swipe between spaces shows it: its card where it rests, and what's on the card.
 struct SwipePane: Equatable {
-    var tab: Tab
+    /// Not kept: a page closed while its picture is put away is gone.
+    weak var tab: Tab?
     /// The card's frame in the picture.
     var frame: NSRect
     /// The card's top under the bar above the page.
@@ -4408,10 +4439,12 @@ struct SwipePane: Equatable {
     var shape: TileShape
     /// The room a file's bar takes over the page, under the strip.
     var under: CGFloat = 0
+    /// The page's own color, for the card's ground and the strip's ink; none for the plain card's.
+    var ground: NSColor?
 
     static func == (a: SwipePane, b: SwipePane) -> Bool {
         a.tab === b.tab && a.frame == b.frame && a.band == b.band && a.strip == b.strip && a.focused == b.focused && a.shape == b.shape
-            && a.under == b.under
+            && a.under == b.under && a.ground == b.ground
     }
 }
 
@@ -4426,6 +4459,8 @@ final class SwipePaneView: NSView {
     private let fileBarView = NSView()
     let fileBar = CALayer()
     let header = PaneHeaderView()
+    /// Under a strip the pointer brought over the page, as the card's own backing is.
+    private let stripBacking = ColorView()
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -4446,8 +4481,9 @@ final class SwipePaneView: NSView {
         fileBar.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull()]
         fileBarView.layer?.addSublayer(fileBar)
         addSubview(fileBarView)
-        // A picture of a strip: it keeps no part of the window from moving it.
-        header.windowGuard.isHidden = true
+        stripBacking.isHidden = true
+        addSubview(stripBacking)
+        header.makePicture()
         header.isHidden = true
         addSubview(header)
         setAccessibilityElement(false)
@@ -4457,24 +4493,53 @@ final class SwipePaneView: NSView {
     override func accessibilityChildren() -> [Any]? { [] }
 
     private var shown: SwipePane?
+    private var shownLook: NSAppearance.Name?
+    private var placed = NSSize.zero
+    /// The strip is watching its page.
+    private var watches = false
 
-    /// Dresses the strip for `pane` and places it and the page as the pane's card does.
-    func show(_ pane: SwipePane) {
+    /// Lets go of the page: its picture, and the strip's watch on it.
+    func release() {
+        page.contents = nil
+        fileBar.contents = nil
+        if watches { header.show(nil); watches = false }
+    }
+
+    /// Dresses the strip for `pane`, drawn in `look`, and places it and the page as the pane's card does, laid out
+    /// at once. The same pane at the same size as last time is left as it is.
+    func show(_ pane: SwipePane, in look: NSAppearance) {
+        guard let tab = pane.tab else { return }
         let old = shown
+        let stripShows = pane.strip.map { !($0.floats && !$0.revealed) } ?? false
+        guard old != pane || shownLook != look.name || placed != bounds.size || (stripShows && !watches) else { return }
         shown = pane
-        if let strip = pane.strip, !(strip.floats && !strip.revealed) {
-            if old?.tab !== pane.tab || old?.shape != pane.shape || header.tab !== pane.tab {
-                header.dress(for: pane.tab, in: pane.shape, vertical: pane.shape.isStacked, zoomed: false)
+        shownLook = look.name
+        let ground = Self.cgGround(pane.ground, in: look)
+        if layer?.backgroundColor != ground { layer?.backgroundColor = ground }
+        if let strip = pane.strip, stripShows {
+            if old?.tab !== tab || old?.shape != pane.shape || header.tab !== tab {
+                header.dress(for: tab, in: pane.shape, vertical: pane.shape.isStacked, zoomed: false)
+            } else if !watches {
+                header.show(tab)
             }
-            // The strip lies on the card's ground, as the card's own does.
-            header.ground = pane.tab.pageColor.flatMap { $0.alphaComponent > 0.01 ? $0 : nil } ?? Tokens.Color.cardBackground
+            watches = true
+            // The strip lies on the card's ground, as the card's own does, its ink read in the card's light or dark.
+            header.look = look
+            header.ground = pane.ground ?? Tokens.Color.cardBackground
             header.alphaValue = PageCardView.stripAlpha(strip, focused: pane.focused)
             header.isHidden = false
+            stripBacking.isHidden = !(strip.floats && strip.revealed)
+            stripBacking.color = header.ground ?? Tokens.Color.cardBackground
         } else {
             header.isHidden = true
+            stripBacking.isHidden = true
         }
         place()
+        header.needsLayout = true
+        layoutSubtreeIfNeeded()
     }
+
+    private static func cgGround(_ color: NSColor?, in look: NSAppearance) -> CGColor { SwipePageView.ground(color, in: look) }
 
     override func layout() {
         super.layout()
@@ -4483,6 +4548,7 @@ final class SwipePaneView: NSView {
 
     private func place() {
         guard let pane = shown else { return }
+        placed = bounds.size
         Tokens.Motion.withoutAnimation {
             let barTop = PageCardView.pageTop(band: pane.band, strip: pane.strip), top = barTop + pane.under
             pageView.frame = NSRect(x: 0, y: top, width: bounds.width, height: max(0, bounds.height - top))
@@ -4491,6 +4557,7 @@ final class SwipePaneView: NSView {
             fileBar.frame = fileBarView.bounds
             if let strip = pane.strip {
                 header.frame = NSRect(x: 0, y: pane.band - PageCardView.stripAway(strip), width: bounds.width, height: PaneHeaderView.height)
+                stripBacking.frame = header.frame
             }
         }
     }

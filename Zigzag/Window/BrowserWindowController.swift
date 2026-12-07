@@ -972,6 +972,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// the background, and the window's glass made if either needs it, so the first move only moves things (#650).
     private func prepareSwipe(to spaces: [UUID]) {
         guard !tabManager.isPrivate else { return }
+        // The page on screen as its picture, dressed now for the lift.
+        root.readySwipePanes(swipeSplit(of: tabManager.selectedTab)?.panes.count ?? 0)
+        root.readyLeaving(tabManager.selectedTab, split: swipeSplit(of: tabManager.selectedTab), of: tabManager.currentSpace)
         for id in spaces {
             guard let space = Library.shared.space(id) else { continue }
             // Only a picture of pixels (from disk or WebKit): one drawn by code draws on the main thread when shown.
