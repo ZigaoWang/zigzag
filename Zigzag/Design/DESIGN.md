@@ -532,7 +532,9 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   page's moving background, a card's preview in a link, a video in a tab you muted, or anything on a page that's on
   its way out to another (`MiniPlayerLayout.followed`). It shows at once as you leave, with a still of the video cropped from its page
   until the page itself is in the card, 0.3 s after you left (`MiniPlayer.stayDelay`): a tab left and come straight
-  back to is never touched, and its card goes in its short fade. Leaving Zigzag keeps the stricter rule: pressed or turned up by
+  back to is never touched, and its card goes in its short fade. A video partly out of view has its whole shape
+  from the start, the part in view in its place on the card's black. Docked, the card lies over the rows until its
+  page is in, and the rows make room only then. Leaving Zigzag keeps the stricter rule: pressed or turned up by
   you, or a video of a minute or more (or live) heard for 10 seconds (`PageVideo.isWatched`). The tab's own live page moved in and scaled so only its video shows, never laid out
   again. A third of the page area wide (240 to 480), the video's shape, never over half its height, until you resize
   it by any edge or corner, as a window: the video's shape kept, the opposite edge or corner staying put, from 200
