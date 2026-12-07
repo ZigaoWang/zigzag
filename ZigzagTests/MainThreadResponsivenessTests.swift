@@ -1328,3 +1328,314 @@ nonisolated final class ColorPageServer: @unchecked Sendable {
         }
     }
 }
+
+/// A long forum topic, read by scrolling, as on a Discourse forum (#716): posts come twenty at a time as you near the
+/// bottom, each with pictures and code, the header follows the post you're on, the address changes with it
+/// (`history.replaceState`) and the title counts new posts. Zigzag's share of the main thread stays small however
+/// long the page grows, with and without an extension that listens to every tab change and watches the page.
+@MainActor
+@Suite(.serialized)
+struct ForumScrollTests {
+    static var seconds: Double { Double(ProcessInfo.processInfo.environment["ZIGZAG_FORUM_SECONDS"] ?? "") ?? 20 }
+
+    @Test func scrollingALongForumTopicNeverStalls() async throws {
+        try await scroll(extensions: 0)
+    }
+
+    @Test func scrollingALongForumTopicWithAnExtensionNeverStalls() async throws {
+        guard #available(macOS 15.4, *) else { return }
+        try await scroll(extensions: 2)
+    }
+
+    private func scroll(extensions: Int) async throws {
+        let server = try ForumPageServer()
+        defer { server.listener.cancel() }
+        let address = try await server.start()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("zigzag-forum-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var loaded: [String] = []
+        let before = Library.shared.snapshot
+        let info = Library.shared.addProfile(name: "Forum scroll")
+        let profile = Profiles.shared.profile(info.id)
+        defer {
+            for id in profile.installs.installedIDs { profile.extensions.unload(id) }
+            for id in loaded { try? FileManager.default.removeItem(at: ExtensionStore.folder(for: id)) }
+            ExtensionStore.forgetWhatWasRead()
+            Library.shared.removeProfile(info.id)
+            Library.shared.finishedRemovingProfile(info.id)
+            Library.shared.restore(before)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        if extensions > 0 {
+            while !profile.extensions.finishedLoading { await Task.yield() }
+            for index in 0..<extensions {
+                let package = folder.appendingPathComponent("Forum \(index)", isDirectory: true)
+                try Self.writeExtension(index, to: package)
+                #expect(await ExtensionStore.loadUnpacked(package, in: profile) != nil)
+                loaded.append(ExtensionStore.unpackedID(for: package))
+            }
+        }
+        let space = Library.shared.addSpace(name: "Forum scroll", profile: info.id).id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = manager.newTab(url: address.appendingPathComponent("t/long-topic/716"), spaceID: space, select: true)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 760))
+        defer { controller.window?.close() }
+        controller.window?.orderBack(nil)
+        let start = Date()
+        while tab.webView == nil || tab.webView?.isLoading == true || tab.webView?.url == nil {
+            if Date().timeIntervalSince(start) > 15 { Issue.record("page didn't load"); return }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let webView = try #require(tab.webView)
+        try await Task.sleep(for: .milliseconds(500))
+
+        var addresses = 0, titles = 0
+        let token = tab.changed.observe { change in
+            if change == .url { addresses += 1 }
+            if change == .title { titles += 1 }
+        }
+        MainThreadStack.prepare()
+        let holds = HoldWatch()
+        holds.start()
+        // The page scrolls itself, as a wheel's steady turning would, and loads more posts near the bottom.
+        _ = try? await webView.evaluateJavaScript("startScrolling()")
+        let began = Date()
+        // A wheel's turns too, through Zigzag's own handling of them (the page's picture after a scroll).
+        let center = webView.window!.convertPoint(toScreen: webView.convert(NSPoint(x: webView.bounds.midX, y: webView.bounds.midY), to: nil))
+        let screenHeight = NSScreen.screens.first?.frame.height ?? 0
+        while Date().timeIntervalSince(began) < Self.seconds {
+            if let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -20, wheel2: 0, wheel3: 0) {
+                cg.location = CGPoint(x: center.x, y: screenHeight - center.y)
+                if let event = NSEvent(cgEvent: cg) { webView.scrollWheel(with: event) }
+            }
+            try await Task.sleep(for: .milliseconds(33))
+        }
+        _ = try? await webView.evaluateJavaScript("stopScrolling()")
+        let found = await holds.stop()
+        withExtendedLifetime(token) {}
+        let posts = (try? await webView.evaluateJavaScript("document.querySelectorAll('.post').length")) as? Int ?? 0
+        let y = (try? await webView.evaluateJavaScript("scrollY")) as? Double ?? 0
+        print("forum (\(extensions) extensions): \(posts) posts, scrolled \(Int(y)) pt, \(addresses) address changes, \(titles) titles, "
+              + "\(Int(Self.seconds)) s, longest hold \(Int(found.longest * 1000)) ms, "
+              + "\(found.holds.count) holds over 30 ms")
+        print(found.summary)
+        #expect(posts > 20, "the page didn't load more posts")
+        #expect(found.longest < MainThreadResponsivenessTests.longestStall, "the main thread was held \(Int(found.longest * 1000)) ms")
+    }
+
+    /// Listens to every tab change and asks about the tabs, as password managers and bookmarking extensions do; its
+    /// content script watches the page for changes and tells the background of each.
+    private static func writeExtension(_ index: Int, to folder: URL) throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let manifest: [String: Any] = [
+            "manifest_version": 3, "name": "Forum \(index)", "version": "1.0",
+            "permissions": ["tabs", "storage"], "host_permissions": ["<all_urls>"],
+            "background": ["service_worker": "background.js"],
+            "content_scripts": [["matches": ["<all_urls>"], "js": ["content.js"], "all_frames": true, "run_at": "document_idle"]],
+        ]
+        try JSONSerialization.data(withJSONObject: manifest).write(to: folder.appendingPathComponent("manifest.json"))
+        let background = """
+        chrome.tabs.onUpdated.addListener(async (id, change, tab) => { const tabs = await chrome.tabs.query({}); await chrome.storage.local.set({ seen: tabs.map(t => t.url + t.title) }); });
+        chrome.runtime.onMessage.addListener((message, sender, reply) => { reply({ seen: message.count }); });
+        """
+        try Data(background.utf8).write(to: folder.appendingPathComponent("background.js"))
+        let content = """
+        let count = 0;
+        new MutationObserver((records) => { count += records.length; chrome.runtime.sendMessage({ count, forms: document.forms.length }).catch(() => {}); })
+          .observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true });
+        """
+        try Data(content.utf8).write(to: folder.appendingPathComponent("content.js"))
+    }
+}
+
+/// Each hold of the main thread over 30 ms, with what the main thread's stack showed meanwhile.
+nonisolated final class HoldWatch: @unchecked Sendable {
+    private let state = OSAllocatedUnfairLock(initialState: (running: false, longest: 0.0, holds: [(Double, Double, Double)](), stacks: [(Double, [UInt])]()))
+
+    func start() {
+        dispatchPrecondition(condition: .onQueue(.main))
+        state.withLock { $0.running = true }
+        let main = pthread_mach_thread_np(pthread_self())
+        func now() -> Double { Double(DispatchTime.now().uptimeNanoseconds) / 1e9 }
+        let watch = Thread { [self] in
+            while state.withLock({ $0.running }) {
+                let asked = now()
+                let cpuBefore = MainThreadWatch.sample(main).cpu
+                let ran = DispatchSemaphore(value: 0)
+                DispatchQueue.main.async { ran.signal() }
+                var blocked = 0.0, last = asked
+                while ran.wait(timeout: .now() + .milliseconds(1)) == .timedOut {
+                    let at = now()
+                    if MainThreadWatch.sample(main).blocked { blocked += at - last }
+                    last = at
+                }
+                let ended = now()
+                let held = min(ended - asked, MainThreadWatch.sample(main).cpu - cpuBefore + blocked)
+                state.withLock {
+                    $0.longest = max($0.longest, held)
+                    if held > 0.03 { $0.holds.append((asked, ended, held)) }
+                }
+                Thread.sleep(forTimeInterval: 0.005)
+            }
+        }
+        watch.qualityOfService = .userInteractive
+        watch.start()
+        let looks = Thread { [self] in
+            while state.withLock({ $0.running }) {
+                let stack = MainThreadStack.capture()
+                let at = now()
+                state.withLock { $0.stacks.append((at, stack)) }
+                Thread.sleep(forTimeInterval: 0.003)
+            }
+        }
+        looks.start()
+    }
+
+    /// The longest hold, every hold, and where the main thread was: overall and during holds, by Zigzag function.
+    @MainActor func stop() async -> (longest: Double, holds: [(Double, Double, Double)], summary: String) {
+        state.withLock { $0.running = false }
+        try? await Task.sleep(for: .milliseconds(50))
+        let (longest, holds, stacks) = state.withLock { ($0.longest, $0.holds, $0.stacks) }
+        var names: [UInt: MainThreadStack.Frame] = [:]
+        func frames(_ stack: [UInt]) -> [MainThreadStack.Frame] {
+            stack.map { address in
+                if let known = names[address] { return known }
+                let frame = MainThreadStack.frames([address])[0]
+                names[address] = frame
+                return frame
+            }
+        }
+        var all: [String: Int] = [:], inHolds: [String: Int] = [:], top: [String: Int] = [:]
+        var idle = 0, shown: [String] = []
+        for (at, stack) in stacks {
+            let named = frames(stack)
+            let inside = holds.contains { at >= $0.0 && at <= $0.1 }
+            if named.first?.symbol?.contains("mach_msg") == true, !inside { idle += 1; continue }
+            // Every Zigzag function on the stack, once each.
+            for name in Set(named.filter(\.isApp).compactMap(\.symbol)) {
+                all[name, default: 0] += 1
+                if inside { inHolds[name, default: 0] += 1 }
+            }
+            if inside, let first = named.first { top[first.text, default: 0] += 1 }
+            // A few whole stacks from inside holds, each different.
+            let text = named.prefix(40).map { "    \($0.text)" }.joined(separator: "\n")
+            if inside, shown.count < 3, !shown.contains(text) { shown.append(text) }
+        }
+        func list(_ counts: [String: Int]) -> String {
+            counts.sorted { $0.value > $1.value }.prefix(25).map { "  \($0.value) \($0.key)" }.joined(separator: "\n")
+        }
+        let holdList = holds.prefix(40).map { "\(Int($0.2 * 1000))" }.joined(separator: " ")
+        return (longest, holds, "\(stacks.count) looks, \(idle) idle\nholds ms: \(holdList)\nZigzag functions, all looks:\n\(list(all))\n"
+                + "Zigzag functions, during holds:\n\(list(inHolds))\ninnermost frames during holds:\n\(list(top))\nstacks in holds:\n"
+                + shown.joined(separator: "\n  --\n"))
+    }
+}
+
+/// A Discourse-like topic at every path: posts twenty at a time, pictures and code in each, a sticky header, the
+/// address following the post you're on and a title counting new posts.
+nonisolated final class ForumPageServer: @unchecked Sendable {
+    let listener: NWListener
+    private let queue = DispatchQueue(label: "zigzag.tests.forum-server")
+    static let html = """
+    <!doctype html><html><head><meta charset=utf-8><title>Long topic - Forum</title>
+    <style>
+    body { margin: 0; font: 15px -apple-system, sans-serif; }
+    header { position: sticky; top: 0; height: 56px; background: #fff; border-bottom: 1px solid #ddd; z-index: 2; display: flex; align-items: center; padding: 0 16px; }
+    .post { display: grid; grid-template-columns: 60px 1fr; gap: 12px; padding: 16px; border-bottom: 1px solid #eee; max-width: 760px; margin: 0 auto; }
+    .avatar { width: 48px; height: 48px; border-radius: 24px; }
+    pre { background: #f6f6f6; padding: 8px; overflow: auto; }
+    .shot { width: 100%; max-width: 600px; height: auto; display: block; }
+    .timeline { position: fixed; right: 20px; top: 120px; width: 120px; }
+    </style></head>
+    <body><header><b>Forum</b>&nbsp;<span id=topic>Long topic</span>&nbsp;<span id=at></span></header>
+    <div class=timeline><div id=progress></div><div id=ago></div></div>
+    <main id=posts></main>
+    <script>
+    history.scrollRestoration = 'manual';
+    const canvas = document.createElement('canvas');
+    function picture(n, w, h) {
+      canvas.width = w; canvas.height = h;
+      const g = canvas.getContext('2d');
+      for (let i = 0; i < 12; i++) { g.fillStyle = `hsl(${(n * 37 + i * 29) % 360} 60% 60%)`; g.fillRect((i * 53 + n * 7) % w, (i * 31 + n) % h, w / 3, h / 4); }
+      g.fillStyle = '#222'; g.fillText('post ' + n, 10, 20);
+      return canvas.toDataURL('image/png');
+    }
+    const words = 'the borrow checker rejects this because the lifetime of the reference outlives the value it points to and so you need to clone or restructure'.split(' ');
+    let made = 0, unread = 0, loading = false;
+    function post(n) {
+      const div = document.createElement('article');
+      div.className = 'post'; div.id = 'post_' + n; div.dataset.n = n;
+      let text = '';
+      for (let p = 0; p < 4; p++) { text += '<p>' + Array.from({ length: 60 }, (_, i) => words[(i * 7 + n + p) % words.length]).join(' ') + '</p>'; }
+      let code = '';
+      for (let l = 0; l < 24; l++) code += `fn step_${n}_${l}(x: &mut Vec<u8>) -> Result<(), Error> { x.push(${l}); Ok(()) }\\n`;
+      div.innerHTML = `<img class=avatar src="${picture(n, 48, 48)}"><div><div><b>user${n % 97}</b> <span class=age data-t="${Date.now()}">now</span></div>${text}<pre><code>${code.replace(/</g, '&lt;')}</code></pre><img class=shot src="${picture(n + 1000, 600, 300)}"><div class=likes>${n % 13} likes</div></div>`;
+      return div;
+    }
+    function more() {
+      if (loading) return;
+      loading = true;
+      // As a forum's next page arrives from its server.
+      setTimeout(() => {
+        const list = document.getElementById('posts');
+        for (let i = 0; i < 20; i++) list.appendChild(post(++made));
+        unread += 3;
+        document.title = `(${unread}) Long topic - Forum`;
+        loading = false;
+      }, 30);
+    }
+    for (let i = 0; i < 20; i++) document.getElementById('posts').appendChild(post(++made));
+    let current = 0;
+    addEventListener('scroll', () => {
+      if (innerHeight + scrollY > document.body.scrollHeight - 3000) more();
+      // The post at the top of the window: the header and the address follow it.
+      const at = document.elementFromPoint(innerWidth / 2, 80)?.closest('.post');
+      const n = at ? Number(at.dataset.n) : current;
+      document.getElementById('progress').textContent = n + ' / ' + made;
+      if (n !== current) {
+        current = n;
+        document.getElementById('at').textContent = '#' + n;
+        history.replaceState({ post: n }, '', '/t/long-topic/716/' + n);
+      }
+    }, { passive: true });
+    // Relative times tick, as on a forum.
+    setInterval(() => {
+      for (const age of document.querySelectorAll('.age')) age.textContent = Math.round((Date.now() - age.dataset.t) / 1000) + 's';
+      document.getElementById('ago').textContent = new Date().toLocaleTimeString();
+    }, 500);
+    let timer = null;
+    function startScrolling() { timer = setInterval(() => scrollBy(0, 150), 16); }
+    function stopScrolling() { clearInterval(timer); }
+    </script></body></html>
+    """
+
+    init() throws {
+        listener = try NWListener(using: .tcp, on: .any)
+        listener.newConnectionHandler = { [queue] connection in
+            connection.start(queue: queue)
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { _, _, _, _ in
+                let body = Data(Self.html.utf8)
+                let head = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+                connection.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in connection.cancel() })
+            }
+        }
+    }
+
+    func start() async throws -> URL {
+        try await withCheckedThrowingContinuation { done in
+            listener.stateUpdateHandler = { [listener] state in
+                switch state {
+                case .ready:
+                    listener.stateUpdateHandler = nil
+                    done.resume(returning: URL(string: "http://127.0.0.1:\(listener.port!.rawValue)/")!)
+                case .failed(let error):
+                    listener.stateUpdateHandler = nil
+                    done.resume(throwing: error)
+                default: break
+                }
+            }
+            listener.start(queue: queue)
+        }
+    }
+}
