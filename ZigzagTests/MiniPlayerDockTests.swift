@@ -784,7 +784,9 @@ struct MiniPlayerDockTests {
             manager.select(second)
             try await Task.sleep(for: .milliseconds(600))
             let playsOn = (try? await session.webView.callAsyncJavaScript("return !document.getElementById('v').paused", contentWorld: .page)) as? Bool
-            #expect(player.holds(first) && player.card === old && old.window != nil && playsOn == true, "a quick return replaced the first video")
+            let kept = player.holds(first) && player.card === old && old.window != nil
+            #expect(kept, "a quick return replaced the first video's card")
+            #expect(playsOn == true, "a quick return stopped the first video")
             // Away for good, the second takes the player once you've stayed away.
             let left = Date()
             manager.select(other)
