@@ -520,6 +520,107 @@ struct MiniPlayerDockShots {
         }
     }
 
+    /// The card as it first shows, a still of the video in it, and settled, its page in it: floating and docked,
+    /// light and dark. Measured: the picture fills the same place in both, so nothing changes as the page takes over.
+    @Test func firstFrameAndSettled() throws {
+        let folder = Self.shots.appendingPathComponent("at-once")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let space = Library.shared.spaces[0].id
+        let onRight = BrowserRootView.sidebarOnRight
+        defer { if BrowserRootView.sidebarOnRight != onRight { BrowserRootView.sidebarOnRight = onRight } }
+        if onRight { BrowserRootView.sidebarOnRight = false }
+        // The video's frame as its page shows it, for the still.
+        func picture(_ size: CGSize) throws -> CGImage {
+            let view = Picture(frame: NSRect(origin: .zero, size: size))
+            view.layoutSubtreeIfNeeded()
+            return try #require(try render(view).cgImage)
+        }
+        func color(_ rep: NSBitmapImageRep, _ point: NSPoint) -> [CGFloat] {
+            let c = rep.colorAt(x: Int(point.x * 2), y: Int(point.y * 2))?.usingColorSpace(.deviceRGB)
+            return [c?.redComponent ?? 0, c?.greenComponent ?? 0, c?.blueComponent ?? 0]
+        }
+        for dark in [false, true] {
+            var middles: [String: [CGFloat]] = [:]
+            for state in ["first", "settled"] {
+                // Floating.
+                let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 380, height: 240), styleMask: [.borderless], backing: .buffered, defer: false)
+                defer { window.close() }
+                window.isReleasedWhenClosed = false
+                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                let content = NSView(frame: NSRect(x: 0, y: 0, width: 380, height: 240))
+                content.wantsLayer = true
+                content.layer?.backgroundColor = (dark ? NSColor(white: 0.12, alpha: 1) : NSColor.white).cgColor
+                window.contentView = content
+                let card = MiniPlayerView(frame: NSRect(x: 30, y: 30, width: 320, height: 180))
+                card.autoresizingMask = []
+                content.addSubview(card)
+                card.siteName = "youtube.com"
+                card.dockControl = .dock
+                card.update(Self.video(playing: true))
+                if state == "first" {
+                    card.setStill(try picture(card.bounds.size), animated: false)
+                } else {
+                    card.debugPageHost.addSubview(Picture(frame: card.bounds))
+                }
+                pump(0.3)
+                let rep = try render(content)
+                let name = "mini-floating-\(state)-\(dark ? "dark" : "light").png"
+                try #require(rep.representation(using: .png, properties: [:])).write(to: folder.appendingPathComponent(name))
+                print("MiniPlayerDockShots \(folder.appendingPathComponent(name).path)")
+                middles["floating \(state)"] = color(rep, NSPoint(x: 190, y: 120))
+
+                // Docked.
+                let manager = TabManager(spaceID: space)
+                defer { manager.invalidate() }
+                let first = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "GitHub")
+                _ = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Hacker News")
+                let playing = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Big Buck Bunny")
+                manager.select(first)
+                let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 620))
+                defer { controller.window?.close() }
+                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                controller.root.frame = NSRect(x: 0, y: 0, width: 900, height: 620)
+                controller.root.layoutSubtreeIfNeeded()
+                pump(0.5)
+                let sidebar = controller.sidebar, dock = sidebar.playerDock
+                sidebar.setNowPlaying([(tab: playing, paused: false)], dock: (tab: playing, control: .undock))
+                let docked = MiniPlayerView()
+                docked.siteName = "videos.example"
+                docked.dockControl = .undock
+                docked.update(Self.video(playing: true))
+                dock.tab = playing
+                dock.aspect = 16.0 / 9
+                dock.adopt(docked)
+                sidebar.dockChanged(animated: false)
+                sidebar.layoutSubtreeIfNeeded()
+                if state == "first" {
+                    docked.setStill(try picture(docked.bounds.size), animated: false)
+                } else {
+                    docked.debugPageHost.addSubview(Picture(frame: docked.bounds))
+                }
+                pump(0.3)
+                let row = try #require(sidebar.nowPlayingCards.first { $0.tab === playing && !$0.isLeaving })
+                Tokens.Motion.settle(row)
+                row.alphaValue = 1
+                let whole = try #require(controller.window?.contentView)
+                let shot = try render(whole)
+                let dockedName = "mini-docked-\(state)-\(dark ? "dark" : "light").png"
+                try #require(shot.representation(using: .png, properties: [:])).write(to: folder.appendingPathComponent(dockedName))
+                print("MiniPlayerDockShots \(folder.appendingPathComponent(dockedName).path)")
+                let inContent = whole.convert(dock.bounds, from: dock)
+                let top = whole.isFlipped ? inContent.minY : whole.bounds.height - inContent.maxY
+                middles["docked \(state)"] = color(shot, NSPoint(x: inContent.midX, y: top + inContent.height / 2))
+                #expect(sidebar.dockShows && row.isCaption, "\(dockedName)")
+            }
+            // The still's picture is where the page's will be: the same color in the card's middle, and never black.
+            for place in ["floating", "docked"] {
+                let first = try #require(middles["\(place) first"]), settled = try #require(middles["\(place) settled"])
+                #expect(zip(first, settled).allSatisfy { abs($0 - $1) < 0.06 }, "\(place) \(dark): \(first) then \(settled)")
+                #expect(first.reduce(0, +) > 0.5, "\(place) \(dark): the still is empty")
+            }
+        }
+    }
+
     /// The controls' places, measured: the same margin at every edge, nothing touching.
     private func measureControls(of card: MiniPlayerView, docked: Bool, name: String) throws {
         card.layoutSubtreeIfNeeded()
