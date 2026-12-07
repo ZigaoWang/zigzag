@@ -1446,9 +1446,12 @@ final class MiniPlayer {
             dock.adopt(card)
             // A panel never shown has no window yet: ordering it out would make one, which holds the switch.
             if self.panel?.isVisible == true { self.panel?.orderOut(nil) }
-            sidebar?.dockChanged(animated: false)
-            // The sidebar may have lost its room on the way: placed again where it landed.
-            if wasGliding { self.place() }
+            // The sidebar may have lost its room on the way: laid out and placed again where it landed. Straight in,
+            // it was laid out for the card just now.
+            if wasGliding {
+                sidebar?.dockChanged(animated: false)
+                self.place()
+            }
         }
         guard animated, sidebar.dockShows, panel?.isVisible == true, let window = sidebar.window else {
             land()
