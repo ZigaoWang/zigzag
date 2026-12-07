@@ -560,7 +560,9 @@ final class MiniPlayer {
         frameFound = nil
         wasChosen = chosen == tab.id || onScreen
 
-        let card = MiniPlayerView()
+        // Made ahead with the panel (`readyPanel`): making one can take more than a frame.
+        let card = spareCard ?? MiniPlayerView()
+        spareCard = nil
         card.siteName = Self.siteName(tab.url)
         card.onBack = { [weak self] in self?.returnToTab() }
         card.onClose = { [weak self] in self?.close() }
@@ -667,14 +669,17 @@ final class MiniPlayer {
 
     /// A panel made ahead of the first card, once a page here has a video.
     private func readyPanel() {
-        guard panels.isEmpty, !makingPanel else { return }
+        guard panels.isEmpty || spareCard == nil, !makingPanel else { return }
         makingPanel = true
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.makingPanel = false
             if self.panels.isEmpty { _ = self.madePanel() }
+            if self.spareCard == nil { self.spareCard = MiniPlayerView() }
         }
     }
+    /// The next card, made ahead with its panel.
+    private var spareCard: MiniPlayerView?
     private var makingPanel = false
 
     /// The card was asked for (Show Video) or taken as you left Zigzag: its video needn't be one that follows.
