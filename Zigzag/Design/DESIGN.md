@@ -530,14 +530,15 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   its sound on and its tab heard (the row's speaker), at least 320 by 180 with half of it in view, however it started
   and however short it is; never a muted autoplay feed, a silent clip left unmuted, a shop's small product video, a
   page's moving background, a card's preview in a link, a video in a tab you muted, or anything on a page that's on
-  its way out to another (`MiniPlayerLayout.followed`). It follows 0.2 s after you leave (`MiniPlayer.takeDelay`):
-  a tab left and come straight back to shows no card. Leaving Zigzag keeps the stricter rule: pressed or turned up by
+  its way out to another (`MiniPlayerLayout.followed`). It shows at once as you leave, with a still of the video cropped from its page
+  until the page itself is in the card, 0.3 s after you left (`MiniPlayer.stayDelay`): a tab left and come straight
+  back to is never touched, and its card goes in its short fade. Leaving Zigzag keeps the stricter rule: pressed or turned up by
   you, or a video of a minute or more (or live) heard for 10 seconds (`PageVideo.isWatched`). The tab's own live page moved in and scaled so only its video shows, never laid out
   again. A third of the page area wide (240 to 480), the video's shape, never over half its height, until you resize
   it by any edge or corner, as a window: the video's shape kept, the opposite edge or corner staying put, from 200
   wide to 80% of the screen, its longer side kept for the next video; `Radius.panel` (the page clipped to it
   with `clipsToBounds`, which a web view's layers obey), the floating layer's hairline and the window's own shadow, first
-  12pt into the page area's bottom right. It grows out of where the video was (`Motion.zoom`; a fade with Reduce Motion) and fades as it closes. Pointing at it brings its
+  12pt into the page area's bottom right. It fades in at its place, growing a little from its middle (`Motion.present`; a fade with Reduce Motion), and fades as it closes. Pointing at it brings its
   controls in a short fade over a light 14% dim and gentle shades at the top and bottom, as Picture in Picture's,
   so white reads over any picture, words in it too. One design at two sizes (`MiniPlayerView.Sizes`): plain white
   glyphs, all medium, on a soft shadow, with a wash only under the pointer (`Color.mediaHover`, `mediaPressed`),
@@ -572,13 +573,12 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   buttons' size, at `Radius.small`; the glyphs, circles (32 to 40pt) and line (3 to 4pt) growing with the card from the narrowest
   sidebar to the floating card's usual 320pt, and a weight heavier in the narrower half; no site name (the row below names it and goes to its tab) and no
   outline, as the rows have none. The row's dock button (a row button before play, the card's glyphs: `chevron.up`
-  shows a folded video), the card's own, or either menu docks it, as does letting go of the floating card with the pointer over the sidebar,
-  where the slot shows as a drop target while it's held there. The card glides between its two places as it settles
-  after a drag (`Motion.snappy`) while the rows make room, and simply lands with Reduce Motion. Docked, it neither
-  resizes nor takes the keyboard; dragged, it lifts out at its floating size under the pointer. Its minimize button
-  folds it into the row, where it plays on in the window out of sight, and it stays folded where the tab list
-  would keep fewer than six rows. It floats whenever the sidebar is hidden or out over the page, its window is out
-  of sight, or it was taken as you left Zigzag, and docked stays the choice (`MiniPlayer.docks`).
+  shows a folded video), the card's own, either menu or Settings docks it, and nothing else: dragging never does.
+  The card glides between its two places (`Motion.snappy`) while the rows make room, and simply lands with Reduce
+  Motion. Docked, it neither resizes, drags nor takes the keyboard. Its minimize button folds it into the row, where
+  it plays on in the window out of sight. It floats whenever the sidebar is hidden or out over the page, too short
+  to keep six rows under it, its window is out of sight, or it was taken as you left Zigzag, and docked stays the
+  choice (`MiniPlayer.docks`).
 - **Mini player when you leave** (`AutoPictureInPicture`, #238): off unless Settings › Tabs › Show a mini player when
   you leave Zigzag is on. Leave Zigzag for another app or desktop while the tab you're on (the focused half of a split,
   a private window's) plays a video you were watching, with sound and in view, and the video moves into the window's
