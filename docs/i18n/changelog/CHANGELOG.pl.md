@@ -10,6 +10,10 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Zmieniono
 - Miniodtwarzacz pojawia się w chwili, gdy opuszczasz kartę, w której wideo jest odtwarzane z dźwiękiem, za każdym razem, od razu z obrazem wideo, i zawsze tam, gdzie wskazują Ustawienia › Karty › Miniodtwarzacz: jako pływający albo na pasku bocznym. Tylko to ustawienie i przycisk dokowania w odtwarzaczu lub w jego wierszu „Teraz odtwarzane” zmieniają miejsce, w którym się pojawia: przeciągnięcie nad pasek boczny już go nie dokuje, a zadokowanego wideo nie da się już wyciągnąć. Gdy pasek boczny jest ukryty albo za niski dla wideo, unosi się ono zamiast chować się w swoim wierszu, a odtwarzacz, który został zminimalizowany lub zamknięty, wraca, gdy następnym razem opuścisz jego kartę podczas odtwarzania. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
+### Naprawiono
+- W przeglądzie kart karta podziału pokazuje każdą stronę tak jak w oknie, z paskiem nad nią (Wstecz, Dalej, Wczytaj ponownie i adres) oraz z tym samym odstępem i tymi samymi rogami między stronami. Wcześniej paski były pominięte. Gdy Ustawienia › Karty › Pokazuj paski nad stronami w podziale jest wyłączone, karta też ich nie ma. Karta pliku również pokazuje pasek nad plikiem.
+
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.

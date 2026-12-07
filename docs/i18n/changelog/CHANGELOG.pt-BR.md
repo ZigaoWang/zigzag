@@ -10,6 +10,10 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ### Alterado
 - O mini player aparece no momento em que você sai de uma aba cujo vídeo está tocando com som, todas as vezes, já com uma imagem do vídeo, e sempre onde indica Ajustes › Abas › Posição do mini player: flutuante ou na barra lateral. Só esse ajuste e o botão de encaixar no player ou na linha Em reprodução dele mudam onde ele aparece: arrastá-lo sobre a barra lateral não o encaixa mais, e um vídeo encaixado não é mais arrastado para fora. Com a barra lateral oculta ou baixa demais para o vídeo, ele flutua em vez de se esconder na linha, e um que você minimizou ou fechou volta na próxima vez que você sair da aba enquanto o vídeo toca. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
+### Corrigido
+- Na visão geral das abas, o cartão de uma divisão mostra cada página como ela está na janela, com a barra acima dela (Voltar, Avançar, Recarregar e o endereço) e o mesmo espaço e os mesmos cantos entre as páginas. Antes, as barras não apareciam. Com Ajustes › Abas › Mostrar barras acima das páginas divididas desligado, o cartão também não tem barras. O cartão de um arquivo também mostra a barra sobre o arquivo.
+
+
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.

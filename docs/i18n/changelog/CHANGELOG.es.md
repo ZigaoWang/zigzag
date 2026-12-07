@@ -10,6 +10,10 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Cambios
 - El minirreproductor aparece en el momento en que sales de una pestaña cuyo vídeo se reproduce con sonido, todas las veces, ya con una imagen del vídeo, y siempre donde indica Ajustes › Pestañas › Minirreproductor: flotante o en la barra lateral. Solo ese ajuste y el botón de acoplar del reproductor o de su fila En reproducción cambian dónde aparece: arrastrarlo sobre la barra lateral ya no lo acopla, y un vídeo acoplado ya no se arrastra fuera. Con la barra lateral oculta o demasiado baja para el vídeo, flota en lugar de esconderse en su fila, y uno que minimizaste o cerraste vuelve la próxima vez que sales de su pestaña mientras se reproduce. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
+### Correcciones
+- En la vista general de pestañas, la tarjeta de una vista dividida muestra cada página como está en la ventana, con su barra encima (Atrás, Adelante, Recargar y la dirección) y el mismo espacio y las mismas esquinas entre las páginas. Antes faltaban las barras. Con Ajustes › Pestañas › Mostrar barras sobre las páginas divididas desactivado, la tarjeta tampoco las tiene. La tarjeta de un archivo también muestra la barra sobre el archivo.
+
+
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.

@@ -10,6 +10,10 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Değişiklikler
 - Mini oynatıcı, videosu sesli oynayan bir sekmeden ayrıldığınız anda, her seferinde, içinde videonun bir görüntüsüyle ve her zaman Ayarlar › Sekmeler › Mini oynatıcı’nın söylediği yerde görünür: yüzen ya da kenar çubuğunda. Yerini yalnızca bu ayar ile oynatıcıdaki ya da Şu an çalıyor satırındaki yerleştirme düğmesi değiştirir: oynatıcıyı kenar çubuğunun üzerine sürüklemek artık onu yerleştirmez ve yerleştirilmiş bir video artık dışarı sürüklenmez. Kenar çubuğu gizliyken ya da video için fazla kısayken satırına saklanmak yerine yüzer; simge durumuna küçülttüğünüz ya da kapattığınız oynatıcı da video oynarken sekmesinden bir sonraki ayrılışınızda geri gelir. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
+### Düzeltmeler
+- Sekme genel görünümünde bölünmüş görünümün kartı, her sayfayı penceredeki gibi gösteriyor: üstünde çubuğu (Geri, İleri, Yeniden Yükle ve adres) ve sayfalar arasında aynı boşluk ve köşelerle. Önceden çubuklar eksikti. Ayarlar › Sekmeler › Bölünmüş sayfaların üstünde çubukları göster kapalıyken kartta da çubuk yok. Bir dosyanın kartı da dosyanın üstündeki çubuğu gösteriyor.
+
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.

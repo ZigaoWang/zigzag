@@ -10,6 +10,10 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Gewijzigd
 - De minispeler verschijnt op het moment dat je een tabblad verlaat waarvan de video met geluid afspeelt, elke keer, al met een beeld van de video erin, en altijd waar Instellingen › Tabbladen › Minispeler het zegt: zwevend of in de navigatiekolom. Alleen die instelling en de vastzetknop op de speler of in zijn rij ‘Speelt nu af’ veranderen waar hij komt: slepen over de navigatiekolom zet hem niet meer vast, en een vastgezette video sleep je er niet meer uit. Als de navigatiekolom verborgen is of te laag voor de video, zweeft hij in plaats van zich in zijn rij te verstoppen, en een speler die je hebt geminimaliseerd of gesloten komt terug zodra je het tabblad weer verlaat terwijl de video afspeelt. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 
+### Opgelost
+- In het tabbladoverzicht toont de kaart van een gesplitste weergave elke pagina zoals in het venster, met de balk erboven (Terug, Vooruit, Laad opnieuw en het adres) en dezelfde ruimte en hoeken tussen de pagina’s. Eerder ontbraken de balken. Staat Instellingen › Tabbladen › Balken boven gesplitste pagina’s tonen uit, dan heeft de kaart ze ook niet. De kaart van een bestand toont ook de balk boven het bestand.
+
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.
