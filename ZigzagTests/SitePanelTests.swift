@@ -191,7 +191,7 @@ struct SitePanelLayoutTests {
             #expect(row() == "\(SiteUserAgents.title): \(SiteUserAgents.ownTitle)")
             panel.debugChooseRow("3 \(SiteUserAgents.title)")
             #expect(SiteUserAgents.choice(for: slack) == .safariLatest)
-            #expect(row() == "\(SiteUserAgents.title): \(SiteUserAgents.safariLatestTitle)")
+            #expect(row() == "\(SiteUserAgents.title): \(SiteUserAgents.safariTitle(SiteUserAgents.latestSafari()))")
             panel.debugChooseRow("4 \(SiteUserAgents.title)")
             #expect(SiteUserAgents.choice(for: slack) == .chrome)
             panel.debugChooseRow("0 \(SiteUserAgents.title)")
