@@ -1041,7 +1041,7 @@ struct SpaceSwipeShots {
         link.add(to: .main, forMode: .common)
         defer { link.invalidate() }
         try await Task.sleep(for: .milliseconds(100))
-        var moves: [Double] = []
+        var moves: [Double] = [], work: [Double] = []
         // Events every 8 ms, as a trackpad sends them: `shares` of the sidebar's width, then the fingers lift.
         func swipe(_ shares: [Double], direction: Double) async throws -> (began: CFTimeInterval, lifted: CFTimeInterval, ended: CFTimeInterval) {
             let began = CACurrentMediaTime()
@@ -1051,9 +1051,10 @@ struct SpaceSwipeShots {
                 try await Task.sleep(for: .milliseconds(8))
                 let to = share * width * direction
                 let event = try #require(scroll(-(to - last), phase: 2))
-                let start = CACurrentMediaTime()
+                let start = CACurrentMediaTime(), cpu = Ticks.mainCPU()
                 _ = sidebar.handleSwipe(event)
                 moves.append((CACurrentMediaTime() - start) * 1000)
+                work.append((Ticks.mainCPU() - cpu) * 1000)
                 last = to
             }
             try await Task.sleep(for: .milliseconds(8))
@@ -1075,36 +1076,53 @@ struct SpaceSwipeShots {
         let frame = ticks.frame * 1000
         for (name, span) in [("idle", idle), ("slow", slow), ("flick", flick)] {
             for (part, from, to) in [("moving", span.began, span.lifted), ("landing", span.lifted, span.ended)] where to > from {
-                let times = ticks.times.filter { $0 >= from && $0 <= to }
+                let seen = zip(ticks.times, ticks.cpu).filter { $0.0 >= from && $0.0 <= to }
+                let times = seen.map(\.0)
                 let pairs = zip(times, times.dropFirst()).map { ($0, ($1 - $0) * 1000) }
+                // The main thread's own work between two frames: a frame missed while it worked, the app's doing.
+                let busy = zip(seen, seen.dropFirst()).map { ($1.1 - $0.1) * 1000 }
                 let gaps = pairs.map(\.1).sorted()
                 guard !gaps.isEmpty else { Issue.record("\(label) \(name) \(part): no frames"); continue }
                 let late = pairs.filter { $0.1 > frame * 1.5 }
                 report.append(String(format: "%@ %@ %@: %d frames, p50 %.1f, p95 %.1f, max %.1f ms, %d over 1.5×", label, name, part, gaps.count,
                                      gaps[gaps.count / 2], gaps[Int(Double(gaps.count) * 0.95)], gaps.last ?? 0, late.count))
-                let at = late.map { String(format: "%.0f ms at %.0f", $0.1, ($0.0 - span.began) * 1000) }
                 // Never a stall, moving or landing: a frame missed now and then the test host misses on its own too
-                // (`idle`), and more with other tests running beside it. A page coming back into the window used to
-                // hold a landing for a quarter second (`BrowserWindowController.prepareMove`).
+                // (`idle`), and more with other tests running beside it. A long gap the main thread spent working is
+                // the app's; one it spent waiting for a busy Mac's CPU is the test host's. A page coming back into the
+                // window used to hold a landing for a quarter second (`BrowserWindowController.prepareMove`): a hang
+                // fails either way.
                 guard name != "idle" else { continue }
-                if gaps.last ?? 0 > frame * 3.5 { misses.append("\(name) \(part): \(at)") }
+                let stalls = zip(pairs, busy).filter { pair, work in (pair.1 > frame * 3.5 && work > frame * 3) || pair.1 > 150 }
+                if !stalls.isEmpty {
+                    misses.append("\(name) \(part): \(stalls.map { pair, work in String(format: "%.0f ms (%.0f busy) at %.0f", pair.1, work, (pair.0 - span.began) * 1000) })")
+                }
             }
         }
         let sortedMoves = moves.sorted()
         report.append(String(format: "%@ per move %.2f/%.2f/%.1f ms", label, sortedMoves[sortedMoves.count / 2], sortedMoves[Int(Double(sortedMoves.count) * 0.95)], sortedMoves.last ?? 0))
+        let sortedWork = work.sorted()
+        let p90 = sortedWork[Int(Double(sortedWork.count) * 0.9)]
+        report.append(String(format: "%@ per move CPU %.2f/%.2f/%.1f ms", label, sortedWork[sortedWork.count / 2], p90, sortedWork.last ?? 0))
         print("FRAMES " + report.joined(separator: "; "))
+        // Every move well inside a frame of the main thread's own time; it takes about a millisecond.
+        if p90 > frame * 0.5 { misses.append(String(format: "moves take %.1f ms of CPU at p90", p90)) }
         #expect(misses.isEmpty, "\(label): \(misses)")
     }
 
     /// Frame pacing seen by the main thread: a display link's ticks while a swipe runs.
     final class Ticks: NSObject {
         var times: [CFTimeInterval] = []
+        /// The main thread's CPU time at each frame.
+        var cpu: [CFTimeInterval] = []
         /// How long a frame is on this display.
         var frame: CFTimeInterval = 1.0 / 120
         @objc func tick(_ link: CADisplayLink) {
             times.append(link.timestamp)
+            cpu.append(Self.mainCPU())
             if link.duration > 0 { frame = link.duration }
         }
+        /// The CPU time this thread has had, in seconds: called on the main thread, the main thread's own work.
+        static func mainCPU() -> CFTimeInterval { Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1e9 }
     }
 
     /// A page's picture as one read from disk is: pixels, at the screen's scale, not yet made ready to draw.
