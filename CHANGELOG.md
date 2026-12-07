@@ -5,13 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### New
-- Rest the pointer on a collapsed folder in the sidebar and a panel beside it lists the folder's tabs. Click one to open it, and the folder stays collapsed. A folder with more than 8 tabs has a filter at the top: click it and type to narrow the list by name or address, then pick with the arrow keys and Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
-
-### Fixed
-- Swiping between spaces into or out of a split view, each page keeps its bar above it the whole way, or stays without one if you turned the bars off, instead of the bars appearing and the pages jumping down as you let go. The gap between the pages stays as well, instead of closing for a moment as you let go. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Switching to a tab that can't be shown as you left it (left more than a day ago, resized since, at another address by now, or opened in the background) no longer waits for the page to draw either: the page's own color shows for a moment and the page takes over as soon as it's ready. A page wider than 1280 points now shows as you left it too.
-
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.
@@ -47,6 +40,7 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - Site Search now learns the sites you search on: search once in a site's own search box, and from then on typing its name in the address bar and pressing Tab searches that site. Settings › Search lists your sites, the learned ones and Zigzag's own, each with its shortcut; click any of them, Zigzag's own too, to edit it or turn it off. Built-in ones can be deleted or changed, and restored. To add a site, search it for anything and paste the address of the results page. Nothing is learned in private windows. ([#710](https://github.com/ZigaoWang/zigzag/issues/710))
 - Settings › Appearance has Pictures in dark PDFs: on a PDF's dark pages, pictures can be Dimmed or shown in Grayscale, so a bright picture doesn't stand out at night. They stay as they are until you choose. ([#673](https://github.com/ZigaoWang/zigzag/issues/673))
 - The mini player can dock in the sidebar. Click Dock in Sidebar on the player or its now-playing row, or drag it onto the sidebar, and the video sits above that row, covering none of the page. Drag it out or click the button again and it floats; its minimize button folds it into the row. With the sidebar hidden it floats, and goes back when the sidebar is shown. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Rest the pointer on a collapsed folder in the sidebar and a panel beside it lists the folder's tabs. Click one to open it, and the folder stays collapsed. A folder with more than 8 tabs has a filter at the top: click it and type to narrow the list by name or address, then pick with the arrow keys and Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
 
 ### Changed
 - Any number of extensions can be pinned. The address bar shows three: a new pin takes a spot there at once, and the one it moves out stays pinned, at the top of Site Controls' extensions. Pin to Address and Unpin from Address in an extension's menu are now Pin to Address Bar and Unpin from Address Bar, since a pin is for every site. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -208,6 +202,8 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - A feed like YouTube Shorts stays on the clip you left when its video goes into the mini player, floating or docked: the page is no longer scrolled to show a video that's bigger than the window or in a feed that snaps from clip to clip, and docking no longer changes the page's size by a fraction. A page you come back to from a tab without the bar above the page is no longer laid out at two heights. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - A download rule that hands a link to a service like aria2 no longer sends a file name Zigzag only guessed from the address, which saved a file with no name in its address under a UUID or a hash: a parameter that is only {filename}, like aria2's out, is left out then, so the service uses the name the site gives. A name the site sent with the file is passed on, a parameter that is only one token with no value, like {referrer}, is left out the same way, and a download clicked twice while its handoff is under way is handed off once. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#714](https://github.com/ZigaoWang/zigzag/issues/714))
 - A video playing with sound you can hear now follows you into the mini player the first time you leave its tab, however it started and however short it is: one opened from a link or a thumbnail no longer waits for the second time. A silent clip, a video in a tab you muted, and a tab you leave and come straight back to show no mini player. Show Video on a now-playing row shows where the video will go, the sidebar or floating, keeps you on your tab even on a double-click, and is also on the row in the sidebar from the screen edge. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Swiping between spaces into or out of a split view, each page keeps its bar above it the whole way, or stays without one if you turned the bars off, instead of the bars appearing and the pages jumping down as you let go. The gap between the pages stays as well, instead of closing for a moment as you let go. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Switching to a tab that can't be shown as you left it (left more than a day ago, resized since, at another address by now, or opened in the background) no longer waits for the page to draw either: the page's own color shows for a moment and the page takes over as soon as it's ready. A page wider than 1280 points now shows as you left it too.
 
 ## [0.10.3] - 2026-12-03
 
