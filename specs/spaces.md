@@ -17,8 +17,10 @@
   Test: SpaceSwitchLookTests.aSwipeDrawsEachSpaceInItsOwnColors
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
   Test: SpaceSwipeShots.aSwipeIsOneSurface
-- Mid-swipe, the next space's page slides in beside the page with the fingers as a card: its selected tab's picture; a tab in a split shows its pages side by side, each where it sits. An empty space has no card: its wordmark stays in the middle and fades, the one going out as the one coming in fades in, under any card sliding over it. Letting go or calling it off finishes the same moves and fades with no jump, and the page stays live.
+- Mid-swipe, the next space's page slides in beside the page with the fingers as a card: its selected tab's picture; a tab in a split shows its pages each where it sits, as its card rests: the page's strip above it as the card has it (none with the bars turned off, or for a strip up in the bar above the page), and the page's picture under it at the page's own frame. Nothing of a split appears, moves or changes size as the fingers lift or the landing ends, coming in or going out. An empty space has no card: its wordmark stays in the middle and fades, the one going out as the one coming in fades in, under any card sliding over it. Letting go or calling it off finishes the same moves and fades with no jump, and the page stays live.
   Test: SpaceSwitchLookTests.aSwipeSlidesTheNextSpacesPageIn
+  Test: SpaceSwitchLookTests.aSwipeDrawsASplitsStripsAsTheyRest
+  Test: SpaceSwitchLookTests.aSplitsPictureMatchesItsCardsInEveryWindowLayout
   Test: WordmarkPlaceTests.everyWordmarkSitsOnTheSamePixels
   Test: WordmarkPlaceTests.aSwitchMidSwipeLeavesNoPictureBehind
   Test: EverydayFlowsTests.aSpaceSwipeLeavesThePageLive
