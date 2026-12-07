@@ -1153,7 +1153,14 @@ final class BrowserRootView: SpaceFrameView {
         barOffset = 0
         paneBarOffsets = Array(repeating: 0, count: after)
         // Like the sidebar, a split moves the window's layout: it animates from the keyboard too.
-        guard animated, !Tokens.Motion.reduceMotion, window != nil else { needsLayout = true; return }
+        // Under a space swipe's picture the panes take their places at once: one still on its way to its half would
+        // show through the seam between the picture's panes.
+        guard animated, !Tokens.Motion.reduceMotion, window != nil, !pagesMoving else {
+            needsLayout = true
+            // In place now, the new panes showing, for the landing to carry them with the picture.
+            if pagesMoving { layoutSubtreeIfNeeded() }
+            return
+        }
         placeStrips(animated: true)
         let cards = paneCards
         let leaving = after < before ? Array(cards[after..<before]) : []
