@@ -634,6 +634,60 @@ final class BrowserRootView: SpaceFrameView {
         return (frame, frame.height - pane.height)
     }
 
+    /// A tab's card as it rests in the page area, for the tab overview's picture of it: a split's panes (in `order`),
+    /// each with its strip and its page where they sit, or one page under its file's bar; nil for a page alone.
+    /// Not `drawsStrips`: strips not drawn before are left out, and `Resting.lacksStrips` says so.
+    func restingPicture(of tab: Tab, split: (panes: [Tab], shape: TileShape)?, focused: Tab?, order: [Tab], drawsStrips: Bool = true) -> PagePicture.Resting? {
+        let area = cardFrame
+        guard area.width > 0, area.height > 0 else { return nil }
+        let look = Library.shared.space(tab.spaceID)?.windowAppearance ?? effectiveAppearance
+        func local(_ r: NSRect) -> CGRect { r.offsetBy(dx: -area.minX, dy: -area.minY) }
+        let panes = restingPanes(split, focused: focused)
+        guard !panes.isEmpty else {
+            let under = Self.fileBarRoom(of: tab)
+            guard under > 0, let bar = tab.fileBarPicture else { return nil }
+            let whole = CGRect(origin: .zero, size: area.size)
+            let page = PagePicture.Resting.Pane(card: whole, page: CGRect(x: 0, y: under, width: area.width, height: max(0, area.height - under)),
+                                                fileBar: CGRect(x: 0, y: 0, width: area.width, height: under), fileBarPicture: bar)
+            return PagePicture.Resting(size: area.size, panes: [page])
+        }
+        var drawn: [UUID: PagePicture.Resting.Pane] = [:]
+        var lacks = false
+        for pane in panes {
+            guard let page = pane.tab else { return nil }
+            let card = pane.frame.intersection(area)
+            let barTop = pane.frame.minY + PageCardView.pageTop(band: pane.band, strip: pane.strip), top = barTop + pane.under
+            var part = PagePicture.Resting.Pane(card: local(card), page: local(NSRect(x: card.minX, y: top, width: card.width, height: max(0, card.maxY - top))),
+                                                ground: SwipePageView.ground(pane.ground, in: look))
+            if let strip = pane.strip, !(strip.floats && !strip.revealed) {
+                let ground = pane.ground ?? Tokens.Color.cardBackground
+                part.strip = local(NSRect(x: card.minX, y: pane.frame.minY + pane.band - PageCardView.stripAway(strip), width: card.width, height: PaneHeaderView.height))
+                part.stripPicture = stripPainter.picture(of: page, in: pane.shape, width: card.width, look: look, ground: ground, draws: drawsStrips)
+                if part.stripPicture == nil { lacks = true }
+                part.stripAlpha = Float(PageCardView.stripAlpha(strip, focused: pane.focused))
+                if strip.floats { part.stripBacking = SwipePageView.ground(ground, in: look) }
+            }
+            if pane.under > 0, let bar = page.fileBarPicture {
+                part.fileBar = local(NSRect(x: card.minX, y: barTop, width: card.width, height: pane.under))
+                part.fileBarPicture = bar
+            }
+            drawn[page.id] = part
+        }
+        let ordered = order.compactMap { drawn[$0.id] }
+        guard ordered.count == panes.count else { return nil }
+        let edge = self.card.look
+        return PagePicture.Resting(size: area.size, panes: ordered, radius: edge.radius,
+                                   edgeColor: edge.edgeColor.flatMap { $0.copy(alpha: $0.alpha * CGFloat(edge.edgeOpacity)) }, edgeWidth: edge.edgeWidth,
+                                   lacksStrips: lacks)
+    }
+
+    /// Draws the strips for `restingPicture`, out of sight in this window, in its scale.
+    private lazy var stripPainter: StripPainter = {
+        let painter = StripPainter()
+        addSubview(painter, positioned: .below, relativeTo: nil)
+        return painter
+    }()
+
     /// The room a file's bar takes over `tab`'s page (`Tab.fileHeader`), there once the page is shown.
     private static func fileBarRoom(of tab: Tab) -> CGFloat {
         tab.fileHeader != nil || (tab.webView == nil && FilePage.isViewer(tab.url)) ? FileHeaderView.height : 0

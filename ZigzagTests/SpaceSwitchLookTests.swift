@@ -1117,6 +1117,76 @@ struct SpaceSwitchLookTests {
         }
     }
 
+    /// The tab overview draws a split's card as its panes rest in the window, scaled to the card: each strip where its
+    /// card has it, as strong (none with the bars off), and each page under it, within a point. The strips are
+    /// pictures: nothing on the card answers the pointer but the card. Side by side and stacked, light and dark, the
+    /// bars on and off; shots to build/test-logs/shots.
+    @Test func theOverviewDrawsASplitsStripsAsTheyRest() async throws {
+        func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+        for strips in [true, false] {
+            for (layout, dark) in ["side", "stacked"].flatMap({ layout in [true, false].map { (layout, $0) } }) {
+                try await withStrips(strips) {
+                    try await besideASplit(layout, dark: dark) { controller, _, work, _, panes in
+                        let label = "\(layout), \(dark ? "dark" : "light"), bars \(strips ? "on" : "off")"
+                        let root = controller.root, manager = controller.tabManager
+                        for tab in panes {
+                            tab.debugUseSnapshot(markedPicture(root.card.frame.size))
+                            tab.prepareReadySnapshot()
+                        }
+                        manager.switchToSpace(work.id)
+                        manager.select(panes[1])
+                        try await Task.sleep(for: .milliseconds(400))
+                        root.layoutSubtreeIfNeeded()
+                        let live = liveParts(root)
+                        try #require(live.count == 2, "\(label): \(live.count) live panes")
+                        controller.desk.show()
+                        try await Task.sleep(for: .milliseconds(1200))
+                        let content = try #require(controller.window?.contentView)
+                        content.layoutSubtreeIfNeeded()
+                        let card = try #require(all(content).compactMap { $0 as? TabThumbnailView }.first { $0.pages.count == 2 && $0.window != nil }, "\(label)")
+                        let parts = card.debugRestingParts
+                        try #require(parts.count == 2, "\(label): \(parts.count) panes on the card")
+                        // The page area onto the card's picture.
+                        let area = root.convert(root.cardFrame, to: nil), clip = card.imageClip.convert(card.imageClip.bounds, to: nil)
+                        let sx = clip.width / area.width, sy = clip.height / area.height
+                        func onCard(_ r: NSRect) -> NSRect {
+                            NSRect(x: clip.minX + (r.minX - area.minX) * sx, y: clip.minY + (r.minY - area.minY) * sy, width: r.width * sx, height: r.height * sy)
+                        }
+                        func far(_ a: NSRect, _ b: NSRect) -> Bool {
+                            abs(a.minX - b.minX) > 1 || abs(a.minY - b.minY) > 1 || abs(a.maxX - b.maxX) > 1 || abs(a.maxY - b.maxY) > 1
+                        }
+                        for ((tab, part), drawn) in zip(zip(card.pages, parts), card.picture.debugParts) {
+                            let want = try #require(live[tab.id], "\(label) \(tab.title)")
+                            let cardWant = onCard(want.card.intersection(area)), pageWant = onCard(want.page.intersection(area))
+                            #expect(!far(part.card, cardWant), "\(label) \(tab.title): card \(part.card) for \(cardWant)")
+                            #expect(!far(part.page, pageWant), "\(label) \(tab.title): page \(part.page) for \(pageWant)")
+                            #expect((part.strip != nil) == (want.strip != nil), "\(label) \(tab.title): strip \(String(describing: part.strip)) for \(String(describing: want.strip))")
+                            #expect((part.strip != nil) == strips, "\(label) \(tab.title)")
+                            if let got = part.strip, let strip = want.strip {
+                                #expect(!far(got, onCard(strip)), "\(label) \(tab.title): strip \(got) for \(onCard(strip))")
+                                #expect(abs(CGFloat(drawn.stripLayer?.opacity ?? 0) - want.stripAlpha) < 0.01, "\(label) \(tab.title): strip at \(drawn.stripLayer?.opacity ?? 0)")
+                                #expect(drawn.stripLayer?.contents != nil, "\(label) \(tab.title): the strip is drawn")
+                                // Only the card answers there: the strip is a picture.
+                                let point = try #require(card.superview).convert(NSPoint(x: got.midX, y: got.midY), from: nil)
+                                #expect(card.hitTest(point) === card, "\(label) \(tab.title): \(String(describing: card.hitTest(point)))")
+                            }
+                        }
+                        #expect(!all(card).contains { $0 is PaneHeaderView }, "\(label): no live strip on the card")
+                        for painter in all(root).compactMap({ $0 as? StripPainter }) {
+                            #expect(painter.hitTest(NSPoint(x: painter.frame.midX, y: painter.frame.midY)) == nil)
+                            #expect(painter.accessibilityChildren()?.isEmpty == true)
+                            #expect(!painter.frame.intersects(root.bounds), "\(label): the painter is out of sight")
+                        }
+                        try ContentPolishShots.save(content, "overview-split-\(layout)-bars-\(strips ? "on" : "off")", dark: dark)
+                        try ContentPolishShots.save(card, "overview-split-card-\(layout)-bars-\(strips ? "on" : "off")", dark: dark, scale: 4)
+                        controller.desk.hide(openingTab: nil)
+                        try await Task.sleep(for: .milliseconds(500))
+                    }
+                }
+            }
+        }
+    }
+
     /// The same with the window laid out other ways: the sidebar hidden, the address above the page (the top panes'
     /// strips are up in the bar, their cards reaching up behind it), four pages, and the page framed. The picture's
     /// cards, strips and pages are where the live ones are once the space has switched.

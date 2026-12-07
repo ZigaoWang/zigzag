@@ -469,6 +469,52 @@ final class TitleBandGuard: NSControl {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
+/// Draws a pane's strip as a picture (the tab overview's split cards): one strip, kept out of sight and out of reach in
+/// the window so it draws in the window's scale, dressed and drawn as each pane's would be.
+final class StripPainter: NSView {
+    private let header = PaneHeaderView()
+    private let pictures = NSCache<NSString, CGImage>()
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        header.makePicture()
+        addSubview(header)
+        pictures.countLimit = 64
+        setAccessibilityElement(false)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    override func accessibilityChildren() -> [Any]? { [] }
+    override var acceptsFirstResponder: Bool { false }
+
+    /// `page`'s strip in a split laid out as `shape`, `width` wide, on `ground` in `look`; kept until any of it changes.
+    /// Not `draws`: only one kept already, nil if it would have to be drawn.
+    func picture(of page: Tab, in shape: TileShape, width: CGFloat, look: NSAppearance, ground: NSColor, draws: Bool = true) -> CGImage? {
+        let width = round(width)
+        guard width > 0 else { return nil }
+        let color = ground.usingColorSpace(.sRGB).map { String(format: "%.3f %.3f %.3f %.3f", $0.redComponent, $0.greenComponent, $0.blueComponent, $0.alphaComponent) } ?? "\(ground)"
+        let key = "\(page.id) \(page.url?.absoluteString ?? "") \(page.isLoading) \(page.canGoBackOrReturn) \(page.canGoForward) \(page.isNotSecure) "
+            + "\(shape) \(width) \(look.name.rawValue) \(color) \(window?.backingScaleFactor ?? 2)" as NSString
+        if let kept = pictures.object(forKey: key) { return kept }
+        guard draws else { return nil }
+        // Off the window's left, where nothing shows.
+        frame = NSRect(x: -4 * width, y: 0, width: width, height: PaneHeaderView.height)
+        header.frame = bounds
+        header.dress(for: page, in: shape, vertical: shape.isStacked, zoomed: false)
+        header.look = look
+        header.ground = ground
+        header.layoutSubtreeIfNeeded()
+        defer { header.show(nil) }
+        guard let rep = header.bitmapImageRepForCachingDisplay(in: header.bounds) else { return nil }
+        header.cacheDisplay(in: header.bounds, to: rep)
+        guard let image = rep.cgImage else { return nil }
+        pictures.setObject(image, forKey: key)
+        return image
+    }
+}
+
 /// A pane's address: a small field with a faint fill and 1px border; clicking edits it. The top bar has one too
 /// (`TopBarView.pill`) for a single page (#275).
 final class PaneAddressView: InteractiveView {

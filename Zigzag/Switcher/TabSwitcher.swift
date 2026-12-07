@@ -21,6 +21,39 @@ final class PagePicture {
     /// A picture with no ready copy yet is left out for now rather than shown as it is, until this is turned off.
     var waitsForReadyCopies = false
 
+    /// A tab's card as it rests in the window, in the page area's points from its top left: each pane's card, its
+    /// strip and file's bar as pictures, and its page under them (`BrowserRootView.restingPicture`).
+    struct Resting {
+        struct Pane {
+            var card: CGRect
+            var page: CGRect
+            var ground: CGColor?
+            var strip: CGRect?
+            var stripPicture: CGImage?
+            var stripAlpha: Float = 1
+            /// Under a strip brought over the page.
+            var stripBacking: CGColor?
+            var fileBar: CGRect?
+            var fileBarPicture: CGImage?
+        }
+        var size: CGSize
+        var panes: [Pane]
+        var radius: CGFloat = 0
+        var edgeColor: CGColor?
+        var edgeWidth: CGFloat = 0
+        /// Some strip is still to be drawn.
+        var lacksStrips = false
+    }
+    /// Draws the pages as they rest, scaled to the picture, in place of the plain layout; read at the next `show`.
+    var resting: Resting?
+    /// Each pane's strip and file's bar, made the first time a resting card needs them.
+    private var strips: [CALayer?] = Array(repeating: nil, count: TileShape.maxPanes)
+    private var fileBars: [CALayer?] = Array(repeating: nil, count: TileShape.maxPanes)
+    /// The resting panes laid out now; nil while the plain layout shows.
+    private var laidResting: Resting?
+    /// Whether a split shows as its resting panes, its gaps clear.
+    var showsRestingSplit: Bool { (laidResting?.panes.count ?? 0) > 1 }
+
     init() {
         for (pane, image) in zip(panes, images) {
             pane.masksToBounds = true
@@ -64,6 +97,12 @@ final class PagePicture {
         Tokens.Motion.withoutAnimation {
             layer.bounds.size = size
             let b = layer.bounds
+            let count = shape?.regions.count ?? 1
+            if let resting, resting.panes.count == count, resting.size.width > 0, resting.size.height > 0 {
+                layoutResting(resting, in: b)
+                return
+            }
+            if laidResting != nil { clearResting() }
             let frames = shape?.frames(in: b, gap: 1) ?? [b]
             // Worked out top-down, as the window lays its panes out; a layer's y runs up.
             func up(_ r: CGRect) -> CGRect { CGRect(x: r.minX, y: b.height - r.maxY, width: r.width, height: r.height) }
@@ -84,10 +123,97 @@ final class PagePicture {
 
     private func fill(_ index: Int, in rect: CGRect) {
         panes[index].frame = rect
+        cover(index, CGRect(origin: .zero, size: rect.size))
+    }
+
+    /// The page's picture over `rect` of its pane, scaled to cover it and pinned to its top left.
+    private func cover(_ index: Int, _ rect: CGRect) {
         guard images[index].contents != nil, let size = sizes[index], size.width > 0, size.height > 0 else { return }
         let scale = max(rect.width / size.width, rect.height / size.height)
         let w = size.width * scale, h = size.height * scale
-        images[index].frame = CGRect(x: 0, y: rect.height - h, width: w, height: h)
+        images[index].frame = CGRect(x: rect.minX, y: rect.maxY - h, width: w, height: h)
+    }
+
+    /// Each pane as it rests in the window, scaled from the page area to `b`: its card, its strip, its file's bar and
+    /// its page, the gaps between them clear.
+    private func layoutResting(_ resting: Resting, in b: CGRect) {
+        laidResting = resting
+        #if DEBUG
+        debugParts = []
+        #endif
+        let sx = b.width / resting.size.width, sy = b.height / resting.size.height
+        func scaled(_ r: CGRect) -> CGRect { CGRect(x: r.minX * sx, y: r.minY * sy, width: r.width * sx, height: r.height * sy) }
+        let split = resting.panes.count > 1
+        for (i, pane) in panes.enumerated() {
+            guard i < resting.panes.count else { pane.isHidden = true; continue }
+            let part = resting.panes[i]
+            let card = scaled(part.card)
+            pane.isHidden = false
+            pane.frame = CGRect(x: card.minX, y: b.height - card.maxY, width: card.width, height: card.height)
+            pane.backgroundColor = part.ground
+            pane.cornerRadius = split ? resting.radius * min(sx, sy) : 0
+            pane.cornerCurve = .continuous
+            pane.borderColor = split ? resting.edgeColor : nil
+            pane.borderWidth = split ? resting.edgeWidth : 0
+            // Within the pane, top-down from its card's top left; a layer's y runs up.
+            func inPane(_ r: CGRect) -> CGRect {
+                let s = scaled(r)
+                return CGRect(x: s.minX - card.minX, y: card.maxY - s.maxY, width: s.width, height: s.height)
+            }
+            cover(i, inPane(part.page))
+            place(&strips[i], in: pane, at: part.strip.map(inPane), picture: part.stripPicture, opacity: part.stripAlpha, backing: part.stripBacking)
+            place(&fileBars[i], in: pane, at: part.fileBar.map(inPane), picture: part.fileBarPicture, opacity: 1, backing: nil)
+            #if DEBUG
+            func inPicture(_ r: CGRect) -> CGRect { inPane(r).offsetBy(dx: pane.frame.minX, dy: pane.frame.minY) }
+            debugParts.append((pane.frame, part.strip.map(inPicture), inPicture(part.page), part.strip == nil ? nil : strips[i]))
+            #endif
+        }
+        dividers.forEach { $0.isHidden = true }
+    }
+
+    /// A strip or file's bar at `rect` of its pane, made on first use; hidden with no rect.
+    private func place(_ slot: inout CALayer?, in pane: CALayer, at rect: CGRect?, picture: CGImage?, opacity: Float, backing: CGColor?) {
+        guard let rect else { slot?.isHidden = true; return }
+        let part = slot ?? {
+            let made = CALayer()
+            made.contentsGravity = .resize
+            pane.addSublayer(made)
+            return made
+        }()
+        slot = part
+        part.isHidden = false
+        part.frame = rect
+        part.contents = picture
+        part.opacity = opacity
+        part.backgroundColor = backing
+    }
+
+    #if DEBUG
+    /// Each resting pane as laid out, in the picture's layer (y up): its card, its strip and its page, and the strip's layer.
+    private(set) var debugParts: [(card: CGRect, strip: CGRect?, page: CGRect, stripLayer: CALayer?)] = []
+    #endif
+
+    /// Back to the plain layout: no strips, bars, corners or edges on the panes.
+    private func clearResting() {
+        laidResting = nil
+        #if DEBUG
+        debugParts = []
+        #endif
+        for (i, pane) in panes.enumerated() {
+            pane.backgroundColor = nil
+            pane.cornerRadius = 0
+            pane.borderWidth = 0
+            strips[i]?.isHidden = true
+            fileBars[i]?.isHidden = true
+        }
+    }
+
+    /// Which pane a point is over, top-down in the picture's bounds, as the resting panes lie; nil without them.
+    func restingPane(at point: CGPoint) -> Int? {
+        guard let resting = laidResting, resting.size.width > 0, resting.size.height > 0 else { return nil }
+        let b = layer.bounds
+        let p = CGPoint(x: point.x * resting.size.width / max(b.width, 1), y: point.y * resting.size.height / max(b.height, 1))
+        return resting.panes.firstIndex { $0.card.contains(p) }
     }
 }
 
@@ -247,9 +373,14 @@ final class TabThumbnailView: InteractiveView {
         configure(tab, partners: partner.map { [$0] } ?? [], shape: split.map { TileShape.pair(ratio: $0.ratio, vertical: $0.vertical) })
     }
 
-    /// A page, or the pages of its split or tile group (its own first), sharing the picture as `shape` says.
-    func configure(_ tab: Tab, partners: [Tab], shape: TileShape?) {
+    /// The pages as they rest in the window, strips and all (the tab overview's); nil for the plain picture.
+    private var resting: PagePicture.Resting?
+
+    /// A page, or the pages of its split or tile group (its own first), sharing the picture as `shape` says, drawn as
+    /// `resting` has them when given.
+    func configure(_ tab: Tab, partners: [Tab], shape: TileShape?, resting: PagePicture.Resting? = nil) {
         self.tab = tab
+        self.resting = resting
         // A shape for as many pages as there are, or the page alone.
         let shape = shape ?? (partners.count == 1 ? TileShape(regions: [.left, .right]) : nil)
         if let shape, shape.regions.count == partners.count + 1 {
@@ -309,6 +440,7 @@ final class TabThumbnailView: InteractiveView {
     func refreshImage() {
         guard let tab else { return }
         let blank = waitsForReadyPictures ? tab.snapshot == nil || Self.knownBlank(tab.snapshot) == true : Self.isBlank(tab.snapshot)
+        picture.resting = blank && shape == nil ? nil : resting
         picture.show([blank ? nil : tab.snapshot] + partners.map(\.snapshot), shape: shape)
         let showsPage = !blank || shape != nil
         placeholder.isHidden = showsPage
@@ -386,8 +518,12 @@ final class TabThumbnailView: InteractiveView {
         // The clip isn't flipped: the panes are worked out top-down.
         let b = imageClip.bounds
         let down = CGPoint(x: point.x, y: b.height - point.y)
-        let frames = shape.frames(in: b, gap: 1)
         let pages = self.pages
+        if picture.showsRestingSplit {
+            guard let index = picture.restingPane(at: down), pages.indices.contains(index) else { return tab }
+            return pages[index]
+        }
+        let frames = shape.frames(in: b, gap: 1)
         guard let index = frames.firstIndex(where: { $0.insetBy(dx: -1, dy: -1).contains(down) }), pages.indices.contains(index) else { return tab }
         return pages[index]
     }
@@ -446,6 +582,12 @@ final class TabThumbnailView: InteractiveView {
     }
 
     #if DEBUG
+    /// Each pane as it rests on the card, in the window: its card, its strip and its page.
+    var debugRestingParts: [(card: NSRect, strip: NSRect?, page: NSRect)] {
+        picture.debugParts.map { part in
+            (imageClip.convert(part.card, to: nil), part.strip.map { imageClip.convert($0, to: nil) }, imageClip.convert(part.page, to: nil))
+        }
+    }
     var debugRingShown: Bool { !ring.isHidden }
     var debugShowsPlaceholder: Bool { !placeholder.isHidden }
     var debugShowsSiteName: Bool { !siteName.isHidden }
@@ -476,8 +618,11 @@ final class TabThumbnailView: InteractiveView {
         Tokens.Motion.withoutAnimation {
             // With no picture yet, a soft wash of the space instead of a blank white page.
             let empty = !placeholder.isHidden
-            imageClip.layer?.backgroundColor = cgColor(empty ? Brand.Theme.for(self).wash : Tokens.Color.cardBackground)
+            // A split as it rests: each pane has its own ground and edge, and the gaps between them are clear.
+            let panes = picture.showsRestingSplit
+            imageClip.layer?.backgroundColor = panes ? nil : cgColor(empty ? Brand.Theme.for(self).wash : Tokens.Color.cardBackground)
             imageClip.layer?.borderColor = cgColor(Tokens.Color.cardEdge)
+            imageClip.layer?.borderWidth = panes ? 0 : Tokens.Metric.hairline
             picture.dividerColor = cgColor(Tokens.Color.cardEdge)
             let selected = isSelected && showsRing
             ring.borderColor = cgColor(selected ? Tokens.Color.accent : Tokens.Color.accent.withAlphaComponent(0.6))

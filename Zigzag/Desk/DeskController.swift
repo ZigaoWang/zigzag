@@ -619,6 +619,7 @@ final class DeskController {
         let flight = self.flight ?? makeFlight(at: flightView.convert(controller.root.cardFrame, from: controller.root), radius: pageRadius)
         // Only its picture flies; the title arrives with the other cards.
         Tokens.Motion.withoutAnimation { current.imageClip.alphaValue = 0 }
+        wear(current, on: flight)
         flight.show([Self.picture(of: tab)] + current.partners.map(\.snapshot), shape: current.shape)
         fly(flight, to: target, radius: Tokens.Radius.thumbnail) { [weak self] in
             guard let self, self.transition == id else { return }
@@ -654,6 +655,13 @@ final class DeskController {
         controller?.root.pagesHidden = true
         flight = picture
         return picture
+    }
+
+    /// The flying picture draws the card's pages as they rest, a split's gaps clear, as the card and the window do.
+    private func wear(_ card: TabThumbnailView, on flight: PagePicture) {
+        flight.resting = card.picture.resting
+        let split = (card.picture.resting?.panes.count ?? 0) > 1
+        Tokens.Motion.withoutAnimation { flight.layer.backgroundColor = split ? nil : flightView.cgColor(Tokens.Color.cardBackground) }
     }
 
     /// The corners of the page on screen: square when it runs to the window's edges.
@@ -801,6 +809,7 @@ final class DeskController {
         root.pagesHidden = true
         Tokens.Motion.withoutAnimation { card.imageClip.alphaValue = 0 }
         let pictures = [Self.picture(of: page)] + card.partners.map(\.snapshot)
+        wear(card, on: flight)
         flight.show(pictures, shape: card.shape)
         // It starts from the card's copy of the picture; the whole picture takes over as it grows, once it's ready.
         let whole = pictures.compactMap { $0 }.filter { !ReadyPictures.isReady($0, for: .full) }
@@ -979,6 +988,42 @@ final class DeskController {
         return manager.partners(of: tab)
     }
 
+    /// A card's pages as they rest in the window: a split's strips, gaps and corners, a file's bar over its page.
+    /// Not `drawsStrips`: strips not drawn before are left for `drawStrips`.
+    private func resting(of tab: Tab, drawsStrips: Bool = false) -> PagePicture.Resting? {
+        guard let manager, let root = controller?.root else { return nil }
+        let partners = partners(of: tab)
+        guard !partners.isEmpty, let pair = manager.split(for: tab) else { return root.restingPicture(of: tab, split: nil, focused: nil, order: [tab]) }
+        let panes = pair.ids.compactMap { manager.tab(with: $0) }
+        guard panes.count == pair.count else { return nil }
+        // The page you were in last is the one in focus, its strip at full strength.
+        let focused = manager.recentTabs.first { recent in panes.contains { $0 === recent } }
+        return root.restingPicture(of: tab, split: (panes, pair.shape), focused: focused, order: [tab] + partners, drawsStrips: drawsStrips)
+    }
+
+    /// Cards whose strips weren't drawn yet get them on the next turn, after the open's first frame: the cards are
+    /// still out of sight then, waiting for their pictures.
+    private func drawStrips() {
+        let lacking = cards.values.filter { $0.picture.resting?.lacksStrips == true }
+        guard !lacking.isEmpty else { return }
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.isVisible else { return }
+                #if DEBUG
+                let start = CACurrentMediaTime()
+                #endif
+                for card in lacking where card.picture.resting?.lacksStrips == true {
+                    guard let tab = card.tab else { continue }
+                    card.configure(tab, partners: card.partners, shape: card.shape, resting: self.resting(of: tab, drawsStrips: true))
+                }
+                #if DEBUG
+                self.debugStripsTime = (CACurrentMediaTime() - start) * 1000
+                self.meter.mark("strips")
+                #endif
+            }
+        }
+    }
+
     /// How a split card's pages share it, as they share the page area: the card's own page first, as the card draws.
     private func shape(of tab: Tab) -> TileShape? {
         guard let shape = manager?.split(for: tab)?.shape else { return nil }
@@ -1029,14 +1074,15 @@ final class DeskController {
         var fresh: [TabThumbnailView] = []
         selection = selection.intersection(ids)
         // Cards kept from last time show what each tab is now.
-        for tab in allTabs { cards[tab.id]?.configure(tab, partners: partners(of: tab), shape: shape(of: tab)) }
+        for tab in allTabs { cards[tab.id]?.configure(tab, partners: partners(of: tab), shape: shape(of: tab), resting: resting(of: tab)) }
+        defer { drawStrips() }
         for tab in allTabs where cards[tab.id] == nil {
             let card = TabThumbnailView()
             card.inset = cardInset
             card.showsRing = true
             card.picture.readyCopies = .card
             card.waitsForReadyPictures = picturesWait
-            card.configure(tab, partners: partners(of: tab), shape: shape(of: tab))
+            card.configure(tab, partners: partners(of: tab), shape: shape(of: tab), resting: resting(of: tab))
             card.onClick = { [weak self, weak tab, weak card] event in
                 guard let self, let tab else { return }
                 self.cardClicked(card?.tab(at: event) ?? tab, event: event)
@@ -1510,6 +1556,9 @@ final class DeskController {
     }
 
     #if DEBUG
+    /// How long the last strips drawn after an open took, in ms.
+    private(set) var debugStripsTime: Double = 0
+
     /// Debug bridge: a key as the search field gets it (left, right, up, down, return, delete, esc), or text typed.
     func debugKey(_ name: String) {
         let selectors = ["left": #selector(NSResponder.moveLeft(_:)), "right": #selector(NSResponder.moveRight(_:)),
