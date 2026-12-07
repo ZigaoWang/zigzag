@@ -8,7 +8,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Deja el puntero sobre una carpeta contraída de la barra lateral y un panel a su lado muestra las pestañas de la carpeta. Haz clic en una para abrirla; la carpeta sigue contraída. Una carpeta con más de 8 pestañas tiene un filtro arriba: haz clic en él y escribe para acotar la lista por nombre o dirección, y elige con las teclas de flecha y Retorno. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
 
 ### Correcciones
-- Al deslizar entre espacios hacia una vista dividida o desde ella, cada página conserva su barra encima todo el tiempo, o sigue sin ella si desactivaste las barras, en lugar de que las barras aparezcan y las páginas salten hacia abajo al soltar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Al deslizar entre espacios hacia una vista dividida o desde ella, cada página conserva su barra encima todo el tiempo, o sigue sin ella si desactivaste las barras, en lugar de que las barras aparezcan y las páginas salten hacia abajo al soltar. El hueco entre las páginas también se mantiene, en lugar de cerrarse un instante al soltar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

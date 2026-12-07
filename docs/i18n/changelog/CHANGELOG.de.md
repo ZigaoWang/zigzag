@@ -8,7 +8,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Lass den Zeiger auf einem eingeklappten Ordner in der Seitenleiste ruhen, und ein Bereich daneben listet die Tabs des Ordners auf. Klicke auf einen, um ihn zu öffnen; der Ordner bleibt eingeklappt. Ein Ordner mit mehr als 8 Tabs hat oben einen Filter: Klicke darauf und tippe, um die Liste nach Name oder Adresse einzugrenzen, und wähle dann mit den Pfeiltasten und Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
 
 ### Behoben
-- Beim Wischen zwischen Spaces in eine geteilte Ansicht hinein oder aus ihr heraus behält jede Seite die ganze Zeit ihre Leiste über sich oder bleibt ohne Leiste, wenn du die Leisten ausgeschaltet hast. Die Leisten tauchen nicht mehr erst beim Loslassen auf, und die Seiten springen nicht mehr nach unten. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Beim Wischen zwischen Spaces in eine geteilte Ansicht hinein oder aus ihr heraus behält jede Seite die ganze Zeit ihre Leiste über sich oder bleibt ohne Leiste, wenn du die Leisten ausgeschaltet hast. Die Leisten tauchen nicht mehr erst beim Loslassen auf, und die Seiten springen nicht mehr nach unten. Auch der Spalt zwischen den Seiten bleibt, statt sich beim Loslassen kurz zu schließen. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 

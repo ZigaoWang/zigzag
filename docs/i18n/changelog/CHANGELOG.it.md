@@ -8,7 +8,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Lascia il puntatore su una cartella compressa nella barra laterale e un riquadro accanto elenca i pannelli della cartella. Fai clic su uno per aprirlo; la cartella resta compressa. Una cartella con più di 8 pannelli ha un filtro in alto: fai clic sul filtro e scrivi per restringere l’elenco per nome o indirizzo, poi scegli con i tasti freccia e Return. ([#671](https://github.com/ZigaoWang/zigzag/issues/671))
 
 ### Correzioni
-- Scorrendo tra spazi verso una vista divisa o fuori da essa, ogni pagina tiene la sua barra sopra di sé per tutto il tempo, o resta senza se hai disattivato le barre, invece di vedere le barre comparire e le pagine saltare in basso quando lasci. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
+- Scorrendo tra spazi verso una vista divisa o fuori da essa, ogni pagina tiene la sua barra sopra di sé per tutto il tempo, o resta senza se hai disattivato le barre, invece di vedere le barre comparire e le pagine saltare in basso quando lasci. Anche lo spazio tra le pagine resta, invece di chiudersi per un attimo quando lasci. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 
 ## [1.0.0] - 2026-11-30
 
