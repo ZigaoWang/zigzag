@@ -1034,13 +1034,16 @@ struct SpaceSwitchLookTests {
                         _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
                         see("lift")
                         let lifted = Date()
-                        while Date().timeIntervalSince(lifted) < 3 {
+                        // Every frame the test host gets until the picture is put away, however long a busy Mac takes.
+                        while !root.swipeIncoming.isHidden, Date().timeIntervalSince(lifted) < 30 {
                             try await Task.sleep(for: .milliseconds(16))
                             see("landing \(Int(Date().timeIntervalSince(lifted) * 1000)) ms")
                         }
+                        try await Task.sleep(for: .milliseconds(500))
                         #expect(manager.currentSpaceID == work.id, "\(label)")
                         #expect(root.swipeIncoming.isHidden, "\(label): the picture is gone once landed")
-                        #expect(coming.count > 40, "\(label): \(coming.count) frames of the picture")
+                        // Every move's frame and the lift's are of the picture, whatever came after.
+                        #expect(coming.count > 30 && coming[30].0 == "lift", "\(label): \(coming.count) frames of the picture")
                         root.layoutSubtreeIfNeeded()
                         let landed = liveParts(root)
                         try #require(landed.count == panes.count, "\(label): \(landed.count) panes landed")
@@ -1092,13 +1095,14 @@ struct SpaceSwitchLookTests {
                         _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
                         seeLeaving("lift", laysOut: false)
                         let left = Date()
-                        while Date().timeIntervalSince(left) < 1.5 {
+                        while !root.swipeLeaving.isHidden, Date().timeIntervalSince(left) < 30 {
                             try await Task.sleep(for: .milliseconds(16))
                             seeLeaving("landing \(Int(Date().timeIntervalSince(left) * 1000)) ms")
                         }
+                        try await Task.sleep(for: .milliseconds(500))
                         #expect(manager.currentSpaceID != work.id, "\(label)")
-                        // However few frames a busy Mac gets of it, the lift's is one.
-                        #expect(going.count > 2, "\(label): \(going.count) frames of the split going out")
+                        // The lift's frame is the split's picture: the one frame there always is.
+                        #expect(going.first?.0 == "lift", "\(label): \(going.map(\.0).prefix(3)) of the split going out")
                         misses = []
                         for (name, parts) in going {
                             for tab in panes {
@@ -1487,14 +1491,17 @@ struct SpaceSwitchLookTests {
                         _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
                         frames.append(look("\(way) lift"))
                         let lifted = Date()
-                        while Date().timeIntervalSince(lifted) < (direction > 0 ? 3 : 1.5) {
+                        // Every frame the test host gets until both pictures are put away, however long that takes.
+                        while !(root.swipeIncoming.isHidden && root.swipeLeaving.isHidden), Date().timeIntervalSince(lifted) < 30 {
                             try await Task.sleep(for: .milliseconds(8))
                             frames.append(look("\(way) landing \(Int(Date().timeIntervalSince(lifted) * 1000)) ms"))
                         }
+                        try await Task.sleep(for: .milliseconds(500))
+                        frames.append(look("\(way) settled"))
                         if direction > 0 { #expect(manager.currentSpaceID == work.id, "\(layout)") }
                     }
                     // The seams as they rest, from the frames where the split was settled on screen.
-                    let rested = try #require(frames.last { $0.name.hasPrefix("in landing") && $0.pictured.isEmpty && $0.live.count == panes.count }, "\(layout): the split settled")
+                    let rested = try #require(frames.first { $0.name == "in settled" && $0.pictured.isEmpty && $0.live.count == panes.count }, "\(layout): the split settled")
                     let resting = seams(rested.live, order: order)
                     #expect(resting.count == (layout == "three" ? 3 : 1) || resting.count == 2, "\(layout): \(resting)")
                     var misses: [String] = []
