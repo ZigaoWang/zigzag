@@ -551,6 +551,12 @@ final class Tab: NSObject {
         landingUntil = .distantFuture
     }
 
+    /// The status of the page's own response, while it's loading: what the refusal hint reads (#721).
+    private var responseStatus: Int?
+
+    /// The address whose refusal was already offered, so loading it again doesn't ask twice (#721).
+    private var refusedFor: URL?
+
     /// Records the URL while a pinned page settles (`landingUntil`).
     private func noteLanding(_ url: URL?) {
         if let until = landingUntil, Date() < until, let url { pinnedLanding = url }
@@ -2703,6 +2709,8 @@ extension Tab: WKNavigationDelegate {
         if navigationResponse.isForMainFrame {
             loadTimings.responded()
             headerLanguage = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Language")
+            // Kept for the hint a site's refusal may need once the page has finished (#721).
+            responseStatus = (response as? HTTPURLResponse)?.statusCode
         }
         // A redirect may land on another origin: the door follows the address that is really going to be shown.
         if navigationResponse.isForMainFrame, navigationResponse.canShowMIMEType, let landed = response.url {
@@ -3109,6 +3117,31 @@ extension Tab: WKNavigationDelegate {
         }
     }
 
+    /// A site that turned the page away because this Safari is old says so, with the way out in the offer (#721).
+    /// Read from the finished document, because the response decision has the status but not the words. Once per
+    /// address: the user may load the page again to read it, and doesn't need the offer back.
+    private func offerUserAgentIfRefused(_ webView: WKWebView) {
+        guard let status = responseStatus, (400...499).contains(status), let url = webView.url,
+              url != refusedFor, let controller = WindowManager.shared.window(of: self), controller.promptShows(self)
+        else { return }
+        webView.evaluateJavaScript("document.body ? document.body.innerText : ''") { [weak self, weak webView] result, _ in
+            guard let self, let webView, webView === self.webView, let text = result as? String,
+                  BrowserRefusal.isAboutTheBrowser(status: status, text: text) else { return }
+            self.refusedFor = webView.url
+            Diagnostics.note("User agent", site: SiteOrigin.label(SiteOrigin.of(url) ?? ""), "the site refused it, offered a change", isPrivate: self.isPrivate)
+            Toast.show(String(localized: "This site may need a newer browser", comment: "Notice over a page that turned Zigzag away because its user agent is old. Its button opens the user agent menu."),
+                       symbol: "safari",
+                       action: (String(localized: "Change User agent", comment: "Button on the refusal notice: opens Site Controls, where the user agent menu is."), { [weak self] in
+                           guard let self, let controller = WindowManager.shared.window(of: self) else { return }
+                           SitePanel.toggle(in: controller, from: controller.sidebar.address)
+                       }),
+                       duration: 10, owner: Self.refusalNoticeOwner, in: controller)
+        }
+    }
+
+    /// Not the tab, which would match other offers' owners.
+    private static let refusalNoticeOwner = NSObject()
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         Freezes.mark("page loaded")
         // Finished out of sight: the picture taken as it was left is of a page half here.
@@ -3124,6 +3157,7 @@ extension Tab: WKNavigationDelegate {
         noteLanding(webView.url)
         checkForPDF(webView)
         refreshFavicon()
+        offerUserAgentIfRefused(webView)
         restorePageState(in: webView)
         // A page has loaded: whatever woke it, the sessionStorage script has had its chance.
         dropSessionScript(from: webView)
