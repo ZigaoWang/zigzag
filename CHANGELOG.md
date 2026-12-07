@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### New
+- With Settings › Tabs › Vim keys on, ⌃J and ⌃K also move through the command bar's list in Zigzag Mini, in the command bar ⌃⌘N opens, and in New Tab's command bar in the sidebar from the screen edge. Before, only a browser window's command bar took them. ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.
