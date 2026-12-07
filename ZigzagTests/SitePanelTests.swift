@@ -175,10 +175,8 @@ struct SitePanelLayoutTests {
         try withStores {
             let before = (SiteUserAgents.installedSafari, LatestSafari.cached)
             SiteUserAgents.installedSafari = "18.6"
-            LatestSafari.cached = (version: "26.7", at: Date())
             defer {
                 SiteUserAgents.installedSafari = before.0
-                LatestSafari.cached = before.1
             }
             let slack = try #require(URL(string: "https://app.slack.com/client"))
             SiteUserAgents.set(.latest("26.7"), forSite: "slack.com")

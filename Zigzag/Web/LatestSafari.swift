@@ -34,6 +34,20 @@ enum LatestSafari {
         return answer.isEmpty ? nil : answer
     }
 
+    /// The newest Safari known without any network: Apple's published version when it has been read and is fresh, else
+    /// the year-based estimate. Nil when that is no newer than the installed Safari, so no choice is offered for a
+    /// version the Mac already has.
+    static func offline(installed: String = WebKitSetup.safariVersion) -> String {
+        let known: String
+        if let cached, now().timeIntervalSince(cached.at) < lifetime {
+            known = cached.version
+        } else {
+            known = estimated()
+        }
+        let answer = newest(known, installed)
+        return compare(answer, installed) > 0 ? answer : ""
+    }
+
     /// The newest Safari estimated with no network at all, for when Apple's list can't be read (#719). macOS ships its
     /// new major in September, so this steps then rather than in January, which would claim a version eight months early.
     ///

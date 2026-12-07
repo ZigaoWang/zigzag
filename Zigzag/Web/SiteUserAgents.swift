@@ -121,11 +121,12 @@ enum SiteUserAgents {
 
     static var safariVersionTitle: String { String(localized: "user-agent.safari-version", defaultValue: "Safari Version", comment: "Title of the sheet behind Safari (Latest)…) in the site panel's User agent dropdown.") }
 
-    /// The newest Safari found so far, while it's fresh and newer than the installed one; nil until it's looked up.
-    static var newestSafari: String? {
-        guard let cached = LatestSafari.cached, LatestSafari.now().timeIntervalSince(cached.at) < LatestSafari.lifetime else { return nil }
-        let version = LatestSafari.newest(cached.version, installedSafari)
-        return LatestSafari.compare(version, installedSafari) > 0 ? version : nil
+    /// What the menu offers for a newer Safari, before anything is looked up: the Mac's Safari or Apple's published
+    /// version when it's been read, else the year-based estimate. This decides only whether to offer the choice; the
+    /// sheet looks the newest up when it opens.
+    static var newerSafariOffer: String? {
+        let offline = LatestSafari.offline(installed: installedSafari)
+        return offline.isEmpty ? nil : offline
     }
 
     /// "26.7" and nothing else: the version is sent in a header, and is compared as numbers.

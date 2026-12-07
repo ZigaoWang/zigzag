@@ -1356,7 +1356,7 @@ final class SitePanel: FloatingPanelView {
     private func userAgentRow() -> PanelRow {
         let tab = tab, url = url
         let now = SiteUserAgents.choice(for: url)
-        let latest = SiteUserAgents.newestSafari
+        let latest = SiteUserAgents.newerSafariOffer
         let choices = SiteUserAgents.offered(with: now, latest: latest)
         let custom = DropdownButton.Action(title: now?.isCustom == true ? SiteUserAgents.editCustomAction : SiteUserAgents.customAction, symbol: nil) { [weak self] in
             guard let self, let host = (self.controller?.window ?? self.pageHost?.window)?.contentView else { return }
