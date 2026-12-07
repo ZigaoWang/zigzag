@@ -4,9 +4,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Corrigido
-- O Zigzag não fecha mais de vez em quando ao sair de uma aba com um vídeo tocando, como ao abrir os Ajustes ou deslizar para outro espaço.
-
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.
@@ -213,6 +210,7 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - Trocar para uma aba que não pode ser mostrada como você a deixou (deixada há mais de um dia, redimensionada desde então, já em outro endereço ou aberta em segundo plano) também não espera mais a página ser desenhada: a cor da página aparece por um instante e a página assume assim que fica pronta. Páginas com mais de 1280 pontos de largura agora também aparecem como você as deixou.
 - Na visão geral das abas, o cartão de uma divisão mostra cada página como ela está na janela, com a barra acima dela (Voltar, Avançar, Recarregar e o endereço) e o mesmo espaço e os mesmos cantos entre as páginas. Antes, as barras não apareciam. Com Ajustes › Abas › Mostrar barras acima das páginas divididas desligado, o cartão também não tem barras. O cartão de um arquivo também mostra a barra sobre o arquivo.
 - Quando o serviço de áudio do macOS para de responder enquanto uma extensão escuta uma aba, a captura da extensão agora termina em poucos segundos e solta o som do WebKit, em vez de continuar ativa. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- O Zigzag não fecha mais de vez em quando ao sair de uma aba com um vídeo tocando, como ao abrir os Ajustes ou deslizar para outro espaço.
 
 ## [0.10.3] - 2026-12-03
 

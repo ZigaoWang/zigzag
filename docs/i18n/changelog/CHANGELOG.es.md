@@ -4,9 +4,6 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
-### Correcciones
-- Zigzag ya no se cierra de vez en cuando al salir de una pestaña con un vídeo en reproducción, por ejemplo al abrir Ajustes o al deslizar a otro espacio.
-
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.
@@ -213,6 +210,7 @@ Los archivos se abren en una pestaña, desde Markdown y código hasta documentos
 - Cambiar a una pestaña que no se puede mostrar tal como la dejaste (la dejaste hace más de un día, cambió de tamaño desde entonces, ya está en otra dirección o se abrió en segundo plano) tampoco espera ya a que la página se dibuje: el color de la página aparece un momento y la página toma el relevo en cuanto está lista. Las páginas de más de 1280 puntos de ancho ahora también aparecen tal como las dejaste.
 - En la vista general de pestañas, la tarjeta de una vista dividida muestra cada página como está en la ventana, con su barra encima (Atrás, Adelante, Recargar y la dirección) y el mismo espacio y las mismas esquinas entre las páginas. Antes faltaban las barras. Con Ajustes › Pestañas › Mostrar barras sobre las páginas divididas desactivado, la tarjeta tampoco las tiene. La tarjeta de un archivo también muestra la barra sobre el archivo.
 - Cuando el servicio de audio de macOS deja de responder mientras una extensión escucha una pestaña, la captura de la extensión ahora termina a los pocos segundos y suelta el sonido de WebKit, en vez de seguir activa. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Zigzag ya no se cierra de vez en cuando al salir de una pestaña con un vídeo en reproducción, por ejemplo al abrir Ajustes o al deslizar a otro espacio.
 
 ## [0.10.3] - 2026-12-03
 

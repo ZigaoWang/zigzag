@@ -5,9 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### Fixed
-- Zigzag no longer quits now and then when you leave a tab with a video playing, such as opening Settings or swiping to another space.
-
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.
@@ -214,6 +211,7 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - Switching to a tab that can't be shown as you left it (left more than a day ago, resized since, at another address by now, or opened in the background) no longer waits for the page to draw either: the page's own color shows for a moment and the page takes over as soon as it's ready. A page wider than 1280 points now shows as you left it too.
 - In the tab overview, a split's card shows each page as it is in the window, with its bar above it (Back, Forward, Reload and the address) and the same gap and corners between the pages. Before, the bars were missing. With Settings › Tabs › Show bars above split pages off, the card has no bars either. A file's card shows the bar over the file too.
 - When macOS's audio service stops answering while an extension is listening to a tab, the extension's capture now ends after a few seconds and lets go of WebKit's sound, instead of staying on. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Zigzag no longer quits now and then when you leave a tab with a video playing, such as opening Settings or swiping to another space.
 
 ## [0.10.3] - 2026-12-03
 

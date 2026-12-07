@@ -4,9 +4,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Naprawiono
-- Zigzag nie zamyka się już od czasu do czasu, gdy opuszczasz kartę z odtwarzanym filmem, na przykład otwierając Ustawienia lub przesuwając do innej przestrzeni.
-
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.
@@ -213,6 +210,7 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; k
 - Przełączenie na kartę, której nie da się pokazać tak, jak wyglądała (opuszczoną ponad dzień temu, o zmienionym od tego czasu rozmiarze, będącą już pod innym adresem albo otwartą w tle), też nie czeka już, aż strona się narysuje: przez chwilę widać kolor strony, a strona przejmuje jego miejsce, gdy tylko jest gotowa. Strony szersze niż 1280 punktów także pokazują się teraz tak, jak wyglądały.
 - W przeglądzie kart karta podziału pokazuje każdą stronę tak jak w oknie, z paskiem nad nią (Wstecz, Dalej, Wczytaj ponownie i adres) oraz z tym samym odstępem i tymi samymi rogami między stronami. Wcześniej paski były pominięte. Gdy Ustawienia › Karty › Pokazuj paski nad stronami w podziale jest wyłączone, karta też ich nie ma. Karta pliku również pokazuje pasek nad plikiem.
 - Gdy usługa dźwięku macOS przestaje odpowiadać, gdy rozszerzenie słucha karty, przechwytywanie rozszerzenia kończy się teraz po kilku sekundach i zwalnia dźwięk WebKit, zamiast trwać dalej. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Zigzag nie zamyka się już od czasu do czasu, gdy opuszczasz kartę z odtwarzanym filmem, na przykład otwierając Ustawienia lub przesuwając do innej przestrzeni.
 
 ## [0.10.3] - 2026-12-03
 

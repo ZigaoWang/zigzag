@@ -4,9 +4,6 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
-### Correzioni
-- Zigzag non si chiude più ogni tanto quando lasci un pannello con un video in riproduzione, ad esempio aprendo Impostazioni o scorrendo verso un altro spazio.
-
 ## [1.0.0] - 2026-11-30
 
 I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e Pages; le passkey compaiono sotto i campi di accesso; e le app di IA possono ricevere solo i pannelli che dai loro. Lo scorrimento, i controlli del sito, la barra laterale e i pannelli di Zigzag sono più calmi e allineati ovunque.
@@ -213,6 +210,7 @@ I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e P
 - Anche passare a una scheda che non può essere mostrata com’era quando l’hai lasciata (lasciata da più di un giorno, ridimensionata nel frattempo, ormai a un altro indirizzo o aperta in background) non aspetta più che la pagina venga disegnata: per un momento appare il colore della pagina e la pagina subentra appena è pronta. Anche le pagine più larghe di 1280 punti ora appaiono com’erano quando le hai lasciate.
 - Nella panoramica dei pannelli, la scheda di una vista affiancata mostra ogni pagina com’è nella finestra, con la sua barra sopra (Indietro, Avanti, Ricarica e l’indirizzo) e lo stesso spazio e gli stessi angoli tra le pagine. Prima le barre mancavano. Con Impostazioni › Pannelli › Mostra le barre sopra le pagine affiancate disattivato, nemmeno la scheda le ha. Anche la scheda di un file mostra la barra sopra il file.
 - Quando il servizio audio di macOS smette di rispondere mentre un’estensione ascolta un pannello, la cattura dell’estensione ora termina dopo pochi secondi e rilascia l’audio di WebKit, invece di restare attiva. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Zigzag non si chiude più ogni tanto quando lasci un pannello con un video in riproduzione, ad esempio aprendo Impostazioni o scorrendo verso un altro spazio.
 
 ## [0.10.3] - 2026-12-03
 

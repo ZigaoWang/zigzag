@@ -4,9 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Düzeltmeler
-- Zigzag, video oynatılan bir sekmeden ayrıldığınızda, örneğin Ayarlar'ı açarken veya başka bir alana kaydırırken, artık ara sıra kapanmıyor.
-
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.
@@ -213,6 +210,7 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Bıraktığınız gibi gösterilemeyen bir sekmeye geçmek de (bir günden uzun süre önce bırakılmış, o zamandan beri boyutu değişmiş, artık başka bir adreste olan veya arka planda açılmış) artık sayfanın çizilmesini beklemiyor: bir an için sayfanın kendi rengi görünür ve sayfa hazır olur olmaz yerini alır. 1280 noktadan geniş sayfalar da artık bıraktığınız gibi görünür.
 - Sekme genel görünümünde bölünmüş görünümün kartı, her sayfayı penceredeki gibi gösteriyor: üstünde çubuğu (Geri, İleri, Yeniden Yükle ve adres) ve sayfalar arasında aynı boşluk ve köşelerle. Önceden çubuklar eksikti. Ayarlar › Sekmeler › Bölünmüş sayfaların üstünde çubukları göster kapalıyken kartta da çubuk yok. Bir dosyanın kartı da dosyanın üstündeki çubuğu gösteriyor.
 - Bir uzantı bir sekmeyi dinlerken macOS’un ses hizmeti yanıt vermeyi bırakırsa, uzantının yakalaması artık birkaç saniye sonra sona eriyor ve açık kalmak yerine WebKit’in sesini bırakıyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Zigzag, video oynatılan bir sekmeden ayrıldığınızda, örneğin Ayarlar'ı açarken veya başka bir alana kaydırırken, artık ara sıra kapanmıyor.
 
 ## [0.10.3] - 2026-12-03
 

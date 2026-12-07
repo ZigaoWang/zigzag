@@ -4,9 +4,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Opgelost
-- Zigzag stopt niet meer af en toe als je een tabblad verlaat waarin een video speelt, zoals bij het openen van Instellingen of het vegen naar een andere space.
-
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.
@@ -213,6 +210,7 @@ Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documen
 - Wisselen naar een tabblad dat niet kan worden getoond zoals je het verliet (meer dan een dag geleden verlaten, sindsdien van grootte veranderd, inmiddels op een ander adres of op de achtergrond geopend) wacht ook niet meer tot de pagina getekend is: de kleur van de pagina verschijnt even, en de pagina neemt het over zodra die klaar is. Pagina’s breder dan 1280 punten verschijnen nu ook zoals je ze verliet.
 - In het tabbladoverzicht toont de kaart van een gesplitste weergave elke pagina zoals in het venster, met de balk erboven (Terug, Vooruit, Laad opnieuw en het adres) en dezelfde ruimte en hoeken tussen de pagina’s. Eerder ontbraken de balken. Staat Instellingen › Tabbladen › Balken boven gesplitste pagina’s tonen uit, dan heeft de kaart ze ook niet. De kaart van een bestand toont ook de balk boven het bestand.
 - Als de audiodienst van macOS niet meer reageert terwijl een extensie naar een tabblad luistert, stopt de opname van de extensie nu na een paar seconden en laat ze het geluid van WebKit los, in plaats van door te lopen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Zigzag stopt niet meer af en toe als je een tabblad verlaat waarin een video speelt, zoals bij het openen van Instellingen of het vegen naar een andere space.
 
 ## [0.10.3] - 2026-12-03
 

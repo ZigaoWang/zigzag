@@ -4,9 +4,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
-### Behoben
-- Zigzag beendet sich nicht mehr gelegentlich, wenn du einen Tab mit laufendem Video verlässt, etwa beim Öffnen der Einstellungen oder beim Wischen zu einem anderen Space.
-
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.
@@ -213,6 +210,7 @@ Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-
 - Auch der Wechsel zu einem Tab, der sich nicht so zeigen lässt, wie du ihn verlassen hast (vor mehr als einem Tag verlassen, seitdem in der Größe geändert, inzwischen auf einer anderen Adresse oder im Hintergrund geöffnet), wartet nicht mehr, bis die Seite gezeichnet ist: Für einen Moment erscheint die Farbe der Seite, und die Seite übernimmt, sobald sie bereit ist. Seiten, die breiter als 1280 Punkt sind, erscheinen jetzt ebenfalls so, wie du sie verlassen hast.
 - In der Tab-Übersicht zeigt die Karte einer geteilten Ansicht jede Seite wie im Fenster, mit ihrer Leiste darüber (Zurück, Vorwärts, Neu laden und die Adresse) und mit demselben Abstand und denselben Ecken zwischen den Seiten. Bisher fehlten die Leisten. Ist Einstellungen › Tabs › Leisten über geteilten Seiten zeigen aus, hat auch die Karte keine. Die Karte einer Datei zeigt ebenfalls die Leiste über der Datei.
 - Wenn der Audiodienst von macOS nicht mehr antwortet, während eine Erweiterung einen Tab mithört, endet die Aufnahme der Erweiterung jetzt nach einigen Sekunden und gibt den Ton von WebKit frei, statt weiterzulaufen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Zigzag beendet sich nicht mehr gelegentlich, wenn du einen Tab mit laufendem Video verlässt, etwa beim Öffnen der Einstellungen oder beim Wischen zu einem anderen Space.
 
 ## [0.10.3] - 2026-12-03
 

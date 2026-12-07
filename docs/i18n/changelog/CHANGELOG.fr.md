@@ -4,9 +4,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
-### Corrections
-- Zigzag ne se ferme plus de temps en temps quand vous quittez un onglet où une vidéo est en lecture, par exemple en ouvrant les Réglages ou en balayant vers un autre espace.
-
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.
@@ -213,6 +210,7 @@ Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Wo
 - Passer à un onglet qui ne peut pas s’afficher tel que vous l’avez laissé (quitté depuis plus d’un jour, redimensionné depuis, désormais à une autre adresse ou ouvert en arrière-plan) n’attend plus non plus que la page soit dessinée : la couleur de la page s’affiche un instant, et la page prend le relais dès qu’elle est prête. Les pages de plus de 1280 points de large s’affichent désormais elles aussi telles que vous les avez laissées.
 - Dans l’aperçu des onglets, la carte d’une vue partagée montre chaque page comme dans la fenêtre, avec sa barre au-dessus (Précédent, Suivant, Recharger et l’adresse) et le même espace et les mêmes coins entre les pages. Avant, les barres manquaient. Avec Réglages › Onglets › Afficher les barres au-dessus des pages partagées désactivé, la carte n’en a pas non plus. La carte d’un fichier montre aussi la barre au-dessus du fichier.
 - Quand le service audio de macOS cesse de répondre pendant qu’une extension écoute un onglet, la capture de l’extension s’arrête désormais au bout de quelques secondes et libère le son de WebKit, au lieu de rester active. Merci à [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+- Zigzag ne se ferme plus de temps en temps quand vous quittez un onglet où une vidéo est en lecture, par exemple en ouvrant les Réglages ou en balayant vers un autre espace.
 
 ## [0.10.3] - 2026-12-03
 
