@@ -114,6 +114,7 @@ final class BrowserWindow: NSWindow {
            let move = VimKeys.listMove(for: event), controller.handleVimKey(move) {
             return true
         }
+        if let mini = windowController as? MiniWindowController, mini.handleVimKey(event) { return true }
         if let move = VimKeys.move(for: event), let controller = windowController as? BrowserWindowController,
            controller.handleVimKey(move) {
             return true

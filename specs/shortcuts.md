@@ -23,6 +23,12 @@
   Test: TabNavigationTests.vimKeysLeaveAKeyYouGaveAMenuItem
 - ⌃J / ⌃K given to Next Tab / Previous Tab in Settings › Shortcuts, with Vim keys on → still step the command bar's list while it's open.
   Test: TabNavigationTests.vimKeysGivenToNextTabStillStepTheCommandBar
+- With Vim keys on, ⌃J / ⌃K step the list of Zigzag Mini's command bar while it's open.
+  Test: TabNavigationTests.vimKeysStepZigzagMinisCommandBar
+- With Vim keys on, ⌃J / ⌃K step the list of the command bar ⌃⌘N opens on its own.
+  Test: TabNavigationTests.vimKeysStepQuickOpensCommandBar
+- With Vim keys on, ⌃J / ⌃K step the list of New Tab's command bar in the sidebar from the screen edge.
+  Test: TabNavigationTests.vimKeysStepTheEdgePanelsCommandBar
 - ⌃Tab / ⌃⇧Tab → recent-tabs switcher by default; sidebar order when Settings › Tabs says so.
   Test: TabNavigationTests.controlTabFollowsTheSetting
 - ⌘1–⌘8 → that row of the sidebar; ⌘9, or a number past the end → the last row.
