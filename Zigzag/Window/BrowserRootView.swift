@@ -608,10 +608,61 @@ final class BrowserRootView: SpaceFrameView {
         }
         return look
     }
-    /// A split's pages where its panes sit in a page area of `size`, as `tileFrames` lays them out.
-    private func paneLayout(_ split: (panes: [Tab], shape: TileShape)?, in size: NSSize) -> [(tab: Tab, frame: NSRect)] {
+    /// A split's pages as their cards rest in this window, as `layoutCards` places them: each card's frame, its band
+    /// under the bar and its strip, the page in focus being `focused`.
+    private func restingPanes(_ split: (panes: [Tab], shape: TileShape)?, focused: Tab?) -> [SwipePane] {
         guard let split, split.panes.count > 1, split.panes.count == split.shape.regions.count else { return [] }
-        return Array(zip(split.panes, split.shape.frames(in: NSRect(origin: .zero, size: size), gap: paneGap))).map { ($0, $1) }
+        let frames = split.shape.frames(in: cardFrame, gap: paneGap)
+        // The split on screen now keeps what Autohide has taken of its bars.
+        let live = tiles == split.shape && zip(split.panes, paneCards).allSatisfy { $1.header.tab === $0 }
+        let lifted = barPanes(frames, zoomed: nil)
+        return frames.indices.map { i in
+            let up = lifted.contains(i), out = live ? autohideOffset(at: i) : 0
+            let layout = Self.paneCardLayout(frames[i], lifted: up, barTop: splitWouldJoinBar ? topBarFrame.minY : nil, expansion: min(out, TopBarView.height))
+            let strip = up ? nil : PageCardView.Strip(offset: min(out, PaneHeaderView.height), floats: !PaneStrips.shown)
+            return SwipePane(tab: split.panes[i], frame: layout.frame, band: layout.band, strip: strip, focused: split.panes[i] === focused,
+                             shape: split.shape, under: Self.fileBarRoom(of: split.panes[i]))
+        }
+    }
+
+    /// One page's card as it rests in this window: reaching up behind the bar when that's in its color (`joinsBar`).
+    private func restingCard(of tab: Tab) -> (frame: NSRect, band: CGFloat) {
+        let pane = cardFrame
+        let frame = chromeBarShown && barColor(over: tab.pageColor) != nil ? Self.joined(pane, barTop: topBarFrame.minY) : pane
+        return (frame, frame.height - pane.height)
+    }
+
+    /// The room a file's bar takes over `tab`'s page (`Tab.fileHeader`), there once the page is shown.
+    private static func fileBarRoom(of tab: Tab) -> CGFloat {
+        tab.fileHeader != nil || (tab.webView == nil && FilePage.isViewer(tab.url)) ? FileHeaderView.height : 0
+    }
+
+    /// Shows `tab` (a split's `panes`, an empty page with no tab) of `space` in `view`, placed where its cards rest.
+    private func show(_ tab: Tab?, panes: [SwipePane], of space: SpaceInfo, in view: SwipePageView) {
+        guard let tab else {
+            Tokens.Motion.withoutAnimation { view.frame = pageArea }
+            view.show(nil, of: space)
+            return
+        }
+        guard !panes.isEmpty else {
+            let card = restingCard(of: tab)
+            Tokens.Motion.withoutAnimation { view.frame = card.frame }
+            view.show(tab, of: space, band: card.band, under: Self.fileBarRoom(of: tab))
+            return
+        }
+        let frame = panes.dropFirst().reduce(panes[0].frame) { $0.union($1.frame) }
+        Tokens.Motion.withoutAnimation { view.frame = frame }
+        view.show(tab, of: space, panes: panes.map { pane in
+            var pane = pane
+            pane.frame = pane.frame.offsetBy(dx: -frame.minX, dy: -frame.minY)
+            return pane
+        })
+    }
+
+    /// Makes the views a swipe shows a split of `count` pages with, ahead of its first move.
+    func readySwipePanes(_ count: Int) {
+        swipeIncoming.ready(panes: count)
+        swipeLeaving.ready(panes: count)
     }
 
     /// Every pane showing, together.
@@ -642,8 +693,7 @@ final class BrowserRootView: SpaceFrameView {
         stack(swipeIncoming, empty: tab == nil)
         swipeIncoming.isHidden = false
         swipeIncoming.layer?.removeAnimation(forKey: "fade")
-        Tokens.Motion.withoutAnimation { swipeIncoming.frame = area }
-        swipeIncoming.show(tab, of: space, panes: paneLayout(split, in: area.size))
+        show(tab, panes: restingPanes(split, focused: tab), of: space, in: swipeIncoming)
         swipeIncoming.wear(cardLook)
         // A page slides as a card. An empty space has no card to slide: the frame is its page, blending under the
         // fingers, and only its wordmark changes, the one going fading out where it is as the one coming fades in.
@@ -722,8 +772,7 @@ final class BrowserRootView: SpaceFrameView {
         let share = slideShare, offset = slideOffset
         stack(swipeLeaving, empty: leaving == nil)
         swipeLeaving.isHidden = false
-        Tokens.Motion.withoutAnimation { swipeLeaving.frame = pageArea }
-        swipeLeaving.show(leaving, of: old, panes: paneLayout(split, in: pageArea.size))
+        show(leaving, panes: restingPanes(split, focused: leaving), of: old, in: swipeLeaving)
         swipeLeaving.wear(cardLook)
         var duration: TimeInterval
         // The page left: a card goes on out the way it was going; an empty space's wordmark finishes fading where it is.
@@ -2388,7 +2437,8 @@ final class BrowserRootView: SpaceFrameView {
     /// The bar's color: the page's, or framed, the card's own when the page has none (Settings, a PDF, Reader), so
     /// the bar is still the top of the page's card rather than a strip on the glass with the card floating under it.
     /// A page's clear color is no color here: a band drawn in it would show the page through the bar's own controls.
-    private var barColor: NSColor? {
+    private var barColor: NSColor? { barColor(over: pageColor) }
+    private func barColor(over pageColor: NSColor?) -> NSColor? {
         if let pageColor, pageColor.alphaComponent > 0.01 { return pageColor }
         return topBarInset > 0 ? Tokens.Color.cardBackground : nil
     }
@@ -2417,7 +2467,9 @@ final class BrowserRootView: SpaceFrameView {
     /// behind its strip, so no strip floats on the glass over a card. Between the panes the glass shows down to the
     /// window's frame, and the bar has no fill of its own across them. Borderless and edge to edge, the panes meet the
     /// bar in a straight line as before.
-    private var splitJoinsBar: Bool { chromeBarShown && tiles != nil && topBarInset > 0 && !isEmpty && !bookmarksBarShown }
+    private var splitJoinsBar: Bool { tiles != nil && !isEmpty && splitWouldJoinBar }
+    /// The same for any split this window may show.
+    private var splitWouldJoinBar: Bool { chromeBarShown && topBarInset > 0 && !bookmarksBarShown }
 
     /// Whether the card of the pane at `index` reaches up under the bar: a page alone under a bar in its color, or in
     /// split view framed, a pane whose strip is up in the bar (not one enlarged over the rest).
@@ -2442,17 +2494,20 @@ final class BrowserRootView: SpaceFrameView {
         ensurePaneBarOffsets()
         guard paneCards.indices.contains(index) else { return (pane, 0) }
         let lifted = cardsForBar.contains { $0 === paneCards[index] }
-        let expansion = min(autohideOffset(at: index), TopBarView.height)
-        if lifted {
-            if splitJoinsBar {
-                let top = min(pane.minY, topBarFrame.minY)
-                let band = max(0, pane.minY - top - expansion)
-                return (NSRect(x: pane.minX, y: top, width: pane.width, height: pane.maxY - top), band)
-            }
-            let top = pane.minY - expansion
-            return (NSRect(x: pane.minX, y: top, width: pane.width, height: pane.maxY - top), 0)
+        return Self.paneCardLayout(pane, lifted: lifted, barTop: splitJoinsBar ? topBarFrame.minY : nil, expansion: min(autohideOffset(at: index), TopBarView.height))
+    }
+
+    /// A split pane's card frame and band. One whose strip is up in the bar (`lifted`) reaches up to `barTop` when
+    /// it's one card with the bar, its band behind the strip; `expansion` is what Autohide has taken of its bar.
+    static func paneCardLayout(_ pane: NSRect, lifted: Bool, barTop: CGFloat?, expansion: CGFloat) -> (frame: NSRect, band: CGFloat) {
+        guard lifted else { return (pane, 0) }
+        if let barTop {
+            let top = min(pane.minY, barTop)
+            let band = max(0, pane.minY - top - expansion)
+            return (NSRect(x: pane.minX, y: top, width: pane.width, height: pane.maxY - top), band)
         }
-        return (pane, 0)
+        let top = pane.minY - expansion
+        return (NSRect(x: pane.minX, y: top, width: pane.width, height: pane.maxY - top), 0)
     }
 
     /// How far a pane's strip has slid out of the card that keeps it: 0 for one up in the bar.
@@ -3063,9 +3118,15 @@ final class BrowserRootView: SpaceFrameView {
     /// Stacked, the top pane's goes up; the bottom one keeps its own on its card. In a tile group, the panes along
     /// the top, left to right. A pane enlarged over the rest takes its strip with it, on its card.
     private var cardsForBar: [PageCardView] {
-        guard chromeBarShown, tiles != nil else { return [] }
-        let frames = tileFrames, top = cardFrame.minY
-        return frames.indices.filter { frames[$0].minY <= top + 0.5 && $0 != zoomedPane }.sorted { frames[$0].minX < frames[$1].minX }.map { paneCards[$0] }
+        guard tiles != nil else { return [] }
+        return barPanes(tileFrames, zoomed: zoomedPane).map { paneCards[$0] }
+    }
+
+    /// Which panes of a split laid out as `frames` have their strips up in the bar's row, left to right.
+    private func barPanes(_ frames: [NSRect], zoomed: Int?) -> [Int] {
+        guard chromeBarShown else { return [] }
+        let top = cardFrame.minY
+        return frames.indices.filter { frames[$0].minY <= top + 0.5 && $0 != zoomed }.sorted { frames[$0].minX < frames[$1].minX }
     }
 
     /// Whether the bar's own controls have stepped aside for the panes' strips: in split view under the bar, also
@@ -4077,7 +4138,15 @@ final class EmptySpaceMark: NSView {
 /// or a space's empty page with the wordmark, dressed as the page card is (`wear`).
 final class SwipePageView: NSView {
     private let surface = FlippedView()
+    /// Where one page is on its card; `picture` fills it.
+    private let pageView = NSView()
     private let picture = CALayer()
+    /// A file's bar over the page, as last pictured.
+    private let fileBarView = NSView()
+    private let fileBar = CALayer()
+    /// One page's card: its top under the bar above the page, and the room a file's bar takes under that.
+    private var band: CGFloat = 0
+    private var under: CGFloat = 0
     private let backdrop = EmptyPageBackdrop()
     private let mark = EmptySpaceMark()
     private let edge = CALayer()
@@ -4089,9 +4158,10 @@ final class SwipePageView: NSView {
     private var showsFrame = false
     /// The size last laid out: a swipe shows the same page every frame, and only a new size needs laying out again.
     private var laidOut: NSSize?
-    /// A split's panes, each its own picture where it sits; none for one page.
-    private var paneLayers: [CALayer] = []
+    /// A split's panes, each its own card where it sits; none for one page.
+    private var paneViews: [SwipePaneView] = []
     private var paneFrames: [NSRect] = []
+    private var shownPanes: [SwipePane] = []
     /// Whether it shows a split, see-through between its panes.
     var showsSplit: Bool { !paneFrames.isEmpty }
 
@@ -4112,7 +4182,16 @@ final class SwipePageView: NSView {
         backdrop.onPictureChange = { [weak self] shown in self?.mark.onPicture = shown }
         picture.contentsGravity = .resizeAspectFill
         picture.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull(), "backgroundColor": NSNull()]
-        surface.layer?.addSublayer(picture)
+        fileBar.contentsGravity = .resize
+        fileBar.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull()]
+        for (view, layer) in [(pageView, picture), (fileBarView, fileBar)] {
+            view.wantsLayer = true
+            view.layer?.masksToBounds = true
+            layer.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
+            layer.frame = view.bounds
+            view.layer?.addSublayer(layer)
+            surface.addSubview(view)
+        }
         edge.cornerCurve = .continuous
         edge.zPosition = 10
         edge.actions = ["bounds": NSNull(), "position": NSNull()]
@@ -4133,17 +4212,28 @@ final class SwipePageView: NSView {
         let size = EmptySpaceMark.size
         mark.frame = NSRect(x: round(bounds.midX - size.width / 2), y: round(bounds.midY - size.height / 2), width: size.width, height: size.height)
         Tokens.Motion.withoutAnimation {
-            picture.frame = bounds
             edge.frame = bounds
             ambient.frame = bounds
         }
+        placePage()
         placePanes()
+    }
+
+    /// One page's picture where the page is on its card: under the band and a file's bar.
+    private func placePage() {
+        Tokens.Motion.withoutAnimation {
+            let top = band + under
+            pageView.frame = NSRect(x: 0, y: top, width: bounds.width, height: max(0, bounds.height - top))
+            picture.frame = pageView.bounds
+            fileBarView.frame = NSRect(x: 0, y: band, width: bounds.width, height: under)
+            fileBar.frame = fileBarView.bounds
+        }
     }
 
     /// Each pane where it sits and the shadow cast from them, or from the whole page for one.
     private func placePanes() {
         Tokens.Motion.withoutAnimation {
-            for (layer, frame) in zip(paneLayers, paneFrames) { layer.frame = frame }
+            for (view, frame) in zip(paneViews, paneFrames) { view.frame = frame }
             // A split casts its shadow from each pane, never from the gap between them.
             let outline = CGMutablePath()
             for frame in paneFrames.isEmpty ? [bounds] : paneFrames {
@@ -4171,7 +4261,7 @@ final class SwipePageView: NSView {
             edge.borderColor = look.edgeColor
             edge.borderWidth = showsFrame || !paneFrames.isEmpty ? 0 : look.edgeWidth
             edge.opacity = look.edgeOpacity
-            for pane in paneLayers {
+            for pane in paneViews.compactMap(\.layer) {
                 pane.cornerRadius = look.radius
                 pane.borderColor = look.edgeColor.flatMap { $0.copy(alpha: $0.alpha * CGFloat(look.edgeOpacity)) }
                 pane.borderWidth = look.edgeWidth
@@ -4198,15 +4288,27 @@ final class SwipePageView: NSView {
         let shown = surface.layer?.presentation() ?? surface.layer
         return (shown?.cornerRadius ?? 0, shown?.maskedCorners ?? [], shown?.cornerCurve == .continuous, shown?.masksToBounds == true, edge.borderWidth)
     }
-    /// Each pane's picture frame as set now, and the bounds of the shadow cast.
+    /// Each pane's card frame as set now, and the bounds of the shadow cast.
     var debugPanes: (frames: [NSRect], shadow: NSRect) {
-        (paneLayers.filter { !$0.isHidden }.map(\.frame), layer?.shadowPath?.boundingBoxOfPath ?? .zero)
+        (paneViews.filter { !$0.isHidden }.map(\.frame), layer?.shadowPath?.boundingBoxOfPath ?? .zero)
     }
+    /// Each pane as drawn now, in the window: its card, its strip while one shows (and how strong) and its page's picture.
+    var debugPaneParts: [(tab: UUID, card: NSRect, strip: NSRect?, stripAlpha: CGFloat, page: NSRect)] {
+        zip(paneViews, shownPanes).filter { !$0.0.isHidden }.map { view, pane in
+            (pane.tab.id, view.convert(view.bounds, to: nil), view.header.isHidden ? nil : view.header.convert(view.header.bounds, to: nil),
+             view.header.alphaValue, view.pageView.convert(view.pageView.bounds, to: nil))
+        }
+    }
+    /// Where one page's picture is drawn, in the window.
+    var debugPage: NSRect { pageView.convert(pageView.bounds, to: nil) }
+    /// The strip drawn for each pane, shown or not.
+    var debugStrips: [PaneHeaderView] { paneViews.filter { !$0.isHidden }.map(\.header) }
     #endif
 
     /// Shows `tab` as its picture, or `space`'s empty page when there's no tab, in that space's light or dark; a split
     /// as its `panes`, each picture where its pane sits.
-    func show(_ tab: Tab?, of space: SpaceInfo, panes: [(tab: Tab, frame: NSRect)] = []) {
+    /// One page's card has `band` of its top under the bar above the page, and a file's bar `under` that.
+    func show(_ tab: Tab?, of space: SpaceInfo, panes: [SwipePane] = [], band: CGFloat = 0, under: CGFloat = 0) {
         shownTab = tab?.id
         let look = space.windowAppearance
         if appearance !== look { appearance = look }
@@ -4220,9 +4322,21 @@ final class SwipePageView: NSView {
             if (picture.contents as AnyObject?) !== (image as AnyObject?) { picture.contents = image }
             let ground = split.isEmpty ? Self.ground(of: tab, in: look) : nil
             if picture.backgroundColor != ground { picture.backgroundColor = ground }
+            // The card's own ground behind the band and a file's bar.
+            if surface.layer?.backgroundColor != ground { Tokens.Motion.withoutAnimation { surface.layer?.backgroundColor = ground } }
+            let bar: CGImage? = split.isEmpty && under > 0 ? tab.fileBarPicture : nil
+            if fileBar.contents as AnyObject? !== bar { fileBar.contents = bar }
+            let (top, room) = split.isEmpty ? (band, under) : (0, 0)
+            if top != self.band || room != self.under {
+                self.band = top
+                self.under = room
+                placePage()
+            }
         } else {
             picture.contents = nil
             picture.backgroundColor = nil
+            fileBar.contents = nil
+            if surface.layer?.backgroundColor != nil { Tokens.Motion.withoutAnimation { surface.layer?.backgroundColor = nil } }
             let kept = Library.shared.space(space.id) ?? space
             backdrop.show(ground: EmptyPage.ground(for: kept, isPrivate: false), picture: EmptyPage.picture(for: kept, isPrivate: false), animated: false)
             mark.onGlass = EmptyPage.onGlass(for: kept, isPrivate: false)
@@ -4239,34 +4353,145 @@ final class SwipePageView: NSView {
         return ground
     }
 
-    /// Each pane of a split as its own rounded picture; none hides them.
-    private func showPanes(_ panes: [(tab: Tab, frame: NSRect)], in look: NSAppearance) {
-        var made = false
-        while paneLayers.count < panes.count {
-            let pane = CALayer()
-            pane.contentsGravity = .resizeAspectFill
-            pane.masksToBounds = true
-            pane.cornerCurve = .continuous
-            pane.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull(), "backgroundColor": NSNull(), "hidden": NSNull()]
-            surface.layer?.insertSublayer(pane, below: edge)
-            paneLayers.append(pane)
-            made = true
+    /// Makes the views for a split of `count` pages, so showing one only places them.
+    func ready(panes count: Int) {
+        guard paneViews.count < count else { return }
+        while paneViews.count < count {
+            let pane = SwipePaneView()
+            pane.isHidden = true
+            surface.addSubview(pane)
+            paneViews.append(pane)
         }
+        dress()
+    }
+
+    /// Each pane of a split as its own card: its strip and its page's picture where they sit; none hides them.
+    private func showPanes(_ panes: [SwipePane], in look: NSAppearance) {
+        ready(panes: panes.count)
         Tokens.Motion.withoutAnimation {
-            for (i, layer) in paneLayers.enumerated() {
-                guard panes.indices.contains(i) else { layer.isHidden = true; layer.contents = nil; continue }
+            for (i, view) in paneViews.enumerated() {
+                guard panes.indices.contains(i) else {
+                    if !view.isHidden { view.isHidden = true; view.page.contents = nil }
+                    continue
+                }
                 let tab = panes[i].tab
                 let image: Any? = tab.readySnapshot ?? tab.snapshot
-                if (layer.contents as AnyObject?) !== (image as AnyObject?) { layer.contents = image }
+                if (view.page.contents as AnyObject?) !== (image as AnyObject?) { view.page.contents = image }
+                let bar: CGImage? = panes[i].under > 0 ? tab.fileBarPicture : nil
+                if view.fileBar.contents as AnyObject? !== bar { view.fileBar.contents = bar }
                 let ground = Self.ground(of: tab, in: look)
-                if layer.backgroundColor != ground { layer.backgroundColor = ground }
-                layer.isHidden = false
+                if view.layer?.backgroundColor != ground { view.layer?.backgroundColor = ground }
+                if !shownPanes.indices.contains(i) || shownPanes[i] != panes[i] { view.show(panes[i]) }
+                if view.isHidden { view.isHidden = false }
             }
         }
+        shownPanes = panes
         let frames = panes.map(\.frame)
-        if made || frames != paneFrames {
+        if frames != paneFrames {
             paneFrames = frames
             dress()
+        }
+    }
+}
+
+/// One page of a split as a swipe between spaces shows it: its card where it rests, and what's on the card.
+struct SwipePane: Equatable {
+    var tab: Tab
+    /// The card's frame in the picture.
+    var frame: NSRect
+    /// The card's top under the bar above the page.
+    var band: CGFloat = 0
+    /// Its strip on the card; none for one up in the bar.
+    var strip: PageCardView.Strip?
+    /// The page you're in: the others' strips dim.
+    var focused = true
+    var shape: TileShape
+    /// The room a file's bar takes over the page, under the strip.
+    var under: CGFloat = 0
+
+    static func == (a: SwipePane, b: SwipePane) -> Bool {
+        a.tab === b.tab && a.frame == b.frame && a.band == b.band && a.strip == b.strip && a.focused == b.focused && a.shape == b.shape
+            && a.under == b.under
+    }
+}
+
+/// A split's page in a swipe's picture: the card's ground, the pane's own strip as its card has it (`PageCardView`),
+/// and the page's picture under it, where the page is.
+final class SwipePaneView: NSView {
+    override var isFlipped: Bool { true }
+    /// Where the page is on the card; `page`, its picture, fills it.
+    let pageView = NSView()
+    let page = CALayer()
+    /// A file's bar over the page, as last pictured.
+    private let fileBarView = NSView()
+    let fileBar = CALayer()
+    let header = PaneHeaderView()
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.masksToBounds = true
+        layer?.cornerCurve = .continuous
+        pageView.wantsLayer = true
+        pageView.layer?.masksToBounds = true
+        page.contentsGravity = .resizeAspectFill
+        page.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
+        page.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull()]
+        page.frame = pageView.bounds
+        pageView.layer?.addSublayer(page)
+        addSubview(pageView)
+        fileBarView.wantsLayer = true
+        fileBar.contentsGravity = .resize
+        fileBar.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
+        fileBar.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull()]
+        fileBarView.layer?.addSublayer(fileBar)
+        addSubview(fileBarView)
+        // A picture of a strip: it keeps no part of the window from moving it.
+        header.windowGuard.isHidden = true
+        header.isHidden = true
+        addSubview(header)
+        setAccessibilityElement(false)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+    override func accessibilityChildren() -> [Any]? { [] }
+
+    private var shown: SwipePane?
+
+    /// Dresses the strip for `pane` and places it and the page as the pane's card does.
+    func show(_ pane: SwipePane) {
+        let old = shown
+        shown = pane
+        if let strip = pane.strip, !(strip.floats && !strip.revealed) {
+            if old?.tab !== pane.tab || old?.shape != pane.shape || header.tab !== pane.tab {
+                header.dress(for: pane.tab, in: pane.shape, vertical: pane.shape.isStacked, zoomed: false)
+            }
+            // The strip lies on the card's ground, as the card's own does.
+            header.ground = pane.tab.pageColor.flatMap { $0.alphaComponent > 0.01 ? $0 : nil } ?? Tokens.Color.cardBackground
+            header.alphaValue = PageCardView.stripAlpha(strip, focused: pane.focused)
+            header.isHidden = false
+        } else {
+            header.isHidden = true
+        }
+        place()
+    }
+
+    override func layout() {
+        super.layout()
+        place()
+    }
+
+    private func place() {
+        guard let pane = shown else { return }
+        Tokens.Motion.withoutAnimation {
+            let barTop = PageCardView.pageTop(band: pane.band, strip: pane.strip), top = barTop + pane.under
+            pageView.frame = NSRect(x: 0, y: top, width: bounds.width, height: max(0, bounds.height - top))
+            page.frame = pageView.bounds
+            fileBarView.frame = NSRect(x: 0, y: barTop, width: bounds.width, height: pane.under)
+            fileBar.frame = fileBarView.bounds
+            if let strip = pane.strip {
+                header.frame = NSRect(x: 0, y: pane.band - PageCardView.stripAway(strip), width: bounds.width, height: PaneHeaderView.height)
+            }
         }
     }
 }

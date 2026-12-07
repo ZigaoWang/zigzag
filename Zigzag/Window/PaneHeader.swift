@@ -252,6 +252,16 @@ final class PaneHeaderView: NSView {
                                           for: #selector(BrowserWindowController.closeSplitView(_:)))
     }
 
+    /// Shows `page` of a split laid out as `shape` as its strip reads: the split's own buttons and the page's state.
+    func dress(for page: Tab, in shape: TileShape, vertical: Bool, zoomed: Bool) {
+        // Swap and the layout are a split of two's; a tile group's pages keep the places they were dropped in.
+        arrangesSplit = shape.regions.count == 2
+        resetsLayout = shape.isParted
+        setVertical(vertical)
+        show(page)
+        isZoomed = zoomed
+    }
+
     func show(_ tab: Tab?) {
         if tab !== self.tab || token == nil {
             self.tab = tab

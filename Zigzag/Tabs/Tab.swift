@@ -200,6 +200,8 @@ final class Tab: NSObject {
     /// `snapshot` as a bitmap drawn off the main thread, ready to show at once (a swipe back to this tab); nil until
     /// it's made.
     private(set) var readySnapshot: CGImage?
+    /// The file's bar over the page (`fileHeader`) as it was when the page was last pictured, for a space swipe.
+    private(set) var fileBarPicture: CGImage?
     /// Counts new pictures, so a picture still being drawn when a newer one came is dropped.
     private var pictureTurn = 0
     /// Where and when `readySnapshot` was taken, for a tab switch to show it (`PageHolder.cover`).
@@ -1781,6 +1783,12 @@ final class Tab: NSObject {
         }
         // In Reader, snapshot the article.
         let shown = readerWebView.flatMap { $0.window != nil && $0.bounds.width > 0 ? $0 : nil } ?? webView
+        // A file's bar is over the page, not in WebKit's picture of it.
+        if let fileHeader, fileHeader.window != nil {
+            fileBarPicture = fileHeader.snapshot()?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        } else if fileHeader == nil {
+            fileBarPicture = nil
+        }
         let config = WKSnapshotConfiguration()
         config.afterScreenUpdates = false
         config.snapshotWidth = NSNumber(value: Double(min(shown.bounds.width, 1280)))

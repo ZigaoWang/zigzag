@@ -976,6 +976,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             guard let space = Library.shared.space(id) else { continue }
             // Only a picture of pixels (from disk or WebKit): one drawn by code draws on the main thread when shown.
             let selected = tabManager.selectedTab(in: id)
+            // A split's cards made now too, each with its strip.
+            root.readySwipePanes(max(swipeSplit(of: selected)?.panes.count ?? 0, swipeSplit(of: tabManager.selectedTab)?.panes.count ?? 0))
             for tab in swipeSplit(of: selected)?.panes ?? [selected].compactMap({ $0 }) {
                 if let picture = tab.snapshot, !picture.representations.contains(where: { $0 is NSCustomImageRep }) { tab.prepareReadySnapshot() }
             }
@@ -1885,11 +1887,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
             for (i, card) in cards.enumerated() {
                 guard pages.indices.contains(i) else { clear(card); continue }
                 let page = pages[i]
-                // Swap and the layout are a split of two's; a tile group's pages keep the places they were dropped in.
-                card.header.arrangesSplit = !pair.isGroup
-                card.header.resetsLayout = pair.shape.isParted
                 card.header.resetLayout.onClick = { [weak self] _ in self?.resetTileLayout(nil) }
-                card.header.setVertical(pair.vertical)
                 card.header.orientation.onClick = { [weak self] _ in self?.tabManager.toggleSplitOrientation(for: first) }
                 card.header.swap.onClick = { [weak self] _ in self?.tabManager.swapSplit(for: first) }
                 // A page another sharing window shows stays there; the card says so (#162).
@@ -1911,13 +1909,12 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                         || (SitePanel.isOpen(in: self.window) && SitePanel.shown?.isAnchored(in: card.header) == true)
                 }
                 // Each pane's header, line and address are its own page's, whichever of them you're in.
-                card.header.show(page)
+                card.header.dress(for: page, in: pair.shape, vertical: pair.vertical, zoomed: i == zoomed)
                 card.showLoading(of: page)
                 // A split of two ends showing the other page; a tile group's pages part, this one shown.
                 let keep = pair.isGroup ? page : pages[i == 0 ? 1 : 0]
                 card.header.close.onClick = { [weak self] _ in self?.unsplitWithUndo(page, keep: keep) }
                 card.header.closeTab.onClick = { [weak self] _ in self?.closeWithUndo(page) }
-                card.header.isZoomed = i == zoomed
                 card.header.zoom.onClick = { [weak self] _ in self?.toggleZoom(page) }
                 // Pressed and dragged, the strip carries its pane somewhere else (#160).
                 card.header.onDrag = { [weak self] tab, press, moved in self?.dragPane(tab, press: press, moved: moved) ?? false }

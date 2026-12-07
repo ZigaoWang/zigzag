@@ -256,9 +256,32 @@ final class PageCardView: NSView {
     }
 
     /// How far down the card the page starts: under the bar's band, a split pane's header and an AI app's strip.
-    private var contentTop: CGFloat { band + headerRoom + aiStripRoom }
+    private var contentTop: CGFloat { Self.pageTop(band: band, strip: strip) + aiStripRoom }
+    /// How far down a card its page starts, under its band and its strip.
+    static func pageTop(band: CGFloat, strip: Strip?) -> CGFloat { band + stripRoom(strip) }
     /// What the split pane's header takes of the card's top.
-    private var headerRoom: CGFloat { headerOnCard && !stripFloats ? PaneHeaderView.height - shownHeaderOffset : 0 }
+    private var headerRoom: CGFloat { Self.stripRoom(strip) }
+    /// A strip on its card: how far Autohide has slid it out, or away until the pointer brings it (`stripFloats`).
+    struct Strip: Equatable {
+        var offset: CGFloat = 0
+        var floats = false
+        var revealed = false
+    }
+    /// The card's strip as it is now; none for one page or a strip up in the bar.
+    var strip: Strip? { headerOnCard ? Strip(offset: headerOffset, floats: stripFloats, revealed: stripRevealed) : nil }
+    /// The room a strip takes of its card's top: none for one that floats over the page.
+    static func stripRoom(_ strip: Strip?) -> CGFloat {
+        guard let strip, !strip.floats else { return 0 }
+        return PaneHeaderView.height - min(max(strip.offset, 0), PaneHeaderView.height)
+    }
+    /// How far a strip is slid up from under the band: by Autohide, or all the way while a floating one is away.
+    static func stripAway(_ strip: Strip) -> CGFloat {
+        strip.floats ? (strip.revealed ? 0 : PaneHeaderView.height) : min(max(strip.offset, 0), PaneHeaderView.height)
+    }
+    /// A strip's strength on a pane in focus or not: nothing while a floating one is away.
+    static func stripAlpha(_ strip: Strip, focused: Bool) -> CGFloat {
+        strip.floats && !strip.revealed ? 0 : focused ? 1 : Tokens.Color.unfocusedPaneAlpha
+    }
     /// How far down the card the page starts, for what lays out against it.
     var pageTop: CGFloat { contentTop }
     /// The page's own area as the card last laid it out, without what's docked beside it; whoever says the page's
@@ -654,12 +677,12 @@ final class PageCardView: NSView {
 
     /// Where the strip is: on the card's top under the band, slid up out of the card while a floating one is away.
     private var stripFrame: NSRect {
-        let away = floatsStrip ? (stripRevealed ? 0 : PaneHeaderView.height) : shownHeaderOffset
+        let away = strip.map(Self.stripAway) ?? shownHeaderOffset
         return NSRect(x: 0, y: bounds.height - band - PaneHeaderView.height + away, width: bounds.width, height: PaneHeaderView.height)
     }
 
     /// The strip's strength: dimmed on the pane you're not in, nothing while a floating one is away.
-    private var shownStripAlpha: CGFloat { floatsStrip && !stripRevealed ? 0 : headerAlpha }
+    private var shownStripAlpha: CGFloat { strip.map { Self.stripAlpha($0, focused: !isUnfocusedPane) } ?? headerAlpha }
 
     /// The top of the page where the pointer brings a floating strip: the strip's own height under the band.
     private var stripZoneRect: NSRect {
