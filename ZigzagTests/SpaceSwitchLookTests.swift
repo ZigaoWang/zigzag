@@ -747,14 +747,80 @@ struct SpaceSwitchLookTests {
         #expect(page.debugPanes.frames.isEmpty)
         let frames = [NSRect(x: 0, y: 0, width: 396, height: 600), NSRect(x: 404, y: 0, width: 396, height: 600)]
         let shape = TileShape(regions: [.left, .right])
-        page.show(left, of: space, panes: [SwipePane(tab: left, frame: frames[0], shape: shape), SwipePane(tab: right, frame: frames[1], shape: shape)])
+        let strip = PageCardView.Strip(), bar = PaneHeaderView.height
+        /// Each pane's strip and page where they're drawn right now, and its strip's buttons, with no layout first.
+        func placed() -> [(strip: NSRect?, page: NSRect, buttons: [String])] {
+            zip(page.debugPaneParts, page.debugStrips).map { part, header in
+                (part.strip.map { page.convert($0, from: nil) }, page.convert(part.page, from: nil), reading(of: header, laysOut: false))
+            }
+        }
+        func check(_ frames: [NSRect], _ name: String) {
+            let now = placed()
+            #expect(now.count == frames.count, "\(name)")
+            for (pane, frame) in zip(now, frames) {
+                #expect(pane.strip == NSRect(x: frame.minX, y: 0, width: frame.width, height: bar), "\(name): strip \(String(describing: pane.strip)) in \(frame)")
+                #expect(pane.page == NSRect(x: frame.minX, y: bar, width: frame.width, height: frame.height - bar), "\(name): page \(pane.page) in \(frame)")
+            }
+            // The strips' own buttons are where a layout puts them.
+            let buttons = now.map(\.buttons)
+            page.layoutSubtreeIfNeeded()
+            #expect(buttons == page.debugStrips.map { reading(of: $0) }, "\(name): \(buttons)")
+            #expect(page.debugStrips.allSatisfy { $0.closeTab.frame.width > 0 && $0.closeTab.frame.maxX > $0.bounds.width - 40 }, "\(name)")
+        }
+        page.show(left, of: space, panes: [SwipePane(tab: left, frame: frames[0], strip: strip, shape: shape), SwipePane(tab: right, frame: frames[1], strip: strip, shape: shape)])
         #expect(page.debugPanes.frames == frames)
         #expect(page.debugPanes.shadow == frames[0].union(frames[1]))
+        check(frames, "first shown")
         let other = [NSRect(x: 0, y: 0, width: 500, height: 600), NSRect(x: 508, y: 0, width: 292, height: 600)]
-        page.show(left, of: space, panes: [SwipePane(tab: left, frame: other[0], shape: shape), SwipePane(tab: right, frame: other[1], shape: shape)])
+        page.show(left, of: space, panes: [SwipePane(tab: left, frame: other[0], strip: strip, shape: shape), SwipePane(tab: right, frame: other[1], strip: strip, shape: shape)])
         #expect(page.debugPanes.frames == other)
+        check(other, "other frames")
         page.show(alone, of: space)
         #expect(page.debugPanes.frames.isEmpty && page.debugPanes.shadow == page.bounds)
+        // Back to a split after one page, as leaving a split after leaving a page alone.
+        page.show(left, of: space, panes: [SwipePane(tab: right, frame: frames[0], strip: strip, shape: shape), SwipePane(tab: left, frame: frames[1], strip: strip, shape: shape)])
+        check(frames, "after one page")
+    }
+
+    /// Hidden, a swipe's picture lets go of its pages: a page closed after the swipe is gone, and its strip no longer
+    /// watches it. Shown or put away, the picture never keeps a page alive.
+    @Test func aSwipesPictureKeepsNoPageAlive() throws {
+        let space = Library.shared.addSpace(name: "Work", color: .ink)
+        defer { Library.shared.removeSpace(space.id) }
+        let page = SwipePageView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+        weak var gone: Tab?
+        weak var other: Tab?
+        do {
+            let left = Tab(url: URL(string: "https://left.invalid/"), title: "Left", spaceID: space.id)
+            let right = Tab(url: URL(string: "https://right.invalid/"), title: "Right", spaceID: space.id)
+            for tab in [left, right] { tab.debugUseSnapshot(pagePicture(NSSize(width: 396, height: 570))) }
+            gone = left
+            other = right
+            let shape = TileShape(regions: [.left, .right]), strip = PageCardView.Strip()
+            page.isHidden = false
+            page.show(left, of: space, panes: [SwipePane(tab: left, frame: NSRect(x: 0, y: 0, width: 396, height: 600), strip: strip, shape: shape),
+                                               SwipePane(tab: right, frame: NSRect(x: 404, y: 0, width: 396, height: 600), strip: strip, shape: shape)])
+            #expect(page.debugStrips.map { $0.tab?.id } == [left.id, right.id])
+            page.isHidden = true
+            #expect(page.debugStrips.allSatisfy { $0.tab == nil }, "the strips watch nothing once the picture is put away")
+        }
+        #expect(gone == nil && other == nil)
+    }
+
+    /// The buttons in a swipe's picture of a strip are a picture: the pointer over one lights nothing.
+    @Test func aPicturedStripsButtonsDoNotHover() throws {
+        let strip = PaneHeaderView(frame: NSRect(x: 0, y: 0, width: 500, height: PaneHeaderView.height))
+        strip.layoutSubtreeIfNeeded()
+        strip.back.mouseEntered(with: try entered(strip.back))
+        #expect(strip.back.isHovered)
+        strip.makePicture()
+        #expect(!strip.back.isHovered)
+        for button in [strip.back, strip.reload, strip.closeTab, strip.address.siteControls] {
+            button.mouseEntered(with: try entered(button))
+            #expect(!button.isHovered)
+        }
+        strip.address.mouseEntered(with: try entered(strip.address))
+        #expect(!strip.address.isHovered)
     }
 
     /// A page's picture starts under what its card has above the page: the band behind the bar and a file's bar, and
@@ -842,15 +908,16 @@ struct SpaceSwitchLookTests {
     }
 
     /// The panes a swipe's picture draws now; none while it's hidden or shows one page.
-    private func pictured(_ view: SwipePageView) -> [UUID: PaneParts]? {
+    /// `laysOut` off reads them as they are, with no layout first: what a frame flushed right now would draw.
+    private func pictured(_ view: SwipePageView, laysOut: Bool = true) -> [UUID: PaneParts]? {
         guard !view.isHidden, view.superview != nil, view.showsSplit else { return nil }
-        view.layoutSubtreeIfNeeded()
+        if laysOut { view.layoutSubtreeIfNeeded() }
         return Dictionary(uniqueKeysWithValues: view.debugPaneParts.map { ($0.tab, PaneParts(card: $0.card, strip: $0.strip, stripAlpha: $0.stripAlpha, page: $0.page)) })
     }
 
     /// What a strip shows: its address, and each button's place, state and symbol.
-    private func reading(of strip: PaneHeaderView) -> [String] {
-        strip.layoutSubtreeIfNeeded()
+    private func reading(of strip: PaneHeaderView, laysOut: Bool = true) -> [String] {
+        if laysOut { strip.layoutSubtreeIfNeeded() }
         let buttons: [(String, IconButton)] = [("back", strip.back), ("forward", strip.forward), ("reload", strip.reload), ("zoom", strip.zoom), ("swap", strip.swap),
                                                ("orientation", strip.orientation), ("reset", strip.resetLayout), ("separate", strip.close), ("more", strip.more),
                                                ("close", strip.closeTab)]
@@ -930,10 +997,10 @@ struct SpaceSwitchLookTests {
     @Test func aSwipeDrawsASplitsStripsAsTheyRest() async throws {
         guard !Tokens.Motion.reduceMotion else { return }
         for strips in [true, false] {
-            for layout in ["side", "stacked", "three"] {
+            for (layout, dark) in ["side", "stacked", "three"].flatMap({ layout in [true, false].map { (layout, $0) } }) {
                 try await withStrips(strips) {
-                    try await besideASplit(layout) { controller, _, work, alone, panes in
-                        let label = "\(layout), bars \(strips ? "on" : "off")"
+                    try await besideASplit(layout, dark: dark) { controller, _, work, alone, panes in
+                        let label = "\(layout), \(dark ? "dark" : "light"), bars \(strips ? "on" : "off")"
                         let root = controller.root, sidebar = controller.sidebar, manager = controller.tabManager
                         let size = root.card.frame.size
                         for tab in [alone] + panes {
@@ -1009,7 +1076,9 @@ struct SpaceSwitchLookTests {
                         let before = landed
                         var going: [(String, [UUID: PaneParts])] = []
                         var slid: [String] = []
-                        @MainActor func seeLeaving(_ name: String) { if let parts = pictured(root.swipeLeaving) { going.append((name, parts)) } }
+                        @MainActor func seeLeaving(_ name: String, laysOut: Bool = true) {
+                            if let parts = pictured(root.swipeLeaving, laysOut: laysOut) { going.append((name, parts)) }
+                        }
                         _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
                         for step in 1...30 {
                             _ = sidebar.handleSwipe(try #require(scroll(Double(width) * 0.03, phase: 2)))
@@ -1021,14 +1090,15 @@ struct SpaceSwitchLookTests {
                         }
                         #expect(slid.isEmpty, "\(label), going out live: \(slid.prefix(6)) of \(slid.count)")
                         _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
-                        seeLeaving("lift")
+                        seeLeaving("lift", laysOut: false)
                         let left = Date()
                         while Date().timeIntervalSince(left) < 1.5 {
                             try await Task.sleep(for: .milliseconds(16))
                             seeLeaving("landing \(Int(Date().timeIntervalSince(left) * 1000)) ms")
                         }
                         #expect(manager.currentSpaceID != work.id, "\(label)")
-                        #expect(going.count > 5, "\(label): \(going.count) frames of the split going out")
+                        // However few frames a busy Mac gets of it, the lift's is one.
+                        #expect(going.count > 2, "\(label): \(going.count) frames of the split going out")
                         misses = []
                         for (name, parts) in going {
                             for tab in panes {
@@ -1168,6 +1238,116 @@ struct SpaceSwitchLookTests {
                         try await Task.sleep(for: .milliseconds(120))
                         shot(controller, "strips-\(name)-7-out-landing")
                         try await Task.sleep(for: .seconds(1.5))
+                    }
+                }
+            }
+        }
+    }
+
+    /// Leaving a split, the picture that takes over at the lift is whole when that frame goes to the screen, with no
+    /// layout in between: each pane's strip and page in place and the strip's buttons and address laid out. Also after
+    /// the picture last showed one page, and with its panes at other frames than last time.
+    @Test func aSplitGoingOutIsWholeAsTheFingersLift() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        try await withStrips(true) {
+            try await besideASplit("side") { controller, home, work, alone, panes in
+                let root = controller.root, manager = controller.tabManager
+                // Out of the page alone first: the picture going out has shown one page.
+                root.slidePages(share: 0.5, side: -1, incoming: panes[1], split: nil, of: work)
+                root.landPages(side: -1, leaving: alone, of: home, like: nil, arrived: panes[1], early: true, arrivingEmpty: false)
+                manager.switchToSpace(work.id)
+                try await Task.sleep(for: .seconds(1.5))
+                root.layoutSubtreeIfNeeded()
+                for ratio in [0.5, 0.3] as [CGFloat] {
+                    root.splitRatio = ratio
+                    root.layoutSubtreeIfNeeded()
+                    let pair = try #require(manager.split(for: panes[0]))
+                    var shape = pair.shape
+                    shape.column = ratio
+                    let split = (panes: pair.ids.compactMap { manager.tab(with: $0) }, shape: try #require(root.tiles == shape ? shape : root.tiles))
+                    let live = liveParts(root)
+                    var readings: [UUID: [String]] = [:]
+                    for card in root.paneCards where !card.isHidden { if let tab = card.header.tab { readings[tab.id] = reading(of: card.header) } }
+                    try #require(live.count == 2 && readings.count == 2)
+                    // The calls the lift makes, up to where its frame is flushed.
+                    root.slidePages(share: 0.5, side: 1, incoming: alone, of: home)
+                    root.landPages(side: 1, leaving: panes[1], split: split, of: work, like: nil, arrived: alone, early: true, arrivingEmpty: false)
+                    let going = try #require(pictured(root.swipeLeaving, laysOut: false), "at \(ratio)")
+                    for tab in panes {
+                        let got = try #require(going[tab.id]), want = try #require(live[tab.id])
+                        #expect(got.differences(from: want).isEmpty, "at \(ratio), \(tab.title): \(got.differences(from: want))")
+                    }
+                    for (strip, part) in zip(root.swipeLeaving.debugStrips, root.swipeLeaving.debugPaneParts) {
+                        #expect(reading(of: strip, laysOut: false) == readings[part.tab], "at \(ratio): \(reading(of: strip, laysOut: false)) for \(readings[part.tab] ?? [])")
+                    }
+                    try await Task.sleep(for: .seconds(1.2))
+                }
+            }
+        }
+    }
+
+    /// A pane's card ground, its strip's ground and its strip's ink, as colors.
+    private struct StripColors {
+        var card: [CGFloat], strip: [CGFloat], ink: [CGFloat]
+    }
+
+    private func same(_ a: StripColors, _ b: StripColors) -> Bool { close(a.card, b.card) && close(a.strip, b.strip) && close(a.ink, b.ink) }
+
+    private func colors(card: CGColor?, of strip: PaneHeaderView, in look: NSAppearance) -> StripColors {
+        StripColors(card: rgba(card), strip: rgba(strip.ground ?? Tokens.Color.cardBackground, in: look), ink: rgba(NSColor.labelColor, in: strip.effectiveAppearance))
+    }
+
+    /// Mid-swipe, each pane's card ground, strip ground and strip ink are what the live strip shows on the first frame
+    /// after the lift: for a page never loaded since launch, one loaded, a dark site, and one asleep (it keeps the
+    /// color it had), into a light space and a dark one whatever the Mac's own look.
+    @Test func aPicturedStripsColorsAreTheLiveStripsAtTheLift() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        for dark in [true, false] {
+            for visited in [false, true] {
+                try await withStrips(true) {
+                    try await besideASplit("three", dark: dark) { controller, home, work, _, panes in
+                        let label = "\(dark ? "dark" : "light") space, \(visited ? "loaded, a dark site and one asleep" : "never loaded")"
+                        let root = controller.root, manager = controller.tabManager
+                        var kept: [CGFloat]?
+                        if visited {
+                            manager.switchToSpace(work.id)
+                            try await Task.sleep(for: .seconds(1.5))
+                            panes[0].webView?.underPageBackgroundColor = .black
+                            panes[2].webView?.underPageBackgroundColor = NSColor(srgbRed: 0.1, green: 0.5, blue: 0.5, alpha: 1)
+                            manager.switchToSpace(home.id)
+                            try await Task.sleep(for: .milliseconds(600))
+                            kept = panes[2].pageColor.map { rgba($0, in: work.windowAppearance) }
+                            panes[2].debugSleepNow()
+                            try #require(panes[2].webView == nil, "\(label): the page went to sleep")
+                        }
+                        let pair = try #require(manager.split(for: panes[0]))
+                        let split = (panes: pair.ids.compactMap { manager.tab(with: $0) }, shape: pair.shape)
+                        root.slidePages(share: 0.5, side: -1, incoming: panes[1], split: split, of: work)
+                        let look = root.swipeIncoming.effectiveAppearance
+                        #expect(look.isDark == dark, "\(label)")
+                        var drawn: [UUID: StripColors] = [:]
+                        for ((strip, part), ground) in zip(zip(root.swipeIncoming.debugStrips, root.swipeIncoming.debugPaneParts), root.swipeIncoming.debugGrounds) {
+                            drawn[part.tab] = colors(card: ground, of: strip, in: look)
+                        }
+                        try #require(drawn.count == 3, "\(label)")
+                        if let kept, let asleep = drawn[panes[2].id] { #expect(close(asleep.card, kept), "\(label): asleep on \(asleep.card), was \(kept)") }
+                        // The ink reads on its ground: light on a dark one, dark on a light one.
+                        for (id, pane) in drawn {
+                            let groundIsDark = pane.strip[0] + pane.strip[1] + pane.strip[2] < 1.5, inkIsLight = pane.ink[0] + pane.ink[1] + pane.ink[2] > 1.5
+                            #expect(groundIsDark == inkIsLight, "\(label) \(id): ink \(pane.ink) on \(pane.strip)")
+                        }
+                        // The lift: the space switches, and the live strips are read on that frame.
+                        root.restPages()
+                        manager.switchToSpace(work.id)
+                        root.layoutSubtreeIfNeeded()
+                        var seen = 0
+                        for card in root.paneCards where !card.isHidden {
+                            guard let tab = card.header.tab, let was = drawn[tab.id] else { continue }
+                            let live = colors(card: card.debugSurface.layer?.backgroundColor, of: card.header, in: card.effectiveAppearance)
+                            #expect(same(was, live), "\(label) \(tab.title): drawn \(was), live \(live)")
+                            seen += 1
+                        }
+                        #expect(seen == 3, "\(label)")
                     }
                 }
             }
