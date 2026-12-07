@@ -1072,7 +1072,7 @@
     "user-agent.default": {
       "stringUnit": {
         "state": "translated",
-        "value": "Domyślny"
+        "value": "Domyślny (Safari %@)"
       }
     },
     "user-agent.custom": {

@@ -15325,7 +15325,7 @@
     "user-agent.default": {
       "stringUnit": {
         "state": "translated",
-        "value": "Padrão"
+        "value": "Padrão (Safari %@)"
       }
     },
     "user-agent.edit-custom-action": {

@@ -1048,7 +1048,7 @@
     "user-agent.default": {
       "stringUnit": {
         "state": "translated",
-        "value": "Varsayılan"
+        "value": "Varsayılan (Safari %@)"
       }
     },
     "user-agent.custom": {

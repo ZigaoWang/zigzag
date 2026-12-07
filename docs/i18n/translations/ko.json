@@ -1036,7 +1036,7 @@
     "user-agent.default": {
       "stringUnit": {
         "state": "translated",
-        "value": "기본값"
+        "value": "기본값 (Safari %@)"
       }
     },
     "user-agent.custom": {

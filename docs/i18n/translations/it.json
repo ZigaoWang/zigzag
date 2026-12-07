@@ -1048,7 +1048,7 @@
     "user-agent.default": {
       "stringUnit": {
         "state": "translated",
-        "value": "Predefinito"
+        "value": "Predefinito (Safari %@)"
       }
     },
     "user-agent.custom": {

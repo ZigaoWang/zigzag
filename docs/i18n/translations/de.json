@@ -15043,7 +15043,7 @@
     "user-agent.default": {
       "stringUnit": {
         "state": "translated",
-        "value": "Standard"
+        "value": "Standard (Safari %@)"
       }
     },
     "user-agent.edit-custom-action": {
