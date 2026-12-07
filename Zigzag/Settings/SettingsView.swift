@@ -1833,8 +1833,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     private lazy var javaScript = DropdownButton()
     private lazy var downloadsAskToggle = Toggle()
     private lazy var cookieBanners = DropdownButton()
-    /// The agent every site without a choice of its own is sent (#720).
-    private lazy var globalAgent = DropdownButton()
     private lazy var pipToggle = Toggle()
     private lazy var leavePipToggle = Toggle()
     private lazy var fullScreenFill = DropdownButton()
@@ -3918,47 +3916,6 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                     control: javaScript)
         javaScriptRow.keywords = String(localized: "javascript js scripts disable block noscript privacy", comment: "Words that find the JavaScript setting with Find a setting in Settings. Not shown.")
         blockingGroup.add(javaScriptRow)
-        blockingGroup.add(globalAgentRow())
-    }
-
-    /// What every site without a choice of its own is told it's in (#720). Default is this, which is what makes Default
-    /// and Safari two different entries: before, both sent the same string.
-    private func globalAgentRow() -> FormRow {
-        // The same control and the same shape as Site Controls: Default, Chrome, Firefox, and Safari's versions grouped,
-        // so learning it once serves both places (#720).
-        let now = SiteUserAgents.globalDefault
-        let choices = SiteUserAgents.offered(with: now, site: nil)
-        globalAgent.options = choices.map { SiteUserAgents.option($0, builtIn: nil, site: nil) }
-        let groupIndex = choices.firstIndex(of: .safariLatest)
-        globalAgent.selectedIndex = choices.firstIndex(of: now) ?? groupIndex ?? 0
-        globalAgent.group = groupIndex.map { index in
-            DropdownButton.Group(title: SiteUserAgents.safariTitle(SiteUserAgents.installedSafari),
-                                 shown: now.flatMap { SiteUserAgents.safariTitle(for: $0) },
-                                 items: SiteUserAgents.safariGroup(with: now, site: nil),
-                                 index: index,
-                                 onChose: { [weak self] offset in
-                guard let self else { return }
-                guard let choice = SiteUserAgents.safariChoice(at: offset, site: nil, chosen: now) else {
-                    guard let host = self.globalAgent.window?.contentView else { return }
-                    SiteUserAgents.showCustomSheet(forGlobal: host) { [weak self] in self?.reloadPrivacy() }
-                    return
-                }
-                SiteUserAgents.globalDefault = choice
-                SiteUserAgents.reloadAllTabs()
-                self.reloadPrivacy()
-            }, selectedItem: now.flatMap { $0 == .safari || $0 == .safariLatest || $0.isCustom ? 0 : nil })
-        }
-        globalAgent.onSelect = { [weak self] index in
-            SiteUserAgents.globalDefault = choices[index]
-            // Every open page follows it, as a site's own choice reloads only its tabs.
-            SiteUserAgents.reloadAllTabs()
-            self?.reloadPrivacy()
-        }
-        let row = FormRow(title: String(localized: "Default user agent", comment: "A setting in Settings › Privacy: the browser every site without a choice of its own is told it's in."),
-                          detail: String(localized: "Told to every site you haven’t chosen one for in Site Controls.", comment: "Explanation under “Default user agent” in Settings › Privacy. Site Controls is the panel from the address."),
-                          control: globalAgent)
-        row.keywords = String(localized: "user agent default safari chrome firefox browser string", comment: "Words that find the Default user agent setting with Find a setting in Settings. Not shown.")
-        return row
     }
 
     private func reloadPasswords() {
@@ -6208,13 +6165,13 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             if agent != nil || (builtIn?.site == site && SiteUserAgents.sent(for: URL(string: "https://\(site)")) == builtIn.map { .builtIn($0) }) {
                 let detail = agent == nil ? builtIn?.note : nil
                 add(SiteUserAgents.title, detail ?? "") { [weak self] in
-                    let choices: [SiteUserAgents.Choice?] = SiteUserAgents.offered(with: SiteUserAgents.choice(forSite: site), builtIn: builtIn, site: site)
-                        + (agent?.isCustom == true || (agent == .own && builtIn == nil) ? [agent] : [])
+                    // The same menu as Site Controls (#720).
+                    let choices = SiteUserAgents.offered(with: agent, builtIn: builtIn)
                     let dropdown = DropdownButton()
-                    dropdown.options = choices.map { SiteUserAgents.option($0, builtIn: builtIn, site: site) }
+                    dropdown.options = choices.map { SiteUserAgents.option($0, builtIn: builtIn) }
                     dropdown.selectedIndex = choices.firstIndex(of: agent) ?? 0
                     dropdown.onSelect = { [weak self] index in
-                        SiteUserAgents.set(choices[index], forSite: site)
+                        SiteUserAgents.keep(choices[index], forSite: site)
                         self?.reloadPrivacy()
                         self?.layoutDocument()
                     }

@@ -164,7 +164,7 @@ struct SitePanelLayoutTests {
             panel.debugChooseRow("0 Keep tabs awake")
             #expect(!KeepAwake.isOn(for: url))
             panel.debugChooseRow("1 \(SiteUserAgents.title)")
-            #expect(SiteUserAgents.choice(for: url) == SiteUserAgents.Choice.presets.first)
+            #expect(SiteUserAgents.choice(for: url) == SiteUserAgents.offered(with: nil)[1])
             panel.debugChooseRow("0 \(SiteUserAgents.title)")
             #expect(SiteUserAgents.choice(for: url) == nil)
         }
@@ -191,7 +191,7 @@ struct SitePanelLayoutTests {
             #expect(row() == "\(SiteUserAgents.title): \(SiteUserAgents.ownTitle)")
             panel.debugChooseRow("3 \(SiteUserAgents.title)")
             #expect(SiteUserAgents.choice(for: slack) == .safariLatest)
-            #expect(row() == "\(SiteUserAgents.title): \(SiteUserAgents.safariTitle(SiteUserAgents.latestSafari()))")
+            #expect(row() == "\(SiteUserAgents.title): \(SiteUserAgents.safariLatestTitle)")
             panel.debugChooseRow("4 \(SiteUserAgents.title)")
             #expect(SiteUserAgents.choice(for: slack) == .chrome)
             panel.debugChooseRow("0 \(SiteUserAgents.title)")

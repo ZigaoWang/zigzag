@@ -1942,37 +1942,12 @@ final class DropdownButton: InteractiveView {
     private let label = Label("", font: Tokens.Font.control(), color: Tokens.Color.textPrimary)
     private let icon = NSImageView()
     private let chevron = NSImageView()
-    /// A choice whose own menu opens beside it, for presets that are versions of one browser: Safari's Current, Latest
-    /// and Custom… are one choice here, not three rows (#720). `isChecked` is whether the grouped entry is what's sent.
-    struct Group {
-        var title: String
-        /// What the closed dropdown says while a grouped item is the one sent, like "Safari 27.3".
-        var shown: String?
-        var items: [Item]
-        /// Where the group is in `options`: that option opens the menu instead of being chosen itself.
-        var index: Int
-        /// What was chosen from it, by its item's offset.
-        var onChose: ((Int) -> Void)?
-        /// Which of its items is the one sent; nil while none is.
-        var selectedItem: Int?
-    }
-
-    struct Item {
-        var title: String
-        var isChecked: Bool
-    }
-
-    /// A choice its own menu opens beside it, after `options`; nil for the usual flat menu.
-    var group: Group? { didSet { refresh() } }
-
     /// Something its menu offers to do, after the choices: it runs, and the choice stays what it was.
     struct Action {
         var title: String
         var symbol: String?
         var run: () -> Void
     }
-
-
     var options: [Option] = [] { didSet { refresh() } }
     var selectedIndex = 0 { didSet { refresh() } }
     var onSelect: ((Int) -> Void)?
@@ -2008,12 +1983,6 @@ final class DropdownButton: InteractiveView {
     required init?(coder: NSCoder) { fatalError() }
 
     private var current: Option? { options.indices.contains(selectedIndex) ? options[selectedIndex] : nil }
-
-    /// What the closed button says: the chosen option, or the grouped item while the group's entry is the one chosen.
-    private var closedTitle: String? {
-        if let group, selectedIndex == group.index, group.selectedItem != nil { return group.shown ?? group.title }
-        return current?.closedTitle
-    }
     private var reservesIcon = false
     #if DEBUG
     /// The closed control's picture as shown, and where its title starts.
@@ -2026,9 +1995,9 @@ final class DropdownButton: InteractiveView {
     var showsPictureOnly = false { didSet { if showsPictureOnly != oldValue { refresh() } } }
 
     private func refresh() {
-        label.stringValue = closedTitle ?? ""
+        label.stringValue = current?.closedTitle ?? ""
         label.isHidden = showsPictureOnly
-        if showsPictureOnly { toolTip = closedTitle }
+        if showsPictureOnly { toolTip = current?.closedTitle }
         else if isEnabled { toolTip = nil }
         // A choice without a picture keeps the picture's space, so its title sits where the others' do.
         reservesIcon = options.contains { $0.image != nil }
@@ -2050,7 +2019,7 @@ final class DropdownButton: InteractiveView {
 
     /// Fits the longest choice, like a pop-up button.
     var naturalWidth: CGFloat {
-        let titles = look == .quiet ? [closedTitle ?? ""] : options.map(\.closedTitle)
+        let titles = look == .quiet ? [current?.closedTitle ?? ""] : options.map(\.closedTitle)
         let font = Tokens.Font.control()
         let widest: CGFloat
         if let measured, measured.titles == titles, measured.font == font {
@@ -2085,24 +2054,12 @@ final class DropdownButton: InteractiveView {
 
     func openMenu() {
         guard isEnabled, !options.isEmpty, MenuPanel.current?.anchor !== self else { return }
-        var items: [MenuPanel.Entry] = []
-        for (index, option) in options.enumerated() {
-            // The group's own entry opens its menu rather than being chosen (#720).
-            if let group, index == group.index {
-                let submenu: [MenuPanel.Entry] = group.items.enumerated().map { offset, item in
-                    .item(MenuPanel.Item(title: item.title, isChecked: item.isChecked) { [weak self] in
-                        guard let self else { return }
-                        self.group?.onChose?(offset)
-                    })
-                }
-                items.append(.item(MenuPanel.Item(title: group.title, isChecked: group.selectedItem != nil, submenu: submenu) {}))
-                continue
-            }
-            items.append(.item(MenuPanel.Item(title: option.title, image: option.image, isChecked: index == selectedIndex) { [weak self] in
+        var items: [MenuPanel.Entry] = options.enumerated().map { index, option in
+            .item(MenuPanel.Item(title: option.title, image: option.image, isChecked: index == selectedIndex) { [weak self] in
                 guard let self else { return }
                 self.selectedIndex = index
                 self.onSelect?(index)
-            }))
+            })
         }
         if !actions.isEmpty {
             items.append(.separator)
