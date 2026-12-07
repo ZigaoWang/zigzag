@@ -136,6 +136,17 @@ struct StallNoteTests {
         #expect(Stalls.name(of: .leftMouseUp) == "a click")
     }
 
+    /// A stall mostly spent waiting says how little of it was work, and whether Zigzag was in the background or the
+    /// Mac short of memory (#716); one spent working doesn't say its CPU time.
+    @Test func aStallSaysWhetherItWasWaitingInTheBackgroundOrShortOfMemory() {
+        #expect(Stalls.detail(ms: 2326, working: 41.4, inBackground: true, lowMemory: true, event: nil, marks: [], more: 0, longest: 0)
+                == "2326 ms, 41 ms of it working, Zigzag in the background, Mac low on memory")
+        #expect(Stalls.detail(ms: 90, working: 85, event: "a scroll", marks: ["address change"], more: 0, longest: 0)
+                == "90 ms, handling a scroll, in address change")
+        #expect(Stalls.detail(ms: 300, working: 20, lowMemory: true, event: nil, marks: [], more: 2, longest: 900)
+                == "300 ms, 20 ms of it working, Mac low on memory (2 more since, longest 900 ms)")
+    }
+
     /// A step that took half a frame or more is named with its time; quick ones aren't timed into the note.
     @Test func aStallNamesItsSlowSteps() {
         #expect(Stalls.detail(ms: 80, event: "a click", marks: ["tab switch"], slow: ["pages 41 ms", "sidebar rows 12 ms"], more: 1, longest: 60)

@@ -187,10 +187,11 @@ nonisolated final class Freezes: @unchecked Sendable {
     // MARK: Short stalls
 
     /// Short stalls too, in release builds as well: a run loop observer times each piece of work the main thread does
-    /// between two looks at its run loop, which costs two clock reads a turn and no wakeups of its own. Work that took
-    /// `Stalls.threshold` or longer is noted in Diagnostics with what was going on: the event being handled, the last
-    /// few things Zigzag noted doing (`mark`), and the front page's site. At most one note every few seconds; the
-    /// ones between are counted in the next.
+    /// between two looks at its run loop, which costs a clock read and a CPU time read a turn and no wakeups of its
+    /// own. Work that took `Stalls.threshold` or longer is noted in Diagnostics with what was going on: the event being
+    /// handled, the last few things Zigzag noted doing (`mark`), how much of it was work rather than waiting, whether
+    /// Zigzag was in the background or the Mac short of memory, and the front page's site. At most one note every few
+    /// seconds; the ones between are counted in the next.
     @MainActor static func mark(_ what: StaticString) { Stalls.shared.mark(what) }
 
     /// The last few freezes' stacks.
@@ -247,6 +248,9 @@ final class Stalls {
 
     private var observer: CFRunLoopObserver?
     private var last: UInt64 = 0
+    /// The main thread's CPU time at `last`, in ns: a stall mostly spent waiting (on memory paged back in, a lock, a
+    /// reply) is told from one spent working.
+    private var lastCPU: UInt64 = 0
     private var awake = false
     private var pacing = Pacing()
     /// What Zigzag noted doing lately, oldest first, at most `keptMarks`.
@@ -308,16 +312,20 @@ final class Stalls {
 
     private func turned(_ activity: CFRunLoopActivity) {
         let now = mach_absolute_time()
+        let cpu = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
         if awake, last != 0, now > last {
             let ms = Double(now - last) * Self.msPerTick
             // Longer than a second in front is a freeze, which `Freezes` notes with its stack; far longer, the Mac slept.
-            if ms >= Self.threshold, ms < 30_000, ms < 1000 || !NSApp.isActive { stalled(ms, since: last) }
+            if ms >= Self.threshold, ms < 30_000, ms < 1000 || !NSApp.isActive {
+                stalled(ms, since: last, working: Double(cpu &- lastCPU) / 1e6)
+            }
         }
         awake = activity != .beforeWaiting
         last = now
+        lastCPU = cpu
     }
 
-    private func stalled(_ ms: Double, since start: UInt64) {
+    private func stalled(_ ms: Double, since start: UInt64, working: Double) {
         guard let (more, longest) = pacing.add(ms, at: ProcessInfo.processInfo.systemUptime) else { return }
         let during = marks.filter { $0.at >= start }.map { "\($0.what)" }
         let slow = slowSteps.filter { $0.at >= start }.map { "\($0.what) \(Int($0.ms.rounded())) ms" }
@@ -325,15 +333,21 @@ final class Stalls {
         let event = NSApp.currentEvent.flatMap { $0.timestamp >= startUptime - 0.005 ? Self.name(of: $0.type) : nil }
         let front = WindowManager.shared.keyController
         Diagnostics.note("Zigzag stalled", site: front?.tabManager.selectedTab?.url?.host(),
-                         Self.detail(ms: ms, event: event, marks: during, slow: slow, more: more, longest: longest),
+                         Self.detail(ms: ms, working: min(working, ms), inBackground: !NSApp.isActive, lowMemory: MemoryPressure.shared.isLow,
+                                     event: event, marks: during, slow: slow, more: more, longest: longest),
                          isPrivate: front?.tabManager.isPrivate ?? false)
     }
 
     /// "120 ms, handling a scroll, in session save, sidebar reload, slow: pages 41 ms (3 more since, longest 80 ms)".
-    nonisolated static func detail(ms: Double, event: String?, marks: [String], slow: [String] = [], more: Int, longest: Double) -> String {
+    /// `working`: the main thread's CPU ms in it, said when most of the stall was waiting rather than work (#716).
+    nonisolated static func detail(ms: Double, working: Double? = nil, inBackground: Bool = false, lowMemory: Bool = false,
+                                   event: String?, marks: [String], slow: [String] = [], more: Int, longest: Double) -> String {
         var seen = Set<String>()
         let named = marks.filter { seen.insert($0).inserted }.suffix(4)
         var text = "\(Int(ms.rounded())) ms"
+        if let working, working < ms / 2 { text += ", \(Int(working.rounded())) ms of it working" }
+        if inBackground { text += ", Zigzag in the background" }
+        if lowMemory { text += ", Mac low on memory" }
         if let event { text += ", handling \(event)" }
         if !named.isEmpty { text += ", in " + named.joined(separator: ", ") }
         if !slow.isEmpty { text += ", slow: " + slow.suffix(4).joined(separator: ", ") }
