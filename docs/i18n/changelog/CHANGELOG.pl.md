@@ -4,6 +4,11 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Nowe
+- Gdy witryna odrzuca Zigzag stroną, która mówi, że przeglądarka jest za stara lub nieobsługiwana, powiadomienie o tym mówi i proponuje Ustawienia witryny, gdzie można zmienić user agent. Dzięki [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
+
+### Zmieniono
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.

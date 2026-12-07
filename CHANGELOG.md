@@ -5,6 +5,11 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### New
+- When a site turns Zigzag away with a page saying the browser is too old or not supported, a notice says so and offers Site Controls, where the user agent can be changed. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
+
+### Changed
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.

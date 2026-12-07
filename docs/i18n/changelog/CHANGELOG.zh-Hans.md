@@ -12,6 +12,11 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
+### 新功能
+- 网站用一个说浏览器太旧或不受支持的页面拒绝 Zigzag 时，会弹出提示说明这一点，并提供“网站设置”，可以在那里更改用户代理。感谢 [Lakeland97](https://github.com/Lakeland97)。([#721](https://github.com/ZigaoWang/zigzag/issues/721))
+
+### 更改
+
 ## [1.0.0] - 2026-11-30
 
 文件可在标签页中打开，从 Markdown 和代码到 Word 和 Pages 文稿；通行密钥显示在登录栏下方；AI 应用可以只获得你交给它们的标签页。轻扫、网站控制、边栏和 Zigzag 的各个面板更加沉稳，处处对齐。

@@ -9,6 +9,11 @@
 
 ## [Unreleased]
 
+### 新功能
+- 網站用一個說瀏覽器太舊或不受支援的頁面拒絕 Zigzag 時，會彈出提示說明這一點，並提供「網站設定」，可以在那裡更改使用者代理。感謝 [Lakeland97](https://github.com/Lakeland97)。([#721](https://github.com/ZigaoWang/zigzag/issues/721))
+
+### 變更
+
 ## [1.0.0] - 2026-11-30
 
 檔案可在分頁中打開，從 Markdown 和程式碼到 Word 和 Pages 文件；密碼鑰匙會顯示在登入欄位下方；AI 應用程式可以只取得你交給它們的分頁。滑動、網站控制、側邊欄和 Zigzag 的各個面板更沉穩，處處對齊。

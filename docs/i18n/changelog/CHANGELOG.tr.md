@@ -4,6 +4,11 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Yeni Özellikler
+- Bir site Zigzag’i tarayıcının çok eski olduğunu ya da desteklenmediğini söyleyen bir sayfayla geri çevirdiğinde, bir bildirim bunu söylüyor ve kullanıcı aracısının değiştirilebildiği Site Ayarları’nı açmayı öneriyor. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
+
+### Değişiklikler
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.
