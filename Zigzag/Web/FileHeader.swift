@@ -178,6 +178,11 @@ final class FileHeaderView: NSView {
     }
 
     /// The bar as it shows, for the top of the page's swipe picture.
+    /// What decides how the bar draws: its size, light or dark, its switches and its buttons.
+    var look: String {
+        "\(bounds.size) \(effectiveAppearance.name.rawValue) \(wrapBox?.isOn == true) \(viewSwitch?.selectedIndex ?? -1) \(title.stringValue) \(openButton?.title ?? "") \(placeButton?.title ?? "")"
+    }
+
     func snapshot() -> NSImage? {
         guard bounds.width > 0, bounds.height > 0, let rep = bitmapImageRepForCachingDisplay(in: bounds) else { return nil }
         cacheDisplay(in: bounds, to: rep)

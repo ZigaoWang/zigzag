@@ -122,7 +122,21 @@ final class Tab: NSObject {
     var pageColor: NSColor? {
         if let pdfViewer, quickLookViewer == nil, settingsView == nil { return pdfViewer.darkGround }
         guard let webView, pdfViewer == nil, quickLookViewer == nil, settingsView == nil else { return nil }
+        // Woken into a new web view, the page keeps the color it had until it arrives there.
+        if !pageArrived, let lastPageColor { return lastPageColor }
         return Self.pageColor(dark: darkPage, under: webView.underPageBackgroundColor, theme: themeColor)
+    }
+    /// `pageColor` as it was when the page was last pictured or its web view went (the tab slept).
+    private(set) var lastPageColor: NSColor?
+    /// A page has arrived in the web view the tab has now.
+    private var pageArrived = false
+    /// What's under a web view with no page in it yet.
+    private static var blankGround: NSColor?
+    /// What `pageColor` is the moment the tab's page is shown: asleep, the color it had, else a web view's with no
+    /// page yet. A space swipe draws a page not on screen in it.
+    var restingPageColor: NSColor? {
+        if webView != nil || pdfViewer != nil || quickLookViewer != nil || settingsView != nil { return pageColor }
+        return lastPageColor ?? Self.pageColor(dark: darkPage, under: Self.blankGround, theme: themeColor)
     }
 
     /// The rule for `pageColor`. A page drawn dark, by Zigzag or on its own, is the dark the page script saw (#134): a
@@ -202,6 +216,8 @@ final class Tab: NSObject {
     private(set) var readySnapshot: CGImage?
     /// The file's bar over the page (`fileHeader`) as it was when the page was last pictured, for a space swipe.
     private(set) var fileBarPicture: CGImage?
+    /// `FileHeaderView.look` when `fileBarPicture` was drawn.
+    private var fileBarLook: String?
     /// Counts new pictures, so a picture still being drawn when a newer one came is dropped.
     private var pictureTurn = 0
     /// Where and when `readySnapshot` was taken, for a tab switch to show it (`PageHolder.cover`).
@@ -730,6 +746,8 @@ final class Tab: NSObject {
         webView.allowsBackForwardNavigationGestures = false
         Self.observePaints(of: webView)
         hasDrawnPage = false
+        pageArrived = false
+        if Self.blankGround == nil { Self.blankGround = webView.underPageBackgroundColor }
         webView.bouncesSidewaysOnlyWhenWide()
         webView.allowsMagnification = true
         webView.isInspectable = true
@@ -1035,6 +1053,7 @@ final class Tab: NSObject {
     /// `keepingSettings`: the page may come back as it was (a sleep), so the Settings view stays for it: building one
     /// again costs the whole first-open time (#357).
     private func tearDown(_ webView: BrowserWebView, keepingSettings: Bool = false) {
+        if webView === self.webView, let color = pageColor { lastPageColor = color }
         loadTimings.forget()
         webView.snapshots.removeAll()
         dropSessionScript(from: webView)
@@ -1623,6 +1642,12 @@ final class Tab: NSObject {
     var mutedByYou: (camera: Bool, microphone: Bool) { (cameraMutedByYou, microphoneMutedByYou) }
 
     #if DEBUG
+    /// Puts the tab to sleep now, as `suspend` does once nothing keeps it awake.
+    func debugSleepNow() {
+        guard let webView else { return }
+        goToSleep(webView, state: pageState, whole: nil, because: "test", chosen: false)
+    }
+
     /// The web view goes, as when the tab sleeps, and a new one comes.
     func replaceWebViewForTesting() {
         webView = nil
@@ -1783,11 +1808,18 @@ final class Tab: NSObject {
         }
         // In Reader, snapshot the article.
         let shown = readerWebView.flatMap { $0.window != nil && $0.bounds.width > 0 ? $0 : nil } ?? webView
+        if let color = pageColor { lastPageColor = color }
         // A file's bar is over the page, not in WebKit's picture of it.
         if let fileHeader, fileHeader.window != nil {
-            fileBarPicture = fileHeader.snapshot()?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+            // Drawn again only when the bar has changed: the page is pictured every second while a preview is watched.
+            let look = fileHeader.look
+            if fileBarPicture == nil || look != fileBarLook {
+                fileBarPicture = fileHeader.snapshot()?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+                fileBarLook = look
+            }
         } else if fileHeader == nil {
             fileBarPicture = nil
+            fileBarLook = nil
         }
         let config = WKSnapshotConfiguration()
         config.afterScreenUpdates = false
@@ -2941,6 +2973,7 @@ extension Tab: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         Freezes.mark("page start")
+        if webView === self.webView { pageArrived = true }
         loadTimings.committed(navigation)
         isLeavingPage = false
         leftTitle = nil
