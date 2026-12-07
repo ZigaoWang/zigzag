@@ -493,6 +493,8 @@ final class PageHolder: NSView {
     /// The page's last picture, while it's what covers the page.
     var picture: NSView? { covering == .picture ? coverView : nil }
     private var pictureTurn = 0
+    /// The cover stays until the page has drawn something: WebKit's white would show under it before.
+    private var waitsForPaint = false
     /// Longest a cover stays if WebKit never says the page has drawn.
     static let pictureLimit: TimeInterval = 1
     /// Longest since a picture was taken for it to stand in for its page.
@@ -522,7 +524,10 @@ final class PageHolder: NSView {
         guard let page, let window, decline?.waits != true else { return nil }
         // What WebKit itself paints under the page, when the page gave no color of its own.
         let own = tab?.pageColor.flatMap { $0.alphaComponent > 0.01 ? $0.withAlphaComponent(1) : nil }
-        let color = own ?? page.underPageBackgroundColor ?? Tokens.Color.cardBackground
+        // A page whose color isn't known yet comes on a dark window's own ground, not WebKit's white.
+        let unknown = tab?.pageColorIsUnknown == true && window.effectiveAppearance.isDark
+        let color = unknown ? Tokens.Color.cardBackground : own ?? page.underPageBackgroundColor ?? Tokens.Color.cardBackground
+        waitsForPaint = unknown
         let view: PagePictureView
         if decline == nil, let image = tab?.readySnapshot {
             view = PagePictureView(image: image, scale: window.backingScaleFactor)
@@ -585,8 +590,15 @@ final class PageHolder: NSView {
             self.uncover()
         }
         let presented: @convention(block) () -> Void = { MainActor.assumeIsolated { drawn() } }
-        page.perform(Self.afterDrawn, with: presented)
+        whenPainted(turn: turn) { [weak page] in page?.perform(Self.afterDrawn, with: presented) }
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.pictureLimit) { drawn() }
+    }
+
+    /// Runs `then` at once, or for a cover that waits for the page's first paint, once it has painted; never after the cover of `turn` went.
+    private func whenPainted(turn: Int, _ then: @escaping () -> Void) {
+        guard pictureTurn == turn else { return }
+        guard waitsForPaint, (page as? BrowserWebView)?.owner?.hasDrawnPage == false else { then(); return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0 / 60) { [weak self] in self?.whenPainted(turn: turn, then) }
     }
 
     /// Takes the cover away: the page shows as it is.

@@ -132,6 +132,12 @@ final class Tab: NSObject {
     private var pageArrived = false
     /// What's under a web view with no page in it yet.
     private static var blankGround: NSColor?
+    /// Nothing says the page's color yet: none of it has drawn in this web view, it left no color before, and what's
+    /// under it is WebKit's own blank, not a dark its site is known by (`DarkPages.applyLook`).
+    var pageColorIsUnknown: Bool {
+        guard let webView, !hasDrawnPage, lastPageColor == nil, darkPage?.color == nil, themeColor == nil else { return false }
+        return webView.underPageBackgroundColor.usingColorSpace(.sRGB) == Self.blankGround?.usingColorSpace(.sRGB)
+    }
     /// What `pageColor` is the moment the tab's page is shown: asleep, the color it had, else a web view's with no
     /// page yet. A space swipe draws a page not on screen in it.
     var restingPageColor: NSColor? {
