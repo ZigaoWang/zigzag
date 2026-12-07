@@ -7,6 +7,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ### Corrections
 - Une extension qui lit du texte à voix haute ne peut plus figer Zigzag quand le service vocal de macOS ne répond plus : après quelques secondes, l’extension apprend que la lecture a échoué, et la suivante utilise une nouvelle voix. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
+### Modifications
+- Agent utilisateur dans Réglages du site indique ce qu’envoie Par défaut, comme Par défaut (Safari 27.3), et n’affiche plus Safari ni Safari (dernière version) quand ils enverraient la même chose ; les Réglages montrent le même menu. Merci à [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
+
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.

@@ -7,6 +7,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Naprawiono
 - Rozszerzenie czytające tekst na głos nie może już zamrozić Zigzaga, gdy usługa mowy macOS przestaje odpowiadać: po kilku sekundach rozszerzenie dowiaduje się, że czytanie się nie udało, a kolejne używa nowego głosu. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
+### Zmieniono
+- User agent w Ustawieniach witryny pokazuje, co wysyła Domyślny, np. Domyślny (Safari 27.3), i pomija Safari oraz Safari (najnowsze), gdy wysłałyby to samo; Ustawienia pokazują to samo menu. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.

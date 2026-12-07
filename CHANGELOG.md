@@ -8,6 +8,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Fixed
 - An extension reading text aloud can no longer freeze Zigzag when macOS's speech service stops answering: after a few seconds the extension is told the speech failed, and the next one speaks with a fresh voice. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
+### Changed
+- User agent in Site Controls names what Default sends, like Default (Safari 27.3), and leaves out Safari and Safari (Latest) when they'd send the same thing; Settings › Privacy › Sites shows the same menu. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.

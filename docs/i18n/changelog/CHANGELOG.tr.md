@@ -7,6 +7,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Düzeltmeler
 - Metni sesli okuyan bir uzantı, macOS'un konuşma hizmeti yanıt vermeyi bıraktığında artık Zigzag'ı donduramıyor: birkaç saniye sonra uzantıya okumanın başarısız olduğu bildiriliyor ve sonraki okuma yeni bir sesle yapılıyor. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
+### Değişiklikler
+- Site Ayarları’ndaki Kullanıcı aracısı, Varsayılan’ın ne gönderdiğini Varsayılan (Safari 27.3) gibi gösterir ve aynı şeyi gönderecek olduklarında Safari ile Safari (en yeni) seçeneklerini göstermez; Ayarlar aynı menüyü gösterir. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.

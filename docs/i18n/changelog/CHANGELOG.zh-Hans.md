@@ -15,6 +15,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 ### 修复
 - 朗读文字的扩展不会再在 macOS 语音服务无响应时让 Zigzag 卡住：几秒后扩展会收到朗读失败的通知，下一次朗读会换用新的语音。 ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
+### 更改
+- 网站设置中的用户代理会写明默认发送的是什么，如“默认（Safari 27.3）”；Safari 和 Safari（最新）发送的内容与之相同时不再列出。设置中也是同一个菜单。感谢 [Lakeland97](https://github.com/Lakeland97)。([#724](https://github.com/ZigaoWang/zigzag/pull/724))
+
 ## [1.0.0] - 2026-11-30
 
 文件可在标签页中打开，从 Markdown 和代码到 Word 和 Pages 文稿；通行密钥显示在登录栏下方；AI 应用可以只获得你交给它们的标签页。轻扫、网站控制、边栏和 Zigzag 的各个面板更加沉稳，处处对齐。

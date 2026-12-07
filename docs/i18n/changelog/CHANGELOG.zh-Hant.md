@@ -12,6 +12,9 @@
 ### 修正
 - 朗讀文字的擴充功能不會再在 macOS 語音服務沒有回應時讓 Zigzag 卡住：幾秒後擴充功能會收到朗讀失敗的通知，下一次朗讀會改用新的語音。 ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
+### 變更
+- 網站設定中的使用者代理會寫明預設傳送的是什麼，如「預設（Safari 27.3）」；Safari 和 Safari（最新）傳送的內容與之相同時不再列出。設定中也是同一個選單。感謝 [Lakeland97](https://github.com/Lakeland97)。([#724](https://github.com/ZigaoWang/zigzag/pull/724))
+
 ## [1.0.0] - 2026-11-30
 
 檔案可在分頁中打開，從 Markdown 和程式碼到 Word 和 Pages 文件；密碼鑰匙會顯示在登入欄位下方；AI 應用程式可以只取得你交給它們的分頁。滑動、網站控制、側邊欄和 Zigzag 的各個面板更沉穩，處處對齊。
