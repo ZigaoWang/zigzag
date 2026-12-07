@@ -12185,6 +12185,12 @@
         "value": "Deze website is geblokkeerd op deze Mac"
       }
     },
+    "This site may need a newer browser": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Deze website heeft misschien een nieuwere browser nodig"
+      }
+    },
     "This site needs a name and password.": {
       "stringUnit": {
         "state": "translated",

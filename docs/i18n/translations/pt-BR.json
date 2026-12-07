@@ -12330,6 +12330,12 @@
         "value": "Este site está bloqueado neste Mac"
       }
     },
+    "This site may need a newer browser": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Este site pode precisar de um navegador mais recente"
+      }
+    },
     "This site needs a name and password.": {
       "stringUnit": {
         "state": "translated",

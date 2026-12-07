@@ -12084,6 +12084,12 @@
         "value": "Ce site est bloqué sur ce Mac"
       }
     },
+    "This site may need a newer browser": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ce site demande peut-être un navigateur plus récent"
+      }
+    },
     "This site needs a name and password.": {
       "stringUnit": {
         "state": "translated",

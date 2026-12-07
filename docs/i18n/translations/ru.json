@@ -12750,6 +12750,12 @@
         "value": "Этот сайт заблокирован на этом Mac"
       }
     },
+    "This site may need a newer browser": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Этому сайту может понадобиться более новый браузер"
+      }
+    },
     "This site needs a name and password.": {
       "stringUnit": {
         "state": "translated",

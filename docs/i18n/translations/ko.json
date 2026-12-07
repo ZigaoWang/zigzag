@@ -11939,6 +11939,12 @@
         "value": "이 Mac에서 이 사이트가 차단됨"
       }
     },
+    "This site may need a newer browser": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "이 사이트는 더 최신 브라우저가 필요할 수 있습니다"
+      }
+    },
     "This site needs a name and password.": {
       "stringUnit": {
         "state": "translated",

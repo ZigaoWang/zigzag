@@ -12689,6 +12689,12 @@
         "value": "Ta witryna jest zablokowana na tym Macu"
       }
     },
+    "This site may need a newer browser": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Ta witryna może wymagać nowszej przeglądarki"
+      }
+    },
     "This site needs a name and password.": {
       "stringUnit": {
         "state": "translated",

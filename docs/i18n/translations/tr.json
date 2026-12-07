@@ -12185,6 +12185,12 @@
         "value": "Bu site bu Mac’te engellendi"
       }
     },
+    "This site may need a newer browser": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Bu site daha yeni bir tarayıcı gerektirebilir"
+      }
+    },
     "This site needs a name and password.": {
       "stringUnit": {
         "state": "translated",

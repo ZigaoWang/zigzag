@@ -3131,7 +3131,7 @@ extension Tab: WKNavigationDelegate {
             Diagnostics.note("User agent", site: SiteOrigin.label(SiteOrigin.of(url) ?? ""), "the site refused it, offered a change", isPrivate: self.isPrivate)
             Toast.show(String(localized: "This site may need a newer browser", comment: "Notice over a page that turned Zigzag away because its user agent is old. Its button opens the user agent menu."),
                        symbol: "safari",
-                       action: (String(localized: "Change User agent", comment: "Button on the refusal notice: opens Site Controls, where the user agent menu is."), { [weak self] in
+                       action: (String(localized: "Site Controls", comment: "Name of the button by the address that opens the site panel: its tooltip and VoiceOver name."), { [weak self] in
                            guard let self, let controller = WindowManager.shared.window(of: self) else { return }
                            SitePanel.toggle(in: controller, from: controller.sidebar.address)
                        }),
