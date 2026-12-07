@@ -1353,4 +1353,174 @@ struct SpaceSwitchLookTests {
             }
         }
     }
+
+    // MARK: A split's seam
+
+    /// `view` as it's drawn this frame, in the root's terms: its frame moved by its slide, and how strong it is.
+    private func drawn(_ view: NSView, in root: NSView) -> (rect: NSRect, opacity: Float)? {
+        guard !view.isHiddenOrHasHiddenAncestor, view.window != nil, let layer = view.layer, let parent = view.superview else { return nil }
+        let shown = layer.presentation() ?? layer
+        var rect = root.convert(view.frame, from: parent)
+        // A view inside a sliding one moves with it.
+        var moved: NSView? = view
+        while let current = moved, current !== root {
+            let now = current.layer?.presentation() ?? current.layer
+            rect.origin.x += (now?.value(forKeyPath: "transform.translation.x") as? NSNumber).map { CGFloat($0.doubleValue) } ?? 0
+            moved = current.superview
+        }
+        var opacity = shown.opacity
+        var up = parent
+        while up !== root, let layer = up.layer { opacity *= (layer.presentation() ?? layer).opacity; guard let next = up.superview else { break }; up = next }
+        return (rect, opacity)
+    }
+
+    /// One frame of a swipe: every pane drawn (a picture's and the live ones) and one page's whole cards.
+    private struct SeamFrame {
+        var name: String
+        /// The split's panes as its picture draws them, by tab; none while no picture of it shows.
+        var pictured: [UUID: NSRect]
+        /// Everything else that draws a card's ground: the live cards, and a picture's one page.
+        var cards: [(name: String, rect: NSRect)]
+        var live: [UUID: NSRect]
+        /// The pixel in the middle of each seam the frame's split has, by the panes either side.
+        var pixels: [String: [CGFloat]]
+    }
+
+    /// The seams of a split drawn as `panes`: the room between two panes side by side or one above the other.
+    private func seams(_ panes: [UUID: NSRect], order: [UUID]) -> [String: NSRect] {
+        var found: [String: NSRect] = [:]
+        for (i, a) in order.enumerated() {
+            for b in order.dropFirst(i + 1) {
+                guard let first = panes[a], let second = panes[b] else { continue }
+                let left = first.minX < second.minX ? first : second, right = first.minX < second.minX ? second : first
+                let low = first.minY < second.minY ? first : second, high = first.minY < second.minY ? second : first
+                let top = max(first.minY, second.minY), bottom = min(first.maxY, second.maxY)
+                let leading = max(first.minX, second.minX), trailing = min(first.maxX, second.maxX)
+                if right.minX >= left.maxX - 0.5, right.minX - left.maxX < 40, bottom > top {
+                    found["\(i)|\(order.firstIndex(of: b) ?? 0) column"] = NSRect(x: left.maxX, y: top, width: right.minX - left.maxX, height: bottom - top)
+                } else if high.minY >= low.maxY - 0.5, high.minY - low.maxY < 40, trailing > leading {
+                    found["\(i)|\(order.firstIndex(of: b) ?? 0) row"] = NSRect(x: leading, y: low.maxY, width: trailing - leading, height: high.minY - low.maxY)
+                }
+            }
+        }
+        return found
+    }
+
+    /// The window as its layers draw this frame, a point at a time from the root's top left.
+    private func framePixels(_ root: NSView) -> ((NSPoint) -> [CGFloat])? {
+        guard let layer = root.layer?.presentation() ?? root.layer else { return nil }
+        let size = root.bounds.size
+        guard let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        if root.isFlipped { context.translateBy(x: 0, y: size.height); context.scaleBy(x: 1, y: -1) }
+        layer.render(in: context)
+        guard let image = context.makeImage() else { return nil }
+        let bitmap = NSBitmapImageRep(cgImage: image)
+        return { point in
+            guard let color = bitmap.colorAt(x: Int(point.x), y: Int(point.y))?.usingColorSpace(.sRGB) else { return [] }
+            return [color.redComponent, color.greenComponent, color.blueComponent, color.alphaComponent]
+        }
+    }
+
+    /// Swiping into a split and back out, the seam between its panes is there on every frame, from the first move
+    /// through the lift and the landing: as wide as when settled, nothing of a card or a page's picture drawn in it,
+    /// and the window showing through. Side by side, stacked and three pages; no layout is asked for before a frame
+    /// is read.
+    @Test func aSplitsSeamShowsTheWindowThroughEveryFrame() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        for layout in ["side", "stacked", "three"] {
+            try await withStrips(true) {
+                try await besideASplit(layout) { controller, _, work, alone, panes in
+                    let root = controller.root, sidebar = controller.sidebar, manager = controller.tabManager
+                    // Every page loaded and pictured, in a color no window ground has.
+                    manager.switchToSpace(work.id)
+                    try await Task.sleep(for: .seconds(1.5))
+                    manager.switchToSpace(alone.spaceID)
+                    try await Task.sleep(for: .seconds(1))
+                    let size = root.card.frame.size
+                    for tab in [alone] + panes {
+                        tab.debugUseSnapshot(markedPicture(size))
+                        tab.prepareReadySnapshot()
+                    }
+                    try await Task.sleep(for: .milliseconds(600))
+                    let order = panes.map(\.id), width = Double(sidebar.bounds.width)
+                    let column = root.convert(root.bounds, to: nil).width
+                    @MainActor func look(_ name: String) -> SeamFrame {
+                        CATransaction.flush()
+                        var frame = SeamFrame(name: name, pictured: [:], cards: [], live: [:], pixels: [:])
+                        for (which, view) in [("coming", root.swipeIncoming), ("going", root.swipeLeaving)] {
+                            guard !view.isHidden, view.superview != nil, let whole = drawn(view, in: root), whole.opacity > 0.01 else { continue }
+                            if view.showsSplit {
+                                for part in view.debugPaneParts {
+                                    var rect = root.convert(part.card, from: nil)
+                                    rect.origin.x += whole.rect.minX - view.frame.minX
+                                    frame.pictured[part.tab] = rect
+                                }
+                            } else if view.shownTab != nil {
+                                frame.cards.append(("\(which) page", whole.rect))
+                            }
+                        }
+                        for (i, card) in root.paneCards.enumerated() {
+                            guard let now = drawn(card, in: root), now.opacity > 0.01 else { continue }
+                            // Where it's drawn, part way through a move of its own too.
+                            var rect = now.rect
+                            if let shown = card.layer?.presentation() { rect.size = shown.bounds.size }
+                            frame.cards.append(("live \(i)", rect))
+                            if let tab = card.header.tab { frame.live[tab.id] = rect }
+                        }
+                        let split = frame.pictured.isEmpty ? frame.live : frame.pictured
+                        if let read = framePixels(root) {
+                            for (name, seam) in seams(split, order: order) where seam.midX > root.sidebarContainer.frame.maxX + 2 && seam.midX < column - 2 {
+                                frame.pixels[name] = read(NSPoint(x: seam.midX, y: seam.midY))
+                            }
+                        }
+                        return frame
+                    }
+                    var frames: [SeamFrame] = []
+                    for direction in [1.0, -1.0] {
+                        let way = direction > 0 ? "in" : "out"
+                        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+                        for step in 1...16 {
+                            _ = sidebar.handleSwipe(try #require(scroll(-width * 0.03 * direction, phase: 2)))
+                            frames.append(look("\(way) drag \(step)"))
+                        }
+                        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+                        frames.append(look("\(way) lift"))
+                        let lifted = Date()
+                        while Date().timeIntervalSince(lifted) < (direction > 0 ? 3 : 1.5) {
+                            try await Task.sleep(for: .milliseconds(8))
+                            frames.append(look("\(way) landing \(Int(Date().timeIntervalSince(lifted) * 1000)) ms"))
+                        }
+                        if direction > 0 { #expect(manager.currentSpaceID == work.id, "\(layout)") }
+                    }
+                    // The seams as they rest, from the frames where the split was settled on screen.
+                    let rested = try #require(frames.last { $0.name.hasPrefix("in landing") && $0.pictured.isEmpty && $0.live.count == panes.count }, "\(layout): the split settled")
+                    let resting = seams(rested.live, order: order)
+                    #expect(resting.count == (layout == "three" ? 3 : 1) || resting.count == 2, "\(layout): \(resting)")
+                    var misses: [String] = []
+                    for frame in frames {
+                        let split = frame.pictured.isEmpty ? frame.live : frame.pictured
+                        guard split.count == panes.count else { continue }
+                        let now = seams(split, order: order)
+                        for (name, rest) in resting {
+                            guard let seam = now[name] else { misses.append("\(frame.name): no seam \(name)"); continue }
+                            if abs(seam.width - rest.width) > 0.5 || abs(seam.height - rest.height) > 0.5 || abs(seam.minY - rest.minY) > 0.5 {
+                                misses.append("\(frame.name): seam \(name) \(seam) for \(rest)")
+                            }
+                            // Nothing else that draws a card lies in it.
+                            let inside = seam.insetBy(dx: seam.width > 1 ? 0.5 : 0, dy: seam.height > 1 ? 0.5 : 0)
+                            for card in frame.cards where card.rect.intersects(inside) && !(frame.pictured.isEmpty && split.values.contains(card.rect)) {
+                                misses.append("\(frame.name): \(card.name) \(card.rect) lies in seam \(name) \(seam)")
+                            }
+                            if let pixel = frame.pixels[name], pixel.count == 4 {
+                                if isMagenta(pixel) || pixel[0...2].allSatisfy({ $0 > 0.97 }) { misses.append("\(frame.name): seam \(name) is \(pixel)") }
+                            }
+                        }
+                    }
+                    #expect(frames.contains { !$0.pixels.isEmpty && !$0.pictured.isEmpty }, "\(layout): the seam was read in the picture")
+                    #expect(misses.isEmpty, "\(layout): \(misses.prefix(8)) of \(misses.count)")
+                }
+            }
+        }
+    }
 }
