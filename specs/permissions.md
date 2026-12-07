@@ -158,8 +158,16 @@
 ## User agent
 - Nothing chosen for a site → its pages get Zigzag's own user agent, as before.
   Test: SiteUserAgentsTests.nothingChosenLeavesZigzagsOwn
-- User agent in Site Controls → Default, Safari, Safari (Latest), Chrome, Firefox, then Custom… to type one.
+- User agent in Site Controls and Settings › Privacy › Sites → one flat menu: Default, Safari, Safari (Latest), Chrome, Firefox, then Custom… to type one.
   Test: SiteUserAgentsTests.theChoicesAreDefaultSafariChromeFirefox
+- Default → named with the Safari it sends, the installed one, like Default (Safari 27.3).
+  Test: SiteUserAgentsTests.theChoicesAreDefaultSafariChromeFirefox
+- Safari or Safari (Latest) sending exactly what Default sends → not offered, so nothing is listed twice; on an older Safari, Safari (Latest) stays.
+  Test: SiteUserAgentsTests.theChoicesAreDefaultSafariChromeFirefox
+- A site whose kept choice sends what Default sends → that choice is still listed, and shown as chosen.
+  Test: SiteUserAgentsTests.aChoiceThatSendsWhatDefaultSendsStaysChosen
+- Default in Settings › Privacy › Sites under a parent domain's choice → Zigzag's own, as from Site Controls.
+  Test: SiteUserAgentsTests.defaultFromSettingsUnderAParentIsZigzagsOwn
 - A choice for a site → its pages are sent that from their first load, in new tabs, Zigzag Mini and installed apps too; the open tab reloads with it.
   Test: SiteUserAgentsTests.aKeptChoiceIsSentFromTheFirstLoad
 - A choice for a site → a page's new window or pop-up on it is sent that from its first request.
