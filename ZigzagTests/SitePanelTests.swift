@@ -184,7 +184,8 @@ struct SitePanelLayoutTests {
             panel.frame = NSRect(x: 0, y: 0, width: SitePanel.width, height: 900)
             panel.layoutSubtreeIfNeeded()
             @MainActor func row() -> String? { (panel.debugState["more"] as? [String] ?? []).first { $0.hasPrefix(SiteUserAgents.title + ": ") } }
-            #expect(row() == "\(SiteUserAgents.title): Safari 26 (\(note))")
+            let shown = "Safari \(SiteUserAgents.latestSafari())"
+            #expect(row() == "\(SiteUserAgents.title): \(shown) (\(note))")
             panel.debugChooseRow("1 \(SiteUserAgents.title)")
             #expect(SiteUserAgents.choice(for: slack) == .own)
             #expect(row() == "\(SiteUserAgents.title): \(SiteUserAgents.ownTitle)")
@@ -192,7 +193,7 @@ struct SitePanelLayoutTests {
             #expect(SiteUserAgents.choice(for: slack) == .chrome)
             panel.debugChooseRow("0 \(SiteUserAgents.title)")
             #expect(SiteUserAgents.choice(for: slack) == nil)
-            #expect(row() == "\(SiteUserAgents.title): Safari 26 (\(note))")
+            #expect(row() == "\(SiteUserAgents.title): \(shown) (\(note))")
             // Any other site keeps Default and no line.
             let other = try self.panel()
             defer { other.close() }

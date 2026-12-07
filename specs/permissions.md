@@ -190,6 +190,8 @@
 - Zigzag's Own → kept across launches; a kept value this build doesn't know is dropped, never read as another choice.
   Test: SiteUserAgentsTests.zigzagsOwnOnSlackSurvivesRelaunch
   Test: SiteUserAgentsTests.unknownStoredValuesAreDropped
+- Slack, with an installed Safari of an older major than the newest → told the newest Safari, moving on with each release; Site Controls and Settings name that version.
+  Test: SiteUserAgentsTests.slackIsToldSafari26AtLeast
 
 ## Compatibility mode
 - Compatibility mode on for a site in Site Controls → extensions, ad blocking, cookie banners, zapped elements and custom style are all off there and on its subdomains; other sites keep theirs.

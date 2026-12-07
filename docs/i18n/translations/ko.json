@@ -15495,10 +15495,10 @@
         "value": "%@ 권장"
       }
     },
-    "Slack turns away older Safari, so Zigzag tells it Safari 26.": {
+    "Slack turns away older Safari, so Zigzag tells it Safari %@.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Slack은 이전 Safari를 거부하므로 Zigzag가 Safari 26으로 알립니다."
+        "value": "Slack은 이전 Safari를 거부하므로 Zigzag가 Safari %@(으)로 알립니다."
       }
     },
     "Slack refuses older Safari": {

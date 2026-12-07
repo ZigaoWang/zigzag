@@ -124,22 +124,29 @@ enum SiteUserAgents {
     /// The installed Safari's version, which built-in agents depend on. Tests set their own.
     static var installedSafari = WebKitSetup.safariVersion
 
+    /// Safari's newest version as of `date`, or the installed one when that's newer (`DeveloperState.UserAgent.safari(on:)`).
+    static func latestSafari(installed: String = installedSafari, on date: Date = Date()) -> String {
+        DeveloperState.UserAgent.latestSafari(installed: installed, on: date)
+    }
+
     /// Built-in agents that apply with this Safari installed.
-    static func builtIns(safari: String = installedSafari) -> [BuiltIn] {
+    static func builtIns(safari: String = installedSafari, on date: Date = Date()) -> [BuiltIn] {
         var table: [BuiltIn] = []
-        // Slack turns away Safari before 26 (#708), the latest for macOS 15 without the update included.
-        if (Int(safari.split(separator: ".").first ?? "") ?? 0) < 26 {
-            table.append(BuiltIn(site: "slack.com", name: "Slack", shown: "Safari 26", agent: WebKitSetup.userAgent(safari: "26.0"),
-                                 status: String(localized: "Slack refuses older Safari", comment: "Under User agent in the site panel, on slack.com while Zigzag sends it Safari 26's user agent by itself; the dropdown beside it says Safari 26."),
-                                 note: String(localized: "Slack turns away older Safari, so Zigzag tells it Safari 26.", comment: "Under User agent in the site panel and Settings › Privacy › Sites, on slack.com while Zigzag sends it Safari 26's user agent by itself.")))
+        let latest = latestSafari(installed: safari, on: date)
+        let major = { (version: String) in DeveloperState.UserAgent.safariNumbers(version).first ?? 0 }
+        // Slack turns away Safari before the newest major (#708), so this follows each September's release (#719).
+        if major(safari) < major(latest) {
+            table.append(BuiltIn(site: "slack.com", name: "Slack", shown: "Safari \(latest)", agent: WebKitSetup.userAgent(safari: latest),
+                                 status: String(localized: "Slack refuses older Safari", comment: "Under User agent in the site panel, on slack.com while Zigzag sends it the newest Safari's user agent by itself; the dropdown beside it says that Safari, like Safari 27.1."),
+                                 note: String(localized: "Slack turns away older Safari, so Zigzag tells it Safari \(latest).", comment: "Under User agent in the site panel and Settings › Privacy › Sites, on slack.com while Zigzag sends it the newest Safari's user agent by itself. The placeholder is that Safari's version, like 27.1.")))
         }
         return table
     }
 
     /// The built-in agent covering the page, if any.
-    static func builtIn(for url: URL?, safari: String = installedSafari) -> BuiltIn? {
+    static func builtIn(for url: URL?, safari: String = installedSafari, on date: Date = Date()) -> BuiltIn? {
         guard ["http", "https"].contains(url?.scheme?.lowercased() ?? ""), let site = ContentBlocker.site(of: url) else { return nil }
-        return builtIns(safari: safari).first { site == $0.site || site.hasSuffix("." + $0.site) }
+        return builtIns(safari: safari, on: date).first { site == $0.site || site.hasSuffix("." + $0.site) }
     }
 
     /// What a page is sent and why.

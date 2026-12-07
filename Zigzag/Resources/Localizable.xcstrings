@@ -8580,7 +8580,7 @@
       }
     },
     "Slack refuses older Safari" : {
-      "comment" : "Under User agent in the site panel, on slack.com while Zigzag sends it Safari 26's user agent by itself; the dropdown beside it says Safari 26.",
+      "comment" : "Under User agent in the site panel, on slack.com while Zigzag sends it the newest Safari's user agent by itself; the dropdown beside it says that Safari, like Safari 27.1.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -8662,85 +8662,85 @@
         }
       }
     },
-    "Slack turns away older Safari, so Zigzag tells it Safari 26." : {
-      "comment" : "Under User agent in the site panel and Settings › Privacy › Sites, on slack.com while Zigzag sends it Safari 26's user agent by itself.",
+    "Slack turns away older Safari, so Zigzag tells it Safari %@." : {
+      "comment" : "Under User agent in the site panel and Settings › Privacy › Sites, on slack.com while Zigzag sends it the newest Safari's user agent by itself. The placeholder is that Safari's version, like 27.1.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slack weist ältere Safari-Versionen ab, daher gibt sich Zigzag dort als Safari 26 aus."
+            "value" : "Slack weist ältere Safari-Versionen ab, daher gibt sich Zigzag dort als Safari %@ aus."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slack rechaza las versiones antiguas de Safari, así que Zigzag se presenta como Safari 26."
+            "value" : "Slack rechaza las versiones antiguas de Safari, así que Zigzag se presenta como Safari %@."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slack refuse les anciennes versions de Safari, donc Zigzag s’y présente comme Safari 26."
+            "value" : "Slack refuse les anciennes versions de Safari, donc Zigzag s’y présente comme Safari %@."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slack rifiuta le versioni meno recenti di Safari, quindi Zigzag si presenta come Safari 26."
+            "value" : "Slack rifiuta le versioni meno recenti di Safari, quindi Zigzag si presenta come Safari %@."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slackは古いSafariを受け付けないため、ZigzagはSafari 26として伝えます。"
+            "value" : "Slackは古いSafariを受け付けないため、ZigzagはSafari %@として伝えます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slack은 이전 Safari를 거부하므로 Zigzag가 Safari 26으로 알립니다."
+            "value" : "Slack은 이전 Safari를 거부하므로 Zigzag가 Safari %@(으)로 알립니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slack weigert oudere Safari, dus Zigzag geeft zich daar uit als Safari 26."
+            "value" : "Slack weigert oudere Safari, dus Zigzag geeft zich daar uit als Safari %@."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slack odrzuca starsze wersje Safari, więc Zigzag przedstawia się mu jako Safari 26."
+            "value" : "Slack odrzuca starsze wersje Safari, więc Zigzag przedstawia się mu jako Safari %@."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Slack recusa versões antigas do Safari, então o Zigzag se apresenta como Safari 26."
+            "value" : "O Slack recusa versões antigas do Safari, então o Zigzag se apresenta como Safari %@."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slack не пускает старые версии Safari, поэтому Zigzag представляется ему как Safari 26."
+            "value" : "Slack не пускает старые версии Safari, поэтому Zigzag представляется ему как Safari %@."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slack eski Safari sürümlerini reddettiği için Zigzag kendini Safari 26 olarak tanıtır."
+            "value" : "Slack eski Safari sürümlerini reddettiği için Zigzag kendini Safari %@ olarak tanıtır."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slack 不接受旧版 Safari，所以 Zigzag 告诉它是 Safari 26。"
+            "value" : "Slack 不接受旧版 Safari，所以 Zigzag 告诉它是 Safari %@。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slack 不接受舊版 Safari，因此 Zigzag 告訴它是 Safari 26。"
+            "value" : "Slack 不接受舊版 Safari，因此 Zigzag 告訴它是 Safari %@。"
           }
         }
       }
