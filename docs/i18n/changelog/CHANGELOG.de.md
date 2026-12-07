@@ -8,6 +8,8 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Weist eine Website Zigzag mit einer Seite ab, die sagt, der Browser sei zu alt oder werde nicht unterstützt, sagt ein Hinweis das und bietet „Website-Einstellungen“ an, wo sich der User-Agent ändern lässt. Danke an [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### Geändert
+### Behoben
+- Wenn der Audiodienst von macOS nicht mehr antwortet, während eine Erweiterung einen Tab mithört, endet die Aufnahme der Erweiterung jetzt nach einigen Sekunden und gibt den Ton von WebKit frei, statt weiterzulaufen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

@@ -8,6 +8,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Als een website Zigzag weigert met een pagina die zegt dat de browser te oud is of niet wordt ondersteund, meldt een bericht dat en biedt het Website-instellingen aan, waar je de user-agent kunt wijzigen. Dank aan [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### Gewijzigd
+### Opgelost
+- Als de audiodienst van macOS niet meer reageert terwijl een extensie naar een tabblad luistert, stopt de opname van de extensie nu na een paar seconden en laat ze het geluid van WebKit los, in plaats van door te lopen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

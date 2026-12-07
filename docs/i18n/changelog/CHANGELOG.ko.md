@@ -8,6 +8,8 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 - 사이트가 브라우저가 너무 오래되었거나 지원되지 않는다는 페이지로 Zigzag를 거부하면, 알림이 이를 알리고 사용자 에이전트를 바꿀 수 있는 사이트 제어를 열어 줍니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### 변경 사항
+### 수정 사항
+- 확장 프로그램이 탭의 소리를 듣는 동안 macOS의 오디오 서비스가 응답하지 않으면, 이제 확장 프로그램의 캡처가 몇 초 뒤에 끝나고 WebKit의 소리를 놓아 줍니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

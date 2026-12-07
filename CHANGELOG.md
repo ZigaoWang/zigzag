@@ -9,6 +9,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - When a site turns Zigzag away with a page saying the browser is too old or not supported, a notice says so and offers Site Controls, where the user agent can be changed. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### Changed
+### Fixed
+- When macOS's audio service stops answering while an extension is listening to a tab, the extension's capture now ends after a few seconds and lets go of WebKit's sound, instead of staying on. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

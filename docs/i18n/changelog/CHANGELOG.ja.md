@@ -8,6 +8,8 @@ ZigzagのリリースノートをCHANGELOG.mdから日本語に翻訳したも�
 - ブラウザが古い、または対応していないというページでサイトにZigzagが拒否されたとき、そのことを知らせる通知が表示され、ユーザエージェントを変更できる「サイトコントロール」を開けるようになりました。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。 ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### 変更
+### 修正
+- 拡張機能がタブの音声を取得している間にmacOSのオーディオサービスが応答しなくなった場合、拡張機能の取得は数秒後に終了し、WebKitの音声を手放すようになりました。[Lakeland97](https://github.com/Lakeland97)さん、ありがとうございます。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

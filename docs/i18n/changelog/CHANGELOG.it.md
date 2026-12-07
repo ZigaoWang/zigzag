@@ -8,6 +8,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Quando un sito rifiuta Zigzag con una pagina che dice che il browser è troppo vecchio o non supportato, un avviso lo segnala e offre Controlli del sito, dove si può cambiare lo user agent. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### Modifiche
+### Correzioni
+- Quando il servizio audio di macOS smette di rispondere mentre un’estensione ascolta un pannello, la cattura dell’estensione ora termina dopo pochi secondi e rilascia l’audio di WebKit, invece di restare attiva. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

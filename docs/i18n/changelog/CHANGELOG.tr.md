@@ -8,6 +8,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir site Zigzag’i tarayıcının çok eski olduğunu ya da desteklenmediğini söyleyen bir sayfayla geri çevirdiğinde, bir bildirim bunu söylüyor ve kullanıcı aracısının değiştirilebildiği Site Ayarları’nı açmayı öneriyor. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### Değişiklikler
+### Düzeltmeler
+- Bir uzantı bir sekmeyi dinlerken macOS’un ses hizmeti yanıt vermeyi bırakırsa, uzantının yakalaması artık birkaç saniye sonra sona eriyor ve açık kalmak yerine WebKit’in sesini bırakıyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

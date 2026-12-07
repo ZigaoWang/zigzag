@@ -8,6 +8,8 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Gdy witryna odrzuca Zigzag stroną, która mówi, że przeglądarka jest za stara lub nieobsługiwana, powiadomienie o tym mówi i proponuje Ustawienia witryny, gdzie można zmienić user agent. Dzięki [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### Zmieniono
+### Naprawiono
+- Gdy usługa dźwięku macOS przestaje odpowiadać, gdy rozszerzenie słucha karty, przechwytywanie rozszerzenia kończy się teraz po kilku sekundach i zwalnia dźwięk WebKit, zamiast trwać dalej. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

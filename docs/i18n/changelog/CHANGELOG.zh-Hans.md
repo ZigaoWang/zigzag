@@ -16,6 +16,8 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - 网站用一个说浏览器太旧或不受支持的页面拒绝 Zigzag 时，会弹出提示说明这一点，并提供“网站设置”，可以在那里更改用户代理。感谢 [Lakeland97](https://github.com/Lakeland97)。([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### 更改
+### 修复
+- 扩展在收听标签页时，如果 macOS 的音频服务不再响应，扩展的捕获现在会在几秒后结束并释放 WebKit 的声音，而不是一直开着。感谢 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

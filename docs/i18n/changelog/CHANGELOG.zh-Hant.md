@@ -13,6 +13,8 @@
 - 網站用一個說瀏覽器太舊或不受支援的頁面拒絕 Zigzag 時，會彈出提示說明這一點，並提供「網站設定」，可以在那裡更改使用者代理。感謝 [Lakeland97](https://github.com/Lakeland97)。([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### 變更
+### 修正
+- 延伸功能在收聽分頁時，如果 macOS 的音訊服務不再回應，延伸功能的擷取現在會在幾秒後結束並釋放 WebKit 的聲音，而不是一直開著。感謝 [Lakeland97](https://github.com/Lakeland97)。([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 

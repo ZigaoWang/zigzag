@@ -8,6 +8,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Cuando un sitio rechaza Zigzag con una página que dice que el navegador es demasiado antiguo o no es compatible, un aviso lo indica y ofrece Ajustes del sitio, donde se puede cambiar el agente de usuario. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### Cambios
+### Correcciones
+- Cuando el servicio de audio de macOS deja de responder mientras una extensión escucha una pestaña, la captura de la extensión ahora termina a los pocos segundos y suelta el sonido de WebKit, en vez de seguir activa. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [1.0.0] - 2026-11-30
 
