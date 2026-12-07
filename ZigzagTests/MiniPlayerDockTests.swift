@@ -764,7 +764,9 @@ struct MiniPlayerDockTests {
                     PageVideos.shared.frames(in: session.webView).first(where: \.isMain)?.videos.first?.isPlaying == true
                 }
                 manager.select(other)
-                try await wait("\(docked): closed earlier then played again, it comes back") { player.holds(tab) && !player.debugCardHidden }
+                try await wait("\(docked): closed earlier then played again, it comes back") {
+                    player.holds(tab) && !player.debugCardHidden && player.isDocked == docked && !player.isFolded && cardShows(player)
+                }
                 #expect(player.isDocked == docked && !player.isFolded && cardShows(player), "\(docked)")
             }
         }
