@@ -1100,9 +1100,10 @@ struct SpaceSwitchLookTests {
                         manager.switchToSpace(home.id)
                         try await Task.sleep(for: .milliseconds(900))
                         root.layoutSubtreeIfNeeded()
-                        let rested = try #require(liveParts(root)[alone.id], "\(label)")
-                        #expect(one.differences(from: PaneParts(card: rested.card, strip: nil, stripAlpha: 0, page: rested.page)).isEmpty,
-                                "\(label), one page: \(one) for \(rested)")
+                        let card = root.card, top = card.pageTop
+                        let page = NSRect(x: card.frame.minX, y: card.frame.minY + top, width: card.frame.width, height: card.frame.height - top)
+                        let rested = PaneParts(card: card.convert(card.bounds, to: nil), strip: nil, stripAlpha: 0, page: root.convert(page, to: nil))
+                        #expect(one.differences(from: rested).isEmpty, "\(label), one page: \(one) for \(rested)")
                     }
                 }
             }
