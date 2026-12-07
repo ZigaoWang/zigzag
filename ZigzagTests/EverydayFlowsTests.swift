@@ -823,6 +823,13 @@ import WebKit
         let row = try shownRow(tab, in: controller)
         let window = try #require(controller.window)
         let start = row.convert(NSPoint(x: row.bounds.width * grab, y: row.bounds.midY), to: nil)
+        // The drop goes to the app's frontmost window under the point: another window there (a test's, the host's)
+        // would take it. This one comes in front only where it's covered, so a drag behind still finds it.
+        func inFront(at point: NSPoint) {
+            if SidebarListView.window(at: window.convertPoint(toScreen: point)) !== controller { window.orderFrontRegardless() }
+        }
+        inFront(at: start)
+        inFront(at: target)
         let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: start, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
         let finger = TouchCarry()
@@ -835,11 +842,15 @@ import WebKit
         if hold {
             let list = controller.sidebar.list, hint = controller.root.splitDropHint
             let offered = await until {
+                inFront(at: target)
                 finger.move(to: target)
                 return hint.isShowing && hint.drop != nil || list.subviews.contains { ($0 as? TabRowView)?.splitDropSide != nil }
             }
             #expect(offered, "the split is offered before letting go")
         }
+        // Nothing waits between here and the drop, so no window can come over it meanwhile.
+        inFront(at: target)
+        #expect(SidebarListView.window(at: window.convertPoint(toScreen: target)) === controller, "the drop lands in this window")
         finger.release(at: target)
         await settle()
     }
@@ -990,13 +1001,14 @@ import WebKit
 
     /// splits.md: a tab dropped on a pinned page's right half → a pinned split; that row dragged into the tabs → a
     /// split of tabs, the pinned page still on the left, and nothing left among the pins.
-    @Test(.disabled("flaky under parallel load, see branch notes")) func aPinnedSplitDraggedIntoTheTabsLeavesNoRowBehind() async throws {
+    @Test func aPinnedSplitDraggedIntoTheTabsLeavesNoRowBehind() async throws {
         try await withPinnedDrive { controller, drive, doc, other in
             try await drag(doc, to: middleOf(try shownRow(drive, in: controller), across: 0.75), in: controller, hold: true)
             #expect(drive.bookmarkID.flatMap(Library.shared.pinnedSplit(containing:)) != nil)
             await expectNothingLeftOver(controller, "pinned split made")
             controller.listSelect(drive)
             try await drag(drive, to: topOf(try shownRow(other, in: controller)), in: controller)
+            _ = await until { drive.bookmarkID == nil }
             #expect(drive.bookmarkID == nil)
             #expect(controller.tabManager.split(for: drive)?.left == drive.id)
             await expectRows(controller, ["~PDF", "*\(drive.displayTitle)|\(doc.displayTitle)", other.displayTitle])
@@ -1006,12 +1018,13 @@ import WebKit
 
     /// splits.md: a pinned row dragged onto the page's left half → it opens there beside the tab on show, carried in
     /// the pinned row; the tab's own row leaves nothing behind.
-    @Test(.disabled("flaky under parallel load, see branch notes")) func aPinnedPageDroppedOnThePageLeavesNoRowBehind() async throws {
+    @Test func aPinnedPageDroppedOnThePageLeavesNoRowBehind() async throws {
         try await withPinnedDrive { controller, drive, doc, other in
             controller.listSelect(doc)
             await expectRows(controller, ["~PDF", "Drive", "*" + doc.displayTitle, other.displayTitle])
             let card = controller.root.card.convert(controller.root.card.bounds, to: nil)
             try await drag(drive, to: NSPoint(x: card.minX + card.width * 0.2, y: card.midY), in: controller, hold: true)
+            _ = await until { controller.tabManager.split(for: drive) != nil }
             #expect(controller.tabManager.split(for: drive)?.left == drive.id)
             await expectRows(controller, ["~PDF", "*Drive", other.displayTitle])
             await expectNothingLeftOver(controller, "onto the page")
