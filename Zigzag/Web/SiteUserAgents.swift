@@ -142,8 +142,8 @@ enum SiteUserAgents {
         var table: [BuiltIn] = []
         let latest = latestSafari(installed: safari, on: date)
         let major = { (version: String) in DeveloperState.UserAgent.safariNumbers(version).first ?? 0 }
-        // Slack turns away Safari before the newest major (#708), so this follows each September's release (#719).
-        if major(safari) < major(latest) {
+        // Slack takes the newest Safari major and the one before (#708), so only older ones are told the newest (#719).
+        if major(safari) < major(latest) - 1 {
             table.append(BuiltIn(site: "slack.com", name: "Slack", shown: "Safari \(latest)", agent: WebKitSetup.userAgent(safari: latest),
                                  status: String(localized: "Slack refuses older Safari", comment: "Under User agent in the site panel, on slack.com while Zigzag sends it the newest Safari's user agent by itself; the dropdown beside it says that Safari, like Safari 27.1."),
                                  note: String(localized: "Slack turns away older Safari, so Zigzag tells it Safari \(latest).", comment: "Under User agent in the site panel and Settings › Privacy › Sites, on slack.com while Zigzag sends it the newest Safari's user agent by itself. The placeholder is that Safari's version, like 27.1.")))

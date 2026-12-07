@@ -196,7 +196,7 @@
   Test: SiteUserAgentsTests.unknownStoredValuesAreDropped
   Test: SitePanelLayoutTests.theUserAgentRowSaysWhatSlackIsSent
   Test: SiteUserAgentsTests.settingsListsTheBuiltInAndChangesIt
-- Slack, with an installed Safari of an older major than the newest → told the newest Safari, moving on with each release; Site Controls and Settings name that version.
+- Slack, with an installed Safari more than one major behind the newest → told the newest Safari, moving on with each release; Site Controls and Settings name that version.
   Test: SiteUserAgentsTests.slackIsToldSafari26AtLeast
 
 ## Compatibility mode

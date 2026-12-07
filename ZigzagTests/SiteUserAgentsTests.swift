@@ -226,16 +226,15 @@ struct SiteUserAgentsTests {
         #expect(builtIn.agent.hasSuffix("Version/27.1 Safari/605.1.15") && builtIn.agent.hasPrefix("Mozilla/5.0 (Macintosh;"))
         #expect(builtIn.shown == "Safari 27.1")
         #expect(builtIn.note == "Slack turns away older Safari, so Zigzag tells it Safari 27.1.")
-        // Its workspaces too, but no other site and never a Safari of the newest major or later.
+        // Its workspaces too, but no other site and never a Safari Slack takes: the newest major or the one before.
         #expect(SiteUserAgents.builtIn(for: URL(string: "https://acme.slack.com/"), safari: "18.6", on: today) == builtIn)
         #expect(SiteUserAgents.builtIn(for: URL(string: "https://notslack.com/"), safari: "18.6", on: today) == nil)
         #expect(SiteUserAgents.builtIn(for: URL(string: "https://slack.com.example.org/"), safari: "18.6", on: today) == nil)
-        #expect(SiteUserAgents.builtIn(for: signIn, safari: "26.7", on: today)?.agent == builtIn.agent)
-        #expect(SiteUserAgents.builtIn(for: signIn, safari: "27.0", on: today) == nil)
-        #expect(SiteUserAgents.builtIn(for: signIn, safari: "27.3", on: today) == nil)
+        for safari in ["26.0", "26.7", "27.0", "27.3"] { #expect(SiteUserAgents.builtIn(for: signIn, safari: safari, on: today) == nil, "\(safari)") }
         // It moves on with Safari's releases.
         #expect(SiteUserAgents.builtIn(for: signIn, safari: "18.6", on: day(2027, 1, 1))?.shown == "Safari 27.2")
-        #expect(SiteUserAgents.builtIn(for: signIn, safari: "27.3", on: day(2027, 9, 20))?.shown == "Safari 28.0")
+        #expect(SiteUserAgents.builtIn(for: signIn, safari: "26.7", on: day(2027, 9, 20))?.shown == "Safari 28.0")
+        #expect(SiteUserAgents.builtIn(for: signIn, safari: "27.3", on: day(2027, 9, 20)) == nil)
         #expect(SiteUserAgents.builtIn(for: signIn, safari: DeveloperState.UserAgent.safari()) == nil)
         let old = try #require(SiteUserAgents.builtIn(for: signIn, safari: "18.6")?.agent)
         // A kept choice wins.
