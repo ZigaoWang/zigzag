@@ -158,6 +158,12 @@ final class SharedSoundCapture {
         var description: String { "Core Audio didn't answer within \(String(format: "%g", seconds)) s" }
     }
 
+    /// A tap that started stopped sending sound while its tab played: coreaudiod went quiet after the start.
+    struct Stalled: Error, CustomStringConvertible {
+        let seconds: TimeInterval
+        var description: String { "Core Audio sent nothing for \(String(format: "%g", seconds)) s while the tab played" }
+    }
+
     private(set) var gate: SharedSoundGate
     private(set) var tap: Tap?
     private var held: [Chunk] = []
@@ -169,14 +175,20 @@ final class SharedSoundCapture {
     private(set) var generation = 0
     /// The start under way, until it lands, fails, is given up on or the capture pauses.
     private var starting: AudioWork.Attempt?
-    /// The tap couldn't start (macOS refused, WebKit's audio isn't running, Core Audio didn't answer in time).
+    /// The tap couldn't start (macOS refused, WebKit's audio isn't running, Core Audio didn't answer in time), or
+    /// stopped sending sound.
     private(set) var failure: Error?
+    /// How long a running tap may send nothing while its tab plays before it's given up on.
+    private let stallAfter: TimeInterval
+    /// Since when the running tap has been owed sound: it started, the tab began playing, or it last sent some.
+    private var owedSince: TimeInterval?
 
     init(_ sources: [SoundSource], now: TimeInterval, queue: DispatchQueue = AudioWork.queue, deadline: TimeInterval? = nil,
-         startTap: @escaping StartTap) {
+         stallAfter: TimeInterval = AudioWork.deadline, startTap: @escaping StartTap) {
         gate = SharedSoundGate(sources, now: now)
         self.queue = queue
         self.deadline = deadline
+        self.stallAfter = stallAfter
         self.startTap = startTap
     }
 
@@ -190,7 +202,19 @@ final class SharedSoundCapture {
         let change = gate.update(sources, now: now)
         if !gate.isLive { takeDown() }
         if change == .resumed { startHearing() }
+        watchForStall(tabPlays: sources.contains { $0.isCaptured && $0.isPlaying }, now: now)
         return change
+    }
+
+    /// A running tap sends sound every few milliseconds while its tab plays. Nothing for `stallAfter` means
+    /// coreaudiod stopped answering: the tap on WebKit's sound goes, and the capture fails, rather than stay on.
+    private func watchForStall(tabPlays: Bool, now: TimeInterval) {
+        guard tap != nil, tabPlays else { owedSince = nil; return }
+        let since = owedSince ?? now
+        owedSince = since
+        guard now - since >= stallAfter else { return }
+        takeDown()
+        failure = Stalled(seconds: stallAfter)
     }
 
     /// What's due to go to the extension now, per the last look (call `update` first). The rest waits or is dropped.
@@ -212,6 +236,7 @@ final class SharedSoundCapture {
     /// A chunk the current tap heard, kept until it's due. Main thread.
     func receive(_ chunk: Chunk, generation: Int) {
         guard tap != nil, generation == self.generation else { return }
+        if let owed = owedSince { owedSince = max(owed, chunk.until) }
         held.append(chunk)
         // Never more than about a second waits.
         if held.count > 60 { held.removeFirst(held.count - 60) }
@@ -271,6 +296,7 @@ final class SharedSoundCapture {
         starting = nil
         if let tap { queue.async { tap.stop() } }
         tap = nil
+        owedSince = nil
         held = []
     }
 }
