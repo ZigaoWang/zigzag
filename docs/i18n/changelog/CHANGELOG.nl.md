@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Opgelost
+- Een extensie die tekst voorleest kan Zigzag niet meer laten vastlopen als de spraakdienst van macOS niet meer reageert: na een paar seconden hoort de extensie dat het voorlezen mislukt is, en de volgende keer wordt een nieuwe stem gebruikt. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

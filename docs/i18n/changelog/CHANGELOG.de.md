@@ -4,6 +4,9 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Behoben
+- Eine Erweiterung, die Text vorliest, kann Zigzag nicht mehr einfrieren, wenn der Sprachdienst von macOS nicht mehr antwortet: Nach einigen Sekunden erfährt die Erweiterung, dass das Vorlesen fehlgeschlagen ist, und das nächste Vorlesen nutzt eine frische Stimme. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
+
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.
