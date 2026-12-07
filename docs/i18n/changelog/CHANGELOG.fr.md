@@ -5,12 +5,10 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 ## [Unreleased]
 
 ### Nouveautés
+- Avec Réglages › Onglets › Touches Vim activé, ⌃J et ⌃K parcourent aussi la liste de la barre de commandes dans Zigzag Mini, dans la barre de commandes qu’ouvre ⌃⌘N et dans celle de Nouvel onglet dans la barre latérale depuis le bord de l’écran. Avant, seule la barre de commandes d’une fenêtre du navigateur les prenait. Merci à [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 
 ### Modifications
 - Le mini-lecteur apparaît à l’instant où vous quittez un onglet dont la vidéo est en lecture avec du son, à chaque fois, déjà avec une image de la vidéo, et toujours là où l’indique Réglages › Onglets › Mini-lecteur : flottant ou dans la barre latérale. Seuls ce réglage et le bouton d’ancrage du lecteur ou de sa ligne En cours de lecture changent son emplacement : le faire glisser sur la barre latérale ne l’ancre plus, et une vidéo ancrée ne se fait plus glisser hors de la barre. Quand la barre latérale est masquée ou trop basse pour la vidéo, elle flotte au lieu de se cacher dans sa ligne, et un lecteur que vous avez réduit ou fermé revient la prochaine fois que vous quittez son onglet pendant la lecture. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-### Corrections
-- Avec Réglages › Onglets › Touches Vim activé, ⌃J et ⌃K parcourent aussi la liste de la barre de commandes dans Zigzag Mini, dans la barre de commandes qu’ouvre ⌃⌘N et dans celle de Nouvel onglet dans la barre latérale depuis le bord de l’écran. Avant, seule la barre de commandes d’une fenêtre du navigateur les prenait. Merci à [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 
 ## [1.0.0] - 2026-11-30
 

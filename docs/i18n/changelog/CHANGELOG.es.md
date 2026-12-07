@@ -5,12 +5,10 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ## [Unreleased]
 
 ### Nuevo
+- Con Ajustes › Pestañas › Teclas de Vim activado, ⌃J y ⌃K también recorren la lista de la barra de comandos en Zigzag Mini, en la barra de comandos que abre ⌃⌘N y en la barra de comandos de Nueva pestaña en la barra lateral desde el borde de la pantalla. Antes solo las tomaba la barra de comandos de una ventana del navegador. Gracias a [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 
 ### Cambios
 - El minirreproductor aparece en el momento en que sales de una pestaña cuyo vídeo se reproduce con sonido, todas las veces, ya con una imagen del vídeo, y siempre donde indica Ajustes › Pestañas › Minirreproductor: flotante o en la barra lateral. Solo ese ajuste y el botón de acoplar del reproductor o de su fila En reproducción cambian dónde aparece: arrastrarlo sobre la barra lateral ya no lo acopla, y un vídeo acoplado ya no se arrastra fuera. Con la barra lateral oculta o demasiado baja para el vídeo, flota en lugar de esconderse en su fila, y uno que minimizaste o cerraste vuelve la próxima vez que sales de su pestaña mientras se reproduce. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-### Correcciones
-- Con Ajustes › Pestañas › Teclas de Vim activado, ⌃J y ⌃K también recorren la lista de la barra de comandos en Zigzag Mini, en la barra de comandos que abre ⌃⌘N y en la barra de comandos de Nueva pestaña en la barra lateral desde el borde de la pantalla. Antes solo las tomaba la barra de comandos de una ventana del navegador. Gracias a [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 
 ## [1.0.0] - 2026-11-30
 

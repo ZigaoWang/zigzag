@@ -5,12 +5,10 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ## [Unreleased]
 
 ### Nowe
+- Gdy Ustawienia › Karty › Klawisze Vim są włączone, ⌃J i ⌃K przechodzą też po liście paska poleceń w Zigzag Mini, w pasku poleceń otwieranym przez ⌃⌘N i w pasku poleceń Nowej karty na pasku bocznym z krawędzi ekranu. Wcześniej działały tylko w pasku poleceń okna przeglądarki. Dzięki [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 
 ### Zmieniono
 - Miniodtwarzacz pojawia się w chwili, gdy opuszczasz kartę, w której wideo jest odtwarzane z dźwiękiem, za każdym razem, od razu z obrazem wideo, i zawsze tam, gdzie wskazują Ustawienia › Karty › Miniodtwarzacz: jako pływający albo na pasku bocznym. Tylko to ustawienie i przycisk dokowania w odtwarzaczu lub w jego wierszu „Teraz odtwarzane” zmieniają miejsce, w którym się pojawia: przeciągnięcie nad pasek boczny już go nie dokuje, a zadokowanego wideo nie da się już wyciągnąć. Gdy pasek boczny jest ukryty albo za niski dla wideo, unosi się ono zamiast chować się w swoim wierszu, a odtwarzacz, który został zminimalizowany lub zamknięty, wraca, gdy następnym razem opuścisz jego kartę podczas odtwarzania. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-### Naprawiono
-- Gdy Ustawienia › Karty › Klawisze Vim są włączone, ⌃J i ⌃K przechodzą też po liście paska poleceń w Zigzag Mini, w pasku poleceń otwieranym przez ⌃⌘N i w pasku poleceń Nowej karty na pasku bocznym z krawędzi ekranu. Wcześniej działały tylko w pasku poleceń okna przeglądarki. Dzięki [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 
 ## [1.0.0] - 2026-11-30
 

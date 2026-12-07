@@ -5,12 +5,10 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ## [Unreleased]
 
 ### Novità
+- Con Impostazioni › Pannelli › Tasti Vim attivo, ⌃J e ⌃K scorrono anche l’elenco della barra dei comandi in Zigzag Mini, nella barra dei comandi che apre ⌃⌘N e in quella di Nuovo pannello nella barra laterale dal bordo dello schermo. Prima li prendeva solo la barra dei comandi di una finestra del browser. Grazie a [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 
 ### Modifiche
 - Il mini player compare nel momento in cui lasci un pannello il cui video è in riproduzione con l’audio, ogni volta, già con un’immagine del video, e sempre dove dice Impostazioni › Pannelli › Posizione del mini player: fluttuante o nella barra laterale. Solo quell’impostazione e il pulsante di aggancio sul player o nella sua riga In riproduzione cambiano dove compare: trascinarlo sulla barra laterale non lo aggancia più, e un video agganciato non si trascina più fuori. Con la barra laterale nascosta o troppo bassa per il video, fluttua invece di nascondersi nella sua riga, e un player che avevi ridotto o chiuso torna la prossima volta che lasci il suo pannello mentre il video è in riproduzione. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-### Correzioni
-- Con Impostazioni › Pannelli › Tasti Vim attivo, ⌃J e ⌃K scorrono anche l’elenco della barra dei comandi in Zigzag Mini, nella barra dei comandi che apre ⌃⌘N e in quella di Nuovo pannello nella barra laterale dal bordo dello schermo. Prima li prendeva solo la barra dei comandi di una finestra del browser. Grazie a [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 
 ## [1.0.0] - 2026-11-30
 

@@ -5,12 +5,10 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 ## [Unreleased]
 
 ### Novo
+- Com Ajustes › Abas › Teclas do Vim ativado, ⌃J e ⌃K também percorrem a lista da barra de comandos no Zigzag Mini, na barra de comandos que ⌃⌘N abre e na da Nova Aba na barra lateral da borda da tela. Antes, só a barra de comandos de uma janela do navegador as recebia. Obrigado a [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 
 ### Alterado
 - O mini player aparece no momento em que você sai de uma aba cujo vídeo está tocando com som, todas as vezes, já com uma imagem do vídeo, e sempre onde indica Ajustes › Abas › Posição do mini player: flutuante ou na barra lateral. Só esse ajuste e o botão de encaixar no player ou na linha Em reprodução dele mudam onde ele aparece: arrastá-lo sobre a barra lateral não o encaixa mais, e um vídeo encaixado não é mais arrastado para fora. Com a barra lateral oculta ou baixa demais para o vídeo, ele flutua em vez de se esconder na linha, e um que você minimizou ou fechou volta na próxima vez que você sair da aba enquanto o vídeo toca. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-### Corrigido
-- Com Ajustes › Abas › Teclas do Vim ativado, ⌃J e ⌃K também percorrem a lista da barra de comandos no Zigzag Mini, na barra de comandos que ⌃⌘N abre e na da Nova Aba na barra lateral da borda da tela. Antes, só a barra de comandos de uma janela do navegador as recebia. Obrigado a [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 
 ## [1.0.0] - 2026-11-30
 

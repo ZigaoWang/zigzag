@@ -5,12 +5,10 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 ## [Unreleased]
 
 ### Neu
+- Mit „Einstellungen“ › „Tabs“ › „Vim-Tasten“ an gehen ⌃J und ⌃K auch durch die Liste der Befehlsleiste in Zigzag Mini, in der Befehlsleiste, die ⌃⌘N öffnet, und in der Befehlsleiste von „Neuer Tab“ in der Seitenleiste vom Bildschirmrand. Vorher nahm nur die Befehlsleiste eines Browserfensters sie. Danke an [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 
 ### Geändert
 - Der Mini-Player erscheint in dem Moment, in dem du einen Tab verlässt, dessen Video mit Ton läuft, jedes Mal, bereits mit einem Bild des Videos, und immer dort, wo es Einstellungen › Tabs › Mini-Player festlegt: schwebend oder in der Seitenleiste. Nur diese Einstellung und die Andocken-Taste im Player oder in seiner Zeile „Jetzt läuft“ ändern, wo er erscheint: Ziehen über die Seitenleiste dockt ihn nicht mehr an, und ein angedocktes Video lässt sich nicht mehr herausziehen. Ist die Seitenleiste ausgeblendet oder zu niedrig für das Video, schwebt es, statt sich in seiner Zeile zu verstecken, und ein Player, den du minimiert oder geschlossen hast, kommt zurück, wenn du den Tab das nächste Mal verlässt, während das Video läuft. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-### Behoben
-- Mit „Einstellungen“ › „Tabs“ › „Vim-Tasten“ an gehen ⌃J und ⌃K auch durch die Liste der Befehlsleiste in Zigzag Mini, in der Befehlsleiste, die ⌃⌘N öffnet, und in der Befehlsleiste von „Neuer Tab“ in der Seitenleiste vom Bildschirmrand. Vorher nahm nur die Befehlsleiste eines Browserfensters sie. Danke an [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 
 ## [1.0.0] - 2026-11-30
 

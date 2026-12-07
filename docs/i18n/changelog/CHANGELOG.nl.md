@@ -5,12 +5,10 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ## [Unreleased]
 
 ### Nieuw
+- Met Instellingen › Tabbladen › Vim-toetsen aan gaan ⌃J en ⌃K ook door de lijst van de opdrachtbalk in Zigzag Mini, in de opdrachtbalk die ⌃⌘N opent en in die van Nieuw tabblad in de navigatiekolom vanaf de schermrand. Eerder nam alleen de opdrachtbalk van een browservenster ze. Dank aan [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 
 ### Gewijzigd
 - De minispeler verschijnt op het moment dat je een tabblad verlaat waarvan de video met geluid afspeelt, elke keer, al met een beeld van de video erin, en altijd waar Instellingen › Tabbladen › Minispeler het zegt: zwevend of in de navigatiekolom. Alleen die instelling en de vastzetknop op de speler of in zijn rij ‘Speelt nu af’ veranderen waar hij komt: slepen over de navigatiekolom zet hem niet meer vast, en een vastgezette video sleep je er niet meer uit. Als de navigatiekolom verborgen is of te laag voor de video, zweeft hij in plaats van zich in zijn rij te verstoppen, en een speler die je hebt geminimaliseerd of gesloten komt terug zodra je het tabblad weer verlaat terwijl de video afspeelt. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
-
-### Opgelost
-- Met Instellingen › Tabbladen › Vim-toetsen aan gaan ⌃J en ⌃K ook door de lijst van de opdrachtbalk in Zigzag Mini, in de opdrachtbalk die ⌃⌘N opent en in die van Nieuw tabblad in de navigatiekolom vanaf de schermrand. Eerder nam alleen de opdrachtbalk van een browservenster ze. Dank aan [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 
 ## [1.0.0] - 2026-11-30
 
