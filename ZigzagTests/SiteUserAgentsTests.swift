@@ -145,6 +145,36 @@ struct SiteUserAgentsTests {
         #expect(DeveloperState.UserAgent.major(157, on: start.addingTimeInterval(-100 * 86_400)) == 157)
     }
 
+    /// 2026-12-07 at noon UTC and other days, for Safari's versions.
+    private func day(_ year: Int, _ month: Int, _ day: Int) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
+    }
+
+    @Test func safariVersionsMoveOnWithItsReleases() {
+        let safari = DeveloperState.UserAgent.safari(on:)
+        #expect(safari(day(2024, 1, 1)) == "26.0")
+        #expect(safari(day(2025, 9, 15)) == "26.0")
+        #expect(safari(day(2025, 11, 2)) == "26.0")
+        #expect(safari(day(2025, 11, 3)) == "26.1")
+        #expect(safari(day(2026, 9, 14)) == "26.7")
+        #expect(safari(day(2026, 9, 15)) == "27.0")
+        #expect(safari(day(2026, 12, 7)) == "27.1")
+        #expect(safari(day(2027, 1, 1)) == "27.2")
+        #expect(safari(day(2027, 9, 15)) == "28.0")
+        // Never lower than the installed Safari, compared as numbers.
+        let latest = DeveloperState.UserAgent.latestSafari
+        #expect(latest("18.6", day(2026, 12, 7)) == "27.1")
+        #expect(latest("27.3", day(2026, 12, 7)) == "27.3")
+        #expect(latest("27.10", day(2027, 1, 1)) == "27.10")
+        #expect(latest("26.10", day(2026, 8, 1)) == "26.10")
+        #expect(latest("27", day(2026, 12, 7)) == "27.1")
+        // The iPhone and iPad presets name it too.
+        #expect(DeveloperState.UserAgent.iPhone.string?.contains("Version/\(safari(Date())) Mobile/") == true)
+        #expect(DeveloperState.UserAgent.iPad.string?.contains("Version/\(safari(Date())) Mobile/") == true)
+    }
+
     @Test func privateWindowsFollowKeptChoicesWithoutTheRow() throws {
         try withDefaults {
             var c = SitePanelRows.Context()

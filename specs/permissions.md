@@ -174,6 +174,8 @@
   Test: SiteUserAgentsTests.aTypedAgentIsTrimmedAndNeverEmpty
 - Chrome and Firefox → named at a current version, one more every four weeks.
   Test: SiteUserAgentsTests.browserVersionsMoveOn
+- Safari's version wherever Zigzag names one it isn't (Safari (Latest), Slack's, the iPhone and iPad presets) → worked out from the date, never typed: N.0 each September 15 from Safari 26 in 2025, then a point release every seven weeks; never lower than the installed Safari, compared as numbers (26.10 after 26.7); no network.
+  Test: SiteUserAgentsTests.safariVersionsMoveOnWithItsReleases
 - Site Controls in a private window → no User agent row; its pages follow a choice kept for the site.
   Test: SiteUserAgentsTests.privateWindowsFollowKeptChoicesWithoutTheRow
 - addons.mozilla.org → still asked for as Firefox, whatever is chosen.

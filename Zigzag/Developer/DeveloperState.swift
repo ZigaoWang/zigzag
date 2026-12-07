@@ -37,12 +37,13 @@ nonisolated struct DeveloperState: Equatable {
         /// What the page is sent in its place; nil for Zigzag's own. Each as its browser sent it in November 2026
         /// (Safari 27, Chrome 157, Firefox 160): the one place to bring them up to date. Safari on an iPhone or iPad
         /// names iOS 18.7 whatever it runs on, and Chrome names macOS 10.15.7: both keep that part still on purpose.
-        /// Chrome's and Firefox's versions move on every four weeks, as their releases do (`major(_:on:)`).
+        /// Chrome's and Firefox's versions move on every four weeks, as their releases do (`major(_:on:)`), and
+        /// Safari's with its own (`safari(on:)`).
         var string: String? {
             switch self {
             case .zigzag: nil
-            case .iPhone: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1"
-            case .iPad: "Mozilla/5.0 (iPad; CPU OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1"
+            case .iPhone: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/\(Self.safari()) Mobile/15E148 Safari/604.1"
+            case .iPad: "Mozilla/5.0 (iPad; CPU OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/\(Self.safari()) Mobile/15E148 Safari/604.1"
             case .chrome: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/\(Self.major(157)).0.0.0 Safari/537.36"
             case .firefox: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:\(Self.major(160)).0) Gecko/20100101 Firefox/\(Self.major(160)).0"
             }
@@ -52,6 +53,31 @@ nonisolated struct DeveloperState: Equatable {
         nonisolated static func major(_ base: Int, on date: Date = Date()) -> Int {
             let weeks = date.timeIntervalSince(Date(timeIntervalSince1970: 1_795_219_200)) / (7 * 86_400)
             return base + max(0, Int(weeks / 4))
+        }
+
+        /// Safari's newest major.minor as of `date`: N.0 each September 15 with macOS N (Safari 26 on 2025-09-15),
+        /// then a point release every seven weeks (26.1 to 26.7 in its year); never before 26.0.
+        nonisolated static func safari(on date: Date = Date()) -> String {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(identifier: "UTC")!
+            let year = calendar.component(.year, from: date)
+            let september = { (year: Int) in calendar.date(from: DateComponents(year: year, month: 9, day: 15))! }
+            let released = date >= september(year) ? september(year) : september(year - 1)
+            let major = calendar.component(.year, from: released) - 2000 + 1
+            guard major >= 26 else { return "26.0" }
+            let weeks = Int(date.timeIntervalSince(released) / (7 * 86_400))
+            return "\(major).\(weeks / 7)"
+        }
+
+        /// The newer of `safari(on:)` and the installed Safari, compared as numbers (26.10 is after 26.7).
+        nonisolated static func latestSafari(installed: String, on date: Date = Date()) -> String {
+            let derived = safari(on: date)
+            return safariNumbers(installed).lexicographicallyPrecedes(safariNumbers(derived)) ? derived : installed
+        }
+
+        /// A Safari version's numbers, like [26, 10] for "26.10".
+        nonisolated static func safariNumbers(_ version: String) -> [Int] {
+            version.split(separator: ".").map { Int($0) ?? 0 }
         }
     }
 
