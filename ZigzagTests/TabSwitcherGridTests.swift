@@ -89,4 +89,50 @@ struct TabSwitcherGridTests {
         #expect(TabSwitcher.ending(keyCode: 48, controlHeld: true) == nil)
         #expect(TabSwitcher.ending(keyCode: 0, controlHeld: false) == .letGo)
     }
+
+    /// A page's picture: a light page with a few lines of gray, so it isn't taken for a blank one.
+    static func page(_ size: NSSize, hue: CGFloat) -> NSImage {
+        let image = NSImage(size: size)
+        image.lockFocus()
+        NSColor(calibratedHue: hue, saturation: 0.08, brightness: 0.98, alpha: 1).setFill()
+        NSRect(origin: .zero, size: size).fill()
+        NSColor(white: 0.55, alpha: 1).setFill()
+        for row in 0..<12 { NSRect(x: 40, y: size.height - 80 - CGFloat(row) * 36, width: size.width * (row % 3 == 0 ? 0.5 : 0.75), height: 12).fill() }
+        image.unlockFocus()
+        return image
+    }
+
+    /// Opening the tab overview with 30 tabs, six of them in three splits: how long `show` holds the main thread,
+    /// first and then warm, logged as "overview open". Well under a frame's worth of the budget either way.
+    @Test func theOverviewOpensQuicklyWithThirtyTabs() async throws {
+        let space = Library.shared.addSpace(name: "Many", color: .sky)
+        defer { Library.shared.removeSpace(space.id) }
+        let manager = TabManager(spaceID: space.id)
+        defer { manager.invalidate() }
+        let tabs = (0..<30).map { Tab(url: URL(string: "https://page-\($0).invalid/docs"), title: "Page \($0)", spaceID: space.id) }
+        manager.adopt(tabs, in: space.id)
+        for i in stride(from: 0, to: 6, by: 2) { manager.makeSplit(tabs[i], with: tabs[i + 1], vertical: i == 2) }
+        manager.select(tabs[29])
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 720))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let size = controller.root.cardFrame.size
+        for (i, tab) in tabs.enumerated() { tab.debugUseSnapshot(Self.page(size, hue: CGFloat(i) / 30)) }
+        var runs: [Double] = []
+        var strips: [Double] = []
+        for _ in 0..<7 {
+            let start = CACurrentMediaTime()
+            controller.desk.show()
+            runs.append((CACurrentMediaTime() - start) * 1000)
+            try await Task.sleep(for: .milliseconds(700))
+            strips.append(controller.desk.debugStripsTime)
+            controller.desk.hide(openingTab: nil)
+            try await Task.sleep(for: .milliseconds(500))
+        }
+        let warm = runs.dropFirst().sorted()
+        let median = warm[warm.count / 2]
+        print(String(format: "overview open: first %.1f ms, warm median %.1f ms, warm %@; strips drawn after the first frame %.1f ms the first time", runs[0], median,
+                     warm.map { String(format: "%.1f", $0) }.joined(separator: " "), strips[0]))
+        #expect(median < 100, "warm open \(median) ms")
+    }
 }
