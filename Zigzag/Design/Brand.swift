@@ -787,6 +787,16 @@ final class WordmarkView: NSView {
     /// The wordmark's ink as one filled outline, fit and centered in `rect` (y up): for drawing it as a material,
     /// with a gradient, a bevel and a shadow of its own (`EmbossedWordmark`).
     static func outline(in rect: CGRect) -> CGPath {
+        // Joining the strokes takes milliseconds; the same few sizes are asked for again and again.
+        if let kept = outlines.first(where: { $0.rect == rect }) { return kept.path }
+        let path = makeOutline(in: rect)
+        if outlines.count >= 8 { outlines.removeFirst() }
+        outlines.append((rect, path))
+        return path
+    }
+    private static var outlines: [(rect: CGRect, path: CGPath)] = []
+
+    private static func makeOutline(in rect: CGRect) -> CGPath {
         let scale = min(rect.width / (aspect * (60 + strokeWeight)), rect.height / (60 + strokeWeight))
         let inset = strokeWeight / 2 * scale
         let originX = rect.minX + (rect.width - aspect * (60 + strokeWeight) * scale) / 2 + inset
