@@ -1849,11 +1849,13 @@ final class Tab: NSObject {
         pictured = nil
         picturesAsked += 1
         let commits = pageCommits
-        shown.takeSnapshot(with: config) { [weak self, weak shown] image, _ in
+        let inReader = shown !== webView
+        shown.takeSnapshot(with: config, completionHandler: SnapshotReply.later { [weak self] image in
             guard let self else { completion?(); return }
             guard let image else { self.picturesAsked -= 1; completion?(); return }
+            let window = (inReader ? self.readerWebView : self.webView)?.window
             // WebKit's picture is read back and converted the first time it's drawn: done here, off the main thread.
-            self.settlePicture(image, in: shown?.window) { picture in
+            self.settlePicture(image, in: window) { picture in
                 self.picturesAsked -= 1
                 self.snapshot = picture.image
                 self.readySnapshot = picture.ready
@@ -1863,7 +1865,7 @@ final class Tab: NSObject {
                 self.changed.send(.snapshot)
                 completion?()
             } dropped: { self.picturesAsked -= 1; completion?() }
-        }
+        })
     }
 
     /// `image` drawn into a plain bitmap off the main thread, then `use`d, unless a newer picture came meanwhile.
@@ -1942,7 +1944,7 @@ final class Tab: NSObject {
             guard let self, let webView, webView.window != nil else { letGo(); completion(); return }
             // Read while still in the window: the page's own appearance (Dark Pages sets one) or the window's.
             let dark = webView.effectiveAppearance.isDark
-            webView.takeSnapshot(with: config) { [weak self, weak host] image, _ in
+            webView.takeSnapshot(with: config, completionHandler: SnapshotReply.later { [weak self, weak host] image in
                 letGo()
                 guard let self, let image else { completion(); return }
                 self.settlePicture(image, in: host?.window) { picture in
@@ -1955,7 +1957,7 @@ final class Tab: NSObject {
                     }
                     completion()
                 } dropped: { completion() }
-            }
+            })
         }
     }
 

@@ -150,3 +150,40 @@ enum ReadyPictures {
                        intent: .defaultIntent)
     }
 }
+
+/// What WebKit's `takeSnapshot` calls back. WebKit can call it from inside its own work, a closing page's teardown
+/// among it (with no picture), and more than once: it keeps the picture and nothing else, and `use` gets it once, on
+/// the next turn of the main loop, where it can look at its tab, views and tokens safely.
+nonisolated enum SnapshotReply {
+    static func later(_ use: @escaping @MainActor (NSImage?) -> Void) -> @Sendable (NSImage?, (any Error)?) -> Void {
+        let reply = Reply(use)
+        #if DEBUG
+        debugLast = reply.handler
+        #endif
+        return reply.handler
+    }
+
+    private final class Reply: @unchecked Sendable {
+        private let lock = NSLock()
+        private var use: (@MainActor (NSImage?) -> Void)?
+        init(_ use: @escaping @MainActor (NSImage?) -> Void) { self.use = use }
+        var handler: @Sendable (NSImage?, (any Error)?) -> Void {
+            { image, _ in
+                self.lock.lock()
+                let use = self.use
+                self.use = nil
+                self.lock.unlock()
+                guard let use else { return }
+                let picture = Picture(image: image)
+                DispatchQueue.main.async { MainActor.assumeIsolated { use(picture.image) } }
+            }
+        }
+    }
+
+    private struct Picture: @unchecked Sendable { let image: NSImage? }
+
+    #if DEBUG
+    /// Scripted checks: the last handler given to WebKit, to call as WebKit would.
+    nonisolated(unsafe) static var debugLast: (@Sendable (NSImage?, (any Error)?) -> Void)?
+    #endif
+}

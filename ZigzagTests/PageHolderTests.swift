@@ -187,6 +187,92 @@ struct PageHolderTests {
         #expect(!tab.snapshotIsStale(windowDark: appDark))
     }
 
+    private func wait(_ what: String, seconds: Double = 4, until done: () -> Bool) async throws {
+        let start = Date()
+        while !done() {
+            if Date().timeIntervalSince(start) > seconds { Issue.record("timed out: \(what)"); return }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
+    /// A tab with a page loaded, and a window off screen to show it in.
+    private func loadedTab() async throws -> (Tab, BrowserWebView, NSWindow) {
+        let tab = tab()
+        let page = tab.ensureWebView()
+        page.loadHTMLString("<html><body style='background:#3a6'><h1>Picture</h1></body></html>", baseURL: URL(string: "https://example.com/"))
+        try await wait("the page loads", seconds: 10) { tab.hasLoadedOnce }
+        try #require(tab.hasLoadedOnce)
+        let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 400, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+        window.orderFrontRegardless()
+        return (tab, page, window)
+    }
+
+    /// WebKit gives a closing page's pending pictures back at once, with no picture, from inside its own work: the
+    /// tab's picture is let go of a turn later, once, and WebKit's own later answer is left alone.
+    @Test func aTabPictureGivenBackAtOnceWithNoPictureIsHarmless() async throws {
+        let (tab, page, window) = try await loadedTab()
+        defer { window.orderOut(nil) }
+        let holder = try #require(tab.pageHolder)
+        holder.frame = window.contentView!.bounds
+        window.contentView?.addSubview(holder)
+        try #require(page.window != nil)
+        SnapshotReply.debugLast = nil
+        var done = 0
+        tab.captureSnapshot(keep: false) { done += 1 }
+        let reply = try #require(SnapshotReply.debugLast)
+        #expect(tab.isTakingPicture)
+        reply(nil, nil)
+        // Nothing is touched from inside WebKit's call.
+        #expect(done == 0 && tab.isTakingPicture)
+        tab.close()
+        try await wait("the picture is let go of") { done == 1 }
+        #expect(!tab.isTakingPicture)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(done == 1)
+    }
+
+    /// The same for a picture taken out of sight: its page leaves the host, and it's done once.
+    @Test func aPictureOutOfSightGivenBackAtOnceWithNoPictureIsHarmless() async throws {
+        let (tab, page, window) = try await loadedTab()
+        defer { window.orderOut(nil) }
+        let host = try #require(window.contentView)
+        SnapshotReply.debugLast = nil
+        var done = 0
+        tab.captureSnapshotOutOfSight(in: host, size: host.bounds.size) { done += 1 }
+        try await wait("the picture is asked for") { SnapshotReply.debugLast != nil }
+        let reply = try #require(SnapshotReply.debugLast)
+        reply(nil, nil)
+        #expect(done == 0 && page.window != nil)
+        tab.close()
+        try await wait("the picture is let go of") { done == 1 }
+        #expect(page.window == nil)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(done == 1)
+    }
+
+    /// The same for a back and forward swipe's picture of a page: nothing is kept, and nothing breaks.
+    @Test func aSwipePictureGivenBackAtOnceWithNoPictureIsHarmless() async throws {
+        let (tab, page, window) = try await loadedTab()
+        defer { window.orderOut(nil) }
+        let holder = try #require(tab.pageHolder)
+        holder.frame = window.contentView!.bounds
+        window.contentView?.addSubview(holder)
+        // A page loaded from an address has a place in its history.
+        page.load(URLRequest(url: URL(string: "data:text/html,<body style='background:%23a63'><h1>Swipe</h1></body>")!))
+        try await wait("the page has a history entry", seconds: 10) { page.backForwardList.currentItem != nil && !page.isLoading }
+        let item = try #require(page.backForwardList.currentItem)
+        let snapshots = page.snapshots
+        SnapshotReply.debugLast = nil
+        snapshots.capture(page, of: item, at: page.url, color: nil)
+        let reply = try #require(SnapshotReply.debugLast)
+        reply(nil, nil)
+        tab.close()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(snapshots.entry(for: item)?.image == nil)
+    }
+
     @Test func aClosedTabsHolderLeavesTheCard() throws {
         let card = card(), tab = tab()
         card.show(tab.ensureWebView())

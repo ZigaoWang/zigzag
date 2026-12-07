@@ -1583,10 +1583,10 @@ final class SwipeSnapshots {
         #if DEBUG
         debugTaken += 1
         #endif
-        web.takeSnapshot(with: config) { [weak self, weak item, weak window] image, _ in
+        web.takeSnapshot(with: config, completionHandler: SnapshotReply.later { [weak self, weak item, weak window] image in
             guard let self, let item, let image else { return }
             self.shrink(image, header: header, points: points, scale: scale, in: window, for: item, ticket: ticket)
-        }
+        })
     }
 
     /// Draws `image` (under `header`) at `scale` pixels a point in the window's colors off the main thread, compresses
