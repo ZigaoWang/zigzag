@@ -15892,6 +15892,12 @@
         "value": "Celui de Zigzag"
       }
     },
+    "user-agent.safari-latest": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Safari (dernière version)"
+      }
+    },
     "Recommended for %@": {
       "stringUnit": {
         "state": "translated",

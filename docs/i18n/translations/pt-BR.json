@@ -16234,6 +16234,12 @@
         "value": "O do Zigzag"
       }
     },
+    "user-agent.safari-latest": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Safari (mais recente)"
+      }
+    },
     "Recommended for %@": {
       "stringUnit": {
         "state": "translated",

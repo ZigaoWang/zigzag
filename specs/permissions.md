@@ -190,6 +190,12 @@
 - Zigzag's Own → kept across launches; a kept value this build doesn't know is dropped, never read as another choice.
   Test: SiteUserAgentsTests.zigzagsOwnOnSlackSurvivesRelaunch
   Test: SiteUserAgentsTests.unknownStoredValuesAreDropped
+- Safari (Latest), right after Safari in User agent in Site Controls and Settings › Privacy › Sites → the site is told the newest Safari, or the installed one when that's newer; kept, synced and read back like the others, and a build that doesn't know it drops it.
+  Test: SiteUserAgentsTests.theChoicesAreDefaultSafariChromeFirefox
+  Test: SiteUserAgentsTests.choicesReadBack
+  Test: SiteUserAgentsTests.unknownStoredValuesAreDropped
+  Test: SitePanelLayoutTests.theUserAgentRowSaysWhatSlackIsSent
+  Test: SiteUserAgentsTests.settingsListsTheBuiltInAndChangesIt
 - Slack, with an installed Safari of an older major than the newest → told the newest Safari, moving on with each release; Site Controls and Settings name that version.
   Test: SiteUserAgentsTests.slackIsToldSafari26AtLeast
 

@@ -15843,6 +15843,12 @@
         "value": "Quello di Zigzag"
       }
     },
+    "user-agent.safari-latest": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Safari (più recente)"
+      }
+    },
     "Recommended for %@": {
       "stringUnit": {
         "state": "translated",

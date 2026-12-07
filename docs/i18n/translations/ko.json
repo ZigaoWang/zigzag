@@ -15489,6 +15489,12 @@
         "value": "Zigzag 기본값"
       }
     },
+    "user-agent.safari-latest": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Safari (최신)"
+      }
+    },
     "Recommended for %@": {
       "stringUnit": {
         "state": "translated",

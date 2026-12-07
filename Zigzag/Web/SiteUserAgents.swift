@@ -8,16 +8,19 @@ import WebKit
 enum SiteUserAgents {
     enum Choice: Equatable {
         case safari, chrome, firefox
+        /// Safari's newest version, never older than the installed one (#719).
+        case safariLatest
         case custom(String)
         /// Zigzag's own where a built-in agent would apply (#715).
         case own
 
-        static let presets: [Choice] = [.safari, .chrome, .firefox]
+        static let presets: [Choice] = [.safari, .safariLatest, .chrome, .firefox]
 
         /// Safari's is Zigzag's own, written out so a subdomain can override a parent's choice with it.
         var string: String {
             switch self {
             case .safari: WebKitSetup.userAgent
+            case .safariLatest: WebKitSetup.userAgent(safari: SiteUserAgents.latestSafari())
             case .chrome: DeveloperState.UserAgent.chrome.string ?? ""
             case .firefox: DeveloperState.UserAgent.firefox.string ?? ""
             case .custom(let agent): agent
@@ -31,6 +34,7 @@ enum SiteUserAgents {
         var title: String {
             switch self {
             case .safari: "Safari"
+            case .safariLatest: SiteUserAgents.safariLatestTitle
             case .chrome: DeveloperTool.userAgentChrome.shortTitle
             case .firefox: DeveloperTool.userAgentFirefox.shortTitle
             case .custom: SiteUserAgents.customTitle
@@ -41,6 +45,7 @@ enum SiteUserAgents {
         var stored: String {
             switch self {
             case .safari: "safari"
+            case .safariLatest: "safari-latest"
             case .chrome: "chrome"
             case .firefox: "firefox"
             case .custom(let agent): "custom:" + agent
@@ -51,6 +56,7 @@ enum SiteUserAgents {
         init?(stored: String) {
             switch stored {
             case "safari": self = .safari
+            case "safari-latest": self = .safariLatest
             case "chrome": self = .chrome
             case "firefox": self = .firefox
             case "own": self = .own
@@ -71,6 +77,8 @@ enum SiteUserAgents {
     static var defaultTitle: String { String(localized: "user-agent.default", defaultValue: "Default", comment: "First choice in the User agent dropdown of the site panel: the site gets Zigzag's own user agent, as any site.") }
     static var customTitle: String { String(localized: "user-agent.custom", defaultValue: "Custom", comment: "Choice in the User agent dropdown of the site panel and Settings › Privacy › Sites: the site is sent a user agent you typed.") }
     static var customAction: String { String(localized: "user-agent.custom-action", defaultValue: "Custom…", comment: "Item at the end of the User agent dropdown in the site panel: opens a sheet to type the user agent this site is sent.") }
+
+    static var safariLatestTitle: String { String(localized: "user-agent.safari-latest", defaultValue: "Safari (Latest)", comment: "Choice in the User agent dropdown of the site panel and Settings › Privacy › Sites: the site is told it's in Safari's newest version, or the installed one when that's newer.") }
 
     static var ownTitle: String { String(localized: "user-agent.own", defaultValue: "Zigzag’s Own", comment: "Choice in the User agent dropdown of the site panel and Settings › Privacy › Sites, on a site Zigzag sends another browser's user agent to by itself (Slack): the site gets Zigzag's own user agent instead.") }
 

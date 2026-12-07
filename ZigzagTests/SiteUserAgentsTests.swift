@@ -23,12 +23,14 @@ struct SiteUserAgentsTests {
     private let chrome = DeveloperState.UserAgent.chrome.string
 
     @Test func theChoicesAreDefaultSafariChromeFirefox() {
-        #expect(SiteUserAgents.offered(with: nil) == [nil, .safari, .chrome, .firefox])
-        #expect(SiteUserAgents.offered(with: .chrome) == [nil, .safari, .chrome, .firefox])
-        #expect(SiteUserAgents.offered(with: .custom("Agent/1.0")) == [nil, .safari, .chrome, .firefox, .custom("Agent/1.0")])
-        #expect(SiteUserAgents.offered(with: nil).map { $0?.title ?? SiteUserAgents.defaultTitle } == [SiteUserAgents.defaultTitle, "Safari", "Chrome", "Firefox"])
-        // Safari's is Zigzag's own; the others name their browser on a Mac.
+        #expect(SiteUserAgents.offered(with: nil) == [nil, .safari, .safariLatest, .chrome, .firefox])
+        #expect(SiteUserAgents.offered(with: .chrome) == [nil, .safari, .safariLatest, .chrome, .firefox])
+        #expect(SiteUserAgents.offered(with: .custom("Agent/1.0")) == [nil, .safari, .safariLatest, .chrome, .firefox, .custom("Agent/1.0")])
+        #expect(SiteUserAgents.offered(with: nil).map { $0?.title ?? SiteUserAgents.defaultTitle }
+                == [SiteUserAgents.defaultTitle, "Safari", "Safari (Latest)", "Chrome", "Firefox"])
+        // Safari's is Zigzag's own, Safari (Latest) the newest Safari; the others name their browser on a Mac.
         #expect(SiteUserAgents.Choice.safari.string == WebKitSetup.userAgent)
+        #expect(SiteUserAgents.Choice.safariLatest.string == WebKitSetup.userAgent(safari: SiteUserAgents.latestSafari()))
         #expect(SiteUserAgents.Choice.chrome.string.contains("Macintosh") && SiteUserAgents.Choice.chrome.string.contains("Chrome/"))
         #expect(SiteUserAgents.Choice.firefox.string.contains("Macintosh") && SiteUserAgents.Choice.firefox.string.contains("Firefox/"))
     }
@@ -111,6 +113,10 @@ struct SiteUserAgentsTests {
             let raw = SiteUserAgents.defaults.dictionary(forKey: "UserAgentSites") as? [String: String]
             #expect(raw == ["example.com": "chrome", "bank.com": "custom:Agent/1.0"])
             #expect(SiteUserAgents.all == ["example.com": .chrome, "bank.com": .custom("Agent/1.0")])
+            SiteUserAgents.set(.safariLatest, forSite: "slack.com")
+            #expect((SiteUserAgents.defaults.dictionary(forKey: "UserAgentSites") as? [String: String])?["slack.com"] == "safari-latest")
+            #expect(SiteUserAgents.all["slack.com"] == .safariLatest)
+            SiteUserAgents.forget(site: "slack.com")
             for choice in SiteUserAgents.Choice.presets + [.custom("X")] { #expect(SiteUserAgents.Choice(stored: choice.stored) == choice) }
             // Something unknown is skipped, not misread.
             SiteUserAgents.defaults.set(["example.com": "chrome", "odd.com": "netscape"], forKey: "UserAgentSites")
@@ -259,12 +265,12 @@ struct SiteUserAgentsTests {
                     let choices = SiteUserAgents.offered(with: nil, builtIn: builtIn)
                     let titles = choices.map { SiteUserAgents.option($0, builtIn: builtIn).title }
                     if let builtIn {
-                        #expect(titles == ["Recommended for Slack", SiteUserAgents.ownTitle, "Safari", "Chrome", "Firefox"])
+                        #expect(titles == ["Recommended for Slack", SiteUserAgents.ownTitle, "Safari", "Safari (Latest)", "Chrome", "Firefox"])
                         #expect(SiteUserAgents.option(nil, builtIn: builtIn).closedTitle == "Safari \(SiteUserAgents.latestSafari())")
                         #expect(SiteUserAgents.sent(for: url) == .builtIn(builtIn))
                         #expect(SiteUserAgents.agent(for: url) == builtIn.agent)
                     } else {
-                        #expect(titles == [SiteUserAgents.defaultTitle, "Safari", "Chrome", "Firefox"])
+                        #expect(titles == [SiteUserAgents.defaultTitle, "Safari", "Safari (Latest)", "Chrome", "Firefox"])
                         #expect(SiteUserAgents.sent(for: url) == .own)
                         #expect(SiteUserAgents.agent(for: url) == nil)
                     }
@@ -313,7 +319,7 @@ struct SiteUserAgentsTests {
                 #expect(SiteUserAgents.agent(for: slack) == SiteUserAgents.builtIn(for: slack)?.agent)
                 // Other hosts keep today's menu and Default.
                 #expect(SiteUserAgents.builtIn(for: url) == nil)
-                #expect(SiteUserAgents.offered(with: nil, builtIn: nil) == [nil, .safari, .chrome, .firefox])
+                #expect(SiteUserAgents.offered(with: nil, builtIn: nil) == [nil, .safari, .safariLatest, .chrome, .firefox])
                 #expect(SiteUserAgents.option(nil, builtIn: nil).closedTitle == SiteUserAgents.defaultTitle)
             }
         }
@@ -323,9 +329,13 @@ struct SiteUserAgentsTests {
     @Test func unknownStoredValuesAreDropped() throws {
         try withDefaults {
             #expect(SiteUserAgents.Choice(stored: "own") == .own)
-            for odd in ["Own", "own:", "owned", "custom", "builtin", ""] { #expect(SiteUserAgents.Choice(stored: odd) == nil, "\(odd)") }
+            #expect(SiteUserAgents.Choice(stored: "safari-latest") == .safariLatest)
+            for odd in ["Own", "own:", "owned", "custom", "builtin", "", "Safari-Latest", "safari-latest:", "safari_latest"] { #expect(SiteUserAgents.Choice(stored: odd) == nil, "\(odd)") }
             SiteUserAgents.defaults.set(["a.com": "own", "b.com": "later-kind", "c.com": "custom:Agent/1.0"], forKey: "UserAgentSites")
             #expect(SiteUserAgents.all == ["a.com": .own, "c.com": .custom("Agent/1.0")])
+            // A build before Safari (Latest) read only these and custom:, so it drops the new value too.
+            let older = ["safari", "chrome", "firefox", "own"]
+            #expect(!older.contains(SiteUserAgents.Choice.safariLatest.stored) && !SiteUserAgents.Choice.safariLatest.stored.hasPrefix("custom:"))
             // Not a dictionary of strings at all.
             SiteUserAgents.defaults.set(["a.com": 3], forKey: "UserAgentSites")
             #expect(SiteUserAgents.all.isEmpty)
@@ -374,6 +384,17 @@ struct SiteUserAgentsTests {
                 settings.debugReadNow()
                 #expect(!settings.debugSiteRows.contains("slack.com"))
             }
+        }
+        // Safari (Latest) kept for a site is listed and in its menu.
+        try withDefaults {
+            SiteUserAgents.set(.safariLatest, forSite: "example.com")
+            let settings = SettingsView(pane: .privacy)
+            settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
+            settings.debugReadNow()
+            #expect(settings.debugSiteRows.contains("\(SiteUserAgents.title): Safari (Latest)"))
+            let row = try #require(settings.debugSiteFormRows.first { $0.debugTitle == SiteUserAgents.title })
+            let dropdown = try #require((row.control as? NSStackView)?.arrangedSubviews.first as? DropdownButton)
+            #expect(dropdown.options.map(\.title) == ["Safari", "Safari (Latest)", "Chrome", "Firefox"])
         }
     }
 }

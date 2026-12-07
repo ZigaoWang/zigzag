@@ -15843,6 +15843,12 @@
         "value": "Zigzag’in kendisi"
       }
     },
+    "user-agent.safari-latest": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Safari (en yeni)"
+      }
+    },
     "Recommended for %@": {
       "stringUnit": {
         "state": "translated",

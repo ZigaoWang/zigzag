@@ -15843,6 +15843,12 @@
         "value": "Die van Zigzag"
       }
     },
+    "user-agent.safari-latest": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Safari (nieuwste)"
+      }
+    },
     "Recommended for %@": {
       "stringUnit": {
         "state": "translated",

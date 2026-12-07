@@ -15892,6 +15892,12 @@
         "value": "Eigener von Zigzag"
       }
     },
+    "user-agent.safari-latest": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Safari (neueste)"
+      }
+    },
     "Recommended for %@": {
       "stringUnit": {
         "state": "translated",

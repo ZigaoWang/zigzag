@@ -16185,6 +16185,12 @@
         "value": "El de Zigzag"
       }
     },
+    "user-agent.safari-latest": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Safari (más reciente)"
+      }
+    },
     "Recommended for %@": {
       "stringUnit": {
         "state": "translated",

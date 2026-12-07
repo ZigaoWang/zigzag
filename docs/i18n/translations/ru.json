@@ -16600,6 +16600,12 @@
         "value": "Собственный Zigzag"
       }
     },
+    "user-agent.safari-latest": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Safari (последний)"
+      }
+    },
     "Recommended for %@": {
       "stringUnit": {
         "state": "translated",
