@@ -192,6 +192,8 @@ class InteractiveView: NSView, NSViewToolTipOwner {
         }
     }
     var hoverChanged: ((Bool) -> Void)?
+    /// A picture of a control: the pointer over it never hovers it.
+    var isInert = false { didSet { if isInert { isHovered = false } } }
     var isPressed = false {
         didSet {
             guard oldValue != isPressed else { return }
@@ -310,7 +312,7 @@ class InteractiveView: NSView, NSViewToolTipOwner {
         if let window, window.isVisible {
             let point = convert(window.mouseLocationOutsideOfEventStream, from: nil)
             // With the button held, something is being dragged: rows sliding under it aren't hovered.
-            let inside = bounds.contains(point) && !isHiddenOrHasHiddenAncestor && NSEvent.pressedMouseButtons == 0
+            let inside = bounds.contains(point) && !isHiddenOrHasHiddenAncestor && NSEvent.pressedMouseButtons == 0 && !isInert
                 && !HoverHold.holds(self) && !isCoveredByPanel(at: window.mouseLocationOutsideOfEventStream)
             if inside != isHovered { isHovered = inside }
         }
@@ -329,7 +331,7 @@ class InteractiveView: NSView, NSViewToolTipOwner {
         return false
     }
 
-    override func mouseEntered(with event: NSEvent) { isHovered = !HoverHold.holds(self) && !isCoveredByPanel(at: event.locationInWindow) }
+    override func mouseEntered(with event: NSEvent) { isHovered = !isInert && !HoverHold.holds(self) && !isCoveredByPanel(at: event.locationInWindow) }
     override func mouseExited(with event: NSEvent) { isHovered = false; if !dragging { isPressed = false } }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }

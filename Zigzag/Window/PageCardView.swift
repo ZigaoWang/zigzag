@@ -944,6 +944,7 @@ final class PageCardView: NSView {
 
     private func refreshColors() {
         paintProgress()
+        header.look = effectiveAppearance
         Tokens.Motion.withoutAnimation {
             surface.layer?.backgroundColor = cgColor(ground)
             // An AI app at work in the page tints the edge in the space's accent (#631).

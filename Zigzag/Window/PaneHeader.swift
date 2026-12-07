@@ -233,9 +233,26 @@ final class PaneHeaderView: NSView {
         }
     }
 
+    /// The light or dark its card is drawn in: a ground that differs between them (the plain card's) is read in it.
+    var look: NSAppearance? {
+        didSet {
+            guard look?.name != oldValue?.name else { return }
+            refreshInk()
+        }
+    }
+
+    /// A picture of a strip (a space swipe's): the pointer over it lights nothing.
+    func makePicture() {
+        windowGuard.isHidden = true
+        ([sidebarButton, back, forward, reload, zoom, swap, orientation, resetLayout, close, more, closeTab, address.siteControls, address] as [InteractiveView])
+            .forEach { $0.isInert = true }
+    }
+
     private func refreshInk() {
         // Up in the bar on the window's frame, the bar's own appearance is the strip's; over its card, its card's.
-        appearance = overCard ? PageBar.inkAppearance(on: ground).flatMap(NSAppearance.init(named:)) : nil
+        var ink: NSAppearance.Name?
+        (look ?? NSApp.effectiveAppearance).performAsCurrentDrawingAppearance { ink = PageBar.inkAppearance(on: ground) }
+        appearance = overCard ? ink.flatMap(NSAppearance.init(named:)) : nil
         let onPage = overCard && ground != nil
         [sidebarButton, back, forward, reload, zoom, swap, orientation, resetLayout, close, more, closeTab, address.siteControls].forEach { $0.isOnPage = onPage; $0.ground = ground }
     }
