@@ -4,6 +4,7 @@ import AVFoundation
 import IOKit.pwr_mgt
 import Network
 import UserNotifications
+import os
 
 // The smaller Chrome namespaces the bridge answers (ExtensionBridge). Each is the Chrome API's shape over what
 // Zigzag or macOS already has; anything left out says so by name rather than doing nothing.
@@ -999,22 +1000,107 @@ final class BridgeIdle: BridgeNamespace {
 
 // MARK: - tts
 
+/// What speaks for `chrome.tts`: macOS's synthesizer (SystemSpeech); tests give their own. Called only on its line's
+/// queue.
+nonisolated protocol SpeechVoice: AnyObject {
+    func speak(_ utterance: AVSpeechUtterance)
+    func stop()
+    func pause()
+    func resume()
+    var isSpeaking: Bool { get }
+}
+
+/// What a voice says of an utterance as it speaks, from any thread.
+nonisolated struct SpeechHeard: Sendable {
+    let utterance: ObjectIdentifier
+    let type: String
+    var charIndex: Int?
+}
+
+/// macOS's synthesizer, passing on what it says of each utterance.
+nonisolated final class SystemSpeech: NSObject, SpeechVoice, AVSpeechSynthesizerDelegate, @unchecked Sendable {
+    private let synthesizer = AVSpeechSynthesizer()
+    private let heard: @Sendable (SpeechHeard) -> Void
+
+    init(heard: @escaping @Sendable (SpeechHeard) -> Void) {
+        self.heard = heard
+        super.init()
+        synthesizer.delegate = self
+    }
+
+    func speak(_ utterance: AVSpeechUtterance) { synthesizer.speak(utterance) }
+    func stop() { synthesizer.stopSpeaking(at: .immediate) }
+    func pause() { synthesizer.pauseSpeaking(at: .word) }
+    func resume() { synthesizer.continueSpeaking() }
+    var isSpeaking: Bool { synthesizer.isSpeaking }
+
+    func speechSynthesizer(_ s: AVSpeechSynthesizer, didStart u: AVSpeechUtterance) {
+        heard(SpeechHeard(utterance: ObjectIdentifier(u), type: "start"))
+    }
+    func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
+        heard(SpeechHeard(utterance: ObjectIdentifier(u), type: "end"))
+    }
+    func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) {
+        heard(SpeechHeard(utterance: ObjectIdentifier(u), type: "interrupted"))
+    }
+    func speechSynthesizer(_ s: AVSpeechSynthesizer, willSpeakRangeOfSpeechString range: NSRange, utterance u: AVSpeechUtterance) {
+        heard(SpeechHeard(utterance: ObjectIdentifier(u), type: "word", charIndex: range.location))
+    }
+}
+
+/// One voice and the serial queue every call to it is made on, never the main thread: its calls wait on macOS's
+/// speech service, which may never answer. A line given up on is never used again.
+nonisolated final class SpeechLine: @unchecked Sendable {
+    let queue = DispatchQueue(label: "app.zigzag.speech", qos: .userInitiated)
+    let number: Int
+    private let make: () -> SpeechVoice
+    /// Made on the queue at the first call, and only touched there.
+    private var voice: SpeechVoice?
+
+    init(number: Int, make: @escaping () -> SpeechVoice) {
+        self.number = number
+        self.make = make
+    }
+
+    /// On the queue.
+    func run<T>(_ work: (SpeechVoice) -> T) -> T {
+        let voice = self.voice ?? make()
+        self.voice = voice
+        return work(voice)
+    }
+}
+
 /// `chrome.tts`, spoken by macOS's own voices. One voice speaks at a time, as in Chrome.
 @available(macOS 15.4, *)
 @MainActor
-final class BridgeSpeech: NSObject, BridgeNamespace, AVSpeechSynthesizerDelegate {
+final class BridgeSpeech: BridgeNamespace {
     static let name = "tts"
     static let permission = "tts"
+    /// How long a call to the voice may take before its line is given up on.
+    static let deadline: TimeInterval = 3
+    /// What the voice's error event says when macOS's speech service doesn't answer.
+    static let notAnswering = "macOS's speech service didn't answer"
     /// The extensions it answers: one profile's.
     weak var host: ExtensionHost?
-    private let synthesizer = AVSpeechSynthesizer()
-    /// The utterance speaking, with the extension and the ID its script gave it for `onEvent`.
-    private var speaking: [ObjectIdentifier: (extensionID: String, id: String)] = [:]
+    /// The line in use; a fresh one after one is given up on.
+    private var line: SpeechLine?
+    private var lines = 0
+    private let deadline: TimeInterval
+    private let makeVoice: @Sendable (_ heard: @escaping @Sendable (SpeechHeard) -> Void) -> SpeechVoice
+    /// The utterance speaking, with the extension, the ID its script gave it for `onEvent`, and the line it's on.
+    private var speaking: [ObjectIdentifier: (extensionID: String, id: String, line: Int)] = [:]
+    /// Tests hear each event sent to an extension here.
+    var sent: ((_ extensionID: String, _ id: String, _ event: [String: Any]) -> Void)?
 
-    init(host: ExtensionHost) {
+    convenience init(host: ExtensionHost) {
+        self.init(host: host, deadline: Self.deadline) { SystemSpeech(heard: $0) }
+    }
+
+    init(host: ExtensionHost?, deadline: TimeInterval,
+         makeVoice: @escaping @Sendable (_ heard: @escaping @Sendable (SpeechHeard) -> Void) -> SpeechVoice) {
         self.host = host
-        super.init()
-        synthesizer.delegate = self
+        self.deadline = deadline
+        self.makeVoice = makeVoice
     }
 
     /// The latest call: each waits for the one before, so they run in the order they came even while one waits for
@@ -1041,6 +1127,57 @@ final class BridgeSpeech: NSObject, BridgeNamespace, AVSpeechSynthesizerDelegate
     /// Voices and the bridge's plain values, handed between tasks as they are.
     nonisolated private struct Carried<Value>: @unchecked Sendable { let value: Value }
 
+    /// Resumes its continuation once: with the call's answer or, past the deadline, nil.
+    nonisolated private final class Once<Value: Sendable>: @unchecked Sendable {
+        private let done = OSAllocatedUnfairLock(initialState: false)
+        private let continuation: CheckedContinuation<Value?, Never>
+        init(_ continuation: CheckedContinuation<Value?, Never>) { self.continuation = continuation }
+        func resume(_ value: Value?) {
+            guard done.withLock({ let was = $0; $0 = true; return !was }) else { return }
+            continuation.resume(returning: value)
+        }
+    }
+
+    private func currentLine() -> SpeechLine {
+        if let line { return line }
+        lines += 1
+        let number = lines
+        let make = makeVoice
+        let new = SpeechLine(number: number) {
+            make { [weak self] heard in
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.hear(heard, on: number) } }
+            }
+        }
+        line = new
+        return new
+    }
+
+    /// Runs `work` on the line's queue, never holding the main thread. Nil when it doesn't come back within the
+    /// deadline: the line is given up on.
+    private func onLine<T>(_ line: SpeechLine, _ work: @escaping @Sendable (SpeechVoice) -> T) async -> T? {
+        let deadline = self.deadline
+        let answer = await withCheckedContinuation { (continuation: CheckedContinuation<Carried<T>?, Never>) in
+            let once = Once(continuation)
+            line.queue.async { once.resume(Carried(value: line.run(work))) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + deadline) { once.resume(nil) }
+        }
+        guard let answer else {
+            giveUp(line)
+            return nil
+        }
+        return answer.value
+    }
+
+    /// The line's voice didn't answer: what it was speaking ends with an error, and the next call gets a fresh one.
+    private func giveUp(_ given: SpeechLine) {
+        if line === given { line = nil }
+        for (key, owner) in speaking where owner.line == given.number {
+            tell(owner.extensionID, owner.id, ["type": "error", "errorMessage": Self.notAnswering])
+            speaking[key] = nil
+            kept[key] = nil
+        }
+    }
+
     func call(_ fn: String, args: [Any], extensionID: String) async throws -> Any? {
         _ = try liveHost()
         let before = last
@@ -1059,7 +1196,7 @@ final class BridgeSpeech: NSObject, BridgeNamespace, AVSpeechSynthesizerDelegate
             guard let text = args.string(0), !text.isEmpty else { return nil }
             let options = args.object(1)
             let voice = await Self.voice(named: options.string("voiceName"), lang: options.string("lang"))
-            if options["enqueue"] as? Bool != true { synthesizer.stopSpeaking(at: .immediate) }
+            let enqueue = options["enqueue"] as? Bool == true
             let utterance = AVSpeechUtterance(string: String(text.prefix(32_768)))
             // Chrome's rate 1 is normal speech; AVSpeech's normal sits at its own default.
             let rate = options.number("rate") ?? 1
@@ -1067,19 +1204,26 @@ final class BridgeSpeech: NSObject, BridgeNamespace, AVSpeechSynthesizerDelegate
             utterance.pitchMultiplier = Float(min(max(options.number("pitch") ?? 1, 0.5), 2))
             utterance.volume = Float(min(max(options.number("volume") ?? 1, 0), 1))
             utterance.voice = voice
+            let line = currentLine()
             if let id = options.string("__utterance") {
-                speaking[ObjectIdentifier(utterance)] = (extensionID, id)
+                speaking[ObjectIdentifier(utterance)] = (extensionID, id, line.number)
                 kept[ObjectIdentifier(utterance)] = utterance
             }
-            synthesizer.speak(utterance)
+            let carried = Carried(value: utterance)
+            _ = await onLine(line) { voice in
+                if !enqueue { voice.stop() }
+                voice.speak(carried.value)
+            }
             return nil
         case "stop", "pause", "resume":
-            if fn == "stop" { synthesizer.stopSpeaking(at: .immediate) }
-            else if fn == "pause" { synthesizer.pauseSpeaking(at: .word) }
-            else { synthesizer.continueSpeaking() }
+            guard let line else { return nil }
+            _ = await onLine(line) { voice in
+                if fn == "stop" { voice.stop() } else if fn == "pause" { voice.pause() } else { voice.resume() }
+            }
             return nil
         case "isSpeaking":
-            return synthesizer.isSpeaking
+            guard let line else { return false }
+            return await onLine(line) { $0.isSpeaking } ?? false
         case "getVoices":
             return await Self.voiceList()
         default:
@@ -1087,45 +1231,42 @@ final class BridgeSpeech: NSObject, BridgeNamespace, AVSpeechSynthesizerDelegate
         }
     }
 
+    /// Stops the voice without waiting on it; a voice that doesn't answer is given up on.
+    private func stopSoon() {
+        guard let line else { return }
+        Task { _ = await self.onLine(line) { $0.stop() } }
+    }
+
     func release(_ extensionID: String) {
-        if speaking.values.contains(where: { $0.extensionID == extensionID }) { synthesizer.stopSpeaking(at: .immediate) }
+        if speaking.values.contains(where: { $0.extensionID == extensionID }) { stopSoon() }
     }
 
     func shutDown() {
         host = nil
-        if !speaking.isEmpty { synthesizer.stopSpeaking(at: .immediate) }
+        if !speaking.isEmpty { stopSoon() }
         speaking = [:]
         kept = [:]
     }
 
-    private func report(_ utterance: AVSpeechUtterance, _ type: String, charIndex: Int? = nil) {
-        guard let owner = speaking[ObjectIdentifier(utterance)] else { return }
-        var event: [String: Any] = ["type": type]
-        if let charIndex { event["charIndex"] = charIndex }
-        host?.bridge.emit("tts.utterance", [owner.id, event], to: owner.extensionID)
-        if ["end", "interrupted", "cancelled"].contains(type) {
-            speaking[ObjectIdentifier(utterance)] = nil
-            kept[ObjectIdentifier(utterance)] = nil
+    private func tell(_ extensionID: String, _ id: String, _ event: [String: Any]) {
+        sent?(extensionID, id, event)
+        host?.bridge.emit("tts.utterance", [id, event], to: extensionID)
+    }
+
+    /// What a voice said of an utterance, on the main thread; anything from a line given up on is passed over.
+    private func hear(_ heard: SpeechHeard, on line: Int) {
+        guard let owner = speaking[heard.utterance], owner.line == line else { return }
+        var event: [String: Any] = ["type": heard.type]
+        if let charIndex = heard.charIndex { event["charIndex"] = charIndex }
+        tell(owner.extensionID, owner.id, event)
+        if ["end", "interrupted", "cancelled"].contains(heard.type) {
+            speaking[heard.utterance] = nil
+            kept[heard.utterance] = nil
         }
     }
 
-    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didStart u: AVSpeechUtterance) {
-        let key = ObjectIdentifier(u); MainActor.assumeIsolated { if let u = self.utterance(key) { report(u, "start") } }
-    }
-    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
-        let key = ObjectIdentifier(u); MainActor.assumeIsolated { if let u = self.utterance(key) { report(u, "end") } }
-    }
-    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) {
-        let key = ObjectIdentifier(u); MainActor.assumeIsolated { if let u = self.utterance(key) { report(u, "interrupted") } }
-    }
-    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, willSpeakRangeOfSpeechString range: NSRange, utterance u: AVSpeechUtterance) {
-        let key = ObjectIdentifier(u), index = range.location
-        MainActor.assumeIsolated { if let u = self.utterance(key) { report(u, "word", charIndex: index) } }
-    }
-
-    /// The utterance still kept for a delegate call, found by identity (the delegate hears from AVFoundation's queue).
+    /// The utterances still spoken, kept so each one's identity stays its own until it ends.
     private var kept: [ObjectIdentifier: AVSpeechUtterance] = [:]
-    private func utterance(_ key: ObjectIdentifier) -> AVSpeechUtterance? { kept[key] }
 }
 
 // MARK: - power

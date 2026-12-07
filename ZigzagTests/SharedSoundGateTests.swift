@@ -1,5 +1,6 @@
 import Testing
 import WebKit
+import AVFoundation
 import os
 @testable import Zigzag
 
@@ -716,5 +717,93 @@ struct ProtectedVideoTests {
         } catch (e) { return 'error: ' + e.name; }
         """, contentWorld: .page) as? String
         #expect(answer == "com.apple.fps")
+    }
+}
+
+/// `chrome.tts` while macOS's speech service doesn't answer (#664): every call to the voice is made off the main thread,
+/// and one that doesn't come back is given up on.
+@MainActor
+struct ExtensionSpeechTests {
+    /// Stands in for macOS's synthesizer: the first `stuck` voices made never answer a call until `release` (at most
+    /// 10 s, so a regression fails rather than hangs). The rest say each utterance started. Nothing is heard.
+    nonisolated private final class Voices: @unchecked Sendable {
+        let gate = DispatchSemaphore(value: 0)
+        private let state = OSAllocatedUnfairLock(initialState: (made: 0, spoken: 0, offMain: true))
+        private let stuck: Int
+        init(stuck: Int) { self.stuck = stuck }
+        var made: Int { state.withLock { $0.made } }
+        var spoken: Int { state.withLock { $0.spoken } }
+        var calledOffMain: Bool { state.withLock { $0.offMain } }
+
+        func make(_ heard: @escaping @Sendable (SpeechHeard) -> Void) -> SpeechVoice {
+            let number = state.withLock { $0.made += 1; return $0.made }
+            return Voice(voices: self, stuck: number <= stuck, heard: heard)
+        }
+
+        func called() { state.withLock { $0.offMain = $0.offMain && !Thread.isMainThread } }
+        func spoke() { state.withLock { $0.spoken += 1 } }
+        func release() { for _ in 0..<8 { gate.signal() } }
+    }
+
+    nonisolated private final class Voice: SpeechVoice, @unchecked Sendable {
+        let voices: Voices, stuck: Bool, heard: @Sendable (SpeechHeard) -> Void
+        init(voices: Voices, stuck: Bool, heard: @escaping @Sendable (SpeechHeard) -> Void) {
+            self.voices = voices; self.stuck = stuck; self.heard = heard
+        }
+        private func answer() {
+            voices.called()
+            if stuck { _ = voices.gate.wait(timeout: .now() + 10) }
+        }
+        func speak(_ utterance: AVSpeechUtterance) {
+            answer()
+            voices.spoke()
+            heard(SpeechHeard(utterance: ObjectIdentifier(utterance), type: "start"))
+        }
+        func stop() { answer() }
+        func pause() { answer() }
+        func resume() { answer() }
+        var isSpeaking: Bool { answer(); return false }
+    }
+
+    private func until(_ seconds: Double, _ condition: () -> Bool) async {
+        let end = Date().addingTimeInterval(seconds)
+        while !condition(), Date() < end { try? await Task.sleep(for: .milliseconds(20)) }
+    }
+
+    /// A voice whose calls never return: the main thread is never held, the utterance ends with an error after the
+    /// deadline, and the next one speaks on a fresh voice. The stuck voice answering late is passed over.
+    @Test func aVoiceThatNeverAnswersNeverHoldsTheMainThreadAndIsReplaced() async throws {
+        let voices = Voices(stuck: 1)
+        defer { voices.release() }
+        let speech = BridgeSpeech(host: Profiles.shared.default.extensions, deadline: 0.5) { voices.make($0) }
+        var events: [(id: String, event: [String: Any])] = []
+        speech.sent = { _, id, event in events.append((id, event)) }
+        let watch = MainThreadWatch()
+        watch.start()
+        let asked = Date()
+        _ = try await speech.call("speak", args: ["Hello", ["__utterance": "u1"]], extensionID: "a")
+        #expect(Date().timeIntervalSince(asked) < 2)
+        let longest = await watch.stop()
+        #expect(longest < 0.05, "the main thread was held \(Int(longest * 1000)) ms")
+        #expect(events.count == 1)
+        #expect(events.first?.id == "u1")
+        #expect(events.first?.event["type"] as? String == "error")
+        #expect(events.first?.event["errorMessage"] as? String == BridgeSpeech.notAnswering)
+        #expect(voices.calledOffMain)
+
+        _ = try await speech.call("speak", args: ["Again", ["__utterance": "u2"]], extensionID: "a")
+        await until(2) { events.count == 2 }
+        #expect(voices.made == 2)
+        #expect(events.last?.id == "u2")
+        #expect(events.last?.event["type"] as? String == "start")
+
+        // The stuck voice comes back: what it says of the first utterance never reaches the extension.
+        voices.release()
+        await until(2) { voices.spoken == 2 }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(voices.spoken == 2)
+        #expect(events.count == 2)
+        #expect(voices.calledOffMain)
+        speech.shutDown()
     }
 }
