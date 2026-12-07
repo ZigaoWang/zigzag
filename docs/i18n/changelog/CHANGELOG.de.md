@@ -4,6 +4,13 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
+### Neu
+
+### Geändert
+- Der Mini-Player erscheint in dem Moment, in dem du einen Tab verlässt, dessen Video mit Ton läuft, jedes Mal, bereits mit einem Bild des Videos, und immer dort, wo es Einstellungen › Tabs › Mini-Player festlegt: schwebend oder in der Seitenleiste. Nur diese Einstellung und die Andocken-Taste im Player oder in seiner Zeile „Jetzt läuft“ ändern, wo er erscheint: Ziehen über die Seitenleiste dockt ihn nicht mehr an, und ein angedocktes Video lässt sich nicht mehr herausziehen. Ist die Seitenleiste ausgeblendet oder zu niedrig für das Video, schwebt es, statt sich in seiner Zeile zu verstecken, und ein Player, den du minimiert oder geschlossen hast, kommt zurück, wenn du den Tab das nächste Mal verlässt, während das Video läuft. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
+### Behoben
+
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.

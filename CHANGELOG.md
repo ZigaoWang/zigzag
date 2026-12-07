@@ -5,6 +5,13 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### New
+
+### Changed
+- The mini player shows the moment you leave a tab whose video is playing with sound, every time, with a picture of the video already in it, and always where Settings › Tabs › Mini player says: floating, or in the sidebar. Only that setting and the dock button on the player or its now-playing row change where it goes: dragging the player over the sidebar no longer docks it, and a docked video no longer drags out. With the sidebar hidden or too short for the video it floats instead of hiding in its row, and one you minimized or closed comes back the next time you leave its tab while it plays. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+
+### Fixed
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.
