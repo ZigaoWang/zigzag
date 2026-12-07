@@ -23,11 +23,21 @@ struct SiteUserAgentsTests {
     private let chrome = DeveloperState.UserAgent.chrome.string
 
     @Test func theChoicesAreDefaultSafariChromeFirefox() {
-        #expect(SiteUserAgents.offered(with: nil) == [nil, .safari, .safariLatest, .chrome, .firefox])
-        #expect(SiteUserAgents.offered(with: .chrome) == [nil, .safari, .safariLatest, .chrome, .firefox])
-        #expect(SiteUserAgents.offered(with: .custom("Agent/1.0")) == [nil, .safari, .safariLatest, .chrome, .firefox, .custom("Agent/1.0")])
-        #expect(SiteUserAgents.offered(with: nil).map { $0?.title ?? SiteUserAgents.defaultTitle }
-                == [SiteUserAgents.defaultTitle, "Safari", "Safari (Latest)", "Chrome", "Firefox"])
+        // Safari's versions are one group, so the list is Default, Chrome, Firefox — and Safari's group while it would
+        // send something Default doesn't (#720).
+        #expect(SiteUserAgents.offered(with: nil) == [nil, .chrome, .firefox])
+        #expect(SiteUserAgents.offered(with: .chrome) == [nil, .chrome, .firefox])
+        #expect(SiteUserAgents.offered(with: .custom("Agent/1.0")) == [nil, .chrome, .firefox, .custom("Agent/1.0")])
+        // Every entry says what it sends, and Default names its Safari.
+        let installed = SiteUserAgents.installedSafari
+        #expect(SiteUserAgents.offered(with: nil).map { $0?.title ?? SiteUserAgents.defaultTitle(forSite: nil) }
+                == ["Default (Safari \(installed))", "Chrome", "Firefox"])
+        // An older Safari adds Safari's group, since the newest is then something Default doesn't send.
+        try? withSafari("18.6") {
+            #expect(SiteUserAgents.offered(with: nil) == [nil, .chrome, .firefox, .safariLatest])
+            #expect(SiteUserAgents.defaultTitle(forSite: nil) == "Default (Safari 18.6)")
+            #expect(SiteUserAgents.safariGroup(with: nil, site: nil).count == 2)
+        }
         // Safari's is Zigzag's own, Safari (Latest) the newest Safari; the others name their browser on a Mac.
         #expect(SiteUserAgents.Choice.safari.string == WebKitSetup.userAgent)
         #expect(SiteUserAgents.Choice.safariLatest.string == WebKitSetup.userAgent(safari: SiteUserAgents.latestSafari()))
@@ -264,12 +274,12 @@ struct SiteUserAgentsTests {
                     let choices = SiteUserAgents.offered(with: nil, builtIn: builtIn)
                     let titles = choices.map { SiteUserAgents.option($0, builtIn: builtIn).title }
                     if let builtIn {
-                        #expect(titles == ["Recommended for Slack", SiteUserAgents.ownTitle, "Safari", "Safari (Latest)", "Chrome", "Firefox"])
+                        #expect(titles == ["Recommended for Slack", SiteUserAgents.ownTitle, "Chrome", "Firefox", "Safari \(SiteUserAgents.latestSafari())"])
                         #expect(SiteUserAgents.option(nil, builtIn: builtIn).closedTitle == "Safari \(SiteUserAgents.latestSafari())")
                         #expect(SiteUserAgents.sent(for: url) == .builtIn(builtIn))
                         #expect(SiteUserAgents.agent(for: url) == builtIn.agent)
                     } else {
-                        #expect(titles == [SiteUserAgents.defaultTitle, "Safari", "Safari (Latest)", "Chrome", "Firefox"])
+                        #expect(titles == ["Default (Safari \(safari))", "Chrome", "Firefox"])
                         #expect(SiteUserAgents.sent(for: url) == .own)
                         #expect(SiteUserAgents.agent(for: url) == nil)
                     }
@@ -318,8 +328,8 @@ struct SiteUserAgentsTests {
                 #expect(SiteUserAgents.agent(for: slack) == SiteUserAgents.builtIn(for: slack)?.agent)
                 // Other hosts keep today's menu and Default.
                 #expect(SiteUserAgents.builtIn(for: url) == nil)
-                #expect(SiteUserAgents.offered(with: nil, builtIn: nil) == [nil, .safari, .safariLatest, .chrome, .firefox])
-                #expect(SiteUserAgents.option(nil, builtIn: nil).closedTitle == SiteUserAgents.defaultTitle)
+                #expect(SiteUserAgents.offered(with: nil, builtIn: nil) == [nil, .chrome, .firefox, .safariLatest])
+                #expect(SiteUserAgents.option(nil, builtIn: nil).closedTitle == SiteUserAgents.defaultTitle(forSite: nil))
             }
         }
     }
@@ -390,10 +400,11 @@ struct SiteUserAgentsTests {
             let settings = SettingsView(pane: .privacy)
             settings.frame = NSRect(x: 0, y: 0, width: 1040, height: 776)
             settings.debugReadNow()
-            #expect(settings.debugSiteRows.contains("\(SiteUserAgents.title): Safari (Latest)"))
+            #expect(settings.debugSiteRows.contains("\(SiteUserAgents.title): \(SiteUserAgents.Choice.safariLatest.title)"))
             let row = try #require(settings.debugSiteFormRows.first { $0.debugTitle == SiteUserAgents.title })
             let dropdown = try #require((row.control as? NSStackView)?.arrangedSubviews.first as? DropdownButton)
-            #expect(dropdown.options.map(\.title) == ["Safari", "Safari (Latest)", "Chrome", "Firefox"])
+            // Safari's versions are the grouped entry, and the choice kept for the site is still shown (#720).
+            #expect(dropdown.options.map(\.title) == ["Default (Safari 27.3)", "Chrome", "Firefox", SiteUserAgents.Choice.safariLatest.title])
         }
     }
 }

@@ -1356,15 +1356,36 @@ final class SitePanel: FloatingPanelView {
         let tab = tab, url = url
         let now = SiteUserAgents.choice(for: url)
         let builtIn = SiteUserAgents.builtIn(for: url)
-        let choices = SiteUserAgents.offered(with: now, builtIn: builtIn)
+        let site = ContentBlocker.site(of: url)
+        let choices = SiteUserAgents.offered(with: now, builtIn: builtIn, site: site)
         let custom = DropdownButton.Action(title: now?.isCustom == true ? SiteUserAgents.editCustomAction : SiteUserAgents.customAction, symbol: nil) { [weak self] in
             guard let self, let host = (self.controller?.window ?? self.pageHost?.window)?.contentView else { return }
             self.close()
             SiteUserAgents.showCustomSheet(for: url, in: host, tab: tab)
         }
-        return PanelRow.choice(SiteUserAgents.title, options: choices.map { SiteUserAgents.option($0, builtIn: builtIn) },
-                               selected: choices.firstIndex(of: now) ?? 0, actions: [custom],
-                               status: builtIn.map { builtIn in { choices[$0] == nil ? builtIn.status : nil } }) { index in
+        // Safari's versions are one entry in the list, so Default, Chrome, Firefox and Safari fit without a row each.
+        let groupIndex = choices.firstIndex(of: .safariLatest)
+        let group = groupIndex.map { index in
+            DropdownButton.Group(title: SiteUserAgents.safariTitle(SiteUserAgents.installedSafari),
+                                 shown: now.flatMap { SiteUserAgents.safariTitle(for: $0) },
+                                 items: SiteUserAgents.safariGroup(with: now, site: site),
+                                 index: index,
+                                 onChose: { [weak self] offset in
+                                     guard let self else { return }
+                                     if let choice = SiteUserAgents.safariChoice(at: offset, site: site, chosen: now) {
+                                         SiteUserAgents.choose(choice, for: url, in: tab)
+                                     } else {
+                                         guard let host = (self.controller?.window ?? self.pageHost?.window)?.contentView else { return }
+                                         self.close()
+                                         SiteUserAgents.showCustomSheet(for: url, in: host, tab: tab)
+                                     }
+                                 },
+                                 selectedItem: now.flatMap { [.safari, .safariLatest].contains($0) || $0.isCustom ? true : false } == true ? 0 : nil)
+        }
+        return PanelRow.choice(SiteUserAgents.title, options: choices.map { SiteUserAgents.option($0, builtIn: builtIn, site: site) },
+                               selected: choices.firstIndex(of: now) ?? groupIndex ?? 0, actions: [custom],
+                               status: builtIn.map { builtIn in { choices[$0] == nil ? builtIn.status : nil } },
+                               group: group) { index in
             SiteUserAgents.choose(choices[index], for: url, in: tab)
         }
     }
@@ -2190,13 +2211,16 @@ final class PanelRow: NSView {
         choice(title, options: options.map { DropdownButton.Option(title: $0) }, selected: selected, actions: actions, status: status, chose: chose)
     }
 
+    /// With `group`, Safari's versions as one entry beside the others, which is what keeps the list short (#720).
     static func choice(_ title: String, options: [DropdownButton.Option], selected: Int, actions: [DropdownButton.Action] = [], status: ((Int) -> String?)? = nil,
+                       group: DropdownButton.Group? = nil,
                        chose: @escaping (Int) -> Void) -> PanelRow {
         let dropdown = DropdownButton()
         // Quiet, so a choice weighs what a switch does beside it.
         dropdown.look = .quiet
         dropdown.options = options
         dropdown.actions = actions
+        dropdown.group = group
         dropdown.selectedIndex = selected
         dropdown.setAccessibilityLabel(title)
         let row = PanelRow(title, control: dropdown, value: status.map { $0(selected) ?? "" })
