@@ -14,17 +14,41 @@ struct SpaceSwipeShots {
     }
 
     /// The window as the window server has it, through `screencapture`, which draws what's moving, masked or glass.
-    private func capture(_ window: NSWindow, _ name: String) -> NSBitmapImageRep? {
+    /// The window's animations stand still and the main thread waits from just before the picture until `read` has
+    /// looked at where things are, so the picture and what `read` sees are the same moment.
+    private func capture(_ window: NSWindow, _ name: String, read: () -> Void = {}) -> NSBitmapImageRep? {
         CATransaction.flush()
         RunLoop.current.run(until: Date().addingTimeInterval(1.0 / 30))
         try? FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
         let url = Self.shots.appendingPathComponent("swipe-\(name).png")
         try? FileManager.default.removeItem(at: url)
+        let layer = window.contentView?.layer
+        let clock = layer.map { ($0.speed, $0.timeOffset) }
+        if let layer {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            layer.timeOffset = layer.convertTime(CACurrentMediaTime(), from: nil)
+            layer.speed = 0
+            CATransaction.commit()
+        }
+        CATransaction.flush()
+        // The still frame on screen; no run loop from here, so nothing of the app's moves it before the picture.
+        Thread.sleep(forTimeInterval: 1.0 / 30)
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
         task.arguments = ["-x", "-o", "-l", "\(window.windowNumber)", url.path]
-        try? task.run()
-        task.waitUntilExit()
+        let done = DispatchSemaphore(value: 0)
+        task.terminationHandler = { _ in done.signal() }
+        if (try? task.run()) != nil { done.wait() }
+        read()
+        if let layer, let clock {
+            // Back on the real clock, as if it had never stood still.
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            layer.speed = clock.0
+            layer.timeOffset = clock.1
+            CATransaction.commit()
+        }
         guard let data = try? Data(contentsOf: url) else { return nil }
         return NSBitmapImageRep(data: data)
     }
@@ -212,12 +236,13 @@ struct SpaceSwipeShots {
             RunLoop.current.run(until: Date().addingTimeInterval(1.0 / 30))
             structure(frame)
             // Off every screen, a see-through window has nothing behind it: its picture is only what it draws.
-            let rep = capture(window, "\(label)-\(frame)")
+            let width = window.frame.width
+            var allowed: [ClosedRange<CGFloat>] = []
+            // Where the cards are in the picture, read while it's taken: a card read after it would have moved on.
+            let rep = capture(window, "\(label)-\(frame)") { allowed = edges(root, width: width) }
             // A see-through window's own pixels carry its grain at a thin alpha: pictured, but not read row by row.
             guard !glassy else { return rep }
             guard let rep else { misses.append("\(frame): no capture"); return nil }
-            let width = window.frame.width
-            let allowed = edges(root, width: width)
             pixels(rep, width: width, allowed: allowed, frame)
             return rep
         }
