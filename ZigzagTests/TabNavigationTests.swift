@@ -173,6 +173,83 @@ import Testing
         }
     }
 
+    /// ⌃J as a window gets it, with Vim keys on and the menu bar's own Next Tab on ⌃J: it steps the open bar's list
+    /// down one row, and the tab stays.
+    private func controlJSteps(_ bar: CommandBarController, in window: NSWindow, of controller: BrowserWindowController, _ tabs: [Tab]) throws {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: VimKeys.key)
+        defer { defaults.set(saved, forKey: VimKeys.key) }
+        VimKeys.isOn = true
+        let item = try #require(Shortcuts.item(for: #selector(BrowserWindowController.selectNextTab(_:))))
+        let was = (item.keyEquivalent, item.keyEquivalentModifierMask)
+        defer { (item.keyEquivalent, item.keyEquivalentModifierMask) = was }
+        item.keyEquivalent = "j"
+        item.keyEquivalentModifierMask = .control
+        func control(_ key: String) throws -> NSEvent {
+            try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .control, timestamp: 0,
+                                           windowNumber: window.windowNumber, context: nil, characters: key,
+                                           charactersIgnoringModifiers: key, isARepeat: false, keyCode: 0))
+        }
+        #expect(bar.isVisible)
+        // Rows for any bar, also one that lists another window's tabs: pinned pages in the first space.
+        for i in 0..<2 {
+            try #require(Library.shared.addBookmark(url: URL(string: "https://example.com/nav/pin/\(i)")!, title: "Nav \(i)", to: Library.shared.spaces[0].id))
+        }
+        bar.debugType("nav")
+        let rows = try #require(bar.debugState["rows"] as? [[String: Any]])
+        try #require(rows.count > 1)
+        let first = try #require(bar.debugState["selected"] as? Int)
+        #expect(window.performKeyEquivalent(with: try control("j")))
+        #expect(bar.debugState["selected"] as? Int == (first + 1) % rows.count)
+        // ⌃L isn't the list's: the bar leaves it.
+        _ = window.performKeyEquivalent(with: try control("l"))
+        #expect(bar.debugState["selected"] as? Int == (first + 1) % rows.count)
+        #expect(controller.tabManager.selectedTab === tabs[0])
+        // Closed, the bar takes nothing.
+        bar.dismiss(restoringFocus: false)
+        #expect(!bar.handleVimKey(try control("j")))
+    }
+
+    /// Zigzag Mini's command bar: ⌃J and ⌃K step its list, as in a browser window.
+    @Test func vimKeysStepZigzagMinisCommandBar() throws {
+        try inWindow(["A", "B", "C"]) { controller, tabs, _ in
+            let mini = MiniWindowController.open(fromPage: nil, configuration: nil, opener: tabs[0], in: controller)
+            defer { mini.window?.close() }
+            let window = try #require(mini.window)
+            mini.debugBar("")
+            try controlJSteps(mini.debugCommandBar, in: window, of: controller, tabs)
+        }
+    }
+
+    /// Quick Open's command bar (⌃⌘N): ⌃J and ⌃K step its list.
+    @Test func vimKeysStepQuickOpensCommandBar() throws {
+        try inWindow(["A", "B", "C"]) { controller, tabs, _ in
+            try #require(!MiniQuickOpen.isShown)
+            MiniQuickOpen.toggle()
+            defer { if MiniQuickOpen.isShown { MiniQuickOpen.toggle() } }
+            let quickOpen = try #require(MiniQuickOpen.current)
+            let window = try #require(quickOpen.window)
+            try controlJSteps(quickOpen.debugBar, in: window, of: controller, tabs)
+        }
+    }
+
+    /// New Tab's bar in the edge sidebar's panel: ⌃J and ⌃K step its list.
+    @Test func vimKeysStepTheEdgePanelsCommandBar() throws {
+        try inWindow(["A", "B", "C"]) { controller, tabs, _ in
+            EdgeSidebar.debugHoldsOpen = true
+            EdgeSidebar.debugPointer = NSPoint(x: -100_000, y: -100_000)
+            defer {
+                EdgeSidebar.shared.hide(animated: false)
+                EdgeSidebar.debugHoldsOpen = false
+                EdgeSidebar.debugPointer = nil
+            }
+            EdgeSidebar.shared.show(on: NSRect(x: 0, y: 0, width: 1440, height: 875), for: controller)
+            let panel = try #require(NSApp.windows.first { $0.contentView is EdgeSidebarHost })
+            EdgeSidebar.shared.showNewTabBar()
+            try controlJSteps(try #require(EdgeSidebar.shared.newTabBar), in: panel, of: controller, tabs)
+        }
+    }
+
     /// The order is the sidebar's, not the order the tabs were last used in.
     @Test func ignoresRecentUse() throws {
         try inWindow(["A", "B", "C", "D"]) { controller, tabs, _ in

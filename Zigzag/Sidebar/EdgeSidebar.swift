@@ -973,6 +973,8 @@ final class EdgeSidebarPanel: NSPanel {
             EdgeSidebar.shared.newTab()
             return true
         }
+        // Vim keys (Settings › Tabs) come before the menu bar: with New Tab's bar out, ⌃J and ⌃K step its list.
+        if EdgeSidebar.shared.newTabBar?.handleVimKey(event) == true { return true }
         // A nonactivating panel gets no key equivalents from the menu bar by itself: the rest are routed here.
         if EdgeSidebar.shared.performKeyEquivalent(event, own: EdgeSidebar.responders(of: self, viewsOnly: true)) { return true }
         return super.performKeyEquivalent(with: event)

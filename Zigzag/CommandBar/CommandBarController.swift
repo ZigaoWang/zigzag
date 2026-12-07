@@ -822,6 +822,13 @@ final class CommandBarController: NSObject, NSTextFieldDelegate {
         Announcement.post([result.title, result.detail, result.actionLabel].filter { !$0.isEmpty }.joined(separator: ", "))
     }
 
+    /// A Vim key (`VimKeys`) pressed in a window whose bar this is: open, ⌃J and ⌃K step its list.
+    func handleVimKey(_ event: NSEvent) -> Bool {
+        guard isVisible, let move = VimKeys.listMove(for: event) else { return false }
+        step(move == .nextTab ? 1 : -1)
+        return true
+    }
+
     private func updateSelection() {
         // A note is never highlighted: there's nothing for Return to do on it.
         for (i, row) in rows.enumerated() { row.isSelected = i == selectedIndex && results[i].isActionable }

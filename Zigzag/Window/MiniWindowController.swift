@@ -1362,6 +1362,9 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     override func cancelOperation(_ sender: Any?) { escape() }
 
+    /// A Vim key (`VimKeys`): with the command bar open, ⌃J and ⌃K step its list.
+    func handleVimKey(_ event: NSEvent) -> Bool { commandBar.handleVimKey(event) }
+
     /// Docked, the Mini is still its own window (a child of the browser's), and that is the window menus, questions,
     /// `window.close()`, find and the command bar have to see.
     private var presentationWindow: NSWindow? { window }
@@ -1456,6 +1459,7 @@ final class MiniWindowController: NSWindowController, NSWindowDelegate {
 
     #if DEBUG
     var debugAddressDrop: AddressDrop { strip.title.drop }
+    var debugCommandBar: CommandBarController { commandBar }
 
     func debugEnter(_ text: String) {
         if !commandBar.isVisible { commandBar.show(mode: .editCurrent) }

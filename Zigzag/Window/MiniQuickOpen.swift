@@ -136,6 +136,9 @@ final class MiniQuickOpen: NSWindowController, NSWindowDelegate {
 
     /// ⌘W, as on any floating panel, puts it away.
     @objc func closeTab(_ sender: Any?) { bar.dismiss(restoringFocus: false) }
+
+    /// A Vim key (`VimKeys`): ⌃J and ⌃K step the bar's list.
+    func handleVimKey(_ event: NSEvent) -> Bool { bar.handleVimKey(event) }
 }
 
 // MARK: - The bar in it
@@ -179,4 +182,10 @@ private final class QuickOpenPanel: NSPanel {
     override var canBecomeMain: Bool { false }
     /// Where it's put, even partly over the menu bar: only its bar is ever drawn, and that is well inside the screen.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+
+    /// Vim keys (Settings › Tabs) come before the menu bar: ⌃J and ⌃K step the bar's list.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if (windowController as? MiniQuickOpen)?.handleVimKey(event) == true { return true }
+        return super.performKeyEquivalent(with: event)
+    }
 }
