@@ -4,12 +4,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Opgelost
-- Een extensie die tekst voorleest kan Zigzag niet meer laten vastlopen als de spraakdienst van macOS niet meer reageert: na een paar seconden hoort de extensie dat het voorlezen mislukt is, en de volgende keer wordt een nieuwe stem gebruikt. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-
-### Gewijzigd
-- User-agent in Website-instellingen noemt wat Standaard verstuurt, zoals Standaard (Safari 27.3), en laat Safari en Safari (nieuwste) weg als die hetzelfde zouden versturen; Instellingen toont hetzelfde menu. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
-
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.
@@ -98,6 +92,7 @@ Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documen
 - Een video die je zelf hebt gestart, volgt je nu al de eerste keer dat je zijn tabblad verlaat naar de minispeler, niet pas de tweede keer. Een rij ‘Speelt nu af’ waarvan de video niet in de minispeler staat, heeft ‘Toon video’ om hem daar te zetten. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Een video die naar de navigatiekolom gaat, komt er in één vloeiende beweging: de rijen maken één keer ruimte en de kaart vervaagt op haar plek in beeld, zonder dat eerst de zwevende speler of de knoppen van de rij oplichten. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - De minispeler verschijnt op het moment dat je een tabblad verlaat waarvan de video met geluid afspeelt, elke keer, al met een beeld van de video erin, en altijd waar Instellingen › Tabbladen › Minispeler het zegt: zwevend of in de navigatiekolom. Alleen die instelling en de vastzetknop op de speler of in zijn rij ‘Speelt nu af’ veranderen waar hij komt: slepen over de navigatiekolom zet hem niet meer vast, en een vastgezette video sleep je er niet meer uit. Als de navigatiekolom verborgen is of te laag voor de video, zweeft hij in plaats van zich in zijn rij te verstoppen, en een speler die je hebt geminimaliseerd of gesloten komt terug zodra je het tabblad weer verlaat terwijl de video afspeelt. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- User-agent in Website-instellingen noemt wat Standaard verstuurt, zoals Standaard (Safari 27.3), en laat Safari en Safari (nieuwste) weg als die hetzelfde zouden versturen; Instellingen toont hetzelfde menu. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
 
 ### Opgelost
 - Met de adresbalk op Automatisch verbergen springt de pagina niet meer onder een stilstaande aanwijzer als de balk op zijn plek valt of terugkomt voor de aanwijzer bovenaan het venster of voor ⌘L: de pagina scrolt evenveel, zodat blijft waar je op wees. Waar de pagina toch beweegt, helemaal bovenaan, volgen de hover van de site, de vorm van de aanwijzer en het linkadres onderaan meteen, zonder te wachten tot de aanwijzer beweegt. Met dank aan [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -217,6 +212,7 @@ Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documen
 - In het tabbladoverzicht toont de kaart van een gesplitste weergave elke pagina zoals in het venster, met de balk erboven (Terug, Vooruit, Laad opnieuw en het adres) en dezelfde ruimte en hoeken tussen de pagina’s. Eerder ontbraken de balken. Staat Instellingen › Tabbladen › Balken boven gesplitste pagina’s tonen uit, dan heeft de kaart ze ook niet. De kaart van een bestand toont ook de balk boven het bestand.
 - Als de audiodienst van macOS niet meer reageert terwijl een extensie naar een tabblad luistert, stopt de opname van de extensie nu na een paar seconden en laat ze het geluid van WebKit los, in plaats van door te lopen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Zigzag stopt niet meer af en toe als je een tabblad verlaat waarin een video speelt, zoals bij het openen van Instellingen of het vegen naar een andere space.
+- Een extensie die tekst voorleest kan Zigzag niet meer laten vastlopen als de spraakdienst van macOS niet meer reageert: na een paar seconden hoort de extensie dat het voorlezen mislukt is, en de volgende keer wordt een nieuwe stem gebruikt. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.3] - 2026-12-03
 

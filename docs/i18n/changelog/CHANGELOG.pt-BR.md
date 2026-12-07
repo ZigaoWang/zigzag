@@ -4,12 +4,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Corrigido
-- Uma extensão que lê texto em voz alta não consegue mais travar o Zigzag quando o serviço de fala do macOS para de responder: após alguns segundos, a extensão é avisada de que a leitura falhou, e a próxima usa uma voz nova. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-
-### Alterado
-- User agent em Ajustes do site mostra o que Padrão envia, como Padrão (Safari 27.3), e deixa de fora Safari e Safari (mais recente) quando enviariam o mesmo; os Ajustes mostram o mesmo menu. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
-
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.
@@ -98,6 +92,7 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - Um vídeo que você iniciou agora segue você para o mini player na primeira vez que você sai da aba dele, não só na segunda, e uma linha Em reprodução cujo vídeo não está no mini player tem Mostrar vídeo para colocá-lo lá. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Um vídeo indo para a barra lateral se acomoda em um só movimento suave: as linhas abrem espaço uma vez e o cartão aparece no lugar dele, sem o player flutuante ou os botões da linha piscarem antes. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - O mini player aparece no momento em que você sai de uma aba cujo vídeo está tocando com som, todas as vezes, já com uma imagem do vídeo, e sempre onde indica Ajustes › Abas › Posição do mini player: flutuante ou na barra lateral. Só esse ajuste e o botão de encaixar no player ou na linha Em reprodução dele mudam onde ele aparece: arrastá-lo sobre a barra lateral não o encaixa mais, e um vídeo encaixado não é mais arrastado para fora. Com a barra lateral oculta ou baixa demais para o vídeo, ele flutua em vez de se esconder na linha, e um que você minimizou ou fechou volta na próxima vez que você sair da aba enquanto o vídeo toca. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- User agent em Ajustes do site mostra o que Padrão envia, como Padrão (Safari 27.3), e deixa de fora Safari e Safari (mais recente) quando enviariam o mesmo; os Ajustes mostram o mesmo menu. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
 
 ### Corrigido
 - Com a barra de endereços em Ocultar automaticamente, a página não pula mais sob o ponteiro parado quando a barra se acomoda ou volta pelo ponteiro no topo da janela ou pelo ⌘L: a página rola o mesmo tanto, e o que você apontava fica no lugar. Onde a página ainda se move, bem no topo, o hover do site, o formato do ponteiro e o endereço do link embaixo acompanham na hora, sem esperar o ponteiro se mexer. Agradecimentos a [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -217,6 +212,7 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - Na visão geral das abas, o cartão de uma divisão mostra cada página como ela está na janela, com a barra acima dela (Voltar, Avançar, Recarregar e o endereço) e o mesmo espaço e os mesmos cantos entre as páginas. Antes, as barras não apareciam. Com Ajustes › Abas › Mostrar barras acima das páginas divididas desligado, o cartão também não tem barras. O cartão de um arquivo também mostra a barra sobre o arquivo.
 - Quando o serviço de áudio do macOS para de responder enquanto uma extensão escuta uma aba, a captura da extensão agora termina em poucos segundos e solta o som do WebKit, em vez de continuar ativa. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - O Zigzag não fecha mais de vez em quando ao sair de uma aba com um vídeo tocando, como ao abrir os Ajustes ou deslizar para outro espaço.
+- Uma extensão que lê texto em voz alta não consegue mais travar o Zigzag quando o serviço de fala do macOS para de responder: após alguns segundos, a extensão é avisada de que a leitura falhou, e a próxima usa uma voz nova. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.3] - 2026-12-03
 

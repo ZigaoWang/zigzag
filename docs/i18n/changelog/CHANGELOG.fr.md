@@ -4,12 +4,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
-### Corrections
-- Une extension qui lit du texte à voix haute ne peut plus figer Zigzag quand le service vocal de macOS ne répond plus : après quelques secondes, l’extension apprend que la lecture a échoué, et la suivante utilise une nouvelle voix. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-
-### Modifications
-- Agent utilisateur dans Réglages du site indique ce qu’envoie Par défaut, comme Par défaut (Safari 27.3), et n’affiche plus Safari ni Safari (dernière version) quand ils enverraient la même chose ; les Réglages montrent le même menu. Merci à [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
-
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.
@@ -98,6 +92,7 @@ Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Wo
 - Une vidéo que vous avez lancée vous suit désormais dans le mini-lecteur dès la première fois que vous quittez son onglet, et non plus seulement la deuxième. Une ligne En cours de lecture dont la vidéo n’est pas dans le mini-lecteur propose Afficher la vidéo pour l’y mettre. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Une vidéo qui rejoint la barre latérale s’y installe en un seul mouvement fluide : les lignes font de la place une fois et la carte apparaît en fondu à sa place, sans que le lecteur flottant ni les boutons de la ligne ne clignotent d’abord. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Le mini-lecteur apparaît à l’instant où vous quittez un onglet dont la vidéo est en lecture avec du son, à chaque fois, déjà avec une image de la vidéo, et toujours là où l’indique Réglages › Onglets › Mini-lecteur : flottant ou dans la barre latérale. Seuls ce réglage et le bouton d’ancrage du lecteur ou de sa ligne En cours de lecture changent son emplacement : le faire glisser sur la barre latérale ne l’ancre plus, et une vidéo ancrée ne se fait plus glisser hors de la barre. Quand la barre latérale est masquée ou trop basse pour la vidéo, elle flotte au lieu de se cacher dans sa ligne, et un lecteur que vous avez réduit ou fermé revient la prochaine fois que vous quittez son onglet pendant la lecture. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Agent utilisateur dans Réglages du site indique ce qu’envoie Par défaut, comme Par défaut (Safari 27.3), et n’affiche plus Safari ni Safari (dernière version) quand ils enverraient la même chose ; les Réglages montrent le même menu. Merci à [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
 
 ### Corrections
 - Avec la barre d’adresse en Masquage automatique, la page ne saute plus sous le pointeur immobile quand la barre se cale ou revient pour le pointeur en haut de la fenêtre ou pour ⌘L : la page défile d’autant, et ce que vous pointiez reste en place. Là où la page bouge encore, tout en haut, le survol du site, la forme du pointeur et l’adresse du lien en bas suivent aussitôt, sans attendre que le pointeur bouge. Merci à [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -217,6 +212,7 @@ Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Wo
 - Dans l’aperçu des onglets, la carte d’une vue partagée montre chaque page comme dans la fenêtre, avec sa barre au-dessus (Précédent, Suivant, Recharger et l’adresse) et le même espace et les mêmes coins entre les pages. Avant, les barres manquaient. Avec Réglages › Onglets › Afficher les barres au-dessus des pages partagées désactivé, la carte n’en a pas non plus. La carte d’un fichier montre aussi la barre au-dessus du fichier.
 - Quand le service audio de macOS cesse de répondre pendant qu’une extension écoute un onglet, la capture de l’extension s’arrête désormais au bout de quelques secondes et libère le son de WebKit, au lieu de rester active. Merci à [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Zigzag ne se ferme plus de temps en temps quand vous quittez un onglet où une vidéo est en lecture, par exemple en ouvrant les Réglages ou en balayant vers un autre espace.
+- Une extension qui lit du texte à voix haute ne peut plus figer Zigzag quand le service vocal de macOS ne répond plus : après quelques secondes, l’extension apprend que la lecture a échoué, et la suivante utilise une nouvelle voix. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.3] - 2026-12-03
 

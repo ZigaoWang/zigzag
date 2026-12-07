@@ -4,12 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Düzeltmeler
-- Metni sesli okuyan bir uzantı, macOS'un konuşma hizmeti yanıt vermeyi bıraktığında artık Zigzag'ı donduramıyor: birkaç saniye sonra uzantıya okumanın başarısız olduğu bildiriliyor ve sonraki okuma yeni bir sesle yapılıyor. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-
-### Değişiklikler
-- Site Ayarları’ndaki Kullanıcı aracısı, Varsayılan’ın ne gönderdiğini Varsayılan (Safari 27.3) gibi gösterir ve aynı şeyi gönderecek olduklarında Safari ile Safari (en yeni) seçeneklerini göstermez; Ayarlar aynı menüyü gösterir. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
-
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.
@@ -98,6 +92,7 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Başlattığınız bir video artık yalnızca ikincide değil, sekmesinden ilk ayrıldığınızda da mini oynatıcıya sizinle gelir. Videosu mini oynatıcıda olmayan bir Şu an çalıyor satırında, onu oraya koymak için Videoyu Göster vardır. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Kenar çubuğuna giden bir video tek ve yumuşak bir hareketle yerleşir: satırlar bir kez yer açar ve kart yerinde belirir; önce kayan oynatıcı ya da satırın düğmeleri yanıp sönmez. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Mini oynatıcı, videosu sesli oynayan bir sekmeden ayrıldığınız anda, her seferinde, içinde videonun bir görüntüsüyle ve her zaman Ayarlar › Sekmeler › Mini oynatıcı’nın söylediği yerde görünür: yüzen ya da kenar çubuğunda. Yerini yalnızca bu ayar ile oynatıcıdaki ya da Şu an çalıyor satırındaki yerleştirme düğmesi değiştirir: oynatıcıyı kenar çubuğunun üzerine sürüklemek artık onu yerleştirmez ve yerleştirilmiş bir video artık dışarı sürüklenmez. Kenar çubuğu gizliyken ya da video için fazla kısayken satırına saklanmak yerine yüzer; simge durumuna küçülttüğünüz ya da kapattığınız oynatıcı da video oynarken sekmesinden bir sonraki ayrılışınızda geri gelir. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Site Ayarları’ndaki Kullanıcı aracısı, Varsayılan’ın ne gönderdiğini Varsayılan (Safari 27.3) gibi gösterir ve aynı şeyi gönderecek olduklarında Safari ile Safari (en yeni) seçeneklerini göstermez; Ayarlar aynı menüyü gösterir. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
 
 ### Düzeltmeler
 - Adres çubuğu Otomatik gizle'deyken, çubuk yerine oturduğunda ya da pencerenin üstündeki işaretçi veya ⌘L için geri geldiğinde sayfa artık duran işaretçinin altında zıplamıyor: sayfa aynı miktarda kayıyor, işaret ettiğin şey yerinde kalıyor. Sayfanın yine de kaydığı en üstte, sitenin üzerine gelme durumu, işaretçinin şekli ve alttaki bağlantı adresi işaretçiyi oynatmayı beklemeden hemen takip ediyor. Teşekkürler: [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -217,6 +212,7 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Sekme genel görünümünde bölünmüş görünümün kartı, her sayfayı penceredeki gibi gösteriyor: üstünde çubuğu (Geri, İleri, Yeniden Yükle ve adres) ve sayfalar arasında aynı boşluk ve köşelerle. Önceden çubuklar eksikti. Ayarlar › Sekmeler › Bölünmüş sayfaların üstünde çubukları göster kapalıyken kartta da çubuk yok. Bir dosyanın kartı da dosyanın üstündeki çubuğu gösteriyor.
 - Bir uzantı bir sekmeyi dinlerken macOS’un ses hizmeti yanıt vermeyi bırakırsa, uzantının yakalaması artık birkaç saniye sonra sona eriyor ve açık kalmak yerine WebKit’in sesini bırakıyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Zigzag, video oynatılan bir sekmeden ayrıldığınızda, örneğin Ayarlar'ı açarken veya başka bir alana kaydırırken, artık ara sıra kapanmıyor.
+- Metni sesli okuyan bir uzantı, macOS'un konuşma hizmeti yanıt vermeyi bıraktığında artık Zigzag'ı donduramıyor: birkaç saniye sonra uzantıya okumanın başarısız olduğu bildiriliyor ve sonraki okuma yeni bir sesle yapılıyor. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.3] - 2026-12-03
 

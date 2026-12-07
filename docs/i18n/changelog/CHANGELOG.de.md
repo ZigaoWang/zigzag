@@ -4,12 +4,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
-### Behoben
-- Eine Erweiterung, die Text vorliest, kann Zigzag nicht mehr einfrieren, wenn der Sprachdienst von macOS nicht mehr antwortet: Nach einigen Sekunden erfährt die Erweiterung, dass das Vorlesen fehlgeschlagen ist, und das nächste Vorlesen nutzt eine frische Stimme. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-
-### Geändert
-- „User-Agent“ in den Website-Einstellungen nennt, was „Standard“ sendet, etwa „Standard (Safari 27.3)“, und lässt Safari und Safari (neueste) weg, wenn sie dasselbe senden würden; die Einstellungen zeigen dasselbe Menü. Danke an [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
-
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.
@@ -98,6 +92,7 @@ Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-
 - Ein Video, das du gestartet hast, folgt dir jetzt schon beim ersten Verlassen seines Tabs in den Mini-Player, nicht erst beim zweiten. Eine Zeile „Jetzt läuft“, deren Video nicht im Mini-Player ist, hat „Video einblenden“, um es dorthin zu holen. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Ein Video, das in die Seitenleiste geht, kommt in einer ruhigen Bewegung an: Die Zeilen machen einmal Platz und die Karte blendet an ihrem Ort ein, ohne dass vorher der schwebende Player oder die Tasten der Zeile aufblitzen. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Der Mini-Player erscheint in dem Moment, in dem du einen Tab verlässt, dessen Video mit Ton läuft, jedes Mal, bereits mit einem Bild des Videos, und immer dort, wo es Einstellungen › Tabs › Mini-Player festlegt: schwebend oder in der Seitenleiste. Nur diese Einstellung und die Andocken-Taste im Player oder in seiner Zeile „Jetzt läuft“ ändern, wo er erscheint: Ziehen über die Seitenleiste dockt ihn nicht mehr an, und ein angedocktes Video lässt sich nicht mehr herausziehen. Ist die Seitenleiste ausgeblendet oder zu niedrig für das Video, schwebt es, statt sich in seiner Zeile zu verstecken, und ein Player, den du minimiert oder geschlossen hast, kommt zurück, wenn du den Tab das nächste Mal verlässt, während das Video läuft. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- „User-Agent“ in den Website-Einstellungen nennt, was „Standard“ sendet, etwa „Standard (Safari 27.3)“, und lässt Safari und Safari (neueste) weg, wenn sie dasselbe senden würden; die Einstellungen zeigen dasselbe Menü. Danke an [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
 
 ### Behoben
 - Mit der Adressleiste auf „Automatisch ausblenden“ springt die Seite nicht mehr unter dem ruhenden Zeiger, wenn die Leiste einrastet oder für den Zeiger am oberen Fensterrand oder für ⌘L zurückkommt: Die Seite scrollt um genauso viel, sodass bleibt, worauf du zeigst. Wo sich die Seite doch bewegt, ganz oben, folgen der Hover der Website, die Form des Zeigers und die Linkadresse unten sofort, statt auf die nächste Zeigerbewegung zu warten. Danke an [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -217,6 +212,7 @@ Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-
 - In der Tab-Übersicht zeigt die Karte einer geteilten Ansicht jede Seite wie im Fenster, mit ihrer Leiste darüber (Zurück, Vorwärts, Neu laden und die Adresse) und mit demselben Abstand und denselben Ecken zwischen den Seiten. Bisher fehlten die Leisten. Ist Einstellungen › Tabs › Leisten über geteilten Seiten zeigen aus, hat auch die Karte keine. Die Karte einer Datei zeigt ebenfalls die Leiste über der Datei.
 - Wenn der Audiodienst von macOS nicht mehr antwortet, während eine Erweiterung einen Tab mithört, endet die Aufnahme der Erweiterung jetzt nach einigen Sekunden und gibt den Ton von WebKit frei, statt weiterzulaufen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Zigzag beendet sich nicht mehr gelegentlich, wenn du einen Tab mit laufendem Video verlässt, etwa beim Öffnen der Einstellungen oder beim Wischen zu einem anderen Space.
+- Eine Erweiterung, die Text vorliest, kann Zigzag nicht mehr einfrieren, wenn der Sprachdienst von macOS nicht mehr antwortet: Nach einigen Sekunden erfährt die Erweiterung, dass das Vorlesen fehlgeschlagen ist, und das nächste Vorlesen nutzt eine frische Stimme. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.3] - 2026-12-03
 

@@ -4,12 +4,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Naprawiono
-- Rozszerzenie czytające tekst na głos nie może już zamrozić Zigzaga, gdy usługa mowy macOS przestaje odpowiadać: po kilku sekundach rozszerzenie dowiaduje się, że czytanie się nie udało, a kolejne używa nowego głosu. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-
-### Zmieniono
-- User agent w Ustawieniach witryny pokazuje, co wysyła Domyślny, np. Domyślny (Safari 27.3), i pomija Safari oraz Safari (najnowsze), gdy wysłałyby to samo; Ustawienia pokazują to samo menu. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
-
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.
@@ -98,6 +92,7 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; k
 - Wideo, które uruchomiłeś, idzie teraz za tobą do miniodtwarzacza już przy pierwszym opuszczeniu jego karty, a nie dopiero przy drugim. Wiersz „Teraz odtwarzane”, którego wideo nie ma w miniodtwarzaczu, ma „Pokaż wideo”, by je tam przenieść. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Wideo przechodzące na pasek boczny układa się jednym płynnym ruchem: wiersze robią miejsce raz, a karta pojawia się na swoim miejscu, bez wcześniejszego mignięcia pływającego odtwarzacza ani przycisków wiersza. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Miniodtwarzacz pojawia się w chwili, gdy opuszczasz kartę, w której wideo jest odtwarzane z dźwiękiem, za każdym razem, od razu z obrazem wideo, i zawsze tam, gdzie wskazują Ustawienia › Karty › Miniodtwarzacz: jako pływający albo na pasku bocznym. Tylko to ustawienie i przycisk dokowania w odtwarzaczu lub w jego wierszu „Teraz odtwarzane” zmieniają miejsce, w którym się pojawia: przeciągnięcie nad pasek boczny już go nie dokuje, a zadokowanego wideo nie da się już wyciągnąć. Gdy pasek boczny jest ukryty albo za niski dla wideo, unosi się ono zamiast chować się w swoim wierszu, a odtwarzacz, który został zminimalizowany lub zamknięty, wraca, gdy następnym razem opuścisz jego kartę podczas odtwarzania. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- User agent w Ustawieniach witryny pokazuje, co wysyła Domyślny, np. Domyślny (Safari 27.3), i pomija Safari oraz Safari (najnowsze), gdy wysłałyby to samo; Ustawienia pokazują to samo menu. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
 
 ### Naprawiono
 - Gdy pasek adresu jest ustawiony na Ukrywaj automatycznie, strona nie skacze już pod nieruchomym wskaźnikiem, gdy pasek dosuwa się na miejsce albo wraca po wskaźnik u góry okna lub ⌘L: strona przewija się o tyle samo, więc to, na co wskazujesz, zostaje na miejscu. Tam, gdzie strona i tak się przesuwa, na samej górze, podświetlenie strony, kształt wskaźnika i adres linku na dole od razu za tym nadążają, bez czekania na ruch wskaźnika. Podziękowania dla [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -217,6 +212,7 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; k
 - W przeglądzie kart karta podziału pokazuje każdą stronę tak jak w oknie, z paskiem nad nią (Wstecz, Dalej, Wczytaj ponownie i adres) oraz z tym samym odstępem i tymi samymi rogami między stronami. Wcześniej paski były pominięte. Gdy Ustawienia › Karty › Pokazuj paski nad stronami w podziale jest wyłączone, karta też ich nie ma. Karta pliku również pokazuje pasek nad plikiem.
 - Gdy usługa dźwięku macOS przestaje odpowiadać, gdy rozszerzenie słucha karty, przechwytywanie rozszerzenia kończy się teraz po kilku sekundach i zwalnia dźwięk WebKit, zamiast trwać dalej. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Zigzag nie zamyka się już od czasu do czasu, gdy opuszczasz kartę z odtwarzanym filmem, na przykład otwierając Ustawienia lub przesuwając do innej przestrzeni.
+- Rozszerzenie czytające tekst na głos nie może już zamrozić Zigzaga, gdy usługa mowy macOS przestaje odpowiadać: po kilku sekundach rozszerzenie dowiaduje się, że czytanie się nie udało, a kolejne używa nowego głosu. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.3] - 2026-12-03
 

@@ -5,12 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### Fixed
-- An extension reading text aloud can no longer freeze Zigzag when macOS's speech service stops answering: after a few seconds the extension is told the speech failed, and the next one speaks with a fresh voice. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-
-### Changed
-- User agent in Site Controls names what Default sends, like Default (Safari 27.3), and leaves out Safari and Safari (Latest) when they'd send the same thing; Settings › Privacy › Sites shows the same menu. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
-
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.
@@ -99,6 +93,7 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - A video you started now follows you into the mini player the first time you leave its tab, not only the second, and a now-playing row whose video isn't in the mini player has Show Video to put it there. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - A video going into the sidebar settles in one smooth move: the rows make room once and the card fades in at its place, without the floating player or the row's buttons flashing first. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - The mini player shows the moment you leave a tab whose video is playing with sound, every time, with a picture of the video already in it, and always where Settings › Tabs › Mini player says: floating, or in the sidebar. Only that setting and the dock button on the player or its now-playing row change where it goes: dragging the player over the sidebar no longer docks it, and a docked video no longer drags out. With the sidebar hidden or too short for the video it floats instead of hiding in its row, and one you minimized or closed comes back the next time you leave its tab while it plays. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- User agent in Site Controls names what Default sends, like Default (Safari 27.3), and leaves out Safari and Safari (Latest) when they'd send the same thing; Settings › Privacy › Sites shows the same menu. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
 
 ### Fixed
 - With the address bar on Autohide, the page no longer jumps under a still pointer when the bar settles, comes back for the pointer at the window's top or for ⌘L: the page scrolls by as much, so what you were pointing at stays there. Where the page still moves, at its very top, the site's hover, the pointer's shape and the link address at the bottom follow at once instead of waiting for the pointer to move. Thanks to [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -218,6 +213,7 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - In the tab overview, a split's card shows each page as it is in the window, with its bar above it (Back, Forward, Reload and the address) and the same gap and corners between the pages. Before, the bars were missing. With Settings › Tabs › Show bars above split pages off, the card has no bars either. A file's card shows the bar over the file too.
 - When macOS's audio service stops answering while an extension is listening to a tab, the extension's capture now ends after a few seconds and lets go of WebKit's sound, instead of staying on. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Zigzag no longer quits now and then when you leave a tab with a video playing, such as opening Settings or swiping to another space.
+- An extension reading text aloud can no longer freeze Zigzag when macOS's speech service stops answering: after a few seconds the extension is told the speech failed, and the next one speaks with a fresh voice. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.3] - 2026-12-03
 

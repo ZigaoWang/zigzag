@@ -4,12 +4,6 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
-### Correcciones
-- Una extensión que lee texto en voz alta ya no puede congelar Zigzag cuando el servicio de voz de macOS deja de responder: tras unos segundos, la extensión recibe un aviso de que la lectura falló, y la siguiente usa una voz nueva. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-
-### Cambios
-- Agente de usuario en Ajustes del sitio indica qué envía Predeterminado, como Predeterminado (Safari 27.3), y omite Safari y Safari (más reciente) cuando enviarían lo mismo; Ajustes muestra el mismo menú. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
-
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.
@@ -98,6 +92,7 @@ Los archivos se abren en una pestaña, desde Markdown y código hasta documentos
 - Un vídeo que iniciaste ahora te sigue al minirreproductor la primera vez que sales de su pestaña, no solo la segunda, y una fila En reproducción cuyo vídeo no está en el minirreproductor tiene Mostrar vídeo para llevarlo allí. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Un vídeo que va a la barra lateral llega en un solo movimiento suave: las filas dejan sitio una vez y la tarjeta aparece en su lugar, sin que antes destellen el reproductor flotante ni los botones de la fila. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - El minirreproductor aparece en el momento en que sales de una pestaña cuyo vídeo se reproduce con sonido, todas las veces, ya con una imagen del vídeo, y siempre donde indica Ajustes › Pestañas › Minirreproductor: flotante o en la barra lateral. Solo ese ajuste y el botón de acoplar del reproductor o de su fila En reproducción cambian dónde aparece: arrastrarlo sobre la barra lateral ya no lo acopla, y un vídeo acoplado ya no se arrastra fuera. Con la barra lateral oculta o demasiado baja para el vídeo, flota en lugar de esconderse en su fila, y uno que minimizaste o cerraste vuelve la próxima vez que sales de su pestaña mientras se reproduce. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
+- Agente de usuario en Ajustes del sitio indica qué envía Predeterminado, como Predeterminado (Safari 27.3), y omite Safari y Safari (más reciente) cuando enviarían lo mismo; Ajustes muestra el mismo menú. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#724](https://github.com/ZigaoWang/zigzag/pull/724))
 
 ### Correcciones
 - Con la barra de direcciones en Ocultar automáticamente, la página ya no salta bajo el puntero quieto cuando la barra se asienta o vuelve por el puntero en la parte superior de la ventana o por ⌘L: la página se desplaza lo mismo, así que lo que señalabas sigue ahí. Donde la página aún se mueve, en su parte más alta, el hover del sitio, la forma del puntero y la dirección del enlace de abajo lo siguen al instante, sin esperar a que muevas el puntero. Gracias a [Kronight](https://github.com/Kronight). ([#645](https://github.com/ZigaoWang/zigzag/issues/645))
@@ -217,6 +212,7 @@ Los archivos se abren en una pestaña, desde Markdown y código hasta documentos
 - En la vista general de pestañas, la tarjeta de una vista dividida muestra cada página como está en la ventana, con su barra encima (Atrás, Adelante, Recargar y la dirección) y el mismo espacio y las mismas esquinas entre las páginas. Antes faltaban las barras. Con Ajustes › Pestañas › Mostrar barras sobre las páginas divididas desactivado, la tarjeta tampoco las tiene. La tarjeta de un archivo también muestra la barra sobre el archivo.
 - Cuando el servicio de audio de macOS deja de responder mientras una extensión escucha una pestaña, la captura de la extensión ahora termina a los pocos segundos y suelta el sonido de WebKit, en vez de seguir activa. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 - Zigzag ya no se cierra de vez en cuando al salir de una pestaña con un vídeo en reproducción, por ejemplo al abrir Ajustes o al deslizar a otro espacio.
+- Una extensión que lee texto en voz alta ya no puede congelar Zigzag cuando el servicio de voz de macOS deja de responder: tras unos segundos, la extensión recibe un aviso de que la lectura falló, y la siguiente usa una voz nueva. ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.3] - 2026-12-03
 
