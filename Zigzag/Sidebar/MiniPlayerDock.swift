@@ -21,6 +21,8 @@ final class MiniPlayerDock: NSView {
     var isWanted: Bool { card != nil || isReserved }
     /// The floating card is gliding to the slot.
     var isReserved = false
+    /// The card shows where its slot will be, over the rows, with no room made for it yet (its page not yet in it).
+    var isOverlay = false
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -75,6 +77,7 @@ final class MiniPlayerDock: NSView {
         tab = nil
         isReserved = false
         isFolded = false
+        isOverlay = false
         refresh()
         if had { onEmptied?() }
     }

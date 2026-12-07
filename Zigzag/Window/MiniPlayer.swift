@@ -163,7 +163,10 @@ final class MiniPlayer {
             for tab in before where !shown.contains(tab.id) && tab.id != model.tab {
                 leftAt[tab.id] = Date()
                 guard !shows else { continue }
-                if follows(tab), let webView = tab.webView as? BrowserWebView {
+                // Another video is in the player: it gives way only once you've stayed away from this tab.
+                if model.tab != nil {
+                    takeAfterLeaving(tab, after: Self.stayDelay)
+                } else if follows(tab), let webView = tab.webView as? BrowserWebView {
                     shows = true
                     // Its page stays in the window, out of sight, until the card takes it (`take`).
                     keepInWindow(webView, of: tab)
@@ -200,7 +203,7 @@ final class MiniPlayer {
     /// since it last spoke: it's asked until `secondLookLimit`, and its video shows the moment what it says
     /// qualifies, unless you've come back to the tab, left it again since, or the player has taken another video
     /// meanwhile. An answer later than that changes nothing: a video never turns up long after you left.
-    private func takeAfterLeaving(_ tab: Tab) {
+    private func takeAfterLeaving(_ tab: Tab, after wait: TimeInterval = 0) {
         guard let webView = tab.webView as? BrowserWebView else { return }
         let frames = PageVideos.shared.frames(in: webView)
         let said = PageVideos.shared.reportedAt(in: webView)
@@ -220,6 +223,7 @@ final class MiniPlayer {
                 if kept, !took, let self, tab?.isPlayingAudio != true, !(tab.map(self.isOnScreen) ?? false) { self.unpark { $0.webView === webView } }
             }
             var asked = Date.distantPast
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
             while Date().timeIntervalSince(leftAt) < Self.secondLookLimit {
                 // Back on it, or left again since: that leave has its own turn.
                 guard let self, let tab, !self.isOnScreen(tab), self.lastLeft[tab.id] == leftAt else { return }
@@ -554,6 +558,7 @@ final class MiniPlayer {
         self.video = video
         frameOrigin = .zero
         frameFound = nil
+        wasChosen = chosen == tab.id || onScreen
 
         let card = MiniPlayerView()
         card.siteName = Self.siteName(tab.url)
@@ -617,7 +622,10 @@ final class MiniPlayer {
         } else {
             // A still of the video stands in until its page is in the card.
             showsPicture()
-            takeStill(of: video, in: webView, for: card)
+            #if DEBUG
+            debugStillTook = nil
+            #endif
+            takeStill(in: webView, for: card)
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.stillWait) { [weak self, weak card] in
                 // A still that came while the main thread was busy is taken in first, half a frame on.
                 DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(8)) { if let card { self?.reveal(card) } }
@@ -628,8 +636,13 @@ final class MiniPlayer {
             if wait == 0 {
                 take()
             } else {
-                let work = DispatchWorkItem { [weak self, weak card] in
-                    guard let self, let card, self.card === card else { return }
+                let work = DispatchWorkItem { [weak self, weak card, weak tab] in
+                    guard let self, let card, self.card === card, let tab else { return }
+                    // Paused, muted or gone since, or its tab somehow on screen: the card goes, the page untouched.
+                    guard !self.isOnScreen(tab), PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage) != nil else {
+                        self.apply(self.model.lost(tab.id))
+                        return
+                    }
                     self.take()
                 }
                 takeWait = work
@@ -664,6 +677,8 @@ final class MiniPlayer {
     }
     private var makingPanel = false
 
+    /// The card was asked for (Show Video) or taken as you left Zigzag: its video needn't be one that follows.
+    private var wasChosen = false
     /// The page is in the card; until then the card shows a still of its video (`take`).
     private(set) var isLive = false
     /// The take waiting for you to stay away (`stayDelay`).
@@ -673,37 +688,62 @@ final class MiniPlayer {
     /// The longest the still covers a page that doesn't answer.
     static let revealWait: TimeInterval = 0.3
 
-    /// A picture of the video as its page shows it now, cropped to it: the card's first picture.
-    private func takeStill(of video: PageVideo, in webView: WKWebView, for card: MiniPlayerView) {
-        guard webView.window != nil, let frame = currentFrame, MiniPlayerLayout.showsPicture(video, inFrame: false, frameFound: true) else { return }
-        guard !frame.isMain else {
-            takeStill(of: Self.pictureRect(of: video, origin: .zero, in: webView), in: webView, for: card)
-            return
-        }
-        // A frame's video: where the frame is in its page is asked first.
+    /// A picture of the video as its page shows it now, cropped to it: the card's first picture. The page is asked
+    /// where the video is first, so a page scrolled since it last spoke never gives a slice of something else.
+    private func takeStill(in webView: WKWebView, for card: MiniPlayerView) {
+        guard webView.window != nil, let frame = currentFrame else { return }
+        let index = videoIndex
         Task { [weak self, weak card] in
-            let origin = await PageVideos.shared.origin(of: frame, in: webView)
-            guard let self, let card, self.card === card, !self.showsLive, let origin else { return }
-            self.takeStill(of: Self.pictureRect(of: video, origin: origin, in: webView), in: webView, for: card)
+            _ = await PageVideos.shared.run("report", in: frame, of: webView)
+            guard let self, let card, self.card === card, !self.isLive, self.videoIndex == index, let fresh = self.currentFrame,
+                  let video = fresh.videos.first(where: { $0.index == index }),
+                  MiniPlayerLayout.showsPicture(video, inFrame: false, frameFound: true) else { return }
+            var origin = CGPoint.zero
+            if !fresh.isMain {
+                // A frame's video: where the frame is in its page.
+                guard let found = await PageVideos.shared.origin(of: fresh, in: webView), self.card === card, !self.isLive else { return }
+                origin = found
+                self.frameOrigin = found
+            }
+            self.video = video
+            self.place()
+            let whole = Self.pictureRect(of: video, origin: origin, viewport: fresh.viewport, in: webView)
+            let seen = Self.pictureRect(of: video, origin: origin, viewport: fresh.viewport, in: webView, seen: true).intersection(webView.bounds)
+            guard !seen.isNull, seen.width >= 1, seen.height >= 1, whole.width >= 1, whole.height >= 1 else { return }
+            // Where the part on screen lies in the whole picture, 0 to 1 from its top left.
+            let part = CGRect(x: (seen.minX - whole.minX) / whole.width, y: (seen.minY - whole.minY) / whole.height,
+                              width: seen.width / whole.width, height: seen.height / whole.height)
+            let config = WKSnapshotConfiguration()
+            config.afterScreenUpdates = false
+            config.rect = seen
+            config.snapshotWidth = NSNumber(value: Double(min(seen.width, MiniPlayerLayout.maximumWidth)))
+            let asked = Date()
+            webView.takeSnapshot(with: config) { [weak self, weak card] image, _ in
+                let use = { [weak self, weak card] in
+                    guard let self, let card, self.card === card else { return }
+                    #if DEBUG
+                    self.debugStillTook = image == nil ? nil : Date().timeIntervalSince(asked)
+                    #endif
+                    guard let image, let still = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+                    // Its page already shows, or the dark card does: nothing changes under the eye.
+                    guard !self.showsLive, self.hiddenCard === card else { return }
+                    card.setStill(still, part: part, animated: false)
+                    self.showsPicture()
+                    self.reveal(card)
+                }
+                #if DEBUG
+                if Self.debugStillDelay > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + Self.debugStillDelay, execute: use); return }
+                #endif
+                use()
+            }
         }
     }
-
-    private func takeStill(of rect: NSRect, in webView: WKWebView, for card: MiniPlayerView) {
-        guard rect.width >= 1, rect.height >= 1 else { return }
-        let config = WKSnapshotConfiguration()
-        config.afterScreenUpdates = false
-        config.rect = rect
-        config.snapshotWidth = NSNumber(value: Double(min(rect.width, MiniPlayerLayout.maximumWidth)))
-        webView.takeSnapshot(with: config) { [weak self, weak card] image, _ in
-            guard let self, let card, self.card === card, let image, let still = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
-            // Its page already shows in the card: nothing to stand in for.
-            guard !self.showsLive else { return }
-            // Late, it fades in over the dark card.
-            card.setStill(still, animated: self.hiddenCard !== card)
-            self.showsPicture()
-            self.reveal(card)
-        }
-    }
+    #if DEBUG
+    /// Scripted checks: a still slow to come.
+    static var debugStillDelay: TimeInterval = 0
+    /// Scripted checks: how long the last still took; nil when none could be made.
+    private(set) var debugStillTook: TimeInterval?
+    #endif
 
     /// The card shows its page, the still gone from over it.
     private var showsLive = false
@@ -713,7 +753,17 @@ final class MiniPlayer {
     private func take() {
         takeWait?.cancel()
         takeWait = nil
-        guard !isLive, let tab, let card, let webView, let holder = tab.pageHolder, let frame = currentFrame, let video else { return }
+        guard !isLive else { return }
+        guard let tab, let card, let webView, let holder = tab.pageHolder, let frame = currentFrame, let video else {
+            // Its page or its video's frame is gone: a card left up would show a still with nothing behind it.
+            if card != nil, let id = model.tab { apply(model.lost(id)) }
+            return
+        }
+        // Docked, the rows make room now, under the card where it already shows.
+        if isDocked, let sidebar = controller?.sidebar, sidebar.playerDock.isOverlay {
+            sidebar.playerDock.isOverlay = false
+            sidebar.dockChanged(animated: hiddenCard !== card)
+        }
         unpark { $0.tab === tab }
         card.adopt(holder)
         card.needsLayout = true
@@ -774,7 +824,10 @@ final class MiniPlayer {
         if debugRevealHeld { return }
         #endif
         showsLive = true
+        // Seen already, the still or the dark card fades from over the page.
+        card.fadesToPicture = hiddenCard !== card
         showsPicture()
+        card.fadesToPicture = false
         card.setStill(nil, animated: hiddenCard !== card)
         reveal(card)
     }
@@ -1011,6 +1064,7 @@ final class MiniPlayer {
 
     /// Previous or Next: the page's own handler runs in the video's frame, as a press of yours.
     private func track(_ action: MediaSessionActions.Action) {
+        if !isLive, card != nil { take() }
         guard let webView, let frame = currentFrame else { return }
         Task {
             await MediaSessionActions.shared.run(action, in: frame.info, of: webView)
@@ -1019,6 +1073,8 @@ final class MiniPlayer {
     }
 
     private func command(_ name: String, _ arguments: [(String, Any)] = []) {
+        // Pressed before its page is in: the page comes in now, so the card shows what the press did.
+        if !isLive, card != nil { take() }
         guard let webView, let frame = currentFrame else { return }
         let all = [("i", videoIndex as Any)] + arguments
         Task {
@@ -1050,8 +1106,13 @@ final class MiniPlayer {
     /// The page said something about its videos: the card follows the video's place, shape and time. No video for a
     /// couple of seconds (the page went somewhere else), or the page floats it itself, and the player goes.
     private func pageReported() {
-        // Until its page is in the card, the page is left alone.
-        guard isLive, let webView, let tab else { return }
+        guard let webView, let tab else { return }
+        guard isLive else {
+            // Until its page is in the card, the page is left alone; one that says its video no longer follows
+            // (paused, muted, gone) takes the card away.
+            if !wasChosen, PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage) == nil { apply(model.lost(tab.id)) }
+            return
+        }
         if PageVideos.shared.isPresentingItself(webView) { apply(model.lost(tab.id)); return }
         let frame = currentFrame
         // Another video playing on the page (the next one in a feed).
@@ -1121,15 +1182,18 @@ final class MiniPlayer {
     /// The video's picture in the page's own points.
     private func pictureRect(in webView: WKWebView) -> NSRect {
         guard let video else { return .zero }
-        return Self.pictureRect(of: video, origin: frameOrigin, in: webView)
+        return Self.pictureRect(of: video, origin: frameOrigin, viewport: currentFrame?.viewport ?? .zero, in: webView)
     }
 
-    private static func pictureRect(of video: PageVideo, origin: CGPoint, in webView: WKWebView) -> NSRect {
+    /// `seen`: only the part the page has on screen now. Otherwise the whole picture where its video fits its page's
+    /// viewport (the page scrolls it into view as the card takes it, so the card has its shape from the start), and
+    /// the part on screen where it's bigger than the viewport.
+    private static func pictureRect(of video: PageVideo, origin: CGPoint, viewport: CGSize, in webView: WKWebView, seen onlySeen: Bool = false) -> NSRect {
         let css = MiniPlayerLayout.pictureRect(of: video).offsetBy(dx: origin.x, dy: origin.y)
         let main = PageVideos.shared.frames(in: webView).first(where: \.isMain)?.viewport.width ?? 0
         let scale = main > 0 ? webView.bounds.width / main : webView.pageZoom * webView.magnification
         let rect = NSRect(x: css.minX * scale, y: css.minY * scale, width: css.width * scale, height: css.height * scale)
-        // Only what the page has on screen can show.
+        if !onlySeen, MiniPlayerLayout.fitsViewport(video.rect.size, viewport: viewport) { return rect }
         let seen = rect.intersection(webView.bounds)
         return seen.isNull || seen.width < 1 || seen.height < 1 ? rect : seen
     }
@@ -1364,15 +1428,21 @@ final class MiniPlayer {
         dock.aspect = aspect
         dock.isFolded = false
         dock.isReserved = true
+        // Before its page is in, it shows over the rows where it will sit, and no row moves (`take` opens the slot).
+        dock.isOverlay = !isLive
+        if dock.isOverlay { sidebar.raiseDock() }
         controller.miniPlayerChanged()
         sidebar.dockChanged(animated: animated)
         sidebar.layoutSubtreeIfNeeded()
         let land = { [weak self, weak card, weak dock, weak sidebar] in
             guard let self, let card, let dock, self.card === card, self.isDocked, self.isDocking || !card.isDocked else { return }
+            let wasGliding = self.isDocking
             self.isDocking = false
             dock.adopt(card)
             self.panel?.orderOut(nil)
             sidebar?.dockChanged(animated: false)
+            // The sidebar may have lost its room on the way: placed again where it landed.
+            if wasGliding { self.place() }
         }
         guard animated, sidebar.dockShows, panel?.isVisible == true, let window = sidebar.window else {
             land()
@@ -1903,8 +1973,10 @@ final class MiniPlayerView: NSView {
             matte.frame = clip.bounds
             let hole = isDocked ? pictureAspect.map { MiniPlayerLayout.fittedPicture(aspect: $0, in: bounds.size, scale: window?.backingScaleFactor ?? 2) } : nil
             matte.hole = hole == clip.bounds ? nil : hole
-            // Over the picture's own place, filling it as the page's video will.
-            still.frame = hole ?? clip.bounds
+            // Over its own part of the picture's place, as the page's video will lie; the card's black elsewhere.
+            let whole = hole ?? clip.bounds
+            still.frame = NSRect(x: whole.minX + stillPart.minX * whole.width, y: whole.maxY - stillPart.maxY * whole.height,
+                                 width: stillPart.width * whole.width, height: stillPart.height * whole.height)
             placeholder.frame = clip.bounds
             edge.frame = bounds
             edge.radius = radius
@@ -2012,16 +2084,31 @@ final class MiniPlayerView: NSView {
 
     /// False while its picture can't show here: the placeholder covers the page, which plays on under it.
     var showsPicture = true {
-        didSet { placeholder.isHidden = showsPicture }
+        didSet {
+            guard fadesToPicture, showsPicture, !oldValue, !placeholder.isHidden else { placeholder.isHidden = showsPicture; return }
+            // Seen already, it fades from over the picture.
+            let placeholder = placeholder
+            Tokens.Motion.animate(Tokens.Motion.change, { placeholder.animator().alphaValue = 0 }, completion: { [weak self] in
+                placeholder.alphaValue = 1
+                if let self { placeholder.isHidden = self.showsPicture }
+            })
+        }
     }
+    /// The placeholder goes in a short fade when the picture comes, not at once.
+    var fadesToPicture = false
 
     /// Whether a still stands in for the page.
     var hasStill: Bool { !still.isHidden && !stillGoing }
     private var stillGoing = false
 
+    /// The part of the picture the still shows, 0 to 1 from its top left: all of it, unless the video was partly
+    /// out of its page's view.
+    private var stillPart = CGRect(x: 0, y: 0, width: 1, height: 1)
+
     /// Shows a still of the video over the page's place, or takes it away (nil): `animated`, in a short fade.
-    func setStill(_ image: CGImage?, animated: Bool) {
+    func setStill(_ image: CGImage?, part: CGRect = CGRect(x: 0, y: 0, width: 1, height: 1), animated: Bool) {
         if let image {
+            stillPart = part
             stillGoing = false
             still.layer?.contents = image
             still.isHidden = false
@@ -2473,11 +2560,13 @@ final class MiniPlayerView: NSView {
         button.isPressed = state == "press"
     }
     var debugDockButton: IconButton { dockButton }
-    /// The still standing in for the page, and where it shows in the card.
-    var debugStill: (image: CGImage, frame: NSRect)? {
+    /// The still standing in for the page, and the part of the picture it shows (0 to 1 from its top left).
+    var debugStill: (image: CGImage, part: CGRect)? {
         guard hasStill, let contents = still.layer?.contents else { return nil }
-        return (contents as! CGImage, still.frame)
+        return (contents as! CGImage, stillPart)
     }
+    /// The dark card with the site's name covers the picture.
+    var debugPlaceholderShows: Bool { !placeholder.isHidden }
     /// The hover shade's place in the card, and its corners.
     var debugShade: (frame: NSRect, radius: CGFloat) { (convert(scrim.frame, from: scrim.superview), controls.layer?.cornerRadius ?? 0) }
     /// Where the page shows through the card's black, docked; nil where it all shows.

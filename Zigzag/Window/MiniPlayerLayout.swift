@@ -115,6 +115,11 @@ nonisolated enum MiniPlayerLayout {
         return area > 0 && visibleArea(rect, viewport: viewport) >= area * inViewShare
     }
 
+    /// Whether a video this big fits its frame's viewport whole, so its page can scroll all of it into view.
+    static func fitsViewport(_ size: CGSize, viewport: CGSize) -> Bool {
+        viewport.width > 0 && viewport.height > 0 && size.width <= viewport.width + 1 && size.height <= viewport.height + 1
+    }
+
     /// Whether none of it is in view: scrolled entirely out of its frame's viewport (#691). Not when either size is
     /// unknown.
     static func isOutOfView(_ rect: CGRect, viewport: CGSize) -> Bool {
@@ -520,6 +525,15 @@ nonisolated enum MiniPlayerLayout {
     static let dockTallest: CGFloat = 1
     /// Rows the tab list keeps under a docked video.
     static let dockListRows: CGFloat = 6
+    /// A sidebar with no room for a docked video needs this much to spare before it has room again, so a video
+    /// never goes back and forth at the edge.
+    static let dockSlack: CGFloat = 24
+
+    /// Whether a docked video fits where the tab list would have `spare` left over under it (negative: too short):
+    /// one that fit goes on fitting down to none, one that didn't needs `dockSlack` more.
+    static func dockFits(spare: CGFloat, fitted: Bool?) -> Bool {
+        spare >= (fitted == false ? dockSlack : 0)
+    }
 
     /// Whether the card sits in the sidebar (#711): docked is the choice, the sidebar is shown docked in a window in
     /// sight, and the video's tab isn't on screen (one taken as you leave Zigzag floats over the other app). The

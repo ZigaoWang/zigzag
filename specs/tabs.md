@@ -341,9 +341,19 @@
 - The same → the mini player is on screen within a tenth of a second of the switch being done, where Settings › Tabs › Mini player says, at the place and size it keeps, with a picture of the video in it from its first frame (the site's name on a dark card where no picture can be had); it fades in there in under a fifth of a second, never moving across the window. The page takes over under the picture with nothing moving or changing size.
   Test: MiniPlayerDockTests.theCardShowsAtOnceWithAPictureAndItsPageTakesOverInPlace
   Test: MiniPlayerDockTests.aVideoThatStartedByItselfFollowsTheFirstTime
+- The same, with the video partly out of its page's view (scrolled on to the comments, half of it still showing) → the card has the video's own shape from its first frame, the part in view where it lies in it and black where the rest will be; nothing changes size as the page comes in and scrolls the video into view. A page scrolled just before you leave → the picture is of the video where it is now, never of the page around it.
+  Test: MiniPlayerDockTests.aHalfScrolledVideoKeepsItsShapeThroughTheTake
+  Test: MiniPlayerDockTests.aStillOfAPageScrolledSinceIsOfTheVideo
+- The same, with no picture to be had in time → the site's name on the dark card, which fades from over the video when the page is in; a picture that comes after the dark card showed is left out.
+  Test: MiniPlayerDockTests.theDarkCardFadesToTheVideoAndALateStillIsLeftOut
+- Pause, play, a skip or the time line pressed on the card before its page is in → the page comes in at once and the card shows what the press did; close stops the video and the card goes.
+  Test: MiniPlayerDockTests.aPressBeforeThePageIsInBringsItIn
+- A video paused or muted a moment before you leave, or a page that goes elsewhere before the card has taken it → the card goes in its fade as soon as the page says so, never left on a still.
+  Test: MiniPlayerDockTests.aVideoPausedJustBeforeTheSwitchLeavesNoCard
+  Test: MiniPlayerDockTests.aPageGoneBeforeTheTakeTakesItsCardAway
 - A mini player you minimized or closed earlier → it comes back the next time you leave its tab while its video plays with sound you can hear. Close stops the video, so it stays in its page until you play it again; minimize lasts until you go back to the tab.
   Test: MiniPlayerDockTests.aPlayerMinimizedOrClosedEarlierComesBack
-- Leave a second tab whose video follows while the mini player shows another → the second takes the player; the first's video stops and its card goes.
+- Leave a second tab whose video follows while the mini player shows another, and stay away three tenths of a second → the second takes the player; the first's video stops and its card goes. Back on the second tab sooner (⌘T, then ⌘W) → the first's card and video are left as they were.
   Test: MiniPlayerDockTests.aSecondTabsVideoTakesThePlayerAndTheFirstStops
 - The same with the video paused, muted or its volume all the way down, in a tab you muted, or with Show a mini player when you switch tabs off → it stays in its page.
   Test: MiniPlayerTests.aVideoThePageStartedFollows
@@ -351,7 +361,7 @@
 - A video with no sound track left unmuted (a page's hero video, a clip shown as a GIF, a silent product video), however big → it never follows; one with sound you can hear does.
   Test: MiniPlayerTests.aSilentUnmutedLoopNeverFollows
   Test: MiniPlayerPageTests.aSilentUnmutedLoopNeverFollows
-- Leave a tab and come straight back, within three tenths of a second (⌘T, then ⌘W) → the card that came goes in its short fade, with nothing of it left, and the video is still in its page, playing, the page never touched; stay away and the page goes into the card three tenths of a second after you left.
+- Leave a tab and come straight back, within three tenths of a second (⌘T, then ⌘W) → the card that came goes in its short fade, with nothing of it left, and the video is still in its page, playing, the page never touched; with In the Sidebar chosen the sidebar makes no room and no row in it moves. Stay away and the page goes into the card three tenths of a second after you left.
   Test: MiniPlayerDockTests.aQuickOutAndBackLeavesNoCardAndAnUntouchedPage
 - Come back to the tab just as its video is taken → the page is as it was, with nothing of the mini player's left running in it.
   Test: MiniPlayerDockTests.comingBackAsTheVideoIsTakenLeavesNoTimerInThePage
@@ -425,7 +435,7 @@
 ## Mini player in the sidebar
 - Click Dock in Sidebar on the now-playing row of the video in the mini player → the same mini player sits in the sidebar right above that row, as wide as the rows, covering none of the page; its buttons, its menu and its close do what they do floating.
   Test: MiniPlayerDockTests.dockingMovesTheSamePlayerIntoTheSidebar
-- Leave a tab whose video goes straight into the sidebar → the rows make room in one move, and the card fades in at its place and size with a picture of the video in it; the floating player never shows on the way, and its row is the caption from its first frame.
+- Leave a tab whose video goes straight into the sidebar → the card fades in at its place and size with a picture of the video in it, over the rows; the rows make room in one move under it when its page comes in, the card staying where it is; the floating player never shows on the way, and its row is the caption from its first frame.
   Test: MiniPlayerDockTests.dockingIsOneCleanMotion
 - Undocked, the sidebar hidden, Floating chosen or closed before the docked card has shown → it fades in where it floats once it has its picture, or goes without showing; until it shows, the rows under it take the pointer.
   Test: MiniPlayerDockTests.aDockedCardNotYetShownFadesInWhereItFloatsOrGoesUnseen
@@ -457,6 +467,8 @@
   Test: MiniPlayerDockTests.aFoldedVideoIsNotUnderThePointer
 - A docked video closes as the next one docks → the next one stays docked.
   Test: MiniPlayerDockTests.aClosingCardLeavesTheNextOneDocked
+- A window at the edge of having room, nudged taller and shorter, or other tabs' now-playing rows coming and going → the video keeps to one place: one that floated for lack of room docks only with 24 points to spare, one that docked stays until there is none.
+  Test: MiniPlayerDockTests.aSidebarAtItsEdgeKeepsToOnePlace
 - A window too short to leave the tab list six rows under the docked video → the video floats, never folded into its row with nothing showing, and docks once there's room.
   Test: MiniPlayerDockTests.aSidebarHiddenOrTooShortFloatsTheVideoAndDocksWhenItCan
   Test: MiniPlayerDockTests.aSidebarTooShortShowsNoSlot

@@ -1041,6 +1041,13 @@ final class SidebarView: NSView {
     /// Whether a video docked now would show: the tab list keeps its room under it, as last laid out. Never lays the
     /// sidebar out itself: it's asked from the docked card's own layout.
     private(set) var dockFits = false
+    /// `dockFits` has been told once.
+    private var dockFitsKnown = false
+    /// Whether the rows have made room for the docked video (not while it shows over them, its page not yet in it).
+    private(set) var dockOpen = false
+
+    /// The dock above the now-playing rows, for a card that shows over them.
+    func raiseDock() { addSubview(playerDock, positioned: .below, relativeTo: updateCard) }
     /// `dockFits` changed.
     var onDockFits: (() -> Void)?
     /// Ready update above the dots; Restart installs it.
@@ -1450,8 +1457,12 @@ final class SidebarView: NSView {
         let plainList = plain.listBottom - listStart(min(gridHeight, Self.favoritesCap(room: plain.listBottom - topEdge)))
         let listRows = MiniPlayerLayout.dockListRows
         let least = Tokens.Sidebar.rowHeight * listRows + Tokens.Sidebar.rowGap * (listRows - 1)
-        let fit = MiniPlayerLayout.dockShows(
-            folded: false, room: plainList, slot: MiniPlayerLayout.dockSize(width: gridWidth).height + Tokens.Sidebar.rowGap, least: least)
+        // Whether it fits is told as with one now-playing row, the video's own, whatever rows come and go.
+        let oneRow = plain.listBottom + CGFloat(nowPlayingCards.count - 1) * (Tokens.Sidebar.nowPlayingHeight + Tokens.Space.x1)
+        let fitList = oneRow - listStart(min(gridHeight, Self.favoritesCap(room: oneRow - topEdge)))
+        let fit = MiniPlayerLayout.dockFits(spare: fitList - MiniPlayerLayout.dockSize(width: gridWidth).height - Tokens.Sidebar.rowGap - least,
+                                            fitted: dockFitsKnown ? dockFits : nil)
+        if bounds.height > 0 { dockFitsKnown = true }
         if fit != dockFits {
             dockFits = fit
             // The mini player docks or floats by it, once this layout is done.
@@ -1459,10 +1470,13 @@ final class SidebarView: NSView {
         }
         playerDock.slot = MiniPlayerLayout.dockSlot(width: gridWidth, aspect: playerDock.aspect, room: plainList, gap: Tokens.Sidebar.rowGap, least: least)
         dockShows = playerDock.isWanted && !playerDock.isFolded && dockFits
+        // Over the rows until its page is in it: room is made only then.
+        dockOpen = dockShows && !playerDock.isOverlay
         // The docked video's row is its caption: its controls are the card's.
         let captioned = dockShows && (playerDock.card != nil || playerDock.isReserved) ? playerDock.tab : nil
         for card in nowPlayingCards where !card.isLeaving { card.isCaption = captioned != nil && card.tab === captioned }
-        let frames = bottomFrames(dock: dockShows)
+        let frames = bottomFrames(dock: dockOpen)
+        let dockFrame = dockShows && !dockOpen ? bottomFrames(dock: true).dock : frames.dock
         let favoritesHeight = min(gridHeight, Self.favoritesCap(room: frames.listBottom - topEdge))
         favorites.isHidden = gridHeight == 0
         favoritesScroll.isHidden = gridHeight == 0
@@ -1486,11 +1500,11 @@ final class SidebarView: NSView {
         let appearing = dockShows && !playerDock.isShown
         if appearing {
             Tokens.Motion.withoutAnimation {
-                playerDock.frame = frames.dock
+                playerDock.frame = dockFrame
                 if playerDock.card != nil || playerDock.isReserved { playerDock.alphaValue = 1 }
             }
         } else {
-            playerDock.frame = frames.dock
+            playerDock.frame = dockFrame
         }
         // Folded, the card plays on in the window, out of sight.
         playerDock.alphaValue = dockShows ? 1 : 0
