@@ -5,13 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### New
-- When a site turns Zigzag away with a page saying the browser is too old or not supported, a notice says so and offers Site Controls, where the user agent can be changed. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
-
-### Changed
-### Fixed
-- When macOS's audio service stops answering while an extension is listening to a tab, the extension's capture now ends after a few seconds and lets go of WebKit's sound, instead of staying on. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.
@@ -51,6 +44,7 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - The mini player can dock in the sidebar. Click Dock in Sidebar on the player or its now-playing row, or choose In the Sidebar in Settings › Tabs › Mini player, and the video sits above that row, covering none of the page. Click the button again and it floats; its minimize button folds it into the row. With the sidebar hidden it floats, and goes back when the sidebar is shown. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - With Settings › Tabs › Vim keys on, ⌃J and ⌃K also move through the command bar's list in Zigzag Mini, in the command bar ⌃⌘N opens, and in New Tab's command bar in the sidebar from the screen edge. Before, only a browser window's command bar took them. Thanks to [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - Safari (Latest) in the User agent menu of Site Controls and Settings › Privacy › Sites tells a site it's in the newest Safari, or the one on your Mac when that's newer, for sites that turn away older versions. Where Zigzag tells Slack another Safari, it's now the newest one instead of a fixed Safari 26. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
+- When a site turns Zigzag away with a page saying the browser is too old or not supported, a notice says so and offers Site Controls, where the user agent can be changed. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### Changed
 - Any number of extensions can be pinned. The address bar shows three: a new pin takes a spot there at once, and the one it moves out stays pinned, at the top of Site Controls' extensions. Pin to Address and Unpin from Address in an extension's menu are now Pin to Address Bar and Unpin from Address Bar, since a pin is for every site. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -216,6 +210,7 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - Swiping between spaces into or out of a split view, each page keeps its bar above it the whole way, or stays without one if you turned the bars off, instead of the bars appearing and the pages jumping down as you let go. The gap between the pages stays as well, instead of closing for a moment as you let go. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Switching to a tab that can't be shown as you left it (left more than a day ago, resized since, at another address by now, or opened in the background) no longer waits for the page to draw either: the page's own color shows for a moment and the page takes over as soon as it's ready. A page wider than 1280 points now shows as you left it too.
 - In the tab overview, a split's card shows each page as it is in the window, with its bar above it (Back, Forward, Reload and the address) and the same gap and corners between the pages. Before, the bars were missing. With Settings › Tabs › Show bars above split pages off, the card has no bars either. A file's card shows the bar over the file too.
+- When macOS's audio service stops answering while an extension is listening to a tab, the extension's capture now ends after a few seconds and lets go of WebKit's sound, instead of staying on. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.3] - 2026-12-03
 

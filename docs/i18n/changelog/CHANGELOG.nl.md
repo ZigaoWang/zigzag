@@ -4,13 +4,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
-### Nieuw
-- Als een website Zigzag weigert met een pagina die zegt dat de browser te oud is of niet wordt ondersteund, meldt een bericht dat en biedt het Website-instellingen aan, waar je de user-agent kunt wijzigen. Dank aan [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
-
-### Gewijzigd
-### Opgelost
-- Als de audiodienst van macOS niet meer reageert terwijl een extensie naar een tabblad luistert, stopt de opname van de extensie nu na een paar seconden en laat ze het geluid van WebKit los, in plaats van door te lopen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.
@@ -50,6 +43,7 @@ Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documen
 - De minispeler kan worden vastgezet in de navigatiekolom. Klik op ‘Zet vast in navigatiekolom’ in de speler of in zijn rij ‘Speelt nu af’, of kies ‘In navigatiekolom’ in Instellingen › Tabbladen › Minispeler, en de video staat boven die rij en bedekt niets van de pagina. Klik opnieuw op de knop en hij zweeft weer; zijn knop ‘Minimaliseer’ vouwt hem in de rij. Als de navigatiekolom verborgen is, zweeft hij, en hij gaat terug zodra de navigatiekolom weer wordt getoond. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Met Instellingen › Tabbladen › Vim-toetsen aan gaan ⌃J en ⌃K ook door de lijst van de opdrachtbalk in Zigzag Mini, in de opdrachtbalk die ⌃⌘N opent en in die van Nieuw tabblad in de navigatiekolom vanaf de schermrand. Eerder nam alleen de opdrachtbalk van een browservenster ze. Dank aan [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - Safari (nieuwste) in het menu User-agent van Website-instellingen en Instellingen › Privacy › Websites geeft zich bij een website uit als de nieuwste Safari, of die op je Mac als die nieuwer is, voor websites die oudere versies weigeren. Waar Zigzag zich bij Slack uitgeeft als een andere Safari, is dat nu de nieuwste in plaats van een vaste Safari 26. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
+- Als een website Zigzag weigert met een pagina die zegt dat de browser te oud is of niet wordt ondersteund, meldt een bericht dat en biedt het Website-instellingen aan, waar je de user-agent kunt wijzigen. Dank aan [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### Gewijzigd
 - Je kunt nu zoveel extensies vastzetten als je wilt. De adresbalk toont er drie: een nieuw vastgezette extensie verschijnt daar meteen, en de extensie die plaatsmaakt blijft vastgezet, bovenaan de extensies in Website-instellingen. In het menu van een extensie staat nu Zet vast in adresbalk en Maak los van adresbalk, want vastzetten geldt voor elke site. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -215,6 +209,7 @@ Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documen
 - Als je tussen spaces veegt naar een gesplitste weergave of eruit, houdt elke pagina de hele tijd zijn balk erboven, of blijft zonder balk als je de balken hebt uitgezet, in plaats van dat de balken verschijnen en de pagina’s omlaag springen wanneer je loslaat. Ook de ruimte tussen de pagina’s blijft, in plaats van even dicht te gaan wanneer je loslaat. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Wisselen naar een tabblad dat niet kan worden getoond zoals je het verliet (meer dan een dag geleden verlaten, sindsdien van grootte veranderd, inmiddels op een ander adres of op de achtergrond geopend) wacht ook niet meer tot de pagina getekend is: de kleur van de pagina verschijnt even, en de pagina neemt het over zodra die klaar is. Pagina’s breder dan 1280 punten verschijnen nu ook zoals je ze verliet.
 - In het tabbladoverzicht toont de kaart van een gesplitste weergave elke pagina zoals in het venster, met de balk erboven (Terug, Vooruit, Laad opnieuw en het adres) en dezelfde ruimte en hoeken tussen de pagina’s. Eerder ontbraken de balken. Staat Instellingen › Tabbladen › Balken boven gesplitste pagina’s tonen uit, dan heeft de kaart ze ook niet. De kaart van een bestand toont ook de balk boven het bestand.
+- Als de audiodienst van macOS niet meer reageert terwijl een extensie naar een tabblad luistert, stopt de opname van de extensie nu na een paar seconden en laat ze het geluid van WebKit los, in plaats van door te lopen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.3] - 2026-12-03
 

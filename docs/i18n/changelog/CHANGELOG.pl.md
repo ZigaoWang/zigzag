@@ -4,13 +4,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Nowe
-- Gdy witryna odrzuca Zigzag stroną, która mówi, że przeglądarka jest za stara lub nieobsługiwana, powiadomienie o tym mówi i proponuje Ustawienia witryny, gdzie można zmienić user agent. Dzięki [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
-
-### Zmieniono
-### Naprawiono
-- Gdy usługa dźwięku macOS przestaje odpowiadać, gdy rozszerzenie słucha karty, przechwytywanie rozszerzenia kończy się teraz po kilku sekundach i zwalnia dźwięk WebKit, zamiast trwać dalej. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.
@@ -50,6 +43,7 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; k
 - Miniodtwarzacz można zadokować na pasku bocznym. Kliknij „Zadokuj na pasku bocznym” w odtwarzaczu lub w jego wierszu „Teraz odtwarzane” albo wybierz „Na pasku bocznym” w Ustawieniach › Karty › Miniodtwarzacz, a wideo znajdzie się nad tym wierszem i nie zasłoni niczego na stronie. Kliknij przycisk ponownie, a znów będzie się unosić; jego przycisk „Zminimalizuj” zwija je do wiersza. Gdy pasek boczny jest ukryty, wideo unosi się, a wraca na miejsce, gdy pasek boczny znów jest widoczny. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Gdy Ustawienia › Karty › Klawisze Vim są włączone, ⌃J i ⌃K przechodzą też po liście paska poleceń w Zigzag Mini, w pasku poleceń otwieranym przez ⌃⌘N i w pasku poleceń Nowej karty na pasku bocznym z krawędzi ekranu. Wcześniej działały tylko w pasku poleceń okna przeglądarki. Dzięki [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - Safari (najnowsze) w menu User agent w Ustawieniach witryny i w Ustawienia › Prywatność › Witryny przedstawia się witrynie jako najnowsze Safari albo to z Twojego Maca, jeśli jest nowsze, dla witryn, które odrzucają starsze wersje. Gdy Zigzag podaje się Slackowi za inne Safari, jest to teraz najnowsze zamiast stałego Safari 26. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
+- Gdy witryna odrzuca Zigzag stroną, która mówi, że przeglądarka jest za stara lub nieobsługiwana, powiadomienie o tym mówi i proponuje Ustawienia witryny, gdzie można zmienić user agent. Dzięki [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### Zmieniono
 - Można teraz przypiąć dowolnie wiele rozszerzeń. Pasek adresu pokazuje trzy: nowo przypięte rozszerzenie od razu się tam pojawia, a to, które ustępuje mu miejsca, pozostaje przypięte, na początku rozszerzeń w Ustawieniach witryny. W menu rozszerzenia jest teraz Przypnij do paska adresu i Odepnij od paska adresu, bo przypięcie obowiązuje na każdej witrynie. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -215,6 +209,7 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; k
 - Przy przesuwaniu między przestrzeniami do widoku podzielonego lub z niego każda strona przez cały czas ma nad sobą swój pasek albo pozostaje bez niego, jeśli paski są wyłączone. Paski nie pojawiają się już dopiero po puszczeniu, a strony nie przeskakują w dół. Odstęp między stronami też zostaje, zamiast na chwilę się zamykać po puszczeniu. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Przełączenie na kartę, której nie da się pokazać tak, jak wyglądała (opuszczoną ponad dzień temu, o zmienionym od tego czasu rozmiarze, będącą już pod innym adresem albo otwartą w tle), też nie czeka już, aż strona się narysuje: przez chwilę widać kolor strony, a strona przejmuje jego miejsce, gdy tylko jest gotowa. Strony szersze niż 1280 punktów także pokazują się teraz tak, jak wyglądały.
 - W przeglądzie kart karta podziału pokazuje każdą stronę tak jak w oknie, z paskiem nad nią (Wstecz, Dalej, Wczytaj ponownie i adres) oraz z tym samym odstępem i tymi samymi rogami między stronami. Wcześniej paski były pominięte. Gdy Ustawienia › Karty › Pokazuj paski nad stronami w podziale jest wyłączone, karta też ich nie ma. Karta pliku również pokazuje pasek nad plikiem.
+- Gdy usługa dźwięku macOS przestaje odpowiadać, gdy rozszerzenie słucha karty, przechwytywanie rozszerzenia kończy się teraz po kilku sekundach i zwalnia dźwięk WebKit, zamiast trwać dalej. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.3] - 2026-12-03
 

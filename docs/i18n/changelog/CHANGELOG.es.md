@@ -4,13 +4,6 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
-### Nuevo
-- Cuando un sitio rechaza Zigzag con una página que dice que el navegador es demasiado antiguo o no es compatible, un aviso lo indica y ofrece Ajustes del sitio, donde se puede cambiar el agente de usuario. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
-
-### Cambios
-### Correcciones
-- Cuando el servicio de audio de macOS deja de responder mientras una extensión escucha una pestaña, la captura de la extensión ahora termina a los pocos segundos y suelta el sonido de WebKit, en vez de seguir activa. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.
@@ -50,6 +43,7 @@ Los archivos se abren en una pestaña, desde Markdown y código hasta documentos
 - El minirreproductor se puede acoplar en la barra lateral. Haz clic en Acoplar en la barra lateral en el reproductor o en su fila En reproducción, o elige En la barra lateral en Ajustes › Pestañas › Minirreproductor, y el vídeo queda encima de esa fila, sin tapar nada de la página. Vuelve a hacer clic en el botón y flota de nuevo; su botón Minimizar lo pliega en la fila. Con la barra lateral oculta flota, y vuelve cuando la barra lateral se muestra. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Con Ajustes › Pestañas › Teclas de Vim activado, ⌃J y ⌃K también recorren la lista de la barra de comandos en Zigzag Mini, en la barra de comandos que abre ⌃⌘N y en la barra de comandos de Nueva pestaña en la barra lateral desde el borde de la pantalla. Antes solo las tomaba la barra de comandos de una ventana del navegador. Gracias a [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - Safari (más reciente), en el menú Agente de usuario de Ajustes del sitio y de Ajustes › Privacidad › Sitios, le dice a un sitio que es el Safari más reciente, o el de tu Mac si es más nuevo, para los sitios que rechazan versiones antiguas. Cuando Zigzag le dice a Slack que es otro Safari, ahora es el más reciente en lugar de un Safari 26 fijo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
+- Cuando un sitio rechaza Zigzag con una página que dice que el navegador es demasiado antiguo o no es compatible, un aviso lo indica y ofrece Ajustes del sitio, donde se puede cambiar el agente de usuario. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### Cambios
 - Ahora se pueden fijar tantas extensiones como quieras. La barra de direcciones muestra tres: una extensión recién fijada aparece ahí al momento, y la que sale para dejarle sitio sigue fijada, la primera entre las extensiones de Ajustes del sitio. En el menú de una extensión ahora pone Fijar en la barra de direcciones y Quitar de la barra de direcciones, porque fijar vale para todos los sitios. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -215,6 +209,7 @@ Los archivos se abren en una pestaña, desde Markdown y código hasta documentos
 - Al deslizar entre espacios hacia una vista dividida o desde ella, cada página conserva su barra encima todo el tiempo, o sigue sin ella si desactivaste las barras, en lugar de que las barras aparezcan y las páginas salten hacia abajo al soltar. El hueco entre las páginas también se mantiene, en lugar de cerrarse un instante al soltar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Cambiar a una pestaña que no se puede mostrar tal como la dejaste (la dejaste hace más de un día, cambió de tamaño desde entonces, ya está en otra dirección o se abrió en segundo plano) tampoco espera ya a que la página se dibuje: el color de la página aparece un momento y la página toma el relevo en cuanto está lista. Las páginas de más de 1280 puntos de ancho ahora también aparecen tal como las dejaste.
 - En la vista general de pestañas, la tarjeta de una vista dividida muestra cada página como está en la ventana, con su barra encima (Atrás, Adelante, Recargar y la dirección) y el mismo espacio y las mismas esquinas entre las páginas. Antes faltaban las barras. Con Ajustes › Pestañas › Mostrar barras sobre las páginas divididas desactivado, la tarjeta tampoco las tiene. La tarjeta de un archivo también muestra la barra sobre el archivo.
+- Cuando el servicio de audio de macOS deja de responder mientras una extensión escucha una pestaña, la captura de la extensión ahora termina a los pocos segundos y suelta el sonido de WebKit, en vez de seguir activa. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.3] - 2026-12-03
 

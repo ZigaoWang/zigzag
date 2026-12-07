@@ -4,13 +4,6 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
-### Novità
-- Quando un sito rifiuta Zigzag con una pagina che dice che il browser è troppo vecchio o non supportato, un avviso lo segnala e offre Controlli del sito, dove si può cambiare lo user agent. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
-
-### Modifiche
-### Correzioni
-- Quando il servizio audio di macOS smette di rispondere mentre un’estensione ascolta un pannello, la cattura dell’estensione ora termina dopo pochi secondi e rilascia l’audio di WebKit, invece di restare attiva. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-
 ## [1.0.0] - 2026-11-30
 
 I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e Pages; le passkey compaiono sotto i campi di accesso; e le app di IA possono ricevere solo i pannelli che dai loro. Lo scorrimento, i controlli del sito, la barra laterale e i pannelli di Zigzag sono più calmi e allineati ovunque.
@@ -50,6 +43,7 @@ I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e P
 - Il mini player può agganciarsi alla barra laterale. Fai clic su Aggancia alla barra laterale nel player o nella sua riga In riproduzione, oppure scegli Nella barra laterale in Impostazioni › Pannelli › Posizione del mini player, e il video si mette sopra quella riga, senza coprire nulla della pagina. Fai di nuovo clic sul pulsante e torna a fluttuare; il suo pulsante Riduci lo ripiega nella riga. Con la barra laterale nascosta fluttua, e torna al suo posto quando la barra laterale è mostrata. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Con Impostazioni › Pannelli › Tasti Vim attivo, ⌃J e ⌃K scorrono anche l’elenco della barra dei comandi in Zigzag Mini, nella barra dei comandi che apre ⌃⌘N e in quella di Nuovo pannello nella barra laterale dal bordo dello schermo. Prima li prendeva solo la barra dei comandi di una finestra del browser. Grazie a [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - Safari (più recente), nel menu User agent dei Controlli del sito e di Impostazioni › Privacy › Siti, si presenta a un sito come il Safari più recente, o quello del tuo Mac se è più nuovo, per i siti che rifiutano le versioni meno recenti. Quando Zigzag si presenta a Slack come un altro Safari, ora è il più recente invece di un Safari 26 fisso. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
+- Quando un sito rifiuta Zigzag con una pagina che dice che il browser è troppo vecchio o non supportato, un avviso lo segnala e offre Controlli del sito, dove si può cambiare lo user agent. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### Modifiche
 - Ora puoi fissare quante estensioni vuoi. La barra degli indirizzi ne mostra tre: un’estensione appena fissata compare subito lì, e quella che le lascia il posto resta fissata, in cima alle estensioni in Controlli del sito. Nel menu di un’estensione ora si legge Fissa nella barra degli indirizzi e Rimuovi dalla barra degli indirizzi, perché fissarla vale per tutti i siti. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -215,6 +209,7 @@ I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e P
 - Scorrendo tra spazi verso una vista divisa o fuori da essa, ogni pagina tiene la sua barra sopra di sé per tutto il tempo, o resta senza se hai disattivato le barre, invece di vedere le barre comparire e le pagine saltare in basso quando lasci. Anche lo spazio tra le pagine resta, invece di chiudersi per un attimo quando lasci. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Anche passare a una scheda che non può essere mostrata com’era quando l’hai lasciata (lasciata da più di un giorno, ridimensionata nel frattempo, ormai a un altro indirizzo o aperta in background) non aspetta più che la pagina venga disegnata: per un momento appare il colore della pagina e la pagina subentra appena è pronta. Anche le pagine più larghe di 1280 punti ora appaiono com’erano quando le hai lasciate.
 - Nella panoramica dei pannelli, la scheda di una vista affiancata mostra ogni pagina com’è nella finestra, con la sua barra sopra (Indietro, Avanti, Ricarica e l’indirizzo) e lo stesso spazio e gli stessi angoli tra le pagine. Prima le barre mancavano. Con Impostazioni › Pannelli › Mostra le barre sopra le pagine affiancate disattivato, nemmeno la scheda le ha. Anche la scheda di un file mostra la barra sopra il file.
+- Quando il servizio audio di macOS smette di rispondere mentre un’estensione ascolta un pannello, la cattura dell’estensione ora termina dopo pochi secondi e rilascia l’audio di WebKit, invece di restare attiva. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.3] - 2026-12-03
 

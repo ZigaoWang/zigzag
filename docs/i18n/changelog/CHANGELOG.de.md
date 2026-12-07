@@ -4,13 +4,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [Unreleased]
 
-### Neu
-- Weist eine Website Zigzag mit einer Seite ab, die sagt, der Browser sei zu alt oder werde nicht unterstützt, sagt ein Hinweis das und bietet „Website-Einstellungen“ an, wo sich der User-Agent ändern lässt. Danke an [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
-
-### Geändert
-### Behoben
-- Wenn der Audiodienst von macOS nicht mehr antwortet, während eine Erweiterung einen Tab mithört, endet die Aufnahme der Erweiterung jetzt nach einigen Sekunden und gibt den Ton von WebKit frei, statt weiterzulaufen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-
 ## [1.0.0] - 2026-11-30
 
 Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.
@@ -50,6 +43,7 @@ Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-
 - Der Mini-Player lässt sich in der Seitenleiste andocken. Klicke im Player oder in seiner Zeile „Jetzt läuft“ auf „In Seitenleiste andocken“ oder wähle „In der Seitenleiste“ unter Einstellungen › Tabs › Mini-Player, und das Video sitzt über dieser Zeile, ohne etwas von der Seite zu verdecken. Klicke erneut auf die Taste, und es schwebt wieder; seine Taste „Minimieren“ klappt es in die Zeile ein. Bei ausgeblendeter Seitenleiste schwebt es und kehrt zurück, sobald die Seitenleiste wieder eingeblendet ist. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Mit „Einstellungen“ › „Tabs“ › „Vim-Tasten“ an gehen ⌃J und ⌃K auch durch die Liste der Befehlsleiste in Zigzag Mini, in der Befehlsleiste, die ⌃⌘N öffnet, und in der Befehlsleiste von „Neuer Tab“ in der Seitenleiste vom Bildschirmrand. Vorher nahm nur die Befehlsleiste eines Browserfensters sie. Danke an [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - „Safari (neueste)“ im Menü „User-Agent“ der Website-Einstellungen und unter „Einstellungen“ › „Datenschutz“ › „Websites“ gibt sich bei einer Website als neuestes Safari aus, oder als das auf deinem Mac, wenn das neuer ist, für Websites, die ältere Versionen abweisen. Wo sich Zigzag bei Slack als anderes Safari ausgibt, ist es jetzt das neueste statt eines festen Safari 26. Danke an [Lakeland97](https://github.com/Lakeland97). ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
+- Weist eine Website Zigzag mit einer Seite ab, die sagt, der Browser sei zu alt oder werde nicht unterstützt, sagt ein Hinweis das und bietet „Website-Einstellungen“ an, wo sich der User-Agent ändern lässt. Danke an [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### Geändert
 - Jetzt lassen sich beliebig viele Erweiterungen fixieren. Die Adressleiste zeigt drei: Eine neu fixierte Erweiterung erscheint dort sofort, und die, die dafür herausfällt, bleibt fixiert und steht ganz oben unter den Erweiterungen in den Website-Einstellungen. Im Menü einer Erweiterung heißt es jetzt „In Adressleiste fixieren“ und „Aus Adressleiste lösen“, denn eine Fixierung gilt für alle Websites. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -215,6 +209,7 @@ Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-
 - Beim Wischen zwischen Spaces in eine geteilte Ansicht hinein oder aus ihr heraus behält jede Seite die ganze Zeit ihre Leiste über sich oder bleibt ohne Leiste, wenn du die Leisten ausgeschaltet hast. Die Leisten tauchen nicht mehr erst beim Loslassen auf, und die Seiten springen nicht mehr nach unten. Auch der Spalt zwischen den Seiten bleibt, statt sich beim Loslassen kurz zu schließen. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Auch der Wechsel zu einem Tab, der sich nicht so zeigen lässt, wie du ihn verlassen hast (vor mehr als einem Tag verlassen, seitdem in der Größe geändert, inzwischen auf einer anderen Adresse oder im Hintergrund geöffnet), wartet nicht mehr, bis die Seite gezeichnet ist: Für einen Moment erscheint die Farbe der Seite, und die Seite übernimmt, sobald sie bereit ist. Seiten, die breiter als 1280 Punkt sind, erscheinen jetzt ebenfalls so, wie du sie verlassen hast.
 - In der Tab-Übersicht zeigt die Karte einer geteilten Ansicht jede Seite wie im Fenster, mit ihrer Leiste darüber (Zurück, Vorwärts, Neu laden und die Adresse) und mit demselben Abstand und denselben Ecken zwischen den Seiten. Bisher fehlten die Leisten. Ist Einstellungen › Tabs › Leisten über geteilten Seiten zeigen aus, hat auch die Karte keine. Die Karte einer Datei zeigt ebenfalls die Leiste über der Datei.
+- Wenn der Audiodienst von macOS nicht mehr antwortet, während eine Erweiterung einen Tab mithört, endet die Aufnahme der Erweiterung jetzt nach einigen Sekunden und gibt den Ton von WebKit frei, statt weiterzulaufen. Danke an [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.3] - 2026-12-03
 

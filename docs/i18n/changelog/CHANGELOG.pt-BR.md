@@ -4,13 +4,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Novo
-- Quando um site recusa o Zigzag com uma página dizendo que o navegador é antigo demais ou não é compatível, um aviso diz isso e oferece Ajustes do site, onde o user agent pode ser mudado. Obrigado a [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
-
-### Alterado
-### Corrigido
-- Quando o serviço de áudio do macOS para de responder enquanto uma extensão escuta uma aba, a captura da extensão agora termina em poucos segundos e solta o som do WebKit, em vez de continuar ativa. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.
@@ -50,6 +43,7 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - O mini player pode ser encaixado na barra lateral. Clique em Encaixar na barra lateral no player ou na linha Em reprodução dele, ou escolha Na barra lateral em Ajustes › Abas › Posição do mini player, e o vídeo fica acima dessa linha, sem cobrir nada da página. Clique no botão de novo e ele volta a flutuar; o botão Minimizar dele o recolhe na linha. Com a barra lateral oculta ele flutua, e volta ao lugar quando a barra lateral é mostrada. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Com Ajustes › Abas › Teclas do Vim ativado, ⌃J e ⌃K também percorrem a lista da barra de comandos no Zigzag Mini, na barra de comandos que ⌃⌘N abre e na da Nova Aba na barra lateral da borda da tela. Antes, só a barra de comandos de uma janela do navegador as recebia. Obrigado a [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - Safari (mais recente), no menu User agent dos Ajustes do site e de Ajustes › Privacidade › Sites, se apresenta a um site como o Safari mais recente, ou o do seu Mac quando ele for mais novo, para sites que recusam versões antigas. Quando o Zigzag se apresenta ao Slack como outro Safari, agora é o mais recente em vez de um Safari 26 fixo. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
+- Quando um site recusa o Zigzag com uma página dizendo que o navegador é antigo demais ou não é compatível, um aviso diz isso e oferece Ajustes do site, onde o user agent pode ser mudado. Obrigado a [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### Alterado
 - Agora dá para fixar quantas extensões quiser. A barra de endereço mostra três: uma extensão recém-fixada aparece ali na hora, e a que sai para dar lugar continua fixada, no topo das extensões dos Ajustes do site. No menu de uma extensão agora aparece Fixar na barra de endereço e Desafixar da barra de endereço, porque fixar vale para todos os sites. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -215,6 +209,7 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - Ao deslizar entre espaços para uma visualização dividida ou saindo dela, cada página mantém sua barra acima o tempo todo, ou continua sem ela se você desativou as barras, em vez de as barras aparecerem e as páginas pularem para baixo ao soltar. O espaço entre as páginas também se mantém, em vez de fechar por um instante ao soltar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Trocar para uma aba que não pode ser mostrada como você a deixou (deixada há mais de um dia, redimensionada desde então, já em outro endereço ou aberta em segundo plano) também não espera mais a página ser desenhada: a cor da página aparece por um instante e a página assume assim que fica pronta. Páginas com mais de 1280 pontos de largura agora também aparecem como você as deixou.
 - Na visão geral das abas, o cartão de uma divisão mostra cada página como ela está na janela, com a barra acima dela (Voltar, Avançar, Recarregar e o endereço) e o mesmo espaço e os mesmos cantos entre as páginas. Antes, as barras não apareciam. Com Ajustes › Abas › Mostrar barras acima das páginas divididas desligado, o cartão também não tem barras. O cartão de um arquivo também mostra a barra sobre o arquivo.
+- Quando o serviço de áudio do macOS para de responder enquanto uma extensão escuta uma aba, a captura da extensão agora termina em poucos segundos e solta o som do WebKit, em vez de continuar ativa. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.3] - 2026-12-03
 

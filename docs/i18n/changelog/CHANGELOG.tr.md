@@ -4,13 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Yeni Özellikler
-- Bir site Zigzag’i tarayıcının çok eski olduğunu ya da desteklenmediğini söyleyen bir sayfayla geri çevirdiğinde, bir bildirim bunu söylüyor ve kullanıcı aracısının değiştirilebildiği Site Ayarları’nı açmayı öneriyor. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
-
-### Değişiklikler
-### Düzeltmeler
-- Bir uzantı bir sekmeyi dinlerken macOS’un ses hizmeti yanıt vermeyi bırakırsa, uzantının yakalaması artık birkaç saniye sonra sona eriyor ve açık kalmak yerine WebKit’in sesini bırakıyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
-
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.
@@ -50,6 +43,7 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Mini oynatıcı kenar çubuğuna yerleştirilebilir. Oynatıcıdaki ya da Şu an çalıyor satırındaki Kenar Çubuğuna Yerleştir’i tıklayın ya da Ayarlar › Sekmeler › Mini oynatıcı’da Kenar çubuğunda’yı seçin; video o satırın hemen üstüne oturur ve sayfanın hiçbir yerini kapatmaz. Düğmeyi yeniden tıklayın, yine yüzer; Simge Durumuna Küçült düğmesi onu satırın içine katlar. Kenar çubuğu gizliyken yüzer, kenar çubuğu gösterildiğinde yerine döner. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
 - Ayarlar › Sekmeler › Vim tuşları açıkken ⌃J ve ⌃K artık Zigzag Mini’nin komut çubuğunda, ⌃⌘N’nin açtığı komut çubuğunda ve ekran kenarından açılan kenar çubuğundaki Yeni Sekme komut çubuğunda da listede geziniyor. Önceden yalnızca bir tarayıcı penceresinin komut çubuğu bunları alıyordu. [Laughing0900](https://github.com/Laughing0900)’ye teşekkürler. ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - Site Ayarları’nın ve Ayarlar › Gizlilik › Siteler’in Kullanıcı aracısı menüsündeki Safari (en yeni), eski sürümleri reddeden sitelere kendini en yeni Safari, Mac’inizdeki daha yeniyse o sürüm olarak tanıtır. Zigzag, Slack’e kendini başka bir Safari olarak tanıttığında artık sabit Safari 26 yerine en yeni Safari’yi söyler. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
+- Bir site Zigzag’i tarayıcının çok eski olduğunu ya da desteklenmediğini söyleyen bir sayfayla geri çevirdiğinde, bir bildirim bunu söylüyor ve kullanıcı aracısının değiştirilebildiği Site Ayarları’nı açmayı öneriyor. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
 
 ### Değişiklikler
 - Artık istediğiniz kadar genişletmeyi sabitleyebilirsiniz. Adres çubuğu üç tanesini gösterir: yeni sabitlenen bir genişletme hemen orada görünür, yerini bırakan ise sabitli kalır ve Site Ayarları’ndaki genişletmelerin en üstünde yer alır. Sabitleme her sitede geçerli olduğundan, bir genişletmenin menüsünde artık Adres Çubuğuna Sabitle ve Adres Çubuğundan Sabitlemeyi Kaldır yazıyor. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
@@ -215,6 +209,7 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Space’ler arasında bölünmüş görünüme doğru ya da ondan çıkarken kaydırdığınızda her sayfa üstündeki çubuğunu baştan sona koruyor, çubukları kapattıysanız çubuksuz kalıyor. Bıraktığınızda çubuklar birden belirmiyor, sayfalar da aşağı sıçramıyor. Sayfalar arasındaki boşluk da kalıyor, bıraktığınızda bir an kapanmıyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Bıraktığınız gibi gösterilemeyen bir sekmeye geçmek de (bir günden uzun süre önce bırakılmış, o zamandan beri boyutu değişmiş, artık başka bir adreste olan veya arka planda açılmış) artık sayfanın çizilmesini beklemiyor: bir an için sayfanın kendi rengi görünür ve sayfa hazır olur olmaz yerini alır. 1280 noktadan geniş sayfalar da artık bıraktığınız gibi görünür.
 - Sekme genel görünümünde bölünmüş görünümün kartı, her sayfayı penceredeki gibi gösteriyor: üstünde çubuğu (Geri, İleri, Yeniden Yükle ve adres) ve sayfalar arasında aynı boşluk ve köşelerle. Önceden çubuklar eksikti. Ayarlar › Sekmeler › Bölünmüş sayfaların üstünde çubukları göster kapalıyken kartta da çubuk yok. Bir dosyanın kartı da dosyanın üstündeki çubuğu gösteriyor.
+- Bir uzantı bir sekmeyi dinlerken macOS’un ses hizmeti yanıt vermeyi bırakırsa, uzantının yakalaması artık birkaç saniye sonra sona eriyor ve açık kalmak yerine WebKit’in sesini bırakıyor. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#664](https://github.com/ZigaoWang/zigzag/issues/664))
 
 ## [0.10.3] - 2026-12-03
 
