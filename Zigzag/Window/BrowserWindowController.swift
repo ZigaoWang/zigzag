@@ -271,6 +271,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         sidebar.onNowPlayingHide = { [weak self] tab in self?.hideNowPlaying(tab) }
         sidebar.onNowPlayingMenu = { [weak self] tab in self?.nowPlayingMenu(for: tab) }
         sidebar.onNowPlayingDock = { [weak self] tab in self?.miniPlayer.pressDockControl(for: tab) }
+        sidebar.onDockFits = { [weak self] in self?.miniPlayer.place() }
         // Updates show in every window, private too: they're app-wide, and restarting closes private windows like
         // quitting.
         sidebar.updateCard.onRestart = { Updater.shared.restartToUpdate() }

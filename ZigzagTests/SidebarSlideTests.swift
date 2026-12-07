@@ -202,7 +202,8 @@ struct SidebarSlideTests {
             #expect(window.hasShadow)
             #expect(window.backgroundColor.alphaComponent == faint)
         }
-        let panel = MiniPlayerPanel(card: MiniPlayerView())
+        let panel = MiniPlayerPanel()
+        panel.take(MiniPlayerView())
         defer { panel.close() }
         #expect(panel.hasShadow && !panel.isOpaque)
         // No window of Zigzag's casts a shadow around a wholly clear background, and one without a shadow stays clear.

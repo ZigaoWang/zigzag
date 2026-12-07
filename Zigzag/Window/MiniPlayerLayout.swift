@@ -294,12 +294,6 @@ nonisolated enum MiniPlayerLayout {
     /// bottom right as the Mac's Picture in Picture has it, or the bottom left beside a sidebar on the right.
     static func firstCorner(sidebarOnRight: Bool) -> Corner { sidebarOnRight ? .bottomLeft : .bottomRight }
 
-    /// Where on the card it comes out of when it shows up with no video's place to grow from: the corner of it
-    /// nearest the corner of `area` it sits in (0 to 1 from its top left, y running down as `frame`'s does).
-    static func growPoint(of frame: NSRect, in area: NSRect) -> CGPoint {
-        CGPoint(x: frame.midX < area.midX ? 0 : 1, y: frame.midY < area.midY ? 0 : 1)
-    }
-
     /// The card in a corner of an area, a margin in (flipped: y runs down).
     static func frame(at corner: Corner, size: CGSize, in area: CGRect) -> CGRect {
         frame(for: Anchor(corner: corner, offset: CGSize(width: margin, height: margin)), size: size, in: area)
@@ -528,7 +522,8 @@ nonisolated enum MiniPlayerLayout {
     static let dockListRows: CGFloat = 6
 
     /// Whether the card sits in the sidebar (#711): docked is the choice, the sidebar is shown docked in a window in
-    /// sight, and the video's tab isn't on screen (one taken as you leave Zigzag floats over the other app).
+    /// sight, and the video's tab isn't on screen (one taken as you leave Zigzag floats over the other app). The
+    /// sidebar must also be tall enough to show it (`SidebarView.dockFits`).
     static func docks(chosen: Bool, sidebarShown: Bool, windowShowing: Bool, tabOnScreen: Bool) -> Bool {
         chosen && canDock(sidebarShown: sidebarShown, windowShowing: windowShowing, tabOnScreen: tabOnScreen)
     }
@@ -583,12 +578,6 @@ nonisolated enum MiniPlayerLayout {
         return CGRect(x: minX, y: minY, width: max(0, maxX - minX), height: max(0, maxY - minY))
     }
 
-    /// Whether letting go of the floating card docks it: only over a slot that shows there (`target`: held over
-    /// this window's sidebar with nothing covering it; `slotShows`: the tab list keeps its rows under it).
-    static func dropDocks(target: Bool, slotShows: Bool) -> Bool {
-        target && slotShows
-    }
-
     /// What the now-playing row's button does for the video in the mini player.
     enum DockControl: Equatable, Sendable {
         case dock, undock, show
@@ -597,12 +586,6 @@ nonisolated enum MiniPlayerLayout {
     /// Floating, it docks; docked, it floats again; folded into its row by minimize, it shows the video.
     static func dockControl(docked: Bool, folded: Bool) -> DockControl {
         docked ? (folded ? .show : .undock) : .dock
-    }
-
-    /// A floating card this big whose grip was `grip` of the way across and down a docked one (0 to 1), under the
-    /// pointer as it's dragged out of the sidebar, kept inside `area`.
-    static func lifted(size: CGSize, grip: CGPoint, pointer: CGPoint, in area: CGRect) -> CGRect {
-        clamp(CGRect(x: pointer.x - size.width * grip.x, y: pointer.y - size.height * grip.y, width: size.width, height: size.height), in: area)
     }
 
     /// The corner nearest a point.

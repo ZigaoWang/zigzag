@@ -669,14 +669,6 @@ struct MiniPlayerTests {
         #expect(model.tab == nil)
     }
 
-    @Test func withNoVideoToGrowFromItComesOutOfItsOwnCorner() {
-        let area = CGRect(x: 0, y: 0, width: 1440, height: 900)
-        #expect(MiniPlayerLayout.growPoint(of: CGRect(x: 1080, y: 680, width: 340, height: 190), in: area) == CGPoint(x: 1, y: 1))
-        #expect(MiniPlayerLayout.growPoint(of: CGRect(x: 20, y: 680, width: 340, height: 190), in: area) == CGPoint(x: 0, y: 1))
-        #expect(MiniPlayerLayout.growPoint(of: CGRect(x: 20, y: 20, width: 340, height: 190), in: area) == CGPoint(x: 0, y: 0))
-        #expect(MiniPlayerLayout.growPoint(of: CGRect(x: 1080, y: 20, width: 340, height: 190), in: area) == CGPoint(x: 1, y: 0))
-    }
-
     @Test func thePagesPreviousAndNextSitOutsideTheSkipsWhileTheyFit() {
         func row(_ width: CGFloat, seekable: Bool = true, tracks: Bool = true) -> MiniPlayerLayout.CenterRow {
             MiniPlayerLayout.centerRow(width: width, side: 44, least: 52, inset: 8, seekable: seekable, tracks: tracks)

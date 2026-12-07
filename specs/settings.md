@@ -118,7 +118,7 @@
   Test: WheelGlideTests.aTrackpadIsLeftAlone
 
 ## Mini player
-- Settings › Tabs › Mini player → Floating or In the Sidebar, the same choice as the mini player's dock button, its now-playing row's and a drop onto the sidebar; Floating until you choose. Chosen here with a video in the mini player → it moves there at once; chosen on the player or its row → Settings shows it.
+- Settings › Tabs › Mini player → Floating or In the Sidebar, the same choice as the mini player's dock button and its now-playing row's, in every window; Floating until you choose. Nothing else changes it: not dragging the mini player, not a hidden or short sidebar, where the video floats for the time. Chosen here with a video in the mini player → it moves there at once; chosen on the player or its row → Settings shows it.
   Test: MiniPlayerDockTests.theSettingIsTheSameChoiceAsTheDockButton
 
 ## Installed Apps

@@ -188,7 +188,6 @@ struct ShortsFeedTests {
             manager.invalidate()
             server.stop()
         }
-        controller.miniPlayer.debugSidebarCovered = false
         try await LongVideoSessionTests.Session.waitUntilLoaded(tab)
         tab.load(address.appendingPathComponent("shorts"))
         try await LongVideoSessionTests.Session.waitUntilLoaded(tab)
@@ -306,7 +305,6 @@ struct ShortsFeedTests {
             manager.invalidate()
             server.stop()
         }
-        controller.miniPlayer.debugSidebarCovered = false
         try await LongVideoSessionTests.Session.waitUntilLoaded(tab)
         tab.load(address.appendingPathComponent("watch"))
         try await LongVideoSessionTests.Session.waitUntilLoaded(tab)

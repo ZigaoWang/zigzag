@@ -22,7 +22,8 @@ struct MiniPlayerDockTests {
     private func withPlayer(docked: Bool, _ body: (Session, MiniPlayer, Tab) async throws -> Void) async throws {
         try await beforeLeaving(docked: docked) { session, player, other in
             session.manager.select(other)
-            try await wait("the mini player takes the video") { player.holds(session.tab) }
+            // Showing, its page in the card.
+            try await wait("the mini player takes the video") { player.holds(session.tab) && player.debugShowsLive && !player.debugCardHidden }
             try await body(session, player, other)
         }
     }
@@ -46,12 +47,27 @@ struct MiniPlayerDockTests {
         defer { unsetenv("ZIGZAG_MINI_ANY") }
         let session = try await Session()
         defer { session.close() }
-        // Nothing covers the sidebar, whatever the window server says of a window kept out of sight.
-        session.controller.miniPlayer.debugSidebarCovered = false
         let other = session.manager.newTab(url: URL(string: "about:blank")!, spaceID: Library.shared.spaces[0].id, select: false)
         session.manager.select(session.tab)
         try await Task.sleep(for: .milliseconds(500))
         try await body(session, session.controller.miniPlayer, other)
+    }
+
+    /// Whether the page is back in one of the window's page cards.
+    private func inPageCard(_ view: NSView) -> Bool {
+        var current = view.superview
+        while let here = current {
+            if here is PageCardView { return true }
+            current = here.superview
+        }
+        return false
+    }
+
+    /// A color in the middle of a picture, 0 to 1.
+    private func middle(of image: CGImage) -> (red: CGFloat, green: CGFloat, blue: CGFloat) {
+        let rep = NSBitmapImageRep(cgImage: image)
+        let color = rep.colorAt(x: rep.pixelsWide / 2, y: rep.pixelsHigh / 2)?.usingColorSpace(.deviceRGB)
+        return (color?.redComponent ?? 0, color?.greenComponent ?? 0, color?.blueComponent ?? 0)
     }
 
     private func row(for tab: Tab, in sidebar: SidebarView) -> NowPlayingView? {
@@ -108,11 +124,6 @@ struct MiniPlayerDockTests {
             let row = MiniPlayerLayout.centerRow(width: 200, side: side, least: side + Tokens.Space.x2, inset: sizes.inset, seekable: true, tracks: false)
             #expect(row.gap * 2 + side <= 200 - sizes.inset * 2)
         }
-        // Dragged out, the floating card stays under the pointer where it was gripped.
-        let area = CGRect(x: 0, y: 0, width: 1440, height: 900)
-        let lifted = MiniPlayerLayout.lifted(size: CGSize(width: 320, height: 180), grip: CGPoint(x: 0.25, y: 0.5), pointer: CGPoint(x: 500, y: 400), in: area)
-        #expect(lifted == CGRect(x: 420, y: 310, width: 320, height: 180))
-        #expect(area.contains(MiniPlayerLayout.lifted(size: CGSize(width: 320, height: 180), grip: CGPoint(x: 0.9, y: 0.9), pointer: CGPoint(x: 10, y: 10), in: area)))
     }
 
     // MARK: In the sidebar
@@ -323,7 +334,8 @@ struct MiniPlayerDockTests {
         }
     }
 
-    @Test func aShortWindowKeepsTheVideoFolded() throws {
+    /// The sidebar's own part of it: with no room for the slot it shows none (the mini player floats the video then).
+    @Test func aSidebarTooShortShowsNoSlot() throws {
         let rows = Tokens.Sidebar.rowHeight * 6 + Tokens.Sidebar.rowGap * 5
         #expect(MiniPlayerLayout.dockShows(folded: false, room: rows + 132, slot: 132, least: rows))
         #expect(!MiniPlayerLayout.dockShows(folded: false, room: rows + 131, slot: 132, least: rows))
@@ -497,7 +509,7 @@ struct MiniPlayerDockTests {
         try await withPlayer(docked: false) { session, player, _ in
             let sidebar = session.controller.sidebar, tab = session.tab
             let card = try #require(player.card)
-            try await wait("the card rests") { !card.isGrowing && !card.isSettling }
+            try await wait("the card rests") { !card.isSettling }
             let floating = card.globalFrame
             sidebar.onNowPlayingDock?(tab)
             try await wait("the card is in the sidebar") { card.isDocked }
@@ -522,7 +534,7 @@ struct MiniPlayerDockTests {
             let controller = session.controller, sidebar = controller.sidebar
             let card = try #require(player.card)
             let button = card.debugDockButton
-            try await wait("the card rests") { !card.isGrowing && !card.isSettling }
+            try await wait("the card rests") { !card.isSettling }
             player.place()
             card.layoutSubtreeIfNeeded()
             #expect(card.dockControl == .dock && !button.isHidden)
@@ -573,7 +585,7 @@ struct MiniPlayerDockTests {
             try await withPlayer(docked: false) { session, player, _ in
                 let sidebar = session.controller.sidebar, tab = session.tab
                 let card = try #require(player.card)
-                try await wait("the card rests") { !card.isGrowing && !card.isSettling }
+                try await wait("the card rests") { !card.isSettling }
                 // Gliding, not landed: the glide runs only with motion on.
                 Tokens.Motion.debugReduceMotion = false
                 sidebar.onNowPlayingDock?(tab)
@@ -595,32 +607,231 @@ struct MiniPlayerDockTests {
     }
 
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
-    func aDropOverTheSidebarDocksAndOneElsewhereFloats() async throws {
-        try await withPlayer(docked: false) { session, player, _ in
+    func draggingOverTheSidebarNeverChangesTheChoice() async throws {
+        try await withPlayer(docked: false) { session, player, other in
             let sidebar = session.controller.sidebar, tab = session.tab
             let card = try #require(player.card)
-            try await wait("the card rests") { !card.isGrowing && !card.isSettling }
-            let over = try place(of: sidebar)
-            // Let go over the page: it stays floating.
-            card.debugDrop(at: NSPoint(x: over.maxX + 400, y: over.midY))
-            #expect(!player.isDocked && !MiniPlayer.docks)
             try await wait("the card rests") { !card.isSettling }
-            // Let go over the sidebar: it docks.
+            let over = try place(of: sidebar)
+            // Dragged across the sidebar and let go on it: it stays floating, and floating stays the choice.
             card.debugDrop(at: NSPoint(x: over.midX, y: over.midY))
+            try await wait("the card rests") { !card.isSettling }
+            try await Task.sleep(for: .milliseconds(300))
+            sidebar.layoutSubtreeIfNeeded()
+            #expect(!player.isDocked && !card.isDocked && !MiniPlayer.docks && player.card === card && player.holds(tab))
+            #expect(card.window is MiniPlayerPanel && card.window?.isVisible == true && !sidebar.playerDock.isWanted)
+            // The next video floats too.
+            session.manager.select(tab)
+            try await wait("back in its page") { !player.isShowing }
+            try await Task.sleep(for: .milliseconds(300))
+            session.manager.select(other)
+            try await wait("it follows again") { player.holds(tab) && !player.debugCardHidden }
+            #expect(!player.isDocked && !MiniPlayer.docks && player.card?.window is MiniPlayerPanel)
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aDoubleClickOnTheDockButtonPressesItOnce() async throws {
+        try await withPlayer(docked: false) { _, player, _ in
+            let card = try #require(player.card)
+            try await wait("the card rests") { !card.isSettling }
+            player.place()
+            let button = card.debugDockButton
+            for count in [1, 2] {
+                let event = try #require(NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                            windowNumber: 0, context: nil, eventNumber: 0, clickCount: count, pressure: 1))
+                button.onClick?(event)
+            }
             try await wait("the card is in the sidebar") { card.isDocked }
-            #expect(player.isDocked && MiniPlayer.docks && player.card === card && player.holds(tab))
-            #expect(!sidebar.playerDock.isTarget)
-            // Dragged out and let go over the page: it floats, and floating is the choice.
-            card.debugDrop(at: NSPoint(x: over.maxX + 400, y: over.midY))
-            #expect(!card.isDocked && !player.isDocked && !MiniPlayer.docks && player.card === card && player.holds(tab))
-            #expect(card.window is MiniPlayerPanel && !card.isDragging)
-            try await wait("the dock is emptied") { sidebar.playerDock.card == nil }
-            // Dragged out and let go over the sidebar again: back above its row.
-            card.debugDrop(at: NSPoint(x: over.midX, y: over.midY))
-            try await wait("the card is in the sidebar") { card.isDocked }
-            card.debugDrop(at: NSPoint(x: over.midX, y: over.midY + 40))
-            try await wait("the card is back in the sidebar") { card.isDocked }
-            #expect(MiniPlayer.docks && player.isDocked)
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(MiniPlayer.docks && player.isDocked && card.isDocked)
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aSidebarHiddenOrTooShortFloatsTheVideoAndDocksWhenItCan() async throws {
+        // In the Sidebar chosen, in a window too short to show the docked video.
+        try await beforeLeaving(docked: true) { session, player, other in
+            let controller = session.controller, sidebar = controller.sidebar, tab = session.tab
+            let frame = try #require(controller.window?.frame)
+            let short = NSRect(x: frame.minX, y: frame.minY, width: frame.width, height: 380)
+            controller.window?.setFrame(short, display: true)
+            controller.root.layoutSubtreeIfNeeded()
+            sidebar.layoutSubtreeIfNeeded()
+            try #require(!sidebar.dockFits, "the sidebar is \(sidebar.bounds.height) high")
+            session.manager.select(other)
+            try await wait("the video follows") { player.holds(tab) && !player.debugCardHidden }
+            let card = try #require(player.card)
+            try await Task.sleep(for: .milliseconds(300))
+            sidebar.layoutSubtreeIfNeeded()
+            // It floats, in sight, never folded into its row; In the Sidebar stays the choice.
+            #expect(!player.isDocked && !card.isDocked && !player.isFolded && card.window is MiniPlayerPanel && card.window?.isVisible == true)
+            #expect(cardShows(player) && MiniPlayer.docks && !sidebar.playerDock.isWanted)
+            #expect(player.dockControl(for: tab) == nil && card.debugDockButton.isHidden)
+            // Tall enough again: the same card docks.
+            controller.window?.setFrame(frame, display: true)
+            controller.root.layoutSubtreeIfNeeded()
+            try await wait("it docks once the sidebar can show it") { card.isDocked }
+            sidebar.layoutSubtreeIfNeeded()
+            #expect(player.card === card && player.isDocked && sidebar.dockShows && player.holds(tab))
+            // Short again: it floats again.
+            controller.window?.setFrame(short, display: true)
+            controller.root.layoutSubtreeIfNeeded()
+            try await wait("it floats while the sidebar is too short") { !card.isDocked && card.window is MiniPlayerPanel }
+            #expect(player.card === card && !player.isDocked && MiniPlayer.docks && card.window?.isVisible == true)
+        }
+        // The same with the sidebar hidden as you leave.
+        try await beforeLeaving(docked: true) { session, player, other in
+            let controller = session.controller, sidebar = controller.sidebar, tab = session.tab
+            controller.toggleBrowserSidebar(nil)
+            controller.root.layoutSubtreeIfNeeded()
+            try #require(!controller.root.chromeSidebarShown)
+            session.manager.select(other)
+            try await wait("the video follows") { player.holds(tab) && !player.debugCardHidden }
+            let card = try #require(player.card)
+            #expect(!player.isDocked && !card.isDocked && card.window is MiniPlayerPanel && card.window?.isVisible == true && MiniPlayer.docks)
+            controller.toggleBrowserSidebar(nil)
+            controller.root.layoutSubtreeIfNeeded()
+            try await wait("it docks once the sidebar is back") { card.isDocked }
+            sidebar.layoutSubtreeIfNeeded()
+            #expect(player.card === card && player.isDocked && sidebar.dockShows)
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func everyWindowFollowsTheSameChoice() async throws {
+        for docked in [true, false] {
+            try await beforeLeaving(docked: docked) { session, player, other in
+                let second = try await Session()
+                defer { second.controller.miniPlayer.close(); second.close() }
+                let elsewhere = second.manager.newTab(url: URL(string: "about:blank")!, spaceID: Library.shared.spaces[0].id, select: false)
+                second.manager.select(second.tab)
+                try await Task.sleep(for: .milliseconds(500))
+                let another = second.controller.miniPlayer
+                session.manager.select(other)
+                second.manager.select(elsewhere)
+                try await wait("\(docked): both windows' videos follow") {
+                    player.holds(session.tab) && another.holds(second.tab) && !player.debugCardHidden && !another.debugCardHidden
+                }
+                #expect(player.isDocked == docked && another.isDocked == docked, "\(docked)")
+                #expect(player.card?.isDocked == docked && another.card?.isDocked == docked, "\(docked)")
+                // Chosen on one window's row, the other window's video goes there too.
+                session.controller.sidebar.onNowPlayingDock?(session.tab)
+                try await wait("\(docked): both go where the button says") {
+                    player.card?.isDocked == !docked && another.card?.isDocked == !docked
+                }
+                #expect(MiniPlayer.docks == !docked)
+            }
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aPlayerMinimizedOrClosedEarlierComesBack() async throws {
+        for docked in [false, true] {
+            try await withPlayer(docked: docked) { session, player, other in
+                let tab = session.tab, manager = session.manager, sidebar = session.controller.sidebar
+                // Minimized: gone, or folded into its row, until you go back to the tab.
+                player.card?.debugPress("minimize")
+                #expect(docked ? player.isFolded : !player.isShowing)
+                manager.select(tab)
+                try await wait("\(docked): back in its page") { !player.isShowing && inPageCard(session.webView) }
+                try await Task.sleep(for: .milliseconds(300))
+                manager.select(other)
+                try await wait("\(docked): minimized earlier, it comes back") { player.holds(tab) && !player.debugCardHidden }
+                sidebar.layoutSubtreeIfNeeded()
+                #expect(!player.isFolded && player.isDocked == docked && cardShows(player) && (!docked || sidebar.dockShows), "\(docked)")
+                // Closed: its video stops, and stays in its page while it's paused.
+                player.card?.debugPress("close")
+                #expect(!player.isShowing)
+                manager.select(tab)
+                try await wait("\(docked): the page says it's paused") {
+                    PageVideos.shared.frames(in: session.webView).first(where: \.isMain)?.videos.first?.isPlaying == false
+                }
+                manager.select(other)
+                try await Task.sleep(for: .milliseconds(1300))
+                #expect(!player.isShowing, "\(docked): paused, it stays in its page")
+                // Played again: it follows again, where the choice says.
+                manager.select(tab)
+                _ = try await session.webView.callAsyncJavaScript("document.getElementById('v').play(); return true", contentWorld: .page)
+                try await wait("\(docked): the page says it plays") {
+                    PageVideos.shared.frames(in: session.webView).first(where: \.isMain)?.videos.first?.isPlaying == true
+                }
+                manager.select(other)
+                try await wait("\(docked): closed earlier then played again, it comes back") { player.holds(tab) && !player.debugCardHidden }
+                #expect(player.isDocked == docked && !player.isFolded && cardShows(player), "\(docked)")
+            }
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aSecondTabsVideoTakesThePlayerAndTheFirstStops() async throws {
+        try await withPlayer(docked: false) { session, player, other in
+            let first = session.tab, manager = session.manager
+            let address = try #require(session.webView.url)
+            let second = manager.newTab(url: address, spaceID: Library.shared.spaces[0].id, select: true)
+            try await Session.waitUntilLoaded(second)
+            let page = try #require(second.webView)
+            try await wait("the second page plays", seconds: 8) {
+                PageVideos.shared.frames(in: page).first(where: \.isMain)?.videos.first?.isPlaying == true
+            }
+            // On the second tab, the first's video is still the one in the player.
+            #expect(player.holds(first))
+            let old = try #require(player.card)
+            manager.select(other)
+            try await wait("the second takes the player") { player.holds(second) && !player.debugCardHidden }
+            #expect(!player.holds(first) && player.card !== old)
+            // The first's video stops and its card goes: one player, one video playing.
+            var paused = false
+            for _ in 0..<100 where !paused {
+                paused = (try? await session.webView.callAsyncJavaScript("return document.getElementById('v').paused", contentWorld: .page)) as? Bool ?? false
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            #expect(paused, "the first video is paused")
+            try await wait("the first card goes") { old.window == nil }
+            #expect(!first.isInMiniPlayer && NSApp.windows.filter { $0 is MiniPlayerPanel && $0.isVisible }.count == 1)
+        }
+    }
+
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func theRowOffersTheVideoWheneverThePlayerIsntShowingIt() async throws {
+        for docked in [false, true] {
+            try await withPlayer(docked: docked) { session, player, _ in
+                let tab = session.tab, controller = session.controller, sidebar = controller.sidebar
+                // Either the player shows the video, or its row can: never neither, never both.
+                @MainActor func reachable(_ what: String) {
+                    sidebar.layoutSubtreeIfNeeded()
+                    let showing = player.holds(tab) && !player.isFolded && cardShows(player) && (!player.isDocked || sidebar.dockShows)
+                    let offered = player.dockControl(for: tab) == .show
+                    #expect(showing != offered, "\(docked) \(what): showing \(showing), Show Video \(offered)")
+                }
+                reachable("followed")
+                player.card?.debugPress("minimize")
+                try await wait("\(docked): Show Video is offered") { player.dockControl(for: tab) == .show }
+                try await Task.sleep(for: .milliseconds(400))
+                reachable("minimized")
+                player.pressDockControl(for: tab)
+                try await wait("\(docked): shown again") { player.holds(tab) && !player.isFolded && !player.debugCardHidden }
+                reachable("shown again")
+                // A window too short for the docked video.
+                let frame = try #require(controller.window?.frame)
+                controller.window?.setFrame(NSRect(x: frame.minX, y: frame.minY, width: frame.width, height: 380), display: true)
+                controller.root.layoutSubtreeIfNeeded()
+                try await Task.sleep(for: .milliseconds(400))
+                reachable("a short window")
+                controller.window?.setFrame(frame, display: true)
+                controller.root.layoutSubtreeIfNeeded()
+                try await Task.sleep(for: .milliseconds(400))
+                reachable("tall again")
+                // The sidebar hidden.
+                controller.toggleBrowserSidebar(nil)
+                controller.root.layoutSubtreeIfNeeded()
+                try await Task.sleep(for: .milliseconds(400))
+                reachable("the sidebar hidden")
+                controller.toggleBrowserSidebar(nil)
+                controller.root.layoutSubtreeIfNeeded()
+                try await Task.sleep(for: .milliseconds(400))
+                reachable("the sidebar back")
+            }
         }
     }
 
@@ -755,45 +966,6 @@ struct MiniPlayerDockTests {
         }
     }
 
-    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
-    func aDropDocksOnlyWhereTheSlotShows() async throws {
-        #expect(MiniPlayerLayout.dropDocks(target: true, slotShows: true))
-        #expect(!MiniPlayerLayout.dropDocks(target: true, slotShows: false))
-        #expect(!MiniPlayerLayout.dropDocks(target: false, slotShows: true))
-        try await withPlayer(docked: false) { session, player, _ in
-            let controller = session.controller, sidebar = controller.sidebar
-            let card = try #require(player.card)
-            try await wait("the card rests") { !card.isGrowing && !card.isSettling }
-            let over = try place(of: sidebar)
-            let point = NSPoint(x: over.midX, y: over.midY)
-            // Another window over the sidebar there: it rests where it was let go, floating.
-            player.debugSidebarCovered = true
-            card.debugDrop(at: point)
-            try await wait("the card rests") { !card.isSettling }
-            #expect(!player.isDocked && !card.isDocked && !MiniPlayer.docks && !sidebar.playerDock.isTarget)
-            #expect(card.window is MiniPlayerPanel && card.window?.isVisible == true)
-            player.debugSidebarCovered = false
-            // A window too short to show the docked video: the same.
-            let frame = try #require(controller.window?.frame)
-            controller.window?.setFrame(NSRect(x: frame.minX, y: frame.minY, width: frame.width, height: 380), display: true)
-            controller.root.layoutSubtreeIfNeeded()
-            sidebar.layoutSubtreeIfNeeded()
-            try #require(sidebar.bounds.height < 420, "the window is \(sidebar.bounds.height) high")
-            let short = try place(of: sidebar)
-            card.debugDrop(at: NSPoint(x: short.midX, y: short.midY))
-            try await wait("the card rests") { !card.isSettling }
-            sidebar.layoutSubtreeIfNeeded()
-            #expect(!player.isDocked && !card.isDocked && !MiniPlayer.docks && !sidebar.dockShows && !sidebar.playerDock.isWanted)
-            // Tall again and uncovered: it docks.
-            controller.window?.setFrame(frame, display: true)
-            controller.root.layoutSubtreeIfNeeded()
-            let tall = try place(of: sidebar)
-            card.debugDrop(at: NSPoint(x: tall.midX, y: tall.midY))
-            try await wait("the card is in the sidebar") { card.isDocked }
-            #expect(player.isDocked && MiniPlayer.docks)
-        }
-    }
-
     // MARK: Settings
 
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
@@ -871,7 +1043,6 @@ struct MiniPlayerDockTests {
             let tab = manager.newTab(url: URL(string: "about:blank")!, spaceID: space, select: true)
             let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 760))
             controller.window?.orderBack(nil)
-            controller.miniPlayer.debugSidebarCovered = false
             try await Session.waitUntilLoaded(tab)
             tab.load(address.appendingPathComponent(navigates ? "watch?nav=1" : "watch"))
             try await Session.waitUntilLoaded(tab)
@@ -947,7 +1118,6 @@ struct MiniPlayerDockTests {
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 760))
         defer { controller.miniPlayer.close(); controller.window?.close() }
         controller.window?.orderBack(nil)
-        controller.miniPlayer.debugSidebarCovered = false
         try await Session.waitUntilLoaded(tab)
         tab.load(address.appendingPathComponent("watch"))
         try await Session.waitUntilLoaded(tab)
@@ -1050,10 +1220,10 @@ struct MiniPlayerDockTests {
         defer { controller.miniPlayer.close(); controller.window?.close() }
         controller.window?.orderBack(nil)
         let player = controller.miniPlayer
-        player.debugSidebarCovered = false
         try await Session.waitUntilLoaded(tab)
         let window = try #require(controller.window)
-        var slowest = 0.0
+        var shownAfter: [Double] = [], holds: [Double] = []
+        defer { player.debugRevealed = nil }
         for round in 0..<times {
             let docked = round.isMultiple(of: 2)
             let what = "\(name) \(round) \(docked ? "docked" : "floating")"
@@ -1075,17 +1245,38 @@ struct MiniPlayerDockTests {
             try await Task.sleep(for: after)
             let video = try #require(said(), "\(what)")
             #expect(video.isWatched() == oldRule, "\(what): \(video)")
+            var shown: Date?, still = false
+            player.debugRevealed = { shown = Date(); still = player.card?.debugStill != nil }
+            let heard = tab.isPlayingAudio, looks = player.debugSecondLooks
+            let watch = MainThreadWatch()
+            watch.start()
             let left = Date()
             manager.select(other)
-            try await wait("\(what): the first leave takes the video", seconds: 1) { player.holds(tab) }
-            if docked { try await wait("\(what): docked and showing", seconds: 1) { player.card?.isDocked == true && !player.debugCardHidden } }
-            slowest = max(slowest, Date().timeIntervalSince(left))
+            let switched = Date().timeIntervalSince(left)
+            try await wait("\(what): the first leave shows the video", seconds: 1) { player.holds(tab) && shown != nil }
+            let held = await watch.stop()
+            // On screen within a tenth of a second, where the choice says, with a picture in it.
+            let took = shown.map { $0.timeIntervalSince(left) } ?? 9
+            shownAfter.append(took)
+            let how = "the tab \(heard ? "heard" : "not heard yet") as you left, \(player.debugSecondLooks > looks ? "the page asked again" : "shown at once"), \(still ? "a still" : "no still") in its first frame"
+            holds.append(held)
+            // Within a tenth of a second, unless the switch itself held the main thread (a page with a video in a
+            // layer of its own holds it as it leaves the window's page area, longer on a busy Mac).
+            let detail = "\(how); the switch took \(Int(switched * 1000)) ms, the main thread was held \(Int(held * 1000)) ms at most"
+            if took >= 0.1 { print("MiniPlayerDockTests first leave \(what): on screen after \(Int(took * 1000)) ms, \(detail)") }
+            #expect(took < 0.1 || held > 0.05, "\(what): the card showed after \(Int(took * 1000)) ms (\(detail))")
+            #expect(player.isDocked == docked && player.card?.isDocked == docked && cardShows(player), "\(what)")
+            #expect(player.card?.debugStill != nil || player.debugShowsLive, "\(what): the card showed with no picture")
             #expect(player.holds(tab) && manager.selectedTab === other, "\(what)")
+            // Its page goes into the card once you've stayed away.
+            try await wait("\(what): its page is in the card", seconds: 2) { player.debugShowsLive }
+            #expect(player.card.map { webView.isDescendant(of: $0) } == true, "\(what)")
             // Back on its tab, the video is in its page again.
             manager.select(tab)
-            try await wait("\(what): back in its page") { !player.holds(tab) && !player.isShowing }
+            try await wait("\(what): back in its page") { !player.holds(tab) && !player.isShowing && inPageCard(webView) }
         }
-        print("MiniPlayerDockTests first leave \(name): slowest \(slowest)")
+        let sorted = shownAfter.sorted()
+        print("MiniPlayerDockTests first leave \(name): card on screen after \(sorted.map { Int($0 * 1000) }) ms, median \(Int((sorted.isEmpty ? 0 : sorted[sorted.count / 2]) * 1000)) ms; the main thread held \(Int((holds.max() ?? 0) * 1000)) ms at most")
     }
 
     /// (a) A watch page opened from a link plays by itself; you leave a moment later.
@@ -1143,7 +1334,6 @@ struct MiniPlayerDockTests {
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 1100, height: 760))
         defer { controller.miniPlayer.close(); controller.window?.close() }
         controller.window?.orderBack(nil)
-        controller.miniPlayer.debugSidebarCovered = false
         try await Session.waitUntilLoaded(tab)
         tab.load(address.appendingPathComponent("watch"))
         try await Session.waitUntilLoaded(tab)
@@ -1269,8 +1459,10 @@ struct MiniPlayerDockTests {
                     return
                 }
                 try await wait("\(how): it floats") { !card.isDocked }
-                // Fading in, never popping in at full.
-                #expect(!player.debugCardHidden && card.layer?.opacity == 1, "\(how)")
+                // Still unseen until it has its picture; then fading in where it floats, never popping in at full.
+                #expect(player.debugCardHidden && card.layer?.opacity == 0, "\(how)")
+                player.debugReveal()
+                #expect(!player.debugCardHidden && card.layer?.opacity == 1 && card.window is MiniPlayerPanel && card.window?.isVisible == true, "\(how)")
                 #expect(card.layer?.animation(forKey: "presence.opacity") != nil, "\(how): no fade")
                 if how == "sidebar" { controller.toggleBrowserSidebar(nil) }
             }
@@ -1476,7 +1668,7 @@ struct MiniPlayerDockTests {
     }
 
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
-    func leavingAndComingStraightBackShowsNothing() async throws {
+    func aQuickOutAndBackLeavesNoCardAndAnUntouchedPage() async throws {
         for docked in [false, true] {
             try await autoplaying { controller, manager, tab, other in
                 let player = controller.miniPlayer, sidebar = controller.sidebar
@@ -1492,32 +1684,107 @@ struct MiniPlayerDockTests {
                     return (got as? [NSNumber])?.map(\.doubleValue) ?? []
                 }
                 let before = try await page()
-                let slot = sidebar.playerDock.isWanted
-                var frames = 0, shown = 0, took = false, slotOpened = false
-                @MainActor func look() {
-                    frames += 1
-                    if cardShows(player) { shown += 1 }
-                    if player.isShowing || player.holds(tab) { took = true }
-                    if sidebar.playerDock.isWanted != slot { slotOpened = true }
-                }
+                var taken = 0
+                player.debugTaken = { taken += 1 }
+                defer { player.debugTaken = nil }
                 for round in 0..<5 {
-                    // ⌘T then ⌘W: away for 150 ms, then back, looked at every frame for half a second after.
+                    // ⌘T then ⌘W: away for 150 ms, then back.
                     let left = Date()
                     manager.select(other)
-                    while Date().timeIntervalSince(left) < 0.15 { look(); try await Task.sleep(for: .milliseconds(8)) }
+                    var card: MiniPlayerView?, shown = false
+                    while Date().timeIntervalSince(left) < 0.15 {
+                        card = card ?? player.card
+                        if cardShows(player) { shown = true }
+                        try await Task.sleep(for: .milliseconds(8))
+                    }
+                    #expect(shown && player.holds(tab), "\(docked) \(round): the card came at once")
                     manager.select(tab)
-                    while Date().timeIntervalSince(left) < 0.65 { look(); try await Task.sleep(for: .milliseconds(8)) }
-                    #expect(manager.selectedTab === tab, "\(docked) \(round)")
+                    // The player lets go at once; the card goes in its short fade, never in one frame.
+                    #expect(!player.isShowing && !player.holds(tab) && player.card == nil, "\(docked) \(round)")
+                    #expect(card?.isGoing == true && card?.window != nil, "\(docked) \(round): the card went without its fade")
+                    #expect(inPageCard(webView), "\(docked) \(round): the page is back in its place")
+                    try await Task.sleep(for: .milliseconds(500))
+                    sidebar.layoutSubtreeIfNeeded()
+                    #expect(card?.window == nil && !sidebar.playerDock.isWanted && !sidebar.dockShows, "\(docked) \(round): something was left behind")
+                    #expect(NSApp.windows.filter { $0 is MiniPlayerPanel && $0.isVisible }.isEmpty, "\(docked) \(round)")
+                    #expect(manager.selectedTab === tab && !tab.isInMiniPlayer, "\(docked) \(round)")
                 }
-                print("MiniPlayerDockTests out and back \(docked ? "docked" : "floating"): \(frames) frames, a card on \(shown)")
-                #expect(frames > 100 && shown == 0 && !took && !slotOpened, "\(docked): frames \(frames) shown \(shown) took \(took) slot \(slotOpened)")
-                // The video is still in its page, playing, the page as it was and nothing marked in it.
+                // The page was never taken: its video still plays in it, the page as it was and nothing marked in it.
+                #expect(taken == 0, "\(docked): the page was taken \(taken) times")
                 let after = try await page()
                 #expect(after == before && after.count == 10 && after[8] == 0 && after[9] == 0, "\(docked): \(before) → \(after)")
-                #expect(webView.isDescendant(of: controller.root) && player.card == nil)
-                // Away for good, it follows.
+                // Away for good, it follows, and its page goes into the card once you've stayed away.
+                let left = Date()
                 manager.select(other)
                 try await wait("it follows once you stay away", seconds: 1) { player.holds(tab) }
+                try await wait("its page goes into the card", seconds: 2) { taken == 1 }
+                #expect(Date().timeIntervalSince(left) >= MiniPlayer.stayDelay - 0.02)
+            }
+        }
+    }
+
+    /// From the switch, looked at every frame: the card is on screen within a tenth of a second, at the place and
+    /// size it keeps, with a picture in it, and its page takes over under the still with nothing moving.
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func theCardShowsAtOnceWithAPictureAndItsPageTakesOverInPlace() async throws {
+        for docked in [false, true] {
+            try await beforeLeaving(docked: docked, reduceMotion: false) { session, player, other in
+                let tab = session.tab, sidebar = session.controller.sidebar
+                sidebar.layoutSubtreeIfNeeded()
+                struct First { var at: Date; var frame: NSRect; var still: (red: CGFloat, green: CGFloat, blue: CGFloat)?; var docked: Bool }
+                var first: First?
+                player.debugRevealed = {
+                    guard let card = player.card else { return }
+                    first = First(at: Date(), frame: card.globalFrame, still: card.debugStill.map { self.middle(of: $0.image) }, docked: card.isDocked)
+                }
+                defer { player.debugRevealed = nil }
+                struct Sample { var at: Double; var frame: NSRect; var size: CGSize; var opacity: Float; var still: Bool; var live: Bool; var showsLive: Bool }
+                var samples: [Sample] = []
+                let watch = MainThreadWatch()
+                watch.start()
+                let left = Date()
+                session.manager.select(other)
+                let switched = Date().timeIntervalSince(left)
+                var held = 0.0, watching = true
+                while Date().timeIntervalSince(left) < 1.2 {
+                    if watching, Date().timeIntervalSince(left) > 0.15 {
+                        watching = false
+                        held = await watch.stop()
+                    }
+                    if let card = player.card, !player.debugCardHidden {
+                        samples.append(Sample(at: Date().timeIntervalSince(left), frame: card.globalFrame, size: card.bounds.size,
+                                              opacity: card.layer?.presentation()?.opacity ?? card.layer?.opacity ?? 0,
+                                              still: card.debugStill != nil, live: player.isLive, showsLive: player.debugShowsLive))
+                    }
+                    try await Task.sleep(for: .milliseconds(8))
+                }
+                let shown = try #require(first, "\(docked): the card never showed")
+                let last = try #require(samples.last)
+                let after = shown.at.timeIntervalSince(left)
+                let solid = samples.first { $0.opacity > 0.99 }?.at ?? 9
+                let took = samples.first { $0.live }?.at ?? 9, handed = samples.first { $0.showsLive }?.at ?? 9
+                print("MiniPlayerDockTests at once \(docked ? "docked" : "floating"): switch \(Int(switched * 1000)) ms, the main thread held \(Int(held * 1000)) ms at most, start \(Int(player.debugStartTime * 1000)) ms (CPU \(Int(player.debugStartCPU * 1000)) ms), card on screen after \(Int(after * 1000)) ms, solid after \(Int(solid * 1000)) ms, page taken at \(Int(took * 1000)) ms, live at \(Int(handed * 1000)) ms, still \(String(describing: shown.still)), frame \(shown.frame)")
+                // On screen within a tenth of a second, where the choice says, and solid within a fifth of a second of that.
+                // Unless the switch itself held the main thread, as a busy Mac makes it.
+                let busy = held > 0.05
+                #expect(after < 0.1 || busy, "\(docked): the card showed after \(Int(after * 1000)) ms, the main thread held \(Int(held * 1000)) ms")
+                #expect(shown.docked == docked && player.isDocked == docked, "\(docked)")
+                #expect(solid - after <= 0.2, "\(docked): solid \(Int((solid - after) * 1000)) ms after it showed")
+                // A picture from its first frame: a still of the video, which is never black.
+                #expect(shown.still != nil || busy, "\(docked): no still in its first frame")
+                if let still = shown.still { #expect(still.red + still.green + still.blue > 0.3, "\(docked): the still is empty: \(still)") }
+                // At its place and size from its first frame to its last, through the handover.
+                #expect(shown.frame == last.frame, "\(docked): it showed at \(shown.frame) and ended at \(last.frame)")
+                for sample in samples {
+                    #expect(sample.frame == last.frame && sample.size == last.size, "\(docked) at \(Int(sample.at * 1000)) ms: \(sample.frame), ends at \(last.frame)")
+                    // Always a picture: the still, or its page.
+                    #expect(sample.still || sample.showsLive, "\(docked) at \(Int(sample.at * 1000)) ms: no picture")
+                }
+                // Its page comes once you've stayed away, and shows in the end.
+                #expect(took >= MiniPlayer.stayDelay - 0.02 && last.live && last.showsLive && !last.still, "\(docked): taken at \(took)")
+                #expect(player.holds(tab) && player.card.map { session.webView.isDescendant(of: $0) } == true)
+                // Within a frame of the main thread's own time.
+                #expect(player.debugStartCPU < 1.0 / 60, "\(docked): showing took \(player.debugStartCPU) s of the main thread")
             }
         }
     }
@@ -1538,12 +1805,12 @@ struct MiniPlayerDockTests {
                 try await Task.sleep(for: .milliseconds(500))
                 let before = await session.counts()
                 var taken = 0
-                // Back on the next turn of the main thread after the card takes it.
-                player.debugStarted = { [weak tab, manager = session.manager] in
+                // Back on the next turn of the main thread after the card takes its page.
+                player.debugTaken = { [weak tab, manager = session.manager] in
                     taken += 1
                     DispatchQueue.main.async { MainActor.assumeIsolated { if let tab { manager.select(tab) } } }
                 }
-                defer { player.debugStarted = nil }
+                defer { player.debugTaken = nil }
                 for round in 0..<6 {
                     session.manager.select(other)
                     try await wait("\(docked) \(round): the mini player takes the video", seconds: 2) { taken == round + 1 }
@@ -1651,6 +1918,9 @@ struct MiniPlayerDockTests {
                 if i > 0 { #expect(s.listBottom <= samples[i - 1].listBottom + 0.5, "frame \(i): the list grew back") }
             }
             #expect(samples.contains { $0.shown > 0.01 && $0.shown < 0.99 }, "the card fades in rather than popping")
+            // On screen within eight frames of the switch, and solid within twelve more.
+            let firstShown = samples.firstIndex { $0.shown > 0.01 } ?? 99, solid = samples.firstIndex { $0.shown > 0.99 } ?? 99
+            #expect(firstShown <= 8 && solid - firstShown <= 12, "the card showed at frame \(firstShown), solid at \(solid)")
             // Within a frame of the main thread's own time: other work on the Mac only stretches the wall time.
             #expect(player.debugStartCPU < 1.0 / 60, "docking took \(player.debugStartCPU) s of the main thread")
         }

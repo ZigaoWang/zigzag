@@ -9,7 +9,8 @@ import WebKit
 /// minimized, it goes and the video plays on in its tab, out of sight. One per window, in private windows too, kept across spaces.
 /// Settings › Tabs › Show a mini player when you switch tabs turns it off, as does Turn Off Mini Player in its menu.
 /// Docked (#711), the same card sits in the sidebar above its tab's now-playing row (`MiniPlayerDock`) instead of in
-/// its panel, while the sidebar is shown in a window in sight; it floats otherwise.
+/// its panel, while the sidebar is shown in a window in sight and tall enough for it; it floats otherwise.
+/// The card shows at once with a still of the video; its page goes in once you've stayed away (`stayDelay`).
 final class MiniPlayer {
     private weak var controller: BrowserWindowController?
     private var model = MiniPlayerModel()
@@ -102,7 +103,7 @@ final class MiniPlayer {
         set { UserDefaults.standard.set(newValue.map(Double.init), forKey: "MiniPlayerSize") }
     }
 
-    /// Docked in the sidebar, as you last chose (#711), from the card, its row, a drop or Settings; floating until then.
+    /// Docked in the sidebar, as you last chose (#711), from the card's or its row's dock button or Settings; floating until then.
     static var docks: Bool {
         get { UserDefaults.standard.bool(forKey: "MiniPlayerDocked") }
         set {
@@ -154,11 +155,23 @@ final class MiniPlayer {
         unpark { $0.tab.map { shown.contains($0.id) } ?? true }
         // Back on the card's tab, its video is in its page again at once.
         apply(model.switched(shown: shown, playing: nil))
-        // A video follows a moment after you leave (`takeDelay`), so a tab left and come straight back to (⌘T, then
-        // ⌘W) never shows a card or has its page touched. The page is asked afresh then: what it last said may be
-        // behind it (a press just now, a player laid out again since).
+        // A video the page already says would follow shows in the card at once; any other page is asked afresh
+        // (`takeAfterLeaving`): what it last said may be behind it (a press just now, a player laid out again since).
+        leftAt = [:]
         if PictureInPicture.followsTabs {
-            for tab in before where !shown.contains(tab.id) && tab.id != model.tab { takeAfterLeaving(tab) }
+            var shows = false
+            for tab in before where !shown.contains(tab.id) && tab.id != model.tab {
+                leftAt[tab.id] = Date()
+                guard !shows else { continue }
+                if follows(tab), let webView = tab.webView as? BrowserWebView {
+                    shows = true
+                    // Its page stays in the window, out of sight, until the card takes it (`take`).
+                    keepInWindow(webView, of: tab)
+                    apply(model.switched(shown: shown, playing: tab.id))
+                } else {
+                    takeAfterLeaving(tab)
+                }
+            }
         }
         // Any other page you leave playing sound stays in the window, out of sight: out of it, WebKit counts it as
         // hidden and won't load or start its next song, so music stopped at the end of each one (#199).
@@ -183,17 +196,12 @@ final class MiniPlayer {
         }
     }
 
-    /// The page you just left plays a video, you can hear it, or you pressed in it since it last spoke: `takeDelay`
-    /// after you left, and asked again until `secondLookLimit`, its video follows once what the page says qualifies,
-    /// unless you've come back to the tab, left it again since, or the player has taken another video meanwhile.
-    /// An answer later than that changes nothing: a video never turns up long after you left.
+    /// The page you just left hasn't said its video would follow, but plays one, can be heard, or was pressed in
+    /// since it last spoke: it's asked until `secondLookLimit`, and its video shows the moment what it says
+    /// qualifies, unless you've come back to the tab, left it again since, or the player has taken another video
+    /// meanwhile. An answer later than that changes nothing: a video never turns up long after you left.
     private func takeAfterLeaving(_ tab: Tab) {
         guard let webView = tab.webView as? BrowserWebView else { return }
-        // Where its video is on screen now, for the card to grow out of.
-        let from: NSRect? = follows(tab) ? PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage).flatMap { found in
-            guard found.frame.isMain, let root = controller?.root else { return nil }
-            return webView.convert(Self.pictureRect(of: found.video, origin: .zero, in: webView), to: root)
-        } : nil
         let frames = PageVideos.shared.frames(in: webView)
         let said = PageVideos.shared.reportedAt(in: webView)
         // Pressed in since it last spoke, a page with a video may be starting one.
@@ -211,46 +219,55 @@ final class MiniPlayer {
                 // Nothing followed: a page you can't hear goes out of the window, as it would have.
                 if kept, !took, let self, tab?.isPlayingAudio != true, !(tab.map(self.isOnScreen) ?? false) { self.unpark { $0.webView === webView } }
             }
-            try? await Task.sleep(for: .seconds(Self.takeDelay))
+            var asked = Date.distantPast
             while Date().timeIntervalSince(leftAt) < Self.secondLookLimit {
                 // Back on it, or left again since: that leave has its own turn.
                 guard let self, let tab, !self.isOnScreen(tab), self.lastLeft[tab.id] == leftAt else { return }
-                let frames = PageVideos.shared.frames(in: webView)
-                if frames.isEmpty {
-                    _ = await PageVideos.shared.run("report", in: nil, of: webView)
-                } else {
-                    for frame in frames { _ = await PageVideos.shared.run("report", in: frame, of: webView) }
+                // The page is asked again every 150 ms: a video just pressed may take a moment to start.
+                if Date().timeIntervalSince(asked) >= 0.15 {
+                    asked = Date()
+                    let frames = PageVideos.shared.frames(in: webView)
+                    if frames.isEmpty {
+                        _ = await PageVideos.shared.run("report", in: nil, of: webView)
+                    } else {
+                        for frame in frames { _ = await PageVideos.shared.run("report", in: frame, of: webView) }
+                    }
+                    #if DEBUG
+                    if Self.debugSecondLookDelay > 0 { try? await Task.sleep(for: .seconds(Self.debugSecondLookDelay)) }
+                    #endif
                 }
-                #if DEBUG
-                if Self.debugSecondLookDelay > 0 { try? await Task.sleep(for: .seconds(Self.debugSecondLookDelay)) }
-                #endif
                 guard let controller = self.controller, !tab.isClosed, tab.webView === webView, self.model.tab == taken,
                       PictureInPicture.followsTabs, !self.isOnScreen(tab), self.lastLeft[tab.id] == leftAt, controller.tabManager.tab(with: tab.id) === tab,
                       Date().timeIntervalSince(leftAt) <= Self.secondLookLimit else { return }
                 // Its sound may reach the tab a moment after the video starts.
                 if !Self.isSilenced(tab), let front = controller.tabManager.selectedTab, PageVideos.shared.followed(in: webView, leavingPage: tab.isLeavingPage) != nil {
                     #if DEBUG
-                    debugLog("miniplayer takes the video \(Date().timeIntervalSince(leftAt)) s after leaving")
+                    debugLog("miniplayer shows the video \(Date().timeIntervalSince(leftAt)) s after leaving")
+                    self.debugSecondLooks += 1
                     #endif
                     took = true
-                    self.growFrom = from.map { (tab.id, $0) }
-                    self.unpark { $0.tab === tab }
+                    // In the window, out of sight, until the card takes it.
+                    if !self.parked.contains(where: { $0.webView === webView }), webView.window != nil { self.keepInWindow(webView, of: tab) }
                     self.apply(self.model.switched(shown: Set(controller.tabManager.panes(of: front).map(\.id)), playing: tab.id))
                     return
                 }
-                // Not yet: a video just pressed may take a moment to start.
-                try? await Task.sleep(for: .milliseconds(150))
+                // Looked at again every other frame, so it shows as soon as the tab is heard.
+                try? await Task.sleep(for: .milliseconds(30))
             }
         }
     }
+    #if DEBUG
+    /// Scripted checks: how many videos showed only after the page was asked again.
+    private(set) var debugSecondLooks = 0
+    #endif
     /// How long after you leave a tab its video may still follow.
     static let secondLookLimit: TimeInterval = 1
-    /// How long after you leave a tab its video follows: back on the tab before that, nothing was ever taken.
-    static let takeDelay: TimeInterval = 0.2
+    /// How long you stay away from a tab before the card takes its page: back before that, the page was never touched.
+    static let stayDelay: TimeInterval = 0.3
     /// When each tab waiting for its video to follow was last left.
     private var lastLeft: [UUID: Date] = [:]
-    /// Where the video about to be taken was in the window as you left its tab (`start` grows the card out of it).
-    private var growFrom: (tab: UUID, rect: NSRect)?
+    /// When the tabs of the last switch were left, for `stayDelay`.
+    private var leftAt: [UUID: Date] = [:]
     #if DEBUG
     /// Scripted checks: a page slow to answer.
     static var debugSecondLookDelay: TimeInterval = 0
@@ -266,6 +283,8 @@ final class MiniPlayer {
     /// A page reported: its row offers Show Video, or stops offering it.
     private func showableChanged(in page: WKWebView) {
         guard let controller, let tab = controller.tabManager.allTabs.first(where: { $0.webView === page }) else { return }
+        // A page here has a video: the next card's panel is made now, not as you switch.
+        if PageVideos.shared.frames(in: page).contains(where: { !$0.videos.isEmpty }) { readyPanel() }
         let can = canShow(tab)
         guard can != showable.contains(tab.id) else { return }
         if can { showable.insert(tab.id) } else { showable.remove(tab.id) }
@@ -278,7 +297,6 @@ final class MiniPlayer {
         guard let controller, canShow(tab), let front = controller.tabManager.selectedTab else { return }
         chosen = tab.id
         defer { chosen = nil }
-        unpark { $0.tab === tab }
         apply(model.switched(shown: Set(controller.tabManager.panes(of: front).map(\.id)), playing: tab.id))
     }
     /// The tab whose video you asked for with Show Video, while it starts.
@@ -343,8 +361,9 @@ final class MiniPlayer {
             return tab.isClosed || controller?.tabManager.tab(with: tab.id) !== tab || tab.webView !== webView || elsewhere
         }
         guard let id = model.tab else { return }
+        // Still showing its picture, the page isn't in the card yet.
         if let tab, !tab.isClosed, controller?.tabManager.tab(with: id) === tab, let webView, tab.webView === webView,
-           let card, webView.isDescendant(of: card) { return }
+           let card, isLive ? webView.isDescendant(of: card) : !isOnScreen(tab) { return }
         apply(model.lost(id))
     }
 
@@ -425,7 +444,6 @@ final class MiniPlayer {
               let current = controller.tabManager.selectedTab else { return }
         let shown = Set(controller.tabManager.panes(of: current).map(\.id))
         guard !shown.contains(id) else { return }
-        unpark { $0.tab?.id == id }
         apply(model.switched(shown: shown, playing: tab.id))
     }
 
@@ -502,7 +520,7 @@ final class MiniPlayer {
     // MARK: Showing and going
 
     #if DEBUG
-    /// Scripted checks: called as a video has just been taken, its page not yet told.
+    /// Scripted checks: called as the card for a video has just been made.
     var debugStarted: (() -> Void)?
     #endif
 
@@ -522,13 +540,13 @@ final class MiniPlayer {
         }
         #endif
         // A tab still on screen is only taken on leaving Zigzag, where its video may be scrolled out of view (#691).
+        let onScreen = isOnScreen(tab)
         let found = chosen == tab.id ? tab.webView.flatMap { PageVideos.shared.playing(in: $0, any: true) }
-            : tab.webView.flatMap { PageVideos.shared.followed(in: $0, leavingPage: tab.isLeavingPage, anywhere: isOnScreen(tab)) }
-        guard let controller, let webView = tab.webView, let holder = tab.pageHolder, let (frame, video) = found else {
+            : tab.webView.flatMap { PageVideos.shared.followed(in: $0, leavingPage: tab.isLeavingPage, anywhere: onScreen) }
+        guard let controller, let webView = tab.webView, tab.pageHolder != nil, let (frame, video) = found else {
             _ = model.lost(tab.id)
             return
         }
-        let root = controller.root
         self.tab = tab
         self.webView = webView
         frameID = frame.id
@@ -536,10 +554,6 @@ final class MiniPlayer {
         self.video = video
         frameOrigin = .zero
         frameFound = nil
-        // Where the video was on screen, to grow the card out of; a frame's place in its page isn't known yet.
-        let left = growFrom?.tab == tab.id ? growFrom?.rect : nil
-        growFrom = nil
-        let source: NSRect? = left ?? (frame.isMain ? webView.convert(pictureRect(in: webView), to: root) : nil)
 
         let card = MiniPlayerView()
         card.siteName = Self.siteName(tab.url)
@@ -552,65 +566,164 @@ final class MiniPlayer {
         card.onSeekTo = { [weak self] fraction in self?.command("seekTo", [("f", fraction)]) }
         card.onTrack = { [weak self] action in self?.track(action) }
         card.onMoved = { [weak self] in self?.dropped() }
-        card.onDrag = { [weak self] in self?.dragged() }
-        card.onLift = { [weak self] in self?.lift() }
         card.onResize = { [weak self] in self?.place() }
         card.onResized = { [weak self] in self?.resized() }
         // A tab's hover preview never stays over the card you're on.
         card.onPointer = { [weak self] in self?.controller?.previews.hide() }
         card.onMenu = { [weak self] in self?.menu() }
         self.card = card
-        let panel = MiniPlayerPanel(card: card)
+        // Made ahead of time and used again (`readyPanel`): making a window waits on the window server, which a
+        // switch never should.
+        let panel = freePanel ?? madePanel()
+        panel.take(card)
         self.panel = panel
-        card.adopt(holder)
-        tab.isInMiniPlayer = true
+        isLive = false
+        showsLive = false
         isDocked = false
         isDocking = false
         isFolded = false
         couldDock = false
-        // Docked is the choice and the sidebar is there: straight into it, the rows making room as it goes in.
-        if shouldDock {
-            // Out of sight until only the video shows in the page (`revealDocked`).
-            Tokens.Motion.withoutAnimation { card.layer?.opacity = 0 }
-            dock(animated: true)
-        }
+        // Out of sight until it has its picture (`reveal`), a frame or two on.
+        Tokens.Motion.withoutAnimation { card.layer?.opacity = 0 }
+        hiddenCard = card
+        // Docked is the choice and the sidebar can show it: straight into it, the rows making room as it goes in.
+        controller.sidebar.layoutSubtreeIfNeeded()
+        if shouldDock { dock(animated: true) }
+        // Its row took the room it needed: it floats.
+        if isDocked, !shouldDock { undock(animated: false) }
         place()
         card.update(video)
-        showsPicture()
-        if isDocked {
-            hiddenCard = card
-            // Should the page not answer, it shows anyway.
-            DispatchQueue.main.asyncAfter(deadline: .now() + Self.revealWait) { [weak self, weak card] in
-                if let card { self?.revealDocked(card) }
-            }
-        } else {
-            Tokens.Motion.withoutAnimation { card.layer?.opacity = 1 }
-            panel.orderFrontRegardless()
-            let from = source.flatMap { rect in root.window.map { Self.global($0.convertToScreen(root.convert(rect, to: nil))) } }
-            #if DEBUG
-            debugLog("miniplayer appears from \(from.map { String(describing: $0) } ?? "its corner") to \(card.globalFrame)")
-            #endif
-            card.appear(from: from, corner: MiniPlayerLayout.growPoint(of: card.globalFrame, in: movableArea(for: currentPlace)))
-        }
         watchWindow()
-        controller.miniPlayerChanged()
-
         tokens = [
             PageVideos.shared.reported.observe { [weak self, weak webView] page in
                 guard let self, page === webView else { return }
                 self.pageReported()
             },
             MediaSessionActions.shared.changed.observe { [weak self, weak webView] page in
-                guard let self, page === webView else { return }
+                guard let self, page === webView, self.isLive else { return }
                 self.askTracks()
             },
             tab.changed.observe { [weak self, weak tab] change in
                 guard let self, let tab else { return }
-                if change == .url { self.card?.siteName = Self.siteName(tab.url); self.askTracks() }
+                if change == .url { self.card?.siteName = Self.siteName(tab.url); if self.isLive { self.askTracks() } }
                 guard change == .webView || change == .url else { return }
                 if tab.webView !== self.webView { self.apply(self.model.lost(tab.id)) }
             },
         ]
+        if onScreen {
+            // Leaving Zigzag: its page goes into the card at once.
+            take()
+            showLive(card)
+        } else {
+            // A still of the video stands in until its page is in the card.
+            showsPicture()
+            takeStill(of: video, in: webView, for: card)
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.stillWait) { [weak self, weak card] in
+                // A still that came while the main thread was busy is taken in first, half a frame on.
+                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(8)) { if let card { self?.reveal(card) } }
+            }
+            // Asked for from its row, its page comes at once; otherwise once you've stayed away.
+            let away = leftAt[tab.id].map { Date().timeIntervalSince($0) } ?? Self.stayDelay
+            let wait = chosen == tab.id ? 0 : max(0, Self.stayDelay - away)
+            if wait == 0 {
+                take()
+            } else {
+                let work = DispatchWorkItem { [weak self, weak card] in
+                    guard let self, let card, self.card === card else { return }
+                    self.take()
+                }
+                takeWait = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: work)
+            }
+        }
+        controller.miniPlayerChanged()
+        #if DEBUG
+        debugStarted?()
+        #endif
+    }
+
+    /// The panels made for this window's cards: one is used again once its card has gone.
+    private var panels: [MiniPlayerPanel] = []
+    private var freePanel: MiniPlayerPanel? { panels.first { !$0.isVisible && $0.contentView?.subviews.isEmpty == true } }
+
+    private func madePanel() -> MiniPlayerPanel {
+        let panel = MiniPlayerPanel()
+        panels.append(panel)
+        return panel
+    }
+
+    /// A panel made ahead of the first card, once a page here has a video.
+    private func readyPanel() {
+        guard panels.isEmpty, !makingPanel else { return }
+        makingPanel = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.makingPanel = false
+            if self.panels.isEmpty { _ = self.madePanel() }
+        }
+    }
+    private var makingPanel = false
+
+    /// The page is in the card; until then the card shows a still of its video (`take`).
+    private(set) var isLive = false
+    /// The take waiting for you to stay away (`stayDelay`).
+    private var takeWait: DispatchWorkItem?
+    /// The longest the card waits for its still before it shows without one.
+    static let stillWait: TimeInterval = 0.07
+    /// The longest the still covers a page that doesn't answer.
+    static let revealWait: TimeInterval = 0.3
+
+    /// A picture of the video as its page shows it now, cropped to it: the card's first picture.
+    private func takeStill(of video: PageVideo, in webView: WKWebView, for card: MiniPlayerView) {
+        guard webView.window != nil, let frame = currentFrame, MiniPlayerLayout.showsPicture(video, inFrame: false, frameFound: true) else { return }
+        guard !frame.isMain else {
+            takeStill(of: Self.pictureRect(of: video, origin: .zero, in: webView), in: webView, for: card)
+            return
+        }
+        // A frame's video: where the frame is in its page is asked first.
+        Task { [weak self, weak card] in
+            let origin = await PageVideos.shared.origin(of: frame, in: webView)
+            guard let self, let card, self.card === card, !self.showsLive, let origin else { return }
+            self.takeStill(of: Self.pictureRect(of: video, origin: origin, in: webView), in: webView, for: card)
+        }
+    }
+
+    private func takeStill(of rect: NSRect, in webView: WKWebView, for card: MiniPlayerView) {
+        guard rect.width >= 1, rect.height >= 1 else { return }
+        let config = WKSnapshotConfiguration()
+        config.afterScreenUpdates = false
+        config.rect = rect
+        config.snapshotWidth = NSNumber(value: Double(min(rect.width, MiniPlayerLayout.maximumWidth)))
+        webView.takeSnapshot(with: config) { [weak self, weak card] image, _ in
+            guard let self, let card, self.card === card, let image, let still = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+            // Its page already shows in the card: nothing to stand in for.
+            guard !self.showsLive else { return }
+            // Late, it fades in over the dark card.
+            card.setStill(still, animated: self.hiddenCard !== card)
+            self.showsPicture()
+            self.reveal(card)
+        }
+    }
+
+    /// The card shows its page, the still gone from over it.
+    private var showsLive = false
+
+    /// The card takes its tab's page: moved in and scaled so only its video shows, under the still until the page
+    /// shows the video alone.
+    private func take() {
+        takeWait?.cancel()
+        takeWait = nil
+        guard !isLive, let tab, let card, let webView, let holder = tab.pageHolder, let frame = currentFrame, let video else { return }
+        unpark { $0.tab === tab }
+        card.adopt(holder)
+        card.needsLayout = true
+        tab.isInMiniPlayer = true
+        isLive = true
+        showsLive = false
+        place()
+        #if DEBUG
+        debugTaken?()
+        #endif
         // Into view if you'd scrolled past it, then reporting four times a second while it's here.
         Task { [weak self] in
             guard let self, self.webView === webView else { return }
@@ -624,28 +737,53 @@ final class MiniPlayer {
             }
             _ = await PageVideos.shared.run("reveal", [("i", video.index)], in: frame, of: webView)
             guard self.card === card else { return }
-            // Docked, the card shows once the page shows only the video: never the site's controls over it first.
-            if self.hiddenCard === card {
-                await self.isolateNow()
-                self.revealDocked(card)
-                guard self.card === card else { return }
-            }
+            // The still goes once the page shows only the video: never the site's controls over it first.
+            await self.isolateNow()
+            guard self.card === card else { return }
+            await Self.drawn(webView)
+            guard self.card === card else { return }
+            self.showLive(card)
             _ = await PageVideos.shared.run("watch", [("on", true)], in: frame, of: webView)
             self.isolate()
             self.askTracks()
         }
-        #if DEBUG
-        debugStarted?()
-        #endif
+        // Should the page not answer, it shows anyway.
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.revealWait) { [weak self, weak card] in
+            if let card { self?.showLive(card) }
+        }
     }
 
-    /// The docked card waiting to show (`start`).
-    private weak var hiddenCard: MiniPlayerView?
-    /// The longest it waits for the page.
-    static let revealWait: TimeInterval = 0.3
+    /// Waits for the page's next frame on screen, half a second at most.
+    private static func drawn(_ webView: WKWebView) async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            var called = false
+            let once = { if !called { called = true; continuation.resume() } }
+            let next = NSSelectorFromString("_doAfterNextPresentationUpdate:")
+            if webView.responds(to: next), webView.window != nil {
+                let presented: @convention(block) () -> Void = { MainActor.assumeIsolated { once() } }
+                webView.perform(next, with: presented)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (webView.window == nil ? 0 : 0.5)) { once() }
+        }
+    }
 
-    /// The docked card fades in in its place.
-    private func revealDocked(_ card: MiniPlayerView) {
+    /// The page shows in the card: the still fades from over it, and the card shows if it hasn't yet.
+    private func showLive(_ card: MiniPlayerView) {
+        guard self.card === card, isLive, !showsLive else { return }
+        #if DEBUG
+        if debugRevealHeld { return }
+        #endif
+        showsLive = true
+        showsPicture()
+        card.setStill(nil, animated: hiddenCard !== card)
+        reveal(card)
+    }
+
+    /// The card waiting to show (`start`).
+    private weak var hiddenCard: MiniPlayerView?
+
+    /// The card fades in at its place and size, in the sidebar or floating.
+    private func reveal(_ card: MiniPlayerView) {
         guard hiddenCard === card else { return }
         #if DEBUG
         if debugRevealHeld { return }
@@ -653,16 +791,28 @@ final class MiniPlayer {
         hiddenCard = nil
         // Closed or replaced meanwhile: it goes as it is, unseen.
         guard self.card === card, !card.isGoing else { return }
-        // Docked, out of its row; floated meanwhile, where it floats. Either way it fades in.
+        if !card.isDocked { panel?.orderFrontRegardless() }
+        #if DEBUG
+        debugLog("miniplayer shows at \(card.globalFrame), \(card.isDocked ? "docked" : "floating"), \(card.hasStill ? "a still" : isLive ? "its page" : "no picture")")
+        debugRevealed?()
+        #endif
+        // Docked, out of its row; floating, in place.
         Tokens.Motion.present(card, from: .point(CGPoint(x: 0.5, y: card.isDocked ? 1 : 0.5)), entering: true)
     }
     #if DEBUG
-    /// Scripted checks: the docked card waits to show until `debugReveal`.
+    /// Scripted checks: the card waits to show until `debugReveal`.
     var debugRevealHeld = false
     var debugCardHidden: Bool { hiddenCard != nil }
+    /// Scripted checks: called as the card shows.
+    var debugRevealed: (() -> Void)?
+    /// Scripted checks: called as the card takes its page, the page not yet told.
+    var debugTaken: (() -> Void)?
+    /// Scripted checks: the page shows in the card, the still gone.
+    var debugShowsLive: Bool { showsLive }
     func debugReveal() {
         debugRevealHeld = false
-        if let hiddenCard { revealDocked(hiddenCard) }
+        if let hiddenCard { reveal(hiddenCard) }
+        if let card, isLive { showLive(card) }
     }
     #endif
 
@@ -672,11 +822,15 @@ final class MiniPlayer {
     private func finish(closing: Bool, parking: Bool = false) {
         // Taken on leaving with its tab still on screen: return the page to its card, never park it.
         let onScreen = tab.map(isOnScreen) ?? false
-        let parking = parking && !onScreen
+        // Still showing its picture, the page was never touched: it stays where it is, as it is.
+        let live = isLive
+        let parking = parking && !onScreen && live
         lostWait?.cancel()
         lostWait = nil
+        takeWait?.cancel()
+        takeWait = nil
         tokens = []
-        let webView = webView, frame = currentFrame, isolated = isolatedFrame
+        let webView = live ? webView : nil, frame = currentFrame, isolated = isolatedFrame
         isolatedFrame = nil
         // Its video gone while you're still away from its tab (a playlist between two songs, most often): the card
         // goes, but the page stays in the window, out of sight, so the next song can load and play (#199).
@@ -696,7 +850,7 @@ final class MiniPlayer {
         }
         if parking || keeps, let tab, let webView {
             park(webView, of: tab, frame: currentFrame)
-        } else {
+        } else if live || !parked.contains(where: { $0.tab === tab }) {
             tab?.isInMiniPlayer = false
         }
         // It had the keyboard: back to the page you're on, in its window, when Zigzag is the app you're in. Not to a
@@ -711,7 +865,12 @@ final class MiniPlayer {
         spaceWatch = nil
         panel = nil
         if let card {
-            if closing {
+            if hiddenCard === card {
+                // Never shown: it goes unseen.
+                if let holder = card.release(), parking || keeps { self.parking.park(holder) }
+                card.dismiss()
+            } else if closing || !live {
+                // Not yet holding its page, it has nothing to give back at once: it goes in its short fade.
                 card.disappear(handOff: parking ? { [weak self] holder in
                     guard let self, self.parked.contains(where: { $0.holder === holder }) else { return }
                     self.parking.park(holder)
@@ -722,15 +881,13 @@ final class MiniPlayer {
             }
         }
         if parking, let index = parked.indices.last { parked[index].card = card }
-        if let dock = controller?.sidebar.playerDock, dock.isTarget {
-            dock.isTarget = false
-            controller?.sidebar.dockChanged(animated: false)
-        }
         // Gone on its way into the dock: the room kept for it goes too, or an empty slot would stay over the rows.
         if let dock = controller?.sidebar.playerDock, isDocking || (dock.isReserved && dock.card == nil) { dock.release() }
         isDocked = false
         isDocking = false
         isFolded = false
+        isLive = false
+        showsLive = false
         card = nil
         tab = nil
         self.webView = nil
@@ -893,7 +1050,8 @@ final class MiniPlayer {
     /// The page said something about its videos: the card follows the video's place, shape and time. No video for a
     /// couple of seconds (the page went somewhere else), or the page floats it itself, and the player goes.
     private func pageReported() {
-        guard let webView, let tab else { return }
+        // Until its page is in the card, the page is left alone.
+        guard isLive, let webView, let tab else { return }
         if PageVideos.shared.isPresentingItself(webView) { apply(model.lost(tab.id)); return }
         let frame = currentFrame
         // Another video playing on the page (the next one in a feed).
@@ -954,6 +1112,8 @@ final class MiniPlayer {
         #if DEBUG
         if debugNoPicture { card?.showsPicture = false; return }
         #endif
+        // Until its page shows, the still is its picture; with none, the site's name on the dark card.
+        guard showsLive else { card?.showsPicture = card?.hasStill == true; return }
         let inFrame = currentFrame.map { !$0.isMain } ?? false
         card?.showsPicture = MiniPlayerLayout.showsPicture(video, inFrame: inFrame, frameFound: frameFound ?? true)
     }
@@ -1081,9 +1241,7 @@ final class MiniPlayer {
         }
         let target = floatingFrame
         card.dragArea = { Self.movableArea(at: $0) }
-        // While it grows in, its panel spans the video's place and its own: set back to the card's frame then, the
-        // panel would cut the growing card off, and it would show up at once only when it landed.
-        if !card.isDragging, !card.isSettling, !card.isGrowing, !isDocking, card.globalFrame != target { card.globalFrame = target }
+        if !card.isDragging, !card.isSettling, !isDocking, card.globalFrame != target { card.globalFrame = target }
         let shown = card.isDragging || card.isSettling ? card.globalFrame.size : target.size
         card.show(MiniPlayerLayout.placement(showing: card.shown(picture, of: webView), in: shown), in: shown)
     }
@@ -1120,11 +1278,12 @@ final class MiniPlayer {
 
     // MARK: Docked in the sidebar
 
-    /// Whether there's a sidebar to dock in: shown docked in a window in sight, the video's tab off screen.
+    /// Whether there's a sidebar to dock in: shown docked in a window in sight, tall enough to show the video (as
+    /// last laid out), the video's tab off screen.
     private var canDock: Bool {
         guard let controller, let tab else { return false }
-        return MiniPlayerLayout.canDock(sidebarShown: controller.root.chromeSidebarShown, windowShowing: Self.isShowing(controller.window),
-                                        tabOnScreen: isOnScreen(tab))
+        return controller.sidebar.dockFits && MiniPlayerLayout.canDock(sidebarShown: controller.root.chromeSidebarShown,
+                                                                      windowShowing: Self.isShowing(controller.window), tabOnScreen: isOnScreen(tab))
     }
 
     private var shouldDock: Bool { Self.docks && canDock }
@@ -1132,7 +1291,7 @@ final class MiniPlayer {
     private var saidShowDocks = false
     /// Whether a video shown from its now-playing row goes into the sidebar rather than floating.
     var showDocks: Bool {
-        guard let controller, Self.docks else { return false }
+        guard let controller, Self.docks, controller.sidebar.dockFits else { return false }
         return MiniPlayerLayout.canDock(sidebarShown: controller.root.chromeSidebarShown, windowShowing: Self.isShowing(controller.window), tabOnScreen: false)
     }
     /// `canDock` as the now-playing row last had it.
@@ -1147,7 +1306,8 @@ final class MiniPlayer {
         return MiniPlayerLayout.dockControl(docked: isDocked, folded: isFolded)
     }
 
-    /// That button, or its menu item: docks the card, floats it again, or shows the folded video. The choice is kept.
+    /// That button, or its menu item: docks the card, floats it again, or shows the folded video. With Settings, the
+    /// only thing that changes the choice.
     func pressDockControl(for tab: Tab) {
         switch dockControl(for: tab) {
         case .show: if holds(tab) { setFolded(false) } else { showChosen(tab) }
@@ -1164,10 +1324,9 @@ final class MiniPlayer {
 
     /// The card's own dock button: floating, it docks where the docked video would show; docked, it floats again.
     private var cardDockControl: MiniPlayerLayout.DockControl? {
-        guard let controller, canDock else { return nil }
-        // In the sidebar, or on its way there or out: never asks the sidebar, which may be laying it out.
+        guard canDock else { return nil }
         if isDocked || card?.isDocked == true { return isDocked && !isFolded ? .undock : nil }
-        return controller.sidebar.dockFits ? .dock : nil
+        return .dock
     }
 
     private func pressCardDock() {
@@ -1193,22 +1352,6 @@ final class MiniPlayer {
         if !folded, let card, controller.sidebar.dockShows { Tokens.Motion.present(card, from: .point(CGPoint(x: 0.5, y: 1)), entering: true) }
     }
 
-    /// Whether a point on screen (as `globalFrame` has it) is on this window's sidebar, with no other window over
-    /// it there: the card's own panel aside, the window under the point is this one.
-    private func isOverSidebar(_ point: NSPoint) -> Bool {
-        guard let sidebar = controller?.sidebar, let window = sidebar.window,
-              Self.global(window.convertToScreen(sidebar.convert(sidebar.bounds, to: nil))).contains(point) else { return false }
-        #if DEBUG
-        if let debugSidebarCovered { return !debugSidebarCovered }
-        #endif
-        let onScreen = Self.global(NSRect(origin: point, size: .zero)).origin
-        return NSWindow.windowNumber(at: onScreen, belowWindowWithWindowNumber: panel?.windowNumber ?? 0) == window.windowNumber
-    }
-    #if DEBUG
-    /// Scripted checks: whether another window covers the sidebar under the pointer; nil asks the window server.
-    var debugSidebarCovered: Bool?
-    #endif
-
     /// Into the sidebar, above its tab's now-playing row: the rows make room and the card glides from its panel to
     /// the slot, then sits in it. At once when it isn't showing yet, with Reduce Motion, or where the slot is folded.
     private func dock(animated: Bool) {
@@ -1220,7 +1363,6 @@ final class MiniPlayer {
         dock.tab = tab
         dock.aspect = aspect
         dock.isFolded = false
-        dock.isTarget = false
         dock.isReserved = true
         controller.miniPlayerChanged()
         sidebar.dockChanged(animated: animated)
@@ -1232,7 +1374,7 @@ final class MiniPlayer {
             self.panel?.orderOut(nil)
             sidebar?.dockChanged(animated: false)
         }
-        guard animated, sidebar.dockShows, !card.isGrowing, panel?.isVisible == true, let window = sidebar.window else {
+        guard animated, sidebar.dockShows, panel?.isVisible == true, let window = sidebar.window else {
             land()
             return
         }
@@ -1241,41 +1383,31 @@ final class MiniPlayer {
     }
 
     /// Out of the sidebar into its panel, which starts where the card showed and glides to its floating place.
-    /// `lifting`: dragged out, the panel goes under the pointer and the drag carries on.
-    private func undock(animated: Bool, lifting: Bool = false) {
+    private func undock(animated: Bool) {
         guard let controller, let card, let panel, isDocked else { return }
         let sidebar = controller.sidebar, dock = sidebar.playerDock
         let shown = sidebar.dockShows && card.isDocked
         let from = card.globalFrame
-        let pointer = Self.global(NSRect(origin: NSEvent.mouseLocation, size: .zero)).origin
         isDocked = false
         isDocking = false
         isFolded = false
         if card.isDocked {
             panel.setFrame(Self.global(from), display: false)
             panel.take(card)
-            Tokens.Motion.settle(card)
-            panel.orderFrontRegardless()
-        }
-        // Still waiting to show in the sidebar: it fades in as it floats.
-        if hiddenCard === card {
-            #if DEBUG
-            debugRevealHeld = false
-            #endif
-            revealDocked(card)
+            // Still waiting to show, it stays out of sight and shows where it floats (`reveal`).
+            if hiddenCard !== card {
+                Tokens.Motion.settle(card)
+                panel.orderFrontRegardless()
+            }
         }
         let target = floatingFrame
-        if lifting {
-            let grip = CGPoint(x: from.width > 0 ? min(max((pointer.x - from.minX) / from.width, 0), 1) : 0.5,
-                               y: from.height > 0 ? min(max((pointer.y - from.minY) / from.height, 0), 1) : 0.5)
-            card.globalFrame = MiniPlayerLayout.lifted(size: target.size, grip: grip, pointer: pointer, in: Self.movableArea(at: pointer))
-            // Dragging before the rows lay out again, so nothing puts it back.
-            card.carryOn()
-        }
         dock.release()
         controller.miniPlayerChanged()
         sidebar.dockChanged(animated: animated)
-        guard !lifting else { return }
+        if hiddenCard === card {
+            card.globalFrame = target
+            return
+        }
         if animated, shown {
             card.settle(at: target)
         } else {
@@ -1283,25 +1415,6 @@ final class MiniPlayer {
             card.globalFrame = target
             Tokens.Motion.present(card, from: .point(CGPoint(x: 0.5, y: 0.5)), entering: true)
         }
-    }
-
-    /// Dragged out of the dock: it floats under the pointer at its floating size, and the drag carries on.
-    private func lift() {
-        guard isDocked, !isDocking, card?.isDocked == true else { return }
-        undock(animated: true, lifting: true)
-        place()
-    }
-
-    /// Dragged: held over the sidebar, the slot it would dock in shows there.
-    private func dragged() {
-        guard let controller, let card, let tab, !isDocked else { return }
-        let dock = controller.sidebar.playerDock
-        let over = canDock && (card.dropPoint.map(isOverSidebar) ?? false)
-        guard dock.isTarget != over else { return }
-        dock.tab = over ? tab : nil
-        dock.aspect = aspect
-        dock.isTarget = over
-        controller.sidebar.dockChanged(animated: true)
     }
 
     /// Follows the window as it moves, resizes or goes to the Dock, and the screens as they change.
@@ -1319,28 +1432,10 @@ final class MiniPlayer {
     /// The space you're on changing, which takes the window out of sight or back.
     private var spaceWatch: NSObjectProtocol?
 
-    /// Let go after a drag: it stays exactly where it was let go, kept on screen. Its place, and its screen, are kept
-    /// for the next video too.
+    /// Let go after a drag: it stays exactly where it was let go, kept on screen, over the sidebar too. Its place, and
+    /// its screen, are kept for the next video; whether it floats or docks never changes by dragging.
     private func dropped() {
         guard let card else { return }
-        let point = card.dropPoint
-        card.dropPoint = nil
-        // Over the slot showing in the sidebar it docks; anywhere else with a sidebar to dock in, floating is the
-        // choice, and it rests where it was let go.
-        if canDock, let sidebar = controller?.sidebar {
-            sidebar.layoutSubtreeIfNeeded()
-            let target = sidebar.playerDock.isTarget && (point.map(isOverSidebar) ?? false)
-            Self.docks = MiniPlayerLayout.dropDocks(target: target, slotShows: sidebar.dockShows)
-            if Self.docks {
-                place()
-                return
-            }
-        }
-        if let dock = controller?.sidebar.playerDock, dock.isTarget {
-            dock.isTarget = false
-            dock.tab = nil
-            controller?.sidebar.dockChanged(animated: true)
-        }
         let frame = card.globalFrame
         let middle = NSPoint(x: frame.midX, y: frame.midY)
         let area = Self.movableArea(at: middle)
@@ -1440,6 +1535,8 @@ final class MiniPlayerView: NSView {
     /// Holds the page at its own size; its bounds are the part of the page that shows, so the page is scaled into the
     /// card without being laid out again.
     private let host = MiniPlayerPage()
+    /// A still of the video over the page's place, until the page shows in the card (`setStill`).
+    private let still = MiniPlayerStill()
     /// Docked, the card's black over the page beside a picture of another shape, so only the picture shows.
     private let matte = MiniPlayerMatte()
     private let edge = MiniPlayerShape()
@@ -1482,10 +1579,6 @@ final class MiniPlayerView: NSView {
     var onTrack: ((MediaSessionActions.Action) -> Void)?
     /// Let go after a drag.
     var onMoved: (() -> Void)?
-    /// Moved by the pointer, as it goes.
-    var onDrag: (() -> Void)?
-    /// Dragged out of the sidebar's dock: its panel takes it under the pointer (`carryOn`).
-    var onLift: (() -> Void)?
     /// Resized by an edge or a corner: as it goes, and once let go.
     var onResize: (() -> Void)?
     var onResized: (() -> Void)?
@@ -1511,7 +1604,7 @@ final class MiniPlayerView: NSView {
             guard !isDocked else { return }
             guard let panel else { frame = newValue; return }
             let target = MiniPlayer.global(newValue)
-            if panel.frame != target { panel.setFrame(target, display: true) }
+            if panel.frame != target { panel.setFrame(target, display: panel.isVisible) }
         }
     }
     /// Its own floating panel, while it's in it.
@@ -1672,6 +1765,8 @@ final class MiniPlayerView: NSView {
         clip.layer?.backgroundColor = .black
         addSubview(clip)
         clip.addSubview(host)
+        still.isHidden = true
+        clip.addSubview(still)
         matte.isHidden = true
         clip.addSubview(matte)
         placeholder.isHidden = true
@@ -1701,7 +1796,8 @@ final class MiniPlayerView: NSView {
 
         backButton.onClick = { [weak self] _ in self?.onBack?() }
         minimizeButton.onClick = { [weak self] _ in self?.onMinimize?() }
-        dockButton.onClick = { [weak self] _ in self?.onDock?() }
+        // A double-click presses it once.
+        dockButton.onClick = { [weak self] event in if event.clickCount < 2 { self?.onDock?() } }
         closeButton.onClick = { [weak self] _ in self?.onClose?() }
         rewindButton.onClick = { [weak self] _ in self?.onSeek?(-15) }
         forwardButton.onClick = { [weak self] _ in self?.onSeek?(15) }
@@ -1807,6 +1903,8 @@ final class MiniPlayerView: NSView {
             matte.frame = clip.bounds
             let hole = isDocked ? pictureAspect.map { MiniPlayerLayout.fittedPicture(aspect: $0, in: bounds.size, scale: window?.backingScaleFactor ?? 2) } : nil
             matte.hole = hole == clip.bounds ? nil : hole
+            // Over the picture's own place, filling it as the page's video will.
+            still.frame = hole ?? clip.bounds
             placeholder.frame = clip.bounds
             edge.frame = bounds
             edge.radius = radius
@@ -1917,6 +2015,33 @@ final class MiniPlayerView: NSView {
         didSet { placeholder.isHidden = showsPicture }
     }
 
+    /// Whether a still stands in for the page.
+    var hasStill: Bool { !still.isHidden && !stillGoing }
+    private var stillGoing = false
+
+    /// Shows a still of the video over the page's place, or takes it away (nil): `animated`, in a short fade.
+    func setStill(_ image: CGImage?, animated: Bool) {
+        if let image {
+            stillGoing = false
+            still.layer?.contents = image
+            still.isHidden = false
+            Tokens.Motion.withoutAnimation { still.alphaValue = animated ? 0 : 1 }
+            if animated { Tokens.Motion.animate(Tokens.Motion.change) { self.still.animator().alphaValue = 1 } }
+            needsLayout = true
+            return
+        }
+        guard !still.isHidden, !stillGoing else { return }
+        let done: @MainActor () -> Void = { [weak self] in
+            guard let self, self.stillGoing else { return }
+            self.stillGoing = false
+            self.still.isHidden = true
+            self.still.layer?.contents = nil
+        }
+        stillGoing = true
+        guard animated else { done(); return }
+        Tokens.Motion.animate(Tokens.Motion.change, { self.still.animator().alphaValue = 0 }, completion: done)
+    }
+
     /// The video's state: play or pause, its time, and whether it can be skipped through at all (not a live stream).
     func update(_ video: PageVideo) {
         let playing = video.isPlaying
@@ -1960,71 +2085,6 @@ final class MiniPlayerView: NSView {
 
     // MARK: Showing up and going
 
-    /// Grows out of where the video was on the page (`source`, on screen as `globalFrame` is), travelling as a large
-    /// transition does (`Motion.Role.large`, on the drawer's curve). Where that isn't known (a video in a frame), it
-    /// comes out of the corner it sits in (`corner`, 0 to 1 from its top left), as a panel grows from what opened it.
-    /// With Reduce Motion it only crossfades in place. While it grows, its panel takes in both places, so nothing of
-    /// it is cut off, then fits the card again.
-    func appear(from source: NSRect?, corner: CGPoint) {
-        guard let layer, let superview, let window = panel else { return }
-        layoutSubtreeIfNeeded()
-        if Tokens.Motion.reduceMotion {
-            Tokens.Motion.present(self, from: .inPlace, entering: true)
-            return
-        }
-        guard let source, source.width > 1 else {
-            Tokens.Motion.present(self, from: .point(corner), entering: true)
-            return
-        }
-        let target = globalFrame
-        let room = target.union(source)
-        isGrowing = true
-        window.setSeeThrough(shadow: false)
-        autoresizingMask = []
-        globalFrame = room
-        // The panel's view runs down as `globalFrame` does: places in it are places on screen less its corner.
-        frame = target.offsetBy(dx: -room.minX, dy: -room.minY)
-        superview.layoutSubtreeIfNeeded()
-        let from = source.offsetBy(dx: -room.minX, dy: -room.minY)
-        // From the video's place and size to the card's, on the render server.
-        let k = from.width / max(frame.width, 1)
-        let anchor = CGPoint(x: layer.anchorPoint.x * frame.width, y: layer.anchorPoint.y * frame.height)
-        let down: CGFloat = superview.isFlipped ? 1 : -1
-        let dx = (from.minX + k * anchor.x) - (frame.minX + anchor.x)
-        let dy = ((from.minY + k * anchor.y) - (frame.minY + anchor.y)) * down
-        let start = CATransform3DConcat(CATransform3DMakeScale(k, k, 1), CATransform3DMakeTranslation(dx, dy, 0))
-        CATransaction.begin()
-        CATransaction.setCompletionBlock { [weak self] in
-            // Placed again once it has landed, for anything that changed while it grew.
-            MainActor.assumeIsolated { self?.fitPanel(to: target); self?.onResize?() }
-        }
-        let grow = CABasicAnimation(keyPath: "transform")
-        grow.fromValue = NSValue(caTransform3D: start)
-        grow.toValue = NSValue(caTransform3D: CATransform3DIdentity)
-        let curve = Tokens.Motion.Role.large.curve()
-        grow.duration = curve.duration * Tokens.Motion.debugSlowdown
-        grow.timingFunction = curve.timing
-        layer.add(grow, forKey: "grow")
-        CATransaction.commit()
-    }
-
-    /// Growing in from the video's place, its panel spanning both (`appear`).
-    private(set) var isGrowing = false
-
-    /// The panel back to the card's own size once it has grown in, unless it was moved meanwhile.
-    private func fitPanel(to target: NSRect) {
-        isGrowing = false
-        guard let window = panel, let superview, autoresizingMask.isEmpty else { return }
-        let now = frame.offsetBy(dx: MiniPlayer.global(window.frame).minX, dy: MiniPlayer.global(window.frame).minY)
-        Tokens.Motion.withoutAnimation {
-            globalFrame = isDragging ? now : target
-            frame = superview.bounds
-            autoresizingMask = [.width, .height]
-        }
-        window.setSeeThrough(shadow: true)
-        window.invalidateShadow()
-    }
-
     /// Fades as it goes, then lets the page go: to `handOff` when given (a minimized video's page, to be kept in the
     /// window), unless something else took it meanwhile.
     func disappear(handOff: ((PageHolder) -> Void)? = nil) {
@@ -2045,7 +2105,6 @@ final class MiniPlayerView: NSView {
     /// Out of sight at once, its panel with it.
     func dismiss() {
         let panel = self.panel
-        endDragWatch()
         (superview as? MiniPlayerDock)?.release(self)
         removeFromSuperview()
         panel?.orderOut(nil)
@@ -2060,8 +2119,8 @@ final class MiniPlayerView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? {
         guard !isGoing, !isHidden, frame.contains(point) else { return nil }
         if let dock = superview as? MiniPlayerDock, !dock.isShown { return nil }
-        // Docked and not shown yet (`MiniPlayer.revealDocked`): what's under it takes the pointer.
-        if isDocked, (layer?.opacity ?? 1) == 0 { return nil }
+        // Not shown yet (`MiniPlayer.reveal`): what's under it takes the pointer.
+        if (layer?.opacity ?? 1) == 0 { return nil }
         let local = convert(point, from: superview)
         // A button wins over the edge it sits near, so a press on close or the site's corner is never a resize; the
         // edges resize everywhere else, the time line's bottom included, which the time line has the rest of.
@@ -2290,14 +2349,9 @@ final class MiniPlayerView: NSView {
         if !isDragging {
             // An edge takes hold at once; the card itself after a few points, so a click stays a click.
             guard !resizing.isEmpty || hypot(dx, dy) > 4 else { return }
-            // Out of the dock: its panel takes it from here.
-            if isDocked { onLift?(); return }
+            // Docked, it stays in its slot: its dock button floats it.
+            if isDocked { return }
             isDragging = true
-            layer?.removeAnimation(forKey: "grow")
-            if autoresizingMask.isEmpty, let window {
-                fitPanel(to: frame.offsetBy(dx: MiniPlayer.global(window.frame).minX, dy: MiniPlayer.global(window.frame).minY))
-                pressFrame = globalFrame
-            }
         }
         if resizing.isEmpty {
             moveTo(NSPoint(x: pressFrame.minX + dx, y: pressFrame.minY + dy))
@@ -2378,39 +2432,7 @@ final class MiniPlayerView: NSView {
     /// Follows the pointer, never off the screen it's on.
     private func moveTo(_ origin: NSPoint, pointer: NSPoint? = nil) {
         let size = globalFrame.size
-        let at = pointer ?? Self.pointer
-        dropPoint = at
-        globalFrame = MiniPlayerLayout.clamp(NSRect(origin: origin, size: size), in: dragArea(at))
-        onDrag?()
-    }
-
-    /// Where the pointer last was in a drag, as `globalFrame` has it: over the sidebar, letting go docks it.
-    var dropPoint: NSPoint?
-
-    /// Dragged out of the dock and now in its panel: the drag carries on from the pointer. The press began in the
-    /// browser's window, so the rest of it is watched here until the button comes up.
-    func carryOn() {
-        guard !isDocked, dragWatch == nil else { return }
-        isDragging = true
-        resizing = []
-        pressPoint = Self.pointer
-        pressFrame = globalFrame
-        dragWatch = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDragged, .leftMouseUp]) { [weak self] event in
-            guard let self else { return event }
-            if event.type == .leftMouseDragged {
-                self.mouseDragged(with: event)
-            } else {
-                self.endDragWatch()
-                self.mouseUp(with: event)
-            }
-            return nil
-        }
-    }
-    private var dragWatch: Any?
-
-    private func endDragWatch() {
-        if let dragWatch { NSEvent.removeMonitor(dragWatch) }
-        dragWatch = nil
+        globalFrame = MiniPlayerLayout.clamp(NSRect(origin: origin, size: size), in: dragArea(pointer ?? Self.pointer))
     }
 
     /// The pointer on screen, as `globalFrame` has it.
@@ -2451,6 +2473,11 @@ final class MiniPlayerView: NSView {
         button.isPressed = state == "press"
     }
     var debugDockButton: IconButton { dockButton }
+    /// The still standing in for the page, and where it shows in the card.
+    var debugStill: (image: CGImage, frame: NSRect)? {
+        guard hasStill, let contents = still.layer?.contents else { return nil }
+        return (contents as! CGImage, still.frame)
+    }
     /// The hover shade's place in the card, and its corners.
     var debugShade: (frame: NSRect, radius: CGFloat) { (convert(scrim.frame, from: scrim.superview), controls.layer?.cornerRadius ?? 0) }
     /// Where the page shows through the card's black, docked; nil where it all shows.
@@ -2513,12 +2540,10 @@ final class MiniPlayerView: NSView {
     }
     /// A drag let go with the pointer at this point on screen (as `globalFrame` has it), the card's middle under it.
     func debugDrop(at point: NSPoint) {
-        if isDocked { onLift?() }
-        endDragWatch()
+        guard !isDocked else { return }
         isDragging = true
         let size = globalFrame.size
         moveTo(NSPoint(x: point.x - size.width / 2, y: point.y - size.height / 2), pointer: point)
-        dropPoint = point
         isDragging = false
         pressPoint = nil
         onMoved?()
@@ -2727,6 +2752,21 @@ private final class MiniPlayerMatte: NSView {
     }
 }
 
+/// A picture of the video, filling its place as the video does.
+private final class MiniPlayerStill: NSView {
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.contentsGravity = .resizeAspectFill
+        layer?.masksToBounds = true
+        layer?.backgroundColor = .black
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
 /// A holder whose y runs down, for the card's controls.
 private final class MiniPlayerControls: NSView {
     override var isFlipped: Bool { true }
@@ -2878,7 +2918,7 @@ final class MiniPlayerProgress: NSView {
 /// the app in front, floats over other apps' windows, on every space and beside full screen windows, as the Mac's
 /// Picture in Picture does, and stays when Zigzag isn't in front. Its shadow is the window's, in the card's shape.
 final class MiniPlayerPanel: NSPanel {
-    init(card: MiniPlayerView) {
+    init() {
         // Its window is made as it first shows: a video docked straight away may never need it.
         super.init(contentRect: NSRect(x: 0, y: 0, width: 320, height: 180), styleMask: [.borderless, .nonactivatingPanel],
                    backing: .buffered, defer: true)
@@ -2894,7 +2934,6 @@ final class MiniPlayerPanel: NSPanel {
         animationBehavior = .none
         tabbingMode = .disallowed
         contentView = MiniPlayerPanelContent(frame: NSRect(origin: .zero, size: frame.size))
-        take(card)
     }
 
     /// Takes the card in, filling the panel: at first, and back from the sidebar's dock (#711).

@@ -13,16 +13,12 @@ final class MiniPlayerDock: NSView {
     }
     /// Folded into its row by minimize.
     var isFolded = false
-    /// The floating card is held over the sidebar: the slot shows where it would go.
-    var isTarget = false {
-        didSet { if isTarget != oldValue { refresh() } }
-    }
     /// The slot's full size, whatever of it shows.
     var slot: CGSize = .zero {
         didSet { if slot != oldValue { needsLayout = true } }
     }
-    /// A card is in it or on its way, or one is held over the sidebar: the sidebar keeps room for it.
-    var isWanted: Bool { card != nil || isReserved || isTarget }
+    /// A card is in it or on its way: the sidebar keeps room for it.
+    var isWanted: Bool { card != nil || isReserved }
     /// The floating card is gliding to the slot.
     var isReserved = false
 
@@ -43,7 +39,7 @@ final class MiniPlayerDock: NSView {
 
     // Folded, nothing of it is there to press; the slot itself never takes a press, only the card in it.
     override func hitTest(_ point: NSPoint) -> NSView? {
-        guard isShown || isTarget, let hit = super.hitTest(point), hit !== self else { return nil }
+        guard isShown, let hit = super.hitTest(point), hit !== self else { return nil }
         return hit
     }
 
@@ -79,7 +75,6 @@ final class MiniPlayerDock: NSView {
         tab = nil
         isReserved = false
         isFolded = false
-        isTarget = false
         refresh()
         if had { onEmptied?() }
     }
@@ -115,12 +110,8 @@ final class MiniPlayerDock: NSView {
 
     private func refresh() {
         Tokens.Motion.withoutAnimation {
-            let target = isTarget && card == nil
-            let accent = Tokens.Color.accent
             // Clear while the card is on its way, so the slot never shows as a black box.
-            layer?.backgroundColor = target ? cgColor(accent.withAlphaComponent(Tokens.Color.dropAlpha)) : card == nil ? nil : .black
-            layer?.borderWidth = target ? Tokens.Metric.dropEdge : 0
-            layer?.borderColor = target ? cgColor(accent.withAlphaComponent(Tokens.Color.dropEdgeAlpha)) : nil
+            layer?.backgroundColor = card == nil ? nil : .black
         }
     }
 }
