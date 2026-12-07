@@ -1164,6 +1164,73 @@ struct MiniPlayerDockTests {
         try await wait("the dark card fades away") { !card.debugPlaceholderShows }
     }
 
+    /// A still WebKit hands back after its card has gone (you came back, closed the card, closed the tab) is left
+    /// alone, never used on a card that's gone or the next one.
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aStillForACardThatsGoneIsLeftAlone() async throws {
+        MiniPlayer.debugStillDelay = 0.05
+        defer { MiniPlayer.debugStillDelay = 0 }
+        try await autoplaying { controller, manager, tab, other in
+            let player = controller.miniPlayer
+            try await wait("its sound reaches the tab") { tab.isPlayingAudio }
+            var inFlight = 0
+            for round in 0..<50 {
+                let asked = player.debugStillsAsked, used = player.debugStillsUsed, dropped = player.debugStillsDropped
+                manager.select(other)
+                try await wait("a still is asked for (\(round))", seconds: 2) { player.debugStillsAsked > asked || !player.holds(tab) }
+                guard player.debugStillsAsked > asked else { continue }
+                inFlight += 1
+                // Gone while WebKit is still making it.
+                if round.isMultiple(of: 2) { manager.select(tab) } else { player.close(); manager.select(tab) }
+                #expect(player.card == nil)
+                try await wait("the still comes (\(round))", seconds: 2) { player.debugStillsUsed + player.debugStillsDropped > used + dropped }
+                #expect(player.debugStillsUsed == used && player.debugStillsDropped == dropped + 1, "a still was used on a card that had gone")
+                // Closing the card paused it.
+                _ = try await tab.webView?.callAsyncJavaScript("document.getElementById('v').play(); return true", contentWorld: .page)
+                try await wait("the video plays again (\(round))") {
+                    tab.webView.flatMap { PageVideos.shared.frames(in: $0).first(where: \.isMain)?.videos.first }?.isPlaying == true
+                }
+            }
+            #expect(inFlight >= 25, "too few stills were in flight: \(inFlight)")
+            // Its tab closed while the still is being made.
+            let asked = player.debugStillsAsked, dropped = player.debugStillsDropped
+            manager.select(other)
+            try await wait("a still is asked for", seconds: 2) { player.debugStillsAsked > asked || !player.holds(tab) }
+            manager.close(tab)
+            try await wait("the still comes", seconds: 2) { player.debugStillsDropped > dropped || player.debugStillsAsked == asked }
+            #expect(player.card == nil || !player.holds(tab))
+        }
+    }
+
+    /// WebKit gives a closing page's pending stills back at once, with no picture, from inside its own work: the
+    /// player looks at it a turn later, and only for the card up then.
+    @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
+    func aStillGivenBackAtOnceWithNoPictureIsHarmless() async throws {
+        try await autoplaying { controller, manager, tab, other in
+            let player = controller.miniPlayer
+            try await wait("its sound reaches the tab") { tab.isPlayingAudio }
+            manager.select(other)
+            try await wait("the card shows", seconds: 2) { player.holds(tab) && !player.debugCardHidden }
+            let card = try #require(player.card)
+            let still = card.debugStill?.image
+            let handler = player.debugStillHandler()
+            let used = player.debugStillsUsed, dropped = player.debugStillsDropped
+            // Called from inside, as WebKit does: nothing is touched then.
+            handler(nil, nil)
+            #expect(player.debugStillsUsed == used && player.debugStillsDropped == dropped)
+            try await wait("it's looked at a turn later") { player.debugStillsUsed == used + 1 }
+            #expect(player.card === card && card.debugStill?.image === still)
+            // The card gone, then the page closing: given back after, at once, it's left alone.
+            let late = player.debugStillHandler()
+            player.close()
+            late(nil, nil)
+            manager.close(tab)
+            late(nil, nil)
+            try await wait("both are left alone") { player.debugStillsDropped == dropped + 2 }
+            #expect(player.debugStillsUsed == used + 1 && player.card == nil)
+        }
+    }
+
     /// A sidebar at the edge of having room: a video neither goes back and forth as the window is nudged, nor
     /// with rows of other tabs' sound coming and going.
     @Test func aSidebarAtItsEdgeKeepsToOnePlace() throws {

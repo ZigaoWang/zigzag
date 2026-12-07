@@ -11,12 +11,15 @@ import WebKit
 /// Docked (#711), the same card sits in the sidebar above its tab's now-playing row (`MiniPlayerDock`) instead of in
 /// its panel, while the sidebar is shown in a window in sight and tall enough for it; it floats otherwise.
 /// The card shows at once with a still of the video; its page goes in once you've stayed away (`stayDelay`).
+@MainActor
 final class MiniPlayer {
     private weak var controller: BrowserWindowController?
     private var model = MiniPlayerModel()
     private(set) weak var tab: Tab?
     private weak var webView: BrowserWebView?
-    private(set) var card: MiniPlayerView?
+    private(set) var card: MiniPlayerView? { didSet { if card !== oldValue { cardGeneration &+= 1 } } }
+    /// Which card is up: a reply for one that's gone (a still from WebKit) is told apart by it, never by the card.
+    private var cardGeneration = 0
     /// The floating panel the card is in, while it shows.
     private var panel: MiniPlayerPanel?
     /// The window moving or resizing, or the screens changing: the card keeps to its place.
@@ -697,16 +700,16 @@ final class MiniPlayer {
     /// where the video is first, so a page scrolled since it last spoke never gives a slice of something else.
     private func takeStill(in webView: WKWebView, for card: MiniPlayerView) {
         guard webView.window != nil, let frame = currentFrame else { return }
-        let index = videoIndex
-        Task { [weak self, weak card] in
+        let index = videoIndex, generation = cardGeneration
+        Task { @MainActor [weak self] in
             _ = await PageVideos.shared.run("report", in: frame, of: webView)
-            guard let self, let card, self.card === card, !self.isLive, self.videoIndex == index, let fresh = self.currentFrame,
+            guard let self, self.cardGeneration == generation, !self.isLive, self.videoIndex == index, let fresh = self.currentFrame,
                   let video = fresh.videos.first(where: { $0.index == index }),
                   MiniPlayerLayout.showsPicture(video, inFrame: false, frameFound: true) else { return }
             var origin = CGPoint.zero
             if !fresh.isMain {
                 // A frame's video: where the frame is in its page.
-                guard let found = await PageVideos.shared.origin(of: fresh, in: webView), self.card === card, !self.isLive else { return }
+                guard let found = await PageVideos.shared.origin(of: fresh, in: webView), self.cardGeneration == generation, !self.isLive else { return }
                 origin = found
                 self.frameOrigin = found
             }
@@ -722,32 +725,61 @@ final class MiniPlayer {
             config.afterScreenUpdates = false
             config.rect = seen
             config.snapshotWidth = NSNumber(value: Double(min(seen.width, MiniPlayerLayout.maximumWidth)))
-            let asked = Date()
-            webView.takeSnapshot(with: config) { [weak self, weak card] image, _ in
-                let use = { [weak self, weak card] in
-                    guard let self, let card, self.card === card else { return }
-                    #if DEBUG
-                    self.debugStillTook = image == nil ? nil : Date().timeIntervalSince(asked)
-                    #endif
-                    guard let image, let still = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
-                    // Its page already shows, or the dark card does: nothing changes under the eye.
-                    guard !self.showsLive, self.hiddenCard === card else { return }
-                    card.setStill(still, part: part, animated: false)
-                    self.showsPicture()
-                    self.reveal(card)
-                }
-                #if DEBUG
-                if Self.debugStillDelay > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + Self.debugStillDelay, execute: use); return }
-                #endif
-                use()
-            }
+            #if DEBUG
+            self.debugStillsAsked += 1
+            #endif
+            webView.takeSnapshot(with: config, completionHandler: Self.stillHandler(for: self, generation: generation, part: part))
         }
+    }
+
+    /// What WebKit calls with the still. WebKit may call it from inside its own work, a closing page's teardown
+    /// among it (with no picture): it keeps the picture and nothing else, and the player looks at it on the next
+    /// turn of the main loop, by the card's generation.
+    nonisolated static func stillHandler(for player: MiniPlayer, generation: Int, part: CGRect) -> @Sendable (NSImage?, (any Error)?) -> Void {
+        let asked = Date()
+        return { [weak player] image, _ in
+            let still = image?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+            let came = Date().timeIntervalSince(asked)
+            let deliver = { @MainActor [weak player] in player?.stillCame(still, part: part, generation: generation, took: came) }
+            #if DEBUG
+            let delay = MiniPlayer.debugStillDelay
+            if delay > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + delay) { MainActor.assumeIsolated(deliver) }; return }
+            #endif
+            DispatchQueue.main.async { MainActor.assumeIsolated(deliver) }
+        }
+    }
+
+    /// The still came: used only by the card it was taken for, while that card still waits for its picture.
+    private func stillCame(_ still: CGImage?, part: CGRect, generation: Int, took: TimeInterval) {
+        guard cardGeneration == generation, let card else {
+            #if DEBUG
+            debugStillsDropped += 1
+            #endif
+            return
+        }
+        #if DEBUG
+        debugStillsUsed += 1
+        debugStillTook = still == nil ? nil : took
+        #endif
+        // Its page already shows, or the dark card does: nothing changes under the eye.
+        guard let still, !showsLive, hiddenCard === card else { return }
+        card.setStill(still, part: part, animated: false)
+        showsPicture()
+        reveal(card)
     }
     #if DEBUG
     /// Scripted checks: a still slow to come.
-    static var debugStillDelay: TimeInterval = 0
+    nonisolated(unsafe) static var debugStillDelay: TimeInterval = 0
     /// Scripted checks: how long the last still took; nil when none could be made.
     private(set) var debugStillTook: TimeInterval?
+    /// Scripted checks: stills asked of WebKit, and those that came for the card up or for one gone.
+    private(set) var debugStillsAsked = 0
+    private(set) var debugStillsUsed = 0
+    private(set) var debugStillsDropped = 0
+    /// Scripted checks: a still as WebKit would give it, for the card up now.
+    func debugStillHandler() -> @Sendable (NSImage?, (any Error)?) -> Void {
+        Self.stillHandler(for: self, generation: cardGeneration, part: CGRect(x: 0, y: 0, width: 1, height: 1))
+    }
     #endif
 
     /// The card shows its page, the still gone from over it.
