@@ -4129,6 +4129,17 @@ final class SplitDropHint: NSView {
 /// so it reads as pressed in on any color, black and white included. Nothing to click or dismiss; ⌘T and the
 /// sidebar's New Tab are where a tab comes from.
 final class EmptySpaceMark: NSView {
+    /// The outline nudged down a point, less the outline: kept, as working it out takes milliseconds.
+    private static func rim(of ink: CGPath) -> CGPath {
+        if let kept = rims.first(where: { $0.ink === ink }) { return kept.rim }
+        let below = CGMutablePath(); below.addPath(ink, transform: CGAffineTransform(translationX: 0, y: -1))
+        let rim = below.subtracting(ink)
+        if rims.count >= 4 { rims.removeFirst() }
+        rims.append((ink, rim))
+        return rim
+    }
+    private static var rims: [(ink: CGPath, rim: CGPath)] = []
+
     /// Margin for the text shadow on pictures, so it isn't clipped.
     static let margin: CGFloat = 6
     static let size = NSSize(width: 28 * WordmarkView.aspect + margin * 2, height: 28 + margin * 2)
@@ -4176,11 +4187,9 @@ final class EmptySpaceMark: NSView {
             context.fillPath()
             return
         }
-        let below = CGMutablePath(); below.addPath(ink, transform: CGAffineTransform(translationX: 0, y: -1))
-
         // The rim of light under each letter: the outline nudged down, less the letters themselves.
         context.saveGState()
-        context.addPath(below.subtracting(ink))
+        context.addPath(Self.rim(of: ink))
         context.setFillColor(NSColor.white.withAlphaComponent(dark ? 0.2 : 0.75).cgColor)
         context.fillPath()
         context.restoreGState()
