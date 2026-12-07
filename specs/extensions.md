@@ -221,6 +221,9 @@
 - What the extension plays back while the audio service doesn't answer → dropped after 3 seconds, until the capture ends; Zigzag stays responsive.
   Test: NativeAudioOutTests.aPlayerThatNeverStartsDropsThePlaybackNotTheApp
   Test: NativeAudioOutTests.aPlayerThatStartsAfterTheDeadlineIsStopped
+- macOS's audio service going quiet once a streamed tab is being heard, while the tab plays → after 3 seconds with no sound from it, the tap on WebKit's sound is taken down off the main thread and the capture ends the same way; a paused tab is never counted.
+  Test: SharedSoundGateTests.aTapThatGoesQuietWhileTheTabPlaysIsTakenDown
+  Test: SharedSoundGateTests.aQuietTapIsNoStallWhileTheTabIsSilent
 
 ## Background
 - A page's message to an extension unanswered after 3 seconds → Zigzag starts that extension's background, at most once every 10 seconds.
