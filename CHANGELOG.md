@@ -10,7 +10,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Fixed
 - Swiping between spaces into or out of a split view, each page keeps its bar above it the whole way, or stays without one if you turned the bars off, instead of the bars appearing and the pages jumping down as you let go. The gap between the pages stays as well, instead of closing for a moment as you let go. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Swiping between spaces into or out of a split view, each page keeps its bar above it the whole way, or stays without one if you turned the bars off, instead of the bars appearing and the pages jumping down as you let go. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Switching to a tab that can't be shown as you left it (left more than a day ago, resized since, at another address by now, or opened in the background) no longer waits for the page to draw either: the page's own color shows for a moment and the page takes over as soon as it's ready. A page wider than 1280 points now shows as you left it too.
 
 ## [1.0.0] - 2026-11-30

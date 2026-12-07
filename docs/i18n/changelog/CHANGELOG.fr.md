@@ -9,7 +9,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ### Corrections
 - Lors d’un balayage entre espaces vers une vue partagée ou depuis celle-ci, chaque page garde sa barre au-dessus d’elle tout du long, ou reste sans barre si vous les avez désactivées, au lieu que les barres apparaissent et que les pages sautent vers le bas quand vous relâchez. L’espace entre les pages reste lui aussi, au lieu de se refermer un instant quand vous relâchez. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Lors d’un balayage entre espaces vers une vue partagée ou depuis celle-ci, chaque page garde sa barre au-dessus d’elle tout du long, ou reste sans barre si vous les avez désactivées, au lieu que les barres apparaissent et que les pages sautent vers le bas quand vous relâchez. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Passer à un onglet qui ne peut pas s’afficher tel que vous l’avez laissé (quitté depuis plus d’un jour, redimensionné depuis, désormais à une autre adresse ou ouvert en arrière-plan) n’attend plus non plus que la page soit dessinée : la couleur de la page s’affiche un instant, et la page prend le relais dès qu’elle est prête. Les pages de plus de 1280 points de large s’affichent désormais elles aussi telles que vous les avez laissées.
 
 ## [1.0.0] - 2026-11-30

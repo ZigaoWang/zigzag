@@ -9,7 +9,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Düzeltmeler
 - Space’ler arasında bölünmüş görünüme doğru ya da ondan çıkarken kaydırdığınızda her sayfa üstündeki çubuğunu baştan sona koruyor, çubukları kapattıysanız çubuksuz kalıyor. Bıraktığınızda çubuklar birden belirmiyor, sayfalar da aşağı sıçramıyor. Sayfalar arasındaki boşluk da kalıyor, bıraktığınızda bir an kapanmıyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Space’ler arasında bölünmüş görünüme doğru ya da ondan çıkarken kaydırdığınızda her sayfa üstündeki çubuğunu baştan sona koruyor, çubukları kapattıysanız çubuksuz kalıyor. Bıraktığınızda çubuklar birden belirmiyor, sayfalar da aşağı sıçramıyor. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Bıraktığınız gibi gösterilemeyen bir sekmeye geçmek de (bir günden uzun süre önce bırakılmış, o zamandan beri boyutu değişmiş, artık başka bir adreste olan veya arka planda açılmış) artık sayfanın çizilmesini beklemiyor: bir an için sayfanın kendi rengi görünür ve sayfa hazır olur olmaz yerini alır. 1280 noktadan geniş sayfalar da artık bıraktığınız gibi görünür.
 
 ## [1.0.0] - 2026-11-30

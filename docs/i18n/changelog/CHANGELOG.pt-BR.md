@@ -9,7 +9,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Corrigido
 - Ao deslizar entre espaços para uma visualização dividida ou saindo dela, cada página mantém sua barra acima o tempo todo, ou continua sem ela se você desativou as barras, em vez de as barras aparecerem e as páginas pularem para baixo ao soltar. O espaço entre as páginas também se mantém, em vez de fechar por um instante ao soltar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Ao deslizar entre espaços para uma visualização dividida ou saindo dela, cada página mantém sua barra acima o tempo todo, ou continua sem ela se você desativou as barras, em vez de as barras aparecerem e as páginas pularem para baixo ao soltar. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Trocar para uma aba que não pode ser mostrada como você a deixou (deixada há mais de um dia, redimensionada desde então, já em outro endereço ou aberta em segundo plano) também não espera mais a página ser desenhada: a cor da página aparece por um instante e a página assume assim que fica pronta. Páginas com mais de 1280 pontos de largura agora também aparecem como você as deixou.
 
 ## [1.0.0] - 2026-11-30

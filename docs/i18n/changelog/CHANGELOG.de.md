@@ -9,7 +9,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Behoben
 - Beim Wischen zwischen Spaces in eine geteilte Ansicht hinein oder aus ihr heraus behält jede Seite die ganze Zeit ihre Leiste über sich oder bleibt ohne Leiste, wenn du die Leisten ausgeschaltet hast. Die Leisten tauchen nicht mehr erst beim Loslassen auf, und die Seiten springen nicht mehr nach unten. Auch der Spalt zwischen den Seiten bleibt, statt sich beim Loslassen kurz zu schließen. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
-- Beim Wischen zwischen Spaces in eine geteilte Ansicht hinein oder aus ihr heraus behält jede Seite die ganze Zeit ihre Leiste über sich oder bleibt ohne Leiste, wenn du die Leisten ausgeschaltet hast. Die Leisten tauchen nicht mehr erst beim Loslassen auf, und die Seiten springen nicht mehr nach unten. ([#649](https://github.com/ZigaoWang/zigzag/issues/649))
 - Auch der Wechsel zu einem Tab, der sich nicht so zeigen lässt, wie du ihn verlassen hast (vor mehr als einem Tag verlassen, seitdem in der Größe geändert, inzwischen auf einer anderen Adresse oder im Hintergrund geöffnet), wartet nicht mehr, bis die Seite gezeichnet ist: Für einen Moment erscheint die Farbe der Seite, und die Seite übernimmt, sobald sie bereit ist. Seiten, die breiter als 1280 Punkt sind, erscheinen jetzt ebenfalls so, wie du sie verlassen hast.
 
 ## [1.0.0] - 2026-11-30
