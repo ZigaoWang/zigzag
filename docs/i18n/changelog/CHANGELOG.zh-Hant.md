@@ -11,7 +11,7 @@
 
 ### 新功能
 - 打開「設定 › 分頁 › Vim 按鍵」後，⌃J 和 ⌃K 在 Zigzag Mini 的指令列、⌃⌘N 打開的指令列，以及從螢幕邊緣拉出的側邊欄裡新分頁的指令列中，也能在列表裡移動。以前只有瀏覽器視窗的指令列認它們。感謝 [Laughing0900](https://github.com/Laughing0900)。([#717](https://github.com/ZigaoWang/zigzag/issues/717))
-- 網站設定和「設定 › 隱私 › 網站」的「使用者代理」選單裡新增「Safari（最新）」：對拒絕舊版本的網站，告訴它是最新的 Safari；Mac 上的 Safari 較新時，就用那個版本。裝著舊版 Safari 的 Mac 上，Zigzag 告訴 Slack 的版本現在也會跟著 Safari 的發布走。感謝 [Lakeland97](https://github.com/Lakeland97)。([#719](https://github.com/ZigaoWang/zigzag/issues/719))
+- 網站設定和「設定 › 隱私 › 網站」的「使用者代理」選單裡新增「Safari（最新）」：對拒絕舊版本的網站，告訴它是最新的 Safari；Mac 上的 Safari 較新時，就用那個版本。Zigzag 告訴 Slack 是另一個 Safari 時，現在用的是最新的 Safari，不再固定為 Safari 26。感謝 [Lakeland97](https://github.com/Lakeland97)。([#719](https://github.com/ZigaoWang/zigzag/issues/719))
 
 ### 變更
 - 離開一個正在有聲播放影片的分頁，小播放器會馬上出現，每次都是，而且一出現裡面就有影片的畫面，位置始終是「設定 › 分頁 › 小播放器」裡選的：懸浮，或是在側邊欄中。只有這個設定，以及小播放器或正在播放那一列上的停靠按鈕，才會改變它出現的位置：把小播放器拖到側邊欄上不再停靠，停靠的影片也不能再拖出去。側邊欄隱藏或太矮放不下影片時，它會浮在外面，不再藏進那一列；最小化或關掉過的小播放器，下次在影片播放時離開那個分頁，還會再出現。 ([#711](https://github.com/ZigaoWang/zigzag/issues/711))

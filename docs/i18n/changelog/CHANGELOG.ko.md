@@ -6,7 +6,7 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ### 새로운 기능
 - 설정 › 탭 › Vim 키를 켜면 Zigzag Mini의 명령 막대, ⌃⌘N으로 여는 명령 막대, 화면 가장자리에서 꺼내는 사이드바의 새 탭 명령 막대에서도 ⌃J와 ⌃K로 목록을 이동합니다. 이전에는 브라우저 윈도우의 명령 막대에서만 됐습니다. [Laughing0900](https://github.com/Laughing0900) 님께 감사드립니다. ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
-- 사이트 제어와 설정 › 개인정보 보호 › 사이트의 사용자 에이전트 메뉴에 있는 Safari (최신)은 이전 버전을 거부하는 사이트에 최신 Safari로, Mac의 Safari가 더 새로우면 그 버전으로 알립니다. 이전 Safari가 설치된 Mac에서 Zigzag가 Slack에 알리는 버전도 이제 Safari 출시에 맞춰 올라갑니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
+- 사이트 제어와 설정 › 개인정보 보호 › 사이트의 사용자 에이전트 메뉴에 있는 Safari (최신)은 이전 버전을 거부하는 사이트에 최신 Safari로, Mac의 Safari가 더 새로우면 그 버전으로 알립니다. Zigzag가 Slack에 다른 Safari로 알릴 때도 이제 고정된 Safari 26 대신 최신 Safari로 알립니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
 
 ### 변경 사항
 - 소리와 함께 비디오가 재생 중인 탭을 떠나면 미니 플레이어가 그 순간, 매번, 비디오의 이미지가 이미 들어간 채로 나타납니다. 나타나는 위치는 언제나 설정 › 탭 › 미니 플레이어에서 고른 대로 띄우기 또는 사이드바입니다. 위치를 바꾸는 것은 이 설정과 플레이어나 지금 재생 중 행의 고정 버튼뿐입니다. 플레이어를 사이드바 위로 드래그해도 더 이상 고정되지 않고, 고정된 비디오는 더 이상 밖으로 드래그되지 않습니다. 사이드바가 가려져 있거나 비디오를 보여 주기에 너무 낮으면 행 안에 숨지 않고 떠 있으며, 최소화하거나 닫았던 플레이어도 비디오가 재생되는 동안 그 탭을 다음에 떠날 때 다시 나타납니다. ([#711](https://github.com/ZigaoWang/zigzag/issues/711))

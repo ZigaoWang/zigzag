@@ -14,7 +14,7 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ### 新功能
 - 打开“设置 › 标签页 › Vim 键位”后，⌃J 和 ⌃K 在 Zigzag Mini 的命令栏、⌃⌘N 打开的命令栏，以及从屏幕边缘拉出的边栏里新标签页的命令栏中，也能在列表里移动。以前只有浏览器窗口的命令栏认它们。感谢 [Laughing0900](https://github.com/Laughing0900)。([#717](https://github.com/ZigaoWang/zigzag/issues/717))
-- 网站设置和“设置 › 隐私 › 网站”的“用户代理”菜单里新增“Safari（最新）”：对拒绝旧版本的网站，告诉它是最新的 Safari；Mac 上的 Safari 更新时，就用那个版本。装着旧版 Safari 的 Mac 上，Zigzag 告诉 Slack 的版本现在也会跟着 Safari 的发布走。感谢 [Lakeland97](https://github.com/Lakeland97)。([#719](https://github.com/ZigaoWang/zigzag/issues/719))
+- 网站设置和“设置 › 隐私 › 网站”的“用户代理”菜单里新增“Safari（最新）”：对拒绝旧版本的网站，告诉它是最新的 Safari；Mac 上的 Safari 更新时，就用那个版本。Zigzag 告诉 Slack 是另一个 Safari 时，现在用的是最新的 Safari，不再固定为 Safari 26。感谢 [Lakeland97](https://github.com/Lakeland97)。([#719](https://github.com/ZigaoWang/zigzag/issues/719))
 
 ### 更改
 - 离开一个正在有声播放视频的标签页，小播放器会马上出现，每次都是，而且一出现里面就有视频的画面，位置始终是“设置 › 标签页 › 小播放器”里选的：悬浮，或者在边栏中。只有这个设置，以及小播放器或正在播放那一行上的停靠按钮，才会改变它出现的位置：把小播放器拖到边栏上不再停靠，停靠的视频也不能再拖出去。边栏隐藏或者太矮放不下视频时，它会浮在外面，不再藏进那一行；最小化或关掉过的小播放器，下次在视频播放时离开那个标签页，还会再出现。 ([#711](https://github.com/ZigaoWang/zigzag/issues/711))
