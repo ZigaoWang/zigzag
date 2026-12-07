@@ -737,9 +737,16 @@ struct MiniPlayerDockTests {
                 try await wait("\(docked): back in its page") { !player.isShowing && inPageCard(session.webView) }
                 try await Task.sleep(for: .milliseconds(300))
                 manager.select(other)
-                try await wait("\(docked): minimized earlier, it comes back") { player.holds(tab) && !player.debugCardHidden }
+                try await wait("\(docked): minimized earlier, it comes back") { player.holds(tab) && !player.debugCardHidden && cardShows(player) }
+                #expect(!player.isFolded && player.isDocked == docked, "\(docked)")
+                // Docked, before its page is in, it shows over the rows where it will sit.
+                if docked, !player.debugShowsLive, let card = player.card {
+                    #expect(card.isDocked && sidebar.convert(card.bounds, from: card) == sidebar.dockCardFrame, "\(docked): at its place before the take")
+                }
+                // Its page in, the rows make room for it.
+                try await wait("\(docked): its page is in the card") { player.debugShowsLive }
                 sidebar.layoutSubtreeIfNeeded()
-                #expect(!player.isFolded && player.isDocked == docked && cardShows(player) && (!docked || sidebar.dockShows), "\(docked)")
+                #expect(!player.isFolded && player.isDocked == docked && cardShows(player) && (!docked || (sidebar.dockShows && !sidebar.playerDock.isOverlay)), "\(docked)")
                 // Closed: its video stops, and stays in its page while it's paused.
                 player.card?.debugPress("close")
                 #expect(!player.isShowing)
