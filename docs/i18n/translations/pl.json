@@ -9979,6 +9979,54 @@
         "value": "Usypiaj zajęte karty w tle"
       }
     },
+    "15 Minutes": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "15 minut"
+      }
+    },
+    "30 Minutes": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "30 minut"
+      }
+    },
+    "1 Hour": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "1 godzina"
+      }
+    },
+    "2 Hours": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "2 godziny"
+      }
+    },
+    "4 Hours": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "4 godziny"
+      }
+    },
+    "Put tabs to sleep after": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Usypiaj karty po"
+      }
+    },
+    "A tab you haven’t looked at sleeps to save memory and wakes when you go back to it. Zigzag still puts tabs to sleep sooner when your Mac is short of memory.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Karta, na którą nie patrzysz, zostaje uśpiona, aby oszczędzać pamięć, i budzi się, gdy do niej wrócisz. Zigzag usypia karty wcześniej, gdy Macowi brakuje pamięci."
+      }
+    },
+    "sleep suspend memory unload discard tabs asleep idle saver timeout": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "uśpienie usypiaj pamięć zwolnij karty bezczynne czas sleep suspend memory unload discard tabs asleep idle saver timeout"
+      }
+    },
     "QR code of the address": {
       "stringUnit": {
         "state": "translated",

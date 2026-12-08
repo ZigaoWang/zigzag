@@ -9602,6 +9602,54 @@
         "value": "Усыплять занятые фоновые вкладки"
       }
     },
+    "15 Minutes": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "15 минут"
+      }
+    },
+    "30 Minutes": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "30 минут"
+      }
+    },
+    "1 Hour": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "1 час"
+      }
+    },
+    "2 Hours": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "2 часа"
+      }
+    },
+    "4 Hours": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "4 часа"
+      }
+    },
+    "Put tabs to sleep after": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Усыплять вкладки через"
+      }
+    },
+    "A tab you haven’t looked at sleeps to save memory and wakes when you go back to it. Zigzag still puts tabs to sleep sooner when your Mac is short of memory.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Вкладка, на которую вы не смотрели, засыпает, чтобы сэкономить память, и просыпается, когда вы к ней возвращаетесь. Когда на вашем Mac не хватает памяти, Zigzag усыпляет вкладки раньше."
+      }
+    },
+    "sleep suspend memory unload discard tabs asleep idle saver timeout": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "сон спящий режим усыплять память выгрузить вкладки время sleep suspend memory unload discard tabs asleep idle saver timeout"
+      }
+    },
     "QR code of the address": {
       "stringUnit": {
         "state": "translated",

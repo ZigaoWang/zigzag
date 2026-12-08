@@ -9247,6 +9247,54 @@
         "value": "바쁜 백그라운드 탭 잠재우기"
       }
     },
+    "15 Minutes": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "15분"
+      }
+    },
+    "30 Minutes": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "30분"
+      }
+    },
+    "1 Hour": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "1시간"
+      }
+    },
+    "2 Hours": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "2시간"
+      }
+    },
+    "4 Hours": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "4시간"
+      }
+    },
+    "Put tabs to sleep after": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "탭 잠재우기 시간"
+      }
+    },
+    "A tab you haven’t looked at sleeps to save memory and wakes when you go back to it. Zigzag still puts tabs to sleep sooner when your Mac is short of memory.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "한동안 보지 않은 탭은 메모리를 절약하기 위해 잠자기 상태가 되고, 다시 돌아가면 깨어납니다. Mac의 메모리가 부족하면 Zigzag는 탭을 더 일찍 잠재웁니다."
+      }
+    },
+    "sleep suspend memory unload discard tabs asleep idle saver timeout": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "잠자기 잠재우기 메모리 해제 탭 시간 sleep suspend memory unload discard tabs asleep idle saver timeout"
+      }
+    },
     "QR code of the address": {
       "stringUnit": {
         "state": "translated",

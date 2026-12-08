@@ -9727,6 +9727,54 @@
         "value": "Suspender pestañas ocupadas en segundo plano"
       }
     },
+    "15 Minutes": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "15 minutos"
+      }
+    },
+    "30 Minutes": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "30 minutos"
+      }
+    },
+    "1 Hour": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "1 hora"
+      }
+    },
+    "2 Hours": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "2 horas"
+      }
+    },
+    "4 Hours": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "4 horas"
+      }
+    },
+    "Put tabs to sleep after": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Suspender pestañas tras"
+      }
+    },
+    "A tab you haven’t looked at sleeps to save memory and wakes when you go back to it. Zigzag still puts tabs to sleep sooner when your Mac is short of memory.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Una pestaña que no has mirado se suspende para ahorrar memoria y se reactiva cuando vuelves a ella. Zigzag suspende las pestañas antes cuando tu Mac tiene poca memoria."
+      }
+    },
+    "sleep suspend memory unload discard tabs asleep idle saver timeout": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "suspender suspendida memoria liberar pestañas inactiva tiempo sleep suspend memory unload discard tabs asleep idle saver timeout"
+      }
+    },
     "QR code of the address": {
       "stringUnit": {
         "state": "translated",

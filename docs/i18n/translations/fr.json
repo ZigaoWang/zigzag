@@ -8960,6 +8960,54 @@
         "value": "Mettre en veille les onglets gourmands en arrière-plan"
       }
     },
+    "15 Minutes": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "15 minutes"
+      }
+    },
+    "30 Minutes": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "30 minutes"
+      }
+    },
+    "1 Hour": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "1 heure"
+      }
+    },
+    "2 Hours": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "2 heures"
+      }
+    },
+    "4 Hours": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "4 heures"
+      }
+    },
+    "Put tabs to sleep after": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Mettre les onglets en veille après"
+      }
+    },
+    "A tab you haven’t looked at sleeps to save memory and wakes when you go back to it. Zigzag still puts tabs to sleep sooner when your Mac is short of memory.": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "Un onglet que vous n’avez pas regardé se met en veille pour économiser la mémoire et se réveille quand vous y revenez. Zigzag met les onglets en veille plus tôt quand votre Mac manque de mémoire."
+      }
+    },
+    "sleep suspend memory unload discard tabs asleep idle saver timeout": {
+      "stringUnit": {
+        "state": "translated",
+        "value": "veille mémoire décharger onglets inactif délai sleep suspend memory unload discard tabs asleep idle saver timeout"
+      }
+    },
     "QR code of the address": {
       "stringUnit": {
         "state": "translated",
