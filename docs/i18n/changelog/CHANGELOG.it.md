@@ -4,9 +4,6 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
-### Novità
-- Impostazioni › Pannelli ha Sospendi i pannelli dopo, da 15 minuti a 4 ore, o Mai: quanto resta attivo un pannello che non hai guardato. 1 ora resta il valore predefinito, e i pannelli vengono ancora sospesi prima quando al Mac manca memoria. Grazie a [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
-
 ## [1.0.0] - 2026-11-30
 
 I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e Pages; le passkey compaiono sotto i campi di accesso; e le app di IA possono ricevere solo i pannelli che dai loro. Lo scorrimento, i controlli del sito, la barra laterale e i pannelli di Zigzag sono più calmi e allineati ovunque.
@@ -47,6 +44,7 @@ I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e P
 - Con Impostazioni › Pannelli › Tasti Vim attivo, ⌃J e ⌃K scorrono anche l’elenco della barra dei comandi in Zigzag Mini, nella barra dei comandi che apre ⌃⌘N e in quella di Nuovo pannello nella barra laterale dal bordo dello schermo. Prima li prendeva solo la barra dei comandi di una finestra del browser. Grazie a [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - Safari (più recente), nel menu User agent dei Controlli del sito e di Impostazioni › Privacy › Siti, si presenta a un sito come il Safari più recente, o quello del tuo Mac se è più nuovo, per i siti che rifiutano le versioni meno recenti. Quando Zigzag si presenta a Slack come un altro Safari, ora è il più recente invece di un Safari 26 fisso. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
 - Quando un sito rifiuta Zigzag con una pagina che dice che il browser è troppo vecchio o non supportato, un avviso lo segnala e offre Controlli del sito, dove si può cambiare lo user agent. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
+- Impostazioni › Pannelli ha Sospendi i pannelli dopo, da 15 minuti a 4 ore, o Mai: quanto resta attivo un pannello che non hai guardato. 1 ora resta il valore predefinito, e i pannelli vengono ancora sospesi prima quando al Mac manca memoria. Grazie a [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
 
 ### Modifiche
 - Ora puoi fissare quante estensioni vuoi. La barra degli indirizzi ne mostra tre: un’estensione appena fissata compare subito lì, e quella che le lascia il posto resta fissata, in cima alle estensioni in Controlli del sito. Nel menu di un’estensione ora si legge Fissa nella barra degli indirizzi e Rimuovi dalla barra degli indirizzi, perché fissarla vale per tutti i siti. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))

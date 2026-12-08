@@ -4,9 +4,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
-### Yeni Özellikler
-- Ayarlar › Sekmeler’de artık Sekmeleri şu süreden sonra uykuya al var: bakmadığınız bir sekmenin ne kadar uyanık kalacağını 15 Dakika ile 4 Saat arasında ya da Hiçbir Zaman olarak seçebilirsiniz. Varsayılan hâlâ 1 Saat ve Mac’inizin belleği azaldığında sekmeler yine daha erken uykuya alınır. Teşekkürler: [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
-
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.
@@ -47,6 +44,7 @@ Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılı
 - Ayarlar › Sekmeler › Vim tuşları açıkken ⌃J ve ⌃K artık Zigzag Mini’nin komut çubuğunda, ⌃⌘N’nin açtığı komut çubuğunda ve ekran kenarından açılan kenar çubuğundaki Yeni Sekme komut çubuğunda da listede geziniyor. Önceden yalnızca bir tarayıcı penceresinin komut çubuğu bunları alıyordu. [Laughing0900](https://github.com/Laughing0900)’ye teşekkürler. ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - Site Ayarları’nın ve Ayarlar › Gizlilik › Siteler’in Kullanıcı aracısı menüsündeki Safari (en yeni), eski sürümleri reddeden sitelere kendini en yeni Safari, Mac’inizdeki daha yeniyse o sürüm olarak tanıtır. Zigzag, Slack’e kendini başka bir Safari olarak tanıttığında artık sabit Safari 26 yerine en yeni Safari’yi söyler. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
 - Bir site Zigzag’i tarayıcının çok eski olduğunu ya da desteklenmediğini söyleyen bir sayfayla geri çevirdiğinde, bir bildirim bunu söylüyor ve kullanıcı aracısının değiştirilebildiği Site Ayarları’nı açmayı öneriyor. [Lakeland97](https://github.com/Lakeland97)’ye teşekkürler. ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
+- Ayarlar › Sekmeler’de artık Sekmeleri şu süreden sonra uykuya al var: bakmadığınız bir sekmenin ne kadar uyanık kalacağını 15 Dakika ile 4 Saat arasında ya da Hiçbir Zaman olarak seçebilirsiniz. Varsayılan hâlâ 1 Saat ve Mac’inizin belleği azaldığında sekmeler yine daha erken uykuya alınır. Teşekkürler: [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
 
 ### Değişiklikler
 - Artık istediğiniz kadar genişletmeyi sabitleyebilirsiniz. Adres çubuğu üç tanesini gösterir: yeni sabitlenen bir genişletme hemen orada görünür, yerini bırakan ise sabitli kalır ve Site Ayarları’ndaki genişletmelerin en üstünde yer alır. Sabitleme her sitede geçerli olduğundan, bir genişletmenin menüsünde artık Adres Çubuğuna Sabitle ve Adres Çubuğundan Sabitlemeyi Kaldır yazıyor. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))

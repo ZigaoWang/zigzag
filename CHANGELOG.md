@@ -5,9 +5,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
-### New
-- Settings › Tabs has Put tabs to sleep after, from 15 Minutes to 4 Hours, or Never, for how long a tab you haven't looked at stays awake. 1 Hour is still the default, and tabs still sleep sooner when your Mac is short of memory. Thanks to [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
-
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.
@@ -48,6 +45,7 @@ Files open in a tab, from Markdown and code to Word and Pages documents; passkey
 - With Settings › Tabs › Vim keys on, ⌃J and ⌃K also move through the command bar's list in Zigzag Mini, in the command bar ⌃⌘N opens, and in New Tab's command bar in the sidebar from the screen edge. Before, only a browser window's command bar took them. Thanks to [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - Safari (Latest) in the User agent menu of Site Controls and Settings › Privacy › Sites tells a site it's in the newest Safari, or the one on your Mac when that's newer, for sites that turn away older versions. Where Zigzag tells Slack another Safari, it's now the newest one instead of a fixed Safari 26. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
 - When a site turns Zigzag away with a page saying the browser is too old or not supported, a notice says so and offers Site Controls, where the user agent can be changed. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
+- Settings › Tabs has Put tabs to sleep after, from 15 Minutes to 4 Hours, or Never, for how long a tab you haven't looked at stays awake. 1 Hour is still the default, and tabs still sleep sooner when your Mac is short of memory. Thanks to [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
 
 ### Changed
 - Any number of extensions can be pinned. The address bar shows three: a new pin takes a spot there at once, and the one it moves out stays pinned, at the top of Site Controls' extensions. Pin to Address and Unpin from Address in an extension's menu are now Pin to Address Bar and Unpin from Address Bar, since a pin is for every site. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))

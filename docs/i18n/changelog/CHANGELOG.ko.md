@@ -4,9 +4,6 @@ CHANGELOG.md를 한국어로 옮긴 Zigzag의 릴리스 노트입니다. 앱에�
 
 ## [Unreleased]
 
-### 새로운 기능
-- 설정 › 탭에 탭 잠재우기 시간이 생겼습니다. 보지 않은 탭이 깨어 있는 시간을 15분부터 4시간까지, 또는 안 함으로 고를 수 있습니다. 기본값은 여전히 1시간이며, Mac의 메모리가 부족하면 탭을 계속 더 일찍 잠재웁니다. [xtyrrell](https://github.com/xtyrrell) 님께 감사드립니다. ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
-
 ## [1.0.0] - 2026-11-30
 
 Markdown과 코드부터 Word와 Pages 문서까지 파일이 탭에서 열립니다. 패스키가 로그인 필드 아래에 표시되며, AI 앱에는 사용자가 건넨 탭만 허용할 수 있습니다. 쓸어넘기기, 사이트 제어, 사이드바와 Zigzag의 패널이 더 차분해지고 어디서나 가지런히 정렬됩니다.
@@ -47,6 +44,7 @@ Markdown과 코드부터 Word와 Pages 문서까지 파일이 탭에서 열립�
 - 설정 › 탭 › Vim 키를 켜면 Zigzag Mini의 명령 막대, ⌃⌘N으로 여는 명령 막대, 화면 가장자리에서 꺼내는 사이드바의 새 탭 명령 막대에서도 ⌃J와 ⌃K로 목록을 이동합니다. 이전에는 브라우저 윈도우의 명령 막대에서만 됐습니다. [Laughing0900](https://github.com/Laughing0900) 님께 감사드립니다. ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - 사이트 제어와 설정 › 개인정보 보호 › 사이트의 사용자 에이전트 메뉴에 있는 Safari (최신)은 이전 버전을 거부하는 사이트에 최신 Safari로, Mac의 Safari가 더 새로우면 그 버전으로 알립니다. Zigzag가 Slack에 다른 Safari로 알릴 때도 이제 고정된 Safari 26 대신 최신 Safari로 알립니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
 - 사이트가 브라우저가 너무 오래되었거나 지원되지 않는다는 페이지로 Zigzag를 거부하면, 알림이 이를 알리고 사용자 에이전트를 바꿀 수 있는 사이트 제어를 열어 줍니다. [Lakeland97](https://github.com/Lakeland97) 님께 감사드립니다. ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
+- 설정 › 탭에 탭 잠재우기 시간이 생겼습니다. 보지 않은 탭이 깨어 있는 시간을 15분부터 4시간까지, 또는 안 함으로 고를 수 있습니다. 기본값은 여전히 1시간이며, Mac의 메모리가 부족하면 탭을 계속 더 일찍 잠재웁니다. [xtyrrell](https://github.com/xtyrrell) 님께 감사드립니다. ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
 
 ### 변경 사항
 - 이제 확장 프로그램을 개수 제한 없이 고정할 수 있습니다. 주소 막대에는 세 개가 보이며, 새로 고정한 확장 프로그램은 바로 그곳에 나타납니다. 자리를 내준 확장 프로그램은 고정된 채로 사이트 제어의 확장 프로그램 맨 위에 나옵니다. 고정은 모든 사이트에 적용되므로 확장 프로그램 메뉴의 항목이 주소 막대에 고정과 주소 막대에서 고정 해제로 바뀌었습니다. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))

@@ -4,9 +4,6 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
-### Nouveautés
-- Réglages › Onglets propose Mettre les onglets en veille après, de 15 minutes à 4 heures, ou Jamais : le temps pendant lequel un onglet que vous n’avez pas regardé reste actif. 1 heure reste le réglage par défaut, et les onglets se mettent toujours en veille plus tôt quand votre Mac manque de mémoire. Merci à [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
-
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.
@@ -47,6 +44,7 @@ Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Wo
 - Avec Réglages › Onglets › Touches Vim activé, ⌃J et ⌃K parcourent aussi la liste de la barre de commandes dans Zigzag Mini, dans la barre de commandes qu’ouvre ⌃⌘N et dans celle de Nouvel onglet dans la barre latérale depuis le bord de l’écran. Avant, seule la barre de commandes d’une fenêtre du navigateur les prenait. Merci à [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - Safari (dernière version), dans le menu Agent utilisateur des Réglages du site et de Réglages › Confidentialité › Sites, se présente à un site comme le Safari le plus récent, ou celui de votre Mac s’il est plus récent, pour les sites qui refusent les anciennes versions. Quand Zigzag se présente à Slack comme un autre Safari, c’est désormais le plus récent au lieu d’un Safari 26 fixe. Merci à [Lakeland97](https://github.com/Lakeland97). ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
 - Quand un site refuse Zigzag avec une page disant que le navigateur est trop ancien ou non pris en charge, un avis le signale et propose Réglages du site, où l’on peut changer l’agent utilisateur. Merci à [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
+- Réglages › Onglets propose Mettre les onglets en veille après, de 15 minutes à 4 heures, ou Jamais : le temps pendant lequel un onglet que vous n’avez pas regardé reste actif. 1 heure reste le réglage par défaut, et les onglets se mettent toujours en veille plus tôt quand votre Mac manque de mémoire. Merci à [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
 
 ### Modifications
 - Tu peux désormais épingler autant d’extensions que tu veux. La barre d’adresse en montre trois : une extension que tu épingles y apparaît tout de suite, et celle qui lui cède sa place reste épinglée, en tête des extensions des Réglages du site. Le menu d’une extension dit maintenant Épingler dans la barre d’adresse et Retirer de la barre d’adresse, car une épingle vaut pour tous les sites. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))

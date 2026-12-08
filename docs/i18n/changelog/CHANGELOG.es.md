@@ -4,9 +4,6 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
-### Nuevo
-- Ajustes › Pestañas tiene Suspender pestañas tras, de 15 minutos a 4 horas, o Nunca: cuánto sigue activa una pestaña que no has mirado. 1 hora sigue siendo el valor por omisión, y las pestañas se siguen suspendiendo antes cuando tu Mac tiene poca memoria. Gracias a [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
-
 ## [1.0.0] - 2026-11-30
 
 Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.
@@ -47,6 +44,7 @@ Los archivos se abren en una pestaña, desde Markdown y código hasta documentos
 - Con Ajustes › Pestañas › Teclas de Vim activado, ⌃J y ⌃K también recorren la lista de la barra de comandos en Zigzag Mini, en la barra de comandos que abre ⌃⌘N y en la barra de comandos de Nueva pestaña en la barra lateral desde el borde de la pantalla. Antes solo las tomaba la barra de comandos de una ventana del navegador. Gracias a [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - Safari (más reciente), en el menú Agente de usuario de Ajustes del sitio y de Ajustes › Privacidad › Sitios, le dice a un sitio que es el Safari más reciente, o el de tu Mac si es más nuevo, para los sitios que rechazan versiones antiguas. Cuando Zigzag le dice a Slack que es otro Safari, ahora es el más reciente en lugar de un Safari 26 fijo. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
 - Cuando un sitio rechaza Zigzag con una página que dice que el navegador es demasiado antiguo o no es compatible, un aviso lo indica y ofrece Ajustes del sitio, donde se puede cambiar el agente de usuario. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
+- Ajustes › Pestañas tiene Suspender pestañas tras, de 15 minutos a 4 horas, o Nunca: cuánto sigue activa una pestaña que no has mirado. 1 hora sigue siendo el valor por omisión, y las pestañas se siguen suspendiendo antes cuando tu Mac tiene poca memoria. Gracias a [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
 
 ### Cambios
 - Ahora se pueden fijar tantas extensiones como quieras. La barra de direcciones muestra tres: una extensión recién fijada aparece ahí al momento, y la que sale para dejarle sitio sigue fijada, la primera entre las extensiones de Ajustes del sitio. En el menú de una extensión ahora pone Fijar en la barra de direcciones y Quitar de la barra de direcciones, porque fijar vale para todos los sitios. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))

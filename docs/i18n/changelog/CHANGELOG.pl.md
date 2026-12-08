@@ -4,9 +4,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
-### Nowe
-- Ustawienia › Karty mają opcję Usypiaj karty po, od 15 minut do 4 godzin albo Nigdy: tyle karta, na którą nie patrzysz, pozostaje aktywna. Domyślnie nadal jest 1 godzina, a karty wciąż są usypiane wcześniej, gdy Macowi brakuje pamięci. Podziękowania dla [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
-
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.
@@ -47,6 +44,7 @@ Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; k
 - Gdy Ustawienia › Karty › Klawisze Vim są włączone, ⌃J i ⌃K przechodzą też po liście paska poleceń w Zigzag Mini, w pasku poleceń otwieranym przez ⌃⌘N i w pasku poleceń Nowej karty na pasku bocznym z krawędzi ekranu. Wcześniej działały tylko w pasku poleceń okna przeglądarki. Dzięki [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - Safari (najnowsze) w menu User agent w Ustawieniach witryny i w Ustawienia › Prywatność › Witryny przedstawia się witrynie jako najnowsze Safari albo to z Twojego Maca, jeśli jest nowsze, dla witryn, które odrzucają starsze wersje. Gdy Zigzag podaje się Slackowi za inne Safari, jest to teraz najnowsze zamiast stałego Safari 26. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
 - Gdy witryna odrzuca Zigzag stroną, która mówi, że przeglądarka jest za stara lub nieobsługiwana, powiadomienie o tym mówi i proponuje Ustawienia witryny, gdzie można zmienić user agent. Dzięki [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
+- Ustawienia › Karty mają opcję Usypiaj karty po, od 15 minut do 4 godzin albo Nigdy: tyle karta, na którą nie patrzysz, pozostaje aktywna. Domyślnie nadal jest 1 godzina, a karty wciąż są usypiane wcześniej, gdy Macowi brakuje pamięci. Podziękowania dla [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
 
 ### Zmieniono
 - Można teraz przypiąć dowolnie wiele rozszerzeń. Pasek adresu pokazuje trzy: nowo przypięte rozszerzenie od razu się tam pojawia, a to, które ustępuje mu miejsca, pozostaje przypięte, na początku rozszerzeń w Ustawieniach witryny. W menu rozszerzenia jest teraz Przypnij do paska adresu i Odepnij od paska adresu, bo przypięcie obowiązuje na każdej witrynie. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))

@@ -4,9 +4,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
-### Novo
-- Ajustes › Abas tem Suspender abas após, de 15 minutos a 4 horas, ou Nunca: quanto tempo uma aba que você não olhou continua ativa. 1 hora continua sendo o padrão, e as abas ainda são suspensas mais cedo quando o seu Mac está com pouca memória. Agradecimentos a [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
-
 ## [1.0.0] - 2026-11-30
 
 Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.
@@ -47,6 +44,7 @@ Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages
 - Com Ajustes › Abas › Teclas do Vim ativado, ⌃J e ⌃K também percorrem a lista da barra de comandos no Zigzag Mini, na barra de comandos que ⌃⌘N abre e na da Nova Aba na barra lateral da borda da tela. Antes, só a barra de comandos de uma janela do navegador as recebia. Obrigado a [Laughing0900](https://github.com/Laughing0900). ([#717](https://github.com/ZigaoWang/zigzag/issues/717))
 - Safari (mais recente), no menu User agent dos Ajustes do site e de Ajustes › Privacidade › Sites, se apresenta a um site como o Safari mais recente, ou o do seu Mac quando ele for mais novo, para sites que recusam versões antigas. Quando o Zigzag se apresenta ao Slack como outro Safari, agora é o mais recente em vez de um Safari 26 fixo. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#719](https://github.com/ZigaoWang/zigzag/issues/719))
 - Quando um site recusa o Zigzag com uma página dizendo que o navegador é antigo demais ou não é compatível, um aviso diz isso e oferece Ajustes do site, onde o user agent pode ser mudado. Obrigado a [Lakeland97](https://github.com/Lakeland97). ([#721](https://github.com/ZigaoWang/zigzag/issues/721))
+- Ajustes › Abas tem Suspender abas após, de 15 minutos a 4 horas, ou Nunca: quanto tempo uma aba que você não olhou continua ativa. 1 hora continua sendo o padrão, e as abas ainda são suspensas mais cedo quando o seu Mac está com pouca memória. Agradecimentos a [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
 
 ### Alterado
 - Agora dá para fixar quantas extensões quiser. A barra de endereço mostra três: uma extensão recém-fixada aparece ali na hora, e a que sai para dar lugar continua fixada, no topo das extensões dos Ajustes do site. No menu de uma extensão agora aparece Fixar na barra de endereço e Desafixar da barra de endereço, porque fixar vale para todos os sites. ([#596](https://github.com/ZigaoWang/zigzag/issues/596))
