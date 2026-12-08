@@ -17,6 +17,18 @@ import Testing
         windows.controllers.filter { !$0.tabManager.isPrivate }
     }
 
+    /// Starts with no browser window open: a window another test in this process left open is closed first, and
+    /// named, so the test that left it can be found.
+    private func closeLeftoverWindows(_ windows: WindowManager) async throws {
+        let left = everyday(windows)
+        if !left.isEmpty {
+            print("SessionSafetyTests: \(left.count) windows left open before this test: \(left.map { $0.tabManager.allTabs.map { $0.url?.absoluteString ?? "-" } })")
+            left.forEach { $0.window?.close() }
+            await settle()
+        }
+        try #require(everyday(windows).isEmpty)
+    }
+
     // MARK: A window opened while none is
 
     /// Each way something outside the browser windows asks for one.
@@ -36,7 +48,7 @@ import Testing
     func everyWayToOpenAWindowBringsBackTheSessionFirst(_ asker: Asker) async throws {
         let windows = WindowManager.shared
         defer { windows.forgetClosedForTesting() }
-        try #require(everyday(windows).isEmpty)
+        try await closeLeftoverWindows(windows)
         try #require(!windows.freshStartUnused && !windows.sessionWaiting)
         // A window with one tab, closed: its tab is the session kept for next time.
         let kept = windows.newWindow(url: URL(string: "http://127.0.0.1:9/session/kept")!, showCommandBar: false, placement: .behind)
@@ -74,7 +86,7 @@ import Testing
     @Test func aScriptedWindowGetsATabOfItsOwn() async throws {
         let windows = WindowManager.shared
         defer { windows.forgetClosedForTesting() }
-        try #require(everyday(windows).isEmpty)
+        try await closeLeftoverWindows(windows)
         try #require(!windows.freshStartUnused && !windows.sessionWaiting)
         let kept = windows.newWindow(url: URL(string: "http://127.0.0.1:9/session/yours")!, showCommandBar: false, placement: .behind)
         let keptID = try #require(kept.tabManager.selectedTab?.id)
