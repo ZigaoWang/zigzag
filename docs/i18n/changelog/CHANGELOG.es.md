@@ -10,7 +10,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [1.0.0] - 2026-11-30
 
-Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages; las llaves de acceso aparecen bajo los campos de inicio de sesión; y las apps de IA pueden recibir solo las pestañas que les des. Deslizar, los controles del sitio, la barra lateral y los paneles de Zigzag son más tranquilos y están alineados en todas partes.
+Los archivos se abren en una pestaña, desde Markdown y código hasta documentos de Word y Pages, y las llaves de acceso aparecen bajo los campos de inicio de sesión. Los marcadores son una biblioteca propia con una barra de marcadores opcional, y la búsqueda en sitios aprende los sitios en los que buscas. Sincronizar con iCloud ahora puede incluir las pestañas abiertas y las extensiones, y las apps de IA pueden recibir solo las pestañas que les des. El minirreproductor se puede acoplar en la barra lateral, cambiar de pestaña ya no espera a que la página se dibuje, y deslizar, los controles del sitio, los Ajustes y los paneles de Zigzag son más tranquilos y están alineados en todas partes.
 
 ### Nuevo
 - Un tipo de archivo con Abrir puede guardar sus archivos en Archivos temporales: la carpeta propia de Zigzag dentro de la carpeta temporal del sistema, que macOS vacía. La carpeta de descargas guarda el archivo donde indica Guardar descargas en, y Otra carpeta lo guarda en la carpeta de la regla. Un archivo que aún se está descargando se puede pulsar en el panel de descargas para abrirlo al terminar. Gracias a [Lakeland97](https://github.com/Lakeland97). ([#612](https://github.com/ZigaoWang/zigzag/issues/612))

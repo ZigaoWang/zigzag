@@ -11,7 +11,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [1.0.0] - 2026-11-30
 
-Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.
+Files open in a tab, from Markdown and code to Word and Pages documents, and passkeys show under sign-in fields. Bookmarks are a library of their own with an optional bookmarks bar, and Site Search learns the sites you search on. Sync with iCloud can now include open tabs and extensions, and AI apps can get only the tabs you give them. The mini player can dock in the sidebar, switching tabs no longer waits for the page to draw, and swiping, Site Controls, Settings and Zigzag's panels are calmer and line up throughout.
 
 ### New
 - An Open file type can keep its files in Temporary Files: Zigzag's own folder inside the system temporary folder, which macOS clears. The downloads folder, shown by its name, keeps a file where Save downloads to says, and Other Folder saves it to the rule's own folder. A download still coming in can be clicked in the downloads panel to open when it finishes. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#612](https://github.com/ZigaoWang/zigzag/issues/612))

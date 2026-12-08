@@ -10,7 +10,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ## [1.0.0] - 2026-11-30
 
-Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten; Passkeys erscheinen unter Anmeldefeldern; und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Wischen, die Website-Steuerung, die Seitenleiste und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.
+Dateien öffnen sich in einem Tab, von Markdown und Code bis zu Word- und Pages-Dokumenten, und Passkeys erscheinen unter Anmeldefeldern. Lesezeichen sind eine eigene Sammlung mit optionaler Lesezeichenleiste, und die Website-Suche merkt sich die Websites, auf denen du suchst. Mit iCloud synchronisieren kann jetzt auch offene Tabs und Erweiterungen einschließen, und KI-Apps erhalten nur die Tabs, die du ihnen gibst. Der Mini-Player lässt sich in der Seitenleiste andocken, beim Wechseln von Tabs wartet Zigzag nicht mehr, bis die Seite gezeichnet ist, und Wischen, die Website-Steuerung, die Einstellungen und die Bereiche von Zigzag sind ruhiger und überall sauber ausgerichtet.
 
 ### Neu
 - Ein Dateityp mit „Öffnen“ kann seine Dateien in Temporären Dateien behalten: Zigzags eigener Ordner im temporären Systemordner, den macOS leert. Der Download-Ordner behält eine Datei dort, wo „Downloads speichern unter“ sie hinlegt, und „Anderer Ordner“ speichert sie im eigenen Ordner der Regel. Ein noch laufender Download lässt sich im Downloadfenster anklicken und öffnet sich nach dem Abschluss. Danke an [Lakeland97](https://github.com/Lakeland97). ([#612](https://github.com/ZigaoWang/zigzag/issues/612))

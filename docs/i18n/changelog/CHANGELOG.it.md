@@ -10,7 +10,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [1.0.0] - 2026-11-30
 
-I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e Pages; le passkey compaiono sotto i campi di accesso; e le app di IA possono ricevere solo i pannelli che dai loro. Lo scorrimento, i controlli del sito, la barra laterale e i pannelli di Zigzag sono più calmi e allineati ovunque.
+I file si aprono in un pannello, dal Markdown e dal codice ai documenti Word e Pages, e le passkey compaiono sotto i campi di accesso. I segnalibri sono una raccolta a sé con una barra dei segnalibri facoltativa, e la ricerca nei siti impara i siti in cui cerchi. Sincronizza con iCloud ora può includere i pannelli aperti e le estensioni, e le app di IA possono ricevere solo i pannelli che dai loro. Il mini player può agganciarsi alla barra laterale, cambiare pannello non aspetta più che la pagina venga disegnata, e lo scorrimento, i controlli del sito, le Impostazioni e i pannelli di Zigzag sono più calmi e allineati ovunque.
 
 ### Novità
 - Un tipo di file aperto può tenere i suoi file in File temporanei: la cartella di Zigzag nella cartella temporanea di sistema, che macOS svuota. La cartella dei download tiene il file dove indica Salva download in, e Altra cartella lo salva nella cartella della regola. Un download ancora in corso può essere cliccato nel pannello dei download per aprirlo al termine. Grazie a [Lakeland97](https://github.com/Lakeland97). ([#612](https://github.com/ZigaoWang/zigzag/issues/612))

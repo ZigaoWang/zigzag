@@ -10,7 +10,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [1.0.0] - 2026-11-30
 
-Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.
+Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten, en toegangssleutels verschijnen onder inlogvelden. Bladwijzers zijn een eigen verzameling met een optionele bladwijzerbalk, en Zoeken op website onthoudt de websites waarop je zoekt. Synchroniseer met iCloud kan nu ook open tabbladen en extensies meenemen, en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. De minispeler kan worden vastgezet in de navigatiekolom, van tabblad wisselen wacht niet meer tot de pagina getekend is, en vegen, de websitebediening, Instellingen en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.
 
 ### Nieuw
 - Een bestandstype met Openen kan zijn bestanden in Tijdelijke bestanden bewaren: Zigzags eigen map in de tijdelijke map van het systeem, die macOS leegt. De downloadmap bewaart een bestand waar Bewaar downloads in staat, en Andere map bewaart het in de eigen map van de regel. Een download die nog binnenkomt kan in het downloadpaneel worden aangeklikt om na voltooiing te openen. Met dank aan [Lakeland97](https://github.com/Lakeland97). ([#612](https://github.com/ZigaoWang/zigzag/issues/612))

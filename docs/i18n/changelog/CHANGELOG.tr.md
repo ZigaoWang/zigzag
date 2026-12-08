@@ -10,7 +10,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [1.0.0] - 2026-11-30
 
-Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.
+Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır ve geçiş anahtarları giriş alanlarının altında görünür. Yer işaretleri, isteğe bağlı bir yer işaretleri çubuğuyla kendi başına bir arşiv oldu ve site araması arama yaptığınız siteleri öğreniyor. iCloud ile Eşzamanla artık açık sekmeleri ve genişletmeleri de kapsayabilir ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Mini oynatıcı kenar çubuğuna yerleştirilebilir, sekme değiştirmek artık sayfanın çizilmesini beklemiyor; kaydırma, Site Denetimleri, Ayarlar ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.
 
 ### Yeni Özellikler
 - Aç eylemindeki bir dosya türü, dosyalarını Geçici dosyalarda tutabilir: macOS’un boşalttığı sistem geçici klasörü içindeki Zigzag’a ait klasör. İndirilenler klasörü, dosyayı İndirilenleri kaydet konumuna göre tutar; “Başka klasör” ise kuralın kendi klasörüne kaydeder. Henüz indirilmekte olan bir dosya, indirmeler panelinde tıklanarak bitince açılabilir. Teşekkürler: [Lakeland97](https://github.com/Lakeland97). ([#612](https://github.com/ZigaoWang/zigzag/issues/612))

@@ -10,7 +10,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [1.0.0] - 2026-11-30
 
-Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.
+Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages, et les clés d’identification s’affichent sous les champs de connexion. Les signets forment une bibliothèque à part, avec une barre de signets facultative, et la recherche sur un site apprend les sites sur lesquels vous cherchez. Synchroniser avec iCloud peut désormais inclure les onglets ouverts et les extensions, et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le mini-lecteur peut s’ancrer dans la barre latérale, changer d’onglet n’attend plus que la page soit dessinée, et le balayage, les réglages du site, les Réglages et les panneaux de Zigzag sont plus calmes et partout alignés.
 
 ### Nouveautés
 - Un type de fichier ouvert peut conserver ses fichiers dans Fichiers temporaires : le dossier propre à Zigzag dans le dossier temporaire du système, que macOS vide. Le dossier des téléchargements conserve le fichier là où Enregistrer les téléchargements indique, et Autre dossier l’enregistre dans le dossier de la règle. Un téléchargement en cours peut être cliqué dans le panneau des téléchargements pour s’ouvrir à la fin. Merci à [Lakeland97](https://github.com/Lakeland97). ([#612](https://github.com/ZigaoWang/zigzag/issues/612))

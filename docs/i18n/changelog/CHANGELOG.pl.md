@@ -10,7 +10,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [1.0.0] - 2026-11-30
 
-Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.
+Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages, a klucze dostępu pojawiają się pod polami logowania. Zakładki są osobną biblioteką z opcjonalnym paskiem zakładek, a wyszukiwanie w witrynach zapamiętuje witryny, w których szukasz. Synchronizacja z iCloud może teraz obejmować otwarte karty i rozszerzenia, a aplikacje AI mogą dostać tylko karty, które im przekażesz. Miniodtwarzacz można zadokować na pasku bocznym, przełączanie kart nie czeka już, aż strona się narysuje, a przesuwanie, ustawienia witryny, Ustawienia i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.
 
 ### Nowe
 - Typ pliku z opcją Otwórz może przechowywać pliki w Plikach tymczasowych: własnym folderze Zigzaga w systemowym folderze tymczasowym, który macOS czyści. Przy folderze pobranych plików plik trafia tam, gdzie wskazuje Zapisz pobrane w, a przy „Inny folder” — do folderu reguły. Trwające pobieranie można kliknąć w panelu pobierania, aby otworzyło się po zakończeniu. Podziękowania dla [Lakeland97](https://github.com/Lakeland97). ([#612](https://github.com/ZigaoWang/zigzag/issues/612))

@@ -10,7 +10,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [1.0.0] - 2026-11-30
 
-Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages; chaves‑senha aparecem sob os campos de login; e apps de IA podem receber só as abas que você entregar. O gesto de deslizar, os controles do site, a barra lateral e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.
+Arquivos abrem em uma aba, de Markdown e código a documentos do Word e do Pages, e chaves‑senha aparecem sob os campos de login. Os marcadores são uma biblioteca à parte, com uma barra de marcadores opcional, e a busca em sites aprende os sites em que você busca. Sincronizar com o iCloud agora pode incluir abas abertas e extensões, e apps de IA podem receber só as abas que você entregar. O mini player pode ser encaixado na barra lateral, trocar de aba não espera mais a página ser desenhada, e o gesto de deslizar, os controles do site, os Ajustes e os painéis do Zigzag estão mais calmos e alinhados em todo lugar.
 
 ### Novo
 - Um tipo de arquivo com Abrir pode manter seus arquivos em Arquivos temporários: a pasta própria do Zigzag dentro da pasta temporária do sistema, que o macOS esvazia. A pasta de downloads mantém o arquivo onde Salvar downloads em indica, e Outra pasta o salva na pasta da regra. Um download ainda em andamento pode ser clicado no painel de downloads para abrir ao terminar. Agradecimentos a [Lakeland97](https://github.com/Lakeland97). ([#612](https://github.com/ZigaoWang/zigzag/issues/612))
