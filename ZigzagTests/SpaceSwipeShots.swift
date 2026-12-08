@@ -1187,6 +1187,12 @@ struct SpaceSwipeShots {
         // At rest the main queue runs, as the app's does: what's put off till then (the swap after a switch, the
         // neighbors filled ahead, pictures made ready) happens there, not in the next swipe.
         try await Task.sleep(for: .seconds(1.5))
+        // What the window's layers hold drawn, at rest before the first swipe.
+        func drawn(_ layer: CALayer) -> Double {
+            let own = layer.contents == nil ? 0 : Double(layer.bounds.width * layer.bounds.height * layer.contentsScale * layer.contentsScale * 4)
+            return own + (layer.sublayers ?? []).reduce(0) { $0 + drawn($1) }
+        }
+        let drawnMB = (window.contentView?.superview?.layer).map(drawn).map { $0 / 1_048_576 } ?? 0
         // The main thread's own time, so other test processes taking its CPU don't count against the swipe.
         let clock = MainThreadTime()
         defer { clock.stop() }
@@ -1233,7 +1239,9 @@ struct SpaceSwipeShots {
         try await Task.sleep(for: .seconds(1.2))
         let again = try swipe(1)
         try await Task.sleep(for: .seconds(1.2))
-        let line = "\(label): cold \(cold.line); warm \(back.line); warm \(again.line)"
+        let line = String(format: "drawn %.1f MB; ", drawnMB) + "\(label): cold \(cold.line); warm \(back.line); warm \(again.line); drawn ahead in \(SwipeAhead.steps) steps, longest \(String(format: "%.1f", SwipeAhead.longestStep * 1000)) ms"
+        // What's drawn ahead while the window is still never holds the main thread for long at a time.
+        #expect(SwipeAhead.longestStep < 0.008, "\(line)")
         print("SWIPE PACING " + line)
         try? line.write(to: Self.shots.deletingLastPathComponent().appendingPathComponent("pacing-\(label).txt"), atomically: true, encoding: .utf8)
         #expect(manager.currentSpaceID == there.id, "\(label): landed")
