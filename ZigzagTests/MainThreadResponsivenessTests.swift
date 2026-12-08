@@ -1393,6 +1393,8 @@ struct ForumScrollTests {
             try await Task.sleep(for: .milliseconds(20))
         }
         let webView = try #require(tab.webView)
+        Self.runTimersAsSeen(webView, true)
+        defer { Self.runTimersAsSeen(webView, false) }
         try await Task.sleep(for: .milliseconds(500))
 
         var addresses = 0, titles = 0
@@ -1427,6 +1429,16 @@ struct ForumScrollTests {
         print(found.summary)
         #expect(posts > 20, "the page didn't load more posts")
         #expect(found.longest < MainThreadResponsivenessTests.longestStall, "the main thread was held \(Int(found.longest * 1000)) ms")
+    }
+
+    /// The test host's windows are clear and off screen, so a minute into a run WebKit slows every page's timers to
+    /// about once a second; a page being scrolled is seen, so its timers run. Undone after: other pages may share them.
+    private static func runTimersAsSeen(_ webView: WKWebView, _ on: Bool) {
+        let throttles = NSSelectorFromString("_setHiddenPageDOMTimerThrottlingEnabled:")
+        let preferences = webView.configuration.preferences
+        guard preferences.responds(to: throttles) else { return }
+        typealias SetBool = @convention(c) (AnyObject, Selector, Bool) -> Void
+        unsafeBitCast(preferences.method(for: throttles), to: SetBool.self)(preferences, throttles, !on)
     }
 
     /// Listens to every tab change and asks about the tabs, as password managers and bookmarking extensions do; its
