@@ -196,6 +196,20 @@ struct ExtensionDownloadsTests {
         #expect(late.first?.state == "complete")
         #expect(try Data(contentsOf: work.downloads.appendingPathComponent("late.html")) == Self.expected(1000))
     }
+
+    /// Its first listener reaches Zigzag after its download() would have finished, as on a busy Mac: the download waits
+    /// for it, and the extension hears it complete.
+    @Test func aDownloadWaitsForTheListenerAddedBeforeIt() async throws {
+        let work = try await Workspace()
+        defer { work.cleanUp() }
+        let offscreen = try await work.start()
+        ExtensionBridge.debugListenDelay = .seconds(1)
+        defer { ExtensionBridge.debugListenDelay = nil }
+        let first = try await save("blob", size: 1000, names: ["SingleFile/first.html"], from: offscreen)
+        #expect(first.first?.error == nil)
+        #expect(first.first?.state == "complete")
+        #expect(try Data(contentsOf: work.downloads.appendingPathComponent("first.html")) == Self.expected(1000))
+    }
 }
 
 /// Whether a wait was answered, by its work or by running out of time.

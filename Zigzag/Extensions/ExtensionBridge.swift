@@ -160,23 +160,42 @@ final class ExtensionBridge {
 
     // MARK: Events
 
+    #if DEBUG
+    /// For tests: listeners taken this much later, as on a busy Mac.
+    static var debugListenDelay: Duration?
+    #endif
+
     /// The event port: the script says which events it listens to (`{ listen: ["history.onVisited"] }`).
     func connect(_ port: WKWebExtension.MessagePort, for context: WKWebExtensionContext) {
         let key = ObjectIdentifier(port)
         ports[key] = (port, context.uniqueIdentifier, [])
         port.messageHandler = { [weak self, weak context] message, _ in
             guard let self, let context, let events = (message as? [String: Any])?["listen"] as? [String] else { return }
-            // Only events of namespaces it may use.
-            let allowed = events.filter { name in
-                guard let ns = name.split(separator: ".").first.map(String.init), let namespace = self.namespaces[ns] else { return false }
-                return Self.allows(type(of: namespace).permission, for: context)
+            #if DEBUG
+            if let delay = Self.debugListenDelay {
+                Task { @MainActor [weak self, weak context] in
+                    try? await Task.sleep(for: delay)
+                    if let self, let context { self.listen(events, on: key, for: context) }
+                }
+                return
             }
-            self.ports[key]?.events.formUnion(allowed)
-            for ns in Set(allowed.compactMap { $0.split(separator: ".").first.map(String.init) }) {
-                self.namespaces[ns]?.startEvents()
-            }
+            #endif
+            self.listen(events, on: key, for: context)
         }
         port.disconnectHandler = { [weak self] _ in self?.ports[key] = nil }
+    }
+
+    private func listen(_ events: [String], on key: ObjectIdentifier, for context: WKWebExtensionContext) {
+        guard ports[key] != nil else { return }
+        // Only events of namespaces it may use.
+        let allowed = events.filter { name in
+            guard let ns = name.split(separator: ".").first.map(String.init), let namespace = namespaces[ns] else { return false }
+            return Self.allows(type(of: namespace).permission, for: context)
+        }
+        ports[key]?.events.formUnion(allowed)
+        for ns in Set(allowed.compactMap { $0.split(separator: ".").first.map(String.init) }) {
+            namespaces[ns]?.startEvents()
+        }
     }
 
     /// Whether any extension listens to an event, so a namespace only watches (idle, say) while someone cares.
