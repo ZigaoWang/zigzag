@@ -182,6 +182,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         sidebar.selectedFavorite = { [weak self] space in self?.selectedFavorite(in: space) }
         sidebar.selectedTab = { [weak self] space in self?.tabManager.selectedTab(in: space) }
         sidebar.onSwipeMayStart = { [weak self] spaces in self?.prepareSwipe(to: spaces) }
+        sidebar.onSwipeDrawAhead = { [weak self] space in self?.drawSwipeAhead(to: space) }
         sidebar.backButton.onClick = { [weak self] _ in self?.goBack(nil) }
         // Right-click or hold Back or Forward: the pages that way, to jump several at once.
         Self.showsHistory(sidebar.backButton, back: true) { [weak self] in self?.selectedWebView }
@@ -991,6 +992,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
                 if let page = tab.webView, page.window == nil { Self.prepareMove(of: page, to: window) }
             }
         }
+    }
+
+    /// The page a swipe to `id` would bring in, drawn out of sight while the window is still, so the first swipe after
+    /// the window opens only shows it. The swipe shows it again as things are then, so nothing drawn here goes stale.
+    private func drawSwipeAhead(to id: UUID) {
+        guard !tabManager.isPrivate, !showsSwipeLook, let space = Library.shared.space(id), window?.isVisible == true else { return }
+        let incoming = tabManager.selectedTab(in: id)
+        SwipeAhead.step { root.drawSwipeAhead(incoming, split: swipeSplit(of: incoming), of: space) }
     }
 
     /// Tells WebKit a page is about to come into `window` (nil: it isn't after all). Moved in unannounced, a page that

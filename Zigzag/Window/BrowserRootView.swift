@@ -729,6 +729,22 @@ final class BrowserRootView: SpaceFrameView {
         swipeLeaving.wear(cardLook)
     }
 
+    /// What the incoming page was last drawn ahead as, for each side: drawn again only once that changes.
+    private var drawnAhead: [String] = []
+
+    /// Draws `tab` of `space` (a split's pages; its empty page with no tab) as a swipe would bring it in, out of sight,
+    /// so the first move only shows what's drawn.
+    func drawSwipeAhead(_ tab: Tab?, split: (panes: [Tab], shape: TileShape)?, of space: SpaceInfo) {
+        guard swipeIncoming.isHidden, !pagesSlid, !pagesMoving, window != nil else { return }
+        let key = "\(space.id) \(tab?.id.uuidString ?? "-") \(split?.panes.map(\.id.uuidString) ?? []) \(pageArea) \(space.windowAppearance.name.rawValue) \(effectiveAppearance.name.rawValue)"
+        guard !drawnAhead.contains(key) else { return }
+        drawnAhead = Array((drawnAhead + [key]).suffix(2))
+        stack(swipeIncoming, empty: tab == nil)
+        show(tab, panes: restingPanes(split, focused: tab), of: space, in: swipeIncoming)
+        swipeIncoming.wear(cardLook)
+        SwipeAhead.draw(swipeIncoming)
+    }
+
     /// Every pane showing, together.
     private var pageArea: NSRect { paneCards.filter { !$0.isHidden }.reduce(card.frame) { $0.union($1.frame) } }
     /// The live page and what's drawn on it.
@@ -4630,5 +4646,43 @@ final class SwipePaneView: NSView {
                 stripBacking.frame = header.frame
             }
         }
+    }
+}
+
+/// Drawing a swipe's hidden views ahead, while the window is idle, so the first swipe after a window opens only shows
+/// what's already drawn: each view drawn once, out of sight, a step per turn of the run loop.
+enum SwipeAhead {
+    /// The longest a step held the main thread, in seconds.
+    static var longestStep: CFTimeInterval = 0
+    static var steps = 0
+
+    /// Typed or scrolled just now: drawing waits for a still moment.
+    static var inputIsRecent: Bool {
+        [CGEventType.keyDown, .scrollWheel, .leftMouseDragged].contains {
+            CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) < 0.5
+        }
+    }
+
+    /// Draws hidden `view` and everything in it now, invisible, and hides it again: its layers keep what was drawn.
+    static func draw(_ view: NSView) {
+        guard view.isHidden, view.window != nil, view.bounds.width > 0, view.bounds.height > 0 else { return }
+        let alpha = view.alphaValue
+        Tokens.Motion.withoutAnimation {
+            view.alphaValue = 0
+            view.isHidden = false
+            view.layoutSubtreeIfNeeded()
+            view.displayIfNeeded()
+            view.isHidden = true
+            view.alphaValue = alpha
+        }
+    }
+
+    /// Runs `work` as one step, timed.
+    static func step(_ work: () -> Void) {
+        let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        work()
+        let took = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start) / 1e9
+        longestStep = max(longestStep, took)
+        steps += 1
     }
 }

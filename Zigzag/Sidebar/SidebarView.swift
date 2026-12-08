@@ -2934,14 +2934,7 @@ final class SidebarView: NSView {
             swipeAddress.layer?.removeAllAnimations()
             return
         }
-        let tab = selectedTab?(space)
-        if swipeAddressShows?.space != space || swipeAddressShows?.tab !== tab || swipeAddressShows?.url != tab?.url {
-            swipeAddressShows = (space, tab, tab?.url)
-            swipeAddress.appearance = Library.shared.space(space)?.windowAppearance
-            swipeAddress.show(url: tab?.url, notSecure: tab?.isNotSecure ?? false)
-            swipeAddress.setSaved(tab?.bookmarkID != nil && tab?.isPrivate != true, canSave: AddressView.canSave(for: tab))
-        }
-        if swipeAddress.frame != address.frame { swipeAddress.frame = address.frame }
+        dressSwipeAddress(for: space)
         swipeAddress.isHidden = false
         Self.mirror(swipeAddress, like: other.0, by: offset(other.0))
     }
@@ -3019,7 +3012,14 @@ final class SidebarView: NSView {
 
     /// One side per turn of the run loop, so neither holds up a scroll that has just started.
     private func prepareNeighbors(next index: Int) {
-        guard index < 2, handOff == nil, swipeState != .tracking, let current = currentSpaceID else { return }
+        guard handOff == nil, swipeState != .tracking, let current = currentSpaceID else { return }
+        guard index < 2 else {
+            // Once their rows, filled a few a turn, are all made.
+            let work = DispatchWorkItem { [weak self] in self?.drawNeighborsAhead(step: 0) }
+            neighborWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
+            return
+        }
         if index == 0 {
             let near = Self.neighbors(of: current, in: listedSpaces().map(\.id), theirs: false)
             onSwipeMayStart?([near.left, near.right].compactMap { $0 })
@@ -3036,6 +3036,67 @@ final class SidebarView: NSView {
         neighborWork = work
         DispatchQueue.main.async(execute: work)
     }
+
+    /// Then, a step per turn while nothing moves, each neighbor's list is drawn out of sight, and the window is asked
+    /// to draw its page, so the first swipe only shows them.
+    private func drawNeighborsAhead(step: Int, postponed: Int = 0) {
+        guard step < 6, handOff == nil, swipeState == .idle, let current = currentSpaceID, window != nil else { return }
+        if SwipeAhead.inputIsRecent {
+            guard postponed < 6 else { return }
+            let work = DispatchWorkItem { [weak self] in self?.drawNeighborsAhead(step: step, postponed: postponed + 1) }
+            neighborWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
+            return
+        }
+        let near = Self.neighbors(of: current, in: listedSpaces().map(\.id), theirs: false)
+        let side: CGFloat = step % 2 == 0 ? -1 : 1
+        if let neighbor = side < 0 ? near.left : near.right {
+            if step < 2 {
+                let pane = pane(side)
+                // Only a list filled for that space as things are now, where it shows: anything else is filled again on the swipe.
+                let key = "\(neighbor) \(pane.loadedAt) \(pane.scroll.frame) \(effectiveAppearance.name.rawValue)"
+                if pane.scroll.isHidden, pane.space == neighbor, pane.loadedAt == SidebarListView.changes, !pane.list.subviews.isEmpty,
+                   pane.scroll.frame == scrollView.frame, pane.drawnAhead != key {
+                    SwipeAhead.step {
+                        pane.list.fillNow()
+                        SwipeAhead.draw(pane.scroll)
+                    }
+                    pane.drawnAhead = key
+                }
+            } else if step < 4 {
+                // Its field, which slides in with its list; one field for both sides, so the right's is kept.
+                SwipeAhead.step { drawAddressAhead(for: neighbor) }
+            } else {
+                onSwipeDrawAhead?(neighbor)
+            }
+        }
+        let work = DispatchWorkItem { [weak self] in self?.drawNeighborsAhead(step: step + 1) }
+        neighborWork = work
+        DispatchQueue.main.async(execute: work)
+    }
+
+    /// `space`'s field as a swipe shows it, drawn out of sight; the swipe shows it again if its page has changed since.
+    private func drawAddressAhead(for space: UUID) {
+        guard address.superview === addressClip, swipeAddress.isHidden else { return }
+        dressSwipeAddress(for: space)
+        SwipeAhead.draw(swipeAddress)
+    }
+
+    /// The other field showing `space`'s page, where the sidebar's own field is; left as it is if it shows it already.
+    private func dressSwipeAddress(for space: UUID) {
+        let tab = selectedTab?(space), look = Library.shared.space(space)?.windowAppearance
+        if swipeAddressShows?.space != space || swipeAddressShows?.tab !== tab || swipeAddressShows?.url != tab?.url
+            || swipeAddress.appearance?.name != look?.name {
+            swipeAddressShows = (space, tab, tab?.url)
+            swipeAddress.appearance = look
+            swipeAddress.show(url: tab?.url, notSecure: tab?.isNotSecure ?? false)
+            swipeAddress.setSaved(tab?.bookmarkID != nil && tab?.isPrivate != true, canSave: AddressView.canSave(for: tab))
+        }
+        if swipeAddress.frame != address.frame { swipeAddress.frame = address.frame }
+    }
+
+    /// While the window is still: a space either side, its page to draw ahead, out of sight.
+    var onSwipeDrawAhead: ((UUID) -> Void)?
 
     func listSnapshot() -> NSImage? {
         let rect = scrollView.bounds
@@ -3786,6 +3847,8 @@ private final class SpacePane {
     let list = SidebarListView()
     /// `SidebarListView.changes` when the list was last filled.
     var loadedAt = -1
+    /// What it was last drawn ahead as: its space, fill, frame and light or dark.
+    var drawnAhead: String?
     let scroll = NSScrollView()
     let fade = CAGradientLayer()
 
