@@ -281,6 +281,7 @@ struct DownloadStartTests {
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
         defer { controller.window?.close() }
         controller.root.layoutSubtreeIfNeeded()
+        try closeLeftoverPanels(over: controller)
         #expect(controller.window?.isKeyWindow != true)
 
         let item = DownloadItem(filename: "landed.bin", sourceURL: nil, isPrivate: false)
@@ -343,6 +344,7 @@ struct DownloadStartTests {
             if layout == "hidden" { controller.root.setSidebarVisible(false, animated: false) }
             if layout == "right" { controller.root.setSidebarOnRight(true, animated: false) }
             controller.root.layoutSubtreeIfNeeded()
+            try closeLeftoverPanels(over: controller)
             let item = DownloadItem(filename: "Shanghai Guide.pdf", sourceURL: nil, isPrivate: false)
             DownloadManager.shared.debugAdd(item)
             defer { DownloadManager.shared.remove(item) }

@@ -436,13 +436,14 @@ struct HandoffFlightTests {
 
     /// A URL handoff's link leaves for the Downloads button as `perform` begins, before the rule has done anything:
     /// the arc is feedback that it is under way, not that it finished (#698).
-    @Test func aURLHandoffFliesAsItIsAttempted() async {
+    @Test func aURLHandoffFliesAsItIsAttempted() async throws {
         let manager = TabManager(spaceID: Library.shared.spaces[0].id)
         defer { manager.invalidate() }
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
         defer { controller.window?.close() }
         controller.root.wantsLayer = true
         controller.root.layoutSubtreeIfNeeded()
+        try closeLeftoverPanels(over: controller)
         let animations = Tokens.Motion.debugAnimationsOn
         let reduce = Tokens.Motion.debugReduceMotion
         Tokens.Motion.debugAnimationsOn = true
@@ -479,13 +480,14 @@ struct HandoffFlightTests {
 
     /// With Reduce Motion nothing flies: a row already there still opens the panel, and with no row the landing only
     /// pulses, so nothing opens on nothing.
-    @Test func aHandoffLandsAtOnceUnderReduceMotion() {
+    @Test func aHandoffLandsAtOnceUnderReduceMotion() throws {
         let manager = TabManager(spaceID: Library.shared.spaces[0].id)
         defer { manager.invalidate() }
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 900, height: 600))
         defer { controller.window?.close() }
         controller.root.wantsLayer = true
         controller.root.layoutSubtreeIfNeeded()
+        try closeLeftoverPanels(over: controller)
         let reduce = Tokens.Motion.debugReduceMotion
         Tokens.Motion.debugReduceMotion = true
         defer { Tokens.Motion.debugReduceMotion = reduce }
@@ -599,4 +601,15 @@ struct HandoffFlightTests {
         DownloadManager.shared.debugMoveOutOfHandoffFolder(item)
         #expect(item.destination?.standardizedFileURL == downloads.appendingPathComponent(name).standardizedFileURL)
     }
+}
+
+/// A space editor another test in this process left open counts as a panel over every window (`hasFloatingPanel`),
+/// which keeps a download or handoff landing from opening the panel or flying: closed first, and named.
+@MainActor func closeLeftoverPanels(over controller: BrowserWindowController) throws {
+    if let editor = SpaceEditorPanel.current {
+        print("A space editor was left open before this test, in \(editor.window?.title ?? "no window")")
+        editor.close()
+    }
+    DownloadsPanel.closeCurrent()
+    try #require(!controller.hasFloatingPanel, "a panel is still open over the window")
 }
