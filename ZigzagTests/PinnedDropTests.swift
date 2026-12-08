@@ -140,9 +140,11 @@ struct PinnedDropFixture {
         return pages.map(\.id).filter { !moving.contains($0) }
     }
 
-    /// The resolver's answer for `item` picked up and the pointer at `point`.
-    func drop(_ point: NSPoint, carrying item: SidebarItem) -> SidebarDrop? {
-        snapshot(carrying: item).drop(at: point)
+    /// The resolver's answer for `item` picked up and the pointer at `point`. `grabbedAt` is the x it was picked up
+    /// at, for the two boundary gaps; nil keeps the row rule.
+    func drop(_ point: NSPoint, carrying item: SidebarItem, grabbedAt: CGFloat? = nil,
+              grabDepth: Int = 0) -> SidebarDrop? {
+        snapshot(carrying: item).drop(at: point, grabbedAt: grabbedAt, grabDepth: grabDepth)
     }
 
     /// The snapshot a drag of `item` resolves against: the rows on show, the pages left without the ones that leave, and
@@ -249,9 +251,30 @@ struct PinnedDropTests {
         #expect(drop.place == .gap(above: empty, below: work, depth: 0))
     }
 
-    /// Held over Work's open children, the gap is inside Work at the row's own step, whatever the pointer's x: the level
-    /// comes from the rows, so the line and the drop always agree.
-    @Test func overAnOpenFoldersChildrenIsInsideItAtTheRowsLevel() throws {
+    /// Held over Work's first child, just under Work's row, the row's level wins: the row lands inside as Work's
+    /// first child at any sideways position. This is the common "put it at the top inside the folder" move, and the
+    /// line reads the same answer as the drop.
+    @Test func overAnOpenFoldersFirstChildIsInsideAtTheRowsLevelWithAPickUpPoint() throws {
+        let reading = SidebarItem.folder(try tree.folderID("Reading"))
+        let work = SidebarItem.folder(try tree.folderID("Work"))
+        let workID = try tree.folderID("Work")
+        let a = SidebarItem.bookmark(try tree.pageID("A"))
+        let gap = Tokens.Sidebar.rowGap
+        let shown = tree.snapshot(carrying: reading)
+        for x in [CGFloat(0), SidebarListView.indent(depth: 1), 200] {
+            let drop = try #require(tree.drop(try tree.point(in: a, .above, x: x), carrying: reading, grabbedAt: 0))
+            #expect(drop.folder == workID)
+            #expect(drop.index == 0)
+            #expect(drop.place == .gap(above: work, below: a, depth: 1))
+            let line = try #require(shown.line(for: drop, rowGap: gap))
+            #expect(line.depth == 1)
+            let aFrame = try tree.row(a).frame
+            #expect(line.y == aFrame.minY - gap / 2)
+        }
+    }
+
+    /// The same seam with no pick-up point keeps the rows' level: the boundary choice needs where the row was picked up.
+    @Test func overAnOpenFoldersChildrenTakesTheRowsLevelWithoutAPickUpPoint() throws {
         let reading = SidebarItem.folder(try tree.folderID("Reading"))
         let workID = try tree.folderID("Work")
         let a = SidebarItem.bookmark(try tree.pageID("A"))
@@ -264,16 +287,44 @@ struct PinnedDropTests {
         }
     }
 
-    /// The same pointer, indented to the children's own step. The gap is inside Work, at the pointer's row.
-    @Test func overAnOpenFoldersChildrenIndentedGivesAGapInsideIt() throws {
+    /// An ordinary gap keeps the row's level wherever the pointer is across, even with a pick-up point: above E, Work's
+    /// second child, both x values give the same inside gap.
+    @Test func anOrdinaryGapKeepsTheRowsLevelWhateverThePointerX() throws {
         let reading = SidebarItem.folder(try tree.folderID("Reading"))
-        let workID = try tree.folderID("Work")
         let a = SidebarItem.bookmark(try tree.pageID("A"))
-        let point = try tree.point(in: a, .above, x: SidebarListView.indent(depth: 1))
-        let drop = try #require(tree.drop(point, carrying: reading))
-        #expect(drop.folder == workID)
-        #expect(drop.index == 0)
-        #expect(drop.place == .gap(above: .folder(workID), below: a, depth: 1))
+        let e = SidebarItem.bookmark(try tree.pageID("E"))
+        let left = try #require(tree.drop(try tree.point(in: e, .above, x: 0), carrying: reading, grabbedAt: 0))
+        let right = try #require(tree.drop(try tree.point(in: e, .above, x: 200), carrying: reading, grabbedAt: 0))
+        #expect(left == right)
+        #expect(left.place == .gap(above: a, below: e, depth: 1))
+    }
+
+    /// Below an open folder that ends the list, the sideways move picks between after the folder and its last child.
+    @Test func aPinnedRowBelowAnOpenFolderAtTheEndOfTheListPicksAfterItOrInside() throws {
+        var tree = PinnedDropFixture()
+        let top = SidebarItem.bookmark(tree.page("Top"))
+        let l1 = tree.page("L1"), l2 = tree.page("L2")
+        let last = tree.folder("Last", holding: [l1, l2])
+        let l2Item = SidebarItem.bookmark(l2)
+        let gap = Tokens.Sidebar.rowGap
+
+        let after = try #require(tree.drop(try tree.point(in: l2Item, .below, x: 0), carrying: top, grabbedAt: 0))
+        #expect(after.folder == nil)
+        #expect(after.index == 2)
+        #expect(after.place == .gap(above: l2Item, below: nil, depth: 0))
+        let setIn = try #require(tree.drop(try tree.point(in: l2Item, .below, x: 100), carrying: top, grabbedAt: 0))
+        #expect(setIn.folder == last)
+        #expect(setIn.index == 2)
+        #expect(setIn.place == .gap(above: l2Item, below: nil, depth: 1))
+
+        let shown = tree.snapshot(carrying: top)
+        let afterLine = try #require(shown.line(for: after, rowGap: gap))
+        #expect(afterLine.depth == 0)
+        let l2Frame = try tree.row(l2Item).frame
+        #expect(afterLine.y == l2Frame.maxY + gap / 2)
+        let setInLine = try #require(shown.line(for: setIn, rowGap: gap))
+        #expect(setInLine.depth == 1)
+        #expect(setInLine.y == afterLine.y)
     }
 
     /// Docs picked up and held above Work, its own parent. It becomes a top-level folder, not Work's first child.
@@ -450,28 +501,48 @@ struct PinnedDropTests {
         #expect(drop.place == .gap(above: empty, below: work, depth: 0))
     }
 
-    /// Reading dropped on the bottom strip of Work's row, over the name. It becomes Work's neighbour just after Work's
-    /// whole block, not Work's child at the end. That was the local test's second drag.
-    @Test func readingDroppedBelowWorkLandsAfterIt() throws {
+    /// Reading dropped below Work's last row D, at the left edge. It leaves Work and lands after Work's whole block.
+    /// The folder's own row is not this gap: its bottom strip goes inside at the top.
+    @Test func readingDroppedBelowWorksLastRowLeavesIt() throws {
         let reading = SidebarItem.folder(try tree.folderID("Reading"))
-        let work = SidebarItem.folder(try tree.folderID("Work"))
+        let d = SidebarItem.bookmark(try tree.pageID("D"))
+        let shut = SidebarItem.folder(try tree.folderID("Shut"))
         let x1ID = try tree.pageID("X1")
         let order = tree.order(without: tree.carried(reading))
         let x1At = try #require(order.firstIndex(of: x1ID))
-        let drop = try #require(tree.drop(try tree.point(in: work, .below, x: 100), carrying: reading))
+        let drop = try #require(tree.drop(try tree.point(in: d, .below, x: 0), carrying: reading, grabbedAt: 0))
         #expect(drop.folder == nil)
         #expect(drop.index == x1At)
+        #expect(drop.place == .gap(above: d, below: shut, depth: 0))
     }
 
-    /// The same drag pressed 21 points in, as the local test found it had to be. The strip decides now, so the edge and
-    /// the name give the same place.
-    @Test func readingDroppedBelowWorkAtTheLeftEdgeLandsInTheSamePlace() throws {
+    /// D is the last row inside Work. At its bottom, the boundary gap picks between after Work's whole block at the
+    /// row below's level, and inside D's own folder Old as its last child. The line reads the same answer as the drop.
+    @Test func aPinnedRowBelowAFoldersLastChildPicksAfterTheBlockOrInside() throws {
         let reading = SidebarItem.folder(try tree.folderID("Reading"))
-        let work = SidebarItem.folder(try tree.folderID("Work"))
-        let atName = try #require(tree.drop(try tree.point(in: work, .below, x: 100), carrying: reading))
-        let atEdge = try #require(tree.drop(try tree.point(in: work, .below, x: 21), carrying: reading))
-        #expect(atEdge == atName)
+        let oldID = try tree.folderID("Old")
+        let d = SidebarItem.bookmark(try tree.pageID("D"))
+        let shut = SidebarItem.folder(try tree.folderID("Shut"))
+        let gap = Tokens.Sidebar.rowGap
+
+        let atEdge = try #require(tree.drop(try tree.point(in: d, .below, x: 0), carrying: reading, grabbedAt: 0))
         #expect(atEdge.folder == nil)
+        #expect(atEdge.index == 5)
+        #expect(atEdge.place == .gap(above: d, below: shut, depth: 0))
+        let atName = try #require(tree.drop(try tree.point(in: d, .below, x: 100), carrying: reading, grabbedAt: 0))
+        #expect(atName.folder == oldID)
+        #expect(atName.index == 5)
+        #expect(atName.place == .gap(above: d, below: shut, depth: 2))
+        #expect(atEdge != atName)
+
+        let shown = tree.snapshot(carrying: reading)
+        let edgeLine = try #require(shown.line(for: atEdge, rowGap: gap))
+        #expect(edgeLine.depth == 0)
+        let shutFrame = try tree.row(shut).frame
+        #expect(edgeLine.y == shutFrame.minY - gap / 2)
+        let nameLine = try #require(shown.line(for: atName, rowGap: gap))
+        #expect(nameLine.depth == 2)
+        #expect(nameLine.y == edgeLine.y)
     }
 
     /// Docs above Work, its own parent, over Work's name. It leaves Work: a top-level gap above Work.
@@ -500,18 +571,25 @@ struct PinnedDropTests {
         #expect(drop.place == .onto(reading))
     }
 
-    /// A folder row's top and bottom strips are the gaps above and below it across the whole row: over its name, or at
-    /// its left edge, a dragged folder is its neighbour. The middle strip is the only place that goes inside.
-    @Test func aFolderRowsStripsAreTheGapsAboveAndBelowIt() throws {
+    /// A folder row's top strip is the gap above it. Its bottom strip is the top inside it, above its first child, at
+    /// any sideways position. The gap after the whole block is aimed at below the folder's last row.
+    @Test func aFolderRowsBottomStripIsTheTopInsideIt() throws {
         let reading = SidebarItem.folder(try tree.folderID("Reading"))
         let work = SidebarItem.folder(try tree.folderID("Work"))
-        let atName = try #require(tree.drop(try tree.point(in: work, .below, x: 100), carrying: reading))
-        let atEdge = try #require(tree.drop(try tree.point(in: work, .below, x: 0), carrying: reading))
+        let workID = try tree.folderID("Work")
+        let empty = SidebarItem.folder(try tree.folderID("Empty"))
+        let a = SidebarItem.bookmark(try tree.pageID("A"))
+        let belowName = try #require(tree.drop(try tree.point(in: work, .below, x: 100), carrying: reading))
+        let belowEdge = try #require(tree.drop(try tree.point(in: work, .below, x: 0), carrying: reading))
+        #expect(belowName == belowEdge)
+        #expect(belowName.folder == workID)
+        #expect(belowName.index == 0)
+        #expect(belowName.place == .gap(above: work, below: a, depth: 1))
         let aboveName = try #require(tree.drop(try tree.point(in: work, .above, x: 100), carrying: reading))
         let aboveEdge = try #require(tree.drop(try tree.point(in: work, .above, x: 0), carrying: reading))
-        #expect(atName == atEdge)
         #expect(aboveName == aboveEdge)
-        #expect(atName.folder == nil && aboveName.folder == nil)
+        #expect(aboveName.folder == nil)
+        #expect(aboveName.place == .gap(above: empty, below: work, depth: 0))
     }
 
     /// A folder's stored place puts it anywhere among its parent's children, with or without pages, and the list draws

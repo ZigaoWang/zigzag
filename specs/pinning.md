@@ -72,6 +72,21 @@
   Test: FolderPeekTests.textBeingTypedKeepsTheKeyboard
   Test: FolderPeekTests.aPageWithTheKeyboardKeepsItUntilTheFilterIsClicked
 
+## Nesting
+- Drag a pinned page or folder below a row → the line and the drop take the row's level. Moving the pointer right does not change the level, except at the boundary gap below.
+- A folder row's top strip is the gap above the folder. Its bottom strip is the top inside it, above its first child, at any sideways position. The gap after the folder's whole block is aimed at below its last row.
+  Test: PinnedDropTests.aFolderRowsBottomStripIsTheTopInsideIt
+- Just under an open folder's row, over its first child → the row's level, inside the folder as its first child, at any sideways position. Dropping a row at the top inside a folder is an ordinary move.
+  Test: PinnedDropTests.overAnOpenFoldersFirstChildIsInsideAtTheRowsLevelWithAPickUpPoint
+  Test: PinnedDropTests.overAnOpenFoldersChildrenTakesTheRowsLevelWithoutAPickUpPoint
+- Just below the last row inside an open folder → moving the pointer a full step right from where the row was picked up sets the line one level in, so the row becomes that folder's last child. Short of that step it lands after the folder at the level of the row below.
+  Test: PinnedDropTests.aPinnedRowBelowAFoldersLastChildPicksAfterTheBlockOrInside
+  Test: PinnedDropTests.aPinnedRowBelowAnOpenFolderAtTheEndOfTheListPicksAfterItOrInside
+  Test: PinnedDropTests.aPinnedRowBelowAnOpenFolderAtTheEndOfTheListPicksAfterItOrInside
+- Every other gap, with or without a pick-up point → the row's level, whatever the pointer's sideways position.
+  Test: PinnedDropTests.anOrdinaryGapKeepsTheRowsLevelWhateverThePointerX
+  Test: PinnedDropTests.overAnOpenFoldersChildrenTakesTheRowsLevelWithoutAPickUpPoint
+
 ## Importing from Arc
 - Arc's folders inside folders → the same tree in Pinned, in Arc's order with their names, shut; empty ones stay behind.
   Test: ArcFolderTests.nestedFoldersKeepTheirTreeAndOrder
@@ -101,7 +116,9 @@
   Test: SavePathTests.aFavoriteFiledInASpaceLeavesFavorites
 - A tab's menu in a group that can't be pinned whole (Settings is in it) → still offers Add to Favorites, as the menu bar and the command bar do.
   Test: SidebarRowMenuTests.aTabOfAnUnpinnableGroupStillAddsToFavorites
-- Move to Tabs on a favorite → it becomes a tab of the space you're in; Remove from Favorites → it's gone and its page closes.
+- Move to Tabs on a favorite → it becomes the first regular tab of the space you're in.
+  No test yet.
+- Remove from Favorites → the page goes to the first regular tab. If it was pinned before, it goes back to its old pinned place, as a tile when tiles are on and as a row when they are off. One ⌘Z puts the favorite back.
   No test yet.
 
 ## Pinned tabs

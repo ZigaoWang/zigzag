@@ -549,6 +549,7 @@
 		B3B62EC2B7D5B8441706CBA8 /* MCPWaitAndKeysTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF8F49BF1E3DA70E50A2BABD /* MCPWaitAndKeysTests.swift */; };
 		B3E930E711A57185C86F557F /* MoveToApplications.swift in Sources */ = {isa = PBXBuildFile; fileRef = C472C971546CFF3A725753ED /* MoveToApplications.swift */; };
 		B3EB794CF43760A20C3CED73 /* PinnedDropTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B74F02EFF5D8CE83982112ED /* PinnedDropTests.swift */; };
+		F99D67F7FE005BF3D2A68DE9 /* FolderRankTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A2B84A68808D9E4E1CDB95D /* FolderRankTests.swift */; };
 		B49BE228769F046774C0D2C5 /* ContactCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA898046DCAF6AC4AC020C07 /* ContactCard.swift */; };
 		B5896DFB20E4566B2EFC7589 /* LiveFoldersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE8417263082554C9E5808DB /* LiveFoldersTests.swift */; };
 		B5DF68028F09EE9CA00F43A2 /* PaneStripsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42CDF0CF266DCA0D3539E751 /* PaneStripsTests.swift */; };
@@ -1371,6 +1372,7 @@
 		B6B4DC12DA4D88C56E886156 /* page-fullscreen.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "page-fullscreen.js"; sourceTree = "<group>"; };
 		B71143EF545E30577114E8C1 /* FeatureFlags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureFlags.swift; sourceTree = "<group>"; };
 		B74F02EFF5D8CE83982112ED /* PinnedDropTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinnedDropTests.swift; sourceTree = "<group>"; };
+		8A2B84A68808D9E4E1CDB95D /* FolderRankTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderRankTests.swift; sourceTree = "<group>"; };
 		B7998746D98A412DEEA84CFB /* NoticeCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoticeCard.swift; sourceTree = "<group>"; };
 		B88E6222A2F5303A4D264AED /* ExtensionContextClaimsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionContextClaimsTests.swift; sourceTree = "<group>"; };
 		B8C22F8949538832D4B24575 /* PendingQuestionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingQuestionsTests.swift; sourceTree = "<group>"; };
@@ -2514,6 +2516,7 @@
 				599EFB79C407D6F01A467090 /* PhoneLinkTests.swift */,
 				D60DD3C9423AB6F82F6BF9E3 /* PictureInPictureFloatTests.swift */,
 				B74F02EFF5D8CE83982112ED /* PinnedDropTests.swift */,
+				8A2B84A68808D9E4E1CDB95D /* FolderRankTests.swift */,
 				237C05967268C4FE34C059FC /* PinnedGroupTests.swift */,
 				394832E31B84782D179A328D /* PinnedSpaceNameResizeTests.swift */,
 				46476C36EB1DFCCE808BEE55 /* ProcessPoolTests.swift */,
@@ -3611,6 +3614,7 @@
 				3F3737BCE078C7D39FB1FC7B /* PhoneLinkTests.swift in Sources */,
 				E47EF535CB300C32A77F00F2 /* PictureInPictureFloatTests.swift in Sources */,
 				B3EB794CF43760A20C3CED73 /* PinnedDropTests.swift in Sources */,
+				F99D67F7FE005BF3D2A68DE9 /* FolderRankTests.swift in Sources */,
 				DD67188EC0D095B23AE822F5 /* PinnedGroupTests.swift in Sources */,
 				EB9F2029F6F6FD67B9F34E11 /* PinnedSpaceNameResizeTests.swift in Sources */,
 				A2134D4EBB449B8EAD77FE78 /* ProcessPoolTests.swift in Sources */,

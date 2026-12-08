@@ -125,6 +125,31 @@ import Testing
         #expect(!json.lowercased().contains("password\""))
     }
 
+    /// A folder's place is in the backup and in the restore, whether the library is new or already has the folder.
+    @Test func aFoldersPlaceSurvivesABackupAndRestore() throws {
+        let top = page("top", "Top")
+        var space = SpaceInfo(name: "Work", color: .sky)
+        space.bookmarks = [top]
+        var last = BookmarkFolder(name: "Last")
+        last.rank = 0.5
+        space.folders = [last]
+        var backup = ZigzagBackup()
+        backup.spaces = [space]
+        let read = try ZigzagBackup.decode(try backup.encoded()).get()
+        #expect(read.spaces[0].folders?.first?.rank == 0.5)
+        // A new Mac: the folder keeps the place it had, through the merge and the final tidy.
+        let merge = read.merged(into: contents([]))
+        let restored = try #require(merge.contents.spaces.first)
+        #expect(restored.folders?.first?.rank == 0.5)
+        let tidy = Library.tidied(restored.bookmarks, restored.folders ?? [])
+        #expect(tidy.1.first?.rank == 0.5)
+        // A library that already has the folder, without a place: the backup's place comes over.
+        var here = space
+        here.folders?[0].rank = nil
+        let merged = read.merged(into: contents([here]))
+        #expect(merged.contents.spaces[0].folders?.first?.rank == 0.5)
+    }
+
     @Test func aNewerOrForeignFileIsNotRead() throws {
         var newer = ZigzagBackup()
         newer.version = ZigzagBackup.currentVersion + 1

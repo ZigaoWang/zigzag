@@ -309,7 +309,7 @@ enum SyncMapping {
                         let live = folder.live.map { SyncFolder.Live(source: $0.source, limit: $0.limit, namedByFeed: $0.namedByFeed) }
                         put(SyncName.folder(aliases.server(folder.id)),
                             .folder(SyncFolder(name: folder.name, icon: sentIcon(folder.icon), isOpen: folder.isOpen, space: serverSpace, parent: serverParent,
-                                               position: key, live: live)))
+                                               position: key, live: live, rank: folder.rank)))
                     } else if let page = space.bookmarks.first(where: { $0.id == unit.id }) {
                         put(SyncName.page(aliases.server(page.id)),
                             .page(SyncPage(url: page.url, title: page.title, icon: sentIcon(page.icon), space: serverSpace, parent: serverParent, position: key)))
@@ -516,6 +516,8 @@ enum SyncMapping {
                         folder.parentID = parent
                         folder.groupID = here?.groupID
                         folder.tucked = !record.isOpen && here?.isOpen == false ? here?.tucked : nil
+                        // A record from before this version has no place: the one here stays.
+                        folder.rank = record.rank ?? here?.rank
                         if let live = record.live {
                             let kept = here?.live.flatMap { $0.source == live.source ? $0.items : nil } ?? []
                             folder.live = LiveFolder(source: live.source, limit: live.limit, namedByFeed: live.namedByFeed, items: kept)
