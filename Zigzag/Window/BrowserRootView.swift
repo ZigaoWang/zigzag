@@ -742,7 +742,11 @@ final class BrowserRootView: SpaceFrameView {
         stack(swipeIncoming, empty: tab == nil)
         show(tab, panes: restingPanes(split, focused: tab), of: space, in: swipeIncoming)
         swipeIncoming.wear(cardLook)
-        SwipeAhead.draw(swipeIncoming)
+        // Drawn on the next turn, so dressing and drawing a split don't hold one turn together.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.swipeIncoming.isHidden, !self.pagesSlid, !self.pagesMoving else { return }
+            SwipeAhead.step { SwipeAhead.draw(self.swipeIncoming) }
+        }
     }
 
     /// Every pane showing, together.
