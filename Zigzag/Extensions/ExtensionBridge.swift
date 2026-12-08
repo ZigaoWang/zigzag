@@ -165,7 +165,8 @@ final class ExtensionBridge {
     static var debugListenDelay: Duration?
     #endif
 
-    /// The event port: the script says which events it listens to (`{ listen: ["history.onVisited"] }`).
+    /// The event port: the script says which events it listens to (`{ listen: ["history.onVisited"] }`), and is
+    /// answered `{ listening }` once they're taken, so the calls it holds meanwhile can go (bridge.js).
     func connect(_ port: WKWebExtension.MessagePort, for context: WKWebExtensionContext) {
         let key = ObjectIdentifier(port)
         ports[key] = (port, context.uniqueIdentifier, [])
@@ -186,7 +187,7 @@ final class ExtensionBridge {
     }
 
     private func listen(_ events: [String], on key: ObjectIdentifier, for context: WKWebExtensionContext) {
-        guard ports[key] != nil else { return }
+        guard let entry = ports[key] else { return }
         // Only events of namespaces it may use.
         let allowed = events.filter { name in
             guard let ns = name.split(separator: ".").first.map(String.init), let namespace = namespaces[ns] else { return false }
@@ -196,6 +197,7 @@ final class ExtensionBridge {
         for ns in Set(allowed.compactMap { $0.split(separator: ".").first.map(String.init) }) {
             namespaces[ns]?.startEvents()
         }
+        entry.port.sendMessage(["listening": allowed], completionHandler: nil)
     }
 
     /// Whether any extension listens to an event, so a namespace only watches (idle, say) while someone cares.

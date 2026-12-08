@@ -61,11 +61,17 @@
   // Only what JSON carries crosses over: callbacks and undefined drop out.
   const clean = (value) => (value === undefined ? null : JSON.parse(JSON.stringify(value)));
 
-  const send = (ns, fn, args) =>
-    Promise.resolve(api.runtime.sendNativeMessage(HOST, { ns, fn, args: args.map(clean) })).then((reply) => {
+  // Listeners still on their way to Zigzag (listen below), and what calls made meanwhile wait for. Calls and listeners
+  // go by different routes, so a call made after addListener could arrive first and its events go unheard.
+  let registering = null;
+  const send = (ns, fn, args) => {
+    const message = { ns, fn, args: args.map(clean) };
+    const go = () => Promise.resolve(api.runtime.sendNativeMessage(HOST, message)).then((reply) => {
       if (reply && typeof reply.error === 'string') throw new Error(reply.error);
       return reply ? reply.value : undefined;
     });
+    return registering ? registering.promise.then(go) : go();
+  };
 
   // The icons of open tabs, by address, for the favIconUrl WebKit's tabs leave out (webkit-differences.js).
   Object.defineProperty(globalThis, '__zigzagFavicons', { value: (urls) => send('favicons', 'forPages', [urls]), configurable: true });
@@ -463,7 +469,23 @@
   // Events: one port for all of them, opened the first time anything listens, reopened if it drops.
   const listeners = new Map();
   let port = null;
-  const listen = (names) => { try { connect().postMessage({ listen: names }); } catch (e) {} };
+  // Zigzag answers each listen once it has it; until every one is answered, calls wait (send above). A port that drops
+  // or an answer that never comes lets them go, so nothing waits forever.
+  const registered = () => {
+    if (!registering) return;
+    clearTimeout(registering.timer);
+    registering.resolve();
+    registering = null;
+  };
+  const listen = (names) => {
+    try { connect().postMessage({ listen: names }); } catch (e) { return; }
+    if (!registering) {
+      let resolve;
+      const promise = new Promise((done) => { resolve = done; });
+      registering = { promise, resolve, open: 0, timer: setTimeout(registered, 5000) };
+    }
+    registering.open += 1;
+  };
   const deliver = (message) => {
     for (const listener of [...(listeners.get(message && message.event) || [])]) {
       try { listener(...(message.args || [])); } catch (e) { console.error(e); }
@@ -491,11 +513,13 @@
     if (port) return port;
     port = api.runtime.connectNative(HOST);
     port.onMessage.addListener((message) => {
+      if (message && Array.isArray(message.listening)) { if (registering && --registering.open <= 0) registered(); return; }
       if (downloadsStarting && message && String(message.event).startsWith('downloads.')) { heldDownloadEvents.push(message); return; }
       deliver(message);
     });
     port.onDisconnect.addListener(() => {
       port = null;
+      registered();
       if (listeners.size) setTimeout(() => listen([...listeners.keys()]), 1000);
     });
     return port;
