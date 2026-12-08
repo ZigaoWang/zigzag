@@ -85,6 +85,45 @@ struct TabSleepTests {
         #expect(TabSleep.sleepers([away, recent, typed], awake: 3, memory: .critical) == [away.id])
     }
 
+    // MARK: Put tabs to sleep after (#725)
+
+    @Test func eachChoiceSleepsATabUnseenForItsTime() {
+        let times: [(TabSleep.After, TimeInterval)] = [(.fifteenMinutes, 15), (.thirtyMinutes, 30), (.hour, 60), (.twoHours, 120), (.fourHours, 240)]
+        for (after, minutes) in times {
+            let before = tab((minutes - 1) * minute), past = tab((minutes + 1) * minute)
+            #expect(TabSleep.sleepers([before, past], awake: 3, memory: .normal, after: after) == [past.id], "\(after)")
+            #expect(after.idle == minutes * minute)
+        }
+    }
+
+    @Test func anHourIsTodaysRule() {
+        #expect(TabSleep.After.hour.idle == TabSleep.idle)
+        #expect(TabSleep.After.hour.crowdedIdle == TabSleep.crowdedIdle)
+        let tabs = (0..<24).map { tab(TimeInterval(16 + $0) * minute) }
+        #expect(TabSleep.sleepers(tabs, awake: 24, memory: .normal, after: .hour) == TabSleep.sleepers(tabs, awake: 24, memory: .normal))
+    }
+
+    @Test func manyAwakeWaitAQuarterOfTheChoiceButNeverUnderAQuarterHour() {
+        #expect(TabSleep.After.fifteenMinutes.crowdedIdle == 15 * minute)
+        #expect(TabSleep.After.thirtyMinutes.crowdedIdle == 15 * minute)
+        #expect(TabSleep.After.twoHours.crowdedIdle == 30 * minute)
+        #expect(TabSleep.After.fourHours.crowdedIdle == 60 * minute)
+        #expect(TabSleep.After.never.crowdedIdle == 60 * minute)
+        let tabs = (0..<24).map { _ in tab(40 * minute) }
+        #expect(TabSleep.sleepers(tabs, awake: 24, memory: .normal, after: .twoHours).count == 4)
+        #expect(TabSleep.sleepers(tabs, awake: 24, memory: .normal, after: .fourHours).isEmpty)
+    }
+
+    @Test func neverSleepsNoTabForTimeButMemoryAndCrowdsStillDo() {
+        let old = tab(48 * 60 * minute)
+        #expect(TabSleep.After.never.idle == nil)
+        #expect(TabSleep.sleepers([old], awake: 3, memory: .normal, after: .never).isEmpty)
+        #expect(TabSleep.sleepers([old], awake: 3, memory: .low, after: .never) == [old.id])
+        #expect(TabSleep.sleepers([old], awake: 3, memory: .critical, after: .never) == [old.id])
+        let crowd = (0..<22).map { _ in tab(2 * 60 * minute) }
+        #expect(TabSleep.sleepers(crowd, awake: 22, memory: .normal, after: .never).count == 2)
+    }
+
     // MARK: A site kept awake (#91)
 
     private func kept(_ unseen: TimeInterval, favorite: Bool = false, typed: Bool = false) -> TabSleep.Candidate {
@@ -349,5 +388,55 @@ struct PageRetirementTests {
         #expect(next == nil, "a throw kept the web views retired after it")
         let note = Diagnostics.events.last { $0.kind == "Screen Time failed as a page closed" && $0.date >= started }
         #expect(note?.detail?.hasPrefix("NSInternalInconsistencyException: Cannot remove an observer") == true)
+    }
+}
+
+/// Put tabs to sleep after, in Settings › Tabs: kept, an hour until chosen, and found by its words (#725).
+@MainActor
+@Suite(.serialized)
+struct TabSleepSettingTests {
+    private func withDefaults(_ body: () throws -> Void) rethrows {
+        let name = "TabSleepSettingTests-\(UUID().uuidString)"
+        let saved = TabSleep.defaults
+        TabSleep.defaults = UserDefaults(suiteName: name)!
+        defer {
+            TabSleep.defaults.removeScratchSuite(name)
+            TabSleep.defaults = saved
+        }
+        try body()
+    }
+
+    @Test func anHourUntilChosen() {
+        withDefaults { #expect(TabSleep.after == .hour) }
+    }
+
+    @Test func theChoiceIsKeptAndReadBack() {
+        withDefaults {
+            for after in TabSleep.After.allCases {
+                TabSleep.after = after
+                #expect(TabSleep.after == after)
+                #expect(TabSleep.defaults.string(forKey: "TabSleepAfter") == after.rawValue)
+            }
+        }
+    }
+
+    @Test func theRowIsInTabsAndFoundByItsWords() {
+        withDefaults {
+            TabSleep.after = .twoHours
+            let settings = SettingsView(pane: .tabs)
+            // Settings reads every choice as it goes into a window.
+            let window = NSWindow(contentRect: NSRect(x: -6000, y: 200, width: 820, height: 700), styleMask: [.borderless], backing: .buffered, defer: true)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            window.contentView = settings
+            #expect(settings.debugSleepAfter.options.count == TabSleep.After.allCases.count)
+            #expect(settings.debugSleepAfter.selectedIndex == TabSleep.After.allCases.firstIndex(of: .twoHours))
+            settings.debugSleepAfter.onSelect?(TabSleep.After.allCases.firstIndex(of: .never)!)
+            #expect(TabSleep.after == .never)
+            for words in ["sleep", "suspend", "memory", "unload", "discard"] {
+                settings.debugFind(words)
+                #expect(settings.debugFound.contains("Put tabs to sleep after"), "“\(words)” should find Put tabs to sleep after")
+            }
+        }
     }
 }

@@ -7,7 +7,8 @@ import Foundation
 /// somewhere else, and a live one misses what came in. Safari never sleeps a tab on its own, and Edge waits two hours.
 /// So a tab out of sight sleeps after an hour, after a quarter of an hour once more than 20 are awake, and after
 /// five minutes only while macOS says it's short of memory (sooner Zigzag's choice of tab than macOS's choice of
-/// process). Never while something you typed is still in it.
+/// process). Never while something you typed is still in it. Settings › Tabs changes the hour (`After`); the crowded
+/// time follows it, a quarter of it but never under a quarter of an hour.
 ///
 /// A favorite never sleeps for being idle or one of many, as in Arc: it's the page you keep coming back to, so it
 /// stays as you left it. Only memory running critically short puts it to sleep; macOS's first warning, which a Mac
@@ -48,12 +49,50 @@ nonisolated enum TabSleep {
     static let crowdedIdle: TimeInterval = 15 * 60
     static let lowOnMemoryIdle: TimeInterval = 5 * 60
 
+    /// How long a tab out of sight waits to sleep, chosen in Settings › Tabs. Memory running short still sleeps
+    /// tabs sooner, whatever the choice.
+    enum After: String, CaseIterable, Sendable {
+        case fifteenMinutes, thirtyMinutes, hour, twoHours, fourHours, never
+
+        /// Nil for Never: no tab sleeps for time alone.
+        var idle: TimeInterval? {
+            switch self {
+            case .fifteenMinutes: 15 * 60
+            case .thirtyMinutes: 30 * 60
+            case .hour: TabSleep.idle
+            case .twoHours: 2 * 60 * 60
+            case .fourHours: 4 * 60 * 60
+            case .never: nil
+            }
+        }
+
+        /// With more than `crowd` awake: a quarter of the choice, never under `crowdedIdle` or over the choice;
+        /// an hour for Never, as for four hours.
+        var crowdedIdle: TimeInterval {
+            guard let idle else { return 60 * 60 }
+            return min(idle, max(TabSleep.crowdedIdle, idle / 4))
+        }
+
+        /// For Help › Report a Problem: why a tab slept.
+        var reason: String {
+            switch self {
+            case .fifteenMinutes: "unseen for 15 minutes"
+            case .thirtyMinutes: "unseen for 30 minutes"
+            case .hour: "unseen for an hour"
+            case .twoHours: "unseen for 2 hours"
+            case .fourHours: "unseen for 4 hours"
+            case .never: "unseen"
+            }
+        }
+    }
+
     /// The tabs to sleep now, longest unseen first. `awake`: how many tabs have their page loaded, all told.
-    static func sleepers(_ tabs: [Candidate], awake: Int, memory: Memory) -> [UUID] {
+    static func sleepers(_ tabs: [Candidate], awake: Int, memory: Memory, after: After = .hour) -> [UUID] {
         var awake = awake
         var out: [UUID] = []
         var keptAwake: UUID?
         let lowOnMemory = memory != .normal
+        let idle = after.idle ?? .infinity, crowdedIdle = after.crowdedIdle
         for tab in tabs.sorted(by: { $0.unseen > $1.unseen }) where !tab.mustStay && !tab.hasTypedText && !tab.isLoading {
             if tab.keptAwake {
                 if memory == .critical, tab.unseen > lowOnMemoryIdle, keptAwake == nil { keptAwake = tab.id }
@@ -311,6 +350,17 @@ final class StagedQueue<Key: Hashable> {
 }
 
 extension TabSleep {
+    /// The choice in Settings › Tabs › Put tabs to sleep after; an hour until you choose. The next look for tabs to
+    /// sleep, within a minute, uses it.
+    @MainActor static var after: After {
+        get { After(rawValue: defaults.string(forKey: afterKey) ?? "") ?? .hour }
+        set { defaults.set(newValue.rawValue, forKey: afterKey) }
+    }
+
+    /// Where the choice is kept; tests use their own.
+    @MainActor static var defaults: UserDefaults = .standard
+    private static let afterKey = "TabSleepAfter"
+
     /// Every tab on its way to sleep, whichever window or watcher sent it: two at a time, a tenth of a second apart.
     @MainActor static let queue = StagedQueue<UUID>()
 }

@@ -2844,12 +2844,13 @@ final class TabManager {
                                keptAwake: KeepAwake.isOn(for: $0.url), isLoading: $0.isLoading)
         }
         let byID = Dictionary(live.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        for id in TabSleep.sleepers(candidates, awake: live.count, memory: memory) {
+        let after = TabSleep.after
+        for id in TabSleep.sleepers(candidates, awake: live.count, memory: memory, after: after) {
             guard let tab = byID[id] else { continue }
             let unseen = now.timeIntervalSince(tab.lastActivated)
             // A favorite or a site kept awake sleeps only for memory, however long unseen.
             let shielded = tab.isFavorite || KeepAwake.isOn(for: tab.url)
-            let reason = unseen > TabSleep.idle && !shielded ? "unseen for an hour"
+            let reason = unseen > (after.idle ?? .infinity) && !shielded ? after.reason
                 : memory != .normal ? TabSleep.memoryReason : "more than \(TabSleep.crowd) tabs awake"
             // A few at a time; one you've gone back to meanwhile stays awake.
             TabSleep.queue.add(tab.id) { [weak tab] in

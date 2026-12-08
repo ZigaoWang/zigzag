@@ -223,6 +223,13 @@
 ## Sleeping
 - Leave a tab out of sight for an hour → it sleeps.
   Test: TabSleepTests.aTabUnseenForAnHourSleeps
+- Settings › Tabs › Put tabs to sleep after → 15 Minutes, 30 Minutes, 1 Hour, 2 Hours, 4 Hours or Never; 1 Hour until you choose. A tab out of sight sleeps after the time chosen, from the next look (within a minute), open tabs included.
+  Test: TabSleepTests.eachChoiceSleepsATabUnseenForItsTime
+  Test: TabSleepTests.anHourIsTodaysRule
+- More than 20 tabs awake → one out of sight sleeps after a quarter of the time chosen, never under 15 minutes nor over the time chosen: 15 minutes for 1 Hour and less, 30 for 2 Hours, an hour for 4 Hours and Never.
+  Test: TabSleepTests.manyAwakeWaitAQuarterOfTheChoiceButNeverUnderAQuarterHour
+- Never → no tab sleeps for time alone; more than 20 awake, macOS saying memory is short, or memory critically short still put tabs to sleep, as with any choice.
+  Test: TabSleepTests.neverSleepsNoTabForTimeButMemoryAndCrowdsStillDo
 - A tab holding typed text, or one in use → it never sleeps on its own.
   Test: TabSleepTests.typedTextAndTabsInUseNeverSleep
 - Suspend Page on a running tab → it sleeps now, and you move to its opener or a neighbor.

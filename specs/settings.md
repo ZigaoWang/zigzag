@@ -117,6 +117,12 @@
 - A trackpad or Magic Mouse → scrolls, swipes and pinches as before, on or off; the sidebar's own scrolling and its sideways switch between spaces are left alone.
   Test: WheelGlideTests.aTrackpadIsLeftAlone
 
+## Tab sleep
+- Settings › Tabs › Background Tabs → Put tabs to sleep after, a menu of 15 Minutes, 30 Minutes, 1 Hour, 2 Hours, 4 Hours and Never, 1 Hour until you choose (specs/tabs.md, Sleeping). The choice is kept, and Find a setting finds the row by sleep, suspend, memory, unload and discard.
+  Test: TabSleepSettingTests.anHourUntilChosen
+  Test: TabSleepSettingTests.theChoiceIsKeptAndReadBack
+  Test: TabSleepSettingTests.theRowIsInTabsAndFoundByItsWords
+
 ## Mini player
 - Settings › Tabs › Mini player → Floating or In the Sidebar, the same choice as the mini player's dock button and its now-playing row's, in every window; Floating until you choose. Nothing else changes it: not dragging the mini player, not a hidden or short sidebar, where the video floats for the time. Chosen here with a video in the mini player → it moves there at once; chosen on the player or its row → Settings shows it.
   Test: MiniPlayerDockTests.theSettingIsTheSameChoiceAsTheDockButton

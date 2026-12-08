@@ -1793,6 +1793,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                                                               comment: "Explanation under “Search address” in Settings › Search. Keep %s as it is: it's what the address uses."),
                                                control: customSearch)
     private lazy var archiveAfter = DropdownButton()
+    private lazy var sleepAfter = DropdownButton()
     private lazy var favoritesPerRow = DropdownButton()
     private lazy var pageZoom = DropdownButton()
     private lazy var sidebarSize = DropdownButton()
@@ -1851,6 +1852,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
     #if DEBUG
     var debugBookmarksBarSwitch: Toggle { bookmarksBarToggle }
     var debugMiniPlayerPlace: DropdownButton { miniPlayerPlace }
+    var debugSleepAfter: DropdownButton { sleepAfter }
     #endif
     private lazy var pinnedTilesToggle = Toggle()
     private var sideToken: NSObjectProtocol?
@@ -2453,6 +2455,24 @@ final class SettingsView: NSView, NSTextFieldDelegate {
         backgroundTabsGroup.add(FormRow(title: String(localized: "Archive tabs you haven’t used", comment: "A setting in Settings › Tabs."),
                               detail: String(localized: "They leave the sidebar. Type a few letters in the address bar to bring one back.", comment: "Explanation under “Archive tabs you haven’t used” in Settings › Tabs."),
                               control: archiveAfter))
+        sleepAfter.options = TabSleep.After.allCases.map { after in
+            let title = switch after {
+            case .fifteenMinutes: String(localized: "15 Minutes", comment: "A choice for “Put tabs to sleep after” in Settings › Tabs.")
+            case .thirtyMinutes: String(localized: "30 Minutes", comment: "A choice for “Put tabs to sleep after” in Settings › Tabs.")
+            case .hour: String(localized: "1 Hour", comment: "A choice for “Put tabs to sleep after” in Settings › Tabs.")
+            case .twoHours: String(localized: "2 Hours", comment: "A choice for “Put tabs to sleep after” in Settings › Tabs.")
+            case .fourHours: String(localized: "4 Hours", comment: "A choice for “Put tabs to sleep after” in Settings › Tabs.")
+            case .never: String(localized: "Never", comment: "A choice in Settings for when tabs you haven't used are archived. Tabs are never archived.")
+            }
+            return DropdownButton.Option(title: title)
+        }
+        sleepAfter.onSelect = { index in TabSleep.after = TabSleep.After.allCases[index] }
+        let sleepRow = FormRow(title: String(localized: "Put tabs to sleep after", comment: "A setting in Settings › Tabs: how long a tab you haven't looked at waits before it sleeps to save memory. Followed by a time, like 1 Hour, or Never."),
+                               detail: String(localized: "A tab you haven’t looked at sleeps to save memory and wakes when you go back to it. Zigzag still puts tabs to sleep sooner when your Mac is short of memory.",
+                                              comment: "Explanation under “Put tabs to sleep after” in Settings › Tabs."),
+                               control: sleepAfter)
+        sleepRow.keywords = String(localized: "sleep suspend memory unload discard tabs asleep idle saver timeout", comment: "Words that find the Put tabs to sleep after setting with Find a setting in Settings. Not shown.")
+        backgroundTabsGroup.add(sleepRow)
         energyToggle.onChange = { on in EnergyWatch.sleepsBusyTabs = on }
         let energyRow = FormRow(title: String(localized: "Put busy background tabs to sleep", comment: "A setting in Settings › Tabs."),
                                 detail: String(localized: "A tab you’re not using that keeps working hard sleeps until you open it again. To keep a site’s tabs awake, turn on Keep tabs awake in its Site Controls.",
@@ -5490,6 +5510,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
             paneStripsToggle.isOn = PaneStrips.shown
             energyToggle.isOn = EnergyWatch.sleepsBusyTabs
             archiveAfter.selectedIndex = TabArchive.After.allCases.firstIndex(of: TabArchive.after) ?? 0
+            sleepAfter.selectedIndex = TabSleep.After.allCases.firstIndex(of: TabSleep.after) ?? 0
         }
         refreshNewTabPlace()
         if isBuilt(.search) { suggestionsToggle.isOn = SuggestionFetcher.isOn }
