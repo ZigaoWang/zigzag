@@ -4,6 +4,9 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Nowe
+- Ustawienia › Karty mają opcję Usypiaj karty po, od 15 minut do 4 godzin albo Nigdy: tyle karta, na którą nie patrzysz, pozostaje aktywna. Domyślnie nadal jest 1 godzina, a karty wciąż są usypiane wcześniej, gdy Macowi brakuje pamięci. Podziękowania dla [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
+
 ## [1.0.0] - 2026-11-30
 
 Pliki otwierają się w karcie, od Markdowna i kodu po dokumenty Word i Pages; klucze dostępu pojawiają się pod polami logowania; a aplikacje AI mogą dostać tylko karty, które im przekażesz. Przesuwanie, ustawienia witryny, pasek boczny i panele Zigzaga są spokojniejsze i wszędzie równo wyrównane.

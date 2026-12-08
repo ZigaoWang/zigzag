@@ -4,6 +4,9 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Yeni Özellikler
+- Ayarlar › Sekmeler’de artık Sekmeleri şu süreden sonra uykuya al var: bakmadığınız bir sekmenin ne kadar uyanık kalacağını 15 Dakika ile 4 Saat arasında ya da Hiçbir Zaman olarak seçebilirsiniz. Varsayılan hâlâ 1 Saat ve Mac’inizin belleği azaldığında sekmeler yine daha erken uykuya alınır. Teşekkürler: [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
+
 ## [1.0.0] - 2026-11-30
 
 Markdown ve koddan Word ve Pages belgelerine kadar dosyalar bir sekmede açılır; geçiş anahtarları giriş alanlarının altında görünür; ve yapay zekâ uygulamaları yalnızca onlara verdiğiniz sekmeleri alabilir. Kaydırma, Site Denetimleri, kenar çubuğu ve Zigzag’ın panelleri daha sakin ve her yerde hizalı.

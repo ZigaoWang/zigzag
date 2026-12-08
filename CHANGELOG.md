@@ -5,6 +5,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### New
+- Settings › Tabs has Put tabs to sleep after, from 15 Minutes to 4 Hours, or Never, for how long a tab you haven't looked at stays awake. 1 Hour is still the default, and tabs still sleep sooner when your Mac is short of memory. Thanks to [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
+
 ## [1.0.0] - 2026-11-30
 
 Files open in a tab, from Markdown and code to Word and Pages documents; passkeys show under sign-in fields; and AI apps can get only the tabs you give them. Swiping, Site Controls, the sidebar and Zigzag's panels are calmer and line up throughout.

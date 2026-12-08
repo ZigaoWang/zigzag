@@ -12,6 +12,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 
 ## [Unreleased]
 
+### 新功能
+- 设置 › 标签页新增“标签页休眠前等待”，可选 15 分钟到 4 小时，或永不，决定没看的标签页保持唤醒多久。默认仍是 1 小时；你的 Mac 内存不足时，标签页仍会更早休眠。感谢 [xtyrrell](https://github.com/xtyrrell)。([#725](https://github.com/ZigaoWang/zigzag/issues/725))
+
 ## [1.0.0] - 2026-11-30
 
 文件可在标签页中打开，从 Markdown 和代码到 Word 和 Pages 文稿；通行密钥显示在登录栏下方；AI 应用可以只获得你交给它们的标签页。轻扫、网站控制、边栏和 Zigzag 的各个面板更加沉稳，处处对齐。

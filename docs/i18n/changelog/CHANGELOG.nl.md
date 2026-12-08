@@ -4,6 +4,9 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Nieuw
+- Instellingen › Tabbladen heeft Zet tabbladen in de slaapstand na, van 15 minuten tot 4 uur, of Nooit: zo lang blijft een tabblad dat je niet hebt bekeken wakker. 1 uur blijft de standaard, en tabbladen gaan nog steeds eerder in de slaapstand als je Mac weinig geheugen heeft. Met dank aan [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
+
 ## [1.0.0] - 2026-11-30
 
 Bestanden openen in een tabblad, van Markdown en code tot Word- en Pages-documenten; toegangssleutels verschijnen onder inlogvelden; en AI-apps kunnen alleen de tabbladen krijgen die jij ze geeft. Vegen, de websitebediening, de navigatiekolom en de panelen van Zigzag zijn rustiger en overal netjes uitgelijnd.

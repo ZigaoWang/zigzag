@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+### 新功能
+- 設定 › 分頁新增「分頁休眠前等待」，可選 15 分鐘到 4 小時，或永不，決定沒看的分頁保持喚醒多久。預設仍是 1 小時；你的 Mac 記憶體不足時，分頁仍會更早休眠。感謝 [xtyrrell](https://github.com/xtyrrell)。([#725](https://github.com/ZigaoWang/zigzag/issues/725))
+
 ## [1.0.0] - 2026-11-30
 
 檔案可在分頁中打開，從 Markdown 和程式碼到 Word 和 Pages 文件；密碼鑰匙會顯示在登入欄位下方；AI 應用程式可以只取得你交給它們的分頁。滑動、網站控制、側邊欄和 Zigzag 的各個面板更沉穩，處處對齊。

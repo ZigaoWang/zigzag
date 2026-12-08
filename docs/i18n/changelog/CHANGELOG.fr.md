@@ -4,6 +4,9 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Nouveautés
+- Réglages › Onglets propose Mettre les onglets en veille après, de 15 minutes à 4 heures, ou Jamais : le temps pendant lequel un onglet que vous n’avez pas regardé reste actif. 1 heure reste le réglage par défaut, et les onglets se mettent toujours en veille plus tôt quand votre Mac manque de mémoire. Merci à [xtyrrell](https://github.com/xtyrrell). ([#725](https://github.com/ZigaoWang/zigzag/issues/725))
+
 ## [1.0.0] - 2026-11-30
 
 Les fichiers s’ouvrent dans un onglet, du Markdown et du code aux documents Word et Pages ; les clés d’identification s’affichent sous les champs de connexion ; et les apps d’IA peuvent n’accéder qu’aux onglets que vous leur donnez. Le balayage, les réglages du site, la barre latérale et les panneaux de Zigzag sont plus calmes et partout alignés.
