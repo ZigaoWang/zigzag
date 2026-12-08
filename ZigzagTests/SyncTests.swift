@@ -352,7 +352,7 @@ extension SyncLibrary {
             .space(space),
             .profile(SyncProfile(name: "Home", color: .sage, position: "a", favoriteSplits: [])),
             .page(SyncPage(url: URL(string: "https://example.com/a")!, title: "A", icon: "🙂", space: UUID(), parent: UUID(), position: "b")),
-            .folder(SyncFolder(name: "Docs", icon: nil, isOpen: false, space: UUID(), parent: nil, position: "c", live: .init(source: source, limit: 10, namedByFeed: true))),
+            .folder(SyncFolder(name: "Docs", icon: nil, isOpen: false, space: UUID(), parent: nil, position: "c", live: .init(source: source, limit: 10, namedByFeed: true), rank: 1.5)),
             .favorite(SyncFavorite(url: URL(string: "https://mail.example.com")!, title: "Mail", icon: nil, profile: Profile.defaultID, position: "d")),
             .rules(SyncRules(routes: [SiteRoutes.Route(site: "example.com", spaceID: UUID())])),
             .settings(SyncSettings(values: ["ReaderSize": .init(value: .int(18), modified: Date(timeIntervalSince1970: 100)),
@@ -386,12 +386,53 @@ extension SyncLibrary {
         let folder = SyncBody.decode(type: SyncBody.folderType, payload: Data(#"{"name":"F","space":"\#(UUID().uuidString)","live":{"source":{"gitHub":"someday"}}}"#.utf8))
         guard case .folder(let f) = folder else { Issue.record("folder didn't read"); return }
         #expect(f.isOpen && f.live != nil)
+        // A folder's place came later: an older record's is nil, and the key is known so an edit here keeps it.
+        #expect(f.rank == nil)
+        #expect(SyncBody.knownKeys(of: SyncBody.folderType).contains("rank"))
         let settings = SyncBody.decode(type: SyncBody.settingsType, payload: Data(#"{"values":{"A":{"value":true,"modified":1},"B":"broken"}}"#.utf8))
         guard case .settings(let s) = settings else { Issue.record("settings didn't read"); return }
         #expect(s.values.keys.sorted() == ["A"])
         // A kind only a newer Zigzag knows is kept as it came, and a damaged record too.
         #expect({ if case .unknown = SyncBody.decode(type: "Reminder", payload: Data("{}".utf8)) { true } else { false } }())
         #expect({ if case .unknown = SyncBody.decode(type: SyncBody.pageType, payload: Data("{".utf8)) { true } else { false } }())
+    }
+
+    /// A folder's place travels in its record and comes back on a Mac that has never seen the folder.
+    @Test func aFoldersPlaceTravelsWithItsRecord() throws {
+        let page = Sample.page("one", "One")
+        let folder = BookmarkFolder(name: "Last")
+        var space = Sample.space("Home", [page], folders: [folder])
+        space.folders?[0].rank = 0.5
+        let library = Sample.library([space])
+        let export = SyncMapping.export(library, previous: [:], aliases: SyncAliases())
+        let name = SyncName.folder(folder.id)
+        guard case .folder(let record)? = export.items[name]?.body else { Issue.record("no folder record"); return }
+        #expect(record.rank == 0.5)
+        // A library with the same space name and nothing pinned takes the record's place as it is.
+        let applied = SyncMapping.apply(export.items, onto: Sample.library([Sample.space("Home")]), aliases: SyncAliases()).library
+        let placed = try #require(applied.space(named: "Home")?.folders?.first)
+        #expect(placed.id == folder.id)
+        #expect(placed.rank == 0.5)
+    }
+
+    /// An older Zigzag's folder record has no place: applying it keeps the place this Mac has.
+    @Test func aFolderRecordWithoutAPlaceKeepsTheOneHere() throws {
+        let page = Sample.page("one", "One")
+        let folder = BookmarkFolder(name: "Last")
+        var space = Sample.space("Home", [page], folders: [folder])
+        space.folders?[0].rank = 3.5
+        let library = Sample.library([space])
+        var export = SyncMapping.export(library, previous: [:], aliases: SyncAliases())
+        let name = SyncName.folder(folder.id)
+        let item = try #require(export.items[name])
+        var json = try #require(try JSONSerialization.jsonObject(with: item.body.encoded()) as? [String: Any])
+        json.removeValue(forKey: "rank")
+        let old = SyncBody.decode(type: SyncBody.folderType, payload: try JSONSerialization.data(withJSONObject: json))
+        guard case .folder(let record) = old else { Issue.record("folder didn't read"); return }
+        #expect(record.rank == nil)
+        export.items[name] = SyncItem(old, modified: item.modified)
+        let applied = SyncMapping.apply(export.items, onto: library, aliases: SyncAliases()).library
+        #expect(applied.space(named: "Home")?.folders?.first?.rank == 3.5)
     }
 
     @Test func aNewerZigzagsFieldsSurviveAnEditHere() {

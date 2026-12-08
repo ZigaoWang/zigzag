@@ -322,6 +322,9 @@ struct SyncFolder: Codable {
     var parent: UUID?
     var position: String
     var live: Live?
+    /// The folder's place among its parent's children on the page line, when a drop gave it one. Nil: worked out from
+    /// its pages, and an empty folder sits at the top of its parent. Missing in records from before this version.
+    var rank: Double?
 
     struct Live: Codable, Equatable {
         var source: LiveSource
@@ -344,10 +347,11 @@ struct SyncFolder: Codable {
         }
     }
 
-    private enum CodingKeys: String, CodingKey { case name, icon, isOpen, space, parent, position, live }
-    static let knownKeys: Set<String> = ["name", "icon", "isOpen", "space", "parent", "position", "live"]
+    private enum CodingKeys: String, CodingKey { case name, icon, isOpen, space, parent, position, live, rank }
+    static let knownKeys: Set<String> = ["name", "icon", "isOpen", "space", "parent", "position", "live", "rank"]
 
-    init(name: String, icon: String?, isOpen: Bool, space: UUID, parent: UUID?, position: String, live: Live?) {
+    init(name: String, icon: String?, isOpen: Bool, space: UUID, parent: UUID?, position: String, live: Live?,
+         rank: Double? = nil) {
         self.name = name
         self.icon = icon
         self.isOpen = isOpen
@@ -355,6 +359,7 @@ struct SyncFolder: Codable {
         self.parent = parent
         self.position = position
         self.live = live
+        self.rank = rank
     }
 
     init(from decoder: Decoder) throws {
@@ -366,6 +371,7 @@ struct SyncFolder: Codable {
         parent = try c.decodeIfPresent(UUID.self, forKey: .parent)
         position = try c.decodeIfPresent(String.self, forKey: .position) ?? ""
         live = try? c.decodeIfPresent(Live.self, forKey: .live)
+        rank = try c.decodeIfPresent(Double.self, forKey: .rank)
     }
 }
 

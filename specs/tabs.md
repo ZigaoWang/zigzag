@@ -200,6 +200,12 @@
   Test: BookmarksBarTests.aRowCarriedOverTheBarAndBackChangesNothing
 - Drag a tab right in its own place → the line shows set in, right under the row above.
   Test: NestedTabRowsTests.draggedRightTheLineSetsInRightUnderTheRowAbove
+- Drag a tab below a row → the line and the drop take the row's level. Moving the pointer right does not change the level, except at the two boundary gaps below; never deeper than two levels, and never under or as a split.
+  Test: TabDropTests.theRowSetsTheLevelAtEveryOrdinaryGap
+- Just below the last row inside an open folder → moving the pointer a full step right from where the tab was picked up sets the line one level in, so the tab becomes the folder's last child. Short of that step it lands after the folder.
+  Test: TabDropTests.theLastChildOfAnOpenFolderPicksInsideOrAfterIt
+- Just below a row with no children → moving the pointer a full step right from where the tab was picked up sets the line one level in, so the tab becomes that row's first child. Short of that step it lands after the row.
+  Test: TabDropTests.aRowWithNoChildrenPicksAFirstChildOrSibling
 - The last tab under a tab leaves → that tab's chevron goes too.
   Test: NestedTabRowsTests.theChevronGoesWithTheLastTabUnderIt
 - ⌃⇧→ (View › Tabs › Nest Tab) → the tab you're on goes under the tab above it at its level, with the tabs under it; ⌃⇧← (Unnest Tab) → it goes a level out, just after the tab it was under and that tab's run.
