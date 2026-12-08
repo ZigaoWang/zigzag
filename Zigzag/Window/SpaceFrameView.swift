@@ -347,14 +347,7 @@ class SpaceFrameView: ColorView {
             // Untinted: the wash over it is the space's color, and a tint here laid the color on twice.
             glass.tintColor = nil
             if on { place(glass) }
-            // The glass draws over the frame's own grain, so it carries its own, kept in step by `setGrain`.
-            if glass.contentView == nil {
-                let content = NSView()
-                content.wantsLayer = true
-                content.layer?.addSublayer(glassGrain)
-                glass.contentView = content
-            }
-            Tokens.Motion.withoutAnimation { glassGrain.frame = glassGrainBounds }
+            carryGrain(glass)
             return
         }
         clearGlass?.isHidden = true
@@ -392,6 +385,18 @@ class SpaceFrameView: ColorView {
         return image
     }
 
+    /// The glass draws over the frame's own grain, so it carries its own, kept in step by `setGrain`.
+    @available(macOS 26.0, *)
+    private func carryGrain(_ glass: NSGlassEffectView) {
+        if glass.contentView == nil {
+            let content = NSView()
+            content.wantsLayer = true
+            content.layer?.addSublayer(glassGrain)
+            glass.contentView = content
+        }
+        Tokens.Motion.withoutAnimation { glassGrain.frame = glassGrainBounds }
+    }
+
     @available(macOS 26.0, *)
     private func makeClearGlass() -> NSGlassEffectView {
         let made = NSGlassEffectView()
@@ -413,6 +418,12 @@ class SpaceFrameView: ColorView {
         if #available(macOS 26.0, *), clearGlass == nil {
             let made = makeClearGlass()
             made.isHidden = true
+        }
+        // At its size and corners already, drawn out of sight, so turning it on only shows it.
+        if #available(macOS 26.0, *), let glass = clearGlass as? NSGlassEffectView, glass.isHidden, glass.frame != glassFrame {
+            place(glass)
+            carryGrain(glass)
+            SwipeAhead.draw(glass)
         }
         // And the dark glass that goes over a light one between light and dark spaces, while one shows.
         if blendGlass == nil, shownGlass != nil { _ = blendGlassView() }
