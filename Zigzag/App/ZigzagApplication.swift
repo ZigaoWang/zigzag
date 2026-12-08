@@ -60,12 +60,31 @@ final class ZigzagApplication: NSApplication {
     /// A key an AI app pressed in a page (press_key) that the page didn't take comes back here from WebKit on its
     /// way to the menus, as keys do. It stops here: it never runs a Zigzag shortcut or reaches anything but the page.
     override func sendEvent(_ event: NSEvent) {
+        #if DEBUG
+        if Self.drainsEachEvent { autoreleasepool { send(event) }; return }
+        #endif
+        send(event)
+    }
+
+    private func send(_ event: NSEvent) {
         if MCPKeyDelivery.stopsOnTheWayBack(event) { return }
         // Your own clicks and keys, for a page's pop-up that WebKit didn't count as clicked.
         PopupNotice.noteInput(event)
         // A finger's click beside a small control is that control's.
         super.sendEvent(TouchRetarget.shared.adjust(event))
     }
+
+    #if DEBUG
+    /// The test host: XCTest waits for the tests by pumping events with no pool of its own, and AppKit autoreleases
+    /// every window as it reads them for each event, so closed windows stayed alive for the whole run.
+    private static let drainsEachEvent = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+
+    override func nextEvent(matching mask: NSEvent.EventTypeMask, until expiration: Date?, inMode mode: RunLoop.Mode,
+                            dequeue deqFlag: Bool) -> NSEvent? {
+        guard Self.drainsEachEvent else { return super.nextEvent(matching: mask, until: expiration, inMode: mode, dequeue: deqFlag) }
+        return autoreleasepool { super.nextEvent(matching: mask, until: expiration, inMode: mode, dequeue: deqFlag) }
+    }
+    #endif
 
     #if DEBUG
     static let staysBehind = ProcessInfo.processInfo.environment["ZIGZAG_STAY_BEHIND"] == "1"
