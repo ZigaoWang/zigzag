@@ -739,14 +739,65 @@ final class BrowserRootView: SpaceFrameView {
         let key = "\(space.id) \(tab?.id.uuidString ?? "-") \(split?.panes.map(\.id.uuidString) ?? []) \(pageArea) \(space.windowAppearance.name.rawValue) \(effectiveAppearance.name.rawValue)"
         guard !drawnAhead.contains(key) else { return }
         drawnAhead = Array((drawnAhead + [key]).suffix(2))
-        stack(swipeIncoming, empty: tab == nil)
-        show(tab, panes: restingPanes(split, focused: tab), of: space, in: swipeIncoming)
-        swipeIncoming.wear(cardLook)
-        // Drawn on the next turn, so dressing and drawing a split don't hold one turn together.
-        DispatchQueue.main.async { [weak self] in
-            guard let self, self.swipeIncoming.isHidden, !self.pagesSlid, !self.pagesMoving else { return }
-            SwipeAhead.step { SwipeAhead.draw(self.swipeIncoming) }
+        let panes = restingPanes(split, focused: tab)
+        var steps: [(String, () -> Void)] = []
+        // Its split cards, made ahead but never laid out, a card a turn: the page's own layout would do them all at once.
+        for i in 0..<swipeIncoming.paneCount {
+            steps.append(("lay out card \(i)", { [weak self] in self?.swipeIncoming.layOutPane(i) }))
         }
+        // A split a pane a turn, each drawn the turn after: dressing and drawing every strip at once holds a turn too long.
+        if tab != nil, panes.count > 1 {
+            let frame = panes.dropFirst().reduce(panes[0].frame) { $0.union($1.frame) }
+            let local = panes.map { pane in
+                var pane = pane
+                pane.frame = pane.frame.offsetBy(dx: -frame.minX, dy: -frame.minY)
+                return pane
+            }
+            let look = space.windowAppearance
+            for i in local.indices {
+                steps.append(("dress pane \(i)", { [weak self] in
+                    guard let self else { return }
+                    self.stack(self.swipeIncoming, empty: false)
+                    Tokens.Motion.withoutAnimation { self.swipeIncoming.frame = frame }
+                    if self.swipeIncoming.appearance !== look { self.swipeIncoming.appearance = look }
+                    self.swipeIncoming.showPane(i, of: local, in: look)
+                }))
+                steps.append(("draw pane \(i)", { [weak self] in self.map { SwipeAhead.draw($0.swipeIncoming) } }))
+            }
+        }
+        // Moved where it slides in, on a turn of its own: moving it takes its cards along.
+        steps.append(("stack page", { [weak self] in self.map { $0.stack($0.swipeIncoming, empty: tab == nil) } }))
+        // Laid out at its size on a turn of its own.
+        steps.append(("lay out page", { [weak self] in
+            guard let self else { return }
+            let frame = tab.map { tab in panes.isEmpty ? self.restingCard(of: tab).frame : panes.dropFirst().reduce(panes[0].frame) { $0.union($1.frame) } } ?? self.pageArea
+            Tokens.Motion.withoutAnimation { self.swipeIncoming.frame = frame }
+            self.swipeIncoming.layoutSubtreeIfNeeded()
+        }))
+        steps.append(("dress page", { [weak self] in
+            guard let self else { return }
+            self.stack(self.swipeIncoming, empty: tab == nil)
+            self.show(tab, panes: panes, of: space, in: self.swipeIncoming)
+        }))
+        steps.append(("wear page", { [weak self] in self.map { $0.swipeIncoming.wear($0.cardLook) } }))
+        // Drawn on the next turn, so dressing and drawing don't hold one turn together.
+        steps.append(("draw page", { [weak self] in self.map { SwipeAhead.draw($0.swipeIncoming) } }))
+        let idle = aheadSteps.isEmpty
+        aheadSteps += steps
+        if idle { runAheadStep() }
+    }
+
+    /// What's left of drawing the incoming pages ahead, a step per turn; one side's after the other's.
+    private var aheadSteps: [(name: String, work: () -> Void)] = []
+
+    private func runAheadStep() {
+        guard !aheadSteps.isEmpty else { return }
+        // A swipe has begun: it shows its pages itself.
+        guard swipeIncoming.isHidden, !pagesSlid, !pagesMoving, window != nil else { aheadSteps = []; drawnAhead = []; return }
+        let next = aheadSteps.removeFirst()
+        SwipeAhead.step(next.work, at: next.name)
+        guard !aheadSteps.isEmpty else { return }
+        DispatchQueue.main.async { [weak self] in self?.runAheadStep() }
     }
 
     /// Every pane showing, together.
@@ -4485,25 +4536,42 @@ final class SwipePageView: NSView {
         dress()
     }
 
+    var paneCount: Int { paneViews.count }
+
+    /// Lays out pane `i`'s card as it is, shown or not.
+    func layOutPane(_ i: Int) {
+        guard paneViews.indices.contains(i) else { return }
+        paneViews[i].layoutSubtreeIfNeeded()
+    }
+
+    /// Pane `i` of a split's `panes` as its own card, the others left as they are: so a split can be dressed ahead a
+    /// pane a turn.
+    func showPane(_ i: Int, of panes: [SwipePane], in look: NSAppearance) {
+        ready(panes: panes.count)
+        guard panes.indices.contains(i), let tab = panes[i].tab else { return }
+        let view = paneViews[i]
+        Tokens.Motion.withoutAnimation {
+            let image: Any? = tab.readySnapshot ?? tab.snapshot
+            if (view.page.contents as AnyObject?) !== (image as AnyObject?) { view.page.contents = image }
+            let bar: CGImage? = panes[i].under > 0 ? tab.fileBarPicture : nil
+            if view.fileBar.contents as AnyObject? !== bar { view.fileBar.contents = bar }
+            // Its frame first: the strip and the page are placed from it, and laid out now, before the frame
+            // goes to the screen (a lift flushes at once).
+            if view.frame != panes[i].frame { view.frame = panes[i].frame }
+            view.show(panes[i], in: look)
+            if view.isHidden { view.isHidden = false }
+        }
+    }
+
     /// Each pane of a split as its own card: its strip and its page's picture where they sit; none hides them.
     private func showPanes(_ panes: [SwipePane], in look: NSAppearance) {
         ready(panes: panes.count)
-        Tokens.Motion.withoutAnimation {
-            for (i, view) in paneViews.enumerated() {
-                guard panes.indices.contains(i), let tab = panes[i].tab else {
-                    if !view.isHidden { view.isHidden = true; view.release() }
-                    continue
-                }
-                let image: Any? = tab.readySnapshot ?? tab.snapshot
-                if (view.page.contents as AnyObject?) !== (image as AnyObject?) { view.page.contents = image }
-                let bar: CGImage? = panes[i].under > 0 ? tab.fileBarPicture : nil
-                if view.fileBar.contents as AnyObject? !== bar { view.fileBar.contents = bar }
-                // Its frame first: the strip and the page are placed from it, and laid out now, before the frame
-                // goes to the screen (a lift flushes at once).
-                if view.frame != panes[i].frame { view.frame = panes[i].frame }
-                view.show(panes[i], in: look)
-                if view.isHidden { view.isHidden = false }
+        for (i, view) in paneViews.enumerated() {
+            guard panes.indices.contains(i), panes[i].tab != nil else {
+                if !view.isHidden { view.isHidden = true; view.release() }
+                continue
             }
+            showPane(i, of: panes, in: look)
         }
         shownPanes = panes
         let frames = panes.map(\.frame)
@@ -4681,12 +4749,15 @@ enum SwipeAhead {
         }
     }
 
+    /// Where the longest step was run from.
+    static var longestAt = ""
+
     /// Runs `work` as one step, timed.
-    static func step(_ work: () -> Void) {
+    static func step(_ work: () -> Void, at place: String = #fileID, line: Int = #line) {
         let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
         work()
         let took = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start) / 1e9
-        longestStep = max(longestStep, took)
+        if took > longestStep { longestStep = took; longestAt = "\(place):\(line)" }
         steps += 1
     }
 }

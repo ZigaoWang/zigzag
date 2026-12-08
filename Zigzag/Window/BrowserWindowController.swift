@@ -999,7 +999,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func drawSwipeAhead(to id: UUID) {
         guard !tabManager.isPrivate, !showsSwipeLook, let space = Library.shared.space(id), window?.isVisible == true else { return }
         let incoming = tabManager.selectedTab(in: id)
-        SwipeAhead.step { root.drawSwipeAhead(incoming, split: swipeSplit(of: incoming), of: space) }
+        root.drawSwipeAhead(incoming, split: swipeSplit(of: incoming), of: space)
     }
 
     /// Tells WebKit a page is about to come into `window` (nil: it isn't after all). Moved in unannounced, a page that

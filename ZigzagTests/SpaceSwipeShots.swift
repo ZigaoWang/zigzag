@@ -1239,7 +1239,7 @@ struct SpaceSwipeShots {
         try await Task.sleep(for: .seconds(1.2))
         let again = try swipe(1)
         try await Task.sleep(for: .seconds(1.2))
-        let line = String(format: "drawn %.1f MB; ", drawnMB) + "\(label): cold \(cold.line); warm \(back.line); warm \(again.line); drawn ahead in \(SwipeAhead.steps) steps, longest \(String(format: "%.1f", SwipeAhead.longestStep * 1000)) ms"
+        let line = String(format: "drawn %.1f MB; ", drawnMB) + "\(label): cold \(cold.line); warm \(back.line); warm \(again.line); drawn ahead in \(SwipeAhead.steps) steps, longest \(String(format: "%.1f", SwipeAhead.longestStep * 1000)) ms at \(SwipeAhead.longestAt)"
         // What's drawn ahead while the window is still never holds the main thread for long at a time.
         #expect(SwipeAhead.longestStep < 0.008, "\(line)")
         print("SWIPE PACING " + line)
