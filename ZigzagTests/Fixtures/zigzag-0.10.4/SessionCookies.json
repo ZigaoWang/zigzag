@@ -1,0 +1,1 @@
+{"cookies":[{"domain":".example.com","httpOnly":true,"name":"sid","path":"\/","sameSite":"lax","secure":true,"value":"abc123"},{"domain":"shop.example.org","httpOnly":false,"name":"cart","path":"\/","secure":false,"value":"3"}],"version":1}
