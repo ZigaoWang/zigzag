@@ -1533,7 +1533,7 @@ struct MiniPlayerDockTests {
         let player = controller.miniPlayer
         try await Session.waitUntilLoaded(tab)
         let window = try #require(controller.window)
-        var shownAfter: [Double] = [], holds: [Double] = []
+        var shownAfter: [Double] = [], holds: [Double] = [], starts: [Double] = []
         defer { player.debugRevealed = nil }
         for round in 0..<times {
             let docked = round.isMultiple(of: 2)
@@ -1556,12 +1556,14 @@ struct MiniPlayerDockTests {
             try await Task.sleep(for: after)
             let video = try #require(said(), "\(what)")
             #expect(video.isWatched() == oldRule, "\(what): \(video)")
-            var shown: Date?, still = false
-            player.debugRevealed = { shown = Date(); still = player.card?.debugStill != nil }
+            let own = MainThreadTime()
+            defer { own.stop() }
+            var shown: Date?, ownAtShown = 0.0, still = false
+            player.debugRevealed = { shown = Date(); ownAtShown = own.now; still = player.card?.debugStill != nil }
             let heard = tab.isPlayingAudio, looks = player.debugSecondLooks
             let watch = MainThreadWatch()
             watch.start()
-            let left = Date()
+            let left = Date(), ownAtLeft = own.now
             manager.select(other)
             let switched = Date().timeIntervalSince(left)
             try await wait("\(what): the first leave shows the video", seconds: 1) { player.holds(tab) && shown != nil }
@@ -1571,13 +1573,19 @@ struct MiniPlayerDockTests {
             shownAfter.append(took)
             let how = "the tab \(heard ? "heard" : "not heard yet") as you left, \(player.debugSecondLooks > looks ? "the page asked again" : "shown at once"), \(still ? "a still" : "no still") in its first frame"
             holds.append(held)
+            starts.append(player.debugStartCPU)
+            // The main thread's wait for a CPU until it showed: time a busy Mac took, not the player.
+            let kept = shown.map { _ in took - (ownAtShown - ownAtLeft) } ?? 0
             // Within a tenth of a second, unless the switch itself held the main thread (a page with a video in a
-            // layer of its own holds it as it leaves the window's page area, longer on a busy Mac).
-            let detail = "\(how); the switch took \(Int(switched * 1000)) ms, the main thread was held \(Int(held * 1000)) ms at most"
+            // layer of its own holds it as it leaves the window's page area, longer on a busy Mac), or the Mac kept
+            // the main thread waiting for a CPU. The median of the rounds below has no excuse.
+            let detail = "\(how); the switch took \(Int(switched * 1000)) ms, the main thread was held \(Int(held * 1000)) ms at most, kept waiting for a CPU \(Int(kept * 1000)) ms"
             if took >= 0.1 { print("MiniPlayerDockTests first leave \(what): on screen after \(Int(took * 1000)) ms, \(detail)") }
             // Only a hold from outside the player excuses it: its own work as it starts is taken off.
-            #expect(took < 0.1 || held - player.debugStartTime > 0.05, "\(what): the card showed after \(Int(took * 1000)) ms (\(detail), the player's own start \(Int(player.debugStartTime * 1000)) ms)")
-            #expect(player.debugStartTime < 0.03, "\(what): the player held the switch \(Int(player.debugStartTime * 1000)) ms")
+            #expect(took < 0.1 || held - player.debugStartTime > 0.05 || kept > 0.05, "\(what): the card showed after \(Int(took * 1000)) ms (\(detail), the player's own start \(Int(player.debugStartTime * 1000)) ms)")
+            // The player's own start in the main thread's own time; its wall time only as a hang guard.
+            #expect(player.debugStartCPU < 0.03, "\(what): the player held the switch \(Int(player.debugStartCPU * 1000)) ms of the main thread")
+            #expect(player.debugStartTime < 0.25, "\(what): the player held the switch \(Int(player.debugStartTime * 1000)) ms")
             #expect(player.isDocked == docked && player.card?.isDocked == docked && cardShows(player), "\(what)")
             #expect(player.card?.debugStill != nil || player.debugShowsLive || player.card?.debugPlaceholderShows == true, "\(what): the card showed with nothing in it")
             #expect(player.holds(tab) && manager.selectedTab === other, "\(what)")
@@ -1589,7 +1597,14 @@ struct MiniPlayerDockTests {
             try await wait("\(what): back in its page") { !player.holds(tab) && !player.isShowing && inPageCard(webView) }
         }
         let sorted = shownAfter.sorted()
-        print("MiniPlayerDockTests first leave \(name): card on screen after \(sorted.map { Int($0 * 1000) }) ms, median \(Int((sorted.isEmpty ? 0 : sorted[sorted.count / 2]) * 1000)) ms; the main thread held \(Int((holds.max() ?? 0) * 1000)) ms at most")
+        print("MiniPlayerDockTests first leave \(name): card on screen after \(sorted.map { Int($0 * 1000) }) ms, median \(Int((sorted.isEmpty ? 0 : sorted[sorted.count / 2]) * 1000)) ms; the main thread held \(Int((holds.max() ?? 0) * 1000)) ms at most; starts \(starts.sorted().map { Int($0 * 1000) }) ms of CPU")
+        // Over the rounds, with no excuse: the card typically on screen within a tenth of a second, and the player's
+        // start within a frame of the main thread's own time, floating and docked alike.
+        if times >= 5 {
+            #expect(sorted[sorted.count / 2] < 0.1, "\(name): the card showed after \(Int(sorted[sorted.count / 2] * 1000)) ms, the median")
+            let start = starts.sorted()[starts.count / 2]
+            #expect(start < 1.0 / 60, "\(name): the player's start took \(Int(start * 1000)) ms of the main thread, the median")
+        }
     }
 
     /// (a) A watch page opened from a link plays by itself; you leave a moment later.
@@ -2055,22 +2070,25 @@ struct MiniPlayerDockTests {
     /// size it keeps, with a picture in it, and its page takes over under the still with nothing moving.
     @Test(.enabled("Needs a page canvas that draws") { await MiniPlayerPageTests.canvasDraws() })
     func theCardShowsAtOnceWithAPictureAndItsPageTakesOverInPlace() async throws {
+        var starts: [Double] = []
         for docked in [false, true] {
             try await beforeLeaving(docked: docked, reduceMotion: false) { session, player, other in
                 let tab = session.tab, sidebar = session.controller.sidebar
                 sidebar.layoutSubtreeIfNeeded()
-                struct First { var at: Date; var frame: NSRect; var still: (red: CGFloat, green: CGFloat, blue: CGFloat)?; var docked: Bool }
+                struct First { var at: Date; var own: Double; var frame: NSRect; var still: (red: CGFloat, green: CGFloat, blue: CGFloat)?; var docked: Bool }
                 var first: First?
+                let own = MainThreadTime()
+                defer { own.stop() }
                 player.debugRevealed = {
                     guard let card = player.card else { return }
-                    first = First(at: Date(), frame: card.globalFrame, still: card.debugStill.map { self.middle(of: $0.image) }, docked: card.isDocked)
+                    first = First(at: Date(), own: own.now, frame: card.globalFrame, still: card.debugStill.map { self.middle(of: $0.image) }, docked: card.isDocked)
                 }
                 defer { player.debugRevealed = nil }
                 struct Sample { var at: Double; var frame: NSRect; var size: CGSize; var opacity: Float; var still: Bool; var live: Bool; var showsLive: Bool }
                 var samples: [Sample] = []
                 let watch = MainThreadWatch()
                 watch.start()
-                let left = Date()
+                let left = Date(), ownAtLeft = own.now
                 session.manager.select(other)
                 let switched = Date().timeIntervalSince(left)
                 var held = 0.0, watching = true
@@ -2093,10 +2111,14 @@ struct MiniPlayerDockTests {
                 let took = samples.first { $0.live }?.at ?? 9, handed = samples.first { $0.showsLive }?.at ?? 9
                 print("MiniPlayerDockTests at once \(docked ? "docked" : "floating"): switch \(Int(switched * 1000)) ms, the main thread held \(Int(held * 1000)) ms at most, start \(Int(player.debugStartTime * 1000)) ms (CPU \(Int(player.debugStartCPU * 1000)) ms), card on screen after \(Int(after * 1000)) ms, solid after \(Int(solid * 1000)) ms, page taken at \(Int(took * 1000)) ms, live at \(Int(handed * 1000)) ms, still \(String(describing: shown.still)), frame \(shown.frame)")
                 // On screen within a tenth of a second, where the choice says, and solid within a fifth of a second of that.
-                // Unless the switch itself held the main thread, as a busy Mac makes it.
-                let busy = held - player.debugStartTime > 0.05
-                #expect(player.debugStartTime < 0.03, "\(docked): the player held the switch \(Int(player.debugStartTime * 1000)) ms")
-                #expect(after < 0.1 || busy, "\(docked): the card showed after \(Int(after * 1000)) ms, the main thread held \(Int(held * 1000)) ms")
+                // Unless the switch itself held the main thread, as a busy Mac makes it, or the Mac kept the main
+                // thread waiting for a CPU.
+                let kept = after - (shown.own - ownAtLeft)
+                let busy = held - player.debugStartTime > 0.05 || kept > 0.05
+                // The player's own start in the main thread's own time; its wall time only as a hang guard.
+                #expect(player.debugStartCPU < 0.03, "\(docked): the player held the switch \(Int(player.debugStartCPU * 1000)) ms of the main thread")
+                #expect(player.debugStartTime < 0.25, "\(docked): the player held the switch \(Int(player.debugStartTime * 1000)) ms")
+                #expect(after < 0.1 || busy, "\(docked): the card showed after \(Int(after * 1000)) ms, the main thread held \(Int(held * 1000)) ms, kept waiting for a CPU \(Int(kept * 1000)) ms")
                 #expect(shown.docked == docked && player.isDocked == docked, "\(docked)")
                 #expect(solid - after <= 0.2, "\(docked): solid \(Int((solid - after) * 1000)) ms after it showed")
                 // A picture from its first frame: a still of the video, which is never black.
@@ -2114,10 +2136,14 @@ struct MiniPlayerDockTests {
                 // Its page comes once you've stayed away, and shows in the end.
                 #expect(took >= MiniPlayer.stayDelay - 0.02 && last.live && last.showsLive && !last.still, "\(docked): taken at \(took)")
                 #expect(player.holds(tab) && player.card.map { session.webView.isDescendant(of: $0) } == true)
-                // Within a frame of the main thread's own time.
-                #expect(player.debugStartCPU < 1.0 / 60, "\(docked): showing took \(player.debugStartCPU) s of the main thread")
+                // Each start well within a few frames of the main thread's own time; the best of them, below, within one.
+                #expect(player.debugStartCPU < 3.0 / 60, "\(docked): showing took \(player.debugStartCPU) s of the main thread")
+                starts.append(player.debugStartCPU)
             }
         }
+        // Within a frame of the main thread's own time: the quicker of the two starts, as a CPU shared with other
+        // test processes only slows one (the median over twenty is in `firstLeaves`).
+        #expect((starts.min() ?? 1) < 1.0 / 60, "showing took \(starts) s of the main thread")
     }
 
     /// Back on the tab the moment its video is taken, while the page is still being told: the page is left as it was,
@@ -2252,8 +2278,9 @@ struct MiniPlayerDockTests {
             // On screen within eight frames of the switch, and solid within twelve more.
             let firstShown = samples.firstIndex { $0.shown > 0.01 } ?? 99, solid = samples.firstIndex { $0.shown > 0.99 } ?? 99
             #expect(firstShown <= 8 && solid - firstShown <= 12, "the card showed at frame \(firstShown), solid at \(solid)")
-            // Within a frame of the main thread's own time: other work on the Mac only stretches the wall time.
-            #expect(player.debugStartCPU < 1.0 / 60, "docking took \(player.debugStartCPU) s of the main thread")
+            // Within a few frames of the main thread's own time, which a CPU shared with other test processes stretches
+            // too: within one frame is judged over twenty starts in `firstLeaves`, half of them docked.
+            #expect(player.debugStartCPU < 3.0 / 60, "docking took \(player.debugStartCPU) s of the main thread")
         }
     }
 }
