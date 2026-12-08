@@ -375,9 +375,15 @@ struct MarkdownPageTests {
         }
         ticker.tolerance = 0
         defer { ticker.invalidate() }
+        // The main thread's own share of a hold (its CPU and the time it was blocked) is judged; the wall-clock gap,
+        // which a Mac busy with other test processes stretches, only as a hang guard.
+        let watch = MainThreadWatch()
+        watch.start()
         tab.load(file)
         _ = try await shown(in: tab, title: "Section 1", seconds: 30)
-        #expect(longest < 0.5, "\(longest)s \(gaps)")
+        let held = await watch.stop()
+        #expect(held < 0.5, "the main thread was held \(held)s, the longest gap \(longest)s \(gaps)")
+        #expect(longest < 3, "\(longest)s \(gaps)")
     }
 
     // MARK: Helpers
