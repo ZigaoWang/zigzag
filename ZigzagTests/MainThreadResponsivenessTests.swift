@@ -184,12 +184,14 @@ nonisolated final class MainThreadWatch: @unchecked Sendable {
                 let cpuBefore = Self.sample(main).cpu
                 let ran = DispatchSemaphore(value: 0)
                 DispatchQueue.main.async { ran.signal() }
-                // Every millisecond until it runs: the time the main thread spent blocked.
-                var blocked = 0.0, last = asked
+                // Every millisecond until it runs: the time the main thread spent blocked. A gap counts only when it
+                // was blocked at both ends: this thread, kept off the CPU on a busy Mac, can't tell what came between.
+                var blocked = 0.0, last = asked, wasBlocked = Self.sample(main).blocked
                 while ran.wait(timeout: .now() + .milliseconds(1)) == .timedOut {
-                    let at = now()
-                    if Self.sample(main).blocked { blocked += at - last }
+                    let at = now(), isBlocked = Self.sample(main).blocked
+                    if isBlocked, wasBlocked { blocked += at - last }
                     last = at
+                    wasBlocked = isBlocked
                 }
                 let waited = now() - asked
                 let held = min(waited, Self.sample(main).cpu - cpuBefore + blocked)
@@ -222,13 +224,16 @@ nonisolated final class MainThreadTime: @unchecked Sendable {
         dispatchPrecondition(condition: .onQueue(.main))
         main = pthread_mach_thread_np(pthread_self())
         let thread = Thread { [self] in
-            var last = DispatchTime.now().uptimeNanoseconds
+            var last = DispatchTime.now().uptimeNanoseconds, wasBlocked = MainThreadWatch.sample(main).blocked
             while state.withLock({ $0.running }) {
                 Thread.sleep(forTimeInterval: 0.0005)
                 let at = DispatchTime.now().uptimeNanoseconds
                 let step = Double(at - last) / 1e9
                 last = at
-                if MainThreadWatch.sample(main).blocked { state.withLock { $0.blocked += step } }
+                // Blocked at both ends of the step: a step this thread was kept off the CPU for isn't a guess.
+                let isBlocked = MainThreadWatch.sample(main).blocked
+                if isBlocked, wasBlocked { state.withLock { $0.blocked += step } }
+                wasBlocked = isBlocked
             }
         }
         thread.qualityOfService = .userInteractive
@@ -1464,11 +1469,13 @@ nonisolated final class HoldWatch: @unchecked Sendable {
                 let cpuBefore = MainThreadWatch.sample(main).cpu
                 let ran = DispatchSemaphore(value: 0)
                 DispatchQueue.main.async { ran.signal() }
-                var blocked = 0.0, last = asked
+                // Blocked at both ends of a gap, as `MainThreadWatch` counts it.
+                var blocked = 0.0, last = asked, wasBlocked = MainThreadWatch.sample(main).blocked
                 while ran.wait(timeout: .now() + .milliseconds(1)) == .timedOut {
-                    let at = now()
-                    if MainThreadWatch.sample(main).blocked { blocked += at - last }
+                    let at = now(), isBlocked = MainThreadWatch.sample(main).blocked
+                    if isBlocked, wasBlocked { blocked += at - last }
                     last = at
+                    wasBlocked = isBlocked
                 }
                 let ended = now()
                 let held = min(ended - asked, MainThreadWatch.sample(main).cpu - cpuBefore + blocked)
