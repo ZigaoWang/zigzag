@@ -22,6 +22,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - O aviso após uma atualização tem o visual do cartão de encerrar: o ícone do app em cima, o texto centralizado e Agora não e Novidades lado a lado.
 - A janela User agent personalizado mostra o agente inteiro em algumas linhas, com um ícone no título como as outras janelas; Return continua aplicando.
 - As janelas de tamanho da página põem a largura e a altura lado a lado, cada campo tão largo quanto um tamanho precisa.
+- Na janela Importar, o ícone e o nome de cada navegador ficam alinhados ao título acima, e só a cor da linha escolhida passa deles.
 
 ### Corrigido
 

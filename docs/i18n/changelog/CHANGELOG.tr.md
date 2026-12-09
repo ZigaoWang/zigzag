@@ -22,6 +22,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Güncellemeden sonraki not, çıkış kartının görünümünü alıyor: uygulama simgesi üstte, yazı ortada, Şimdi Değil ve Yenilikler aynı satırda.
 - Özel Kullanıcı Aracısı penceresi aracının tamamını birkaç satıra bölerek gösteriyor ve diğer pencereler gibi başlığında bir simge taşıyor; Return yine onu kullanıyor.
 - Sayfa boyutu pencereleri genişliği ve yüksekliği yan yana koyuyor; her alan bir boyutun gerektirdiği kadar geniş.
+- İçe Aktar penceresinde her tarayıcının simgesi ve adı yukarıdaki başlıkla hizalanıyor; yalnızca seçilen satırın rengi onların dışına taşıyor.
 
 ### Düzeltmeler
 

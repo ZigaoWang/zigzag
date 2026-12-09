@@ -22,6 +22,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Powiadomienie po uaktualnieniu wygląda jak karta zamykania: ikona aplikacji na górze, tekst wyśrodkowany, Nie teraz i Co nowego obok siebie.
 - Okno Własny user agent pokazuje cały ciąg w kilku wierszach, z ikoną przy tytule jak inne okna; Return nadal go zatwierdza.
 - Okna rozmiaru strony pokazują szerokość i wysokość obok siebie, a każde pole jest tak szerokie, jak potrzeba na rozmiar.
+- W oknie importu ikona i nazwa każdej przeglądarki są wyrównane do tytułu powyżej, a poza nie wychodzi tylko kolor wybranego wiersza.
 
 ### Naprawiono
 

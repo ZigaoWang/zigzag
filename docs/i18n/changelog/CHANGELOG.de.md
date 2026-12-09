@@ -22,6 +22,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Der Hinweis nach einem Update sieht aus wie die Karte beim Beenden: das App-Symbol oben, der Text zentriert, „Nicht jetzt“ und „Neuigkeiten“ teilen sich die Zeile.
 - Das Fenster „Eigener User-Agent“ zeigt den ganzen User-Agent über einige Zeilen umbrochen, mit einem Symbol beim Titel wie die anderen Fenster; der Zeilenschalter übernimmt ihn weiterhin.
 - Die Fenster für die Seitengröße zeigen Breite und Höhe nebeneinander, jedes Feld so breit, wie eine Größe braucht.
+- Im Importfenster stehen Symbol und Name jedes Browsers bündig mit dem Titel darüber, und nur die Farbe der gewählten Zeile reicht darüber hinaus.
 
 ### Behoben
 

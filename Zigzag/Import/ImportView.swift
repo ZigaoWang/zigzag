@@ -608,7 +608,9 @@ final class ImportView: NSView {
         items.append(extensionsRow)
         if let review { items.append(review) }
         let visibleRows = items.filter { !$0.isHidden && $0.superview === rowList }
-        let rowHeights: [CGFloat] = visibleRows.map { $0.preferredHeight(for: width) }
+        // Rows with padding of their own reach past the column by it (`SourceRow.pad`), so their icons sit on the title's edge.
+        func bleeds(_ item: any ImportListItem) -> Bool { item is SourceRow || item is ImportExtensionsRow }
+        let rowHeights: [CGFloat] = visibleRows.map { $0.preferredHeight(for: bleeds($0) ? width + SourceRow.pad * 2 : width) }
         let rowsHeight: CGFloat = rowHeights.reduce(0, +) + CGFloat(max(0, visibleRows.count - 1)) * Tokens.Space.x2
         let signInsShown = showsChoices && !signInsNote.stringValue.isEmpty
         let noteHeight: CGFloat = signInsShown ? Tokens.Space.x2 + ceil(signInsNote.sizeThatFits(NSSize(width: width, height: 200)).height) : 0
@@ -617,11 +619,12 @@ final class ImportView: NSView {
         let emptyHeight: CGFloat = choosesFileFirst ? emptyState.preferredHeight(for: width) + Tokens.Space.x4 : 0
         let titleHeight = ceil(title.intrinsicContentSize.height)
         var ry: CGFloat = 0
+        let bleed = SourceRow.pad
         for (row, height) in zip(visibleRows, rowHeights) {
-            row.frame = NSRect(x: 0, y: ry, width: width, height: height)
+            row.frame = bleeds(row) ? NSRect(x: 0, y: ry, width: width + bleed * 2, height: height) : NSRect(x: bleed, y: ry, width: width, height: height)
             ry += height + Tokens.Space.x2
         }
-        rowList.frame = NSRect(x: 0, y: 0, width: width, height: rowsHeight)
+        rowList.frame = NSRect(x: 0, y: 0, width: width + bleed * 2, height: rowsHeight)
         // Lays out the body with this list height and returns the body height.
         func layBody(listHeight: CGFloat) -> CGFloat {
             y = 0
@@ -639,7 +642,10 @@ final class ImportView: NSView {
             emptyState.isHidden = emptyHeight == 0
             if emptyHeight > 0 { place(emptyState, height: emptyHeight - Tokens.Space.x4, gap: Tokens.Space.x4) }
             rowScroll.isHidden = visibleRows.isEmpty
-            if !visibleRows.isEmpty { place(rowScroll, height: listHeight, gap: Tokens.Space.x2) }
+            if !visibleRows.isEmpty {
+                place(rowScroll, height: listHeight, gap: Tokens.Space.x2)
+                rowScroll.frame = rowScroll.frame.insetBy(dx: -bleed, dy: 0)
+            }
             if showsChoices {
                 y += Tokens.Space.x4
                 place(choiceLabel, height: choiceLabel.lineHeight, gap: Tokens.Space.x2)
@@ -920,9 +926,12 @@ private final class SourceRow: InteractiveView, ImportListItem {
         fixViews.append(button)
     }
 
+    /// From the row's edge to its icon and name: the list sets rows out by this, so the icon lines up with the title.
+    static let pad = Tokens.Space.x3
+
     override func layout() {
         super.layout()
-        let pad = Tokens.Space.x3
+        let pad = Self.pad
         let side = Tokens.Space.x8
         icon.frame = NSRect(x: pad, y: pad, width: side, height: side)
         let textX = icon.frame.maxX + Tokens.Space.x3

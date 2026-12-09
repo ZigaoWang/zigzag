@@ -22,6 +22,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De melding na een update ziet eruit als de stopkaart: het appsymbool bovenaan, de tekst gecentreerd, Niet nu en Wat is er nieuw naast elkaar.
 - Het venster Aangepaste user-agent toont de hele user-agent over een paar regels, met een symbool bij de titel zoals de andere vensters; Return gebruikt hem nog steeds.
 - De vensters voor paginagrootte zetten breedte en hoogte naast elkaar, elk veld zo breed als een maat nodig heeft.
+- In het importvenster staan het symbool en de naam van elke browser gelijk met de titel erboven, en alleen de kleur van de gekozen rij steekt erbuiten.
 
 ### Opgelost
 

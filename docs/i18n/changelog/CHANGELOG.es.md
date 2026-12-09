@@ -22,6 +22,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - El aviso tras una actualización tiene el aspecto de la tarjeta de salida: el icono de la app arriba, el texto centrado y Ahora no y Novedades compartiendo la fila.
 - La hoja Agente de usuario personalizado muestra el agente completo, repartido en unas líneas, con un icono junto al título como las demás hojas; Retorno sigue usándolo.
 - Las hojas de tamaño de página ponen el ancho y el alto uno junto al otro, cada campo tan ancho como necesita un tamaño.
+- En la ventana Importar, el icono y el nombre de cada navegador se alinean con el título de arriba, y solo el color de la fila elegida sobresale.
 
 ### Correcciones
 

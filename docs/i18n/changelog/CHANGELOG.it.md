@@ -22,6 +22,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - La nota dopo un aggiornamento ha l’aspetto della scheda di uscita: l’icona dell’app in alto, il testo centrato, Non ora e Novità sulla stessa riga.
 - La finestra User agent personalizzato mostra l’intero user agent su qualche riga, con un’icona accanto al titolo come le altre finestre; Invio continua a usarlo.
 - Le finestre delle dimensioni della pagina mettono larghezza e altezza una accanto all’altra, ogni campo largo quanto serve a una misura.
+- Nella finestra Importa, l’icona e il nome di ogni browser sono allineati al titolo sopra, e solo il colore della riga scelta va oltre.
 
 ### Correzioni
 
