@@ -111050,7 +111050,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AppleイベントからのJavaScriptはオフになっています。許可するには、Zigzagの「設定 › オートメーション」で「AppleイベントからのJavaScriptを許可」をオンにしてください。"
+            "value" : "Apple EventsからのJavaScriptはオフになっています。許可するには、Zigzagの「設定 › オートメーション」で「Apple EventsからのJavaScriptを許可」をオンにしてください。"
           }
         },
         "ko" : {
