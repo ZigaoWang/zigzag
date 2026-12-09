@@ -155368,7 +155368,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sans"
+            "value" : "Senza grazie"
           }
         },
         "ja" : {
@@ -155410,7 +155410,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sans"
+            "value" : "Tırnaksız"
           }
         },
         "zh-Hans" : {
@@ -160894,7 +160894,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Serif"
+            "value" : "Tırnaklı"
           }
         },
         "zh-Hans" : {
