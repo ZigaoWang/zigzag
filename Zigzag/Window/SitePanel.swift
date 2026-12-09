@@ -1769,8 +1769,22 @@ final class SitePanel: FloatingPanelView {
                                          tightest: tiles.map(\.captionTightWidth).max() ?? 0)
             let slack = first.captionedSlack(in: PanelTile.captionedHeight)
             var y = top(slack.top)
-            Self.grid(tiles, columns: layout.first ?? 1, gap: 0, centered: true, height: PanelTile.captionedHeight,
-                      x: pad, inner: inner, y: &y, place: place)
+            // One row where a longer name wouldn't show whole in an even share (a longer language): each tile as
+            // wide as its name, the room left shared evenly, when that fits.
+            let needs = tiles.map(\.captionTightWidth)
+            if layout == [tiles.count], tiles.count > 1, needs.contains(where: { $0 > inner / CGFloat(tiles.count) }), needs.reduce(0, +) <= inner {
+                let spare = (inner - needs.reduce(0, +)) / CGFloat(tiles.count)
+                var x = pad
+                for (tile, need) in zip(tiles, needs) {
+                    let w = floor(need + spare)
+                    place(tile, NSRect(x: x, y: y, width: w, height: PanelTile.captionedHeight))
+                    x += w
+                }
+                y += PanelTile.captionedHeight
+            } else {
+                Self.grid(tiles, columns: layout.first ?? 1, gap: 0, centered: true, height: PanelTile.captionedHeight,
+                          x: pad, inner: inner, y: &y, place: place)
+            }
             ended(y - slack.bottom)
         }
         tiles(actionTiles)
