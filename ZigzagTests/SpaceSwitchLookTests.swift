@@ -1746,8 +1746,11 @@ struct SpaceSwitchLookTests {
         settings.debugSetArticle(true)
         let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
         defer { controller.window?.close() }
-        controller.window?.contentView?.layoutSubtreeIfNeeded()
         let root = controller.root, sidebar = controller.sidebar
+        // Room for the page's name and its buttons, as a wide sidebar has.
+        root.sidebarWidth = 340
+        root.needsLayout = true
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
         for tab in [leaving, settings] { tab.debugUseSnapshot(pagePicture(root.card.frame.size)) }
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         try #require(manager.currentSpaceID == here.id && sidebar.address.pinButton(for: "test.key") == nil)
@@ -1781,6 +1784,7 @@ struct SpaceSwitchLookTests {
         try #require(CACurrentMediaTime() < end, "the main thread missed the landing's end")
         sidebar.layoutSubtreeIfNeeded()
         let last = try picture(controller, at: end - 0.001, "\(label)-last")
+        let lastX = sidebar.debugListX(of: fun.id)
         let lastGlass = glassState(controller)
         misses += accessoriesWhole(sidebar, of: fun.id, "last frame")
 
@@ -1791,7 +1795,7 @@ struct SpaceSwitchLookTests {
         misses += accessoriesWhole(sidebar, of: fun.id, "settled")
         #expect(misses.isEmpty, "\(label): \(misses)")
         let apart = differences(last, rest, label)
-        #expect(apart.isEmpty, "\(label): \(apart.count) cells differ, most at \(apart.prefix(12))")
+        #expect(apart.isEmpty, "\(label): \(apart.count) cells differ, most at \(apart.prefix(12)); the list at \(lastX ?? -1)")
         #expect(lastGlass == restGlass, "\(label): glass \(zip(lastGlass, restGlass).filter { $0 != $1 }) of \(lastGlass.count)/\(restGlass.count)")
     }
 }
