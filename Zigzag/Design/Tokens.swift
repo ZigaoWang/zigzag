@@ -867,6 +867,9 @@ enum Tokens {
         /// subtler: `exit`, toward `exitScale`.
         static let enter: TimeInterval = 0.18
         static let exit: TimeInterval = 0.12
+        /// The capture's picture coming in from the window's edge: a short spring with a little life in it.
+        static let arrivalSpring: TimeInterval = 0.5
+        static let arrivalBounce: CGFloat = 0.16
         /// A drawer coming out (the sidebar, a notice from beyond the window's edge), and going back, quicker.
         static let drawerIn: TimeInterval = 0.26
         static let drawerOut: TimeInterval = 0.2
@@ -1585,8 +1588,10 @@ enum Tokens {
         static let panelEdge = dynamic(light: hex(0x000000, alpha: 0.09), dark: hex(0xFFFFFF, alpha: 0.10),
             highLight: hex(0x000000, alpha: 0.4), highDark: hex(0xFFFFFF, alpha: 0.4))
         /// The two shadows under something floating free over the page (`Shadow.float…`).
-        static let floatContactShadow = dynamic(light: hex(0x000000, alpha: 0.16), dark: hex(0x000000, alpha: 0.5))
-        static let floatShadow = dynamic(light: hex(0x000000, alpha: 0.22), dark: hex(0x000000, alpha: 0.55))
+        static let floatContactShadow = dynamic(light: hex(0x000000, alpha: 0.2), dark: hex(0x000000, alpha: 0.55))
+        static let floatShadow = dynamic(light: hex(0x000000, alpha: 0.28), dark: hex(0x000000, alpha: 0.6))
+        /// The line inside a floating picture's edge, so a white one holds its shape on a white page.
+        static let pictureEdge = dynamic(light: hex(0x000000, alpha: 0.12), dark: hex(0xFFFFFF, alpha: 0.12))
         static let panelShadow = dynamic(light: hex(0x000000, alpha: 0.10), dark: hex(0x000000, alpha: 0.4))
         static let scrim = dynamic(light: hex(0x000000, alpha: 0.10), dark: hex(0x000000, alpha: 0.30))
         /// A firmer dim than `scrim`, under the docked Mini: the page reads as a layer beneath it.
@@ -2012,8 +2017,11 @@ enum Tokens {
         /// Something floating free over the page (the capture's picture): a tight contact shadow under a wide, soft one.
         static let floatContactRadius: CGFloat = 1.5
         static let floatContactDrop: CGFloat = 1
-        static let floatRadius: CGFloat = 18
-        static let floatDrop: CGFloat = 10
+        static let floatRadius: CGFloat = 22
+        static let floatDrop: CGFloat = 12
+        /// A light control lifted off a dimmed picture (the capture's Copy and Save).
+        static let raisedRadius: CGFloat = 6
+        static let raisedDrop: CGFloat = 2
         /// A secondary button's faint shadow: just enough to sit on the white it's on.
         static let controlRadius: CGFloat = 1.5
         static let controlDrop: CGFloat = 0.5

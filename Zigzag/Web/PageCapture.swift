@@ -710,6 +710,19 @@ enum CaptureGeometry {
         return NSRect(x: 0, y: (box.height - height) / 2, width: box.width, height: height)
     }
 
+    /// Whether a press moving `dx` across and `dy` up or down, once it has moved, swipes the card toward the window's
+    /// right edge rather than dragging the picture out: mostly rightward.
+    static func startsSwipe(dx: CGFloat, dy: CGFloat) -> Bool { dx > 0 && dx >= abs(dy) * 1.5 }
+
+    /// Whether a swipe let go `distance` to the right at `speed` (points a second) puts the card away; short and slow,
+    /// it goes back.
+    static func swipeDismisses(distance: CGFloat, speed: CGFloat) -> Bool {
+        distance > Tokens.Space.x10 || (distance > Tokens.Space.x2 && speed > swipeFlick)
+    }
+
+    /// How fast a short swipe has to be thrown to count.
+    static let swipeFlick: CGFloat = 500
+
     /// The part of the capture the frame shows, in the capture's pixels from its top left.
     static func thumbnailSource(for image: NSSize, in box: NSSize) -> NSRect {
         let drawn = thumbnailPicture(for: image, in: box)
