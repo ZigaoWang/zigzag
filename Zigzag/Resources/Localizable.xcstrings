@@ -2054,7 +2054,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag’dan ayrılırken alınan bir video her zaman yüzer."
+            "value" : "Zigzag’den ayrılırken alınan bir video her zaman yüzer."
           }
         },
         "zh-Hans" : {
@@ -226791,13 +226791,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Zigzag’dan %lld site"
+                  "value" : "Zigzag’den %lld site"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Zigzag’dan %lld site"
+                  "value" : "Zigzag’den %lld site"
                 }
               }
             }
