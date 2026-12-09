@@ -261,7 +261,9 @@ struct LanguageShots {
         pump(1.0)
         let content = try #require(controller.window?.contentView)
         content.layoutSubtreeIfNeeded()
-        try shot(content, "tab-overview")
+        // Its words only: the sidebar under it is out of sight.
+        let desk = try #require(Self.all(content).first { $0 is DeskFrameView })
+        try shot(content, "tab-overview", words: desk)
         controller.desk.hide(openingTab: nil)
         pump(0.4)
     }
