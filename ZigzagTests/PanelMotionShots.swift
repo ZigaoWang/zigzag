@@ -136,7 +136,7 @@ struct PanelMotionShots {
         }
     }
 
-    /// The × sits in the picture's top-right corner, sharing its curve.
+    /// The × shows while the pointer is on the card, its disc inside the picture's top-right corner.
     @Test func captureCardClose() throws {
         for dark in [false, true] {
             let card = CapturePreview(image: Self.pagePicture(NSSize(width: 1280, height: 800)), data: Data(), name: "Capture.png", note: nil)
@@ -146,16 +146,17 @@ struct PanelMotionShots {
             card.frame = NSRect(x: 24, y: 24, width: size.width, height: size.height)
             content.addSubview(card)
             card.layoutSubtreeIfNeeded()
-            let side = Tokens.Metric.compactIconButton
-            Self.all(card).filter { ($0 is IconButton || type(of: $0) == ColorView.self) && abs($0.frame.width - side) < 0.01 }.forEach { $0.isHidden = false }
-            card.layoutSubtreeIfNeeded()
-            let close = try #require(Self.all(card).compactMap { $0 as? IconButton }.first { !$0.isHidden && abs($0.frame.width - side) < 0.01 })
+            let close = try #require(Self.all(card).compactMap { $0 as? CardCloseButton }.first)
+            #expect(close.isHidden)
+            card.showClose(true)
             close.isHovered = true
             card.layoutSubtreeIfNeeded()
             _ = try Self.render(card, "capture-card", dark: dark)
-            let picture = try #require(Self.all(card).first { String(describing: type(of: $0)) == "CaptureThumbnail" })
-            let f = close.frame
-            #expect(abs(f.maxX - picture.frame.maxX) < 0.5 && abs(f.minY - picture.frame.minY) < 0.5, "\(f) in \(picture.frame)")
+            let picture = try #require(Self.all(card).first { $0 is CaptureThumbnail })
+            let disc = close.convert(close.debugDiscFrame, to: card)
+            #expect(picture.frame.contains(disc), "\(disc) in \(picture.frame)")
+            card.showClose(false)
+            #expect(close.isHidden)
         }
     }
 

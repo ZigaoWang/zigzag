@@ -7,6 +7,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 ### Değişiklikler
 
 - Çıkmadan önce soran pencere daha büyük; yazısı normal okuma boyutunda ve simgenin, yazının ve düğmelerin çevresindeki boşluklar eşit.
+- Bir yakalamanın sayfanın köşesinde bıraktığı kart, görüntüyü kendi biçiminde kenardan kenara daha büyük gösteriyor; altında Kopyala, Kaydet ve Paylaş düğmeleri var. Kopyala, kopyaladıktan sonra kısa bir süre Kopyalandı der.
 
 ### Düzeltmeler
 

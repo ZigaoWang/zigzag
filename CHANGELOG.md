@@ -8,6 +8,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 ### Changed
 
 - The sheet that asks before quitting is larger, with its words at a normal reading size and the same space around its icon, words and buttons.
+- The card a capture leaves in the page's corner shows the picture larger, edge to edge at its own shape, with Copy, Save and Share as buttons under it; Copy says Copied for a moment after it copies.
 
 ### Fixed
 

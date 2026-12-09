@@ -132,14 +132,16 @@ struct PageCaptureGeometryTests {
     }
 
     @Test func theCardShowsTheWholePictureAtItsShape() {
-        func size(_ w: CGFloat, _ h: CGFloat) -> NSSize { CaptureGeometry.thumbnailSize(for: NSSize(width: w, height: h), width: 216, maxHeight: 160) }
-        #expect(size(1000, 500) == NSSize(width: 216, height: 108))
-        #expect(size(1000, 1000) == NSSize(width: 160, height: 160))
-        #expect(size(1000, 1400) == NSSize(width: 114, height: 160))
-        // A banner: short and full width, not stretched taller.
-        #expect(size(1400, 150) == NSSize(width: 216, height: 23))
+        func size(_ w: CGFloat, _ h: CGFloat) -> NSSize { CaptureGeometry.thumbnailSize(for: NSSize(width: w, height: h), width: 280, maxHeight: 320) }
+        #expect(size(1000, 500) == NSSize(width: 280, height: 140))
+        #expect(size(1000, 1000) == NSSize(width: 280, height: 280))
+        // Taller than the most the card shows: that much, its top.
+        #expect(size(1000, 1400) == NSSize(width: 280, height: 320))
+        #expect(CaptureGeometry.thumbnailShowsTop(for: NSSize(width: 1000, height: 1400), in: size(1000, 1400)))
+        // A banner: the card's width, just shorter.
+        #expect(size(1400, 150) == NSSize(width: 280, height: 30))
         // Thinner than the least the card shows: that much, the picture centered in it.
-        #expect(size(2000, 50) == NSSize(width: 216, height: Tokens.Space.x6))
+        #expect(size(2000, 50) == NSSize(width: 280, height: Tokens.Space.x6))
     }
 
     @Test func aFullPageShowsItsTopAtTheCardsWidth() {
@@ -158,8 +160,8 @@ struct PageCaptureGeometryTests {
     }
 
     @Test func theCardsPictureIsNeverStretched() {
-        let images: [NSSize] = [NSSize(width: 1000, height: 500), NSSize(width: 1400, height: 150), NSSize(width: 1000, height: 1000),
-                                NSSize(width: 1000, height: 1400), NSSize(width: 3000, height: 7), NSSize(width: 1, height: 1)]
+        let images: [NSSize] = [NSSize(width: 1000, height: 500), NSSize(width: 1400, height: 150), NSSize(width: 1000, height: 700),
+                                NSSize(width: 1000, height: 740), NSSize(width: 3000, height: 7), NSSize(width: 4, height: 2)]
         for image in images {
             let box = CaptureGeometry.thumbnailSize(for: image, width: 216, maxHeight: 160)
             #expect(!CaptureGeometry.thumbnailShowsTop(for: image, in: box), "\(image)")

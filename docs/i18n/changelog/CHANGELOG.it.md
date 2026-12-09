@@ -7,6 +7,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 ### Modifiche
 
 - La finestra che chiede conferma prima di uscire è più grande, con il testo a una dimensione di lettura normale e lo stesso spazio attorno a icona, testo e pulsanti.
+- La scheda che una cattura lascia nell’angolo della pagina mostra l’immagine più grande, da bordo a bordo nella sua forma, con Copia, Salva e Condividi come pulsanti sotto; Copia mostra Copiato per un momento dopo la copia.
 
 ### Correzioni
 

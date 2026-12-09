@@ -365,6 +365,7 @@ final class PageCapture {
     private func placePreview() {
         guard let preview, let controller else { return }
         let frame = pageFrame ?? controller.root.cardFrame
+        preview.heightLimit = frame.height - Tokens.Space.x3 * 2
         let size = preview.fittingSize
         preview.frame = NSRect(x: frame.maxX - Tokens.Space.x3 - size.width, y: frame.maxY - Tokens.Space.x3 - size.height, width: size.width, height: size.height)
         preview.needsLayout = true
@@ -686,39 +687,27 @@ enum CaptureGeometry {
         return String(localized: "\(name) \(day) at \(time).png", comment: "A captured picture's file name: the page's title, the day (2026-11-21) and the time (14.03.22).")
     }
 
-    /// The card's picture: the whole capture fitted in `width` by `maxHeight`, the frame on the picture itself; a side
-    /// thinner than `minSide` gets `minSide`, the picture centered in it. One so tall it would show as a sliver (a full
-    /// page) fills the frame instead, from its top.
+    /// The card's picture: `width` wide and as tall as the capture's shape makes it, up to `maxHeight` (a taller
+    /// one shows its top) and at least `minSide` (a thinner strip is centered in that).
     static func thumbnailSize(for image: NSSize, width: CGFloat, maxHeight: CGFloat, minSide: CGFloat = Tokens.Space.x6) -> NSSize {
         guard image.width > 0, image.height > 0 else { return NSSize(width: width, height: maxHeight) }
-        let scale = min(width / image.width, maxHeight / image.height)
-        if image.width * scale < width / 2 { return NSSize(width: width, height: maxHeight) }
-        func side(_ length: CGFloat) -> CGFloat {
-            let fitted = max(1, round(length * scale))
-            // Hugged when nearly there, so no sliver of backdrop shows beside it.
-            return fitted >= minSide - Tokens.Space.x1 ? fitted : minSide
-        }
-        return NSSize(width: side(image.width), height: side(image.height))
+        let natural = round(width / image.width * image.height)
+        return NSSize(width: width, height: min(max(natural, minSide), maxHeight))
     }
 
-    /// Whether the frame shows only the capture's top: it's far taller than the frame's shape.
+    /// Whether the frame shows only the capture's top: at the frame's width it's taller than the frame.
     static func thumbnailShowsTop(for image: NSSize, in box: NSSize) -> Bool {
         guard image.width > 0, image.height > 0, box.width > 0, box.height > 0 else { return false }
-        return box.height / image.height * image.width < box.width / 2
+        return box.width / image.width * image.height - box.height >= 1
     }
 
-    /// Where the capture is drawn in its frame, at its own shape: centered, filling it when the frame only rounds the
-    /// picture's size, which the frame's clip trims by under a point; a tall one at the frame's width from its top.
+    /// Where the capture is drawn in its frame: at the frame's width and its own shape, from the top when it's taller,
+    /// else centered (by under a point when the frame only rounds its height).
     static func thumbnailPicture(for image: NSSize, in box: NSSize) -> NSRect {
         guard image.width > 0, image.height > 0, box.width > 0, box.height > 0 else { return NSRect(origin: .zero, size: box) }
-        if thumbnailShowsTop(for: image, in: box) {
-            return NSRect(x: 0, y: 0, width: box.width, height: box.width / image.width * image.height)
-        }
-        let fill = max(box.width / image.width, box.height / image.height)
-        let fills = image.width * fill - box.width < 1 && image.height * fill - box.height < 1
-        let scale = fills ? fill : min(box.width / image.width, box.height / image.height)
-        let size = NSSize(width: image.width * scale, height: image.height * scale)
-        return NSRect(x: (box.width - size.width) / 2, y: (box.height - size.height) / 2, width: size.width, height: size.height)
+        let height = box.width / image.width * image.height
+        if thumbnailShowsTop(for: image, in: box) { return NSRect(x: 0, y: 0, width: box.width, height: height) }
+        return NSRect(x: 0, y: (box.height - height) / 2, width: box.width, height: height)
     }
 
     /// The part of the capture the frame shows, in the capture's pixels from its top left.

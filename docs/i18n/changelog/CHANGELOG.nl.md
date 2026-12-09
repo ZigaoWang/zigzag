@@ -7,6 +7,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 ### Gewijzigd
 
 - De vraag voordat je stopt is groter, met tekst op normale leesgrootte en evenveel ruimte rond het symbool, de tekst en de knoppen.
+- De kaart die een vastlegging in de hoek van de pagina achterlaat, toont de afbeelding groter, van rand tot rand in haar eigen vorm, met Kopieer, Bewaar en Deel als knoppen eronder; Kopieer toont na het kopiëren even Gekopieerd.
 
 ### Opgelost
 

@@ -172,8 +172,8 @@ enum Tokens {
         /// A drag shorter than this either way is a click, not an area.
         static let captureMinSide: CGFloat = Space.x2
         /// The card that shows a capture, and the tallest its picture gets.
-        static let capturePreviewWidth: CGFloat = 240
-        static let capturePreviewMaxImage: CGFloat = 160
+        static let capturePreviewWidth: CGFloat = 296
+        static let capturePreviewMaxImage: CGFloat = 320
     }
 
     // MARK: - Pages

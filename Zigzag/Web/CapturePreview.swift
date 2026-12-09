@@ -10,20 +10,19 @@ final class CapturePreview: FloatingPanelView {
     var onClose: (() -> Void)?
     /// Kept up while a sheet or the share picker it opened is up.
     var holds = false
+    /// The tallest the card may be: the page it sits in, less its margins.
+    var heightLimit: CGFloat = .greatestFiniteMagnitude { didSet { needsLayout = true } }
 
     private let image: NSImage
     private let data: Data
     private let name: String
     private let thumbnail: CaptureThumbnail
     private let note: Label?
-    private let copyTile: PanelTile
-    private let saveTile: PanelTile
-    private let shareTile: PanelTile
-    /// An × in the picture's corner while the pointer is on the card, white on a dark square that shares that corner,
-    /// so it reads over any picture.
-    private let closeButton = IconButton(symbol: "xmark", size: .compact,
-                                         toolTip: String(localized: "Close", comment: "Tooltip of the × on the card a capture leaves in the page's corner: puts the card away."))
-    private let closeDisc = ColorView(color: NSColor(white: 0, alpha: 0.62))
+    private let copyButton: PillButton
+    private let saveButton: PillButton
+    private let shareButton: PillButton
+    /// The tab overview's ×, in the picture's top-right corner while the pointer is on the card.
+    private let closeButton = CardCloseButton(toolTip: String(localized: "Close", comment: "Tooltip of the × on the card a capture leaves in the page's corner: puts the card away."))
     private var tracking: NSTrackingArea?
     private var monitors: [Any] = []
     private var hideWork: DispatchWorkItem?
@@ -33,30 +32,34 @@ final class CapturePreview: FloatingPanelView {
     /// How long it stays on its own.
     static let duration: TimeInterval = 6
 
+    private var copyTitle = String(localized: "Copy", comment: "Button that copies something to the clipboard.")
+    private var copiedTitle = String(localized: "Copied", comment: "Shown on a Copy button for a moment after it copies.")
+
     init(image: NSImage, data: Data, name: String, note text: String?) {
         self.image = image
         self.data = data
         self.name = name
         thumbnail = CaptureThumbnail(image: image)
         note = text.map { Label($0, font: Tokens.Font.small(), color: Tokens.Color.textSecondary) }
-        copyTile = PanelTile(symbol: "doc.on.doc", caption: String(localized: "Copied", comment: "Under a capture's picture: it's on the clipboard; clicking copies it again."))
-        saveTile = PanelTile(symbol: "square.and.arrow.down", caption: DownloadManager.asksWhereToSave
-                             ? String(localized: "Save…", comment: "Under a capture's picture: saves it, asking where.")
-                             : String(localized: "Save", comment: "Under a capture's picture: saves it to the download folder."))
-        shareTile = PanelTile(symbol: "square.and.arrow.up", caption: String(localized: "Share", comment: "Action in the site panel: shares the page."))
+        copyButton = PillButton()
+        saveButton = PillButton(title: DownloadManager.asksWhereToSave
+                                ? String(localized: "Save…", comment: "Under a capture's picture: saves it, asking where.")
+                                : String(localized: "Save", comment: "Under a capture's picture: saves it to the download folder."))
+        shareButton = PillButton(title: String(localized: "Share", comment: "Action in the site panel: shares the page."))
         super.init(frame: .zero)
-        copyTile.isOn = true
-        copyTile.toolTip = String(localized: "Copied to the Clipboard", comment: "Tooltip of Copied under a capture's picture.")
-        if !DownloadManager.asksWhereToSave { saveTile.toolTip = String(localized: "Save to the Download Folder", comment: "Tooltip of Save under a capture's picture.") }
-        shareTile.toolTip = String(localized: "Share", comment: "Action in the site panel: shares the page.")
-        thumbnail.toolTip = String(localized: "Drag into Another App", comment: "Tooltip of a capture's picture on the card after Capture.")
+        copyButton.title = copyTitle
+        if !DownloadManager.asksWhereToSave { saveButton.toolTip = String(localized: "Save to the Download Folder", comment: "Tooltip of Save under a capture's picture.") }
         thumbnail.setAccessibilityLabel(String(localized: "Captured picture", comment: "VoiceOver name of a capture's picture on the card after Capture."))
-        [thumbnail, copyTile, saveTile, shareTile].forEach { addSubview($0) }
-        closeButton.tint = .white
+        thumbnail.setAccessibilityHelp(String(localized: "Drag into Another App", comment: "Tooltip of a capture's picture on the card after Capture."))
+        for button in buttons {
+            button.cornerRadius = Self.innerRadius
+            // The compact card's soft fill with no ring, as the quit card's Cancel.
+            button.customFill = Tokens.Color.softControlFill
+            button.padding = Self.labelRoom
+            addSubview(button)
+        }
+        addSubview(thumbnail)
         closeButton.isHidden = true
-        closeDisc.wantsLayer = true
-        closeDisc.isHidden = true
-        closeDisc.layer?.cornerCurve = .continuous
         closeButton.onClick = { [weak self] _ in self?.close() }
         if let note {
             note.usesSingleLineMode = false
@@ -65,16 +68,16 @@ final class CapturePreview: FloatingPanelView {
             note.cell?.wraps = true
             addSubview(note)
         }
-        [closeDisc, closeButton].forEach { addSubview($0) }
+        addSubview(closeButton)
         if TouchGestures.isAvailable {
             // A tap on it shows its ×, as the pointer over it does.
             let watch = TouchWatch()
             watch.onTap = { [weak self] _ in self?.showClose(true) }
             addGestureRecognizer(watch)
         }
-        copyTile.onClick = { [weak self] _ in self?.copyAgain() }
-        saveTile.onClick = { [weak self] _ in self?.onSave?() }
-        shareTile.onClick = { [weak self] _ in self?.share() }
+        copyButton.onClick = { [weak self] _ in self?.copyAgain() }
+        saveButton.onClick = { [weak self] _ in self?.onSave?() }
+        shareButton.onClick = { [weak self] _ in self?.share() }
         thumbnail.onDragStart = { [weak self] event in self?.beginDrag(event) ?? false }
         thumbnail.onEnded = { [weak self] dropped in
             guard let self else { return }
@@ -104,45 +107,72 @@ final class CapturePreview: FloatingPanelView {
 
     override var replacesExtensionPopup: Bool { true }
 
-    /// From the card's edges to the picture, the tiles and the ×, on every side.
-    private static let pad = Tokens.Space.x2
-    /// The picture's, the tiles' and the ×'s corners, concentric with the card's.
+    private var buttons: [PillButton] { [copyButton, saveButton, shareButton] }
+
+    /// From the card's edges to the picture and the buttons, and between them.
+    private static let pad = Tokens.Metric.panelButtonInset
+    /// The picture's and the buttons' corners, concentric with the card's.
     private static let innerRadius = Tokens.Radius.panel - pad
-    private static let tileGap = Tokens.Space.x1
-    private var pictureWidth: CGFloat { Tokens.Metric.capturePreviewWidth - Self.pad * 2 }
-    private var pictureSize: NSSize {
-        CaptureGeometry.thumbnailSize(for: image.size, width: pictureWidth, maxHeight: Tokens.Metric.capturePreviewMaxImage)
+    /// The least room each side of a button's title.
+    private static let labelRoom = Tokens.Space.x2
+    private static let checkmark = "checkmark"
+
+    /// Ink width of a button title.
+    private static func titleWidth(_ text: String) -> CGFloat { Label(text, font: Tokens.Font.control()).inkWidth }
+
+    /// The checkmark beside Copied and the gap to it, as `PillButton` lays them out.
+    private static let checkmarkRoom = Tokens.Space.x4 + Tokens.Space.x1 + 2
+
+    /// One button's width for these titles: the card's share, or wider for a longer one (Russian, Japanese), the card
+    /// growing with it.
+    static func buttonWidth(titles: [String]) -> CGFloat {
+        let share = (Tokens.Metric.capturePreviewWidth - pad * 4) / 3
+        let widest = titles.map(titleWidth).max() ?? 0
+        return max(share, ceil(widest + labelRoom * 2))
     }
+
+    /// Whether Copied fits its checkmark in a button `width` wide.
+    static func checkmarkFits(_ copied: String, width: CGFloat) -> Bool {
+        titleWidth(copied) + checkmarkRoom + labelRoom * 2 <= width
+    }
+
+    private var buttonWidth: CGFloat { Self.buttonWidth(titles: [copyTitle, copiedTitle, saveButton.title, shareButton.title]) }
+    private var copiedHasCheckmark: Bool { Self.checkmarkFits(copiedTitle, width: buttonWidth) }
+    private var cardWidth: CGFloat { buttonWidth * 3 + Self.pad * 4 }
+    private var pictureWidth: CGFloat { cardWidth - Self.pad * 2 }
     private var noteHeight: CGFloat {
         guard let note else { return 0 }
         let size = note.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: pictureWidth + Label.inset * 2, height: 200)) ?? .zero
-        return ceil(size.height) + Tokens.Space.x2
+        return ceil(size.height) + Self.pad
+    }
+    /// Everything on the card but the picture.
+    private var chromeHeight: CGFloat { Self.pad * 3 + noteHeight + Tokens.Metric.controlHeight }
+    private var pictureSize: NSSize {
+        let room = max(Tokens.Space.x12, min(Tokens.Metric.capturePreviewMaxImage, heightLimit - chromeHeight))
+        return CaptureGeometry.thumbnailSize(for: image.size, width: pictureWidth, maxHeight: room)
     }
 
     override var fittingSize: NSSize {
-        NSSize(width: Tokens.Metric.capturePreviewWidth,
-               height: Self.pad + pictureSize.height + noteHeight + Self.pad + PanelTile.captionedHeight + Self.pad)
+        NSSize(width: cardWidth, height: pictureSize.height + chromeHeight)
     }
 
     private func layoutContent() {
-        // The card's full width, a narrower picture centered in it on the backdrop.
-        thumbnail.frame = NSRect(x: Self.pad, y: Self.pad, width: pictureWidth, height: pictureSize.height)
+        let picture = pictureSize
+        thumbnail.frame = NSRect(x: Self.pad, y: Self.pad, width: picture.width, height: picture.height)
         thumbnail.layer?.cornerRadius = Self.innerRadius
         var y = thumbnail.frame.maxY + Self.pad
         if let note {
-            note.frame = NSRect(x: Self.pad - Label.inset, y: y, width: pictureWidth + Label.inset * 2, height: noteHeight - Tokens.Space.x2)
+            note.frame = NSRect(x: Self.pad - Label.inset, y: y, width: pictureWidth + Label.inset * 2, height: noteHeight - Self.pad)
             y += noteHeight
         }
-        let tiles = [copyTile, saveTile, shareTile]
-        let width = (bounds.width - Self.pad * 2 - Self.tileGap * CGFloat(tiles.count - 1)) / CGFloat(tiles.count)
-        for (i, tile) in tiles.enumerated() {
-            tile.frame = NSRect(x: Self.pad + CGFloat(i) * (width + Self.tileGap), y: y, width: width, height: PanelTile.captionedHeight)
-            tile.layer?.cornerRadius = Self.innerRadius
+        let width = buttonWidth
+        for (i, button) in buttons.enumerated() {
+            button.frame = NSRect(x: Self.pad + CGFloat(i) * (width + Self.pad), y: y, width: width, height: Tokens.Metric.controlHeight)
         }
-        let side = Tokens.Metric.compactIconButton
-        closeButton.frame = NSRect(x: thumbnail.frame.maxX - side, y: thumbnail.frame.minY, width: side, height: side)
-        closeDisc.frame = closeButton.frame
-        closeDisc.layer?.cornerRadius = Self.innerRadius
+        // The disc on the picture's corner diagonal, as on a tab overview card.
+        let side = CardCloseButton.target, out = (CardCloseButton.target - CardCloseButton.disc) / 2
+        let inset = TabThumbnailView.closeInset
+        closeButton.frame = NSRect(x: thumbnail.frame.maxX - inset + out - side, y: thumbnail.frame.minY + inset - out, width: side, height: side)
     }
 
     override func updateTrackingAreas() {
@@ -158,26 +188,33 @@ final class CapturePreview: FloatingPanelView {
 
     func showClose(_ shown: Bool) {
         closeButton.isHidden = !shown
-        closeDisc.isHidden = !shown
     }
 
     private func copyAgain() {
         onCopy?()
         showCopied()
+        Announcement.post(String(localized: "Copied to the Clipboard", comment: "Tooltip of Copied under a capture's picture."))
         restartTimer()
     }
 
     private var copiedWork: DispatchWorkItem?
-    /// Copied's icon is a checkmark for a moment after the picture goes on the clipboard.
+    /// Copy says Copied, with a checkmark where it fits, for a moment after the picture goes on the clipboard.
     private func showCopied() {
         copiedWork?.cancel()
-        copyTile.setSymbol("checkmark")
-        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.copyTile.setSymbol("doc.on.doc") } }
+        copyButton.title = copiedTitle
+        copyButton.symbol = copiedHasCheckmark ? Self.checkmark : nil
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.copyButton.title = self.copyTitle
+                self.copyButton.symbol = nil
+            }
+        }
         copiedWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.copiedFor, execute: work)
     }
 
-    /// How long Copied shows its checkmark.
+    /// How long Copy says Copied.
     static let copiedFor: TimeInterval = 1.5
 
     /// Out of the corner, then it waits; a click elsewhere or Esc puts it away.
@@ -237,7 +274,7 @@ final class CapturePreview: FloatingPanelView {
         provider.suggestedName = name
         let picker = NSSharingServicePicker(items: [provider])
         picker.delegate = sharing
-        picker.show(relativeTo: shareTile.bounds, of: shareTile, preferredEdge: .minY)
+        picker.show(relativeTo: shareButton.bounds, of: shareButton, preferredEdge: .minY)
     }
 
     /// The picture as a file to drop in Finder or a folder (written only where it lands), or as image data for an
@@ -270,6 +307,19 @@ final class CapturePreview: FloatingPanelView {
         default: break
         }
     }
+
+    /// The buttons' titles in another language, as that language's catalog has them.
+    func debugRetitle(copy: String, copied: String, save: String, share: String) {
+        copyTitle = copy
+        copiedTitle = copied
+        copyButton.title = copy
+        saveButton.title = save
+        shareButton.title = share
+        needsLayout = true
+    }
+
+    /// Copy as it is after a copy, for a picture.
+    func debugShowCopied() { showCopied() }
 
     #endif
 }
@@ -319,7 +369,7 @@ final class CaptureThumbnail: InteractiveView, NSDraggingSource {
     var showsTop: Bool { CaptureGeometry.thumbnailShowsTop(for: image.size, in: bounds.size) }
 
     /// How far up a page's top fades out.
-    private static let fade = Tokens.Space.x8
+    private static let fade = Tokens.Space.x12
 
     override func stateDidChange(animated: Bool) {}
 

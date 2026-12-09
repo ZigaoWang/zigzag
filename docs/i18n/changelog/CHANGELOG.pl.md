@@ -7,6 +7,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 ### Zmieniono
 
 - Okno z pytaniem przed zakończeniem jest większe, tekst ma zwykły rozmiar do czytania, a wokół ikony, tekstu i przycisków jest tyle samo miejsca.
+- Karta, którą zrzut zostawia w rogu strony, pokazuje obraz większy, od krawędzi do krawędzi w jego własnym kształcie, z przyciskami Kopiuj, Zachowaj i Udostępnij pod nim; po skopiowaniu Kopiuj przez chwilę pokazuje Skopiowano.
 
 ### Naprawiono
 
