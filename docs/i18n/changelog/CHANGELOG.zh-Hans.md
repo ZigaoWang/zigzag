@@ -21,6 +21,9 @@ Zigzag 的每个版本，最新的在最上面。App 会显示你正在用的版
 - “设置 › 标签页 › ⌃Tab 切换到”多了第三个选项“这个空间里最近用过的标签页”：⌃Tab 只在你所在空间里最近用过的标签页之间切换，包括这个空间的收藏和固定标签页，不会把你带到别的空间。感谢 [fatyzzz](https://github.com/fatyzzz)。([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - 按 ⌘T 或 ⌘L 后，用 ↓ 或 ↑ 移到一条搜索建议上，它的文字会填进输入框，按 Return 前可以先改，和 Safari、Chrome、Firefox 一样。回到最上面一行，或按 Esc，就恢复成你输入的内容。感谢 [Lakeland97](https://github.com/Lakeland97)。([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 
+### 更改
+- 在侧边栏拖动固定页面和文件夹时，会正好落在线条指示的位置。在打开的文件夹名称正下方松开，会放进它的最上面；在它最后一行下方，往右移一格就留在文件夹里。拖着停在关着的文件夹上它会打开，靠近列表上下边缘时列表会滚动，空文件夹保持原位，一次 ⌘Z 就能撤销移动。感谢 [datarip](https://github.com/datarip)。([#729](https://github.com/ZigaoWang/zigzag/pull/729))
+
 ### 修复
 - ⌘L 在地址显示的地方直接编辑地址，并选中它：在页面上方的栏里，或者在边栏里。隐藏边栏、页面上方也没有栏时，现在会在你所在的分屏页面上方的栏里打开，或在页面顶部、栏里地址所在的位置打开，而不是在窗口中间打开命令栏。 ([#733](https://github.com/ZigaoWang/zigzag/issues/733))
 - 在 ⌃Tab 标签页切换器里，按住 ⌃ 时可以用方向键在标签页之间移动，和 ⌘Tab 的应用切换器一样：← 和 → 移动一张，↑ 和 ↓ 移动一行。以前 macOS 会把 ⌃← 和 ⌃→ 用来切换桌面。([#742](https://github.com/ZigaoWang/zigzag/issues/742))

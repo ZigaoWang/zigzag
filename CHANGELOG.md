@@ -14,6 +14,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Settings › Tabs › ⌃Tab switches to has a third choice, Recent Tabs in This Space: ⌃Tab goes through the tabs you used last in the space you're in, with its favorites and pinned tabs, and never takes you to another space. Thanks to [fatyzzz](https://github.com/fatyzzz). ([#746](https://github.com/ZigaoWang/zigzag/issues/746))
 - After ⌘T or ⌘L, moving to a search suggestion with ↓ or ↑ puts its words in the field, ready to change before you press Return, as in Safari, Chrome and Firefox. Moving back to the top row, or pressing Esc, gives back what you typed. Thanks to [Lakeland97](https://github.com/Lakeland97). ([#749](https://github.com/ZigaoWang/zigzag/issues/749))
 
+### Changed
+- Dragging pinned pages and folders in the sidebar lands exactly where the line shows. Let go just under an open folder's name and the row goes in at its top; below its last row, move a step right to stay inside. A shut folder opens when you hold a drag on it, the list scrolls as you near its top or bottom, an empty folder keeps its place, and one ⌘Z undoes a move. Thanks to [datarip](https://github.com/datarip). ([#729](https://github.com/ZigaoWang/zigzag/pull/729))
+
 ### Fixed
 - ⌘L opens the address for editing where it shows, with it selected: in the bar above the page, or in the sidebar. With the sidebar hidden and no bar above the page, it now opens in the bar above the split page you're in, or at the top of the page where the bar's address would be, instead of as the command bar in the middle of the window. ([#733](https://github.com/ZigaoWang/zigzag/issues/733))
 - In the ⌃Tab switcher, the arrow keys move between the tabs while you hold ⌃, as in the app switcher on ⌘Tab: ← and → go one card, ↑ and ↓ a row. Before, macOS took ⌃← and ⌃→ to move to another desktop. ([#742](https://github.com/ZigaoWang/zigzag/issues/742))
