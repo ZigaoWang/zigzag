@@ -6,8 +6,9 @@ import WebKit
 ///
 /// WebKit takes fixed proxy servers: HTTP CONNECT (in the clear, or over TLS for Chrome's "https") and SOCKS5, one for
 /// all of a store's traffic, with domains that go around it. So `fixed_servers` works, and `system` and `direct` hand
-/// back to the Mac's own network settings (WebKit has no way to go around a proxy the Mac sets). PAC scripts and
-/// auto-detection have nothing in WebKit to run on, and say so; a page that then fails names the extension.
+/// back to the Mac's own network settings (WebKit has no way to go around a proxy the Mac sets). A PAC script runs in
+/// Zigzag's own proxy on loopback (ProxyTunnel), which WebKit is given as the store's one proxy. Auto-detection has
+/// nothing in WebKit to run on, and says so; a page that then fails names the extension.
 ///
 /// Private windows stay on the Mac's settings: Chrome applies an extension's proxy to incognito only when the extension
 /// is allowed there, and Zigzag keeps private windows hidden from extensions altogether.
@@ -40,8 +41,16 @@ final class BridgeProxy: BridgeNamespace {
     private var asked = 0
     /// What WebKit was last given, so the same again changes nothing.
     private var applied: String?
-    /// Extensions whose last setting Zigzag couldn't follow (a PAC script), until they set one it can or clear theirs.
+    /// Extensions whose last setting Zigzag couldn't follow (auto-detection), until they set one it can or clear theirs.
     private var refused: Set<String> = []
+    /// Runs the PAC script of the extension in control, while it has one.
+    private var tunnel: ProxyTunnel?
+    /// When each proxy error was last reported, so a failing script or proxy isn't reported for every connection.
+    private var reported: [String: Date] = [:]
+    #if DEBUG
+    /// Tests: every proxy error reported.
+    private(set) var debugReported: [ProxyFailure] = []
+    #endif
     /// Each store's, once it has set or refused a proxy, for that store's error pages (`ProxyCheck.route`).
     static let byStore = NSMapTable<WKWebsiteDataStore, BridgeProxy>.weakToWeakObjects()
 
@@ -128,6 +137,12 @@ final class BridgeProxy: BridgeNamespace {
             guard let address = url.host(), !ProxyRules.excludes(excluded, host: address) else { return nil }
             return .fromExtension(name: (host?.displayName(for: holder) ?? holder), server: ProxyCheck.address(server.host, port: server.port))
         }
+        if let holder, let value = settings[holder], case .script = try? ProxyRules.parse(value) {
+            // The script's answer for the address, when it gave one lately: its first proxy.
+            guard !ProxyRules.excludes(ProxyRules.implicitlyExcluded, host: url.host() ?? ""),
+                  let server = tunnel?.cachedHops(for: url)?.first?.server else { return nil }
+            return .fromExtension(name: (host?.displayName(for: holder) ?? holder), server: ProxyCheck.address(server.host, port: server.port))
+        }
         let installs = installs
         guard let id = refused.sorted(by: { installed($0) > installed($1) }).first(where: { installs.isEnabled($0) }) else { return nil }
         return .refusedFromExtension(name: host?.displayName(for: id) ?? id)
@@ -138,6 +153,9 @@ final class BridgeProxy: BridgeNamespace {
         if let holder, let value = settings[holder], case .fixed(let server, let excluded) = try? ProxyRules.parse(value) {
             let place = ProxyCheck.isOnThisMac(server.host) ? ProxyCheck.address(server.host, port: server.port) : "elsewhere"
             return "\(host?.displayName(for: holder) ?? holder), \(server.kind.rawValue) \(place), \(excluded.count) bypass rules"
+        }
+        if let holder, let value = settings[holder], case .script = try? ProxyRules.parse(value) {
+            return "\(host?.displayName(for: holder) ?? holder), proxy script"
         }
         if case .refusedFromExtension(let name) = route(for: URL(string: "https://example.com/")!) { return "\(name) set one Zigzag can't use" }
         return nil
@@ -167,6 +185,17 @@ final class BridgeProxy: BridgeNamespace {
             configurations = [configuration]
             key = "\(server) \(excluded) \(signIn.map { "\($0.username) \($0.password)" } ?? "")"
         }
+        if let holder, let value = settings[holder], case .script(let source) = try? ProxyRules.parse(value), let tunnel = runner(for: source) {
+            var configuration = ProxyConfiguration(httpCONNECTProxy: .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(tunnel.port)) ?? .any))
+            configuration.excludedDomains = ProxyRules.implicitlyExcluded
+            configuration.allowFailover = false
+            configuration.applyCredential(username: tunnel.username, password: tunnel.password)
+            configurations = [configuration]
+            key = "script \(tunnel.port)"
+        } else {
+            tunnel?.stop()
+            tunnel = nil
+        }
         // Changing WebKit's proxies can break loads under way: an extension setting the same again (FoxyProxy does
         // each time its background starts) changes nothing.
         guard key != applied else { return }
@@ -174,6 +203,39 @@ final class BridgeProxy: BridgeNamespace {
         // Only its own profile's pages go through it.
         store.proxyConfigurations = configurations
         Self.byStore.setObject(self, forKey: store)
+    }
+
+    /// The running tunnel, given the script to run; nil when it can't start.
+    private func runner(for source: PacSource) -> ProxyTunnel? {
+        if let tunnel {
+            tunnel.use(source)
+            return tunnel
+        }
+        do {
+            let made = try ProxyTunnel(source: source)
+            made.onFailure = { [weak self] failure in
+                Task { @MainActor in self?.report(failure) }
+            }
+            tunnel = made
+            return made
+        } catch {
+            report(ProxyFailure(error: "net::ERR_PROXY_CONNECTION_FAILED", details: "Zigzag couldn't start its proxy script runner: \(error)", fatal: true))
+            return nil
+        }
+    }
+
+    /// `proxy.onProxyError` to the extension in control, as Chrome reports it; the same failure at most every 10 seconds.
+    private func report(_ failure: ProxyFailure) {
+        guard let holder else { return }
+        let key = "\(holder) \(failure.error) \(failure.details)"
+        let now = Date()
+        if let last = reported[key], now.timeIntervalSince(last) < 10 { return }
+        if reported.count > 200 { reported.removeAll() }
+        reported[key] = now
+        #if DEBUG
+        debugReported.append(failure)
+        #endif
+        host?.bridge.emit("proxy.onProxyError", [["fatal": failure.fatal, "error": failure.error, "details": failure.details]], to: holder)
     }
 
     private static func configuration(for server: ProxyServer) -> ProxyConfiguration {
@@ -270,7 +332,12 @@ enum ProxyRules {
         case system
         /// One server for every address but the excluded domains.
         case fixed(ProxyServer, excluded: [String])
+        /// A PAC script, run by Zigzag for each connection.
+        case script(PacSource)
     }
+
+    /// What Chrome never sends through a proxy: loopback.
+    static let implicitlyExcluded = ["localhost", "127.0.0.1", "::1"]
 
     static func parse(_ value: [String: Any]) throws -> Parsed {
         switch value.string("mode") {
@@ -294,7 +361,13 @@ enum ProxyRules {
             }
             return .fixed(first, excluded: excludedDomains(rules["bypassList"] as? [String] ?? []))
         case "pac_script":
-            throw BridgeError("Zigzag can't run proxy auto-config (PAC) scripts: WebKit takes fixed proxy servers only")
+            guard let script = value["pacScript"] as? [String: Any] else { throw BridgeError("pac_script needs pacScript") }
+            let mandatory = script["mandatory"] as? Bool ?? false
+            if let data = script.string("data"), !data.isEmpty { return .script(PacSource(data: data, url: nil, mandatory: mandatory)) }
+            if let text = script.string("url"), let url = URL(string: text), ["http", "https", "data", "file"].contains(url.scheme?.lowercased() ?? "") {
+                return .script(PacSource(data: nil, url: url, mandatory: mandatory))
+            }
+            throw BridgeError("pac_script needs pacScript.data, or a pacScript.url Zigzag can fetch (http, https, data or file)")
         case "auto_detect":
             throw BridgeError("Zigzag can't detect proxies on its own: use \"system\" for the Mac's network settings")
         default:

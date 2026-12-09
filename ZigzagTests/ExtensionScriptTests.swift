@@ -368,14 +368,14 @@ struct ExtensionScriptTests {
         context.evaluateScript("""
         var __seen = [];
         const heard = (name) => (...args) => __seen.push([name, args.length, chrome.runtime.lastError && chrome.runtime.lastError.message]);
-        chrome.proxy.settings.set({ value: { mode: 'pac_script', pacScript: { data: 'function FindProxyForURL() { return "PROXY p.example:80"; }' } } }, heard('pac'));
+        chrome.proxy.settings.set({ value: { mode: 'pac_script', pacScript: {} } }, heard('pac'));
         chrome.proxy.settings.set({ value: { mode: 'direct' }, scope: 'incognito_persistent' }, heard('incognito'));
         chrome.proxy.settings.set({ value: { mode: 'fixed_servers', rules: { singleProxy: { host: 'p.example' } } } }, heard('fixed'));
         chrome.proxy.settings.set({ value: { mode: 'auto_detect' } }).catch((e) => __seen.push(['rejected', e.message]));
         """)
         context.evaluateScript("__flush()")
         #expect(context.evaluateScript("__seen.map((s) => JSON.stringify(s)).sort().join(' ')").toString()
-                == #"["fixed",1,null] ["incognito",0,"You do not have permission to access incognito preferences."] ["pac",0,"Zigzag can't run proxy auto-config (PAC) scripts: WebKit takes fixed proxy servers only"] ["rejected","Zigzag can't detect proxies on its own: use \"system\" for the Mac's network settings"]"#)
+                == #"["fixed",1,null] ["incognito",0,"You do not have permission to access incognito preferences."] ["pac",0,"pac_script needs pacScript.data, or a pacScript.url Zigzag can fetch (http, https, data or file)"] ["rejected","Zigzag can't detect proxies on its own: use \"system\" for the Mac's network settings"]"#)
         #expect(context.evaluateScript("chrome.runtime.lastError === undefined").toBool())
     }
 

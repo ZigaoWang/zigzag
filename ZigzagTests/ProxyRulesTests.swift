@@ -37,11 +37,22 @@ struct ProxyRulesTests {
     }
 
     @Test func modesWebKitCantFollowAreRefused() throws {
-        #expect(throws: BridgeError.self) { try ProxyRules.parse(["mode": "pac_script", "pacScript": ["data": "function FindProxyForURL() { return 'DIRECT'; }"]]) }
+        #expect(throws: BridgeError.self) { try ProxyRules.parse(["mode": "pac_script", "pacScript": [:]]) }
+        #expect(throws: BridgeError.self) { try ProxyRules.parse(["mode": "pac_script", "pacScript": ["url": "chrome-extension://abc/proxy.pac"]]) }
         #expect(throws: BridgeError.self) { try ProxyRules.parse(["mode": "auto_detect"]) }
         #expect(throws: BridgeError.self) { try ProxyRules.parse(["mode": "nonsense"]) }
         #expect(try ProxyRules.parse(["mode": "system"]) == .system)
         #expect(try ProxyRules.parse(["mode": "direct"]) == .system)
+    }
+
+    /// A PAC script, given or at an address (#701).
+    @Test func pacScriptsAreRead() throws {
+        let data = "function FindProxyForURL() { return 'DIRECT'; }"
+        #expect(try ProxyRules.parse(["mode": "pac_script", "pacScript": ["data": data]]) == .script(PacSource(data: data, url: nil, mandatory: false)))
+        #expect(try ProxyRules.parse(["mode": "pac_script", "pacScript": ["url": "http://wpad/wpad.dat", "mandatory": true]])
+                == .script(PacSource(data: nil, url: URL(string: "http://wpad/wpad.dat"), mandatory: true)))
+        let kept = try #require(BridgeProxy.setting(from: Data(#"{"mode":"pac_script","pacScript":{"url":"http://wpad/wpad.dat"}}"#.utf8)))
+        #expect(try ProxyRules.parse(kept) == .script(PacSource(data: nil, url: URL(string: "http://wpad/wpad.dat"), mandatory: false)))
     }
 
     @Test func bypassListBecomesExcludedDomains() {
@@ -61,7 +72,7 @@ struct ProxyRulesTests {
         let value: [String: Any] = ["mode": "fixed_servers", "rules": ["singleProxy": ["scheme": "socks5", "host": "127.0.0.1", "port": 9050], "bypassList": ["*.lan"]]]
         let kept = try #require(BridgeProxy.setting(from: JSONSerialization.data(withJSONObject: value)))
         #expect(try ProxyRules.parse(kept) == ProxyRules.parse(value))
-        #expect(BridgeProxy.setting(from: Data(#"{"mode":"pac_script","pacScript":{"url":"http://wpad/wpad.dat"}}"#.utf8)) == nil)
+        #expect(BridgeProxy.setting(from: Data(#"{"mode":"auto_detect"}"#.utf8)) == nil)
         #expect(BridgeProxy.setting(from: Data(#"{"mode":"fixed_ser"#.utf8)) == nil)
     }
 }
@@ -319,7 +330,7 @@ struct ProxyFailureTests {
         #expect(ProxyCheck.route(for: url, in: work.profile.store) == nil)
     }
 
-    /// A PAC script Zigzag can't run: the failed set is named on the page until the extension sets one it can, clears
+    /// A proxy setting Zigzag can't follow (auto-detection): the failed set is named on the page until the extension sets one it can, clears
     /// it, or is turned off.
     @Test func aProxyZigzagCantUseIsNamed() async throws {
         let work = try await ProfileProxyTests.Workspace()
@@ -327,7 +338,7 @@ struct ProxyFailureTests {
         let url = URL(string: "https://example.zigzag-test.invalid/")!
         let proxy = work.profile.extensions.bridge.proxy
         let name = work.profile.extensions.displayName(for: work.id)
-        let pac: [String: Any] = ["mode": "pac_script", "pacScript": ["data": "function FindProxyForURL() { return 'PROXY 127.0.0.1:9'; }"]]
+        let pac: [String: Any] = ["mode": "auto_detect"]
         await #expect(throws: BridgeError.self) { _ = try await proxy.call("settings.set", args: [["value": pac]], extensionID: work.id) }
         #expect(work.profile.store.proxyConfigurations.isEmpty)
         let route = ProxyCheck.route(for: url, in: work.profile.store)
