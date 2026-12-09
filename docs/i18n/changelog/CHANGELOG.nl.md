@@ -18,6 +18,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - In Open op je telefoon staat de QR-code op een afgerond wit plaatje met een rustige rand, zodat hij in donkere modus geen hard wit vierkant meer is.
 - De melding van een script boven de pagina centreert een titel van twee regels naast het pictogram.
 - In vensters met een schakelaar, zoals Zet pagina vast en dat van een bestandstype, duwt het label van de schakelaar de andere velden en menu's niet meer weg van hun labels.
+- Meld een probleem toont de vier manieren om een rapport te sturen als rijen om op te klikken, elk met een regel over wat ze doen, onder een kortere uitleg over wat het rapport bevat.
 
 ### Opgelost
 

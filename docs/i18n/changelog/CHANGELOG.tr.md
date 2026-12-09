@@ -18,6 +18,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Telefonunuzda Açın penceresinde QR kodu, sakin bir kenar boşluğu olan yuvarlak köşeli beyaz bir plakanın üzerinde duruyor; koyu görünümde artık sert beyaz bir kare gibi görünmüyor.
 - Sayfanın üzerindeki bir betik bildirimi, iki satıra yayılan başlığı simgesinin yanında ortalıyor.
 - Sayfayı Sabitle ve bir dosya türünün penceresi gibi anahtar içeren pencerelerde, anahtarın etiketi artık diğer alanları ve menüleri etiketlerinden uzağa itmiyor.
+- Sorun Bildir, raporu göndermenin dört yolunu tıklanabilir satırlar olarak, her birinde ne yaptığını söyleyen bir satırla, raporun içeriğine dair daha kısa bir notun altında listeliyor.
 
 ### Düzeltmeler
 

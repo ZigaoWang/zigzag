@@ -18,6 +18,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - In Apri sul telefono, il codice QR sta su una piastra bianca arrotondata con un margine tranquillo, e in modalità scura non appare più come un quadrato bianco netto.
 - L’avviso di uno script sopra la pagina centra accanto alla sua icona un titolo che occupa due righe.
 - Nelle finestre con un interruttore, come Fissa pagina e quella di un tipo di file, l’etichetta dell’interruttore non allontana più gli altri campi e menu dalle loro etichette.
+- Segnala un problema elenca i quattro modi per inviare il rapporto come righe da fare clic, ognuna con una riga che dice cosa fa, sotto una nota più breve su cosa contiene il rapporto.
 
 ### Correzioni
 

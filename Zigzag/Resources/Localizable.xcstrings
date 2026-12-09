@@ -6745,6 +6745,89 @@
         }
       }
     },
+    "The report has Zigzag’s version, your Mac’s model and what went wrong lately. Never your tabs, history or page addresses." : {
+      "comment" : "Message of the Report a Problem sheet, at most two lines: what the report holds and what it never does.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Bericht enthält die Version von Zigzag, das Modell deines Mac und was zuletzt schiefging. Nie deine Tabs, deinen Verlauf oder Seitenadressen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El informe incluye la versión de Zigzag, el modelo de tu Mac y lo que ha fallado últimamente. Nunca tus pestañas, tu historial ni direcciones de páginas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le rapport contient la version de Zigzag, le modèle de votre Mac et ce qui a mal fonctionné récemment. Jamais vos onglets, votre historique ni les adresses des pages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il rapporto contiene la versione di Zigzag, il modello del tuo Mac e cosa non ha funzionato di recente. Mai i tuoi pannelli, la cronologia o gli indirizzi delle pagine."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レポートには、Zigzagのバージョン、Macのモデル、最近起きた問題が含まれます。タブ、履歴、ページのアドレスは含まれません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보고서에는 Zigzag 버전, Mac 모델, 최근에 생긴 문제가 담깁니다. 탭, 방문 기록, 페이지 주소는 절대 담기지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het rapport bevat de versie van Zigzag, het model van je Mac en wat er onlangs misging. Nooit je tabbladen, geschiedenis of pagina-adressen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raport zawiera wersję aplikacji Zigzag, model Twojego Maca i to, co ostatnio poszło nie tak. Nigdy Twoich kart, historii ani adresów stron."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O relatório traz a versão do Zigzag, o modelo do seu Mac e o que deu errado recentemente. Nunca suas abas, seu histórico ou endereços de páginas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В отчёте версия Zigzag, модель вашего Mac и что недавно пошло не так. Никогда — ваши вкладки, история или адреса страниц."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapor, Zigzag’ın sürümünü, Mac’inizin modelini ve son zamanlarda neyin ters gittiğini içerir. Sekmeleriniz, geçmişiniz veya sayfa adresleri asla içinde olmaz."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "报告包含 Zigzag 的版本、你的 Mac 型号和最近出过的问题，绝不包含你的标签页、历史记录或网页地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "報告包含 Zigzag 的版本、你的 Mac 型號和最近出過的問題，絕不包含你的分頁、瀏覽記錄或網頁位址。"
+          }
+        }
+      }
+    },
     "mini player dock sidebar floating picture in picture pip" : {
       "comment" : "Words that find the Mini player setting with Find a setting in Settings. Not shown.",
       "localizations" : {
@@ -163982,85 +164065,85 @@
         }
       }
     },
-    "Show Report" : {
-      "comment" : "Button of the Report a Problem sheet: shows the report in Finder.",
+    "Show Report in Finder" : {
+      "comment" : "Row of the Report a Problem sheet: shows the report file in Finder, to read it or drag it into an email.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bericht zeigen"
+            "value" : "Bericht im Finder zeigen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar informe"
+            "value" : "Mostrar el informe en el Finder"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher le rapport"
+            "value" : "Afficher le rapport dans le Finder"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra rapporto"
+            "value" : "Mostra il rapporto nel Finder"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "レポートを表示"
+            "value" : "レポートをFinderに表示"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "보고서 보기"
+            "value" : "Finder에서 보고서 보기"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toon rapport"
+            "value" : "Toon rapport in Finder"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pokaż raport"
+            "value" : "Pokaż raport w Finderze"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar relatório"
+            "value" : "Mostrar relatório no Finder"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показать отчёт"
+            "value" : "Показать отчёт в Finder"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Raporu Göster"
+            "value" : "Raporu Finder’da Göster"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示报告"
+            "value" : "在“访达”中显示报告"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示報告"
+            "value" : "在 Finder 中顯示報告"
           }
         }
       }
@@ -202612,89 +202695,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zigzag 現在會重新啟動到 %@。"
-          }
-        }
-      }
-    },
-    "Zigzag writes a short report with its version, your Mac’s model, what went wrong lately and on which sites, and any crash and freeze reports. It never includes your tabs, your history or the addresses of pages." : {
-      "comment" : "Message of the Report a Problem sheet.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zigzag schreibt einen kurzen Bericht mit seiner Version, dem Modell deines Mac, was zuletzt schiefging und auf welchen Websites, sowie Absturz- und Hängeberichten. Deine Tabs, dein Verlauf und die Adressen von Seiten sind nie dabei."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zigzag escribe un breve informe con su versión, el modelo de tu Mac, qué ha fallado últimamente y en qué sitios, y los informes de cierres inesperados y bloqueos. Nunca incluye tus pestañas, tu historial ni las direcciones de las páginas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zigzag rédige un court rapport avec sa version, le modèle de votre Mac, les problèmes récents et les sites concernés, ainsi que les rapports de plantage et de blocage. Il ne contient jamais vos onglets, votre historique ni les adresses des pages."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zigzag scrive un breve rapporto con la sua versione, il modello del tuo Mac, cosa è andato storto di recente e su quali siti, e i rapporti su arresti anomali e blocchi. Non contiene mai i tuoi pannelli, la cronologia o gli indirizzi delle pagine."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zigzagは短いレポートを作成します。Zigzagのバージョン、Macの機種、最近起きた問題とそのサイト、クラッシュと応答なしのレポートが含まれます。タブ、履歴、ページのアドレスは含まれません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zigzag가 짧은 보고서를 작성합니다. 보고서에는 Zigzag 버전, Mac 모델, 최근 발생한 문제와 해당 사이트, 충돌 및 멈춤 보고서가 포함됩니다. 탭, 방문 기록, 페이지 주소는 절대 포함되지 않습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zigzag schrijft een kort rapport met zijn versie, het model van je Mac, wat er recent misging en op welke websites, en eventuele crash- en vastlooprapporten. Je tabbladen, je geschiedenis en de adressen van pagina’s staan er nooit in."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zigzag przygotowuje krótki raport z jego wersją, modelem Maca, informacją, co ostatnio poszło nie tak i w jakich witrynach, oraz raportami o awariach i zawieszeniach. Nigdy nie zawiera kart, historii ani adresów stron."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Zigzag escreve um relatório curto com a versão dele, o modelo do seu Mac, o que deu errado recentemente e em quais sites, e relatórios de falhas e travamentos. Ele nunca traz suas abas, seu histórico nem os endereços das páginas."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zigzag составляет короткий отчёт с его версией, моделью вашего Mac, тем, что недавно пошло не так и на каких сайтах, а также отчётами о сбоях и зависаниях. В нём никогда нет ваших вкладок, истории или адресов страниц."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zigzag kısa bir rapor yazar: sürümü, Mac’inizin modeli, son zamanlarda neyin ters gittiği ve hangi sitelerde olduğu, ayrıca çökme ve donma raporları. Sekmeleriniz, geçmişiniz ve sayfaların adresleri asla bulunmaz."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zigzag 会写一份简短的报告，包含它的版本、你的 Mac 型号、最近出了什么问题以及在哪些网站上，还有崩溃和卡顿报告。报告绝不包含你的标签页、历史记录或页面地址。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zigzag 會產生一份簡短的報告，包含它的版本、Mac 機型、近期發生的問題及受影響的網站，以及當機和無回應的記錄。報告不會包含你的分頁、瀏覽記錄或網頁的網址。"
           }
         }
       }

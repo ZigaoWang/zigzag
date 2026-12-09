@@ -154,6 +154,44 @@ struct SmallSurfaceShots {
         }
     }
 
+    /// Report a Problem's list in German and Russian, light and dark: every title and line whole on its row.
+    @Test func reportListTranslated() throws {
+        for language in ["de", "ru"] {
+            let bundle = try #require(Bundle(path: Bundle.main.path(forResource: language, ofType: "lproj") ?? ""))
+            func word(_ key: String) -> String { bundle.localizedString(forKey: key, value: nil, table: nil) }
+            for dark in [false, true] {
+                let rows = [
+                    ReportChannelRow(symbol: "envelope", title: word("Email Report"), detail: word("Opens your mail app with the report attached."), trailing: "arrow.up.right"),
+                    ReportChannelRow(symbol: "at", title: word("Copy Address"), detail: Feedback.address, trailing: "doc.on.doc"),
+                    ReportChannelRow(symbol: "exclamationmark.bubble", title: word("Report on GitHub"), detail: word("Opens a new public issue in a tab."), trailing: "arrow.up.right"),
+                    ReportChannelRow(symbol: "doc.text", title: word("Show Report in Finder"), detail: word("Read the report first, or drag it in from Finder."), trailing: "arrow.up.right"),
+                ]
+                #expect(word("Show Report in Finder") != "Show Report in Finder", "\(language) not translated")
+                let list = ReportChannelList(rows)
+                let width = Tokens.Dialog.wideWidth - Tokens.Dialog.padding * 2
+                let (window, host) = PanelPolishShots.host(NSSize(width: width, height: list.height(for: width)), dark: dark)
+                defer { window.close() }
+                list.frame = NSRect(x: 24, y: 24, width: width, height: list.height(for: width))
+                host.addSubview(list)
+                list.layoutSubtreeIfNeeded()
+                rows[1].showCopied()
+                list.layoutSubtreeIfNeeded()
+                for row in rows {
+                    for label in PanelPolishShots.all(row).compactMap({ $0 as? Label }) where !label.isHidden {
+                        if label.maximumNumberOfLines == 1 {
+                            #expect(label.inkWidth <= label.frame.width - Label.inset * 2 + 0.5, "\(language) \(label.stringValue) cut in \(label.frame.width)")
+                        } else {
+                            // A line that wraps gets the height its lines take.
+                            let needed = label.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: label.frame.width, height: 1000)).height ?? 0
+                            #expect(needed <= label.frame.height + 0.5, "\(language) \(label.stringValue) needs \(needed) in \(label.frame.height)")
+                        }
+                    }
+                }
+                try PanelPolishShots.save(host, "report-list-\(language)", dark: dark)
+            }
+        }
+    }
+
     @Test func updateCard() throws {
         for (name, state) in [("downloading", UpdateCardState.downloading(version: "1.0.1", received: 31_000_000, total: 88_000_000)),
                               ("ready", .ready(version: "1.0.1")), ("available", .available(version: "1.0.1"))] {

@@ -18,6 +18,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - W oknie Otwórz na telefonie kod QR leży na zaokrąglonej białej płytce ze spokojnym marginesem, więc w trybie ciemnym nie wygląda już jak ostry biały kwadrat.
 - Powiadomienie skryptu nad stroną wyśrodkowuje obok ikony tytuł zajmujący dwa wiersze.
 - W oknach z przełącznikiem, takich jak Przypnij stronę czy okno typu pliku, etykieta przełącznika nie odsuwa już innych pól i menu od ich etykiet.
+- Okno Zgłoś problem pokazuje cztery sposoby wysłania raportu jako wiersze do kliknięcia, każdy z linijką o tym, co robi, pod krótszą informacją o zawartości raportu.
 
 ### Naprawiono
 

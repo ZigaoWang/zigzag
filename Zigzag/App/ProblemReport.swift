@@ -13,25 +13,27 @@ enum ProblemReport {
     /// Finder to drag in. Copy and Show Report keep it open; Email and GitHub go on from it.
     static func show(in controller: BrowserWindowController) {
         weak var sheet: FormSheet?
-        let email = ReportChannelRow(symbol: "envelope",
+        let email = ReportChannelRow(symbol: "envelope", title: String(localized: "Email Report", comment: "Button of the Report a Problem sheet."),
                                      detail: String(localized: "Opens your mail app with the report attached.",
                                                     comment: "A row of the Report a Problem sheet, beside the Email Report button."),
-                                     button: String(localized: "Email Report", comment: "Button of the Report a Problem sheet."))
-        let address = ReportChannelRow(symbol: "at", title: Feedback.address,
-                                       detail: String(localized: "Mail opens somewhere else? Paste the address into any mail app.",
-                                                      comment: "A row of the Report a Problem sheet, under the support email address, beside its Copy button."),
-                                       button: String(localized: "Copy", comment: "Button that copies something to the clipboard."))
+                                     trailing: "arrow.up.right")
+        let address = ReportChannelRow(symbol: "at", title: String(localized: "Copy Address", comment: "Button in the Open on Your Phone sheet of the developer tools: copies the page's address for a phone."),
+                                       detail: Feedback.address, trailing: "doc.on.doc")
+        address.setAccessibilityHelp(String(localized: "Mail opens somewhere else? Paste the address into any mail app.",
+                                            comment: "A row of the Report a Problem sheet, under the support email address, beside its Copy button."))
         let github = ReportChannelRow(symbol: "exclamationmark.bubble",
+                                      title: String(localized: "Report on GitHub", comment: "Button of the Report a Problem sheet: opens a new issue on GitHub. GitHub is a product name."),
                                       detail: String(localized: "Opens a new public issue in a tab.",
                                                      comment: "A row of the Report a Problem sheet, beside the Report on GitHub button."),
-                                      button: String(localized: "Report on GitHub", comment: "Button of the Report a Problem sheet: opens a new issue on GitHub. GitHub is a product name."))
+                                      trailing: "arrow.up.right")
         let file = ReportChannelRow(symbol: "doc.text",
+                                    title: String(localized: "Show Report in Finder", comment: "Row of the Report a Problem sheet: shows the report file in Finder, to read it or drag it into an email."),
                                     detail: String(localized: "Read the report first, or drag it in from Finder.",
                                                    comment: "A row of the Report a Problem sheet, beside the Show Report button."),
-                                    button: String(localized: "Show Report", comment: "Button of the Report a Problem sheet: shows the report in Finder."))
+                                    trailing: "arrow.up.right")
         let note = FormSheet.Row.note(String(localized: "A screenshot or a video (.mov or .mp4) can be dragged into the email or the GitHub page, and the report the same way.",
                                              comment: "Last line of the Report a Problem sheet."))
-        email.button.onClick = { _ in
+        email.onClick = { _ in
             withReport(in: controller) { report in
                 let inBrowser = mailOpensInBrowser
                 self.email(report, inBrowser: inBrowser, in: controller)
@@ -39,24 +41,22 @@ enum ProblemReport {
                 if !inBrowser { sheet?.close() }
             }
         }
-        address.button.onClick = { [weak address] _ in
+        address.onClick = { [weak address] _ in
             copyAddress()
-            address?.button.flash(String(localized: "Copied", comment: "Shown on a Copy button for a moment after it copies."))
+            address?.showCopied()
         }
-        github.button.onClick = { _ in
+        github.onClick = { _ in
             sheet?.close()
             WindowManager.shared.openFromZigzag(issueURL)
         }
-        file.button.onClick = { _ in
+        file.onClick = { _ in
             withReport(in: controller) { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
         }
-        let channels = [email, address, github, file]
-        let widest = channels.map(\.button.fittingWidth).max() ?? 0
-        channels.forEach { $0.buttonWidth = widest }
+        let list = ReportChannelList([email, address, github, file])
         sheet = FormSheet.show(in: controller.root.overlay, title: String(localized: "Report a Problem", comment: "Title of the Report a Problem sheet."),
-                               message: String(localized: "Zigzag writes a short report with its version, your Mac’s model, what went wrong lately and on which sites, and any crash and freeze reports. It never includes your tabs, your history or the addresses of pages.",
-                                               comment: "Message of the Report a Problem sheet."),
-                               rows: channels.map { FormSheet.Row(label: nil, view: $0, height: 0) } + [note],
+                               message: String(localized: "The report has Zigzag’s version, your Mac’s model and what went wrong lately. Never your tabs, history or page addresses.",
+                                               comment: "Message of the Report a Problem sheet, at most two lines: what the report holds and what it never does."),
+                               rows: [FormSheet.Row(label: nil, view: list, height: 0), note],
                                confirmTitle: String(localized: "Done", comment: "Button that closes the Report a Problem sheet."),
                                showsCancel: false, width: Tokens.Dialog.wideWidth) { _ in }
     }
@@ -282,60 +282,155 @@ enum ProblemReport {
     }
 }
 
-/// A way to send the report in its sheet: a symbol, what it does in a line or two (under the address, for the one
-/// that copies it), and its button at the end.
-final class ReportChannelRow: NSView, FormSheetSizing {
-    private let icon = NSImageView()
-    private let title: NSTextField?
-    private let detail: NSTextField
-    let button: PillButton
-    /// The rows' buttons share one width, so they line up in a column; zero is the button's own.
-    var buttonWidth: CGFloat = 0 { didSet { needsLayout = true } }
-    private var shownButtonWidth: CGFloat { max(buttonWidth, button.fittingWidth) }
-    /// Above and below the words, so rows of two lines don't run into each other.
+/// The ways to send the report, as one grouped list: each row a symbol, what it does and a line under it, the whole
+/// row the button.
+final class ReportChannelList: NSView, FormSheetSizing {
+    let rows: [ReportChannelRow]
+    private let lines: [ColorView]
+    /// From the card's edge to a row's hover fill, so the fill's corners run with the card's.
     private static let pad = Tokens.Space.x1
 
-    init(symbol: String, title text: String? = nil, detail words: String, button name: String) {
-        title = text.map {
-            let field = NSTextField.dialogText($0)
-            field.textColor = Tokens.Color.textPrimary
-            // The address can be selected and copied by hand too.
-            field.isSelectable = true
-            return field
-        }
-        detail = .dialogText(words, font: Tokens.Font.detail())
-        button = PillButton(title: name)
+    init(_ rows: [ReportChannelRow]) {
+        self.rows = rows
+        lines = rows.dropFirst().map { _ in ColorView(color: Tokens.Color.separator) }
         super.init(frame: .zero)
-        icon.image = Tokens.Symbol.image(symbol, size: Tokens.TypeSize.body)
-        icon.contentTintColor = Tokens.Color.icon
-        ([icon, title, detail, button] as [NSView?]).compactMap { $0 }.forEach(addSubview)
-        button.setAccessibilityHelp(words)
+        wantsLayer = true
+        layer?.cornerRadius = Tokens.Radius.group
+        layer?.cornerCurve = .continuous
+        layer?.borderWidth = Tokens.Metric.hairline
+        (rows as [NSView] + lines).forEach(addSubview)
+        updateColors()
     }
 
     required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }
 
-    private var textX: CGFloat { Checkbox.side + Checkbox.gap }
-    private func textWidth(_ width: CGFloat) -> CGFloat { width - textX - Tokens.Space.x3 - shownButtonWidth + Label.inset * 2 }
-    private func textHeight(_ width: CGFloat) -> CGFloat {
-        (title.map { $0.wrappedHeight(width) } ?? 0) + detail.wrappedHeight(width)
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateColors()
     }
 
-    func height(for width: CGFloat) -> CGFloat { max(Tokens.Metric.controlHeight, textHeight(textWidth(width)) + Self.pad * 2) }
+    private func updateColors() {
+        layer?.backgroundColor = cgColor(Tokens.Color.surfaceGroup)
+        layer?.borderColor = cgColor(Tokens.Color.surfaceGroupEdge)
+    }
+
+    func height(for width: CGFloat) -> CGFloat {
+        rows.reduce(Self.pad * 2) { $0 + $1.height(for: width - Self.pad * 2) }
+    }
 
     override func layout() {
         super.layout()
-        let buttonWidth = shownButtonWidth
-        button.frame = NSRect(x: bounds.width - buttonWidth, y: round((bounds.height - Tokens.Metric.controlHeight) / 2), width: buttonWidth, height: Tokens.Metric.controlHeight)
-        let width = textWidth(bounds.width)
-        var y = round((bounds.height - textHeight(width)) / 2)
-        if let title {
-            let h = title.wrappedHeight(width)
-            title.frame = NSRect(x: textX - Label.inset, y: y, width: width, height: h)
-            y += h
+        var y = Self.pad
+        for (i, row) in rows.enumerated() {
+            let width = bounds.width - Self.pad * 2, height = row.height(for: width)
+            row.frame = NSRect(x: Self.pad, y: y, width: width, height: height)
+            y += height
+            if i < lines.count {
+                // Under the words, not the icons, as a grouped list draws them.
+                let x = row.frame.minX + row.textX
+                lines[i].frame = NSRect(x: x, y: y - Tokens.Metric.hairline / 2, width: row.frame.maxX - CardRow.inset - x, height: Tokens.Metric.hairline)
+            }
         }
-        detail.frame = NSRect(x: textX - Label.inset, y: y, width: width, height: detail.wrappedHeight(width))
-        let side = Checkbox.side
-        icon.frame = NSRect(x: 0, y: round((bounds.height - side) / 2), width: side, height: side)
+    }
+}
+
+/// A way to send the report: its symbol on the title's line, the title, a line under it, and at the end an arrow for
+/// what opens elsewhere, or the copy symbol that turns into a check and "Copied" for a moment.
+final class ReportChannelRow: InteractiveView {
+    /// Above the title and below its line.
+    private static let pad = Tokens.Space.x3
+    private let icon = NSImageView()
+    private let title: Label
+    private let detail: Label
+    private let trailing = NSImageView()
+    private let copied = Label(String(localized: "Copied", comment: "Shown on a Copy button for a moment after it copies."),
+                               font: Tokens.Font.detail(), color: Tokens.Color.textSecondary)
+    private let symbolName: String
+    private let trailingName: String
+
+    init(symbol: String, title text: String, detail words: String, trailing: String) {
+        symbolName = symbol
+        trailingName = trailing
+        title = Label(text, font: Tokens.Font.body(), color: Tokens.Color.textPrimary)
+        detail = Label(words, font: Tokens.Font.detail(), color: Tokens.Color.textSecondary)
+        super.init(frame: .zero)
+        layer?.cornerRadius = Tokens.Radius.group - Tokens.Space.x1
+        layer?.cornerCurve = .continuous
+        icon.image = Tokens.Symbol.image(symbol, size: Tokens.Symbol.row)
+        icon.imageScaling = .scaleNone
+        icon.contentTintColor = Tokens.Color.icon
+        self.trailing.image = Tokens.Symbol.image(trailing, size: Tokens.TypeSize.small)
+        self.trailing.imageScaling = .scaleNone
+        self.trailing.contentTintColor = Tokens.Color.textTertiary
+        title.lineBreakMode = .byTruncatingTail
+        // A longer language's line takes a second line rather than losing its end.
+        detail.usesSingleLineMode = false
+        detail.maximumNumberOfLines = 2
+        detail.lineBreakMode = .byWordWrapping
+        detail.cell?.wraps = true
+        copied.isHidden = true
+        [icon, title, detail, self.trailing, copied].forEach(addSubview)
+        setAccessibilityRole(.button)
+        setAccessibilityLabel(text)
+        setAccessibilityHelp(words)
+        stateDidChange(animated: false)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+    override var isFlipped: Bool { true }
+
+    /// Where the words start: past the icon by the row's inset.
+    var textX: CGFloat { CardRow.inset + Tokens.Symbol.row + CardRow.inset }
+
+    /// The room the words have before the trailing symbol (and "Copied", while it shows).
+    private func textEnd(_ width: CGFloat) -> CGFloat {
+        var end = width - CardRow.inset - Tokens.Space.x4 - Tokens.Space.x2
+        if !copied.isHidden { end -= copied.inkWidth + Tokens.Space.x2 }
+        return end
+    }
+
+    private func detailHeight(_ width: CGFloat) -> CGFloat {
+        let room = textEnd(width) - textX
+        return ceil(detail.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: room + Label.inset * 2, height: 200)).height ?? detail.lineHeight)
+    }
+
+    func height(for width: CGFloat) -> CGFloat { Self.pad * 2 + title.lineHeight + detailHeight(width) }
+
+    /// The check and "Copied" in place of the copy symbol for a moment.
+    func showCopied(for seconds: TimeInterval = 1.6) {
+        trailing.image = Tokens.Symbol.image("checkmark", size: Tokens.TypeSize.small)
+        trailing.contentTintColor = Tokens.Color.success
+        copied.isHidden = false
+        needsLayout = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            guard let self else { return }
+            self.trailing.image = Tokens.Symbol.image(self.trailingName, size: Tokens.TypeSize.small)
+            self.trailing.contentTintColor = Tokens.Color.textTertiary
+            self.copied.isHidden = true
+            self.needsLayout = true
+        }
+    }
+
+    override func stateDidChange(animated: Bool) { applyRowStyle(animated: animated) }
+
+    override func layout() {
+        super.layout()
+        let side = Tokens.Space.x4, inset = CardRow.inset
+        trailing.frame = NSRect(x: bounds.width - inset - side, y: round((bounds.height - side) / 2), width: side, height: side)
+        if !copied.isHidden {
+            let w = copied.inkWidth + Label.inset * 2
+            copied.frame = NSRect(x: trailing.frame.minX - Tokens.Space.x2 - w + Label.inset, y: copied.centeredY(in: bounds.height), width: w, height: copied.lineHeight)
+        }
+        let end = textEnd(bounds.width)
+        // The title and its line as one block in the row's middle, the icon on the title's caps.
+        let lines = detailHeight(bounds.width)
+        let top = round((bounds.height - title.lineHeight - lines) / 2)
+        title.frame = NSRect(x: textX - Label.inset, y: top, width: max(0, end - textX + Label.inset * 2), height: title.lineHeight)
+        detail.frame = NSRect(x: textX - Label.inset, y: title.frame.maxY, width: max(0, end - textX + Label.inset * 2), height: lines)
+        let caps = title.capsSpan
+        let middle = title.frame.minY + (caps.top + caps.bottom) / 2
+        let iconSide = Tokens.Symbol.row
+        icon.frame = NSRect(x: inset, y: round(middle - iconSide / 2), width: iconSide, height: iconSide)
     }
 }

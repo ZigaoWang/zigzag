@@ -19,6 +19,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - In Open on Your Phone, the QR code sits on a rounded white plate with a quiet margin, so it no longer shows as a hard white square in dark mode.
 - A script's notice over the page centers a title that takes two lines beside its icon.
 - In sheets with a switch, like Pin Page and a file type's sheet, the switch's label no longer pushes the other fields and menus away from their labels.
+- Report a Problem lists its four ways to send a report as rows you click, each with a line saying what it does, under a shorter note on what the report holds.
 
 ### Fixed
 

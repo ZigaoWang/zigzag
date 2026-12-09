@@ -18,6 +18,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Dans Ouvrir sur votre téléphone, le code QR repose sur une plaque blanche arrondie avec une marge calme, et n’apparaît plus comme un carré blanc dur en mode sombre.
 - L’avis d’un script au-dessus de la page centre à côté de son icône un titre qui tient sur deux lignes.
 - Dans les fenêtres avec un interrupteur, comme Épingler la page et celle d’un type de fichier, le libellé de l’interrupteur n’éloigne plus les autres champs et menus de leurs libellés.
+- Signaler un problème présente ses quatre façons d’envoyer le rapport sous forme de lignes cliquables, chacune avec une ligne qui dit ce qu’elle fait, sous une note plus courte sur le contenu du rapport.
 
 ### Corrections
 
