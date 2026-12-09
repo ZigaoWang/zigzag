@@ -1,4 +1,5 @@
 import AppKit
+import os
 import UniformTypeIdentifiers
 
 /// The picture a capture leaves in the page's corner, as macOS leaves its screenshot's: already copied, to drag into
@@ -39,10 +40,14 @@ final class CapturePreview: FloatingPanelView {
     /// How long it stays on its own.
     static let duration: TimeInterval = 6
 
-    init(image: NSImage, data: Data, name: String, note text: String?) {
+    /// Where its drag file goes: a private window's own folder; nil for the shared one.
+    private let dragFolder: URL?
+
+    init(image: NSImage, data: Data, name: String, note text: String?, dragFolder: URL? = nil) {
         self.image = image
         self.data = data
         self.name = name
+        self.dragFolder = dragFolder
         thumbnail = CaptureThumbnail(image: image)
         note = text.map { Label($0, font: Tokens.Font.small(.medium), color: .white) }
         copyButton = PillButton(title: String(localized: "Copy", comment: "Button that copies something to the clipboard."))
@@ -402,9 +407,30 @@ final class CapturePreview: FloatingPanelView {
 
     /// The picture as a file to drop in Finder or a folder (written only where it lands), or as image data for an
     /// app that takes pictures. The picture left behind dims while it's carried.
+    /// The file it's dragged out as, written at its first drag.
+    private var dragFile: URL?
+
+    /// The file to drag, written once and kept for later drags while it's still there.
+    private func fileToDrag() -> URL? {
+        if let dragFile, FileManager.default.fileExists(atPath: dragFile.path) { return dragFile }
+        let folder = dragFolder ?? CaptureDragFiles.folder
+        dragFile = try? CaptureDragFiles.write(data, name: name, in: folder)
+        if dragFolder == nil { DispatchQueue.global(qos: .utility).async { CaptureDragFiles.cleanUp() } }
+        return dragFile
+    }
+
+    /// What a drag carries: the file and the picture; the picture alone if the file couldn't be written.
+    private func dragItem() -> NSPasteboardWriting {
+        guard let file = fileToDrag() else {
+            let item = NSPasteboardItem()
+            item.setData(data, forType: .png)
+            return item
+        }
+        return CaptureDragFiles.pasteboardItem(file: file, data: data)
+    }
+
     private func beginDrag(_ event: NSEvent) -> Bool {
-        let promise = CaptureFilePromise(data: data, name: name)
-        let item = NSDraggingItem(pasteboardWriter: promise)
+        let item = NSDraggingItem(pasteboardWriter: dragItem())
         if thumbnail.showsTop, let rep = thumbnail.bitmapImageRepForCachingDisplay(in: thumbnail.bounds) {
             // The top it shows, as it looks on the card.
             thumbnail.cacheDisplay(in: thumbnail.bounds, to: rep)
@@ -432,6 +458,9 @@ final class CapturePreview: FloatingPanelView {
         default: break
         }
     }
+
+    /// What a drag of it carries.
+    func debugDragItem() -> NSPasteboardWriting { dragItem() }
 
     /// The actions' titles in another language, as that language's catalog has them.
     func debugRetitle(copy: String, copied: String, save: String) {
@@ -717,37 +746,64 @@ final class CaptureThumbnail: InteractiveView, NSDraggingSource {
     }
 }
 
-/// The capture as a file promised to where it's dropped, so no copy is written anywhere else, and as PNG data for
-/// apps that take a picture rather than a file.
-nonisolated final class CaptureFilePromise: NSFilePromiseProvider, NSFilePromiseProviderDelegate {
-    private let data: Data
-    private let name: String
+/// The files a capture is dragged out as: written once, under its own name, to a folder of Zigzag's that keeps them a
+/// day (a chat app may read one after the drop), so any app can take a plain file: Finder copies it, a terminal pastes
+/// its path, a chat app or an upload field attaches it. A private window's go in a folder of their own, emptied when
+/// the window closes.
+nonisolated enum CaptureDragFiles {
+    /// How long a dragged file is kept.
+    static let keep: TimeInterval = 24 * 60 * 60
 
-    init(data: Data, name: String) {
-        self.data = data
-        self.name = name
-        super.init()
-        fileType = UTType.png.identifier
-        delegate = self
+    static var folder: URL { Paths.privateDirectory("Captures", in: caches) }
+
+    /// Private windows' folders, each under its window's own name.
+    static var privateFolders: URL { Paths.privateDirectory("Private Captures", in: caches) }
+
+    static func privateFolder(_ id: UUID) -> URL { Paths.privateDirectory(id.uuidString, in: privateFolders) }
+
+    private static var caches: URL { Paths.privateDirectory("Caches") }
+
+    #if DEBUG
+    /// How many files have been written, for tests.
+    static let writes = OSAllocatedUnfairLock(initialState: 0)
+    #endif
+
+    /// `data` as `name` in a folder of its own inside `folder`, so captures with the same name never meet.
+    static func write(_ data: Data, name: String, in folder: URL) throws -> URL {
+        let own = Paths.privateDirectory(UUID().uuidString, in: folder)
+        let file = own.appendingPathComponent(name)
+        try data.write(to: file, options: .atomic)
+        Paths.makePrivate(file)
+        #if DEBUG
+        writes.withLock { $0 += 1 }
+        #endif
+        return file
     }
 
-    override func writableTypes(for pasteboard: NSPasteboard) -> [NSPasteboard.PasteboardType] {
-        super.writableTypes(for: pasteboard) + [.png]
-    }
-
-    override func pasteboardPropertyList(forType type: NSPasteboard.PasteboardType) -> Any? {
-        type == .png ? data : super.pasteboardPropertyList(forType: type)
-    }
-
-    func filePromiseProvider(_ filePromiseProvider: NSFilePromiseProvider, fileNameForType fileType: String) -> String { name }
-
-    func filePromiseProvider(_ filePromiseProvider: NSFilePromiseProvider, writePromiseTo url: URL, completionHandler: @escaping (Error?) -> Void) {
-        do {
-            try data.write(to: url)
-            completionHandler(nil)
-        } catch {
-            completionHandler(error)
+    /// Takes out what's in `folder` older than `keep`; newer files stay for the app they were dropped in.
+    static func cleanUp(_ folder: URL = folder, now: Date = Date()) {
+        let fm = FileManager.default
+        guard let entries = try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
+        for entry in entries {
+            let changed = (try? entry.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+            if now.timeIntervalSince(changed) > keep { try? fm.removeItem(at: entry) }
         }
+    }
+
+    /// At launch: the old ones out, and every private window's, since none is open.
+    static func cleanUpAtLaunch() {
+        cleanUp()
+        try? FileManager.default.removeItem(at: privateFolders)
+    }
+
+    /// One dragged item: the file's URL, and the picture as PNG for apps that take only images.
+    static func pasteboardItem(file: URL, data: Data) -> NSPasteboardItem {
+        let item = NSPasteboardItem()
+        item.setString(file.absoluteString, forType: .fileURL)
+        // Older apps read the path list.
+        item.setPropertyList([file.path], forType: NSPasteboard.PasteboardType("NSFilenamesPboardType"))
+        item.setData(data, forType: .png)
+        return item
     }
 }
 

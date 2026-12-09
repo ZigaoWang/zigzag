@@ -609,7 +609,8 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   semibold words on a soft `Shadow.raised…` shadow, stacked in its middle
   (side by side on a short one; wider for a long translation), with × and Share as white-on-dark-blur
   `capturePictureButton` discs `Space.x2` in from its top corners, in light and dark alike, all in the hover fade.
-  Dragging it out dims the picture left behind; a press that first moves mostly right swipes it instead, fading as
+  Dragging it out carries a real file under the capture's name (`CaptureDragFiles`: Caches/Captures, kept a day;
+  a private window's own folder, emptied when it closes) and the PNG, and dims the picture left behind; a press that first moves mostly right swipes it instead, fading as
   it follows, and let go past `Space.x10` or thrown, it slides off the window's edge and closes, else it goes back. It goes after six seconds unless the pointer is on it, or at a click elsewhere or Esc.
 - **Full screen in the page** (`PageFullScreen`, #168): with Settings › Tabs › Full screen videos fill set to The Page,
   or a site's own Full screen fills the page row in its controls, a page's full screen (a player's button, its key)

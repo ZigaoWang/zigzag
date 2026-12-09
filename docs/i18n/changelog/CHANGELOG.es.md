@@ -7,7 +7,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 ### Cambios
 
 - La ventana que pregunta antes de salir es más grande, con el texto a un tamaño de lectura normal y el mismo espacio alrededor del icono, el texto y los botones.
-- Después de una captura, la propia imagen se desliza a la esquina de la página, más grande y con su propia forma, y dice Copiado un momento. Al señalarla aparecen Copiar y Guardar, con Cerrar y Compartir en sus esquinas superiores; deslízala a la derecha para quitarla, o arrástrala a otra app como antes.
+- Después de una captura, la propia imagen se desliza a la esquina de la página, más grande y con su propia forma, y dice Copiado un momento. Al señalarla aparecen Copiar y Guardar, con Cerrar y Compartir en sus esquinas superiores; deslízala a la derecha para quitarla, o arrástrala a otra app como antes. Al arrastrarla es un archivo de verdad, así que también la aceptan un terminal, una app de chat o un campo de subida.
 
 ### Correcciones
 

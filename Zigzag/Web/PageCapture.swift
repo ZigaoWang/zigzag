@@ -4,8 +4,8 @@ import WebKit
 
 /// Capture (⇧⌘2, Site Controls › Capture, the command bar), as Arc has it: a mode over the page that takes a picture
 /// of an area you drag, an element you point at, the whole page or what's on screen. The picture is copied at once
-/// and shown in a small card (`CapturePreview`) with Save, Share and a thumbnail to drag out. Nothing is kept
-/// anywhere else, in a private window too: only where you save or paste it.
+/// and shown in a small card (`CapturePreview`) with Save, Share and a thumbnail to drag out. Nothing else is kept
+/// but the file a drag carries (`CaptureDragFiles`), a day at most, and a private window's only while it's open.
 @MainActor
 final class PageCapture {
     enum Mode: String, CaseIterable {
@@ -22,6 +22,8 @@ final class PageCapture {
     }
 
     private weak var controller: BrowserWindowController?
+    /// Names this window's folder of dragged captures, when it's private.
+    private let privateFiles = UUID()
     private weak var webView: WKWebView?
     private weak var tab: Tab?
     private var overlay: CaptureOverlay?
@@ -340,7 +342,8 @@ final class PageCapture {
     private func deliver(_ data: Data, name: String, note: String?) {
         Self.copy(data)
         guard let controller, let image = NSImage(data: data) else { return }
-        let card = CapturePreview(image: image, data: data, name: name, note: note)
+        let card = CapturePreview(image: image, data: data, name: name, note: note,
+                                  dragFolder: controller.tabManager.isPrivate ? CaptureDragFiles.privateFolder(privateFiles) : nil)
         card.onSave = { [weak self] in self?.save(data, name: name) }
         card.onCopy = { Self.copy(data) }
         card.onClose = { [weak self, weak card] in if self?.preview === card { self?.preview = nil } }
@@ -354,6 +357,12 @@ final class PageCapture {
     static func copy(_ data: Data) {
         pasteboard.clearContents()
         pasteboard.setData(data, forType: .png)
+    }
+
+    /// A private window closing: the captures dragged out of it go with it.
+    func discardPrivateFiles() {
+        let folder = CaptureDragFiles.privateFolders.appendingPathComponent(privateFiles.uuidString, isDirectory: true)
+        try? FileManager.default.removeItem(at: folder)
     }
 
     func dismissPreview() {

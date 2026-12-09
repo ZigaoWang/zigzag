@@ -3785,6 +3785,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if tabManager.isPrivate { MiniWindowController.all.filter { $0.source === self }.forEach { $0.window?.close() } }
         capture.cancel()
         capture.dismissPreview()
+        if tabManager.isPrivate { capture.discardPrivateFiles() }
         // The mini player floats in a panel of its own: it goes with the window too.
         miniPlayer.windowClosing()
         // So is a folder's icon picker, and the event monitor it holds.

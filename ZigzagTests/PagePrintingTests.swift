@@ -246,3 +246,78 @@ struct PageCaptureGeometryTests {
         #expect(PageCapture.mode(typed: "", keyCode: 0) == nil)
     }
 }
+
+/// What dragging a capture out carries: a real file under its name, written once, kept a day, a private window's
+/// apart, and the PNG.
+@MainActor @Suite(.serialized)
+struct CaptureDragFilesTests {
+    static func png() throws -> Data {
+        let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 8, pixelsHigh: 6, bitsPerSample: 8, samplesPerPixel: 4,
+                                                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        return try #require(rep.representation(using: .png, properties: [:]))
+    }
+
+    static func scratch() -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ZigzagTests-CaptureDrag-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+
+    static func card(_ data: Data, name: String, folder: URL?) -> CapturePreview {
+        CapturePreview(image: NSImage(data: data) ?? NSImage(), data: data, name: name, note: nil, dragFolder: folder)
+    }
+
+    @Test func aDragCarriesTheFileWrittenOnceAndThePicture() throws {
+        let data = try Self.png()
+        let folder = Self.scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let name = "Example 2026-12-09 at 12.00.00.png"
+        let card = Self.card(data, name: name, folder: folder)
+        let before = CaptureDragFiles.writes.withLock { $0 }
+        let item = try #require(card.debugDragItem() as? NSPasteboardItem)
+        #expect(item.types.contains(.fileURL) && item.types.contains(.png))
+        let url = try #require(item.string(forType: .fileURL).flatMap(URL.init(string:)))
+        #expect(url.isFileURL && url.lastPathComponent == name)
+        #expect(url.path.hasPrefix(folder.path))
+        #expect(try Data(contentsOf: url) == data)
+        #expect(item.data(forType: .png) == data)
+        // A second drag carries the same file, not another.
+        let again = try #require(card.debugDragItem() as? NSPasteboardItem)
+        #expect(again.string(forType: .fileURL) == item.string(forType: .fileURL))
+        #expect(CaptureDragFiles.writes.withLock { $0 } == before + 1)
+    }
+
+    @Test func theSharedFolderIsZigzagsOwnCaches() throws {
+        let data = try Self.png()
+        let item = try #require(Self.card(data, name: "Shared.png", folder: nil).debugDragItem() as? NSPasteboardItem)
+        let url = try #require(item.string(forType: .fileURL).flatMap(URL.init(string:)))
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        #expect(url.path.hasPrefix(Paths.support.appendingPathComponent("Caches/Captures").path), "\(url.path)")
+    }
+
+    @Test func aPrivateWindowsCaptureLandsInItsOwnFolder() throws {
+        let data = try Self.png()
+        let id = UUID()
+        let folder = CaptureDragFiles.privateFolder(id)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let item = try #require(Self.card(data, name: "Private.png", folder: folder).debugDragItem() as? NSPasteboardItem)
+        let url = try #require(item.string(forType: .fileURL).flatMap(URL.init(string:)))
+        #expect(url.path.hasPrefix(CaptureDragFiles.privateFolders.appendingPathComponent(id.uuidString).path), "\(url.path)")
+        #expect(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test func cleanUpTakesOutOnlyWhatsADayOld() throws {
+        let data = try Self.png()
+        let folder = Self.scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let old = try CaptureDragFiles.write(data, name: "Old.png", in: folder)
+        let fresh = try CaptureDragFiles.write(data, name: "Fresh.png", in: folder)
+        let twoDays = Date().addingTimeInterval(-2 * CaptureDragFiles.keep)
+        try FileManager.default.setAttributes([.modificationDate: twoDays], ofItemAtPath: old.deletingLastPathComponent().path)
+        let hours = Date().addingTimeInterval(-CaptureDragFiles.keep / 2)
+        try FileManager.default.setAttributes([.modificationDate: hours], ofItemAtPath: fresh.deletingLastPathComponent().path)
+        CaptureDragFiles.cleanUp(folder)
+        #expect(!FileManager.default.fileExists(atPath: old.path))
+        #expect(FileManager.default.fileExists(atPath: fresh.path))
+    }
+}

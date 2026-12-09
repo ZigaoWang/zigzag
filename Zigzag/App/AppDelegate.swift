@@ -107,6 +107,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         settleSpaceNameStyle()
         Tutorial.migrate()
+        // Captures dragged out a day ago or more, and any a private window left.
+        DispatchQueue.global(qos: .utility).async { CaptureDragFiles.cleanUpAtLaunch() }
         // The sidebar at the screen's edge (#363), if it's on.
         EdgeSidebar.shared.startIfOn()
         // A permission changed while a page is open reaches that page at once (#545).
