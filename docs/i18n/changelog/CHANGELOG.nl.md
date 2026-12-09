@@ -6,7 +6,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ### Gewijzigd
 
-- Het venster dat vraagt voor het stoppen en de melding na een update hebben de grootte van een macOS-melding: een kleiner symbool, tekst op de gewone grootte en overal evenveel ruimte rond symbool, tekst en knoppen.
+- Het venster dat vraagt voor het stoppen heeft de grootte van een macOS-melding: een kleiner symbool, tekst op de gewone grootte en overal evenveel ruimte rond symbool, tekst en knoppen.
 - Na een vastlegging verschijnt de afbeelding zelf in de hoek van de pagina, groter en in haar eigen vorm, en toont ze even Gekopieerd. Wijs ernaar voor Kopieer en Bewaar, met Sluit en Deel in de bovenhoeken; veeg haar naar rechts om haar weg te doen, of sleep haar zoals voorheen naar een andere app. Uitgesleept is het een echt bestand, dus ook een terminal, een chatapp of een uploadveld neemt het aan. Uitslepen doet het niet meer weg.
 - De kaart die een vastlegging in de hoek van de pagina achterlaat, toont de afbeelding groter, van rand tot rand in haar eigen vorm, met Kopieer, Bewaar en Deel als knoppen eronder; Kopieer toont na het kopiëren even Gekopieerd.
 - Na een vastlegging zweeft de afbeelding zelf in de hoek van de pagina, groter en in haar eigen vorm, en toont ze even Gekopieerd. Wijs ernaar voor Kopieer en Bewaar, met Sluit en Deel in de bovenhoeken; slepen naar een andere app werkt zoals voorheen.
@@ -21,7 +21,6 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - De melding van een script boven de pagina centreert een titel van twee regels naast het pictogram.
 - In vensters met een schakelaar, zoals Zet pagina vast en dat van een bestandstype, duwt het label van de schakelaar de andere velden en menu's niet meer weg van hun labels.
 - Meld een probleem toont de vier manieren om een rapport te sturen als rijen om op te klikken, elk met een regel over wat ze doen, onder een kortere uitleg over wat het rapport bevat.
-- De melding na een update ziet eruit als de stopkaart: het appsymbool bovenaan, de tekst gecentreerd, Niet nu en Wat is er nieuw naast elkaar.
 - Het venster Aangepaste user-agent toont de hele user-agent over een paar regels, met een symbool bij de titel zoals de andere vensters; Return gebruikt hem nog steeds.
 - De vensters voor paginagrootte zetten breedte en hoogte naast elkaar, elk veld zo breed als een maat nodig heeft.
 - In het importvenster staan het symbool en de naam van elke browser gelijk met de titel erboven, en alleen de kleur van de gekozen rij steekt erbuiten.

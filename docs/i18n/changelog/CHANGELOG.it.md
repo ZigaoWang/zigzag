@@ -6,7 +6,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ### Modifiche
 
-- La finestra che chiede prima di uscire e la nota dopo un aggiornamento hanno le dimensioni di un avviso di macOS: un’icona più piccola, il testo alla dimensione abituale e lo stesso spazio attorno a icona, testo e pulsanti.
+- La finestra che chiede prima di uscire ha le dimensioni di un avviso di macOS: un’icona più piccola, il testo alla dimensione abituale e lo stesso spazio attorno a icona, testo e pulsanti.
 - Dopo una cattura, l’immagine stessa compare nell’angolo della pagina, più grande e nella sua forma, e mostra Copiato per un momento. Passandoci sopra compaiono Copia e Salva, con Chiudi e Condividi negli angoli in alto; trascinala a destra per toglierla, o in un’altra app come prima. Trascinata fuori è un vero file, quindi la accettano anche un terminale, un’app di chat o un campo di caricamento. Trascinarla fuori non la toglie più.
 - La scheda che una cattura lascia nell’angolo della pagina mostra l’immagine più grande, da bordo a bordo nella sua forma, con Copia, Salva e Condividi come pulsanti sotto; Copia mostra Copiato per un momento dopo la copia.
 - Dopo una cattura, l’immagine stessa fluttua nell’angolo della pagina, più grande e nella sua forma, e mostra Copiato per un momento. Passandoci sopra compaiono Copia e Salva, con Chiudi e Condividi negli angoli in alto; si può trascinare in un’altra app come prima.
@@ -21,7 +21,6 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - L’avviso di uno script sopra la pagina centra accanto alla sua icona un titolo che occupa due righe.
 - Nelle finestre con un interruttore, come Fissa pagina e quella di un tipo di file, l’etichetta dell’interruttore non allontana più gli altri campi e menu dalle loro etichette.
 - Segnala un problema elenca i quattro modi per inviare il rapporto come righe da fare clic, ognuna con una riga che dice cosa fa, sotto una nota più breve su cosa contiene il rapporto.
-- La nota dopo un aggiornamento ha l’aspetto della scheda di uscita: l’icona dell’app in alto, il testo centrato, Non ora e Novità sulla stessa riga.
 - La finestra User agent personalizzato mostra l’intero user agent su qualche riga, con un’icona accanto al titolo come le altre finestre; Invio continua a usarlo.
 - Le finestre delle dimensioni della pagina mettono larghezza e altezza una accanto all’altra, ogni campo largo quanto serve a una misura.
 - Nella finestra Importa, l’icona e il nome di ogni browser sono allineati al titolo sopra, e solo il colore della riga scelta va oltre.

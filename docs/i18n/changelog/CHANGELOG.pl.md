@@ -6,7 +6,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ### Zmieniono
 
-- Okno z pytaniem przed zakończeniem i powiadomienie po uaktualnieniu mają rozmiar alertu macOS: mniejsza ikona, tekst w zwykłym rozmiarze i tyle samo miejsca wokół ikony, tekstu i przycisków.
+- Okno z pytaniem przed zakończeniem ma rozmiar alertu macOS: mniejsza ikona, tekst w zwykłym rozmiarze i tyle samo miejsca wokół ikony, tekstu i przycisków.
 - Po zrzucie sam obraz pojawia się w rogu strony, większy i w swoim kształcie, i przez chwilę pokazuje Skopiowano. Po wskazaniu go pojawiają się Kopiuj i Zachowaj, a w górnych rogach Zamknij i Udostępnij; przesuń go w prawo, by go schować, albo przeciągnij do innej aplikacji jak dotąd. Przeciągnięty jest prawdziwym plikiem, więc przyjmie go też terminal, aplikacja do czatu czy pole przesyłania. Przeciągnięcie go już go nie chowa.
 - Karta, którą zrzut zostawia w rogu strony, pokazuje obraz większy, od krawędzi do krawędzi w jego własnym kształcie, z przyciskami Kopiuj, Zachowaj i Udostępnij pod nim; po skopiowaniu Kopiuj przez chwilę pokazuje Skopiowano.
 - Po zrzucie sam obraz unosi się w rogu strony, większy i w swoim kształcie, i przez chwilę pokazuje Skopiowano. Po wskazaniu go pojawiają się Kopiuj i Zachowaj, a w górnych rogach Zamknij i Udostępnij; można go przeciągnąć do innej aplikacji jak dotąd.
@@ -21,7 +21,6 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Powiadomienie skryptu nad stroną wyśrodkowuje obok ikony tytuł zajmujący dwa wiersze.
 - W oknach z przełącznikiem, takich jak Przypnij stronę czy okno typu pliku, etykieta przełącznika nie odsuwa już innych pól i menu od ich etykiet.
 - Okno Zgłoś problem pokazuje cztery sposoby wysłania raportu jako wiersze do kliknięcia, każdy z linijką o tym, co robi, pod krótszą informacją o zawartości raportu.
-- Powiadomienie po uaktualnieniu wygląda jak karta zamykania: ikona aplikacji na górze, tekst wyśrodkowany, Nie teraz i Co nowego obok siebie.
 - Okno Własny user agent pokazuje cały ciąg w kilku wierszach, z ikoną przy tytule jak inne okna; Return nadal go zatwierdza.
 - Okna rozmiaru strony pokazują szerokość i wysokość obok siebie, a każde pole jest tak szerokie, jak potrzeba na rozmiar.
 - W oknie importu ikona i nazwa każdej przeglądarki są wyrównane do tytułu powyżej, a poza nie wychodzi tylko kolor wybranego wiersza.

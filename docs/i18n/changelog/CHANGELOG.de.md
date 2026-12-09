@@ -6,7 +6,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 
 ### Geändert
 
-- Die Abfrage vor dem Beenden und der Hinweis nach einem Update haben die Größe eines macOS-Hinweises: ein kleineres Symbol, Text in der üblichen Größe und um Symbol, Text und Tasten überall gleich viel Platz.
+- Die Abfrage vor dem Beenden hat die Größe eines macOS-Hinweises: ein kleineres Symbol, Text in der üblichen Größe und um Symbol, Text und Tasten überall gleich viel Platz.
 - Nach einer Aufnahme erscheint das Bild selbst in der Ecke der Seite, größer und in seiner eigenen Form, und zeigt kurz „Kopiert“. Zeigst du darauf, erscheinen „Kopieren“ und „Sichern“, dazu „Schließen“ und „Teilen“ in den oberen Ecken; nach rechts gewischt verschwindet es, und wie bisher lässt es sich in eine andere App ziehen. Herausgezogen ist es eine echte Datei, sodass auch ein Terminal, eine Chat-App oder ein Upload-Feld es annimmt. Herausziehen lässt es nicht mehr verschwinden.
 - Die Karte, die eine Aufnahme in der Ecke der Seite hinterlässt, zeigt das Bild größer, randlos in seiner eigenen Form, mit „Kopieren“, „Sichern“ und „Teilen“ als Tasten darunter; „Kopieren“ zeigt nach dem Kopieren kurz „Kopiert“.
 - Nach einer Aufnahme schwebt das Bild selbst in der Ecke der Seite, größer und in seiner eigenen Form, und zeigt kurz „Kopiert“. Zeigst du darauf, erscheinen „Kopieren“ und „Sichern“, dazu „Schließen“ und „Teilen“ in den oberen Ecken; ziehen lässt es sich wie bisher in eine andere App.
@@ -21,7 +21,6 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Der Hinweis eines Skripts über der Seite zentriert einen zweizeiligen Titel neben seinem Symbol.
 - In Fenstern mit einem Schalter, etwa „Seite fixieren“ oder dem Fenster eines Dateityps, schiebt die Beschriftung des Schalters die anderen Felder und Menüs nicht mehr von ihren Beschriftungen weg.
 - „Problem melden“ zeigt die vier Wege, einen Bericht zu senden, als anklickbare Zeilen mit je einer Zeile dazu, was sie tun, unter einem kürzeren Hinweis, was der Bericht enthält.
-- Der Hinweis nach einem Update sieht aus wie die Karte beim Beenden: das App-Symbol oben, der Text zentriert, „Nicht jetzt“ und „Neuigkeiten“ teilen sich die Zeile.
 - Das Fenster „Eigener User-Agent“ zeigt den ganzen User-Agent über einige Zeilen umbrochen, mit einem Symbol beim Titel wie die anderen Fenster; der Zeilenschalter übernimmt ihn weiterhin.
 - Die Fenster für die Seitengröße zeigen Breite und Höhe nebeneinander, jedes Feld so breit, wie eine Größe braucht.
 - Im Importfenster stehen Symbol und Name jedes Browsers bündig mit dem Titel darüber, und nur die Farbe der gewählten Zeile reicht darüber hinaus.

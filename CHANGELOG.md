@@ -7,7 +7,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ### Changed
 
-- The sheet that asks before quitting, and the note after an update, are the size of a macOS alert: a smaller icon, words at the usual size, and the same space around its icon, words and buttons.
+- The sheet that asks before quitting is the size of a macOS alert: a smaller icon, words at the usual size, and the same space around its icon, words and buttons.
 - After a capture, the picture itself appears in the page's corner, larger and at its own shape, and says Copied for a moment. Point at it for Copy and Save, with close and Share in its top corners; swipe it right to put it away, or drag it into another app as before. Dragged out, it's a real file, so a terminal, a chat app or an upload field takes it too. Dragging it out no longer puts it away.
 - The card a capture leaves in the page's corner shows the picture larger, edge to edge at its own shape, with Copy, Save and Share as buttons under it; Copy says Copied for a moment after it copies.
 - After a capture, the picture itself floats in the page's corner, larger and at its own shape, and says Copied for a moment. Point at it for Copy and Save, with close and Share in its top corners; drag it into another app as before.
@@ -22,7 +22,6 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A script's notice over the page centers a title that takes two lines beside its icon.
 - In sheets with a switch, like Pin Page and a file type's sheet, the switch's label no longer pushes the other fields and menus away from their labels.
 - Report a Problem lists its four ways to send a report as rows you click, each with a line saying what it does, under a shorter note on what the report holds.
-- The note after an update has the quit card's look: the app icon on top, the words centered, Not Now and What’s New sharing the row.
 - The Custom User Agent sheet shows the whole agent, wrapped over a few lines, with an icon at its title like the other sheets; Return still uses it.
 - The page size sheets put the width and the height side by side, each field as wide as a size needs.
 - In the Import window, each browser's icon and name line up with the title above, and only the chosen row's color reaches past them.

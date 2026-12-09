@@ -6,7 +6,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ### Değişiklikler
 
-- Çıkmadan önce soran pencere ve güncellemeden sonraki not artık bir macOS uyarısı boyutunda: daha küçük bir simge, olağan boyutta yazı ve simgenin, yazının ve düğmelerin çevresinde aynı boşluk.
+- Çıkmadan önce soran pencere artık bir macOS uyarısı boyutunda: daha küçük bir simge, olağan boyutta yazı ve simgenin, yazının ve düğmelerin çevresinde aynı boşluk.
 - Bir yakalamadan sonra görüntünün kendisi, kendi biçiminde ve daha büyük olarak sayfanın köşesinde belirir ve kısa bir süre Kopyalandı der. Üzerine gelince Kopyala ve Kaydet görünür, üst köşelerinde Kapat ve Paylaş vardır; kaldırmak için sağa kaydırın ya da önceden olduğu gibi başka bir uygulamaya sürükleyin. Sürüklenince gerçek bir dosya olduğundan bir terminal, bir sohbet uygulaması ya da bir yükleme alanı da onu alır. Dışarı sürüklemek artık onu kaldırmıyor.
 - Bir yakalamanın sayfanın köşesinde bıraktığı kart, görüntüyü kendi biçiminde kenardan kenara daha büyük gösteriyor; altında Kopyala, Kaydet ve Paylaş düğmeleri var. Kopyala, kopyaladıktan sonra kısa bir süre Kopyalandı der.
 - Bir yakalamadan sonra görüntünün kendisi sayfanın köşesinde, kendi biçiminde ve daha büyük olarak durur ve kısa bir süre Kopyalandı der. Üzerine gelince Kopyala ve Kaydet görünür, üst köşelerinde Kapat ve Paylaş vardır; önceden olduğu gibi başka bir uygulamaya sürüklenebilir.
@@ -21,7 +21,6 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sayfanın üzerindeki bir betik bildirimi, iki satıra yayılan başlığı simgesinin yanında ortalıyor.
 - Sayfayı Sabitle ve bir dosya türünün penceresi gibi anahtar içeren pencerelerde, anahtarın etiketi artık diğer alanları ve menüleri etiketlerinden uzağa itmiyor.
 - Sorun Bildir, raporu göndermenin dört yolunu tıklanabilir satırlar olarak, her birinde ne yaptığını söyleyen bir satırla, raporun içeriğine dair daha kısa bir notun altında listeliyor.
-- Güncellemeden sonraki not, çıkış kartının görünümünü alıyor: uygulama simgesi üstte, yazı ortada, Şimdi Değil ve Yenilikler aynı satırda.
 - Özel Kullanıcı Aracısı penceresi aracının tamamını birkaç satıra bölerek gösteriyor ve diğer pencereler gibi başlığında bir simge taşıyor; Return yine onu kullanıyor.
 - Sayfa boyutu pencereleri genişliği ve yüksekliği yan yana koyuyor; her alan bir boyutun gerektirdiği kadar geniş.
 - İçe Aktar penceresinde her tarayıcının simgesi ve adı yukarıdaki başlıkla hizalanıyor; yalnızca seçilen satırın rengi onların dışına taşıyor.

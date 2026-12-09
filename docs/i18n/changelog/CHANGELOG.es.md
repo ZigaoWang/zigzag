@@ -6,7 +6,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ### Cambios
 
-- La hoja que pregunta antes de salir y el aviso tras una actualización tienen el tamaño de una alerta de macOS: un icono más pequeño, el texto al tamaño habitual y el mismo espacio alrededor del icono, el texto y los botones.
+- La hoja que pregunta antes de salir tiene el tamaño de una alerta de macOS: un icono más pequeño, el texto al tamaño habitual y el mismo espacio alrededor del icono, el texto y los botones.
 - Después de una captura, la propia imagen aparece en la esquina de la página, más grande y con su propia forma, y dice Copiado un momento. Al señalarla aparecen Copiar y Guardar, con Cerrar y Compartir en sus esquinas superiores; deslízala a la derecha para quitarla, o arrástrala a otra app como antes. Al arrastrarla es un archivo de verdad, así que también la aceptan un terminal, una app de chat o un campo de subida. Arrastrarla ya no la quita.
 - La tarjeta que deja una captura en la esquina de la página muestra la imagen más grande, de borde a borde y con su propia forma, con Copiar, Guardar y Compartir como botones debajo; Copiar dice Copiado un momento después de copiar.
 - Después de una captura, la propia imagen flota en la esquina de la página, más grande y con su propia forma, y dice Copiado un momento. Al señalarla aparecen Copiar y Guardar, con Cerrar y Compartir en sus esquinas superiores; se puede arrastrar a otra app como antes.
@@ -21,7 +21,6 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - El aviso de un script sobre la página centra junto a su icono un título que ocupa dos líneas.
 - En las hojas con un interruptor, como Fijar página y la de un tipo de archivo, la etiqueta del interruptor ya no aleja los demás campos y menús de sus etiquetas.
 - Informar de un problema muestra sus cuatro formas de enviar el informe como filas en las que hacer clic, cada una con una línea que dice lo que hace, bajo una nota más corta sobre lo que contiene el informe.
-- El aviso tras una actualización tiene el aspecto de la tarjeta de salida: el icono de la app arriba, el texto centrado y Ahora no y Novedades compartiendo la fila.
 - La hoja Agente de usuario personalizado muestra el agente completo, repartido en unas líneas, con un icono junto al título como las demás hojas; Retorno sigue usándolo.
 - Las hojas de tamaño de página ponen el ancho y el alto uno junto al otro, cada campo tan ancho como necesita un tamaño.
 - En la ventana Importar, el icono y el nombre de cada navegador se alinean con el título de arriba, y solo el color de la fila elegida sobresale.

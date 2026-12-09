@@ -676,23 +676,8 @@ final class WhatsNewSheet: NSView, NSTextViewDelegate {
 /// by itself after a while, as a notification banner does, but never while the pointer rests on it. The notes are in
 /// Help › What’s New in Zigzag after that.
 final class WhatsNewOffer: FloatingPanelView {
-    private let titleText = String(localized: "Zigzag updated to \(VersionName.display(WhatsNew.version))", comment: "Title of the note shown after an update, with the new version number, like 0.5.2.")
-    private let messageText = String(localized: "See what’s new and what’s fixed in this version.", comment: "Under “Zigzag updated to 0.7.7” in the note shown after an update.")
-    /// The quit card's look: the app icon on top, the words centered, the two answers sharing the row.
-    private let icon = NSImageView(image: NSApp.applicationIconImage)
-    private let iconInk = ConfirmSheet.inkShare(of: NSApp.applicationIconImage)
-    private lazy var titleField: NSTextField = {
-        let field = NSTextField.dialogText(titleText, font: Tokens.Dialog.compactTitleFont())
-        field.textColor = Tokens.Color.textPrimary
-        field.alignment = .center
-        field.maximumNumberOfLines = 2
-        return field
-    }()
-    private lazy var messageField: NSTextField = {
-        let field = NSTextField.dialogText(messageText, font: Tokens.Dialog.compactTextFont())
-        field.alignment = .center
-        return field
-    }()
+    private let header = DialogHeader(title: String(localized: "Zigzag updated to \(VersionName.display(WhatsNew.version))", comment: "Title of the note shown after an update, with the new version number, like 0.5.2."),
+                                      subtitle: String(localized: "See what’s new and what’s fixed in this version.", comment: "Under “Zigzag updated to 0.7.7” in the note shown after an update."))
     private let buttons = DialogButtons()
     private let notNow = PillButton(title: String(localized: "Not Now", comment: "Button in the note shown after an update: puts it away."), style: .plain)
     private let open = PillButton(title: String(localized: "What’s New", comment: "Default button in the note shown after an update: shows the release notes."), style: .prominent)
@@ -701,6 +686,7 @@ final class WhatsNewOffer: FloatingPanelView {
     private var keyMonitor: Any?
     /// No click for its first half second, as on a site's question: a click meant for the page never lands on it.
     private var shownAt = Date.distantFuture
+    private let pad = Tokens.Dialog.padding
     /// Puts it away when left alone (`lifetime`), paused while the pointer is over it.
     private var expiry: Timer?
 
@@ -711,28 +697,18 @@ final class WhatsNewOffer: FloatingPanelView {
 
     private init(controller: BrowserWindowController) {
         self.controller = controller
-        super.init(frame: NSRect(x: 0, y: 0, width: Tokens.Dialog.compactWidth, height: 0))
-        radius = ConfirmSheet.compactRadius
-        edgeColor = Tokens.Color.cardEdge
-        edgeWidth = Tokens.Metric.hairline
-        icon.imageScaling = .scaleProportionallyUpOrDown
+        super.init(frame: NSRect(x: 0, y: 0, width: Tokens.Dialog.width, height: 0))
+        radius = Tokens.Radius.panel
+        header.setImage(NSApp.applicationIconImage)
+        header.subtitle.lineBreakMode = .byTruncatingTail
         open.tint = controller.promptAccent
-        [icon, titleField, messageField, buttons].forEach { addSubview($0) }
-        buttons.fillsRow = true
-        buttons.rowHeight = Tokens.Dialog.compactButtonHeight
-        buttons.gap = Tokens.Dialog.compactButtonGap
-        // Not Now a soft fill with no ring, as the quit card's Cancel.
-        notNow.customFill = Tokens.Color.softControlFill
-        [notNow, open].forEach {
-            $0.cornerRadius = Tokens.Dialog.compactButtonRadius
-            $0.font = Tokens.Dialog.compactTextFont(.medium)
-        }
+        [header, buttons].forEach { addSubview($0) }
         buttons.trailing = [notNow, open]
         notNow.onClick = { [weak self] _ in self?.close() }
         open.onClick = { [weak self] _ in self?.openNotes() }
         onLayout = { [weak self] in self?.layoutContent() }
         setAccessibilityRole(.group)
-        setAccessibilityLabel(titleText)
+        setAccessibilityLabel(header.title.stringValue)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -768,7 +744,7 @@ final class WhatsNewOffer: FloatingPanelView {
             default: return event
             }
         }
-        Announcement.post(offer.titleText + ". " + offer.messageText, priority: .high)
+        Announcement.post(offer.header.title.stringValue + ". " + offer.header.subtitle.stringValue, priority: .high)
         offer.expire(after: lifetime)
     }
 
@@ -839,18 +815,17 @@ final class WhatsNewOffer: FloatingPanelView {
     static func debugShowing(in controller: BrowserWindowController) -> Bool { offer(in: controller) != nil }
     #endif
 
-    private func frames(width: CGFloat) -> (icon: NSRect, title: NSRect, message: NSRect, buttons: NSRect, height: CGFloat) {
-        ConfirmSheet.compactLayout(width: width, iconInk: iconInk, title: titleField, body: messageField, message: messageText)
+    private var measuredHeight: CGFloat {
+        let inner = frame.width - pad * 2
+        return pad + header.height(for: inner) + Tokens.Dialog.gap + DialogButtons.height + pad
     }
-
-    private var measuredHeight: CGFloat { frames(width: frame.width).height }
 
     /// At the top of the page, in the middle.
     private func place() {
         guard let controller, superview != nil else { return }
         // Where a site's question and a script's notice hang: the page in front, under an AI app's bar, x3 down.
         let area = controller.focusedPaneFrame
-        let width = min(Tokens.Dialog.compactWidth, area.width - Tokens.Space.x6)
+        let width = min(Tokens.Dialog.width, area.width - Tokens.Space.x6)
         frame = NSRect(x: round(area.midX - width / 2), y: area.minY + controller.promptTopRoom(for: nil) + Tokens.Space.x3, width: width, height: frame.height)
         frame.size.height = measuredHeight
     }
@@ -868,10 +843,8 @@ final class WhatsNewOffer: FloatingPanelView {
     }
 
     private func layoutContent() {
-        let frames = frames(width: bounds.width)
-        icon.frame = frames.icon
-        titleField.frame = frames.title
-        messageField.frame = frames.message
-        buttons.frame = frames.buttons
+        let inner = bounds.width - pad * 2
+        header.frame = NSRect(x: pad, y: pad, width: inner, height: header.height(for: inner))
+        buttons.frame = NSRect(x: pad, y: header.frame.maxY + Tokens.Dialog.gap, width: inner, height: DialogButtons.height)
     }
 }

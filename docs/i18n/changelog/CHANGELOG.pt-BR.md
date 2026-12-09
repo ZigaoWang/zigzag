@@ -6,7 +6,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ### Alterado
 
-- A janela que pergunta antes de encerrar e o aviso após uma atualização têm o tamanho de um alerta do macOS: um ícone menor, o texto no tamanho de sempre e o mesmo espaço ao redor do ícone, do texto e dos botões.
+- A janela que pergunta antes de encerrar tem o tamanho de um alerta do macOS: um ícone menor, o texto no tamanho de sempre e o mesmo espaço ao redor do ícone, do texto e dos botões.
 - Depois de uma captura, a própria imagem aparece no canto da página, maior e no seu formato, e mostra Copiado por um momento. Ao apontar para ela aparecem Copiar e Salvar, com Fechar e Compartilhar nos cantos de cima; deslize-a para a direita para tirá-la, ou arraste-a para outro app como antes. Arrastada, ela é um arquivo de verdade, então um terminal, um app de chat ou um campo de envio também a aceitam. Arrastá-la para fora não a tira mais.
 - O cartão que uma captura deixa no canto da página mostra a imagem maior, de borda a borda no seu próprio formato, com Copiar, Salvar e Compartilhar como botões embaixo; Copiar mostra Copiado por um momento depois de copiar.
 - Depois de uma captura, a própria imagem flutua no canto da página, maior e no seu formato, e mostra Copiado por um momento. Ao apontar para ela aparecem Copiar e Salvar, com Fechar e Compartilhar nos cantos de cima; dá para arrastá-la para outro app como antes.
@@ -21,7 +21,6 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - O aviso de um script sobre a página centraliza ao lado do ícone um título que ocupa duas linhas.
 - Em janelas com um botão de ativar, como Fixar página e a de um tipo de arquivo, o rótulo do botão não afasta mais os outros campos e menus dos seus rótulos.
 - Relatar um problema mostra as quatro formas de enviar o relatório como linhas clicáveis, cada uma com uma linha dizendo o que faz, abaixo de uma nota mais curta sobre o que o relatório traz.
-- O aviso após uma atualização tem o visual do cartão de encerrar: o ícone do app em cima, o texto centralizado e Agora não e Novidades lado a lado.
 - A janela User agent personalizado mostra o agente inteiro em algumas linhas, com um ícone no título como as outras janelas; Return continua aplicando.
 - As janelas de tamanho da página põem a largura e a altura lado a lado, cada campo tão largo quanto um tamanho precisa.
 - Na janela Importar, o ícone e o nome de cada navegador ficam alinhados ao título acima, e só a cor da linha escolhida passa deles.

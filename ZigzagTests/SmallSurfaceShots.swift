@@ -214,31 +214,6 @@ struct SmallSurfaceShots {
         }
     }
 
-    /// The note after an update in the quit card's measures: 300 wide, corners 30, buttons 30 tall in a row 10 apart,
-    /// 20 from the sides and the foot, a 17pt title and a 13pt message.
-    @Test func updatedNoteIsTheCompactCard() throws {
-        for dark in [false, true] {
-            let (controller, _, done) = window(dark: dark)
-            defer { done() }
-            WhatsNewOffer.show(in: controller)
-            pump(0.6)
-            let note = try #require(controller.root.overlay.subviews.compactMap { $0 as? WhatsNewOffer }.first)
-            #expect(note.frame.width == 300 && note.radius == 30, "\(note.frame) \(note.radius)")
-            let buttons = PanelPolishShots.all(note).compactMap { $0 as? PillButton }.map { $0.convert($0.bounds, to: note) }.sorted { $0.minX < $1.minX }
-            #expect(buttons.count == 2)
-            for b in buttons { #expect(b.height == 30, "\(b)") }
-            if buttons.count == 2 {
-                #expect(abs(buttons[1].minX - buttons[0].maxX - 10) < 0.5)
-                #expect(abs(buttons[0].minX - 20) < 0.5 && abs(note.bounds.width - buttons[1].maxX - 20) < 0.5)
-                #expect(abs(note.bounds.height - buttons[0].maxY - 20) < 0.5, "\(buttons[0]) in \(note.bounds)")
-            }
-            let fields = PanelPolishShots.all(note).compactMap { $0 as? NSTextField }.filter { !($0 is Label) }
-            #expect(fields.map { $0.font?.pointSize ?? 0 }.sorted() == [13, 17], "\(fields.map { $0.font?.pointSize ?? 0 })")
-            let host = try #require(controller.window?.contentView)
-            try PanelPolishShots.savePNG(try PanelPolishShots.render(host), "compact-updated-note-\(dark ? "dark" : "light")")
-        }
-    }
-
     /// The note after an update waits while the getting-started guide is up, or begun and not ended.
     @Test func updatedNoteWaitsForTheGuide() throws {
         let name = "SmallSurfaceShots-guide-\(UUID().uuidString)"
