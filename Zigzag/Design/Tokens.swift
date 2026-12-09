@@ -171,9 +171,14 @@ enum Tokens {
         static let captureHandle: CGFloat = Space.x2 + 1
         /// A drag shorter than this either way is a click, not an area.
         static let captureMinSide: CGFloat = Space.x2
-        /// The card that shows a capture, and the tallest its picture gets.
-        static let capturePreviewWidth: CGFloat = 296
-        static let capturePreviewMaxImage: CGFloat = 320
+        /// The picture a capture leaves in the page's corner: its width, and the tallest and shortest it gets.
+        static let capturePreviewWidth: CGFloat = 264
+        static let capturePreviewMaxImage: CGFloat = 300
+        static let capturePreviewMinImage: CGFloat = Space.x16 + Space.x12
+        /// The Copy and Save capsules over it.
+        static let captureActionHeight: CGFloat = Space.x8
+        /// Its round buttons, in from its corners by `Space.x2`.
+        static let capturePictureButton: CGFloat = Space.x6
     }
 
     // MARK: - Pages
@@ -1579,6 +1584,9 @@ enum Tokens {
         }
         static let panelEdge = dynamic(light: hex(0x000000, alpha: 0.09), dark: hex(0xFFFFFF, alpha: 0.10),
             highLight: hex(0x000000, alpha: 0.4), highDark: hex(0xFFFFFF, alpha: 0.4))
+        /// The two shadows under something floating free over the page (`Shadow.float…`).
+        static let floatContactShadow = dynamic(light: hex(0x000000, alpha: 0.16), dark: hex(0x000000, alpha: 0.5))
+        static let floatShadow = dynamic(light: hex(0x000000, alpha: 0.22), dark: hex(0x000000, alpha: 0.55))
         static let panelShadow = dynamic(light: hex(0x000000, alpha: 0.10), dark: hex(0x000000, alpha: 0.4))
         static let scrim = dynamic(light: hex(0x000000, alpha: 0.10), dark: hex(0x000000, alpha: 0.30))
         /// A firmer dim than `scrim`, under the docked Mini: the page reads as a layer beneath it.
@@ -2001,6 +2009,11 @@ enum Tokens {
         /// A row carried to its new place: a small, crisp lift while it travels.
         static let carryRadius: CGFloat = 4
         static let carryDrop: CGFloat = 2
+        /// Something floating free over the page (the capture's picture): a tight contact shadow under a wide, soft one.
+        static let floatContactRadius: CGFloat = 1.5
+        static let floatContactDrop: CGFloat = 1
+        static let floatRadius: CGFloat = 18
+        static let floatDrop: CGFloat = 10
         /// A secondary button's faint shadow: just enough to sit on the white it's on.
         static let controlRadius: CGFloat = 1.5
         static let controlDrop: CGFloat = 0.5

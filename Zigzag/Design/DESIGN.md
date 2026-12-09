@@ -599,13 +599,15 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   `highlightGlide`. The toolbar is a capsule floating panel near the page's foot, `captureToolbarHeight`: Area and
   Element (the chosen one the soft card), a hairline, Full Page and Visible, Capture (the one prominent pill, once an
   area is drawn) and ×, names dropped for icons alone in a narrow pane; keys in the tooltips (A, E, F, V, Return,
-  Esc). After it, the card in the page's bottom right, `capturePreviewWidth`, growing out of that corner: the picture
-  edge to edge at its own shape, `panelButtonInset` from the card's edge at `Radius.control` with a one-pixel
-  `separator` line inside its edge (a capture taller than `capturePreviewMaxImage` is cut cleanly at its top; a
-  banner just gets shorter), a white × on a dark blurred disc (`PictureCloseButton`, `Space.x6`) the same inset
-  inside its top-right corner while the pointer is on the card, in light and dark alike, then Copy (Copied with a checkmark for a moment after
-  copying), Save and Share as three equal soft-fill buttons, the quit card's look; a longer translation widens them
-  and the card. It goes after six seconds unless the pointer is on it, or at a click elsewhere or Esc.
+  Esc). After it, the picture itself floats in the page's bottom right, sliding in from the right edge: no panel
+  round it, `capturePreviewWidth` wide at its own shape (a capture taller than `capturePreviewMaxImage` is cut cleanly
+  at its top; a short one is at least `capturePreviewMinImage`, centered on a quiet backdrop), `Radius.tile`
+  continuous corners, a one-pixel `separator` line inside its edge, and `Shadow.float…`'s contact and wide shadows.
+  Just after the capture, Copied with a checkmark on a dark blurred capsule at its foot for 1.5 s. Under the pointer
+  it dims under a dark blur and offers Copy and Save, white `captureActionHeight` capsules stacked in its middle
+  (side by side on a short one; wider for a long translation), with × and Share as white-on-dark-blur
+  `capturePictureButton` discs `Space.x2` in from its top corners, in light and dark alike, all in the hover fade.
+  Dragging it out dims the picture left behind. It goes after six seconds unless the pointer is on it, or at a click elsewhere or Esc.
 - **Full screen in the page** (`PageFullScreen`, #168): with Settings › Tabs › Full screen videos fill set to The Page,
   or a site's own Full screen fills the page row in its controls, a page's full screen (a player's button, its key)
   fills the page card, or its pane in a split, in black, the window's chrome as it was. No bar, no note: the player's

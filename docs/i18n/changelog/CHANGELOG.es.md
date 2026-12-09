@@ -8,6 +8,7 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 - La ventana que pregunta antes de salir es más grande, con el texto a un tamaño de lectura normal y el mismo espacio alrededor del icono, el texto y los botones.
 - La tarjeta que deja una captura en la esquina de la página muestra la imagen más grande, de borde a borde y con su propia forma, con Copiar, Guardar y Compartir como botones debajo; Copiar dice Copiado un momento después de copiar.
+- Después de una captura, la propia imagen flota en la esquina de la página, más grande y con su propia forma, y dice Copiado un momento. Al señalarla aparecen Copiar y Guardar, con Cerrar y Compartir en sus esquinas superiores; se puede arrastrar a otra app como antes.
 
 ### Correcciones
 

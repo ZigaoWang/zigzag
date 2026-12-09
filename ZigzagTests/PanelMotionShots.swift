@@ -136,8 +136,9 @@ struct PanelMotionShots {
         }
     }
 
-    /// The × shows while the pointer is on the card, its disc inside the picture's top-right corner.
-    @Test func captureCardClose() throws {
+    /// At rest only the picture shows and its buttons take no clicks; under the pointer the controls fade in, the ×
+    /// and Share white on dark discs inside its top corners in light and dark alike.
+    @Test func captureCardControlsUnderThePointer() throws {
         for dark in [false, true] {
             let card = CapturePreview(image: Self.pagePicture(NSSize(width: 1280, height: 800)), data: Data(), name: "Capture.png", note: nil)
             let size = card.fittingSize
@@ -146,24 +147,25 @@ struct PanelMotionShots {
             card.frame = NSRect(x: 24, y: 24, width: size.width, height: size.height)
             content.addSubview(card)
             card.layoutSubtreeIfNeeded()
-            let close = try #require(Self.all(card).compactMap { $0 as? PictureCloseButton }.first)
-            #expect(close.isHidden)
-            card.showClose(true)
-            close.isHovered = true
-            card.layoutSubtreeIfNeeded()
-            _ = try Self.render(card, "capture-card", dark: dark)
-            let picture = try #require(Self.all(card).first { $0 is CaptureThumbnail })
-            #expect(picture.frame.contains(close.frame), "\(close.frame) in \(picture.frame)")
-            // White over a dark disc in either appearance.
-            let rep = try Self.render(card, "capture-card-close", dark: dark)
-            let disc = Self.pixel(rep, close.frame.minX + 4, close.frame.midY)
-            #expect(Self.luminance(disc) < 0.3, "disc \(disc)")
-            card.showClose(false)
-            #expect(close.isHidden)
+            let close = card.debugCorners[0]
+            let middle = card.convert(NSPoint(x: close.frame.midX, y: close.frame.midY), to: content)
+            // A press on a hidden button goes to the picture beneath, to drag it.
+            #expect(card.hitTest(middle).map { $0 is CaptureThumbnail } == true)
+            card.debugHover()
+            #expect(card.hitTest(middle).map { $0 is PictureButton } == true)
+            let rep = try Self.render(card, "capture-card-hover", dark: dark)
+            for button in card.debugCorners {
+                let f = button.convert(button.bounds, to: card)
+                #expect(card.bounds.insetBy(dx: Tokens.Space.x2 - 0.01, dy: Tokens.Space.x2 - 0.01).contains(f), "\(f)")
+                let disc = Self.pixel(rep, f.minX + 4, f.midY)
+                #expect(Self.luminance(disc) < 0.2, "disc \(disc)")
+            }
+            card.showControls(false, animated: false)
+            #expect(card.hitTest(middle).map { $0 is CaptureThumbnail } == true)
         }
     }
 
-    /// A tall capture is cut cleanly at the card's tallest picture: its last row is the page's own, no fade.
+    /// A tall capture is the picture's tallest, cut cleanly: its last row is the page's own, no fade.
     @Test func captureCardFullPageCutsCleanly() throws {
         for dark in [false, true] {
             let card = CapturePreview(image: Self.pagePicture(NSSize(width: 1280, height: 6000)), data: Data(), name: "Capture.png", note: nil)
@@ -174,13 +176,11 @@ struct PanelMotionShots {
             content.addSubview(card)
             card.layoutSubtreeIfNeeded()
             let rep = try Self.render(card, "capture-card-full-page", dark: dark)
-            let picture = try #require(Self.all(card).first { $0 is CaptureThumbnail })
-            let p = picture.frame
-            #expect(p.height == Tokens.Metric.capturePreviewMaxImage)
-            // The page's white margin, just above the cut, at the full brightness of its top.
-            let foot = Self.pixel(rep, p.minX + 6, p.maxY - 2)
-            let top = Self.pixel(rep, p.minX + 6, p.minY + p.height * 0.5)
-            #expect(Self.contrast(foot, top) < 1.02, "foot \(foot) middle \(top)")
+            #expect(card.bounds.height == Tokens.Metric.capturePreviewMaxImage)
+            let p = card.bounds
+            let foot = Self.pixel(rep, p.minX + 16, p.maxY - 2)
+            let middle = Self.pixel(rep, p.minX + 16, p.height * 0.5)
+            #expect(Self.contrast(foot, middle) < 1.02, "foot \(foot) middle \(middle)")
         }
     }
 

@@ -8,6 +8,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 - La fenêtre qui demande confirmation avant de quitter est plus grande, avec un texte à taille de lecture normale et le même espace autour de l’icône, du texte et des boutons.
 - La carte qu’une capture laisse dans le coin de la page montre l’image en plus grand, bord à bord et dans sa propre forme, avec Copier, Enregistrer et Partager en boutons dessous ; Copier affiche Copié un instant après la copie.
+- Après une capture, l’image elle-même flotte dans le coin de la page, plus grande et dans sa propre forme, et affiche Copié un instant. En la survolant, Copier et Enregistrer apparaissent, avec Fermer et Partager dans ses coins supérieurs ; on peut toujours la faire glisser dans une autre app.
 
 ### Corrections
 

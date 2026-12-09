@@ -8,6 +8,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 - De vraag voordat je stopt is groter, met tekst op normale leesgrootte en evenveel ruimte rond het symbool, de tekst en de knoppen.
 - De kaart die een vastlegging in de hoek van de pagina achterlaat, toont de afbeelding groter, van rand tot rand in haar eigen vorm, met Kopieer, Bewaar en Deel als knoppen eronder; Kopieer toont na het kopiëren even Gekopieerd.
+- Na een vastlegging zweeft de afbeelding zelf in de hoek van de pagina, groter en in haar eigen vorm, en toont ze even Gekopieerd. Wijs ernaar voor Kopieer en Bewaar, met Sluit en Deel in de bovenhoeken; slepen naar een andere app werkt zoals voorheen.
 
 ### Opgelost
 

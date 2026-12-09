@@ -594,15 +594,6 @@ struct PanelPolishShots {
         ("full-page", NSSize(width: 1280, height: 6000)), ("banner", NSSize(width: 1400, height: 150)),
     ]
 
-    /// The parts of a capture card, in its own (flipped) points.
-    static func captureParts(_ card: CapturePreview) throws -> (picture: NSRect, buttons: [PillButton], close: PictureCloseButton) {
-        let views = all(card)
-        let picture = try #require(views.first { $0 is CaptureThumbnail })
-        let buttons = views.compactMap { $0 as? PillButton }.sorted { $0.frame.minX < $1.frame.minX }
-        let close = try #require(views.compactMap { $0 as? PictureCloseButton }.first)
-        return (picture.convert(picture.bounds, to: card), buttons, close)
-    }
-
     /// The box of pixels in `rect` (card points) that stand apart from `ground` by more than `threshold`.
     static func inkBox(_ rep: NSBitmapImageRep, _ rect: NSRect, origin: NSPoint, ground: NSColor, threshold: CGFloat) -> NSRect? {
         let x0 = Int((origin.x + rect.minX) * 2), x1 = Int((origin.x + rect.maxX) * 2)
@@ -618,200 +609,184 @@ struct PanelPolishShots {
         return NSRect(x: CGFloat(f.0) / 2 - origin.x, y: CGFloat(f.2) / 2 - origin.y, width: CGFloat(f.1 - f.0 + 1) / 2, height: CGFloat(f.3 - f.2 + 1) / 2)
     }
 
-    /// The card at 2x with its measured spans drawn on it, as `capture-card-<name>-measured-<light|dark>.png`.
-    static func saveCaptureMeasured(_ rep: NSBitmapImageRep, card: NSRect, spans: [(NSPoint, NSPoint, CGFloat)], name: String, dark: Bool) throws {
-        let pad: CGFloat = 40
-        let size = NSSize(width: (card.width + pad * 2) * 2, height: (card.height + pad * 2) * 2)
-        let image = NSImage(size: size, flipped: true) { _ in
-            rep.draw(in: NSRect(x: -(card.minX - pad) * 2, y: -(card.minY - pad) * 2, width: CGFloat(rep.pixelsWide), height: CGFloat(rep.pixelsHigh)),
-                     from: .zero, operation: .copy, fraction: 1, respectFlipped: true, hints: nil)
-            let ink = NSColor(srgbRed: 1, green: 0.1, blue: 0.55, alpha: 1)
-            func at(_ p: NSPoint) -> NSPoint { NSPoint(x: (p.x + pad) * 2, y: (p.y + pad) * 2) }
-            for (a, b, value) in spans {
-                let path = NSBezierPath()
-                path.lineWidth = 1
-                path.move(to: at(a))
-                path.line(to: at(b))
-                ink.setStroke()
-                path.stroke()
-                let text = NSAttributedString(string: String(format: "%.1f", value), attributes: [
-                    .font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold), .foregroundColor: ink])
-                let mid = at(NSPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2))
-                let vertical = abs(a.x - b.x) < 0.01
-                text.draw(at: NSPoint(x: mid.x + (vertical ? 4 : -text.size().width / 2), y: mid.y - (vertical ? text.size().height / 2 : text.size().height + 2)))
-            }
-            return true
-        }
-        let png = try #require(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:]))
-        try png.write(to: shots.appendingPathComponent("capture-card-\(name)-measured-\(dark ? "dark" : "light").png"))
+    /// A capture card on a plain page of its own, `margin` round it, drawn from its layers at 2x (shadows included).
+    static func captureHost(_ card: CapturePreview, darkApp: Bool, darkPage: Bool, margin: CGFloat = 40) -> (NSWindow, NSView) {
+        let size = card.fittingSize
+        let host = PolishFlippedView(frame: NSRect(x: 0, y: 0, width: size.width + margin * 2, height: size.height + margin * 2))
+        host.wantsLayer = true
+        let window = NSWindow(contentRect: host.frame.offsetBy(dx: -6000, dy: 200), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: darkApp ? .darkAqua : .aqua)
+        window.contentView = host
+        host.layer?.backgroundColor = NSColor(white: darkPage ? 0.1 : 0.96, alpha: 1).cgColor
+        card.frame = NSRect(x: margin, y: margin, width: size.width, height: size.height)
+        host.addSubview(card)
+        card.layoutSubtreeIfNeeded()
+        return (window, host)
     }
 
-    /// The card for each shape, light and dark, its × showing: the picture edge to edge at its own shape (a full page's
-    /// top), every inset and gap the same, corners concentric, the buttons equal with their words centered by their
-    /// caps. Saved clean as `polish-capture-card-<shape>-<light|dark>.png` and measured.
+    static func savePNG(_ rep: NSBitmapImageRep, _ name: String) throws {
+        let png = try #require(rep.representation(using: .png, properties: [:]))
+        try FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
+        try png.write(to: shots.appendingPathComponent(name + ".png"))
+    }
+
+    /// Each shape at rest (Copied showing, as just after a capture) and under the pointer, light and dark, on a light
+    /// and a dark page, as `polish-capture-card-<shape>-<rest|hover>-<light|dark>page-<light|dark>.png`: the picture
+    /// is the card, at its own shape or a tall one's top; the corner buttons the inset in; the actions equal, stacked
+    /// (side by side on a short one) and centered, their words centered by their caps.
     @Test func captureCard() throws {
+        let inset = Tokens.Space.x2
         for (shape, imageSize) in Self.captureShapes {
             for dark in [false, true] {
-                let name = "\(shape) \(dark ? "dark" : "light")"
-                let card = CapturePreview(image: Self.pagePicture(imageSize), data: Data(), name: "Capture.png", note: nil)
-                let size = card.fittingSize
-                let (window, host) = Self.host(size, dark: dark)
-                defer { window.close() }
-                card.frame = NSRect(x: 24, y: 24, width: size.width, height: size.height)
-                host.addSubview(card)
-                card.showClose(true)
-                card.layoutSubtreeIfNeeded()
-                try Self.save(host, "capture-card-\(shape)", dark: dark)
+                for darkPage in [false, true] {
+                    for hover in [false, true] {
+                        let name = "\(shape) \(hover ? "hover" : "rest") \(darkPage ? "dark page" : "light page") \(dark ? "dark" : "light")"
+                        let card = CapturePreview(image: Self.pagePicture(imageSize), data: Data(), name: "Capture.png", note: nil)
+                        let (window, host) = Self.captureHost(card, darkApp: dark, darkPage: darkPage)
+                        defer { window.close() }
+                        if hover { card.debugHover() } else { card.debugShowCopied() }
+                        card.layoutSubtreeIfNeeded()
+                        host.display()
+                        Self.pump(0.05)
+                        let rep = try Self.render(host)
+                        try Self.savePNG(rep, "polish-capture-card-\(shape)-\(hover ? "hover" : "rest")-\(darkPage ? "dark" : "light")page-\(dark ? "dark" : "light")")
+                        guard darkPage == dark else { continue }
 
-                let (p, buttons, close) = try Self.captureParts(card)
-                let b = card.bounds, pad = Tokens.Metric.panelButtonInset
-                #expect(b.width == Tokens.Metric.capturePreviewWidth, "\(name) \(b)")
-                #expect(buttons.count == 3)
-                let frames = buttons.map { $0.convert($0.bounds, to: card) }
-                // The picture the card's width less the inset, the inset above it and between it and the buttons.
-                #expect(abs(p.minX - pad) < 0.01 && abs(b.maxX - p.maxX - pad) < 0.01 && abs(p.minY - pad) < 0.01, "\(name) \(p)")
-                #expect(abs(frames[0].minY - p.maxY - pad) < 0.01, "\(name) \(frames[0]) \(p)")
-                #expect(abs(b.maxY - frames[0].maxY - pad) < 0.01 && abs(frames[0].minX - pad) < 0.01 && abs(b.maxX - frames[2].maxX - pad) < 0.01)
-                #expect(abs(frames[1].minX - frames[0].maxX - pad) < 0.01 && abs(frames[2].minX - frames[1].maxX - pad) < 0.01)
-                #expect(Set(frames.map(\.width)).count == 1 && frames[0].width == frames[0].width.rounded(), "\(name) \(frames)")
-                // Its own shape: the whole of it, or a full page's top at the most the card shows.
-                let natural = p.width / imageSize.width * imageSize.height
-                if natural > Tokens.Metric.capturePreviewMaxImage {
-                    #expect(p.height == Tokens.Metric.capturePreviewMaxImage, "\(name) \(p)")
-                } else {
-                    #expect(abs(p.height - natural) <= 0.5, "\(name) \(p) \(natural)")
+                        let b = card.bounds
+                        #expect(b.width == Tokens.Metric.capturePreviewWidth, "\(name) \(b)")
+                        let natural = b.width / imageSize.width * imageSize.height
+                        let expected = min(max(round(natural), Tokens.Metric.capturePreviewMinImage), Tokens.Metric.capturePreviewMaxImage)
+                        #expect(b.height == expected, "\(name) \(b) \(natural)")
+                        let picture = try #require(Self.all(card).first { $0 is CaptureThumbnail })
+                        #expect(picture.convert(picture.bounds, to: card) == b)
+                        #expect(picture.layer?.cornerRadius == CapturePreview.cornerRadius && picture.layer?.cornerCurve == .continuous)
+                        let corners = card.debugCorners.map { $0.convert($0.bounds, to: card) }
+                        #expect(corners[0].origin == NSPoint(x: inset, y: inset), "\(name) × \(corners[0])")
+                        #expect(abs(b.maxX - corners[1].maxX - inset) < 0.01 && corners[1].minY == inset, "\(name) share \(corners[1])")
+                        #expect(corners.allSatisfy { $0.width == Tokens.Metric.capturePictureButton && $0.height == Tokens.Metric.capturePictureButton })
+                        let actions = card.debugActions.map { $0.convert($0.bounds, to: card) }
+                        #expect(actions[0].width == actions[1].width && actions.allSatisfy { $0.height == Tokens.Metric.captureActionHeight }, "\(name) \(actions)")
+                        let stacked = actions[1].minY > actions[0].minY
+                        if stacked {
+                            #expect(actions[1].minY - actions[0].maxY == inset && abs(actions[0].midX - b.midX) <= 0.5, "\(name) \(actions)")
+                            #expect(abs((actions[0].minY - b.minY) - (b.maxY - actions[1].maxY)) <= 1, "\(name) block off center \(actions)")
+                        } else {
+                            #expect(actions[1].minX - actions[0].maxX == inset && abs((actions[0].minX + actions[1].maxX) / 2 - b.midX) <= 0.5, "\(name) \(actions)")
+                        }
+                        // Clear of the corner buttons.
+                        #expect(actions.allSatisfy { $0.minY >= corners[0].maxY + inset }, "\(name) \(actions)")
+                        let origin = card.frame.origin
+                        if hover {
+                            // Save's white words centered by their caps on its capsule.
+                            let save = actions[1]
+                            let fillAt = try #require(rep.colorAt(x: Int((origin.x + save.minX + 6) * 2), y: Int((origin.y + save.midY) * 2))?.usingColorSpace(.deviceRGB))
+                            let words = try #require(Self.inkBox(rep, save.insetBy(dx: 8, dy: 3), origin: origin, ground: fillAt, threshold: 0.9), "\(name) Save")
+                            let above = words.minY - save.minY, below = save.maxY - words.maxY
+                            #expect(abs(above - below) <= 1, "\(name) Save caps \(above) above, \(below) below")
+                            #expect(abs(words.midX - save.midX) <= 1, "\(name) Save \(words.midX) \(save.midX)")
+                        } else {
+                            // Copied on its capsule, the inset above the foot, centered.
+                            let badge = card.debugBadge.convert(card.debugBadge.bounds, to: card)
+                            #expect(abs(b.maxY - badge.maxY - inset) < 0.01 && abs(badge.midX - b.midX) <= 0.5, "\(name) \(badge)")
+                        }
+                    }
                 }
-                // Concentric corners.
-                let inner = Tokens.Radius.panel - pad
-                for button in buttons { #expect(button.cornerRadius == inner) }
-                #expect(abs((Self.all(card).first { $0 is CaptureThumbnail }?.layer?.cornerRadius ?? 0) - inner) < 0.01)
-                // The × inside the picture, the inset from its top and right edges.
-                let x = close.convert(close.bounds, to: card)
-                #expect(abs(p.maxX - x.maxX - pad) < 0.01 && abs(x.minY - p.minY - pad) < 0.01 && x.width == PictureCloseButton.side, "\(name) \(x)")
-
-                // On the pixels, at 2x.
-                let rep = try Self.render(host)
-                let origin = card.frame.origin
-                let ground = try #require(rep.colorAt(x: Int((origin.x + b.width / 2) * 2), y: Int((origin.y + frames[0].minY - pad / 2) * 2))?.usingColorSpace(.deviceRGB))
-                // The picture's own pixels reach its edges: no backdrop beside it.
-                let side = try #require(rep.colorAt(x: Int((origin.x + p.minX + 2) * 2), y: Int((origin.y + p.minY + p.height * 0.6) * 2))?.usingColorSpace(.deviceRGB))
-                if shape != "banner" { #expect(side.redComponent > 0.97 && side.greenComponent > 0.97, "\(name) beside the picture \(side)") }
-                // Each fill as drawn, and Save's words centered by their caps (no descenders in it).
-                let fills = try frames.map { try #require(Self.inkBox(rep, $0.insetBy(dx: -2, dy: -2), origin: origin, ground: ground, threshold: 0.04), "\(name) fill") }
-                for (fill, frame) in zip(fills, frames) { #expect(abs(fill.minY - frame.minY) <= 0.5 && abs(fill.maxY - frame.maxY) <= 0.5, "\(name) \(fill) \(frame)") }
-                let save = frames[1]
-                let words = try #require(Self.inkBox(rep, save.insetBy(dx: 4, dy: 2), origin: origin, ground: ground, threshold: 0.6), "\(name) Save")
-                let above = words.minY - save.minY, below = save.maxY - words.maxY
-                #expect(abs(above - below) <= 1, "\(name) Save caps \(above) above, \(below) below")
-                #expect(abs((words.midX) - save.midX) <= 1, "\(name) Save off center \(words.midX) \(save.midX)")
-                let spans: [(NSPoint, NSPoint, CGFloat)] = [
-                    (NSPoint(x: p.midX, y: 0), NSPoint(x: p.midX, y: p.minY), p.minY),
-                    (NSPoint(x: 0, y: p.midY), NSPoint(x: p.minX, y: p.midY), p.minX),
-                    (NSPoint(x: p.maxX, y: p.midY), NSPoint(x: b.maxX, y: p.midY), b.maxX - p.maxX),
-                    (NSPoint(x: frames[0].midX, y: p.maxY), NSPoint(x: frames[0].midX, y: frames[0].minY), frames[0].minY - p.maxY),
-                    (NSPoint(x: frames[0].maxX, y: frames[0].midY), NSPoint(x: frames[1].minX, y: frames[0].midY), frames[1].minX - frames[0].maxX),
-                    (NSPoint(x: frames[1].maxX, y: frames[0].midY), NSPoint(x: frames[2].minX, y: frames[0].midY), frames[2].minX - frames[1].maxX),
-                    (NSPoint(x: frames[2].midX, y: frames[2].maxY), NSPoint(x: frames[2].midX, y: b.maxY), b.maxY - frames[2].maxY),
-                    (NSPoint(x: save.midX + 18, y: save.minY), NSPoint(x: save.midX + 18, y: words.minY), above),
-                    (NSPoint(x: save.midX + 18, y: words.maxY), NSPoint(x: save.midX + 18, y: save.maxY), below),
-                ]
-                try Self.saveCaptureMeasured(rep, card: card.frame, spans: spans, name: shape, dark: dark)
             }
         }
     }
 
-    /// Copy just after a copy: Copied with its checkmark, the buttons where they were.
-    @Test func captureCardCopied() throws {
+    /// A full page that could only be taken as it shows: its note on a dark band along the foot, Copied above it,
+    /// as `polish-capture-card-note-<light|dark>.png`.
+    @Test func captureCardWithANote() throws {
         for dark in [false, true] {
-            let card = CapturePreview(image: Self.pagePicture(NSSize(width: 1280, height: 800)), data: Data(), name: "Capture.png", note: nil)
-            let size = card.fittingSize
-            let (window, host) = Self.host(size, dark: dark)
+            let card = CapturePreview(image: Self.pagePicture(NSSize(width: 1280, height: 800)), data: Data(), name: "Capture.png",
+                                      note: "Only what’s on screen: this page scrolls inside itself")
+            let (window, host) = Self.captureHost(card, darkApp: dark, darkPage: dark)
             defer { window.close() }
-            card.frame = NSRect(x: 24, y: 24, width: size.width, height: size.height)
-            host.addSubview(card)
-            card.layoutSubtreeIfNeeded()
-            let before = try Self.captureParts(card).buttons.map(\.frame)
             card.debugShowCopied()
             card.layoutSubtreeIfNeeded()
-            let buttons = try Self.captureParts(card).buttons
-            #expect(buttons.map(\.frame) == before)
-            #expect(buttons[0].title == "Copied" && buttons[0].symbol == "checkmark")
-            try Self.save(host, "capture-card-copied", dark: dark)
+            host.display()
+            Self.pump(0.05)
+            try Self.savePNG(try Self.render(host), "polish-capture-card-note-\(dark ? "dark" : "light")")
+            let badge = card.debugBadge.convert(card.debugBadge.bounds, to: card)
+            let band = try #require(Self.all(card).first { $0 is NoteBand })
+            #expect(band.frame.maxY == card.bounds.maxY && abs(band.frame.minY - badge.maxY - Tokens.Space.x2) < 0.01, "\(band.frame) \(badge)")
         }
     }
 
-    /// Every language's titles fit their buttons with room each side; a longer one widens the card a little; German and Russian saved as `polish-capture-card-<de|ru>-<light|dark>.png`.
+    /// Every language's Copy and Save fit their capsules with room each side; German and Russian saved under the
+    /// pointer and at rest as `polish-capture-card-<de|ru>-<hover|rest>-<light|dark>.png`.
     @Test func captureCardTitlesFitInEveryLanguage() throws {
-        let keys = ["Copy", "Copied", "Save…", "Save", "Share"]
         for language in ["de", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt-BR", "ru", "tr", "zh-Hans", "zh-Hant"] {
             let bundle = try #require(Bundle(path: Bundle.main.path(forResource: language, ofType: "lproj") ?? ""))
-            let t = keys.map { bundle.localizedString(forKey: $0, value: nil, table: nil) }
-            let width = CapturePreview.buttonWidth(titles: t)
-            let card = width * 3 + Tokens.Metric.panelButtonInset * 4
-            #expect(card <= 344, "\(language) card \(card)")
-            for title in t {
-                #expect(Label(title, font: Tokens.Font.control()).inkWidth + Tokens.Space.x2 * 2 <= width, "\(language) \(title)")
+            let t = ["Copy", "Copied", "Save…", "Save"].map { bundle.localizedString(forKey: $0, value: nil, table: nil) }
+            let width = CapturePreview.actionWidth(titles: [t[0], t[2], t[3]])
+            let font = NSFont.systemFont(ofSize: Tokens.TypeSize.heading, weight: .medium)
+            for title in [t[0], t[2], t[3]] {
+                #expect(Label(title, font: font).inkWidth + Tokens.Space.x3 * 2 <= width, "\(language) \(title) in \(width)")
             }
             guard ["de", "ru"].contains(language) else { continue }
             for dark in [false, true] {
-                let preview = CapturePreview(image: Self.pagePicture(NSSize(width: 1280, height: 800)), data: Data(), name: "Capture.png", note: nil)
-                preview.debugRetitle(copy: t[0], copied: t[1], save: t[2], share: t[4])
-                let size = preview.fittingSize
-                #expect(abs(size.width - card) < 0.01, "\(language) \(size)")
-                let (window, host) = Self.host(size, dark: dark)
-                defer { window.close() }
-                preview.frame = NSRect(x: 24, y: 24, width: size.width, height: size.height)
-                host.addSubview(preview)
-                preview.debugShowCopied()
-                preview.layoutSubtreeIfNeeded()
-                try Self.save(host, "capture-card-\(language)", dark: dark)
+                for hover in [false, true] {
+                    let card = CapturePreview(image: Self.pagePicture(NSSize(width: 1280, height: 800)), data: Data(), name: "Capture.png", note: nil)
+                    card.debugRetitle(copy: t[0], copied: t[1], save: t[2])
+                    let (window, host) = Self.captureHost(card, darkApp: dark, darkPage: dark)
+                    defer { window.close() }
+                    if hover { card.debugHover() } else { card.debugShowCopied() }
+                    card.layoutSubtreeIfNeeded()
+                    host.display()
+                    Self.pump(0.05)
+                    try Self.savePNG(try Self.render(host), "polish-capture-card-\(language)-\(hover ? "hover" : "rest")-\(dark ? "dark" : "light")")
+                    let badge = card.debugBadge.convert(card.debugBadge.bounds, to: card)
+                    #expect(badge.width < card.bounds.width - Tokens.Space.x8, "\(language) \(badge)")
+                }
             }
         }
     }
 
-    /// The card where Capture leaves it, in a window with the sidebar hidden: the page's bottom right corner, light and
-    /// dark, as `polish-capture-card-window-<shape>-<light|dark>.png`; a short window keeps it inside the page.
+    /// The card where Capture leaves it, in a window with the sidebar hidden, over a light and a dark page, the app
+    /// light and dark, as `polish-capture-card-window-<shape>-<light|dark>page-<light|dark>.png`; a short window keeps
+    /// it inside the page.
     @Test func captureCardInTheWindow() throws {
         let space = Library.shared.spaces[0].id
-        for (shape, imageSize, height) in [("portrait", NSSize(width: 900, height: 1300), CGFloat(760)), ("short", NSSize(width: 1280, height: 6000), CGFloat(420))] {
+        for (shape, imageSize, height) in [("portrait", NSSize(width: 900, height: 1300), CGFloat(760)), ("short", NSSize(width: 1280, height: 6000), CGFloat(300))] {
             for dark in [false, true] {
-                let manager = TabManager(spaceID: space)
-                defer { manager.invalidate() }
-                _ = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Example")
-                let size = NSSize(width: 1100, height: height)
-                let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: size.width, height: size.height))
-                defer { controller.window?.close() }
-                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-                controller.root.frame = NSRect(origin: .zero, size: size)
-                controller.toggleBrowserSidebar(nil)
-                controller.root.layoutSubtreeIfNeeded()
-                Self.pump(0.4)
-                let page = controller.root.cardFrame
-                // A dark page under it, as a site in dark mode.
-                let site = NSImageView(frame: page)
-                site.imageScaling = .scaleAxesIndependently
-                site.image = NSImage(size: page.size, flipped: true) { rect in
-                    NSColor(white: 0.09, alpha: 1).setFill()
-                    rect.fill()
-                    NSColor(white: 0.2, alpha: 1).setFill()
-                    for i in 0..<8 { NSRect(x: 80, y: 120 + CGFloat(i) * 56, width: rect.width * 0.55, height: 18).fill() }
-                    return true
+                for darkPage in [false, true] {
+                    let manager = TabManager(spaceID: space)
+                    defer { manager.invalidate() }
+                    _ = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Example")
+                    let size = NSSize(width: 1100, height: height)
+                    let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: size.width, height: size.height))
+                    defer { controller.window?.close() }
+                    controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                    controller.root.frame = NSRect(origin: .zero, size: size)
+                    controller.toggleBrowserSidebar(nil)
+                    controller.root.layoutSubtreeIfNeeded()
+                    Self.pump(0.4)
+                    let page = controller.root.cardFrame
+                    let site = NSImageView(frame: page)
+                    site.imageScaling = .scaleAxesIndependently
+                    site.image = NSImage(size: page.size, flipped: true) { rect in
+                        NSColor(white: darkPage ? 0.09 : 0.98, alpha: 1).setFill()
+                        rect.fill()
+                        NSColor(white: darkPage ? 0.2 : 0.88, alpha: 1).setFill()
+                        for i in 0..<8 { NSRect(x: 80, y: 120 + CGFloat(i) * 56, width: rect.width * 0.55, height: 18).fill() }
+                        return true
+                    }
+                    controller.root.overlay.addSubview(site)
+                    let card = CapturePreview(image: Self.pagePicture(imageSize), data: Data(), name: "Capture.png", note: nil)
+                    controller.root.overlay.addSubview(card)
+                    card.heightLimit = page.height - Tokens.Space.x3 * 2
+                    let fit = card.fittingSize
+                    card.frame = NSRect(x: page.maxX - Tokens.Space.x3 - fit.width, y: page.maxY - Tokens.Space.x3 - fit.height, width: fit.width, height: fit.height)
+                    card.debugShowCopied()
+                    card.layoutSubtreeIfNeeded()
+                    Self.pump(0.4)
+                    #expect(card.frame.minY >= page.minY + Tokens.Space.x3 - 0.01, "\(shape) \(card.frame) in \(page)")
+                    let host = try #require(controller.window?.contentView)
+                    try Self.savePNG(try Self.render(host), "polish-capture-card-window-\(shape)-\(darkPage ? "dark" : "light")page-\(dark ? "dark" : "light")")
                 }
-                controller.root.overlay.addSubview(site)
-                let card = CapturePreview(image: Self.pagePicture(imageSize), data: Data(), name: "Capture.png", note: nil)
-                controller.root.overlay.addSubview(card)
-                card.heightLimit = page.height - Tokens.Space.x3 * 2
-                let fit = card.fittingSize
-                card.frame = NSRect(x: page.maxX - Tokens.Space.x3 - fit.width, y: page.maxY - Tokens.Space.x3 - fit.height, width: fit.width, height: fit.height)
-                card.showClose(true)
-                card.layoutSubtreeIfNeeded()
-                Self.pump(0.4)
-                #expect(card.frame.minY >= page.minY + Tokens.Space.x3 - 0.01, "\(shape) \(card.frame) in \(page)")
-                let host = try #require(controller.window?.contentView)
-                let rep = try Self.render(host)
-                let png = try #require(rep.representation(using: .png, properties: [:]))
-                try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
-                try png.write(to: Self.shots.appendingPathComponent("polish-capture-card-window-\(shape)-\(dark ? "dark" : "light").png"))
             }
         }
     }
