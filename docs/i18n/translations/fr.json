@@ -1173,7 +1173,7 @@
     "Can’t undo: bookmarks have changed since then": {
       "stringUnit": {
         "state": "translated",
-        "value": "Impossible d’annuler : les signets ont changé depuis"
+        "value": "Impossible d’annuler : les signets ont changé depuis"
       }
     },
     "Couldn’t save the bookmarks file": {
@@ -15607,7 +15607,7 @@
     "In iCloud: %@": {
       "stringUnit": {
         "state": "translated",
-        "value": "Dans iCloud : %@"
+        "value": "Dans iCloud : %@"
       }
     },
     "Nothing in iCloud yet": {
@@ -15847,7 +15847,7 @@
     "%@ set a kind of proxy Zigzag can’t use yet, so pages go by your Mac’s own network settings. In %@, choose a single proxy server instead, or turn on your proxy app’s system proxy.": {
       "stringUnit": {
         "state": "translated",
-        "value": "%1$@ a défini un type de proxy que Zigzag ne peut pas encore utiliser : les pages suivent donc les réglages réseau de votre Mac. Dans %2$@, choisissez plutôt un seul serveur proxy, ou activez le proxy système de votre app de proxy."
+        "value": "%1$@ a défini un type de proxy que Zigzag ne peut pas encore utiliser : les pages suivent donc les réglages réseau de votre Mac. Dans %2$@, choisissez plutôt un seul serveur proxy, ou activez le proxy système de votre app de proxy."
       }
     },
     "The proxy needs a password": {
@@ -15859,7 +15859,7 @@
     "The proxy pages go through asks for a name and password. For a proxy set on your Mac, enter them under Proxies for your connection in System Settings › Network; for one an extension set, try again to sign in.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Le proxy par lequel passent les pages demande un nom et un mot de passe. Pour un proxy défini sur votre Mac, saisissez-les dans les proxys de votre connexion, dans Réglages Système › Réseau ; pour un proxy défini par une extension, réessayez pour vous connecter."
+        "value": "Le proxy par lequel passent les pages demande un nom et un mot de passe. Pour un proxy défini sur votre Mac, saisissez-les dans les proxys de votre connexion, dans Réglages Système › Réseau ; pour un proxy défini par une extension, réessayez pour vous connecter."
       }
     },
     "The proxy pages go through needs a name and password.": {
@@ -15925,7 +15925,7 @@
     "End the tour?": {
       "stringUnit": {
         "state": "translated",
-        "value": "Terminer la visite ?"
+        "value": "Terminer la visite ?"
       }
     },
     "Keep Going": {

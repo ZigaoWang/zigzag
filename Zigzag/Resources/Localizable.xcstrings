@@ -3417,7 +3417,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible d’annuler : les signets ont changé depuis"
+            "value" : "Impossible d’annuler : les signets ont changé depuis"
           }
         },
         "it" : {
@@ -5417,7 +5417,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Terminer la visite ?"
+            "value" : "Terminer la visite ?"
           }
         },
         "it" : {
@@ -6597,7 +6597,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le courrier s’ouvre ailleurs ? Collez l’adresse dans n’importe quelle app de messagerie."
+            "value" : "Le courrier s’ouvre ailleurs ? Collez l’adresse dans n’importe quelle app de messagerie."
           }
         },
         "it" : {
@@ -19718,7 +19718,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zigzag n’a pas pu lire votre dernière session : une session antérieure a donc été ouverte. Le fichier a été conservé."
+            "value" : "Zigzag n’a pas pu lire votre dernière session : une session antérieure a donc été ouverte. Le fichier a été conservé."
           }
         },
         "it" : {
@@ -26109,7 +26109,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ne peut pas entendre cet onglet : macOS n’a pas autorisé Zigzag à enregistrer le son. Dans Réglages Système › Confidentialité et sécurité › Enregistrement de l’écran et de l’audio système, activez Zigzag, puis réessayez."
+            "value" : "%@ ne peut pas entendre cet onglet : macOS n’a pas autorisé Zigzag à enregistrer le son. Dans Réglages Système › Confidentialité et sécurité › Enregistrement de l’écran et de l’audio système, activez Zigzag, puis réessayez."
           }
         },
         "it" : {
@@ -55417,7 +55417,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La signature de ce fichier .crx ne correspond pas à son contenu. Il est peut-être endommagé ou a été modifié après sa création : il n’a donc pas été installé."
+            "value" : "La signature de ce fichier .crx ne correspond pas à son contenu. Il est peut-être endommagé ou a été modifié après sa création : il n’a donc pas été installé."
           }
         },
         "it" : {
@@ -55749,7 +55749,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajoutée depuis un fichier : Zigzag ne la mettra pas à jour depuis le Chrome Web Store."
+            "value" : "Ajoutée depuis un fichier : Zigzag ne la mettra pas à jour depuis le Chrome Web Store."
           }
         },
         "it" : {
@@ -55915,7 +55915,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elle remplace la version installée : %1$@ → %2$@."
+            "value" : "Elle remplace la version installée : %1$@ → %2$@."
           }
         },
         "it" : {
@@ -228112,7 +228112,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans iCloud : %@"
+            "value" : "Dans iCloud : %@"
           }
         },
         "it" : {
@@ -230601,7 +230601,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos espaces, profils, onglets épinglés, dossiers, favoris, dossiers dynamiques et réglages se synchronisent via votre propre compte iCloud. Les onglets ouverts et les extensions peuvent aussi se synchroniser : activez-les sous « Synchroniser avec iCloud ». L’historique, les mots de passe, les données des sites web et les téléchargements restent sur ce Mac. Le contenu de ce Mac et celui d’iCloud sont réunis : quand un élément est des deux côtés, la modification la plus récente l’emporte, et rien n’est supprimé sans vous le demander. Une sauvegarde est d’abord enregistrée."
+            "value" : "Vos espaces, profils, onglets épinglés, dossiers, favoris, dossiers dynamiques et réglages se synchronisent via votre propre compte iCloud. Les onglets ouverts et les extensions peuvent aussi se synchroniser : activez-les sous « Synchroniser avec iCloud ». L’historique, les mots de passe, les données des sites web et les téléchargements restent sur ce Mac. Le contenu de ce Mac et celui d’iCloud sont réunis : quand un élément est des deux côtés, la modification la plus récente l’emporte, et rien n’est supprimé sans vous le demander. Une sauvegarde est d’abord enregistrée."
           }
         },
         "it" : {
@@ -236238,7 +236238,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ a défini un type de proxy que Zigzag ne peut pas encore utiliser : les pages suivent donc les réglages réseau de votre Mac. Dans %2$@, choisissez plutôt un seul serveur proxy, ou activez le proxy système de votre app de proxy."
+            "value" : "%1$@ a défini un type de proxy que Zigzag ne peut pas encore utiliser : les pages suivent donc les réglages réseau de votre Mac. Dans %2$@, choisissez plutôt un seul serveur proxy, ou activez le proxy système de votre app de proxy."
           }
         },
         "it" : {
@@ -236404,7 +236404,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le proxy par lequel passent les pages demande un nom et un mot de passe. Pour un proxy défini sur votre Mac, saisissez-les dans les proxys de votre connexion, dans Réglages Système › Réseau ; pour un proxy défini par une extension, réessayez pour vous connecter."
+            "value" : "Le proxy par lequel passent les pages demande un nom et un mot de passe. Pour un proxy défini sur votre Mac, saisissez-les dans les proxys de votre connexion, dans Réglages Système › Réseau ; pour un proxy défini par une extension, réessayez pour vous connecter."
           }
         },
         "it" : {
