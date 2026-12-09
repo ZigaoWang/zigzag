@@ -1605,7 +1605,8 @@ struct SpaceSwitchLookTests {
 
     /// The window's layers as they draw at media time `time`, the whole window at 2x: its animations held at that
     /// moment while it's drawn. Written to build/test-logs/shots as `name`.
-    private func picture(_ controller: BrowserWindowController, at time: CFTimeInterval?, _ name: String) throws -> NSBitmapImageRep {
+    private func picture(_ controller: BrowserWindowController, at time: CFTimeInterval?, _ name: String,
+                         reading read: () -> Void = {}) throws -> NSBitmapImageRep {
         let root = controller.root
         let layer = try #require(root.layer)
         if let time {
@@ -1621,6 +1622,7 @@ struct SpaceSwitchLookTests {
                 CATransaction.flush()
             }
         }
+        read()
         let shown = layer.presentation() ?? layer
         let scale: CGFloat = 2, size = root.bounds.size
         let context = try #require(CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale), bitsPerComponent: 8,
@@ -1783,8 +1785,9 @@ struct SpaceSwitchLookTests {
         RunLoop.current.run(until: Date().addingTimeInterval(max(0, end - 0.03 - CACurrentMediaTime())))
         try #require(CACurrentMediaTime() < end, "the main thread missed the landing's end")
         sidebar.layoutSubtreeIfNeeded()
-        let last = try picture(controller, at: end - 0.001, "\(label)-last")
-        let lastX = sidebar.debugListX(of: fun.id)
+        var lastX: CGFloat?
+        let last = try picture(controller, at: end - 0.001, "\(label)-last") { lastX = sidebar.debugListX(of: fun.id) }
+        let after = try picture(controller, at: end + 0.0005, "\(label)-after")
         let lastGlass = glassState(controller)
         misses += accessoriesWhole(sidebar, of: fun.id, "last frame")
 
@@ -1795,7 +1798,8 @@ struct SpaceSwitchLookTests {
         misses += accessoriesWhole(sidebar, of: fun.id, "settled")
         #expect(misses.isEmpty, "\(label): \(misses)")
         let apart = differences(last, rest, label)
-        #expect(apart.isEmpty, "\(label): \(apart.count) cells differ, most at \(apart.prefix(12)); the list at \(lastX ?? -1)")
+        let afterApart = differences(after, rest, "\(label)-after")
+        #expect(apart.isEmpty, "\(label): \(apart.count) cells differ, most at \(apart.prefix(12)); the list at \(lastX ?? -1); just after the end \(afterApart.count) cells, \(afterApart.prefix(8))")
         #expect(lastGlass == restGlass, "\(label): glass \(zip(lastGlass, restGlass).filter { $0 != $1 }) of \(lastGlass.count)/\(restGlass.count)")
     }
 }
