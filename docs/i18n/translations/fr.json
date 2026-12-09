@@ -7157,7 +7157,7 @@
     "No bookmarks match “%@”.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Aucun signet ne correspond à « %@ »."
+        "value": "Aucun signet ne correspond à « %@ »."
       }
     },
     "No color": {
@@ -14059,7 +14059,7 @@
     "bookmarks.deleted-one": {
       "stringUnit": {
         "state": "translated",
-        "value": "« %@ » supprimé"
+        "value": "« %@ » supprimé"
       }
     },
     "bookmarks.empty-folder": {
@@ -15703,25 +15703,25 @@
     "“%@” isn’t there any more": {
       "stringUnit": {
         "state": "translated",
-        "value": "« %@ » n’existe plus"
+        "value": "« %@ » n’existe plus"
       }
     },
     "“%@” is on a disk that isn’t connected": {
       "stringUnit": {
         "state": "translated",
-        "value": "« %@ » se trouve sur un disque qui n’est pas connecté"
+        "value": "« %@ » se trouve sur un disque qui n’est pas connecté"
       }
     },
     "“%@” isn’t a folder": {
       "stringUnit": {
         "state": "translated",
-        "value": "« %@ » n’est pas un dossier"
+        "value": "« %@ » n’est pas un dossier"
       }
     },
     "“%@” is read-only": {
       "stringUnit": {
         "state": "translated",
-        "value": "« %@ » est en lecture seule"
+        "value": "« %@ » est en lecture seule"
       }
     },
     "Transparency": {

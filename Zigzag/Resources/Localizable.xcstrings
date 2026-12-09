@@ -600,7 +600,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ envoie « %2$@ »"
+            "value" : "%1$@ envoie « %2$@ »"
           }
         },
         "it" : {
@@ -6336,7 +6336,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autoriser %1$@ à envoyer « %2$@ » vers %3$@"
+            "value" : "Autoriser %1$@ à envoyer « %2$@ » vers %3$@"
           }
         },
         "it" : {
@@ -6508,7 +6508,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autoriser une app d’IA à envoyer « %1$@ » vers %2$@"
+            "value" : "Autoriser une app d’IA à envoyer « %1$@ » vers %2$@"
           }
         },
         "it" : {
@@ -7012,7 +7012,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun signet ne correspond à « %@ »."
+            "value" : "Aucun signet ne correspond à « %@ »."
           }
         },
         "it" : {
@@ -9434,7 +9434,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » supprimé"
+            "value" : "« %@ » supprimé"
           }
         },
         "it" : {
@@ -15431,7 +15431,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utilisé par « %@ »"
+            "value" : "Utilisé par « %@ »"
           }
         },
         "it" : {
@@ -27129,7 +27129,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ clique sur « %2$@ »"
+            "value" : "%1$@ clique sur « %2$@ »"
           }
         },
         "it" : {
@@ -229241,7 +229241,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » n’est pas un dossier"
+            "value" : "« %@ » n’est pas un dossier"
           }
         },
         "it" : {
@@ -229324,7 +229324,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » se trouve sur un disque qui n’est pas connecté"
+            "value" : "« %@ » se trouve sur un disque qui n’est pas connecté"
           }
         },
         "it" : {
@@ -229407,7 +229407,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » n’existe plus"
+            "value" : "« %@ » n’existe plus"
           }
         },
         "it" : {
@@ -229490,7 +229490,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » est en lecture seule"
+            "value" : "« %@ » est en lecture seule"
           }
         },
         "it" : {
@@ -230601,7 +230601,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos espaces, profils, onglets épinglés, dossiers, favoris, dossiers dynamiques et réglages se synchronisent via votre propre compte iCloud. Les onglets ouverts et les extensions peuvent aussi se synchroniser : activez-les sous « Synchroniser avec iCloud ». L’historique, les mots de passe, les données des sites web et les téléchargements restent sur ce Mac. Le contenu de ce Mac et celui d’iCloud sont réunis : quand un élément est des deux côtés, la modification la plus récente l’emporte, et rien n’est supprimé sans vous le demander. Une sauvegarde est d’abord enregistrée."
+            "value" : "Vos espaces, profils, onglets épinglés, dossiers, favoris, dossiers dynamiques et réglages se synchronisent via votre propre compte iCloud. Les onglets ouverts et les extensions peuvent aussi se synchroniser : activez-les sous « Synchroniser avec iCloud ». L’historique, les mots de passe, les données des sites web et les téléchargements restent sur ce Mac. Le contenu de ce Mac et celui d’iCloud sont réunis : quand un élément est des deux côtés, la modification la plus récente l’emporte, et rien n’est supprimé sans vous le demander. Une sauvegarde est d’abord enregistrée."
           }
         },
         "it" : {
@@ -233212,7 +233212,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ saisit du texte dans « %2$@ »"
+            "value" : "%1$@ saisit du texte dans « %2$@ »"
           }
         },
         "it" : {
@@ -237234,7 +237234,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » est déjà le raccourci de %@."
+            "value" : "« %@ » est déjà le raccourci de %@."
           }
         },
         "it" : {
