@@ -1293,7 +1293,7 @@ final class SpaceSettingsRow: SettingsItemRow {
     /// default; a list's tile at `SettingsItemRow.tileSide`.
     static func tile(name: String, swatch: NSColor, icon: String?, side: CGFloat = Tokens.Metric.favicon) -> NSImage {
         let large = side > Tokens.Metric.favicon
-        let letter = name.trimmingCharacters(in: .whitespaces).first.map { String($0).uppercased() } ?? ""
+        let letter = name.trimmingCharacters(in: .whitespaces).first.map { String($0).uppercased(with: Words.locale) } ?? ""
         return NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
             // A list's tile is Site Search's: the corners of a box's hover, less nothing, so the two lists match.
             let radius = large ? FoldStyle.hoverRadius : Tokens.Radius.control
@@ -5980,7 +5980,7 @@ final class SettingsView: NSView, NSTextFieldDelegate {
                         if !apps.isEmpty {
                             let line = apps.joined(separator: String(localized: "site-choices.separator", defaultValue: ", ",
                                                                      comment: "Between the choices made for a site in Settings › Privacy › Sites, like “camera allowed, zoom 125%”."))
-                            let sentence = line.prefix(1).localizedUppercase + line.dropFirst()
+                            let sentence = line.prefix(1).uppercased(with: Words.locale) + line.dropFirst()
                             detail = String(localized: "site-choices.sentence", defaultValue: "\(sentence).",
                                             comment: "Under a site in Settings › Privacy › Sites: the choices made for it, as one sentence.")
                         }

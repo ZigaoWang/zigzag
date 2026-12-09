@@ -201,7 +201,7 @@ nonisolated enum WebAppIcon {
     private static func drawMonogram(_ name: String, color: NSColor, in context: CGContext) {
         context.setFillColor(color.cgColor)
         context.fill(plate)
-        let letter = name.trimmingCharacters(in: .whitespacesAndNewlines).first.map { String($0).localizedUppercase } ?? "?"
+        let letter = name.trimmingCharacters(in: .whitespacesAndNewlines).first.map { String($0).uppercased(with: Words.locale) } ?? "?"
         let font = NSFont.systemFont(ofSize: 460, weight: .semibold)
         let text = NSAttributedString(string: letter, attributes: [.font: font, .foregroundColor: NSColor.white])
         let line = CTLineCreateWithAttributedString(text)
