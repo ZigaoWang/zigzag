@@ -4,6 +4,10 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 
 ## [Unreleased]
 
+### Modifications
+
+- La fenêtre qui demande confirmation avant de quitter est plus grande et plus lisible, avec un espace égal autour de l’icône, du texte et des boutons.
+
 ### Corrections
 
 - Une extension qui enregistre des pages en fichiers, comme SingleFile, sait toujours quand son téléchargement est terminé, même sur un Mac très occupé.

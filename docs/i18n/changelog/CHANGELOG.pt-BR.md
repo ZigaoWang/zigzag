@@ -4,6 +4,10 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 
 ## [Unreleased]
 
+### Alterado
+
+- A janela que pergunta antes de encerrar está maior e mais fácil de ler, com o mesmo espaço em volta do ícone, do texto e dos botões.
+
 ### Corrigido
 
 - Uma extensão que salva páginas como arquivos, como o SingleFile, sempre fica sabendo quando o download termina, mesmo em um Mac ocupado.

@@ -4,6 +4,10 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 
 ## [Unreleased]
 
+### Zmieniono
+
+- Okno z pytaniem przed zakończeniem jest większe i czytelniejsze, z równym odstępem wokół ikony, tekstu i przycisków.
+
 ### Naprawiono
 
 - Rozszerzenie zapisujące strony jako pliki, takie jak SingleFile, zawsze dowiaduje się, kiedy jego pobieranie się kończy, nawet na mocno obciążonym Macu.

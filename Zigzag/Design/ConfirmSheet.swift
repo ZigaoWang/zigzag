@@ -15,6 +15,8 @@ final class ConfirmSheet: NSView {
     private let body: NSTextField
     /// The compact card's icon, centered on top; nil for the usual dialog.
     private let icon: NSImageView?
+    /// Where the icon's opaque art sits in its square, as shares of its side, read off its own pixels.
+    private let iconInk: NSRect
     /// The compact card's title, centered under the icon.
     private let compactTitle: NSTextField
     /// The message as written, before the compact card breaks it into even lines.
@@ -35,12 +37,12 @@ final class ConfirmSheet: NSView {
         body = .dialogText(message)
         self.message = message
         icon = picture.map { NSImageView(image: $0) }
-        compactTitle = .dialogText(title, font: Tokens.Font.body(.semibold))
+        iconInk = picture.map { Self.inkShare(of: $0) } ?? NSRect(x: 0, y: 0, width: 1, height: 1)
+        compactTitle = .dialogText(title, font: Tokens.Font.title(.semibold))
         compactTitle.textColor = Tokens.Color.textPrimary
         compactTitle.maximumNumberOfLines = 2
         if let icon {
             icon.imageScaling = .scaleProportionallyUpOrDown
-            body.font = Tokens.Font.small()
             for field in [compactTitle, body] { field.alignment = .center }
         }
         confirm = PillButton(title: confirmTitle, style: .prominent)
@@ -56,12 +58,17 @@ final class ConfirmSheet: NSView {
             [icon, compactTitle].forEach { panel.addSubview($0) }
             header.isHidden = true
             buttons.fillsRow = true
+            buttons.rowHeight = Tokens.Dialog.compactButtonHeight
+            buttons.gap = Tokens.Dialog.compactButtonGap
             panel.radius = Self.compactRadius
             panel.edgeColor = Tokens.Color.cardEdge
             panel.edgeWidth = Tokens.Metric.hairline
             // Cancel is a soft fill with no ring; the default is set in the deep accent once the sheet has a window.
             cancel.customFill = Tokens.Color.softControlFill
-            [cancel, confirm].forEach { $0.cornerRadius = Tokens.Dialog.compactButtonRadius }
+            [cancel, confirm].forEach {
+                $0.cornerRadius = Tokens.Dialog.compactButtonRadius
+                $0.font = Tokens.Font.body(.medium)
+            }
         }
         buttons.trailing = [cancel, alternate, confirm].compactMap { $0 }
         confirm.onClick = { [weak self] _ in self?.finish(.confirm) }
@@ -310,28 +317,51 @@ final class ConfirmSheet: NSView {
         return best.map { ($0.text, $0.width) }
     }
 
-    /// Where the compact card's parts go, and its height: the icon's ink, the title's caps and the buttons' edges all
+    /// The box of `image`'s opaque art as shares of its square (top-left origin), read off its pixels drawn at the
+    /// card's size on a 2x screen: an app icon's art sits inside a clear margin of its own.
+    static func inkShare(of image: NSImage) -> NSRect {
+        let px = Int(Tokens.Dialog.appIconInkSide * 1.25 * 2)
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8, samplesPerPixel: 4,
+                                         hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let context = NSGraphicsContext(bitmapImageRep: rep) else { return NSRect(x: 0, y: 0, width: 1, height: 1) }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        image.draw(in: NSRect(x: 0, y: 0, width: px, height: px), from: .zero, operation: .copy, fraction: 1)
+        NSGraphicsContext.restoreGraphicsState()
+        guard let data = rep.bitmapData else { return NSRect(x: 0, y: 0, width: 1, height: 1) }
+        var minX = px, maxX = -1, minY = px, maxY = -1
+        for y in 0..<px { for x in 0..<px where data[y * rep.bytesPerRow + x * 4 + 3] >= 128 {
+            minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+        } }
+        guard maxX >= minX, maxY >= minY else { return NSRect(x: 0, y: 0, width: 1, height: 1) }
+        let side = CGFloat(px)
+        return NSRect(x: CGFloat(minX) / side, y: CGFloat(minY) / side, width: CGFloat(maxX - minX + 1) / side, height: CGFloat(maxY - minY + 1) / side)
+    }
+
+    /// Where the compact card's parts go, and its height: the icon's ink, the text's sides and the buttons' edges all
     /// `compactInset` from the card's.
     private func compactFrames(width: CGFloat) -> (icon: NSRect, title: NSRect, message: NSRect, buttons: NSRect, height: CGFloat) {
-        let inset = Tokens.Dialog.compactInset, side = Tokens.Dialog.appIconSide
-        // An app icon's own art sits inside a clear margin; its ink, not its frame, keeps the inset.
-        let clear = (side * (1 - Tokens.Dialog.appIconInk) / 2).rounded()
-        let iconFrame = NSRect(x: round((width - side) / 2), y: inset - clear, width: side, height: side)
+        let inset = Tokens.Dialog.compactInset, ink = Tokens.Dialog.appIconInkSide
+        // The frame grows by the icon's clear margin, so its art, not its frame, is `ink` tall, `inset` down and centered.
+        let side = ink / iconInk.height
+        let iconFrame = NSRect(x: width / 2 - iconInk.midX * side, y: inset - iconInk.minY * side, width: side, height: side)
         let room = width - inset * 2 + Label.inset * 2
         func centered(_ field: NSTextField, at y: CGFloat) -> NSRect {
             let w = Self.balancedWidth(field, room)
             return NSRect(x: round((width - w) / 2), y: y, width: w, height: field.wrappedHeight(w))
         }
-        let font = compactTitle.font ?? Tokens.Font.body(.semibold)
-        let capsTop = iconFrame.maxY - clear + Tokens.Dialog.compactIconGap
-        let title = centered(compactTitle, at: capsTop - (font.ascender - font.capHeight).rounded())
-        let lines = Self.twoLines(self.message, font: body.font ?? Tokens.Font.small(), room: room - Label.inset * 2)
+        let font = compactTitle.font ?? Tokens.Font.title(.semibold)
+        let capsTop = inset + ink + Tokens.Dialog.compactIconGap
+        // On half points: the field draws its caps two points above where its font's metrics put them.
+        func half(_ v: CGFloat) -> CGFloat { (v * 2).rounded() / 2 }
+        let title = centered(compactTitle, at: half(capsTop - (font.ascender - font.capHeight) + 2))
+        let messageFont = body.font ?? Tokens.Font.body()
+        let lines = Self.twoLines(self.message, font: messageFont, room: room - Label.inset * 2)
         if body.stringValue != lines?.text ?? self.message { body.stringValue = lines?.text ?? self.message }
         // The message's caps a step under the title's descenders, by ink rather than line boxes.
-        let messageFont = body.font ?? Tokens.Font.small()
         let titleDescent = title.minY + font.ascender - font.descender
-        // Drawn descenders end about a point short of the descender line, and the caps start a touch low: a point more reads as set.
-        var message = centered(body, at: (titleDescent + 1 + Tokens.Dialog.compactTitleGap - (messageFont.ascender - messageFont.capHeight)).rounded())
+        // Measured from the title's descender line to the message's caps by their metrics, as drawn.
+        var message = centered(body, at: half(titleDescent + Tokens.Dialog.compactTitleGap - (messageFont.ascender - messageFont.capHeight)))
         if let lines {
             // As narrow as the longer line, give or take the cell's own rounding.
             let twoLines = body.wrappedHeight(room)
@@ -341,8 +371,8 @@ final class ConfirmSheet: NSView {
         }
         // Measured from the last line's descenders, not its line box, so the gap reads as set.
         let lastBaseline = message.maxY - (NSLayoutManager().defaultLineHeight(for: messageFont) - messageFont.ascender)
-        let buttonsY = (lastBaseline - messageFont.descender + Tokens.Dialog.compactTextGap).rounded()
-        let buttons = NSRect(x: inset, y: buttonsY, width: width - inset * 2, height: DialogButtons.height)
+        let buttonsY = half(lastBaseline - messageFont.descender + Tokens.Dialog.compactTextGap)
+        let buttons = NSRect(x: inset, y: buttonsY, width: width - inset * 2, height: Tokens.Dialog.compactButtonHeight)
         return (iconFrame, title, message, buttons, buttons.maxY + inset)
     }
 

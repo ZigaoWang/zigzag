@@ -893,6 +893,9 @@ final class DialogButtons: NSView {
     var trailing: [PillButton] = [] { didSet { replace(oldValue, with: trailing) } }
     /// The trailing answers share the whole row evenly, as on a compact card.
     var fillsRow = false { didSet { needsLayout = true } }
+    /// The row's height and the space between its buttons, when not the shared ones (the compact card's).
+    var rowHeight: CGFloat? { didSet { needsLayout = true } }
+    var gap: CGFloat? { didSet { needsLayout = true } }
 
     private func replace(_ old: [PillButton], with new: [PillButton]) {
         old.forEach { if !new.contains($0) { $0.removeFromSuperview() } }
@@ -907,7 +910,7 @@ final class DialogButtons: NSView {
 
     override func layout() {
         super.layout()
-        let gap = Tokens.Dialog.buttonGap, h = Self.height
+        let gap = gap ?? Tokens.Dialog.buttonGap, h = rowHeight ?? Self.height
         let shown = trailing.filter { !$0.isHidden }
         let lead = leading.filter { !$0.isHidden }
         let leadWidth = lead.reduce(0) { $0 + $1.fittingWidth + gap }

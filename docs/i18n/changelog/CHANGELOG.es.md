@@ -4,6 +4,10 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 
 ## [Unreleased]
 
+### Cambios
+
+- La ventana que pregunta antes de salir es más grande y fácil de leer, con el mismo espacio alrededor del icono, el texto y los botones.
+
 ### Correcciones
 
 - Una extensión que guarda páginas como archivos, como SingleFile, siempre sabe cuándo termina su descarga, incluso en un Mac muy ocupado.

@@ -4,6 +4,10 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 
 ## [Unreleased]
 
+### Modifiche
+
+- La finestra che chiede conferma prima di uscire è più grande e più leggibile, con lo stesso spazio attorno a icona, testo e pulsanti.
+
 ### Correzioni
 
 - Un'estensione che salva le pagine come file, come SingleFile, sa sempre quando il suo download è finito, anche su un Mac molto impegnato.

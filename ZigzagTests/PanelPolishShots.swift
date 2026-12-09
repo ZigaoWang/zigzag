@@ -826,126 +826,172 @@ struct PanelPolishShots {
         for (layout, size, sidebar) in [("wide", NSSize(width: 1100, height: 720), true), ("no-sidebar", NSSize(width: 1100, height: 720), false),
                                         ("small", Tokens.Metric.windowMinSize, true)] {
             for dark in [false, true] {
-                let manager = TabManager(spaceID: space)
-                defer { manager.invalidate() }
-                let first = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "GitHub")
-                let second = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Hacker News")
-                manager.makeSplit(first, with: second)
-                let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: size.width, height: size.height))
-                defer { controller.window?.close() }
-                controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-                controller.root.frame = NSRect(origin: .zero, size: size)
-                if !sidebar { controller.toggleBrowserSidebar(nil) }
-                controller.root.layoutSubtreeIfNeeded()
-                Self.pump(0.4)
-                let host = try #require(controller.window?.contentView)
-                AppDelegate.askToQuit(in: host, downloading: 0) { _ in }
-                Self.pump(0.6)
-                let sheet = try #require(host.subviews.last as? ConfirmSheet)
-                let panel = try #require(sheet.subviews.first { $0 is FloatingPanelView })
-                let name = "\(layout) \(dark ? "dark" : "light")"
-                let rep = try Self.render(host)
-                let png = try #require(rep.representation(using: .png, properties: [:]))
-                try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
-                try png.write(to: Self.shots.appendingPathComponent("quit-\(layout)-\(dark ? "dark" : "light").png"))
-                let inset = Tokens.Dialog.compactInset
-                let card = try #require(panel as? FloatingPanelView)
-                let (icon, title, message) = try #require(sheet.debugCompact)
-                let W = panel.bounds.width, H = panel.bounds.height
-                // Corners concentric with the buttons' corners.
-                #expect(card.radius == inset + Tokens.Dialog.compactButtonRadius, "\(name) radius \(card.radius)")
-                #expect(panel.frame.width == min(Tokens.Dialog.compactWidth, size.width - Tokens.Space.x6 * 2), "\(name) \(panel.frame)")
-                let buttons = Self.all(panel).compactMap { $0 as? PillButton }.filter { !$0.isHidden }.map { ($0, $0.convert($0.bounds, to: panel)) }
-                    .sorted { $0.1.minX < $1.1.minX }
-                #expect(buttons.map { $0.0.title } == ["Cancel", "Quit"], "\(name)")
-                #expect(Set(buttons.map(\.1.width)).count == 1, "\(name) \(buttons.map(\.1))")
-                // No ring on either, rounded rectangles; the default in the deep accent with white words, light or dark.
-                for (button, _) in buttons {
-                    #expect(button.layer?.borderWidth == 0, "\(name) \(button.title) ring")
-                    #expect(button.layer?.cornerRadius == Tokens.Dialog.compactButtonRadius, "\(name) \(button.title) radius")
+                try Self.onQuitWindow(space: space, size: size, sidebar: sidebar, dark: dark) { host in
+                    AppDelegate.askToQuit(in: host, downloading: 0) { _ in }
+                    try Self.measureQuit(in: host, name: "\(layout) \(dark ? "dark" : "light")", file: "quit-\(layout)-\(dark ? "dark" : "light")",
+                                         measured: layout == "wide" ? dark : nil, twoLines: true)
                 }
-                if let quit = buttons.last?.0, let ink = quit.debugInk?.usingColorSpace(.sRGB) {
-                    #expect(ink.redComponent > 0.95 && ink.greenComponent > 0.95 && ink.blueComponent > 0.95, "\(name) Quit ink \(ink)")
-                }
-                // Each button's words centered by their caps.
-                for (button, _) in buttons {
-                    for label in Self.all(button).compactMap({ $0 as? Label }) where !label.isHidden {
-                        let caps = label.capsSpan
-                        let mid = label.frame.minY + (caps.top + caps.bottom) / 2
-                        #expect(abs(mid - button.bounds.height / 2) < 0.5, "\(name) \(label.stringValue) \(mid)")
-                    }
-                }
-                // Everything below is measured on the picture's pixels, in points from the card's top-left corner.
-                let panelInHost = panel.convert(panel.bounds, to: host)
-                let origin = NSPoint(x: panelInHost.minX, y: host.isFlipped ? panelInHost.minY : host.bounds.height - panelInHost.maxY)
-                let ground = try #require(rep.colorAt(x: Int((origin.x + 8) * 2), y: Int((origin.y + H / 2) * 2))?.usingColorSpace(.deviceRGB))
-                func scan(_ rect: NSRect, _ threshold: CGFloat) -> NSRect? {
-                    let x0 = Int((origin.x + rect.minX) * 2), x1 = Int((origin.x + rect.maxX) * 2)
-                    let y0 = Int((origin.y + rect.minY) * 2), y1 = Int((origin.y + rect.maxY) * 2)
-                    var found: (Int, Int, Int, Int)?
-                    for y in y0..<y1 { for x in x0..<x1 {
-                        guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
-                        let d = abs(c.redComponent - ground.redComponent) + abs(c.greenComponent - ground.greenComponent) + abs(c.blueComponent - ground.blueComponent)
-                        guard d > threshold else { continue }
-                        if let f = found { found = (min(f.0, x), max(f.1, x), min(f.2, y), max(f.3, y)) } else { found = (x, x, y, y) }
-                    } }
-                    guard let f = found else { return nil }
-                    return NSRect(x: CGFloat(f.0) / 2 - origin.x, y: CGFloat(f.2) / 2 - origin.y, width: CGFloat(f.1 - f.0 + 1) / 2, height: CGFloat(f.3 - f.2 + 1) / 2)
-                }
-                func box(_ rect: NSRect, _ threshold: CGFloat) throws -> NSRect { try #require(scan(rect, threshold), "\(name) nothing drawn in \(rect)") }
-                // The icon's art from its top edge down by the art's share of its frame: the shadow baked under it shows on
-                // a light card and not on a dark one, so its foot can't be read off the picture.
-                let seen = try box(icon.convert(icon.bounds, to: panel), 0.3)
-                let side = icon.bounds.width * Tokens.Dialog.appIconInk
-                let art = NSRect(x: seen.midX - side / 2, y: seen.minY, width: side, height: side)
-                // The title and message frames overlap, so the text is read as rows: the first run of inked rows is the
-                // title, the rest the message.
-                let text = title.convert(title.bounds, to: panel).union(message.convert(message.bounds, to: panel))
-                var runs: [NSRect] = []
-                var y = text.minY
-                while y < text.maxY {
-                    if let row = scan(NSRect(x: text.minX, y: y, width: text.width, height: 0.5), 0.25) {
-                        if let last = runs.last, abs(last.maxY - row.minY) < 0.01 { runs[runs.count - 1] = last.union(row) } else { runs.append(row) }
-                    }
-                    y += 0.5
-                }
-                let words = try #require(runs.first, "\(name) no title")
-                let rest = Array(runs.dropFirst())
-                let lines = try #require(rest.first.map { first in rest.reduce(first) { $0.union($1) } }, "\(name) no message")
-                let cancelBox = try box(try #require(buttons.first).1.insetBy(dx: -2, dy: -2), 0.06)
-                let quitBox = try box(try #require(buttons.last).1.insetBy(dx: -2, dy: -2), 0.3)
-                // One margin all round: the icon's art to the top, the buttons to the sides and the foot.
-                let margins = ["top": art.minY, "left": cancelBox.minX, "right": W - quitBox.maxX, "bottom": H - max(cancelBox.maxY, quitBox.maxY)]
-                for (side, m) in margins { #expect(abs(m - inset) <= 0.5, "\(name) \(side) margin \(m)") }
-                #expect(abs((art.midX) - W / 2) <= 0.5, "\(name) icon middle \(art.midX)")
-                // The words inside that margin, centered.
-                for text in [words, lines] {
-                    #expect(text.minX >= inset && W - text.maxX >= inset, "\(name) text \(text)")
-                    #expect(abs(text.midX - W / 2) <= 1, "\(name) text middle \(text.midX)")
-                }
-                // The gaps inside, each smaller than the margin.
-                let gaps = ["art to title": words.minY - art.maxY, "title to message": lines.minY - words.maxY,
-                            "message to buttons": min(cancelBox.minY, quitBox.minY) - lines.maxY]
-                for (gap, g) in gaps { #expect(g <= inset + 0.5, "\(name) \(gap) \(g)") }
-                // Two levels: within the text tight steps, then the margin's own 20 before the buttons.
-                #expect(abs(gaps["art to title", default: 0] - inset) <= 0.5, "\(name) \(gaps)")
-                #expect(abs(gaps["title to message", default: 0] - Tokens.Space.x1) <= 0.5, "\(name) \(gaps)")
-                #expect(abs(gaps["message to buttons", default: 0] - inset) <= 0.5, "\(name) \(gaps)")
-                // Two lines near-equal, neither a lone word.
-                let written = message.stringValue.components(separatedBy: "\n")
-                #expect(written.count == 2 && written.allSatisfy { $0.split(separator: " ").count > 1 }, "\(name) \(written)")
-                let messageFont = try #require(message.font)
-                let widths = written.map { ($0 as NSString).size(withAttributes: [.font: messageFont]).width }
-                #expect((widths.max() ?? 0) - (widths.min() ?? 0) < 40, "\(name) line widths \(widths)")
-                print("PanelPolishShots quit \(name) panel=\(panel.frame) radius=\(card.radius) margins=\(margins) gaps=\(gaps) lines=\(written)")
-                if layout == "wide" {
-                    try Self.saveMeasured(rep, card: NSRect(origin: origin, size: panel.bounds.size), margins: margins, gaps: gaps,
-                                          parts: (art, words, lines, cancelBox, quitBox), dark: dark)
-                }
-                sheet.debugCancel()
-                Self.pump(0.4)
             }
         }
+    }
+
+    /// The quit card in German and Russian, with their longer messages, as `quit-<lang>-<which>.png`: the same margins,
+    /// the words wrapped inside them.
+    @Test func quitSheetTranslated() throws {
+        let space = Library.shared.spaces[0].id
+        let keeps = "Your tabs and spaces will be right here when you open it again."
+        let fresh = "Your tabs and spaces are saved, and History › Reopen Last Session brings them back."
+        let downloads = "%lld downloads are still in progress. They pause, and you can resume them from Downloads when you open Zigzag again."
+        for language in ["de", "ru"] {
+            let bundle = try #require(Bundle(path: Bundle.main.path(forResource: language, ofType: "lproj") ?? ""))
+            func word(_ key: String) -> String { bundle.localizedString(forKey: key, value: nil, table: nil) }
+            for (which, message, dark) in [("keeps", word(keeps), false), ("fresh", word(fresh), true),
+                                           ("downloads", String.localizedStringWithFormat(word(downloads), 2), false)] {
+                #expect(message != keeps && message != fresh, "\(language) \(which) not translated")
+                try Self.onQuitWindow(space: space, size: NSSize(width: 1100, height: 720), sidebar: true, dark: dark) { host in
+                    ConfirmSheet.show(in: host, title: word("Quit Zigzag?"), message: message, confirmTitle: word("Quit"),
+                                      picture: NSApp.applicationIconImage) { _ in }
+                    try Self.measureQuit(in: host, name: "\(language) \(which)", file: "quit-\(language)-\(which)", measured: nil, twoLines: false)
+                }
+            }
+        }
+    }
+
+    private static func onQuitWindow(space: UUID, size: NSSize, sidebar: Bool, dark: Bool, _ body: (NSView) throws -> Void) throws {
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let first = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "GitHub")
+        let second = manager.newTab(url: URL(string: "about:blank"), spaceID: space, title: "Hacker News")
+        manager.makeSplit(first, with: second)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: size.width, height: size.height))
+        defer { controller.window?.close() }
+        controller.window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        controller.root.frame = NSRect(origin: .zero, size: size)
+        if !sidebar { controller.toggleBrowserSidebar(nil) }
+        controller.root.layoutSubtreeIfNeeded()
+        Self.pump(0.4)
+        let host = try #require(controller.window?.contentView)
+        try body(host)
+    }
+
+    /// Measures the compact card up in `host` on its pixels, saves it as `file`.png (and the annotated copy when
+    /// `measured` says light or dark), then cancels it.
+    private static func measureQuit(in host: NSView, name: String, file: String, measured: Bool?, twoLines: Bool) throws {
+        Self.pump(0.6)
+        let sheet = try #require(host.subviews.last as? ConfirmSheet)
+        let panel = try #require(sheet.subviews.first { $0 is FloatingPanelView })
+        let rep = try Self.render(host)
+        let png = try #require(rep.representation(using: .png, properties: [:]))
+        try FileManager.default.createDirectory(at: Self.shots, withIntermediateDirectories: true)
+        try png.write(to: Self.shots.appendingPathComponent("\(file).png"))
+        let inset = Tokens.Dialog.compactInset
+        let card = try #require(panel as? FloatingPanelView)
+        let (icon, title, message) = try #require(sheet.debugCompact)
+        let W = panel.bounds.width, H = panel.bounds.height
+        // Corners concentric with the buttons' corners: 24 + 12.
+        #expect(card.radius == 36 && card.radius == inset + Tokens.Dialog.compactButtonRadius, "\(name) radius \(card.radius)")
+        #expect(panel.frame.width == min(340, host.bounds.width - Tokens.Space.x6 * 2), "\(name) \(panel.frame)")
+        let buttons = Self.all(panel).compactMap { $0 as? PillButton }.filter { !$0.isHidden }.map { ($0, $0.convert($0.bounds, to: panel)) }
+            .sorted { $0.1.minX < $1.1.minX }
+        #expect(buttons.count == 2, "\(name)")
+        #expect(Set(buttons.map(\.1.width)).count == 1, "\(name) \(buttons.map(\.1))")
+        // No ring on either, rounded rectangles 36 tall; the default in the deep accent with white words, light or dark.
+        for (button, frame) in buttons {
+            #expect(button.layer?.borderWidth == 0, "\(name) \(button.title) ring")
+            #expect(button.layer?.cornerRadius == 12, "\(name) \(button.title) radius")
+            #expect(frame.height == 36, "\(name) \(button.title) height \(frame.height)")
+            #expect(button.font == Tokens.Font.body(.medium), "\(name) \(button.title) font")
+        }
+        #expect(title.font == Tokens.Font.title(.semibold) && message.font == Tokens.Font.body(), "\(name) fonts")
+        if let quit = buttons.last?.0, let ink = quit.debugInk?.usingColorSpace(.sRGB) {
+            #expect(ink.redComponent > 0.95 && ink.greenComponent > 0.95 && ink.blueComponent > 0.95, "\(name) Quit ink \(ink)")
+        }
+        // Each button's words centered by their caps.
+        for (button, _) in buttons {
+            for label in Self.all(button).compactMap({ $0 as? Label }) where !label.isHidden {
+                let caps = label.capsSpan
+                let mid = label.frame.minY + (caps.top + caps.bottom) / 2
+                #expect(abs(mid - button.bounds.height / 2) < 0.5, "\(name) \(label.stringValue) \(mid)")
+            }
+        }
+        // Everything below is measured on the picture's pixels, in points from the card's top-left corner.
+        let panelInHost = panel.convert(panel.bounds, to: host)
+        let origin = NSPoint(x: panelInHost.minX, y: host.isFlipped ? panelInHost.minY : host.bounds.height - panelInHost.maxY)
+        let ground = try #require(rep.colorAt(x: Int((origin.x + 8) * 2), y: Int((origin.y + H / 2) * 2))?.usingColorSpace(.deviceRGB))
+        func scan(_ rect: NSRect, _ threshold: CGFloat) -> NSRect? {
+            let x0 = Int((origin.x + rect.minX) * 2), x1 = Int((origin.x + rect.maxX) * 2)
+            let y0 = Int((origin.y + rect.minY) * 2), y1 = Int((origin.y + rect.maxY) * 2)
+            var found: (Int, Int, Int, Int)?
+            for y in y0..<y1 { for x in x0..<x1 {
+                guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
+                let d = abs(c.redComponent - ground.redComponent) + abs(c.greenComponent - ground.greenComponent) + abs(c.blueComponent - ground.blueComponent)
+                guard d > threshold else { continue }
+                if let f = found { found = (min(f.0, x), max(f.1, x), min(f.2, y), max(f.3, y)) } else { found = (x, x, y, y) }
+            } }
+            guard let f = found else { return nil }
+            return NSRect(x: CGFloat(f.0) / 2 - origin.x, y: CGFloat(f.2) / 2 - origin.y, width: CGFloat(f.1 - f.0 + 1) / 2, height: CGFloat(f.3 - f.2 + 1) / 2)
+        }
+        func box(_ rect: NSRect, _ threshold: CGFloat) throws -> NSRect { try #require(scan(rect, threshold), "\(name) nothing drawn in \(rect)") }
+        // The icon's art by its own pixels: its blue, not the gray shadow macOS draws round it on a light card, nor the
+        // card, which in dark mode is near the art's dark navy.
+        let art = try #require({ () -> NSRect? in
+            let r = icon.convert(icon.bounds, to: panel).insetBy(dx: -2, dy: -2)
+            var found: (Int, Int, Int, Int)?
+            for y in Int((origin.y + r.minY) * 2)..<Int((origin.y + r.maxY) * 2) { for x in Int((origin.x + r.minX) * 2)..<Int((origin.x + r.maxX) * 2) {
+                guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB), c.blueComponent - c.redComponent > 0.1 else { continue }
+                if let f = found { found = (min(f.0, x), max(f.1, x), min(f.2, y), max(f.3, y)) } else { found = (x, x, y, y) }
+            } }
+            return found.map { NSRect(x: CGFloat($0.0) / 2 - origin.x, y: CGFloat($0.2) / 2 - origin.y, width: CGFloat($0.1 - $0.0 + 1) / 2, height: CGFloat($0.3 - $0.2 + 1) / 2) }
+        }(), "\(name) no icon art")
+        #expect(abs(art.height - 64) <= 0.5, "\(name) icon art \(art)")
+        #expect(abs(art.width - 64) <= 0.5, "\(name) icon art \(art)")
+        // The title and message frames overlap, so the text is read as rows: the first run of inked rows is the
+        // title, the rest the message.
+        let text = title.convert(title.bounds, to: panel).union(message.convert(message.bounds, to: panel))
+        var runs: [NSRect] = []
+        var y = text.minY
+        while y < text.maxY {
+            if let row = scan(NSRect(x: text.minX, y: y, width: text.width, height: 0.5), 0.25) {
+                if let last = runs.last, abs(last.maxY - row.minY) < 0.01 { runs[runs.count - 1] = last.union(row) } else { runs.append(row) }
+            }
+            y += 0.5
+        }
+        let words = try #require(runs.first, "\(name) no title")
+        let rest = Array(runs.dropFirst())
+        let lines = try #require(rest.first.map { first in rest.reduce(first) { $0.union($1) } }, "\(name) no message")
+        let cancelBox = try box(try #require(buttons.first).1.insetBy(dx: -2, dy: -2), 0.06)
+        let quitBox = try box(try #require(buttons.last).1.insetBy(dx: -2, dy: -2), 0.3)
+        #expect(abs(cancelBox.height - 36) <= 0.5 && abs(quitBox.height - 36) <= 0.5, "\(name) buttons \(cancelBox) \(quitBox)")
+        #expect(abs(quitBox.minX - cancelBox.maxX - 10) <= 0.5, "\(name) button gap \(quitBox.minX - cancelBox.maxX)")
+        // One margin all round: the icon's art to the top, the buttons to the sides and the foot.
+        let margins = ["top": art.minY, "left": cancelBox.minX, "right": W - quitBox.maxX, "bottom": H - max(cancelBox.maxY, quitBox.maxY)]
+        for (side, m) in margins { #expect(abs(m - 24) <= 0.5, "\(name) \(side) margin \(m)") }
+        #expect(abs(art.midX - W / 2) <= 0.5, "\(name) icon middle \(art.midX)")
+        // The words inside that margin, centered.
+        for text in [words, lines] {
+            #expect(text.minX >= inset && W - text.maxX >= inset, "\(name) text \(text)")
+            #expect(abs(text.midX - W / 2) <= 1, "\(name) text middle \(text.midX)")
+        }
+        let gaps = ["art to title": words.minY - art.maxY, "title to message": lines.minY - words.maxY,
+                    "message to buttons": min(cancelBox.minY, quitBox.minY) - lines.maxY]
+        #expect(abs(gaps["art to title", default: 0] - 16) <= 0.5, "\(name) \(gaps)")
+        #expect(abs(gaps["title to message", default: 0] - 6) <= 0.5, "\(name) \(gaps)")
+        #expect(abs(gaps["message to buttons", default: 0] - 24) <= 0.5, "\(name) \(gaps)")
+        let written = message.stringValue.components(separatedBy: "\n")
+        if twoLines {
+            // Two lines near-equal, neither a lone word.
+            #expect(written.count == 2 && written.allSatisfy { $0.split(separator: " ").count > 1 }, "\(name) \(written)")
+            let messageFont = try #require(message.font)
+            let widths = written.map { ($0 as NSString).size(withAttributes: [.font: messageFont]).width }
+            #expect((widths.max() ?? 0) - (widths.min() ?? 0) < 40, "\(name) line widths \(widths)")
+        }
+        print("PanelPolishShots quit \(name) panel=\(panel.frame) radius=\(card.radius) art=\(art) margins=\(margins) gaps=\(gaps) buttons=\(cancelBox) \(quitBox) lines=\(written) messageHeight=\(lines.height)")
+        if let dark = measured {
+            try Self.saveMeasured(rep, card: NSRect(origin: origin, size: panel.bounds.size), margins: margins, gaps: gaps,
+                                  parts: (art, words, lines, cancelBox, quitBox), dark: dark)
+        }
+        sheet.debugCancel()
+        Self.pump(0.4)
     }
 }
 

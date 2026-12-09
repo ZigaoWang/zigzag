@@ -5,6 +5,10 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 ## [Unreleased]
 
+### Changed
+
+- The sheet that asks before quitting is larger and easier to read, with even space around its icon, words and buttons.
+
 ### Fixed
 
 - An extension that saves pages as files, like SingleFile, always hears when its download finishes, even on a busy Mac.

@@ -4,6 +4,10 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 
 ## [Unreleased]
 
+### Gewijzigd
+
+- De vraag voordat je stopt is groter en beter leesbaar, met evenveel ruimte rond het symbool, de tekst en de knoppen.
+
 ### Opgelost
 
 - Een extensie die pagina's als bestanden bewaart, zoals SingleFile, hoort altijd wanneer haar download klaar is, ook op een drukke Mac.

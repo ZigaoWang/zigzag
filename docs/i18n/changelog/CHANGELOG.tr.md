@@ -4,6 +4,10 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 
 ## [Unreleased]
 
+### Değişiklikler
+
+- Çıkmadan önce soran pencere daha büyük ve okunması daha kolay; simgenin, yazının ve düğmelerin çevresindeki boşluklar eşit.
+
 ### Düzeltmeler
 
 - SingleFile gibi sayfaları dosya olarak kaydeden bir uzantı, Mac yoğun olsa bile indirmesinin bittiğini her zaman öğrenir.
