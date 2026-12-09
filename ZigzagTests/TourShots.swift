@@ -263,7 +263,7 @@ struct TourShots {
                     if tour.debugRowTop > 0 { for words in tour.debugWords { #expect(words.frame.maxY <= min(keep.minY, end.minY), "\(shot) words over the answers") } }
                     for words in tour.debugWords {
                         // Stacked, at the inset; on the round-ended row, in by the curve.
-                        let lead = tour.debugRowTop > 0 ? p : Tokens.Tour.wordsLead
+                        let lead = tour.debugRowTop > 0 ? Tokens.Tour.stackLead : Tokens.Tour.wordsLead
                         #expect(words.frame.minX + Label.inset == lead, "\(shot) words at \(words.frame.minX)")
                         #expect(words.fitsOneLine(words.frame.width) || words.height(forWidth: words.frame.width) <= words.frame.height + 0.5,
                                 "\(shot) “\(words.stringValue)” cut \(words.frame)")
@@ -408,7 +408,7 @@ struct TourShots {
                     for words in tour.debugWords {
                         if narrow {
                             // Every word reads, left at the inset, above the row.
-                            #expect(words.frame.minX + Label.inset == p && words.frame.maxX - Label.inset <= W - p + 0.5, "\(shot) words \(words.frame)")
+                            #expect(words.frame.minX + Label.inset == T.stackLead && words.frame.maxX - Label.inset <= W - p + 0.5, "\(shot) words \(words.frame)")
                             #expect(words.height(forWidth: words.frame.width) <= words.frame.height + 0.5, "\(shot) words cut \(words.frame)")
                             #expect(words.frame.maxY <= rise + p - Tokens.Tour.stackGap + 0.5, "\(shot) words into the row \(words.frame) row \(rise)")
                         } else {
@@ -478,7 +478,9 @@ struct TourShots {
                 let shot = "card-confirm-\(narrow ? "narrow-" : "")\(dark ? "dark" : "light")"
                 let rep = try save(content, shot)
                 let W = card.bounds.width, H = card.bounds.height
-                #expect(card.frame == stepFrame, "\(shot) card \(card.frame), step card \(stepFrame)")
+                // As wide as the step's card, its foot where the step's was; stacked, only as tall as its own words and answers.
+                #expect(card.frame.width == stepFrame.width && card.frame.minX == stepFrame.minX && card.frame.maxY == stepFrame.maxY
+                        && (narrow ? card.frame.height <= stepFrame.height : card.frame == stepFrame), "\(shot) card \(card.frame), step card \(stepFrame)")
                 // In a narrow window the step card was stacked: so is the question, its words above, its answers below.
                 let rise = tour.debugRowTop
                 #expect((rise > 0) == narrow && H == T.controlSide + p * 2 + rise, "\(shot) height \(H) row \(rise)")
@@ -527,7 +529,7 @@ struct TourShots {
                 let words = tour.debugWords
                 #expect(words.count == 2)
                 let top = try #require(words.first), under = try #require(words.last)
-                let lead = narrow ? p : T.wordsLead
+                let lead = narrow ? T.stackLead : T.wordsLead
                 #expect(top.frame.minX + Label.inset == lead, "\(shot) words at \(top.frame.minX + Label.inset)")
                 let block = (top: top.frame.minY, bottom: under.frame.maxY)
                 // The words' ink starts at the lead, give or take a glyph's side: on the row as far in as Keep Going's word is
@@ -542,10 +544,22 @@ struct TourShots {
                 if !narrow { #expect(abs((W - keepWord) - lead) <= 1, "\(shot) Keep Going's word from the right \(W - keepWord), words \(lead)") }
                 lines.append("words ink \(ink) left \(ink.minX) top \(ink.minY) bottom \(H - ink.maxY) block \(block)")
                 if narrow {
-                    // Stacked: every word reads, wrapped above the answers.
+                    // Stacked: every word reads, wrapped above the answers, and the answers right under them, no gap.
                     for label in words {
                         #expect(label.height(forWidth: label.frame.width) <= label.frame.height + 0.5 && label.frame.maxY <= rise + p, "\(shot) \(label.frame)")
                     }
+                    #expect(abs(under.frame.maxY + T.stackGap - (rise + p)) <= 0.5, "\(shot) words end \(under.frame.maxY), answers \(rise + p)")
+                    // The title's ink corner as far from the card's top-left curve as the answers' ends are from the
+                    // bottom-right one: the inset.
+                    // Read from just inside the curve at the line box's top, where it comes farthest in.
+                    let rise0 = max(0, r - top.frame.minY)
+                    let fromTop = ceil(r - (r * r - rise0 * rise0).squareRoot()) + 3
+                    let titleInk = try box(NSRect(x: fromTop, y: top.frame.minY, width: W - fromTop - 4, height: top.lineHeight), ground, 0.2)
+                    let caps = top.frame.minY + top.capsSpan.top
+                    #expect(abs(caps - T.stackLead) <= 0.5, "\(shot) title caps top \(caps)")
+                    let toCurve = r - ((r - titleInk.minX) * (r - titleInk.minX) + (r - caps) * (r - caps)).squareRoot()
+                    #expect(abs(toCurve - p) <= 0.5, "\(shot) title corner to the curve \(toCurve)")
+                    lines.append("title ink \(titleInk) caps \(caps) to the curve \(toCurve)")
                 } else {
                     #expect(abs(block.top - (H - block.bottom)) <= 0.5, "\(shot) words block \(block) in \(H)")
                     for label in words {
@@ -570,6 +584,9 @@ struct TourShots {
                     pump(0.3)
                     #expect(!tour.debugAsksToEnd && GuidedTour.debugCurrent === tour && !tour.debugIsEnding, "\(shot) key \(code) kept going")
                 }
+                // Back on the step, the card glides back to the step's size.
+                pump(0.6)
+                #expect(card.frame == stepFrame, "\(shot) back to \(card.frame), step card \(stepFrame)")
             }
         }
     }

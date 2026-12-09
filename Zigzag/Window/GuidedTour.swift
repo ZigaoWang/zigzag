@@ -673,8 +673,9 @@ final class GuidedTour: NSView {
             if askedHeight > 0 || size.width > room {
                 stacked = true
                 let width = max(Tokens.Tour.minCardWidth, min(size.width, floor(room)))
+                // Its own height, not the step's: no gap between the words and the answers. The card glides to it.
                 let extra = answersStack(width) ? Tokens.Tour.controlSide + Tokens.Tour.answerGap : 0
-                size = NSSize(width: width, height: max(askedHeight, stackedHeight(d, width: width) + extra))
+                size = NSSize(width: width, height: stackedHeight(d, width: width) + extra)
             }
         } else if size.width > room {
             stacked = true
@@ -690,13 +691,22 @@ final class GuidedTour: NSView {
     /// row. As tall as the tallest step's in this language, so it doesn't jump from step to step.
     private func stackedHeight(_ d: Display, width: CGFloat) -> CGFloat {
         typealias T = Tokens.Tour
-        let frame = width - T.inset * 2 + Label.inset * 2
+        let frame = stackedWordsWidth(width)
         // Measured as they'll be drawn: wrapping, not cut at the end of one line.
         [title, note].forEach { $0.fitLines(frame) }
         var words = title.height(forWidth: frame) + (d.note.isEmpty ? 0 : 2 + note.height(forWidth: frame))
         if !step.isHidden { words += ceil(step.lineHeight) + 2 }
         if !d.isDone, !step.isHidden { words = max(words, stepsWords(frame)) }
-        return T.inset - 2 + words + T.stackGap + T.controlSide + T.inset
+        return stackedWordsTop + words + T.stackGap + T.controlSide + T.inset
+    }
+
+    /// A stacked card's words' frame width: `stackLead` in from both sides.
+    private func stackedWordsWidth(_ width: CGFloat) -> CGFloat { width - Tokens.Tour.stackLead * 2 + Label.inset * 2 }
+
+    /// Where a stacked card's first line box starts, so its caps' top is `stackLead` down.
+    private var stackedWordsTop: CGFloat {
+        let first: NSTextField = step.isHidden ? title : step
+        return ((Tokens.Tour.stackLead - first.capsSpan.top) * 2).rounded() / 2
     }
 
     /// The tallest step's count, title and note, stacked in a frame this wide.
@@ -1033,7 +1043,7 @@ final class GuidedTour: NSView {
         let isStacked = stacked
         let top: CGFloat = isStacked ? size.height - T.rowHeight : 0
         let height = size.height - top
-        [title, note].forEach { $0.fitLines(isStacked ? width - p * 2 + Label.inset * 2 : .greatestFiniteMagnitude) }
+        [title, note].forEach { $0.fitLines(isStacked ? stackedWordsWidth(width) : .greatestFiniteMagnitude) }
         var x = p
         if d.isDone, !d.asksToEnd {
             // The circle, not its frame, `inset` from the edge.
@@ -1080,17 +1090,17 @@ final class GuidedTour: NSView {
             note.frame = NSRect(x: lx, y: title.frame.maxY + 2, width: min(note.inkWidth, room) + Label.inset * 2, height: note.lineHeight)
         }
         guard isStacked else { return }
-        // The count, the title and the note, each across the whole card from its left inset.
-        let frame = width - p * 2 + Label.inset * 2
-        var y = p - 2
+        // The count, the title and the note, each across the card, clear of its top corners' curve.
+        let frame = stackedWordsWidth(width), lead = T.stackLead - Label.inset
+        var y = stackedWordsTop
         if !step.isHidden {
-            step.frame = NSRect(x: p - Label.inset, y: y, width: ceil(step.inkWidth) + Label.inset * 2, height: step.lineHeight)
+            step.frame = NSRect(x: lead, y: y, width: ceil(step.inkWidth) + Label.inset * 2, height: step.lineHeight)
             y = step.frame.maxY + 2
         }
         let th = title.height(forWidth: frame)
-        title.frame = NSRect(x: p - Label.inset, y: y, width: frame, height: th)
+        title.frame = NSRect(x: lead, y: y, width: frame, height: th)
         if !note.isHidden {
-            note.frame = NSRect(x: p - Label.inset, y: title.frame.maxY + 2, width: frame, height: note.height(forWidth: frame))
+            note.frame = NSRect(x: lead, y: title.frame.maxY + 2, width: frame, height: note.height(forWidth: frame))
         }
     }
 }

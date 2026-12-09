@@ -471,6 +471,9 @@ enum Tokens {
         static let skipPad: CGFloat = Space.x3
         /// Words that lead a one-row card, its ends round: as far in as an answer's word is from the other end.
         static let wordsLead: CGFloat = inset + skipPad
+        /// A stacked card's words, left and caps top: their ink's corner (a letter's side bearing past the frame) as far
+        /// from the card's corner curve as the answers' round ends are from it, `inset`.
+        static let stackLead: CGFloat = (cardRadius - (cardRadius - inset) / 2.squareRoot()).rounded(.down)
         static let skipGap: CGFloat = Space.x1 + 2
         /// End Tour's ×: its ink box, round caps included, and its stroke.
         static let endGlyph: CGFloat = 10
