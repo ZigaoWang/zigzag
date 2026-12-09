@@ -5133,7 +5133,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tekerleğin her tıkı daha kısa bir adım kaydırır ve süzülür. Dokunmatik yüzeyler etkilenmez."
+            "value" : "Tekerleğin her tıkı daha kısa bir adım kaydırır ve süzülür. İzleme dörtgenleri etkilenmez."
           }
         },
         "zh-Hans" : {
@@ -185895,7 +185895,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dokunmatik yüzeyde iki parmakla yana kaydırın. Kapalıyken web siteleri her kaydırmayı alır."
+            "value" : "İzleme dörtgeninde iki parmakla yana kaydırın. Kapalıyken web siteleri her kaydırmayı alır."
           }
         },
         "zh-Hans" : {
