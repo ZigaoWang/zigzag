@@ -21,8 +21,8 @@ final class CapturePreview: FloatingPanelView {
     private let copyButton: PillButton
     private let saveButton: PillButton
     private let shareButton: PillButton
-    /// The tab overview's ×, in the picture's top-right corner while the pointer is on the card.
-    private let closeButton = CardCloseButton(toolTip: String(localized: "Close", comment: "Tooltip of the × on the card a capture leaves in the page's corner: puts the card away."))
+    /// In the picture's top-right corner while the pointer is on the card.
+    private let closeButton = PictureCloseButton(toolTip: String(localized: "Close", comment: "Tooltip of the × on the card a capture leaves in the page's corner: puts the card away."))
     private var tracking: NSTrackingArea?
     private var monitors: [Any] = []
     private var hideWork: DispatchWorkItem?
@@ -169,10 +169,8 @@ final class CapturePreview: FloatingPanelView {
         for (i, button) in buttons.enumerated() {
             button.frame = NSRect(x: Self.pad + CGFloat(i) * (width + Self.pad), y: y, width: width, height: Tokens.Metric.controlHeight)
         }
-        // The disc on the picture's corner diagonal, as on a tab overview card.
-        let side = CardCloseButton.target, out = (CardCloseButton.target - CardCloseButton.disc) / 2
-        let inset = TabThumbnailView.closeInset
-        closeButton.frame = NSRect(x: thumbnail.frame.maxX - inset + out - side, y: thumbnail.frame.minY + inset - out, width: side, height: side)
+        let side = PictureCloseButton.side
+        closeButton.frame = NSRect(x: thumbnail.frame.maxX - Self.pad - side, y: thumbnail.frame.minY + Self.pad, width: side, height: side)
     }
 
     override func updateTrackingAreas() {
@@ -331,8 +329,8 @@ final class SharingWatch: NSObject, NSSharingServicePickerDelegate {
     func sharingServicePicker(_ picker: NSSharingServicePicker, didChoose service: NSSharingService?) { done?() }
 }
 
-/// The capture on the card, never stretched, in a softly rounded frame, picked up to drag out: all of it, or a full
-/// page's top fading out below.
+/// The capture on the card, never stretched, its corners rounded and a hairline round it, picked up to drag out: all
+/// of it, or a tall one's top cut cleanly.
 final class CaptureThumbnail: InteractiveView, NSDraggingSource {
     private let image: NSImage
     /// When a drag ends: whether somewhere took it.
@@ -344,32 +342,28 @@ final class CaptureThumbnail: InteractiveView, NSDraggingSource {
         layer?.cornerRadius = Tokens.Radius.small
         layer?.cornerCurve = .continuous
         layer?.masksToBounds = true
-        layer?.borderWidth = Tokens.Metric.hairline
         setAccessibilityRole(.image)
-        refreshEdge()
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        refreshEdge()
-    }
-
-    private func refreshEdge() { layer?.borderColor = cgColor(Tokens.Color.cardEdge) }
-
-    override func setFrameSize(_ newSize: NSSize) {
-        super.setFrameSize(newSize)
-        // A page's top draws its own edge, so it fades with the picture.
-        layer?.borderWidth = showsTop ? 0 : Tokens.Metric.hairline
         needsDisplay = true
     }
 
-    /// Showing only a full page's top.
-    var showsTop: Bool { CaptureGeometry.thumbnailShowsTop(for: image.size, in: bounds.size) }
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        needsDisplay = true
+    }
 
-    /// How far up a page's top fades out.
-    private static let fade = Tokens.Space.x12
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        needsDisplay = true
+    }
+
+    /// Showing only a tall capture's top.
+    var showsTop: Bool { CaptureGeometry.thumbnailShowsTop(for: image.size, in: bounds.size) }
 
     override func stateDidChange(animated: Bool) {}
 
@@ -383,32 +377,18 @@ final class CaptureThumbnail: InteractiveView, NSDraggingSource {
         // Clipped to the frame's corners however it is drawn (a drag image, a picture of the card).
         NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius).addClip()
         // A strip thinner than the frame sits on a quiet backdrop.
-        if rect.width < bounds.width - 0.5 || rect.height < bounds.height - 0.5 {
+        if rect.height < bounds.height - 0.5 {
             Tokens.Color.fieldFill.setFill()
             bounds.fill()
         }
-        let hints: [NSImageRep.HintKey: Any] = [.interpolation: NSImageInterpolation.high.rawValue]
-        guard showsTop, let context = NSGraphicsContext.current?.cgContext else {
-            image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: hints)
-            return
-        }
-        let hairline = Tokens.Metric.hairline
-        context.saveGState()
-        NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius).addClip()
-        // Drawn as one group, so the fade clears only the picture and its edge.
-        context.beginTransparencyLayer(auxiliaryInfo: nil)
-        image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: hints)
-        let edge = NSBezierPath(roundedRect: bounds.insetBy(dx: hairline / 2, dy: hairline / 2), xRadius: radius, yRadius: radius)
-        edge.lineWidth = hairline
-        Tokens.Color.cardEdge.setStroke()
+        image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
+                   hints: [.interpolation: NSImageInterpolation.high.rawValue])
+        // One device pixel inside the edge, so a white capture keeps its shape on a light card.
+        let line = 1 / (window?.backingScaleFactor ?? 2)
+        let edge = NSBezierPath(roundedRect: bounds.insetBy(dx: line / 2, dy: line / 2), xRadius: radius - line / 2, yRadius: radius - line / 2)
+        edge.lineWidth = line
+        Tokens.Color.separator.setStroke()
         edge.stroke()
-        // The page goes on: its foot fades into the card.
-        context.setBlendMode(.destinationOut)
-        let band = NSRect(x: 0, y: bounds.height - Self.fade, width: bounds.width, height: Self.fade)
-        // Gone before the last rows, so the foot is the card's color in light and dark.
-        NSGradient(colorsAndLocations: (.clear, 0), (NSColor(white: 0, alpha: 0.4), 0.4), (.black, 0.8))?.draw(in: band, angle: 90)
-        context.endTransparencyLayer()
-        context.restoreGState()
     }
 
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation { .copy }
@@ -450,5 +430,47 @@ nonisolated final class CaptureFilePromise: NSFilePromiseProvider, NSFilePromise
         } catch {
             completionHandler(error)
         }
+    }
+}
+
+/// The × over a capture: a white × on a dark blurred disc in light and dark alike, so it reads on any picture.
+final class PictureCloseButton: InteractiveView {
+    static let side = Tokens.Space.x6
+    private let blur: NSVisualEffectView = {
+        let view = NSVisualEffectView()
+        view.material = .hudWindow
+        view.blendingMode = .withinWindow
+        view.state = .active
+        view.appearance = NSAppearance(named: .darkAqua)
+        view.wantsLayer = true
+        view.layer?.cornerRadius = PictureCloseButton.side / 2
+        view.layer?.masksToBounds = true
+        return view
+    }()
+    private let shade = ColorView()
+    private let glyph = CrossView()
+
+    init(toolTip: String) {
+        super.init(frame: NSRect(x: 0, y: 0, width: Self.side, height: Self.side))
+        pressScales = true
+        shade.layer?.cornerRadius = Self.side / 2
+        glyph.tint = .white
+        glyph.setAccessibilityElement(false)
+        [blur, shade, glyph].forEach { addSubview($0) }
+        self.toolTip = toolTip
+        setAccessibilityLabel(toolTip)
+        setAccessibilityRole(.button)
+        stateDidChange(animated: false)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layout() {
+        super.layout()
+        [blur, shade, glyph].forEach { $0.frame = bounds }
+    }
+
+    override func stateDidChange(animated: Bool) {
+        shade.color = NSColor(white: 0, alpha: isPressed ? 0.62 : isHovered ? 0.55 : 0.45)
     }
 }

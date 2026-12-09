@@ -600,9 +600,10 @@ The rules behind them, from animations.dev, Emil Kowalski's writing and Apple's 
   Element (the chosen one the soft card), a hairline, Full Page and Visible, Capture (the one prominent pill, once an
   area is drawn) and ×, names dropped for icons alone in a narrow pane; keys in the tooltips (A, E, F, V, Return,
   Esc). After it, the card in the page's bottom right, `capturePreviewWidth`, growing out of that corner: the picture
-  edge to edge at its own shape, `panelButtonInset` from the card's edge at `Radius.control` (a capture taller than
-  `capturePreviewMaxImage` shows its top fading out below; a banner just gets shorter), the tab overview's round ×
-  in its top-right corner while the pointer is on the card, then Copy (Copied with a checkmark for a moment after
+  edge to edge at its own shape, `panelButtonInset` from the card's edge at `Radius.control` with a one-pixel
+  `separator` line inside its edge (a capture taller than `capturePreviewMaxImage` is cut cleanly at its top; a
+  banner just gets shorter), a white × on a dark blurred disc (`PictureCloseButton`, `Space.x6`) the same inset
+  inside its top-right corner while the pointer is on the card, in light and dark alike, then Copy (Copied with a checkmark for a moment after
   copying), Save and Share as three equal soft-fill buttons, the quit card's look; a longer translation widens them
   and the card. It goes after six seconds unless the pointer is on it, or at a click elsewhere or Esc.
 - **Full screen in the page** (`PageFullScreen`, #168): with Settings › Tabs › Full screen videos fill set to The Page,

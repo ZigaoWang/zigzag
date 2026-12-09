@@ -52,8 +52,6 @@ struct PanelPolishShots {
             NSRect(x: rect.width * 0.08, y: rect.height * 0.18, width: rect.width * 0.5, height: rect.height * 0.1).fill()
             NSColor(white: 0.85, alpha: 1).setFill()
             for i in 0..<5 { NSRect(x: rect.width * 0.08, y: rect.height * (0.36 + Double(i) * 0.1), width: rect.width * 0.84, height: rect.height * 0.04).fill() }
-            NSColor(calibratedRed: 0.9, green: 0.4, blue: 0.3, alpha: 1).setFill()
-            NSRect(x: 0, y: rect.height - 4, width: rect.width, height: 4).fill()
             return true
         }
     }
@@ -597,11 +595,11 @@ struct PanelPolishShots {
     ]
 
     /// The parts of a capture card, in its own (flipped) points.
-    static func captureParts(_ card: CapturePreview) throws -> (picture: NSRect, buttons: [PillButton], close: CardCloseButton) {
+    static func captureParts(_ card: CapturePreview) throws -> (picture: NSRect, buttons: [PillButton], close: PictureCloseButton) {
         let views = all(card)
         let picture = try #require(views.first { $0 is CaptureThumbnail })
         let buttons = views.compactMap { $0 as? PillButton }.sorted { $0.frame.minX < $1.frame.minX }
-        let close = try #require(views.compactMap { $0 as? CardCloseButton }.first)
+        let close = try #require(views.compactMap { $0 as? PictureCloseButton }.first)
         return (picture.convert(picture.bounds, to: card), buttons, close)
     }
 
@@ -687,10 +685,9 @@ struct PanelPolishShots {
                 let inner = Tokens.Radius.panel - pad
                 for button in buttons { #expect(button.cornerRadius == inner) }
                 #expect(abs((Self.all(card).first { $0 is CaptureThumbnail }?.layer?.cornerRadius ?? 0) - inner) < 0.01)
-                // The ×'s disc inside the picture's corner, on its diagonal.
-                let disc = close.convert(close.debugDiscFrame, to: card)
-                let inset = TabThumbnailView.closeInset
-                #expect(abs(p.maxX - disc.maxX - inset) < 0.01 && abs(disc.minY - p.minY - inset) < 0.01, "\(name) \(disc)")
+                // The × inside the picture, the inset from its top and right edges.
+                let x = close.convert(close.bounds, to: card)
+                #expect(abs(p.maxX - x.maxX - pad) < 0.01 && abs(x.minY - p.minY - pad) < 0.01 && x.width == PictureCloseButton.side, "\(name) \(x)")
 
                 // On the pixels, at 2x.
                 let rep = try Self.render(host)

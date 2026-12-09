@@ -146,22 +146,25 @@ struct PanelMotionShots {
             card.frame = NSRect(x: 24, y: 24, width: size.width, height: size.height)
             content.addSubview(card)
             card.layoutSubtreeIfNeeded()
-            let close = try #require(Self.all(card).compactMap { $0 as? CardCloseButton }.first)
+            let close = try #require(Self.all(card).compactMap { $0 as? PictureCloseButton }.first)
             #expect(close.isHidden)
             card.showClose(true)
             close.isHovered = true
             card.layoutSubtreeIfNeeded()
             _ = try Self.render(card, "capture-card", dark: dark)
             let picture = try #require(Self.all(card).first { $0 is CaptureThumbnail })
-            let disc = close.convert(close.debugDiscFrame, to: card)
-            #expect(picture.frame.contains(disc), "\(disc) in \(picture.frame)")
+            #expect(picture.frame.contains(close.frame), "\(close.frame) in \(picture.frame)")
+            // White over a dark disc in either appearance.
+            let rep = try Self.render(card, "capture-card-close", dark: dark)
+            let disc = Self.pixel(rep, close.frame.minX + 4, close.frame.midY)
+            #expect(Self.luminance(disc) < 0.3, "disc \(disc)")
             card.showClose(false)
             #expect(close.isHidden)
         }
     }
 
-    /// A full page's foot fades all the way into the card: its last rows are the card's color.
-    @Test func captureCardFullPageFade() throws {
+    /// A tall capture is cut cleanly at the card's tallest picture: its last row is the page's own, no fade.
+    @Test func captureCardFullPageCutsCleanly() throws {
         for dark in [false, true] {
             let card = CapturePreview(image: Self.pagePicture(NSSize(width: 1280, height: 6000)), data: Data(), name: "Capture.png", note: nil)
             let size = card.fittingSize
@@ -173,9 +176,11 @@ struct PanelMotionShots {
             let rep = try Self.render(card, "capture-card-full-page", dark: dark)
             let picture = try #require(Self.all(card).first { $0 is CaptureThumbnail })
             let p = picture.frame
-            let foot = Self.pixel(rep, p.midX, p.maxY - 0.5)
-            let card0 = Self.pixel(rep, p.midX, p.maxY + 2)
-            #expect(Self.contrast(foot, card0) < 1.05, "foot \(foot) card \(card0)")
+            #expect(p.height == Tokens.Metric.capturePreviewMaxImage)
+            // The page's white margin, just above the cut, at the full brightness of its top.
+            let foot = Self.pixel(rep, p.minX + 6, p.maxY - 2)
+            let top = Self.pixel(rep, p.minX + 6, p.minY + p.height * 0.5)
+            #expect(Self.contrast(foot, top) < 1.02, "foot \(foot) middle \(top)")
         }
     }
 
