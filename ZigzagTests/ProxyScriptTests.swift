@@ -263,6 +263,26 @@ struct ProxyTunnelTests {
         #expect(work.profile.store.proxyConfigurations.isEmpty)
     }
 
+    /// A given script that doesn't load: the set fails with why, and the proxy set before stays.
+    @Test func aScriptThatDoesntLoadKeepsTheProxyBefore() async throws {
+        let work = try await ProfileProxyTests.Workspace()
+        defer { work.cleanUp() }
+        let proxy = work.profile.extensions.bridge.proxy
+        let fixed: [String: Any] = ["mode": "fixed_servers", "rules": ["singleProxy": ["host": "127.0.0.1", "port": 9]]]
+        _ = try await proxy.call("settings.set", args: [["value": fixed]], extensionID: work.id)
+        let before = proxy.summary
+        #expect(before?.contains("127.0.0.1:9") == true)
+        let broken: [String: Any] = ["mode": "pac_script", "pacScript": ["data": "function FindProxyForURL( {"]]
+        do {
+            _ = try await proxy.call("settings.set", args: [["value": broken]], extensionID: work.id)
+            Issue.record("a broken script was set")
+        } catch let error as BridgeError {
+            #expect(error.message.hasPrefix("The PAC script didn't load: line: 1: Uncaught SyntaxError"))
+        }
+        #expect(work.profile.store.proxyConfigurations.count == 1)
+        #expect(proxy.summary == before)
+    }
+
     private func title(loading url: URL, in store: WKWebsiteDataStore) async throws -> String? {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = store

@@ -375,7 +375,7 @@ struct ExtensionScriptTests {
         """)
         context.evaluateScript("__flush()")
         #expect(context.evaluateScript("__seen.map((s) => JSON.stringify(s)).sort().join(' ')").toString()
-                == #"["fixed",1,null] ["incognito",0,"You do not have permission to access incognito preferences."] ["pac",0,"pac_script needs pacScript.data, or a pacScript.url Zigzag can fetch (http, https, data or file)"] ["rejected","Zigzag can't detect proxies on its own: use \"system\" for the Mac's network settings"]"#)
+                == #"["fixed",1,null] ["incognito",0,"You do not have permission to access incognito preferences."] ["pac",0,"pac_script needs pacScript.data, or a pacScript.url Zigzag can fetch (http, https or data)"] ["rejected","Zigzag can't detect proxies on its own: use \"system\" for the Mac's network settings"]"#)
         #expect(context.evaluateScript("chrome.runtime.lastError === undefined").toBool())
     }
 

@@ -39,6 +39,7 @@ struct ProxyRulesTests {
     @Test func modesWebKitCantFollowAreRefused() throws {
         #expect(throws: BridgeError.self) { try ProxyRules.parse(["mode": "pac_script", "pacScript": [:]]) }
         #expect(throws: BridgeError.self) { try ProxyRules.parse(["mode": "pac_script", "pacScript": ["url": "chrome-extension://abc/proxy.pac"]]) }
+        #expect(throws: BridgeError.self) { try ProxyRules.parse(["mode": "pac_script", "pacScript": ["url": "file:///etc/hosts"]]) }
         #expect(throws: BridgeError.self) { try ProxyRules.parse(["mode": "auto_detect"]) }
         #expect(throws: BridgeError.self) { try ProxyRules.parse(["mode": "nonsense"]) }
         #expect(try ProxyRules.parse(["mode": "system"]) == .system)

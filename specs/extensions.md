@@ -252,7 +252,7 @@
 - An extension whose kept proxy was put back at launch but which hasn't loaded, turned off or removed → its proxy is gone at once.
   Test: ProfileProxyTests.aKeptProxyGoesWhenItsExtensionIsTurnedOffBeforeLoading
   Test: ProfileProxyTests.aKeptProxyGoesWhenItsExtensionIsRemovedBeforeLoading
-- An extension's `proxy.settings.set` with a PAC script (`pacScript.data`, or a `pacScript.url` over http, https, data or file) → its profile's pages go directly or through the HTTP, HTTPS, SOCKS4 or SOCKS5 proxy the script names for each host, the next entry tried when one is down; loopback goes directly, as in Chrome; other profiles' pages don't use it; turned off → gone at once.
+- An extension's `proxy.settings.set` with a PAC script (`pacScript.data`, or a `pacScript.url` over http, https or data) → its profile's pages go directly or through the HTTP, HTTPS, SOCKS4 or SOCKS5 proxy the script names for each host, the next entry tried when one is down; loopback goes directly, as in Chrome; other profiles' pages don't use it; turned off → gone at once.
   Test: ProxyTunnelTests.eachHostGoesWhereTheScriptSays
   Test: ProxyTunnelTests.aScriptFetchedFromAURLRuns
   Test: ProxyTunnelTests.anExtensionsScriptRoutesItsProfilesPages
@@ -261,6 +261,8 @@
   Test: ProxyScriptTests.aScriptErrorIsReportedWithItsLine
   Test: ProxyScriptTests.aScriptThatNeverReturnsIsStoppedOffTheMainThread
   Test: ProxyTunnelTests.aFailingScriptGoesDirectUnlessMandatoryAndIsReported
+- An extension's `proxy.settings.set` with a `pacScript.data` that doesn't compile or has no `FindProxyForURL` → the set fails with the script's error, and the proxy before it stays.
+  Test: ProxyTunnelTests.aScriptThatDoesntLoadKeepsTheProxyBefore
 - A constant Zigzag adds to an extension's API, like `scripting.ExecutionWorld` → still there after WebKit has remade the namespace, so a background reading it later doesn't stop.
   Test: ExtensionScriptTests.theSurfacesEnumSurvivesWebKitRemakingTheNamespace
 - A profile removed → its extensions stop, everything they watched or put in pages (downloads, history, timers, message handlers) goes, and nothing of them stays in memory; a download, visit or click that arrives after does nothing.

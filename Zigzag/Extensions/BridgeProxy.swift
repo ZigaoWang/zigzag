@@ -69,6 +69,12 @@ final class BridgeProxy: BridgeNamespace {
                 Self.byStore.setObject(self, forKey: store)
                 throw error
             }
+            // A given script that doesn't load leaves the proxy as it was, as a failed set.
+            if case .script(let source) = parsed, let data = source.data, let failure = await ProxyScript(source: data).check() {
+                refused.insert(extensionID)
+                Self.byStore.setObject(self, forKey: store)
+                throw BridgeError("The PAC script didn't load: \(failure.details)")
+            }
             refused.remove(extensionID)
             settings[extensionID] = value
             save(value, for: extensionID)
@@ -364,10 +370,10 @@ enum ProxyRules {
             guard let script = value["pacScript"] as? [String: Any] else { throw BridgeError("pac_script needs pacScript") }
             let mandatory = script["mandatory"] as? Bool ?? false
             if let data = script.string("data"), !data.isEmpty { return .script(PacSource(data: data, url: nil, mandatory: mandatory)) }
-            if let text = script.string("url"), let url = URL(string: text), ["http", "https", "data", "file"].contains(url.scheme?.lowercased() ?? "") {
+            if let text = script.string("url"), let url = URL(string: text), ["http", "https", "data"].contains(url.scheme?.lowercased() ?? "") {
                 return .script(PacSource(data: nil, url: url, mandatory: mandatory))
             }
-            throw BridgeError("pac_script needs pacScript.data, or a pacScript.url Zigzag can fetch (http, https, data or file)")
+            throw BridgeError("pac_script needs pacScript.data, or a pacScript.url Zigzag can fetch (http, https or data)")
         case "auto_detect":
             throw BridgeError("Zigzag can't detect proxies on its own: use \"system\" for the Mac's network settings")
         default:
