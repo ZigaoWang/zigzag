@@ -1083,8 +1083,10 @@ final class IconButton: InteractiveView {
         if over.frame != imageView.frame { over.frame = imageView.frame }
         Tokens.Motion.withoutAnimation {
             over.isHidden = false
-            imageView.alphaValue = shown
-            over.alphaValue = shown * min(1, max(0, share))
+            // The glyph under fills only what the one over leaves, so the two show as one; at the end, the new ink alone.
+            let top = shown * min(1, max(0, share))
+            imageView.alphaValue = top >= 0.999 * shown ? 0 : (shown - top) / (1 - top)
+            over.alphaValue = top
         }
         inkShown = from.mixed(share, with: to)
     }
