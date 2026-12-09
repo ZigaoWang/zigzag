@@ -125,7 +125,7 @@ import Testing
         #expect(!json.lowercased().contains("password\""))
     }
 
-    /// A folder's place is in the backup and in the restore, whether the library is new or already has the folder.
+    /// A folder's place is in the backup and comes back on a new Mac; one already here keeps its own.
     @Test func aFoldersPlaceSurvivesABackupAndRestore() throws {
         let top = page("top", "Top")
         var space = SpaceInfo(name: "Work", color: .sky)
@@ -143,11 +143,11 @@ import Testing
         #expect(restored.folders?.first?.rank == 0.5)
         let tidy = Library.tidied(restored.bookmarks, restored.folders ?? [])
         #expect(tidy.1.first?.rank == 0.5)
-        // A library that already has the folder, without a place: the backup's place comes over.
+        // A library that already has the folder keeps its own place: the backup's counts other pages.
         var here = space
         here.folders?[0].rank = nil
         let merged = read.merged(into: contents([here]))
-        #expect(merged.contents.spaces[0].folders?.first?.rank == 0.5)
+        #expect(merged.contents.spaces[0].folders?.first?.rank == nil)
     }
 
     @Test func aNewerOrForeignFileIsNotRead() throws {

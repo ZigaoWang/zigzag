@@ -137,8 +137,6 @@ extension ZigzagBackup {
             if let same = folders.firstIndex(where: { $0.id == folder.id }) ?? folders.firstIndex(where: { $0.parentID == parent && $0.name == folder.name }) {
                 folderMap[folder.id] = folders[same].id
                 folders[same].bookmarkIDs += pages
-                // The backup's place, when it has one: restoring it twice keeps the same place both times.
-                if let rank = folder.rank { folders[same].rank = rank }
             } else {
                 var copy = folder
                 copy.id = fresh(folder.id, in: &folderIDs)
