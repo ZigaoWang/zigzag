@@ -11,6 +11,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Die Karte, die eine Aufnahme in der Ecke der Seite hinterlässt, zeigt das Bild größer, randlos in seiner eigenen Form, mit „Kopieren“, „Sichern“ und „Teilen“ als Tasten darunter; „Kopieren“ zeigt nach dem Kopieren kurz „Kopiert“.
 - Nach einer Aufnahme schwebt das Bild selbst in der Ecke der Seite, größer und in seiner eigenen Form, und zeigt kurz „Kopiert“. Zeigst du darauf, erscheinen „Kopieren“ und „Sichern“, dazu „Schließen“ und „Teilen“ in den oberen Ecken; ziehen lässt es sich wie bisher in eine andere App.
 - Hinweise, Fragen und Anmeldefenster einer Website haben über dem Titel so viel Platz wie unter den Tasten, und ihr Text steht bündig mit dem Titel.
+- Die Karte, auf der eine KI-App nach deiner Anmeldung bei einer Website fragt, erklärt in normaler Lesegröße, was kopiert wird.
 
 ### Behoben
 

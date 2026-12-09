@@ -11,6 +11,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - La scheda che una cattura lascia nell’angolo della pagina mostra l’immagine più grande, da bordo a bordo nella sua forma, con Copia, Salva e Condividi come pulsanti sotto; Copia mostra Copiato per un momento dopo la copia.
 - Dopo una cattura, l’immagine stessa fluttua nell’angolo della pagina, più grande e nella sua forma, e mostra Copiato per un momento. Passandoci sopra compaiono Copia e Salva, con Chiudi e Condividi negli angoli in alto; si può trascinare in un’altra app come prima.
 - Avvisi, domande e finestre di accesso di un sito hanno tanto spazio sopra il titolo quanto sotto i pulsanti, e il messaggio è allineato al titolo.
+- La scheda in cui un’app di IA chiede il tuo accesso a un sito spiega cosa copia a una dimensione di lettura normale.
 
 ### Correzioni
 

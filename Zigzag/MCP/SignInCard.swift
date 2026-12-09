@@ -7,13 +7,13 @@ import AppKit
 final class SignInCard: FloatingPanelView {
     private let picture = NSImageView()
     private let questionLabel = Label("", font: Tokens.Font.body(.medium), color: Tokens.Color.textPrimary)
-    private let bodyLabel = Label("", font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
-    private let warningLabel = Label("", font: Tokens.Font.small(.medium), color: Tokens.Color.textPrimary)
-    private let quoteLabel = Label("", font: Tokens.Font.small(), color: Tokens.Color.textTertiary)
+    private let bodyLabel = Label("", font: Tokens.Font.body(), color: Tokens.Color.textSecondary)
+    private let warningLabel = Label("", font: Tokens.Font.body(.medium), color: Tokens.Color.textPrimary)
+    private let quoteLabel = Label("", font: Tokens.Font.detail(), color: Tokens.Color.textSecondary)
     private let fromLabel = Label(String(localized: "From", comment: "Beside the profile menu on the card where an AI app asks for your sign-in to a site: which of your profiles the sign-in is copied from."),
-                                  font: Tokens.Font.small(), color: Tokens.Color.textSecondary)
+                                  font: Tokens.Font.body(), color: Tokens.Color.textSecondary)
     private let fromMenu = DropdownButton()
-    private let fromName = Label("", font: Tokens.Font.small(.medium), color: Tokens.Color.textPrimary)
+    private let fromName = Label("", font: Tokens.Font.body(.medium), color: Tokens.Color.textPrimary)
     private let denyButton = PillButton(title: String(localized: "Don’t Allow", comment: "Button on a site's permission question."))
     private let allowButton = PillButton(title: String(localized: "Allow", comment: "Button on a site's permission question."))
 

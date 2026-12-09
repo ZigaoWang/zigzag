@@ -12,6 +12,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - The card a capture leaves in the page's corner shows the picture larger, edge to edge at its own shape, with Copy, Save and Share as buttons under it; Copy says Copied for a moment after it copies.
 - After a capture, the picture itself floats in the page's corner, larger and at its own shape, and says Copied for a moment. Point at it for Copy and Save, with close and Share in its top corners; drag it into another app as before.
 - A site's alert, question or sign-in sheet has as much space above its title as below its buttons, and its message lines up with its title.
+- The card where an AI app asks for your sign-in to a site explains what it copies at a normal reading size.
 
 ### Fixed
 

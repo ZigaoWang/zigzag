@@ -11,6 +11,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir yakalamanın sayfanın köşesinde bıraktığı kart, görüntüyü kendi biçiminde kenardan kenara daha büyük gösteriyor; altında Kopyala, Kaydet ve Paylaş düğmeleri var. Kopyala, kopyaladıktan sonra kısa bir süre Kopyalandı der.
 - Bir yakalamadan sonra görüntünün kendisi sayfanın köşesinde, kendi biçiminde ve daha büyük olarak durur ve kısa bir süre Kopyalandı der. Üzerine gelince Kopyala ve Kaydet görünür, üst köşelerinde Kapat ve Paylaş vardır; önceden olduğu gibi başka bir uygulamaya sürüklenebilir.
 - Bir sitenin uyarı, soru ve giriş pencerelerinde başlığın üstünde düğmelerin altındaki kadar boşluk var ve mesajları başlıkla aynı hizada.
+- Bir yapay zekâ uygulamasının bir sitedeki oturumunu istediği kart, neyin kopyalandığını normal okuma boyutunda anlatıyor.
 
 ### Düzeltmeler
 
