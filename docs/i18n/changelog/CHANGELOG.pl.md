@@ -21,6 +21,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Okno Zgłoś problem pokazuje cztery sposoby wysłania raportu jako wiersze do kliknięcia, każdy z linijką o tym, co robi, pod krótszą informacją o zawartości raportu.
 - Powiadomienie po uaktualnieniu wygląda jak karta zamykania: ikona aplikacji na górze, tekst wyśrodkowany, Nie teraz i Co nowego obok siebie.
 - Okno Własny user agent pokazuje cały ciąg w kilku wierszach, z ikoną przy tytule jak inne okna; Return nadal go zatwierdza.
+- Okna rozmiaru strony pokazują szerokość i wysokość obok siebie, a każde pole jest tak szerokie, jak potrzeba na rozmiar.
 
 ### Naprawiono
 

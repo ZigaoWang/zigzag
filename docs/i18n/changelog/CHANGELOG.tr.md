@@ -21,6 +21,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sorun Bildir, raporu göndermenin dört yolunu tıklanabilir satırlar olarak, her birinde ne yaptığını söyleyen bir satırla, raporun içeriğine dair daha kısa bir notun altında listeliyor.
 - Güncellemeden sonraki not, çıkış kartının görünümünü alıyor: uygulama simgesi üstte, yazı ortada, Şimdi Değil ve Yenilikler aynı satırda.
 - Özel Kullanıcı Aracısı penceresi aracının tamamını birkaç satıra bölerek gösteriyor ve diğer pencereler gibi başlığında bir simge taşıyor; Return yine onu kullanıyor.
+- Sayfa boyutu pencereleri genişliği ve yüksekliği yan yana koyuyor; her alan bir boyutun gerektirdiği kadar geniş.
 
 ### Düzeltmeler
 

@@ -22,6 +22,7 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - Report a Problem lists its four ways to send a report as rows you click, each with a line saying what it does, under a shorter note on what the report holds.
 - The note after an update has the quit card's look: the app icon on top, the words centered, Not Now and What’s New sharing the row.
 - The Custom User Agent sheet shows the whole agent, wrapped over a few lines, with an icon at its title like the other sheets; Return still uses it.
+- The page size sheets put the width and the height side by side, each field as wide as a size needs.
 
 ### Fixed
 

@@ -21,6 +21,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - „Problem melden“ zeigt die vier Wege, einen Bericht zu senden, als anklickbare Zeilen mit je einer Zeile dazu, was sie tun, unter einem kürzeren Hinweis, was der Bericht enthält.
 - Der Hinweis nach einem Update sieht aus wie die Karte beim Beenden: das App-Symbol oben, der Text zentriert, „Nicht jetzt“ und „Neuigkeiten“ teilen sich die Zeile.
 - Das Fenster „Eigener User-Agent“ zeigt den ganzen User-Agent über einige Zeilen umbrochen, mit einem Symbol beim Titel wie die anderen Fenster; der Zeilenschalter übernimmt ihn weiterhin.
+- Die Fenster für die Seitengröße zeigen Breite und Höhe nebeneinander, jedes Feld so breit, wie eine Größe braucht.
 
 ### Behoben
 

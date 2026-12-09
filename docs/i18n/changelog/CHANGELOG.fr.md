@@ -21,6 +21,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Signaler un problème présente ses quatre façons d’envoyer le rapport sous forme de lignes cliquables, chacune avec une ligne qui dit ce qu’elle fait, sous une note plus courte sur le contenu du rapport.
 - La note après une mise à jour a l’allure de la carte pour quitter : l’icône de l’app en haut, le texte centré, Plus tard et Nouveautés côte à côte.
 - La fenêtre Agent utilisateur personnalisé affiche l’agent en entier, sur quelques lignes, avec une icône près du titre comme les autres fenêtres ; Retour l’utilise toujours.
+- Les fenêtres de taille de page placent la largeur et la hauteur côte à côte, chaque champ aussi large qu’une taille le demande.
 
 ### Corrections
 

@@ -21,6 +21,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Relatar um problema mostra as quatro formas de enviar o relatório como linhas clicáveis, cada uma com uma linha dizendo o que faz, abaixo de uma nota mais curta sobre o que o relatório traz.
 - O aviso após uma atualização tem o visual do cartão de encerrar: o ícone do app em cima, o texto centralizado e Agora não e Novidades lado a lado.
 - A janela User agent personalizado mostra o agente inteiro em algumas linhas, com um ícone no título como as outras janelas; Return continua aplicando.
+- As janelas de tamanho da página põem a largura e a altura lado a lado, cada campo tão largo quanto um tamanho precisa.
 
 ### Corrigido
 

@@ -21,6 +21,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Segnala un problema elenca i quattro modi per inviare il rapporto come righe da fare clic, ognuna con una riga che dice cosa fa, sotto una nota più breve su cosa contiene il rapporto.
 - La nota dopo un aggiornamento ha l’aspetto della scheda di uscita: l’icona dell’app in alto, il testo centrato, Non ora e Novità sulla stessa riga.
 - La finestra User agent personalizzato mostra l’intero user agent su qualche riga, con un’icona accanto al titolo come le altre finestre; Invio continua a usarlo.
+- Le finestre delle dimensioni della pagina mettono larghezza e altezza una accanto all’altra, ogni campo largo quanto serve a una misura.
 
 ### Correzioni
 
