@@ -3345,9 +3345,12 @@ final class SlidingSwitch: NSView {
         let total = bounds.width - inset * 2
         let equal = Array(repeating: total / CGFloat(count), count: count)
         guard labels.count == items.count else { return equal }
-        let needs = labels.map { $0.inkWidth + Label.inset * 2 + Tokens.Space.x1 * 2 }
-        guard needs.contains(where: { $0 > equal[0] }), needs.reduce(0, +) <= total else { return equal }
-        let spare = (total - needs.reduce(0, +)) / CGFloat(count)
+        let needs = labels.map { $0.inkWidth + Label.inset * 2 }
+        let sum = needs.reduce(0, +)
+        guard needs.contains(where: { $0 > equal[0] }), sum > 0 else { return equal }
+        // Too long for the switch even so: each gives up the same share of its title.
+        guard sum <= total else { return needs.map { $0 * total / sum } }
+        let spare = (total - sum) / CGFloat(count)
         return needs.map { $0 + spare }
     }
 
