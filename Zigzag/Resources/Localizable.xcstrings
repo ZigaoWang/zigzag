@@ -230643,13 +230643,13 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ваши пространства, профили, закреплённые вкладки, папки, избранное, живые папки и настройки синхронизируются через ваш собственный iCloud. Открытые вкладки и расширения тоже можно синхронизировать: включите их в разделе «Синхронизация с iCloud». История, пароли, данные сайтов и загрузки остаются на этом Mac. Данные здесь и в iCloud объединяются: если что-то есть и там, и там, остаётся более позднее изменение, и ничего не удаляется без спроса. Сначала сохраняется резервная копия."
+            "value" : "Ваши пространства, профили, закреплённые вкладки, папки, избранное, живые папки и настройки синхронизируются через ваш собственный iCloud. Открытые вкладки и расширения тоже можно синхронизировать: включите их в разделе «Синхронизировать с iCloud». История, пароли, данные сайтов и загрузки остаются на этом Mac. Данные здесь и в iCloud объединяются: если что-то есть и там, и там, остаётся более позднее изменение, и ничего не удаляется без спроса. Сначала сохраняется резервная копия."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Space’leriniz, profilleriniz, sabitlenmiş sekmeleriniz, klasörleriniz, favorileriniz, canlı klasörleriniz ve ayarlarınız kendi iCloud hesabınız üzerinden eşzamanlanır. Açık sekmeler ve genişletmeler de eşzamanlanabilir: Bunları “iCloud ile Eşzamanla” altında açın. Geçmiş, parolalar, web sitesi verileri ve indirilenler bu Mac’te kalır. Buradakiler ile iCloud’dakiler bir araya getirilir: İkisinde de olan bir şeyde daha yeni değişiklik geçerli olur ve size sorulmadan hiçbir şey kaldırılmaz. Önce bir yedek kaydedilir."
+            "value" : "Space’leriniz, profilleriniz, sabitlenmiş sekmeleriniz, klasörleriniz, favorileriniz, canlı klasörleriniz ve ayarlarınız kendi iCloud hesabınız üzerinden eşzamanlanır. Açık sekmeler ve genişletmeler de eşzamanlanabilir: Bunları “iCloud ile eşzamanla” altında açın. Geçmiş, parolalar, web sitesi verileri ve indirilenler bu Mac’te kalır. Buradakiler ile iCloud’dakiler bir araya getirilir: İkisinde de olan bir şeyde daha yeni değişiklik geçerli olur ve size sorulmadan hiçbir şey kaldırılmaz. Önce bir yedek kaydedilir."
           }
         },
         "zh-Hans" : {
