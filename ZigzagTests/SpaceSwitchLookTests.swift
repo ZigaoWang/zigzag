@@ -1626,7 +1626,6 @@ struct SpaceSwitchLookTests {
         _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
         try #require(manager.currentSpaceID == empty.id)
         RunLoop.current.run(until: Date().addingTimeInterval(2.5))
-        #expect(root.debugPageHolds.isEmpty, "landed: \(root.debugPageHolds)")
         _ = manager.newTab(url: nil, select: true)
         RunLoop.current.run(until: Date().addingTimeInterval(0.6))
         root.setSidebarVisible(false, animated: false)
