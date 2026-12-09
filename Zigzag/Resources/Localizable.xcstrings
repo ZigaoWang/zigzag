@@ -42712,7 +42712,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AD"
+            "value" : "ANNUNCIO"
           }
         },
         "ja" : {
@@ -42742,7 +42742,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AD"
+            "value" : "ANÚNCIO"
           }
         },
         "ru" : {
