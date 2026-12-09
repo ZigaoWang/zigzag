@@ -1147,6 +1147,8 @@ final class BrowserRootView: SpaceFrameView {
     private func unhold(_ view: NSView) {
         guard let layer = view.layer else { return }
         layer.removeAnimation(forKey: Self.fadeKey)
+        // At rest the card's shadow reaches past the page's column: the column's clip goes now.
+        if layer.mask?.name == Self.slideKey { layer.mask = nil }
         // A slide on its last sliver to rest runs out there: taken away now, the page would jump the sliver.
         if let slide = layer.animation(forKey: Self.slideKey), slide.beginTime > 0, slide.duration < Tokens.Motion.hold,
            ((slide as? CABasicAnimation)?.toValue as? NSNumber)?.doubleValue == 0 {
