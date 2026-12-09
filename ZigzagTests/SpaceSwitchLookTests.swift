@@ -1849,7 +1849,10 @@ struct SpaceSwitchLookTests {
         root.sidebarWidth = 340
         root.needsLayout = true
         controller.window?.contentView?.layoutSubtreeIfNeeded()
-        for tab in [leaving, settings] { tab.debugUseSnapshot(pagePicture(root.card.frame.size)) }
+        // Pictures of the pages as they draw live: blank.
+        for tab in [leaving, settings] {
+            tab.debugUseSnapshot(NSImage(size: root.card.frame.size, flipped: true) { rect in NSColor.white.setFill(); rect.fill(); return true })
+        }
         try await Task.sleep(for: .seconds(1))
         try #require(manager.currentSpaceID == here.id && sidebar.address.pinButton(for: "test.key") == nil)
 
@@ -1880,8 +1883,10 @@ struct SpaceSwitchLookTests {
         }
         // Its last frame, drawn with the clock held there: everything the landing does on the main thread is set by
         // past halfway, so this needn't wake just before the end.
+        // Once the pages rest, the landing's main-thread work is done; its last sliver runs on the render server.
         try await Task.sleep(for: .seconds(max(0, landing.began + landing.duration * 0.6 - CACurrentMediaTime())))
-        try #require(CACurrentMediaTime() < end - 0.01, "the main thread woke after the landing's end")
+        while root.debugPagesSliding, CACurrentMediaTime() < end { try await Task.sleep(for: .milliseconds(4)) }
+        try #require(!root.debugPagesSliding && CACurrentMediaTime() < end - 0.005, "the main thread woke after the landing's end")
         sidebar.layoutSubtreeIfNeeded()
         var lastX: CGFloat?
         var lastGlass: [String] = []
