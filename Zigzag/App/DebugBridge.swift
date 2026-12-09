@@ -3801,19 +3801,19 @@ enum DebugBridge {
     /// about 150 folders, up to eight deep, one of them holding 400 pages of its own, all shut but the outermost. Only into a test copy's own data.
     static func seedFolders(_ count: Int, in controller: BrowserWindowController) {
         guard ProcessInfo.processInfo.environment["ZIGZAG_DATA_DIR"] != nil else { debugLog("seedfolders refused: not a test copy"); return }
-        let names = ["Spring", "Boot", "Config", "Profiles", "Notes", "Guides", "Docs", "Tools", "Archive", "Old", "Design", "Study"]
+        let names = ["Spring", "Boot", "Config", "Profiles", "Notes", "Guides", "Docs", "Tools", "Archive", "Old", "设计", "学习"]
         var paths: [[String]] = []
         func grow(_ path: [String], branches: Int) {
             paths.append(path)
             guard path.count < 8 else { return }
             for b in 0..<branches { grow(path + [names[(path.count + b) % names.count] + (b == 0 ? "" : " \(b + 1)")], branches: path.count < 2 ? 2 : 1) }
         }
-        let root = "Library"
-        for top in ["Java", "Web", "Regex"] { grow([root, top], branches: 2) }
-        paths += [[root, "Linux"], [root, "Linux", "Docker"], [root, "Linux", "vpn"], [root, "Images"]]
-        for i in 1...10 { grow(["Saved \(i)"], branches: 2) }
+        let root = "资料文档"
+        for top in ["Java", "Web", "正则表达式"] { grow([root, top], branches: 2) }
+        paths += [[root, "Linux"], [root, "Linux", "Docker"], [root, "Linux", "vpn"], [root, "镜像"]]
+        for i in 1...10 { grow(["收藏 \(i)"], branches: 2) }
         // The big one: a folder of 400 pages, opened and shut while timing.
-        let big = [root, "Images"]
+        let big = [root, "镜像"]
         let hosts = (0..<300).map { "site\($0)." + ($0 % 2 == 0 ? "com" : "test") }
         let icon = NSImage(size: NSSize(width: 32, height: 32), flipped: false) { rect in
             NSColor.systemTeal.setFill(); NSBezierPath(ovalIn: rect).fill(); return true
