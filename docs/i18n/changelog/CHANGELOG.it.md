@@ -30,6 +30,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Il titolo del pannello dei download è distante dal bordo superiore quanto da quello laterale, con ⋯ accanto.
 - Installa come app mostra subito l’icona del sito, o la sua lettera, e la sostituisce con l’icona grande del sito quando si carica, invece di un indicatore in uno spazio vuoto.
 - Il pulsante di chiusura di un avviso di script sta al centro di un avviso di una riga, e sulla prima riga del titolo quando l’avviso ne ha di più.
+- Un campo il cui suggerimento cambia secondo la scelta, come lo schema di una regola o il nome di un segnalibro, lo mostra nello stesso tono chiaro degli altri campi.
 
 ### Correzioni
 

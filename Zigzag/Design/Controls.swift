@@ -1530,8 +1530,9 @@ final class FilledField: NSView {
     /// The grey hint shown while the field is empty. A rule's match changes whether it asks for an address or for
     /// file extensions.
     var placeholder: String {
-        get { field.placeholderString ?? "" }
-        set { field.placeholderString = newValue }
+        get { field.placeholderAttributedString?.string ?? field.placeholderString ?? "" }
+        // In the tertiary ink every field's placeholder has, not AppKit's own gray.
+        set { field.placeholderAttributedString = NSAttributedString(string: newValue, attributes: [.font: field.font ?? Tokens.Font.body(), .foregroundColor: Tokens.Color.textTertiary]) }
     }
     /// The focus ring's color; nil takes its window's accent.
     var tint: NSColor? { didSet { updateColors() } }

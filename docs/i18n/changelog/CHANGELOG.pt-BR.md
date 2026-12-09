@@ -30,6 +30,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - O título do painel de downloads fica tão longe da borda de cima quanto da lateral, com ⋯ ao lado.
 - Instalar como app mostra na hora o ícone do site, ou sua letra, e troca pelo ícone grande do próprio site quando carrega, em vez de um indicador num espaço vazio.
 - O botão de fechar de um aviso de script fica no meio de um aviso de uma linha, e na primeira linha do título quando o aviso tem mais.
+- Um campo cuja dica muda conforme você escolhe, como o padrão de uma regra ou o nome de um favorito, mostra a dica no mesmo tom claro dos outros campos.
 
 ### Corrigido
 

@@ -30,6 +30,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Le titre du panneau des téléchargements est aussi loin du haut que du côté, avec ⋯ à côté.
 - Installer comme app affiche tout de suite l’icône du site, ou sa lettre, et la remplace par la grande icône du site une fois chargée, au lieu d’un indicateur dans un espace vide.
 - Le bouton de fermeture d’un avis de script est au milieu d’un avis d’une ligne, et sur la première ligne du titre quand l’avis en a plus.
+- Un champ dont l’indication change selon vos choix, comme le motif d’une règle ou le nom d’un signet, l’affiche dans la même encre claire que les autres champs.
 
 ### Corrections
 
