@@ -1604,6 +1604,45 @@ struct SpaceSwitchLookTests {
     // MARK: The landing's last frame is the window at rest
 
 
+    /// Landed on an empty space, nothing of the swipe stays on the page column: a new tab and the sidebar going and
+    /// coming back find the page whole in its column, neither held nor masked.
+    @Test func landingOnAnEmptySpaceLeavesThePageColumnWhole() async throws {
+        guard !Tokens.Motion.reduceMotion else { return }
+        let here = Library.shared.addSpace(name: "Pages", color: .sky)
+        let empty = Library.shared.addSpace(name: "Empty", color: .ink)
+        defer { Library.shared.removeSpace(here.id); Library.shared.removeSpace(empty.id) }
+        let manager = TabManager(spaceID: here.id)
+        defer { manager.invalidate() }
+        let page = Tab(url: nil, title: "Page", spaceID: here.id)
+        manager.adopt([page], in: here.id)
+        manager.select(page)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: 0, y: 0, width: 1100, height: 700))
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        let root = controller.root, sidebar = controller.sidebar
+        page.debugUseSnapshot(pagePicture(root.card.frame.size))
+        try await Task.sleep(for: .seconds(1))
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 1)))
+        try pull(sidebar, from: 0, to: 0.6)
+        _ = sidebar.handleSwipe(try #require(scroll(0, phase: 4)))
+        try #require(manager.currentSpaceID == empty.id)
+        try await Task.sleep(for: .seconds(2.5))
+        #expect(root.debugPageHolds.isEmpty, "landed: \(root.debugPageHolds)")
+        let opened = Tab(url: nil, title: "Opened", spaceID: empty.id)
+        manager.adopt([opened], in: empty.id)
+        manager.select(opened)
+        try await Task.sleep(for: .seconds(0.6))
+        _ = try picture(controller, at: nil, "empty-new-tab")
+        root.setSidebarVisible(false, animated: false)
+        try await Task.sleep(for: .seconds(0.6))
+        root.setSidebarVisible(true, animated: false)
+        try await Task.sleep(for: .seconds(0.6))
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        #expect(root.debugPageHolds.isEmpty, "after a new tab and the sidebar: \(root.debugPageHolds)")
+        #expect(abs(root.debugPageSlide) < 0.5)
+        #expect(root.card.layer?.mask == nil || root.card.layer?.mask?.name == nil, "\(String(describing: root.card.layer?.mask?.name))")
+    }
+
     /// The field a swipe shows for a space in a profile you haven't opened carries no extension buttons, and drawing
     /// it ahead or pulling it in never brings up that profile's extensions.
     @Test func aNeighborInAnUnopenedProfileLeavesItsExtensionsDown() throws {
@@ -1771,7 +1810,7 @@ struct SpaceSwitchLookTests {
     /// a moment after the landing, popping in. From a dark space to a light see-through one, and between two light
     /// see-through ones.
     @Test(arguments: ["dark-to-glass", "glass-to-glass"])
-    func theLandingsLastFrameIsTheWindowAtRest(_ label: String) throws {
+    func theLandingsLastFrameIsTheWindowAtRest(_ label: String) async throws {
         guard !Tokens.Motion.reduceMotion else { return }
         var here = label == "dark-to-glass" ? Library.shared.addSpace(name: "School", color: .ink) : Library.shared.addSpace(name: "Glass", color: .slate)
         var fun = Library.shared.addSpace(name: "Fun", color: .sky)
@@ -1811,7 +1850,7 @@ struct SpaceSwitchLookTests {
         root.needsLayout = true
         controller.window?.contentView?.layoutSubtreeIfNeeded()
         for tab in [leaving, settings] { tab.debugUseSnapshot(pagePicture(root.card.frame.size)) }
-        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        try await Task.sleep(for: .seconds(1))
         try #require(manager.currentSpaceID == here.id && sidebar.address.pinButton(for: "test.key") == nil)
 
         var misses: [String] = []
@@ -1835,13 +1874,13 @@ struct SpaceSwitchLookTests {
         misses += accessoriesWhole(sidebar, of: fun.id, "lift")
         // Along the landing, a few frames, then its last.
         for share in [0.25, 0.5] {
-            RunLoop.current.run(until: Date().addingTimeInterval(max(0, landing.began + landing.duration * share - CACurrentMediaTime())))
+            try await Task.sleep(for: .seconds(max(0, landing.began + landing.duration * share - CACurrentMediaTime())))
             sidebar.layoutSubtreeIfNeeded()
             misses += accessoriesWhole(sidebar, of: fun.id, "landing \(share)")
         }
         // Its last frame, drawn with the clock held there: everything the landing does on the main thread is set by
         // past halfway, so this needn't wake just before the end.
-        RunLoop.current.run(until: Date().addingTimeInterval(max(0, landing.began + landing.duration * 0.6 - CACurrentMediaTime())))
+        try await Task.sleep(for: .seconds(max(0, landing.began + landing.duration * 0.6 - CACurrentMediaTime())))
         try #require(CACurrentMediaTime() < end - 0.01, "the main thread woke after the landing's end")
         sidebar.layoutSubtreeIfNeeded()
         var lastX: CGFloat?
@@ -1852,11 +1891,11 @@ struct SpaceSwitchLookTests {
         }
         let after = try picture(controller, at: end + 0.0005, "\(label)-after")
         misses += accessoriesWhole(sidebar, of: fun.id, "past halfway")
-        RunLoop.current.run(until: Date().addingTimeInterval(max(0, landing.began + landing.duration * 0.75 - CACurrentMediaTime())))
+        try await Task.sleep(for: .seconds(max(0, landing.began + landing.duration * 0.75 - CACurrentMediaTime())))
         sidebar.layoutSubtreeIfNeeded()
         misses += accessoriesWhole(sidebar, of: fun.id, "landing 0.75")
 
-        RunLoop.current.run(until: Date().addingTimeInterval(2.5))
+        try await Task.sleep(for: .seconds(2.5))
         sidebar.layoutSubtreeIfNeeded()
         let rest = try picture(controller, at: nil, "\(label)-settled")
         let restGlass = glassState(controller)
