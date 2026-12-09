@@ -576,7 +576,12 @@ final class BrowserRootView: SpaceFrameView {
     private(set) var pagesSlid = false
     /// From a swipe's first move until its pages are back where they live: the frame shows between and beside them.
     private var pagesMoving = false {
-        didSet { if pagesMoving != oldValue { refreshGlassFrame() } }
+        didSet { if !pagesMoving { pagesSliding = false } }
+    }
+    /// While the pages slide: glass under the whole window, the frame showing beside them. Off the moment they rest,
+    /// before their pictures go, so the glass is at rest on the landing's last frame.
+    private var pagesSliding = false {
+        didSet { if pagesSliding != oldValue { refreshGlassFrame() } }
     }
     /// The way the pages last moved: 1 right, -1 left.
     private var slideSide: CGFloat = 0
@@ -840,6 +845,7 @@ final class BrowserRootView: SpaceFrameView {
         fade(swipeIncoming, at: tab == nil ? share : 1)
         pagesSlid = true
         pagesMoving = true
+        pagesSliding = true
         slideSide = side
         slideShare = share
         slideOffset = offset
@@ -948,6 +954,7 @@ final class BrowserRootView: SpaceFrameView {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.02) { [weak self] in
             guard let self, self.slideTurn == turn else { return }
+            self.pagesSliding = false
             for view in self.paneCards + [self.emptyHint] { self.unhold(view) }
             self.unhold(self.swipeLeaving)
             self.swipeLeaving.isHidden = true
@@ -1168,6 +1175,7 @@ final class BrowserRootView: SpaceFrameView {
         return (swipeLeaving.shownTab, swipeLeaving.frame.offsetBy(dx: Self.shownX(swipeLeaving), dy: 0))
     }
     var debugPagesMoving: Bool { pagesMoving }
+    var debugPagesSliding: Bool { pagesSliding }
     /// The pages a swipe moves: the pictures coming and going, and the live panes.
     var debugPageLayers: [(String, CALayer)] {
         ([("incoming", swipeIncoming), ("leaving", swipeLeaving)] + paneCards.enumerated().map { ("pane \($0.offset)", $0.element) })
@@ -3047,7 +3055,7 @@ final class BrowserRootView: SpaceFrameView {
     override var glassFrame: NSRect {
         // The empty card shows the frame through it: glass under all of it. So do pages sliding in a space swipe.
         if card.showsFrame, !card.isHidden { return bounds }
-        if pagesMoving { return bounds }
+        if pagesSliding { return bounds }
         // The Bookmarks Bar's row on the frame, across the top; on the page's card under the bar, it's covered.
         if bookmarksBarShown, !(chromeBarShown && barCoversFrame) { return bounds }
         // Edge to edge under the bar above the page, only the bar shows the frame, as in Zigzag Mini.
