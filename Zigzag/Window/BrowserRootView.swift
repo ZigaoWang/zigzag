@@ -4380,6 +4380,9 @@ final class SwipePageView: NSView {
         surface.layer?.cornerRadius = Tokens.Radius.card
         surface.layer?.cornerCurve = .continuous
         surface.layer?.masksToBounds = true
+        // Its edges and corners drawn as the page card's are, so the two show the same.
+        surface.layer?.allowsEdgeAntialiasing = true
+        surface.layer?.edgeAntialiasingMask = [.layerLeftEdge, .layerRightEdge, .layerBottomEdge, .layerTopEdge]
         addSubview(surface)
         surface.addSubview(backdrop)
         surface.addSubview(mark)
