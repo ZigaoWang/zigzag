@@ -27,6 +27,8 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Un pulsante che mostra Copiato o Cancellato per un momento mantiene il suo aspetto normale invece di diventare grigio; un clic in quel momento continua a non fare nulla.
 - Impostazioni › Estensioni senza nulla di installato mostra un blocco centrato: Ancora nessuna estensione, dove trovarne una, Ottieni estensioni e, sotto, Installa da file…
 - La riga di un elenco vuoto in Impostazioni, come quella sotto Autorizzazioni dei siti, usa il testo secondario più piccolo della spiegazione di una riga.
+- Il titolo del pannello dei download è distante dal bordo superiore quanto da quello laterale, con ⋯ accanto.
+- Installa come app mostra subito l’icona del sito, o la sua lettera, e la sostituisce con l’icona grande del sito quando si carica, invece di un indicatore in uno spazio vuoto.
 
 ### Correzioni
 

@@ -27,6 +27,8 @@ Estas son las notas de versión de Zigzag en español, traducidas de CHANGELOG.m
 - Un botón que dice Copiado o Borrado un momento conserva su aspecto normal mientras lo dice, en lugar de ponerse gris; un clic en ese momento sigue sin hacer nada.
 - Ajustes › Extensiones sin nada instalado muestra un bloque centrado: Aún no hay extensiones, dónde encontrar una, Obtener extensiones y, debajo, Instalar desde archivo…
 - La línea de una lista vacía en Ajustes, como la de Permisos de sitios, usa el texto secundario más pequeño de la explicación de una fila.
+- El título del panel de descargas queda tan lejos del borde superior como del lateral, con ⋯ a su lado.
+- Instalar como app muestra al instante el icono del sitio, o su letra, y lo cambia por el icono grande del propio sitio cuando carga, en lugar de un indicador en un espacio vacío.
 
 ### Correcciones
 

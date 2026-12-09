@@ -27,6 +27,8 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een knop die even Gekopieerd of Gewist toont, houdt daarbij zijn gewone uiterlijk in plaats van grijs te worden; een klik op dat moment doet nog steeds niets.
 - Instellingen › Extensies toont zonder geïnstalleerde extensie een gecentreerd blok: Nog geen extensies, waar je er een vindt, Haal extensies op en daaronder Installeer vanuit bestand…
 - De regel van een lege lijst in Instellingen, zoals onder Sitetoestemmingen, staat in de kleinere, secundaire tekst van de uitleg bij een rij.
+- De titel van het downloadpaneel staat even ver van de bovenrand als van de zijkant, met ⋯ ernaast.
+- Installeer als app toont meteen het symbool van de site, of de letter, en wisselt het voor het grote eigen symbool zodra dat geladen is, in plaats van een laadindicator in een lege ruimte.
 
 ### Opgelost
 

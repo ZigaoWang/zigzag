@@ -27,6 +27,8 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Bir an Kopyalandı veya Temizlendi diyen bir düğme, grileşmek yerine normal görünümünü koruyor; o anda tıklamak yine bir şey yapmıyor.
 - Ayarlar › Genişletmeler, hiçbir şey yüklü değilken ortalanmış bir blok gösteriyor: Henüz genişletme yok, nerede bulunacağı, Genişletme Al ve altında Dosyadan Yükle…
 - Ayarlar’daki boş bir listenin satırı, örneğin Site İzinleri altındaki, bir satır açıklamasının daha küçük ikincil yazısıyla gösteriliyor.
+- İndirmeler panelinin başlığı üst kenardan yan kenar kadar uzakta duruyor, ⋯ da yanında.
+- Uygulama Olarak Yükle, boş bir alanda dönen gösterge yerine sitenin simgesini veya harfini hemen gösteriyor ve sitenin büyük simgesi yüklenince onunla değiştiriyor.
 
 ### Düzeltmeler
 

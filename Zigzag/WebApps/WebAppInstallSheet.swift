@@ -1,8 +1,8 @@
 import AppKit
 
 /// File › Install as App… and Site Controls' ⋯ menu: a small sheet with the app's icon and its name to change, then
-/// Install. While the site's own icon loads, Zigzag's spinner stands in its place and Install waits; the icon fades in
-/// when it comes, or the one Zigzag has (the tab's, else the letter) after a few seconds. The name follows the site's
+/// Install. The icon Zigzag has (the tab's, else the letter) shows at once and Install waits while the site's own
+/// icon loads; that icon takes its place when it comes, or Install is ready after a few seconds. The name follows the site's
 /// until you edit it. Installed, the app opens at once, as Chrome's do.
 enum WebAppInstallSheet {
     #if DEBUG
@@ -64,9 +64,9 @@ enum WebAppInstallSheet {
             redraw()
             sheet.revalidate()
         }
-        // The page's own name and large icon, when they come; the icon Zigzag has if they take longer than a moment.
-        // One that comes after that still takes its place.
-        well.startLoading()
+        // The icon Zigzag has (the tab's, else the letter) at once; the page's own large icon and name take its place
+        // when they come. Install waits for them a moment, as before.
+        redraw()
         DispatchQueue.main.asyncAfter(deadline: .now() + WebAppIconWell.patience) { settle() }
         WebAppIconFinder.find(for: tab) { found in
             if let large = found.picture { picture = large }
@@ -77,31 +77,27 @@ enum WebAppInstallSheet {
     }
 }
 
-/// The icon in the Install as App sheet: Zigzag's spinner while the site's icon loads, then the icon, faded in.
+/// The icon in the Install as App sheet: faded in the first time, swapped in place when the site's own comes.
 final class WebAppIconWell: NSView {
     static let side: CGFloat = 72
     /// How long the sheet waits for the site's icon before it settles for the one it has.
     static let patience: TimeInterval = 3
 
     private let image = NSImageView()
-    private let spinner = Spinner()
 
     override init(frame: NSRect) {
         super.init(frame: frame)
         image.imageScaling = .scaleProportionallyUpOrDown
         image.setAccessibilityLabel(String(localized: "App icon", comment: "VoiceOver name of the icon in the Install as App sheet."))
         image.alphaValue = 0
-        [image, spinner].forEach(addSubview)
+        addSubview(image)
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
-    func startLoading() { spinner.startAnimation(nil) }
-
     /// The icon: faded in the first time, swapped in place after.
     func show(_ icon: CGImage?) {
         image.image = icon.map { NSImage(cgImage: $0, size: NSSize(width: Self.side, height: Self.side)) }
-        spinner.stopAnimation(nil)
         guard image.alphaValue < 1 else { return }
         Tokens.Motion.animate(Tokens.Motion.entering, evenFromKeyboard: true) { self.image.animator().alphaValue = 1 }
     }
@@ -109,7 +105,5 @@ final class WebAppIconWell: NSView {
     override func layout() {
         super.layout()
         image.frame = bounds
-        let spin = Tokens.Space.x6
-        spinner.frame = NSRect(x: round(bounds.midX - spin / 2), y: round(bounds.midY - spin / 2), width: spin, height: spin)
     }
 }

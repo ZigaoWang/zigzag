@@ -28,6 +28,8 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 - A button that says Copied or Cleared for a moment keeps its normal look while it says so, instead of graying out; a click in that moment still does nothing.
 - Settings › Extensions with nothing installed shows a centered block: No extensions yet, where to find one, Get Extensions, and Install from File… under it.
 - An empty list's line in Settings, like the one under Site Permissions, is set in the smaller secondary text of a row's explanation.
+- The downloads panel's title sits as far from the panel's top as from its side, with ⋯ beside it.
+- Install as App shows the site's icon, or its letter, at once, and swaps in the site's own large icon when it loads, instead of a spinner in an empty space.
 
 ### Fixed
 
