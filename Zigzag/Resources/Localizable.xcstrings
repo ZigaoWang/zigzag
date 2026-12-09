@@ -15425,7 +15425,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lo usa «%@»"
+            "value" : "Lo usa “%@”"
           }
         },
         "fr" : {
@@ -230595,7 +230595,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus espacios, perfiles, pestañas fijadas, carpetas, favoritos, carpetas dinámicas y ajustes se sincronizan a través de tu propia cuenta de iCloud. Las pestañas abiertas y las extensiones también pueden sincronizarse: actívalas en «Sincronizar con iCloud». El historial, las contraseñas, los datos de sitios web y las descargas se quedan en este Mac. Lo que hay aquí y lo que hay en iCloud se combina: si algo está en los dos, gana el cambio más reciente, y no se quita nada sin preguntarte. Antes se guarda una copia de seguridad."
+            "value" : "Tus espacios, perfiles, pestañas fijadas, carpetas, favoritos, carpetas dinámicas y ajustes se sincronizan a través de tu propia cuenta de iCloud. Las pestañas abiertas y las extensiones también pueden sincronizarse: actívalas en “Sincronizar con iCloud”. El historial, las contraseñas, los datos de sitios web y las descargas se quedan en este Mac. Lo que hay aquí y lo que hay en iCloud se combina: si algo está en los dos, gana el cambio más reciente, y no se quita nada sin preguntarte. Antes se guarda una copia de seguridad."
           }
         },
         "fr" : {
@@ -234143,7 +234143,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ dice: «%2$@»"
+            "value" : "%1$@ dice: “%2$@”"
           }
         },
         "fr" : {
@@ -234155,7 +234155,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ dice: «%2$@»"
+            "value" : "%1$@ dice: “%2$@”"
           }
         },
         "ja" : {
@@ -234226,7 +234226,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La app dice: «%@»"
+            "value" : "La app dice: “%@”"
           }
         },
         "fr" : {
@@ -234238,7 +234238,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’app dice: «%@»"
+            "value" : "L’app dice: “%@”"
           }
         },
         "ja" : {
