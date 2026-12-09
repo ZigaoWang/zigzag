@@ -15,6 +15,8 @@ final class TopBarView: NSView {
     /// The traffic lights' width while they sit at the bar's leading end (the sidebar hidden); 0 while they're
     /// elsewhere or in full screen's own title bar.
     var trafficLightsWidth: CGFloat = 0 { didSet { if trafficLightsWidth != oldValue { needsLayout = true } } }
+    /// Where the traffic lights start, from the bar's leading edge (`BrowserRootView.barLightsX`).
+    var lightsX: CGFloat = Tokens.Sidebar.lightsX { didSet { if lightsX != oldValue { needsLayout = true } } }
     /// From the bar's leading edge to its first button while the traffic lights aren't there: the page's left edge,
     /// plus the inset the address keeps from the page's right edge, so both ends match.
     var leadingInset: CGFloat = Tokens.Sidebar.edge { didSet { if leadingInset != oldValue { needsLayout = true } } }
@@ -92,7 +94,7 @@ final class TopBarView: NSView {
     /// edge; nil with none there. The bookmarks bar's first icon goes under it.
     var leadingControlMidX: CGFloat? {
         let laid = Self.frames(width: bounds.width, buttons: buttons.count, sidebarButton: showsSidebarButton, onRight: sidebarOnRight,
-                               trafficLightsWidth: trafficLightsWidth, leadingInset: leadingInset, trailingInset: trailingInset)
+                               trafficLightsWidth: trafficLightsWidth, lightsX: lightsX, leadingInset: leadingInset, trailingInset: trailingInset)
         if showsSidebarButton, !sidebarOnRight, let toggle = laid.sidebarButton { return toggle.midX }
         return holdsAddress ? laid.buttons.first?.midX : nil
     }
@@ -213,11 +215,11 @@ final class TopBarView: NSView {
     /// centered on `pillCenter` in the room before them (`PaneHeaderView.pillFrame`); `onCard`: the pill widens to a
     /// field's width.
     static func frames(width: CGFloat, buttons: Int, sidebarButton: Bool = false, onRight: Bool = false, trafficLightsWidth: CGFloat,
-                       leadingInset: CGFloat = Tokens.Sidebar.edge, trailingInset: CGFloat, accessory: CGFloat = 0,
+                       lightsX: CGFloat = Tokens.Sidebar.lightsX, leadingInset: CGFloat = Tokens.Sidebar.edge, trailingInset: CGFloat, accessory: CGFloat = 0,
                        addressWidth: CGFloat? = nil, pill: CGFloat? = nil, pillCenter: CGFloat? = nil, onCard: Bool = false) -> Frames {
         let mid = height / 2, b = Tokens.Sidebar.button
         let leads = sidebarButton && !onRight
-        var x = leadX(sidebarButton: leads, trafficLightsWidth: trafficLightsWidth, leadingInset: leadingInset)
+        var x = leadX(sidebarButton: leads, trafficLightsWidth: trafficLightsWidth, lightsX: lightsX, leadingInset: leadingInset)
         func next() -> NSRect {
             defer { x += b }
             return NSRect(x: x, y: mid - b / 2, width: b, height: b)
@@ -248,10 +250,10 @@ final class TopBarView: NSView {
     }
 
     /// Where the first control goes: its glyph `Sidebar.lightsGap` after the traffic lights, or `leadingInset` in.
-    private static func leadX(sidebarButton: Bool, trafficLightsWidth: CGFloat, leadingInset: CGFloat) -> CGFloat {
+    private static func leadX(sidebarButton: Bool, trafficLightsWidth: CGFloat, lightsX: CGFloat, leadingInset: CGFloat) -> CGFloat {
         let b = Tokens.Sidebar.button
         let glyph = Tokens.Symbol.inkSize(sidebarButton ? SidebarView.toggleSymbol(onRight: false) : "chevron.left", size: Tokens.Sidebar.glyph).width
-        return trafficLightsWidth > 0 ? round(Tokens.Sidebar.lightsX + trafficLightsWidth + Tokens.Sidebar.lightsGap - (b - glyph) / 2) : leadingInset
+        return trafficLightsWidth > 0 ? round(lightsX + trafficLightsWidth + Tokens.Sidebar.lightsGap - (b - glyph) / 2) : leadingInset
     }
 
     /// The inset the controls keep from the page's edges: none framed, `Sidebar.edge` where the page meets the
@@ -312,9 +314,9 @@ final class TopBarView: NSView {
     /// own would be. For a sidebar on the right the toggle is at the row's trailing end instead (`frames`), and the
     /// last strip ends where it starts.
     static func stripFrames(panes: [ClosedRange<CGFloat>], sidebarButton: Bool = false, onRight: Bool = false, width: CGFloat = 0,
-                            trafficLightsWidth: CGFloat, leadingInset: CGFloat, inset: CGFloat) -> [Strip] {
+                            trafficLightsWidth: CGFloat, lightsX: CGFloat = Tokens.Sidebar.lightsX, leadingInset: CGFloat, inset: CGFloat) -> [Strip] {
         let leads = sidebarButton && !onRight
-        let start = leadX(sidebarButton: leads, trafficLightsWidth: trafficLightsWidth, leadingInset: leadingInset)
+        let start = leadX(sidebarButton: leads, trafficLightsWidth: trafficLightsWidth, lightsX: lightsX, leadingInset: leadingInset)
             + (leads ? Tokens.Sidebar.button : 0)
         let end = sidebarButton && onRight ? trailingToggle(width: width).minX : .infinity
         return panes.map { pane in
@@ -334,7 +336,7 @@ final class TopBarView: NSView {
         let holdsAddress = self.holdsAddress
         func frames(accessory: CGFloat, alone: Bool = false) -> Frames {
             Self.frames(width: bounds.width, buttons: buttons.count, sidebarButton: showsSidebarButton, onRight: sidebarOnRight,
-                        trafficLightsWidth: trafficLightsWidth, leadingInset: leadingInset, trailingInset: trailingInset, accessory: accessory,
+                        trafficLightsWidth: trafficLightsWidth, lightsX: lightsX, leadingInset: leadingInset, trailingInset: trailingInset, accessory: accessory,
                         addressWidth: alone ? nil : (address as? AddressView)?.buttonsWidth,
                         pill: holdsAddress && !alone ? pill.fittingWidth : nil, pillCenter: addressCenter, onCard: pageColor != nil)
         }
@@ -367,7 +369,7 @@ final class TopBarView: NSView {
 
     private var stripPlaces: [Strip] {
         Self.stripFrames(panes: stripPanes, sidebarButton: showsSidebarButton, onRight: sidebarOnRight, width: bounds.width,
-                         trafficLightsWidth: trafficLightsWidth, leadingInset: leadingInset, inset: stripInset)
+                         trafficLightsWidth: trafficLightsWidth, lightsX: lightsX, leadingInset: leadingInset, inset: stripInset)
     }
 
     private func centerStripAddresses() {

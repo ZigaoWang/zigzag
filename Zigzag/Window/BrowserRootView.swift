@@ -2401,6 +2401,21 @@ final class BrowserRootView: SpaceFrameView {
         return frame
     }
 
+    /// Where the traffic lights start in the bar, from its leading edge (the window's). Framed, the bar is the top of
+    /// the page's card, so they keep as far from the card's leading edge as from its top (#727).
+    static func barLightsX(cardLead: CGFloat, lightHeight: CGFloat) -> CGFloat {
+        cardLead > 0 ? round(cardLead + Tokens.Sidebar.lightsCenter - lightHeight / 2) : Tokens.Sidebar.lightsX
+    }
+
+    /// The same for this window now; full screen keeps AppKit's place for them.
+    func barLightsX(lightHeight: CGFloat) -> CGFloat {
+        let lead = barLightsFramed ? pageAreaFrame.minX - topBarFrame.minX : 0
+        return Self.barLightsX(cardLead: lead, lightHeight: lightHeight)
+    }
+
+    /// Framed and in a window: with the sidebar hidden the lights in the bar sit further in than the docked sidebar's.
+    var barLightsFramed: Bool { topBarInset > 0 && !isInFullScreen }
+
     /// Framed, the bar is the top of the page's card; borderless or edge to edge, it starts at the window's top.
     private var topBarInset: CGFloat { isEdgeToEdge || Self.isBorderless ? 0 : Tokens.Metric.cardInset }
 
@@ -2465,7 +2480,8 @@ final class BrowserRootView: SpaceFrameView {
         // The row above starts with the traffic lights where the sidebar isn't beside it on the left: the icons go on
         // their column, as the sidebar's do.
         let lightsLead = (sidebarOnRight || !chromeSidebarShown) && !isInFullScreen
-        let lightsX = (underBar ? topBarFrame.minX : bounds.minX) + Tokens.Sidebar.lightsX
+        let lightHeight = (window as? BrowserWindow)?.trafficLightHeight ?? 14
+        let lightsX = (underBar ? topBarFrame.minX : bounds.minX) + barLightsX(lightHeight: lightHeight)
         if underBar, topBar.trafficLightsWidth > 0 || lightsLead {
             bookmarksBar.iconStart = lightsX - frame.minX
         } else if underBar, let mid = topBar.leadingControlMidX {

@@ -74,6 +74,8 @@
   Test: TopBarTests.aDockedSidebarKeepsTheLightsInItsRowWhileTheBarTravels
 - Sidebar hidden, or on the right → they ride in the bar as it goes, and go with it; nothing stays over the page.
   Test: TopBarTests.theLightsGoWithAnAutohideBar
+- Borderless page off, in the bar on the page's card → they sit as far from the card's edge as from its top, and the bar's buttons follow them.
+  Test: TrafficLightTests.framedTheLightsKeepAsFarFromTheCardsEdgeAsFromItsTop
 - Full screen with the sidebar hidden and the bar away → they come down with the menu bar on their own backing.
   Test: TrafficLightTests.fullScreenBacksTheLightsWhenTheBarIsAway
 - Full screen with the menu bar up → nothing keeps room for them: the bar's controls start at its edge, and glide over

@@ -192,4 +192,111 @@ struct TrafficLightTests {
         #expect(topLeft() == NSPoint(x: 90, y: 15))
         #expect(close.isHidden)
     }
+
+    // MARK: On a framed card (#727)
+
+    /// A window with Borderless page and Shorter floating sidebar as given, for this process only (never saved).
+    private func lightsWindow(borderless: Bool, short: Bool, _ body: (BrowserWindowController) async throws -> Void) async throws {
+        let defaults = UserDefaults.standard
+        let saved = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        var arguments = saved
+        arguments["borderlessPage"] = borderless
+        arguments[BrowserRootView.shortFloatingKey] = short
+        defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        defer { defaults.setVolatileDomain(saved, forName: UserDefaults.argumentDomain) }
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let space = Library.shared.spaces[0].id
+        let manager = TabManager(spaceID: space)
+        defer { manager.invalidate() }
+        let tab = Tab(url: URL(string: "https://example.com/lights")!, title: "A", spaceID: space)
+        manager.adopt([tab], in: space)
+        manager.select(tab)
+        let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: 900, height: 600))
+        defer { controller.window?.close() }
+        try await body(controller)
+    }
+
+    /// Lays the window out: the bar above the page on or off, the sidebar hidden or docked, on either side.
+    private func lay(_ controller: BrowserWindowController, bar: Bool, hidden: Bool, onRight: Bool, fullScreen: Bool = false) {
+        let root = controller.root
+        root.frame = NSRect(x: 0, y: 0, width: 900, height: 600)
+        root.debugFullScreen = fullScreen ? true : nil
+        root.setSidebarOnRight(onRight, animated: false)
+        // Within `lightsWindow`, which puts the arguments domain back.
+        var arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        arguments["addressBarPlace"] = bar ? "always" : "off"
+        UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        controller.placeAddress()
+        root.showsTopBar = bar
+        root.setSidebarVisible(!hidden, animated: false)
+        root.layoutSubtreeIfNeeded()
+        controller.layoutTrafficLights()
+    }
+
+    /// Brings the hidden sidebar out over the page, or puts it away, and waits for the slide.
+    private func slide(_ controller: BrowserWindowController, out: Bool) async throws {
+        controller.root.holdReveal = out
+        controller.root.reveal(out)
+        try await Task.sleep(for: .seconds(0.3 * Tokens.Motion.debugSlowdown + 0.3))
+        controller.root.layoutSubtreeIfNeeded()
+        controller.layoutTrafficLights()
+    }
+
+    /// The three buttons from the close button's to the zoom button's edge, in the window (bottom-up).
+    private func lights(_ controller: BrowserWindowController) throws -> NSRect {
+        let window = controller.browserWindow
+        let close = try #require(window.standardWindowButton(.closeButton)), zoom = try #require(window.standardWindowButton(.zoomButton))
+        return close.convert(close.bounds, to: nil).union(zoom.convert(zoom.bounds, to: nil))
+    }
+
+    private func shown(_ controller: BrowserWindowController) -> Bool {
+        controller.browserWindow.standardWindowButton(.closeButton)?.isHidden == false
+    }
+
+    /// Framed, with the sidebar hidden or on the right, the lights lead the bar on the page's card: as far from its
+    /// leading edge as from its top, and the bar's buttons follow them as they do borderless (#727).
+    @Test func framedTheLightsKeepAsFarFromTheCardsEdgeAsFromItsTop() async throws {
+        var after: [Bool: CGFloat] = [:]
+        for borderless in [true, false] {
+            try await lightsWindow(borderless: borderless, short: false) { controller in
+                for onRight in [false, true] {
+                    lay(controller, bar: true, hidden: !onRight, onRight: onRight)
+                    let root = controller.root, label = "borderless \(borderless) right \(onRight)"
+                    #expect(shown(controller), "\(label)")
+                    let lights = try self.lights(controller)
+                    let card = root.card.convert(root.card.bounds, to: nil)
+                    let left = lights.minX - card.minX, top = card.maxY - lights.maxY
+                    if borderless {
+                        #expect(lights.minX == Tokens.Sidebar.lightsX, "\(label): where they've always been")
+                    } else {
+                        #expect(abs(left - top) <= 0.5, "\(label): \(left) from the card's edge, \(top) from its top")
+                        #expect(card.minX == Tokens.Metric.cardInset, "\(label)")
+                    }
+                    print("lights \(label): \(left) from the card's leading edge, \(top) from its top; card \(card), lights \(lights)")
+                    // The first control after them, as far after them as borderless; nothing overlaps.
+                    let first = onRight ? try #require(root.topBar.ownControls.first) : root.topBar.sidebarButton
+                    let control = first.convert(first.bounds, to: nil)
+                    #expect(control.minX > lights.maxX, "\(label)")
+                    let gap = control.minX - lights.maxX
+                    if let known = after[onRight] { #expect(gap == known, "\(label): \(gap) after the lights, \(known) borderless") }
+                    after[onRight] = gap
+                }
+            }
+        }
+    }
+
+    /// Docked on the left the lights stay in the sidebar's row, framed or not: the card's inset doesn't move them.
+    @Test func dockedOnTheLeftTheLightsStayInTheSidebar() async throws {
+        for borderless in [true, false] {
+            try await lightsWindow(borderless: borderless, short: false) { controller in
+                for bar in [true, false] {
+                    lay(controller, bar: bar, hidden: false, onRight: false)
+                    #expect(shown(controller))
+                    let lights = try self.lights(controller)
+                    #expect(lights.minX == Tokens.Sidebar.lightsX, "borderless \(borderless) bar \(bar)")
+                }
+            }
+        }
+    }
 }

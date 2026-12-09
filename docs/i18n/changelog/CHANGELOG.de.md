@@ -14,6 +14,7 @@ Das sind die Versionshinweise von Zigzag auf Deutsch, übersetzt aus CHANGELOG.m
 - Eine Erweiterung, die Seiten als Dateien speichert, wie SingleFile, erfährt immer, wann ihr Download fertig ist, auch auf einem ausgelasteten Mac.
 - Mit „Jedes Mal fragen“ fragt ein Download-Link aus einer anderen App wieder, wo die Datei gespeichert werden soll, statt dass Zigzag Mini sich mit dem Sichern-Dialog schließt. Wird ein Fenster geschlossen, während sein Sichern-Dialog offen ist, wird der Download abgebrochen, statt weiter zu warten. Danke an [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
 - Eine Seite, die nur das Mikrofon oder die Kamera verwendet, etwa eine Sprache-zu-Text-Seite, die dich aufnimmt, bekommt keine „Jetzt läuft“-Karte mit Pause und Lautstärke mehr, solange nichts abgespielt wird.
+- Mit ausgeschalteter Option „Randlose Seite“ haben die Fensterknöpfe in der Leiste über der Seite zum linken Rand der Seite so viel Abstand wie zu ihrem oberen Rand, statt dicht am Rand zu sitzen. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
 
 ## [1.0.0] - 2026-11-30
 

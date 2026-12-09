@@ -14,6 +14,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Une extension qui enregistre des pages en fichiers, comme SingleFile, sait toujours quand son téléchargement est terminé, même sur un Mac très occupé.
 - Avec Demander à chaque fois, un lien de téléchargement ouvert depuis une autre app demande de nouveau où enregistrer le fichier, au lieu que Zigzag Mini se ferme avec la zone d’enregistrement. Fermer une fenêtre pendant que sa zone d’enregistrement est ouverte annule le téléchargement au lieu de le laisser en attente. Merci à [sarekhamri](https://github.com/sarekhamri). ([#726](https://github.com/ZigaoWang/zigzag/issues/726))
 - Une page qui utilise seulement le micro ou la caméra, comme un site de transcription vocale qui vous enregistre, n’affiche plus de carte En cours de lecture avec pause et volume alors que rien ne joue.
+- Avec Page sans bordure désactivée, les boutons de la fenêtre dans la barre au-dessus de la page sont aussi loin du bord gauche de la page que de son bord supérieur, au lieu d’être collés au bord. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
 
 ## [1.0.0] - 2026-11-30
 

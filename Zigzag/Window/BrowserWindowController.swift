@@ -3358,7 +3358,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // only a page's tools there, they ride in the sidebar at the window's other edge, and go with it.
         let barKeepsLights = root.sidebarOnRight && root.barHoldsAddress
         // In the bar before and after, as beside the shorter card: they stay put.
-        let stays = root.chromeBarShown && (barKeepsLights || (!root.sidebarOnRight && !root.isSidebarFloatingVisible)
+        // Framed, the bar's spot is further in than the docked one (#727): they ride with the sidebar instead.
+        let stays = root.chromeBarShown && (barKeepsLights || (!root.sidebarOnRight && !root.isSidebarFloatingVisible && !root.barLightsFramed)
                                             || (lightsInBar && lightsGoInBar))
         // On either side the bar's toggle is where the sidebar's lands (on the right, both at the window's right end).
         if stays, duration > 0 {
@@ -3410,7 +3411,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         // right edge.
         let dockedMinX = onRight ? root.bounds.width - root.sidebarWidth : 0
         let atDock = docked || withGrabber || shortCard
-        let x = (inBar ? 0 : atDock ? dockedMinX : container.minX) + SidebarView.trafficLightsX
+        let barLightsX = root.barLightsX(lightHeight: lightHeight)
+        root.topBar.lightsX = barLightsX
+        let x = inBar ? barLightsX : (atDock ? dockedMinX : container.minX) + SidebarView.trafficLightsX
         // In the bar, on its middle line, wherever the bar starts or Autohide has it: not the sidebar's line, which is
         // still the docked one while it slides away.
         let center = inBar ? root.barTop + Tokens.Sidebar.lightsCenter : (atDock ? 0 : container.minY) + sidebar.trafficLightCenterY
