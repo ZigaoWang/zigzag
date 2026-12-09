@@ -15487,13 +15487,13 @@
     "This Mac’s library was an older copy, so Zigzag brought it up to date from iCloud.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Die Bibliothek dieses Macs war eine ältere Kopie, daher hat Zigzag sie aus iCloud auf den neuesten Stand gebracht."
+        "value": "Die Bibliothek dieses Mac war eine ältere Kopie, daher hat Zigzag sie aus iCloud auf den neuesten Stand gebracht."
       }
     },
     "This Mac’s library was an older copy, so Zigzag brought it up to date from iCloud. The older copy is saved in Zigzag’s Backups folder.": {
       "stringUnit": {
         "state": "translated",
-        "value": "Die Bibliothek dieses Macs war eine ältere Kopie, daher hat Zigzag sie aus iCloud auf den neuesten Stand gebracht. Die ältere Kopie ist in Zigzags Ordner „Backups“ gesichert."
+        "value": "Die Bibliothek dieses Mac war eine ältere Kopie, daher hat Zigzag sie aus iCloud auf den neuesten Stand gebracht. Die ältere Kopie ist in Zigzags Ordner „Backups“ gesichert."
       }
     },
     "Settings are too big to sync from this Mac. Pins and spaces still sync.": {

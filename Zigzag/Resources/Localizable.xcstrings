@@ -14340,7 +14340,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Bibliothek dieses Macs war eine ältere Kopie, daher hat Zigzag sie aus iCloud auf den neuesten Stand gebracht."
+            "value" : "Die Bibliothek dieses Mac war eine ältere Kopie, daher hat Zigzag sie aus iCloud auf den neuesten Stand gebracht."
           }
         },
         "es" : {
@@ -14423,7 +14423,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Bibliothek dieses Macs war eine ältere Kopie, daher hat Zigzag sie aus iCloud auf den neuesten Stand gebracht. Die ältere Kopie ist in Zigzags Ordner „Backups“ gesichert."
+            "value" : "Die Bibliothek dieses Mac war eine ältere Kopie, daher hat Zigzag sie aus iCloud auf den neuesten Stand gebracht. Die ältere Kopie ist in Zigzags Ordner „Backups“ gesichert."
           }
         },
         "es" : {
@@ -234808,7 +234808,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dateien des Typs %@ warten in Temporären Dateien und öffnen sich dann in der App deines Macs"
+            "value" : "Dateien des Typs %@ warten in Temporären Dateien und öffnen sich dann in der App deines Mac"
           }
         },
         "es" : {
@@ -234891,7 +234891,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dateien des Typs %@ werden in %@ gesichert und dann in der App deines Macs geöffnet"
+            "value" : "Dateien des Typs %@ werden in %@ gesichert und dann in der App deines Mac geöffnet"
           }
         },
         "es" : {
