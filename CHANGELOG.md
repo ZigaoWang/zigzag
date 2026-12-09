@@ -9,6 +9,9 @@ Every release of Zigzag, newest first. The app shows the notes for the version y
 
 - The sheet that asks before quitting is larger, with its words at a normal reading size and the same space around its icon, words and buttons.
 - After a capture, the picture itself appears in the page's corner, larger and at its own shape, and says Copied for a moment. Point at it for Copy and Save, with close and Share in its top corners; swipe it right to put it away, or drag it into another app as before. Dragged out, it's a real file, so a terminal, a chat app or an upload field takes it too. Dragging it out no longer puts it away.
+- The card a capture leaves in the page's corner shows the picture larger, edge to edge at its own shape, with Copy, Save and Share as buttons under it; Copy says Copied for a moment after it copies.
+- After a capture, the picture itself floats in the page's corner, larger and at its own shape, and says Copied for a moment. Point at it for Copy and Save, with close and Share in its top corners; drag it into another app as before.
+- A site's alert, question or sign-in sheet has as much space above its title as below its buttons, and its message lines up with its title.
 
 ### Fixed
 
