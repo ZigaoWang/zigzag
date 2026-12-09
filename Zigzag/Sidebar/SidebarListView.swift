@@ -3053,7 +3053,10 @@ final class SidebarListView: NSView {
     /// the name is the favorites grid, whose tile sits under the address, even when the list is scrolled.
     private func isInPinnedSection(_ windowPoint: NSPoint) -> Bool {
         guard let header = shownFrames[.header] else { return false }
-        return windowPoint.y <= convert(header, to: nil).maxY
+        var top = convert(header, to: nil).maxY
+        // Scrolled down, the name is above the list's visible top, behind the favorites: the section starts there.
+        if let clip = enclosingScrollView?.contentView { top = min(top, clip.convert(clip.bounds, to: nil).maxY) }
+        return windowPoint.y <= top
     }
 
     /// Drags the list along while the pointer comes near its top or bottom, before AppKit's own edge scroll starts: by
