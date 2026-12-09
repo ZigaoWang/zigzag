@@ -5123,7 +5123,6 @@ extension BrowserWindowController {
         mirror.onSwipeLook = { [weak self] space, share, side in self?.swipeLook(toward: space, share: share, side: side) }
         mirror.selectedFavorite = { [weak self] space in self?.selectedFavorite(in: space) }
         mirror.selectedTab = { [weak self] space in self?.tabManager.selectedTab(in: space) }
-        mirror.dressAddress = { [weak self] field, space in self?.dressAddress(field, for: self?.tabManager.selectedTab(in: space), in: space) }
         mirror.favorites.onOpen = { [weak self] favorite in
             self?.bringForwardForEdge()
             self?.tabManager.openBookmark(favorite)
