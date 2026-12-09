@@ -2285,13 +2285,16 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
 
     /// The extensions' buttons by the address for `tab`, the page `space` shows: those that fit, those past the bar's
     /// three, whether one needs attention, and whether they change with a move (once the extensions have loaded).
-    private func extensionPins(for tab: Tab?, in space: UUID) -> (pins: [AddressView.Pin], hidden: [AddressView.Pin], attention: Bool, animated: Bool) {
+    /// `starting`: brings up the profile's extensions if they aren't yet; otherwise a profile not opened shows none.
+    private func extensionPins(for tab: Tab?, in space: UUID, starting: Bool = true) -> (pins: [AddressView.Pin], hidden: [AddressView.Pin], attention: Bool, animated: Bool) {
         var attention = false
         var pins: [AddressView.Pin] = []
         var hidden: [AddressView.Pin] = []
         var animated = false
-        // In a private window, only extensions allowed there (ExtensionHost.pinnedActions).
-        if #available(macOS 15.4, *), let host = tab?.extensionHost ?? (tabManager.isPrivate ? nil : Profiles.shared.profile(forSpace: space).extensions) {
+        // A private window's new tab has none; its pages only those allowed there (ExtensionHost.pinnedActions).
+        let profile = tab?.profile ?? (tabManager.isPrivate ? nil : Profiles.shared.profile(forSpace: space))
+        if #available(macOS 15.4, *), let profile,
+           let host = (starting || profile.isDefault) ? Optional(profile.extensions) : profile.startedExtensions {
             attention = host.needsAttention(for: tab)
             pins = host.pinnedActions(for: tab).map { addressPin(for: $0, host: host) }
             hidden = host.hiddenPinnedActions(for: tab).map { addressPin(for: $0, host: host) }
@@ -2307,7 +2310,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     /// translate and the camera, put in at once. A swipe's field has them from its first frame, and the sidebar's own
     /// as a switch puts the new page in it, so none pops in as the switch lands.
     private func dressAddress(_ field: AddressView, for tab: Tab?, in space: UUID) {
-        let shown = extensionPins(for: tab, in: space)
+        let shown = extensionPins(for: tab, in: space, starting: false)
         let translation = translation(for: tab)
         let reading = isShowingReader && readerTab != nil && (tab.map { tabManager.partners(of: $0) } ?? []).contains { $0 === readerTab }
         field.atOnce {
@@ -5120,6 +5123,7 @@ extension BrowserWindowController {
         mirror.onSwipeLook = { [weak self] space, share, side in self?.swipeLook(toward: space, share: share, side: side) }
         mirror.selectedFavorite = { [weak self] space in self?.selectedFavorite(in: space) }
         mirror.selectedTab = { [weak self] space in self?.tabManager.selectedTab(in: space) }
+        mirror.dressAddress = { [weak self] field, space in self?.dressAddress(field, for: self?.tabManager.selectedTab(in: space), in: space) }
         mirror.favorites.onOpen = { [weak self] favorite in
             self?.bringForwardForEdge()
             self?.tabManager.openBookmark(favorite)
