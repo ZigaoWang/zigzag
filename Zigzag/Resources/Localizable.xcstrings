@@ -42926,7 +42926,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI App 现在不能使用 Zigzag 了。可在“设置 › 自动化”中重新打开。"
+            "value" : "AI 应用现在不能使用 Zigzag 了。可在“设置 › 自动化”中重新打开。"
           }
         },
         "zh-Hant" : {
@@ -49578,7 +49578,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一个 AI App 正在使用此标签页"
+            "value" : "一个 AI 应用正在使用此标签页"
           }
         },
         "zh-Hant" : {
@@ -79955,7 +79955,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法启动。端口 %lld 已被其他 App 占用，所以 Zigzag 生成了新的密钥。请把新密钥交给你的 AI App。"
+            "value" : "无法启动。端口 %lld 已被其他 App 占用，所以 Zigzag 生成了新的密钥。请把新密钥交给你的 AI 应用。"
           }
         },
         "zh-Hant" : {
@@ -113270,7 +113270,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "允许 AI App 使用 Zigzag"
+            "value" : "允许 AI 应用使用 Zigzag"
           }
         },
         "zh-Hant" : {
