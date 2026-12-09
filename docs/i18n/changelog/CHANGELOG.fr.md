@@ -16,6 +16,7 @@ Voici les notes de version de Zigzag en français, traduites de CHANGELOG.md. L�
 - Une page qui utilise seulement le micro ou la caméra, comme un site de transcription vocale qui vous enregistre, n’affiche plus de carte En cours de lecture avec pause et volume alors que rien ne joue.
 - Avec Page sans bordure désactivée, les boutons de la fenêtre dans la barre au-dessus de la page sont aussi loin du bord gauche de la page que de son bord supérieur, au lieu d’être collés au bord. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
 - Avec Barre latérale flottante plus courte activée et sans barre d’adresse au-dessus de la page, les boutons de la fenêtre s’affichent dans la barre latérale qui apparaît sur la page, et la fenêtre peut toujours être fermée à la souris. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
+- La carte de Prise en main indique à quelle étape vous êtes et affiche tout son texte dans toutes les langues, même dans une fenêtre étroite : si tout ne tient pas sur une rangée, le numéro d’étape, le titre et la note occupent toute la largeur sur autant de lignes que nécessaire, avec les touches, Ignorer et × en dessous.
 
 ## [1.0.0] - 2026-11-30
 

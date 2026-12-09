@@ -16,6 +16,7 @@ Dit zijn de release notes van Zigzag in het Nederlands, vertaald uit CHANGELOG.m
 - Een pagina die alleen de microfoon of camera gebruikt, zoals een spraak-naar-tekstsite die je opneemt, krijgt geen Speelt nu af-kaart met pauze en volume meer terwijl er niets speelt.
 - Met Pagina zonder rand uit staan de vensterknoppen in de balk boven de pagina even ver van de linkerrand van de pagina als van de bovenrand, in plaats van vlak tegen de rand. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
 - Met Kortere zwevende navigatiekolom aan en geen adresbalk boven de pagina verschijnen de vensterknoppen in de navigatiekolom die over de pagina tevoorschijn komt, zodat het venster altijd met de muis te sluiten is. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
+- De kaart van Aan de slag laat in elke taal zien bij welke stap je bent, met al haar tekst, ook in een smal venster: past niet alles op één rij, dan staan het stapnummer, de titel en de toelichting over de hele breedte op zoveel regels als nodig, met de toetsen, Sla over en × eronder.
 
 ## [1.0.0] - 2026-11-30
 

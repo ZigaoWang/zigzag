@@ -16,6 +16,7 @@ Bunlar Zigzag’in CHANGELOG.md’den çevrilen Türkçe sürüm notlarıdır. U
 - Sizi kaydeden bir konuşmadan metne sitesi gibi yalnızca mikrofonu veya kamerayı kullanan bir sayfa, hiçbir şey çalmazken artık duraklatma ile ses düzeyi olan bir Şu an çalıyor kartı göstermez.
 - Kenarlıksız sayfa kapalıyken sayfanın üstündeki çubukta bulunan pencere düğmeleri, kenara yapışık durmak yerine sayfanın sol kenarına üst kenarı kadar uzak durur. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
 - Daha kısa yüzen kenar çubuğu açıkken ve sayfanın üstünde adres çubuğu yokken pencere düğmeleri sayfanın üzerine çıkan kenar çubuğunda görünür; böylece pencere her zaman fareyle kapatılabilir. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
+- Başlarken kartı, hangi adımda olduğunuzu ve tüm yazısını her dilde gösteriyor, dar bir pencerede de: her şey tek sıraya sığmazsa adım sayısı, başlık ve açıklama kartın tüm genişliğinde gerektiği kadar satıra yayılıyor, tuşlar, Atla ve × altlarında duruyor.
 
 ## [1.0.0] - 2026-11-30
 

@@ -16,6 +16,7 @@ To informacje o wersjach Zigzag po polsku, przetłumaczone z CHANGELOG.md. Aplik
 - Strona, która używa tylko mikrofonu lub kamery, na przykład strona zamiany mowy na tekst, która cię nagrywa, nie dostaje już karty Teraz odtwarzane z pauzą i głośnością, gdy nic nie gra.
 - Przy wyłączonej opcji Strona bez obramowania przyciski okna na pasku nad stroną są tak samo daleko od lewej krawędzi strony jak od jej górnej krawędzi, zamiast tuż przy krawędzi. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
 - Przy włączonej opcji Krótszy pływający pasek boczny i bez paska adresu nad stroną przyciski okna pokazują się w pasku bocznym wysuwanym nad stronę, więc okno zawsze można zamknąć myszą. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
+- Karta Pierwszych kroków pokazuje, na którym kroku jesteś, i cały swój tekst w każdym języku, także w wąskim oknie: gdy wszystko nie mieści się w jednym rzędzie, numer kroku, tytuł i opis zajmują całą szerokość w tylu wierszach, ile trzeba, a klawisze, Pomiń i × są pod nimi.
 
 ## [1.0.0] - 2026-11-30
 

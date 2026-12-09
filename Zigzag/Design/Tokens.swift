@@ -460,6 +460,8 @@ enum Tokens {
         /// The keys (or the done mark) to the words, and the words to the step count or Skip.
         static let leadGap: CGFloat = Space.x3
         static let wordsGap: CGFloat = Space.x4
+        /// A stacked card's words to its row of keys, Skip and ×.
+        static let stackGap: CGFloat = Space.x2
         /// The step count to Skip, Skip's padding each side of its word, and Skip to End Tour's ×.
         static let countGap: CGFloat = Space.x3
         static let skipPad: CGFloat = Space.x3

@@ -16,6 +16,7 @@ Estas são as notas de versão do Zigzag em português do Brasil, traduzidas do 
 - Uma página que só usa o microfone ou a câmera, como um site de voz para texto gravando você, não ganha mais um cartão Em reprodução com pausa e volume quando nada está tocando.
 - Com Página sem bordas desativada, os botões da janela na barra acima da página ficam tão longe da borda esquerda da página quanto da borda de cima, em vez de colados na borda. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
 - Com Barra lateral flutuante mais curta ativada e sem barra de endereço acima da página, os botões da janela aparecem na barra lateral que surge sobre a página, então a janela sempre pode ser fechada com o mouse. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
+- O cartão de Primeiros passos mostra em que passo você está e todo o seu texto em todos os idiomas, inclusive numa janela estreita: quando não cabe tudo em uma fileira, o número do passo, o título e a nota ocupam toda a largura em quantas linhas precisarem, com as teclas, Pular e × embaixo.
 
 ## [1.0.0] - 2026-11-30
 

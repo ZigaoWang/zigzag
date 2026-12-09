@@ -16,6 +16,7 @@ Queste sono le note di rilascio di Zigzag in italiano, tradotte da CHANGELOG.md.
 - Una pagina che usa solo il microfono o la fotocamera, come un sito di trascrizione vocale che ti registra, non mostra più una scheda In riproduzione con pausa e volume quando non suona nulla.
 - Con Pagina senza bordi disattivata, i pulsanti della finestra nella barra sopra la pagina stanno tanto lontani dal bordo sinistro della pagina quanto dal suo bordo superiore, invece che attaccati al bordo. ([#727](https://github.com/ZigaoWang/zigzag/issues/727))
 - Con Barra laterale fluttuante più corta attiva e senza barra degli indirizzi sopra la pagina, i pulsanti della finestra compaiono nella barra laterale che esce sopra la pagina, così la finestra si può sempre chiudere con il mouse. ([#728](https://github.com/ZigaoWang/zigzag/issues/728))
+- La scheda di Introduzione mostra a che passo sei e tutto il suo testo in tutte le lingue, anche in una finestra stretta: se non sta tutto in una riga, il numero del passo, il titolo e la nota occupano tutta la larghezza su quante righe servono, con i tasti, Salta e × sotto.
 
 ## [1.0.0] - 2026-11-30
 

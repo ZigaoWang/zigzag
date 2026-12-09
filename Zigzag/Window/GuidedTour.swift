@@ -25,9 +25,10 @@ final class GuidedTour: NSView {
     private static let askNote = String(localized: "Help › Getting Started brings it back.", comment: "Under the question End the tour? in the getting-started guide, a card in the window. Help › Getting Started is the menu item that starts the guide again.")
     /// × was clicked: the card asks whether to end, over the card it was, until answered or the guide moves on.
     private var asksToEnd = false
-    /// The card's step, done note or hint when × was clicked, and its width.
+    /// The card's step, done note or hint when × was clicked, its width, and its height when it was stacked.
     private var askedOver = ""
     private var askedWidth: CGFloat = 0
+    private var askedHeight: CGFloat = 0
     private let finish = PillButton(title: String(localized: "Start Browsing", comment: "Button that ends the getting-started guide, a card in the window, after its last step."), style: .prominent)
     // The last card: a note from the person who made Zigzag.
     private let wordmark = WordmarkView()
@@ -107,7 +108,7 @@ final class GuidedTour: NSView {
         }
         [step, check, title, note, skip, close, keepGoing, endTour, finish, wordmark, letter, signature].forEach { card.addSubview($0) }
         // Layers of their own, for the cross-fade when a step's words change in place.
-        [title, note].forEach { $0.lineBreakMode = .byTruncatingTail; $0.wantsLayer = true }
+        [title, note].forEach { $0.lineBreakMode = .byTruncatingTail; $0.wantsLayer = true; $0.wrapWhenLong() }
         wordmark.color = .white
         letter.isSelectable = false
         letter.font = Tokens.Font.body()
@@ -231,6 +232,7 @@ final class GuidedTour: NSView {
         guard !d.isFinal else { return }
         askedOver = progress(d)
         askedWidth = pillSize(d).width
+        askedHeight = stacked ? card.frame.height : 0
         asksToEnd = true
         refresh(animated: true)
     }
@@ -617,19 +619,64 @@ final class GuidedTour: NSView {
 
     /// Whether the card says which step this is, room allowing.
     private var countShown = false
+    /// Whether the card is stacked: its words across the whole card, on as many lines as they need, and the keys,
+    /// Skip and × in a row under them, where one row has no room for them all.
+    private var stacked = false
 
-    /// The card's size, no wider than `room` (the page, less its margins): in a narrow window the step count gives
-    /// way first, then the words end in "…", so the card stays over the page and off the sidebar.
+    /// The card's size, no wider than `room` (the page, less its margins): where one row doesn't fit, the card stacks,
+    /// so every word still reads and the card stays over the page and off the sidebar. The count gives way only where
+    /// even a line of its own has no room.
     private func pillSize(_ d: Display, room: CGFloat) -> NSSize {
         guard !d.isFinal else { return pillSize(d) }
         step.isHidden = !countShown
+        stacked = false
         var size = pillSize(d)
-        if size.width > room, countShown {
-            step.isHidden = true
-            size = pillSize(d)
+        if d.asksToEnd {
+            if askedHeight > 0 { size.height = askedHeight }
+        } else if size.width > room {
+            stacked = true
+            let width = max(Tokens.Tour.minCardWidth, floor(room))
+            if ceil(step.inkWidth) > width - Tokens.Tour.inset * 2 { step.isHidden = true }
+            size = NSSize(width: width, height: stackedHeight(d, width: width))
         }
         size.width = max(Tokens.Tour.minCardWidth, min(size.width, floor(room)))
         return size
+    }
+
+    /// A stacked card's height at `width`: the count, the title and the note on as many lines as they take, then the
+    /// row. As tall as the tallest step's in this language, so it doesn't jump from step to step.
+    private func stackedHeight(_ d: Display, width: CGFloat) -> CGFloat {
+        typealias T = Tokens.Tour
+        let frame = width - T.inset * 2 + Label.inset * 2
+        // Measured as they'll be drawn: wrapping, not cut at the end of one line.
+        [title, note].forEach { $0.fitLines(frame) }
+        var words = title.height(forWidth: frame) + (d.note.isEmpty ? 0 : 2 + note.height(forWidth: frame))
+        if !step.isHidden { words += ceil(step.lineHeight) + 2 }
+        if !d.isDone, !step.isHidden { words = max(words, stepsWords(frame)) }
+        return T.inset - 2 + words + T.stackGap + T.controlSide + T.inset
+    }
+
+    /// The tallest step's count, title and note, stacked in a frame this wide.
+    private func stepsWords(_ frame: CGFloat) -> CGFloat {
+        if let known = stepsWordsHeights[frame] { return known }
+        let words = Label("", font: title.font ?? Tokens.Font.title(), color: Tokens.Color.textPrimary)
+        let under = Label("", font: note.font ?? Tokens.Font.body(), color: Tokens.Color.textPrimary)
+        [words, under].forEach { $0.wrapWhenLong() }
+        let tallest = Tutorial.tasks.map { task -> CGFloat in
+            words.stringValue = task.title
+            under.stringValue = task.note
+            [words, under].forEach { $0.fitLines(frame) }
+            return ceil(step.lineHeight) + 2 + words.height(forWidth: frame) + (task.note.isEmpty ? 0 : 2 + under.height(forWidth: frame))
+        }.max() ?? 0
+        stepsWordsHeights[frame] = tallest
+        return tallest
+    }
+    private var stepsWordsHeights: [CGFloat: CGFloat] = [:]
+
+    /// The keys' width (or the done mark's), before the words.
+    private func leadWidth(_ d: Display) -> CGFloat {
+        guard !d.isDone else { return Tokens.Tour.checkInk }
+        return caps.map { max(Tokens.Tour.keySide, $0.1.inkWidth + Tokens.Space.x4) }.reduce(0, +) + CGFloat(max(caps.count - 1, 0)) * Tokens.Tour.keyGap
     }
 
     private func pillSize(_ d: Display) -> NSSize {
@@ -644,9 +691,8 @@ final class GuidedTour: NSView {
             // As wide as the card it asks over, and as every step's.
             return NSSize(width: max(ceil(askWidth(text: max(title.inkWidth, note.inkWidth))), stepsWidth, askedWidth), height: Tokens.Tour.rowHeight)
         }
-        let keys = caps.map { max(Tokens.Tour.keySide, $0.1.inkWidth + Tokens.Space.x4) }.reduce(0, +) + CGFloat(max(caps.count - 1, 0)) * Tokens.Tour.keyGap
         let text = max(title.inkWidth, d.note.isEmpty ? 0 : note.inkWidth)
-        let width = cardWidth(lead: d.isDone ? Tokens.Tour.checkInk : keys, text: text, skips: !skip.isHidden, ends: !close.isHidden,
+        let width = cardWidth(lead: leadWidth(d), text: text, skips: !skip.isHidden, ends: !close.isHidden,
                               count: step.isHidden ? nil : step.inkWidth)
         let row = d.note.isEmpty ? Tokens.Tour.rowHeight : Tokens.Tour.rowWithNoteHeight
         // One width for every step, so the card never jumps; only a longer hint grows it.
@@ -924,8 +970,6 @@ final class GuidedTour: NSView {
 
     private func layoutPill(_ d: Display, in size: NSSize) {
         let width = size.width
-        let top: CGFloat = 0
-        let height = size.height
         if d.isFinal {
             typealias F = Tokens.Tour
             let pad = F.finalPad, inner = width - pad * 2
@@ -942,6 +986,11 @@ final class GuidedTour: NSView {
         }
         typealias T = Tokens.Tour
         let p = T.inset, side = T.controlSide
+        // Stacked, the keys, Skip and × are the card's usual row at its bottom, the words above it.
+        let isStacked = stacked && !d.asksToEnd
+        let top: CGFloat = isStacked ? size.height - T.rowHeight : 0
+        let height = size.height - top
+        [title, note].forEach { $0.fitLines(isStacked ? width - p * 2 + Label.inset * 2 : .greatestFiniteMagnitude) }
         var x = p
         if d.isDone, !d.asksToEnd {
             // The circle, not its frame, `inset` from the edge.
@@ -979,6 +1028,19 @@ final class GuidedTour: NSView {
             let block = title.lineHeight + 2 + note.lineHeight
             title.frame = NSRect(x: lx, y: top + (height - block) / 2, width: min(title.inkWidth, room) + Label.inset * 2, height: title.lineHeight)
             note.frame = NSRect(x: lx, y: title.frame.maxY + 2, width: min(note.inkWidth, room) + Label.inset * 2, height: note.lineHeight)
+        }
+        guard isStacked else { return }
+        // The count, the title and the note, each across the whole card from its left inset.
+        let frame = width - p * 2 + Label.inset * 2
+        var y = p - 2
+        if !step.isHidden {
+            step.frame = NSRect(x: p - Label.inset, y: y, width: ceil(step.inkWidth) + Label.inset * 2, height: step.lineHeight)
+            y = step.frame.maxY + 2
+        }
+        let th = title.height(forWidth: frame)
+        title.frame = NSRect(x: p - Label.inset, y: y, width: frame, height: th)
+        if !note.isHidden {
+            note.frame = NSRect(x: p - Label.inset, y: title.frame.maxY + 2, width: frame, height: note.height(forWidth: frame))
         }
     }
 }
@@ -1041,6 +1103,8 @@ extension GuidedTour {
     var debugEnd: NSView { close }
     var debugCaps: [NSView] { caps.map(\.0) }
     var debugStepCount: Label { step }
+    /// Where the row of keys, Skip and × starts from the card's top: below the words when stacked, else 0.
+    var debugRowTop: CGFloat { stacked && !asksToEnd ? card.bounds.height - Tokens.Tour.rowHeight : 0 }
     var debugWords: [Label] { [title, note].filter { !$0.isHidden } }
     var debugCardRadius: CGFloat { card.radius }
     var debugCardView: NSView { card }

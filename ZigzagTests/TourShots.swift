@@ -183,6 +183,68 @@ struct TourShots {
         }
     }
 
+    /// Every step's card says which step it is, whole and clear of the words and buttons, in every language, in a
+    /// 1100 pt window and at the smallest a window gets. Step 3's card in each is drawn as count-<size>-<language>.
+    @Test func everyStepShowsItsCountInEveryLanguage() throws {
+        PseudoLocale.install()
+        let name = "TourShots.\(UUID().uuidString)"
+        let saved = Tutorial.store
+        Tutorial.store = UserDefaults(suiteName: name)!
+        defer {
+            Tutorial.store.removeScratchSuite(name)
+            Tutorial.store = saved
+        }
+        let space = Library.shared.spaces[0].id
+        let before = Library.shared.snapshot
+        defer { Library.shared.restore(before) }
+        let languages = ["en", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt-BR", "ru", "tr", "zh-Hans", "zh-Hant"]
+        for size in [NSSize(width: 1100, height: 720), Tokens.Metric.windowMinSize] {
+            for language in languages {
+                try PseudoLocale.$speaking.withValue(language) {
+                    Tutorial.restart()
+                    let manager = TabManager(spaceID: space)
+                    defer { manager.invalidate() }
+                    manager.select(manager.newTab(url: URL(string: "about:blank"), spaceID: space))
+                    let controller = BrowserWindowController(tabManager: manager, frame: NSRect(x: -6000, y: 200, width: size.width, height: size.height))
+                    defer { controller.window?.close() }
+                    controller.window?.appearance = NSAppearance(named: .aqua)
+                    controller.root.frame = NSRect(origin: .zero, size: size)
+                    controller.root.layoutSubtreeIfNeeded()
+                    GuidedTour.start(in: controller)
+                    pump(0.3)
+                    let tour = try #require(GuidedTour.debugCurrent)
+                    let content = try #require(controller.window?.contentView)
+                    let steps = Tutorial.tasks.count
+                    for (i, task) in Tutorial.tasks.enumerated() {
+                        let count = String(localized: "Step \(i + 1) of \(steps)", bundle: .main)
+                        tour.debugShowCard(keys: task.keys, title: task.title, note: task.note, count: count)
+                        let shot = "\(Int(size.width)) \(language) \(task.id)"
+                        let label = tour.debugStepCount, card = tour.debugCardView.bounds
+                        #expect(!label.isHidden && label.stringValue == count, "\(shot) count hidden")
+                        let ink = label.frame.insetBy(dx: Label.inset, dy: 0)
+                        #expect(label.frame.width >= ceil(label.inkWidth) + Label.inset * 2 - 0.5, "\(shot) count cut \(label.frame.width) of \(label.inkWidth)")
+                        #expect(ink.minX >= Tokens.Tour.inset - 0.5 && ink.maxX <= card.width - Tokens.Tour.inset + 0.5 && ink.minY >= 0 && ink.maxY <= card.height,
+                                "\(shot) count \(ink) outside \(card)")
+                        for other in tour.debugWords.map({ $0.frame.insetBy(dx: Label.inset, dy: 0) }) + [tour.debugSkip.frame, tour.debugEnd.frame] + tour.debugCaps.map(\.frame) {
+                            #expect(!ink.intersects(other), "\(shot) count \(ink) runs into \(other)")
+                        }
+                        // Every word reads: on one line, or on as many as it takes, inside the card and clear of the row.
+                        for words in tour.debugWords {
+                            #expect(words.fitsOneLine(words.frame.width) || words.height(forWidth: words.frame.width) <= words.frame.height + 0.5,
+                                    "\(shot) “\(words.stringValue)” cut \(words.frame)")
+                            #expect(words.frame.maxX - Label.inset <= card.width - Tokens.Tour.inset + 0.5 && words.frame.maxY <= card.height, "\(shot) words \(words.frame) outside \(card)")
+                            for control in [tour.debugSkip.frame, tour.debugEnd.frame] + tour.debugCaps.map(\.frame) {
+                                #expect(!words.frame.insetBy(dx: Label.inset, dy: 0).intersects(control), "\(shot) “\(words.stringValue)” runs into \(control)")
+                            }
+                        }
+                        // The keys drawn too: shown after a moment, as the guide shows them.
+                        if i == 2 { pump(0.2); try save(content, "count-\(Int(size.width))-\(language)") }
+                    }
+                }
+            }
+        }
+    }
+
     /// A step's card measured on its pixels: with a note, without, done, a hint with Skip off, and in a narrow window,
     /// light and dark. One 12 pt inset round the keys and the ×, corners concentric with them, the × centered.
     @Test func stepCardMeasured() throws {
@@ -227,7 +289,10 @@ struct TourShots {
                     let rep = try save(content, shot)
                     let card = tour.debugCardView
                     let W = card.bounds.width, H = card.bounds.height
-                    #expect(H == T.controlSide + p * 2, "\(shot) height \(H)")
+                    // In a narrow window the card stacks: the count, title and note across it, the row under them.
+                    let rise = tour.debugRowTop
+                    #expect((rise > 0) == narrow, "\(shot) count above \(rise)")
+                    #expect(H == T.controlSide + p * 2 + rise, "\(shot) height \(H)")
                     #expect(tour.debugCardRadius == p + T.controlRadius, "\(shot) radius \(tour.debugCardRadius)")
                     let inHost = card.convert(card.bounds, to: content)
                     let origin = NSPoint(x: inHost.minX, y: content.isFlipped ? inHost.minY : content.bounds.height - inHost.maxY)
@@ -260,20 +325,20 @@ struct TourShots {
                         let gaps = (left: ink.minX, top: ink.minY, bottom: H - ink.maxY)
                         lines.append("lead \(ink) left \(gaps.left) top \(gaps.top) bottom \(gaps.bottom)")
                         if kind != "done" {
-                            #expect(abs(gaps.left - p) <= 0.5 && abs(gaps.top - p) <= 0.5 && abs(gaps.bottom - p) <= 0.5, "\(shot) keys \(gaps)")
+                            #expect(abs(gaps.left - p) <= 0.5 && abs(gaps.top - rise - p) <= 0.5 && abs(gaps.bottom - p) <= 0.5, "\(shot) keys \(gaps)")
                         } else {
-                            #expect(abs(gaps.top - gaps.bottom) <= 0.5 && abs(gaps.left - p) <= 1, "\(shot) check \(gaps)")
+                            #expect(abs(gaps.top - rise - gaps.bottom) <= 0.5 && abs(gaps.left - p) <= 1, "\(shot) check \(gaps)")
                         }
                         for cap in tour.debugCaps { #expect(cap.layer?.cornerRadius == T.controlRadius, "\(shot) key radius") }
                         // The words 12 from the keys.
                         let words = try #require(tour.debugWords.first)
-                        #expect(abs(words.frame.minX + Label.inset - span.maxX - T.leadGap) <= 0.5, "\(shot) keys to words \(words.frame.minX + Label.inset - span.maxX)")
+                        if !narrow { #expect(abs(words.frame.minX + Label.inset - span.maxX - T.leadGap) <= 0.5, "\(shot) keys to words \(words.frame.minX + Label.inset - span.maxX)") }
                     }
                     // The × from the right, top and bottom, its ink centered in its square.
                     let end = tour.debugEnd
                     let endBox = try box(end.frame.insetBy(dx: -4, dy: -4), ground, 0.06)
                     let endGaps = (right: W - endBox.maxX, top: endBox.minY, bottom: H - endBox.maxY)
-                    #expect(abs(endGaps.right - p) <= 0.5 && abs(endGaps.top - p) <= 0.5 && abs(endGaps.bottom - p) <= 0.5, "\(shot) × square \(endGaps)")
+                    #expect(abs(endGaps.right - p) <= 0.5 && abs(endGaps.top - rise - p) <= 0.5 && abs(endGaps.bottom - p) <= 0.5, "\(shot) × square \(endGaps)")
                     #expect(end.frame.width == T.controlSide && end.layer?.cornerRadius == T.controlRadius, "\(shot) × \(end.frame)")
                     let fill = try color(end.frame.minX + 4, end.frame.midY)
                     let cross = try box(end.frame.insetBy(dx: 6, dy: 6), fill, 0.3)
@@ -284,22 +349,38 @@ struct TourShots {
                     // Skip: as tall as the ×, 6 to its left; the count 12 left of Skip, centered by its caps; the words 16 clear.
                     let skip = tour.debugSkip, count = tour.debugStepCount
                     if !skip.isHidden {
-                        #expect(skip.frame.height == T.controlSide && skip.frame.minY == p && skip.layer?.cornerRadius == T.controlRadius, "\(shot) Skip \(skip.frame)")
+                        #expect(skip.frame.height == T.controlSide && skip.frame.minY == p + rise && skip.layer?.cornerRadius == T.controlRadius, "\(shot) Skip \(skip.frame)")
                         #expect(end.frame.minX - skip.frame.maxX == T.skipGap, "\(shot) Skip to × \(end.frame.minX - skip.frame.maxX)")
                         let skipBox = try box(skip.frame.insetBy(dx: -3, dy: -3), ground, 0.06)
                         lines.append("Skip \(skipBox) enabled \(skip.isEnabled)")
-                        #expect(abs(skipBox.minY - p) <= 0.5 && abs(H - skipBox.maxY - p) <= 0.5, "\(shot) Skip box \(skipBox)")
+                        #expect(abs(skipBox.minY - rise - p) <= 0.5 && abs(H - skipBox.maxY - p) <= 0.5, "\(shot) Skip box \(skipBox)")
                     }
-                    if !count.isHidden {
+                    if narrow {
+                        // Whole, at the words' left edge, 2 above the title, inside the card.
+                        let words = try #require(tour.debugWords.first)
+                        #expect(!count.isHidden, "\(shot) count hidden")
+                        #expect(count.frame.minX == words.frame.minX && abs(words.frame.minY - count.frame.maxY - 2) <= 0.5, "\(shot) count \(count.frame) words \(words.frame)")
+                        #expect(count.frame.width >= ceil(count.inkWidth) + Label.inset * 2 && count.frame.maxX - Label.inset <= W - p, "\(shot) count \(count.frame)")
+                        let countBox = try box(count.frame.insetBy(dx: 0, dy: -2), ground, 0.06)
+                        #expect(countBox.minY >= p - 4 && countBox.maxY < skip.frame.minY, "\(shot) count ink \(countBox)")
+                        lines.append("count \(countBox)")
+                    } else if !count.isHidden {
                         let caps = count.capsSpan
                         let mid = count.frame.minY + (caps.top + caps.bottom) / 2
                         #expect(abs(mid - H / 2) <= 0.5, "\(shot) count caps middle \(mid)")
                         let countRight = count.frame.minX + Label.inset + count.inkWidth
                         #expect(abs(skip.frame.minX - countRight - T.countGap) <= 1, "\(shot) count to Skip \(skip.frame.minX - countRight)")
                     }
-                    let stop = !count.isHidden ? count.frame.minX + Label.inset : !skip.isHidden ? skip.frame.minX : end.frame.minX
+                    let stop = !count.isHidden && !narrow ? count.frame.minX + Label.inset : !skip.isHidden ? skip.frame.minX : end.frame.minX
                     for words in tour.debugWords {
-                        #expect(stop - (words.frame.maxX - Label.inset) >= T.wordsGap - 0.5, "\(shot) words to the end \(stop - words.frame.maxX)")
+                        if narrow {
+                            // Every word reads, left at the inset, above the row.
+                            #expect(words.frame.minX + Label.inset == p && words.frame.maxX - Label.inset <= W - p + 0.5, "\(shot) words \(words.frame)")
+                            #expect(words.height(forWidth: words.frame.width) <= words.frame.height + 0.5, "\(shot) words cut \(words.frame)")
+                            #expect(words.frame.maxY <= rise + p - Tokens.Tour.stackGap + 0.5, "\(shot) words into the row \(words.frame) row \(rise)")
+                        } else {
+                            #expect(stop - (words.frame.maxX - Label.inset) >= T.wordsGap - 0.5, "\(shot) words to the end \(stop - words.frame.maxX)")
+                        }
                     }
                     if narrow {
                         let page = controller.root.convert(controller.root.cardFrame, to: tour)
@@ -365,7 +446,9 @@ struct TourShots {
                 let rep = try save(content, shot)
                 let W = card.bounds.width, H = card.bounds.height
                 #expect(card.frame == stepFrame, "\(shot) card \(card.frame), step card \(stepFrame)")
-                #expect(H == T.controlSide + p * 2, "\(shot) height \(H)")
+                // In a narrow window the step card had its count on a line above the title: the question keeps its height.
+                let rise = narrow ? H - T.controlSide - p * 2 : 0
+                #expect(narrow ? rise > 0 : H == T.controlSide + p * 2, "\(shot) height \(H)")
                 let inHost = card.convert(card.bounds, to: content)
                 let origin = NSPoint(x: inHost.minX, y: content.isFlipped ? inHost.minY : content.bounds.height - inHost.maxY)
                 func color(_ x: CGFloat, _ y: CGFloat) throws -> NSColor {
@@ -391,7 +474,7 @@ struct TourShots {
                 let endBox = try box(end.frame.insetBy(dx: -3, dy: -3), ground, 0.06)
                 var lines = ["\(shot) card=\(card.frame) Keep Going \(keepBox) End Tour \(endBox)"]
                 for (label, b) in [("Keep Going", keepBox), ("End Tour", endBox)] {
-                    #expect(abs(b.minY - p) <= 0.5 && abs(H - b.maxY - p) <= 0.5, "\(shot) \(label) top \(b.minY) bottom \(H - b.maxY)")
+                    #expect(abs(b.minY - p - rise / 2) <= 0.5 && abs(H - b.maxY - p - rise / 2) <= 0.5, "\(shot) \(label) top \(b.minY) bottom \(H - b.maxY)")
                 }
                 #expect(abs(W - endBox.maxX - p) <= 0.5, "\(shot) End Tour right \(W - endBox.maxX)")
                 #expect(abs(endBox.minX - keepBox.maxX - T.answerGap) <= 0.5, "\(shot) apart \(endBox.minX - keepBox.maxX)")
