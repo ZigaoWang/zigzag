@@ -1737,7 +1737,7 @@ struct SpaceSwitchLookTests {
 
     /// Where two pictures differ by more than a step of 1 in 255 on any channel: the 16-point cells, top-left origin,
     /// and a picture of the differences (red) written beside the shots.
-    private func differences(_ a: NSBitmapImageRep, _ b: NSBitmapImageRep, _ name: String) -> [String] {
+    private func differences(_ a: NSBitmapImageRep, _ b: NSBitmapImageRep, _ name: String, tolerance: Int = 1) -> [String] {
         guard a.pixelsWide == b.pixelsWide, a.pixelsHigh == b.pixelsHigh, let pa = a.bitmapData, let pb = b.bitmapData else { return ["sizes differ"] }
         let w = a.pixelsWide, h = a.pixelsHigh
         var cells: [String: Int] = [:]
@@ -1746,7 +1746,7 @@ struct SpaceSwitchLookTests {
             for x in 0..<w {
                 let i = y * a.bytesPerRow + x * 4, j = y * b.bytesPerRow + x * 4
                 var far = false
-                for c in 0..<4 where abs(Int(pa[i + c]) - Int(pb[j + c])) > 1 { far = true }
+                for c in 0..<4 where abs(Int(pa[i + c]) - Int(pb[j + c])) > tolerance { far = true }
                 let o = (y * w + x) * 4
                 if far {
                     marked[o] = 255; marked[o + 3] = 255
@@ -1849,9 +1849,9 @@ struct SpaceSwitchLookTests {
         root.sidebarWidth = 340
         root.needsLayout = true
         controller.window?.contentView?.layoutSubtreeIfNeeded()
-        // Pictures of the pages as they draw live: blank.
+        // Pictures of the pages as they draw live: nothing over the card's own ground, as these pages have no content.
         for tab in [leaving, settings] {
-            tab.debugUseSnapshot(NSImage(size: root.card.frame.size, flipped: true) { rect in NSColor.white.setFill(); rect.fill(); return true })
+            tab.debugUseSnapshot(NSImage(size: root.card.frame.size, flipped: true) { _ in true })
         }
         try await Task.sleep(for: .seconds(1))
         try #require(manager.currentSpaceID == here.id && sidebar.address.pinButton(for: "test.key") == nil)
@@ -1906,8 +1906,9 @@ struct SpaceSwitchLookTests {
         let restGlass = glassState(controller)
         misses += accessoriesWhole(sidebar, of: fun.id, "settled")
         #expect(misses.isEmpty, "\(label): \(misses)")
-        let apart = differences(last, rest, label)
-        let afterApart = differences(after, rest, "\(label)-after")
+        // 2 in 255: a pixel on the card's rounded corner rounds that far apart between the picture and the card.
+        let apart = differences(last, rest, label, tolerance: 2)
+        let afterApart = differences(after, rest, "\(label)-after", tolerance: 2)
         #expect(apart.isEmpty, "\(label): \(apart.count) cells differ, most at \(apart.prefix(12)); the list at \(lastX ?? -1); just after the end \(afterApart.count) cells, \(afterApart.prefix(8))")
         #expect(lastGlass == restGlass, "\(label): glass \(zip(lastGlass, restGlass).filter { $0 != $1 }) of \(lastGlass.count)/\(restGlass.count)")
     }
